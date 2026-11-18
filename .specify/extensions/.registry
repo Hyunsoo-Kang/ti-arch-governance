@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "extensions": {
+    "git": {
+      "version": "1.0.6",
+      "source": "local",
+      "manifest_hash": "sha256:25d34a1193aad9480c98700684541c69eca8824667af3d2280ef262756bd26a8",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.git.feature",
+          "speckit.git.validate",
+          "speckit.git.remote",
+          "speckit.git.initialize",
+          "speckit.git.commit"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-11-18T05:48:00.073528+00:00"
+    }
+  }
+}
