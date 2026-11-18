@@ -1,0 +1,13 @@
+# Architecture Decision Records
+
+플랫폼 자체의 기술 결정 기록이다. 헌장(`.specify/memory/constitution.md`)이 원칙을, ADR이 구체적 선택을 담는다.
+
+| 번호 | 제목 | 상태 |
+| --- | --- | --- |
+| [0001](0001-monorepo-structure.md) | pnpm 모노레포 구조 | Accepted |
+| [0002](0002-frontend-stack.md) | 프론트엔드 스택 | Accepted |
+| [0003](0003-api-contract-and-client.md) | API 계약과 클라이언트 생성 | Accepted |
+| [0004](0004-backend-architecture.md) | 백엔드 아키텍처 | Accepted |
+| [0005](0005-testing-tools.md) | 테스트 도구 | Accepted |
+
+새 ADR은 다음 번호로 만들고, 결정을 바꿀 때는 기존 ADR을 고치지 않고 새 ADR로 대체(Superseded)한다.
