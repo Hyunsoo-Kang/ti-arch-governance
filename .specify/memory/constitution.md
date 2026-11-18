@@ -1,163 +1,129 @@
 # TI Architecture Governance Platform Constitution
 
-TI 전사 아키텍처 거버넌스 5개 영역 — Architecture Principles, Architecture Baseline,
-Architecture Decision Records(ADR), Architecture Review, Architecture Compliance — 를
-하나의 웹 플랫폼으로 운영하기 위한 **개발 헌장**이다. 본 헌장은 "플랫폼을 어떻게 만드는가"를
-규정하며, 플랫폼이 관리하는 전사 아키텍처 원칙(콘텐츠)과는 구분된다.
+TI 전사 아키텍처 거버넌스 5개 영역(Principles, Baseline, ADR, Review, Compliance)을 하나의 웹
+플랫폼으로 운영하기 위한 **개발 헌장**이다. "플랫폼을 어떻게 만드는가"를 규정하며, 플랫폼이 관리하는
+전사 아키텍처 원칙(콘텐츠)과는 구분된다. 기술 선택의 세부 내용은 `docs/adr/`에 기록한다.
 
 사용자: TI팀(AA·TA·DA·공통개발) 및 사업부문(금융·항공·물류·모빌리티)의 영업·수행팀.
+
+규범 표기(RFC 2119): `(MUST)` 필수, `(MUST NOT)` 금지, `(SHOULD)` 특별한 사유가 없으면 따름.
 
 ## Core Principles
 
 ### I. 거버넌스 추적성과 불변 이력
 
-- 원칙 ↔ 기준선 ↔ ADR ↔ 리뷰 ↔ 컴플라이언스 항목 간 관계는 MUST 명시적 링크(참조 키)로
-  저장하며, 어느 산출물에서든 연결된 상·하위 산출물을 양방향으로 조회할 수 있어야 한다.
-- 모든 생성·수정·상태전이·승인·삭제는 MUST 감사 이력(행위자, 시각, 대상, 변경 전/후)을 남긴다.
-  감사 이력은 추가만 가능(append-only)하며 애플리케이션에서 수정·삭제할 수 없다.
-- 승인(Approved/Accepted) 상태의 문서는 MUST 불변이다. 변경은 새 버전 생성으로만 하며,
-  이전 버전은 영구 조회 가능하고 대체 관계(supersedes)를 기록한다.
-- 물리 삭제는 금지(MUST NOT)하며, 폐기는 상태(Deprecated/Retired/Withdrawn)로 표현한다.
-
-근거: 거버넌스의 가치는 "왜 이 결정이 내려졌고 무엇에 근거하는가"를 사후에 증명하는 데 있다.
+- 원칙·기준선·ADR·리뷰·컴플라이언스 간 관계는 명시적 링크로 저장하고 양방향으로 조회할 수 있게
+  한다(MUST).
+- 모든 생성·수정·상태 전이·승인·폐기는 감사 이력(행위자, 시각, 대상, 변경 전/후)으로 남기며, 감사
+  이력은 수정하거나 삭제할 수 없다(MUST NOT).
+- 승인된 문서는 수정할 수 없고, 본문 변경은 오탈자라도 새 버전으로 한다(MUST). 태그·분류·링크 같은
+  메타데이터는 버전 없이 바꿀 수 있으나 감사 이력은 남긴다(MUST).
+- 참조는 특정 버전을 고정해서 가리킨다(MUST). 상위가 개정되면 하위를 자동 갱신하지 않고
+  "재검토 필요"로 표시한다(MUST).
+- 폐기·대체된 산출물은 새로 참조할 수 없으며, 기존 참조를 정리하기 전에는 승인할 수 없다(MUST NOT).
+- 데이터는 물리적으로 삭제하지 않고 상태(Deprecated/Retired/Withdrawn)로 폐기한다(MUST NOT).
 
 ### II. 보안과 접근 통제
 
-- 인증은 MUST 회사 Google Workspace 계정 SSO(OAuth 2.0/OIDC)만 사용한다. ID 토큰의 서명,
-  `aud`, `exp`와 회사 도메인(`hd` 클레임)을 서버에서 검증하며, 그 외 계정은 거부한다.
-- 플랫폼은 MUST NOT 비밀번호 등 자체 자격 증명을 저장한다.
-- 인가는 MUST 서버 측 RBAC로 강제한다(UI 숨김은 보조 수단일 뿐). 최소 역할: 플랫폼 관리자,
-  아키텍트(AA/TA/DA — 작성·검토·승인), 공통개발, 수행팀(제출·응답), 영업(조회).
-- 데이터는 MUST 사업부문(금융·항공·물류·모빌리티) 단위로 구분되며, 기본은 최소 권한이다.
-  부문 간 조회는 명시적으로 부여된 역할에만 허용한다. 전사 공통 산출물(원칙 등)은 예외로
-  명시한다.
-- 권한 변경, 로그인, 승인 행위는 MUST 감사 로그에 기록한다. 비밀값은 환경 변수로만 주입하고
-  저장소에 커밋하지 않는다(MUST NOT).
-
-근거: 부문별 고객·프로젝트 정보가 포함되므로 전사 공개는 곧 정보 유출이다.
+- 인증은 회사 Google Workspace OIDC만 사용하고, 토큰 서명·`aud`·`exp`·회사 도메인(`hd`)을 서버에서
+  검증한다(MUST). 자체 비밀번호는 저장하지 않는다(MUST NOT).
+- 인가는 서버 측 RBAC로 강제한다(MUST). 최소 역할은 관리자, 아키텍트(AA/TA/DA), 공통개발, 수행팀,
+  영업이다. UI 숨김은 권한 통제가 아니다.
+- 데이터는 사업부문 단위로 격리하고 최소 권한을 기본으로 한다(MUST). 전사 공통 산출물은 예외로 명시한다.
+- 로그인, 권한 변경, 승인, 외부 반출(PDF·Excel)은 감사 로그에 남기고, 반출물에는 반출자·시각을
+  워터마크로 표시한다(MUST).
+- 비밀값은 환경 변수로만 주입하며 저장소에 커밋하지 않는다(MUST NOT).
 
 ### III. 계약 우선 API
 
-- 모든 백엔드 API는 MUST OpenAPI 명세로 정의되고, 명세가 구현과 함께 버전 관리된다.
-  명세는 `@nestjs/swagger` 데코레이터에서 생성하며, CI에서 명세 diff를 검토한다.
-- API 문서는 MUST Scalar(`@scalar/nestjs-api-reference`)로 제공한다. Swagger UI는 사용하지
-  않으며, Production 문서 접근은 인증된 사용자로 제한한다.
-- 모든 입력은 MUST DTO + `class-validator`로 검증하며, 알 수 없는 필드는 거부(whitelist)한다.
-- 에러 응답은 MUST 단일 포맷(RFC 9457 Problem Details: `type`, `title`, `status`, `detail`,
-  `traceId`)을 따른다. 내부 스택·SQL은 노출하지 않는다.
-- 프론트엔드는 SHOULD OpenAPI에서 생성한 타입/클라이언트를 사용한다. 호환성을 깨는 API 변경은
-  MUST 버전 경로 또는 사전 공지로 관리한다.
-
-근거: 계약이 먼저 고정돼야 프론트/백엔드와 향후 외부 연동이 병렬로 안전하게 진행된다.
+- 모든 API는 OpenAPI 명세로 정의하고 CI에서 명세 diff를 검토한다(MUST). 문서 UI는 Scalar를 쓴다.
+- 모든 입력은 DTO로 검증하고 정의되지 않은 필드는 거부한다(MUST).
+- 에러 응답은 RFC 9457 Problem Details로 통일하고, 내부 스택·SQL은 노출하지 않는다(MUST NOT).
+- 프론트엔드는 명세에서 생성한 타입만 사용하며 API 타입을 손으로 작성하지 않는다(MUST NOT).
 
 ### IV. 테스트 규율
 
-- 도메인 로직(상태 머신, 권한 판정, 버전/불변 규칙, 컴플라이언스 점수 계산)은 MUST 단위
-  테스트로 검증한다.
-- 모든 API 엔드포인트는 MUST 실제 PostgreSQL에 대한 통합 테스트(인가 실패 케이스 포함)를 갖는다.
-- 핵심 워크플로 — ADR 상태전이(Proposed → Accepted/Rejected → Superseded/Deprecated),
-  아키텍처 리뷰 제출·검토·승인, 컴플라이언스 체크리스트 응답·평가 — 는 MUST E2E 테스트로
-  검증한다.
-- 버그 수정은 MUST 재현 테스트를 먼저 추가한다. 테스트가 실패하는 변경은 병합하지 않는다.
+- 도메인 로직(상태 머신, 권한 판정, 버전 규칙, 점수 계산)은 단위 테스트로 검증한다(MUST).
+- 모든 API는 실제 PostgreSQL 대상 통합 테스트를 갖추고 인가 실패 케이스를 포함한다(MUST).
+- 핵심 워크플로(ADR 상태 전이, 리뷰 승인, 컴플라이언스 평가)는 E2E로 검증한다(MUST).
+- 버그 수정은 재현 테스트를 먼저 추가한다(MUST).
 
-근거: 승인·상태전이 오류는 거버넌스 기록의 신뢰를 무너뜨리므로 자동 검증이 필수다.
+### V. 단순성과 자기설명적 코드
 
-### V. 단순성, 자기설명적 코드, 서버리스 적합성
-
-- 아키텍처는 MUST 모듈형 모놀리스로 한다. NestJS 모듈 = 거버넌스 영역(principles, baseline,
-  adr, review, compliance) + 공통(auth, audit, users, attachments). 모듈 간 참조는 공개
-  서비스 인터페이스로만 하며 다른 모듈의 리포지토리에 직접 접근하지 않는다.
-- 코드는 MUST 이름·타입·작은 함수·테스트로 의도를 드러낸다. 주석은 최소화하며, 코드로 표현할 수
-  없는 "왜"(외부 제약, 비직관적 결정의 근거)에 한해서만 작성한다. 코드가 무엇을 하는지 반복하는
-  주석, 주석 처리된 코드, 변경 이력 주석은 금지(MUST NOT)한다.
-- 배포 대상(MVP: Vercel)의 제약을 MUST 준수한다: 상태 비저장 요청 처리, 장기 실행 프로세스·
-  상주 워커·인메모리 세션 금지, 콜드스타트를 고려한 경량 초기화, 서버리스 친화 DB 커넥션
-  (풀러/서버리스 드라이버).
-- 비동기·예약 작업이 필요하면 SHOULD 플랫폼 관리형 기능(Vercel Cron 등)을 사용하며, 별도
-  인프라 도입은 계획 문서에 근거를 기록한다.
-- YAGNI: 현재 spec에 없는 일반화·추상화·마이크로서비스 분리는 MUST NOT 선제 도입한다.
-  복잡도 추가는 plan의 Complexity Tracking에 정당화한다.
-
-근거: 소규모 팀이 5개 영역을 빠르게 제공하려면 운영·유지보수 부담이 가장 낮은 구조가 필요하며,
-주석은 코드와 쉽게 어긋나 오히려 오해를 낳는다.
+- 현재 spec에 없는 일반화·추상화·서비스 분리는 미리 도입하지 않는다(MUST NOT). 복잡도를 더하려면
+  plan의 Complexity Tracking에 근거를 남긴다(MUST).
+- 코드는 이름·타입·작은 함수·테스트로 의도를 드러낸다(MUST). 주석은 코드로 표현할 수 없는 "왜"에만
+  쓰고, 하는 일을 반복하는 주석·주석 처리한 코드·변경 이력 주석은 쓰지 않는다(MUST NOT).
+- TypeScript `strict`를 쓰고 `any`는 쓰지 않는다(MUST NOT).
 
 ### VI. 한국어 우선 사용성과 접근성
 
-- UI 문구·안내·오류 메시지는 MUST 한국어를 기본으로 하며, 문자열은 i18n 리소스로 분리해
-  향후 다국어를 막지 않는다. 날짜·시간은 KST로 표시하고 저장은 UTC로 한다.
-- 화면은 MUST WCAG 2.1 AA 기본 요건(키보드 조작, 명도 대비, 레이블, 포커스 표시)을 충족한다.
-- 비(非)아키텍트 사용자(영업·수행팀)가 교육 없이 체크리스트 응답·리뷰 요청을 완료할 수
-  있도록 SHOULD 단계 안내와 상태 표시를 제공한다.
-
-근거: 전사 확산의 성패는 아키텍트가 아닌 사용자의 참여 장벽에 달려 있다.
+- UI는 한국어를 기본으로 하고 문자열은 i18n 리소스로 분리한다(MUST). 표시는 KST, 저장은 UTC로 한다.
+- 화면은 WCAG 2.1 AA 기본 요건을 충족한다(MUST).
+- 아키텍트가 아닌 사용자도 교육 없이 주요 작업을 마칠 수 있게 단계 안내를 제공한다(SHOULD).
 
 ### VII. AI 활용 준비성
 
-향후 축적된 거버넌스 데이터를 근거로 아키텍처를 추천·검증하는 AI 기능(예: RFP 업로드 →
-관련 원칙·기준선·과거 ADR·리뷰 결과에 근거한 아키텍처 추천 및 적합성 검증)을 도입한다.
-AI 기능 자체는 MVP 범위 밖이지만, 다음은 MVP부터 MUST 지켜야 한다.
+향후 거버넌스 데이터를 근거로 아키텍처를 추천·검증하는 AI 기능(예: RFP 기반 추천)을 도입한다.
+AI 기능은 MVP 범위 밖이지만, 데이터 준비는 MVP부터 한다.
 
-- 데이터 모델은 MUST 기계가 해석 가능해야 한다: 자유 텍스트만이 아닌 구조화 필드, 공통
-  분류체계(사업부문, 아키텍처 영역 AA/TA/DA, 기술 카테고리, 태그), 산출물 간 근거 링크,
-  출처·작성자·승인 상태·유효 버전을 보존한다.
-- 모든 산출물은 MUST 안정적인 식별자와 버전으로 인용 가능해야 한다(AI 응답의 근거 표시에 사용).
-
-AI 기능 도입 시 적용 규칙:
-
-- AI 제공자는 Gemini와 Claude를 지원하며, MUST 제공자 추상화 계층 뒤에 둔다. 모델 ID·키는
-  설정으로 주입하고 코드에 하드코딩하지 않는다.
-- 통합은 MUST TypeScript 타입 안전 SDK(예: Vercel AI SDK)와 스키마(zod) 기반 구조화 출력을
-  사용하며, 스키마 검증에 실패한 응답은 사용하지 않는다.
-- AI 결과는 MUST 권고(recommendation)로만 취급한다. 근거로 사용한 산출물 인용을 함께 제시하고,
-  공식 거버넌스 기록(ADR·리뷰 결과 등)에 반영하려면 권한 있는 사람의 승인을 거친다.
-- 외부 AI 제공자로 보내는 데이터는 MUST 사업부문 RBAC와 데이터 전송 정책(기밀 등급, 제공자의
-  학습 미사용 조건)을 따른다. AI 호출과 사용된 근거·결과는 감사 로그에 기록한다.
-- Vercel 함수 실행 시간 제한을 고려해 MUST 스트리밍 응답 또는 단계 분할 처리로 설계한다.
-
-근거: AI 추천의 품질은 축적된 데이터의 구조와 근거 연결성에 좌우되며, 나중에 데이터를 재정비하는
-비용은 처음부터 구조화하는 비용보다 훨씬 크다.
+- 데이터는 구조화 필드, 공통 분류체계(사업부문, AA/TA/DA, 기술 카테고리, 태그), 근거 링크, 출처를
+  갖추고, 모든 산출물은 안정적인 ID와 버전으로 인용할 수 있게 한다(MUST).
+- AI 제공자(Gemini, Claude)는 추상화 계층 뒤에 두고, 타입 안전 SDK와 스키마 검증 구조화 출력을
+  쓴다(MUST).
+- AI 결과는 근거 인용을 포함한 권고로만 취급하며, 공식 기록 반영은 사람이 승인한다(MUST).
+- 외부 AI로 보내는 데이터는 사업부문 RBAC와 전송 정책을 따르고, 호출 내역을 감사 로그에 남긴다(MUST).
 
 ## 기술·배포 제약
 
-- 언어: TypeScript `strict: true` (백엔드·프론트엔드 공통). `any`는 금지하며, 불가피한 경우
-  `unknown`과 타입 가드로 좁힌다.
-- 백엔드: NestJS. 프론트엔드: Next.js(React). DB: PostgreSQL(Vercel 호환 관리형, 예: Neon).
-  ORM: Prisma — 스키마 변경은 MUST 마이그레이션 파일로만 수행한다.
-- API 문서: `@nestjs/swagger`(명세 생성) + Scalar(`@scalar/nestjs-api-reference`, 문서 UI).
-- 인증: Google Workspace OIDC. 세션은 서버 검증 가능한 서명 토큰(HttpOnly·Secure 쿠키)으로 한다.
-- 배포: MVP는 Vercel. 환경은 최소 Preview / Production 분리, 환경별 별도 DB와 비밀값.
-- 첨부 파일(컴플라이언스 증빙, 향후 RFP 등)은 SHOULD 관리형 객체 스토리지(예: Vercel Blob)에
-  저장하고 DB에는 메타데이터만 둔다. 파일 접근도 RBAC를 따른다.
-- 컴플라이언스는 체크리스트 기반(원칙·기준선 항목에 대한 응답, 증빙 첨부, 평가)이다.
-  코드 저장소·인프라 자동 스캔은 범위 밖이다.
-- AI(향후): Gemini, Claude / 타입 안전 AI SDK + zod 구조화 출력 (원칙 VII).
-- 관측성: 구조화 로그(JSON)와 요청별 `traceId`를 남긴다. 개인정보·토큰은 로그에 남기지 않는다.
+- 스택: NestJS(백엔드), Next.js App Router(프론트엔드), PostgreSQL + Prisma, pnpm 모노레포.
+  세부 선택은 ADR 0001~0005를 따른다.
+- 배포: MVP는 Vercel이며 Preview·Production 환경과 DB·비밀값을 분리한다(MUST).
+- 서버리스 제약(MUST): 상태 없는 요청 처리, 상주 워커·인메모리 세션 금지, 서버리스용 DB 연결
+  (풀링 엔드포인트 또는 드라이버 어댑터).
+- 파일은 클라이언트에서 객체 스토리지로 직접 업로드하고, 서버는 권한 확인·토큰 발급·메타데이터만
+  처리한다(MUST). 함수 요청 본문 제한(4.5MB) 때문이다.
+- 동시 수정 가능한 엔터티는 낙관적 락(`version`)을 적용하고 충돌 시 409로 거부한다(MUST).
+- 스키마 변경은 Prisma 마이그레이션으로만 한다(MUST).
+- 컴플라이언스는 체크리스트 기반이며, 코드·인프라 자동 스캔은 범위 밖이다.
+- 구조화 로그와 요청별 `traceId`를 남기고, 개인정보·토큰은 로그에 남기지 않는다(MUST NOT).
+
+## 설계 방법론
+
+아래 적용 수준까지만 적용하며(MUST), 확장하려면 Complexity Tracking에 근거를 남긴다. 세부는 ADR 0004.
+
+| 구분 | 채택 방법론 | 적용 수준 |
+| --- | --- | --- |
+| 전체 구조 | Modular Monolith | 거버넌스 영역 1개 = NestJS 모듈 1개 = Bounded Context 1개 |
+| 내부 설계 | Clean Architecture | domain / application / infrastructure / presentation, 의존성은 안쪽으로만 |
+| 도메인 설계 | DDD(전술적) | Aggregate 안에 상태 전이와 불변 규칙을 둔다 |
+| 계층 간 통신 | Dependency Injection | NestJS DI, application은 포트에 의존 |
+| 외부 연계 | Hexagonal | DB·OIDC·스토리지·AI는 어댑터로만 접근 |
+| 조회/명령 | CQRS(경량) | Command/Query 핸들러 분리, 같은 DB 사용, Event Sourcing 없음 |
+| 비동기 | EDA(경량) | 도메인 이벤트 + Outbox·Cron, 메시지 브로커 없음 |
+| 프론트엔드 | Feature-based | app → features → shared 단방향, feature 간 직접 import 금지 |
+| 코드 품질 | SOLID | PR 리뷰 체크 항목 |
+
+- `domain` 계층은 프레임워크(NestJS, Prisma)를 import하지 않는다(MUST NOT).
+- 모듈 경계와 의존 방향은 린트로 자동 검사한다(SHOULD).
 
 ## 개발 워크플로와 품질 게이트
 
-- 모든 기능은 SpecKit 흐름(specify → clarify → plan → tasks → implement)을 따르며, 하나의
-  feature = 하나의 브랜치(`NNN-slug`)로 작업한다.
-- 커밋 메시지는 MUST `feat` / `fix` / `chore` / `docs` 타입 접두사를 쓰고 한 줄로 간결하게
-  작성한다(예: `feat: ADR 상태 전이 추가`). AI 작성 표기(`Co-Authored-By`, "Generated with" 등)는
-  금지(MUST NOT)한다.
-- feature 브랜치는 MUST `main` 위로 rebase한 뒤 merge한다(fast-forward, merge 커밋 없음).
-  `main`은 선형 이력을 유지한다.
-- 병합 전 MUST 통과: 타입 체크, 린트(ESLint)·포맷(Prettier), 단위·통합 테스트, 핵심 E2E,
-  OpenAPI 명세 diff 검토, Prisma 마이그레이션 검증.
-- 모든 PR은 MUST 1인 이상 리뷰를 받으며, 리뷰어는 본 헌장 원칙 준수(불필요한 주석 포함)를
-  확인한다.
-- 플랫폼 자체의 주요 기술 결정은 플랫폼 내 ADR(또는 `docs/adr/`)로 기록한다 — 자기 자신에게
-  거버넌스를 적용한다(dogfooding).
+- 기능은 SpecKit 흐름(specify → clarify → plan → tasks → implement)을 따르고, feature 1개를
+  브랜치 1개(`NNN-slug`)에서 작업한다(MUST).
+- 커밋은 `feat` / `fix` / `chore` / `docs` 접두사로 한 줄로 쓰며, AI 작성 표기는 넣지 않는다(MUST NOT).
+- feature 브랜치는 `main` 위로 rebase한 뒤 fast-forward로 merge하고, `main`은 선형 이력을
+  유지한다(MUST).
+- 병합 전 타입 체크, 린트·포맷, 단위·통합·E2E 테스트, 명세 diff, 마이그레이션 검증을 통과한다(MUST).
+- 모든 PR은 1인 이상 리뷰를 받는다(MUST).
+- 플랫폼의 주요 기술 결정은 `docs/adr/`에 ADR로 기록한다(MUST).
 
 ## Governance
 
-- 본 헌장은 다른 개발 관행보다 우선한다. 헌장과 충돌하는 plan·코드는 헌장 개정 없이는
-  승인될 수 없다.
-- 개정 절차: 개정안(변경 사유·영향·마이그레이션 계획)을 PR로 제출 → TI 아키텍트 1인 이상
-  승인 → 영향 보고는 PR 본문에 작성하며 헌장 문서에는 주석으로 남기지 않는다.
-- 버전 정책(SemVer): MAJOR — 원칙 삭제·재정의 등 하위 호환 불가 변경, MINOR — 원칙·섹션 추가
-  또는 지침의 실질적 확장, PATCH — 문구 명확화·오탈자 수정.
-- 준수 검토: 각 `/speckit-plan`의 Constitution Check 게이트에서 원칙 위반 여부를 점검하고,
-  위반이 불가피하면 Complexity Tracking에 정당화한다. 분기 1회 헌장 적합성을 재검토한다.
+- 본 헌장은 다른 개발 관행보다 우선하며, 충돌하는 plan과 코드는 헌장 개정 없이 승인하지 않는다
+  (MUST NOT).
+- 개정은 PR로 제출하고 TI 아키텍트 1인 이상의 승인을 받는다. 영향 보고는 PR 본문에 쓴다.
+- 버전(SemVer): MAJOR 원칙 삭제·재정의, MINOR 원칙·섹션 추가나 실질적 확장, PATCH 문구 정리.
+- 각 `/speckit-plan`의 Constitution Check에서 준수 여부를 점검하고, 분기마다 헌장을 재검토한다.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-18 | **Last Amended**: 2026-11-18
+**Version**: 1.2.0 | **Ratified**: 2026-11-18 | **Last Amended**: 2026-11-19
