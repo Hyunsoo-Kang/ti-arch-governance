@@ -1,0 +1,330 @@
+'use client'
+
+import { Check, ChevronDown } from 'lucide-react'
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { cn } from '@/shared/lib/cn'
+import { spring, useSpringLoop } from './spring'
+
+export interface DropdownOption<V extends string> {
+  value: V
+  label: string
+  adornment?: ReactNode
+}
+
+const ROW = 48
+const PAD = 6
+const MIN_HIGHLIGHT = 16
+
+export function SpringDropdown<V extends string>({
+  label,
+  options,
+  value,
+  placeholder,
+  error,
+  name,
+  onChange,
+  onBlur,
+}: {
+  label: string
+  options: readonly DropdownOption<V>[]
+  value: V | undefined
+  placeholder: string
+  error?: string | undefined
+  name?: string
+  onChange: (value: V) => void
+  onBlur?: () => void
+}) {
+  const id = useId()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLUListElement>(null)
+  const highlightRef = useRef<HTMLSpanElement>(null)
+  const chevronRef = useRef<SVGSVGElement>(null)
+  const rowRefs = useRef<(HTMLLIElement | null)[]>([])
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(-1)
+  const [rolled, setRolled] = useState(0)
+  const typeahead = useRef({ text: '', at: 0 })
+
+  const menuHeight = PAD * 2 + ROW * options.length
+  const selectedIndex = options.findIndex((o) => o.value === value)
+  const selected = options[selectedIndex]
+
+  const s = useMemo(
+    () => ({
+      height: spring(0, 300, 23),
+      chevron: spring(0, 300, 18),
+      press: spring(1, 500, 18),
+      top: spring(PAD, 620, 36),
+      bottom: spring(PAD + ROW, 620, 36),
+      glow: spring(0, 400, 32),
+      rows: options.map(() => spring(0, 300, 24)),
+    }),
+    [options],
+  )
+  const all = useMemo(() => [s.height, s.chevron, s.press, s.top, s.bottom, s.glow, ...s.rows], [s])
+
+  const render = useCallback(() => {
+    const menu = menuRef.current
+    if (menu) {
+      const h = Math.max(0, s.height.x)
+      menu.style.height = `${h.toFixed(2)}px`
+      menu.style.visibility = h < 1 ? 'hidden' : 'visible'
+      menu.style.transform = `scaleX(${(0.92 + 0.08 * Math.min(h / menuHeight, 1.06)).toFixed(4)})`
+    }
+    if (chevronRef.current)
+      chevronRef.current.style.transform = `rotate(${(180 * s.chevron.x).toFixed(2)}deg)`
+    if (triggerRef.current) triggerRef.current.style.transform = `scale(${s.press.x.toFixed(4)})`
+    s.rows.forEach((row, i) => {
+      const el = rowRefs.current[i]
+      if (!el) return
+      el.style.opacity = Math.min(Math.max(row.x, 0), 1).toFixed(3)
+      el.style.transform = `translateY(${((row.x - 1) * 14).toFixed(2)}px)`
+    })
+    const hl = highlightRef.current
+    if (hl) {
+      const top = Math.max(PAD, Math.min(s.top.x, s.bottom.x - MIN_HIGHLIGHT))
+      const bottom = Math.max(s.bottom.x, top + MIN_HIGHLIGHT)
+      hl.style.transform = `translateY(${top.toFixed(2)}px)`
+      hl.style.height = `${(bottom - top).toFixed(2)}px`
+      hl.style.opacity = Math.min(Math.max(s.glow.x, 0), 1).toFixed(3)
+    }
+  }, [menuHeight, s])
+  const kick = useSpringLoop(all, render)
+
+  const highlight = useCallback(
+    (index: number, snap = false) => {
+      if (index < 0 || index >= options.length) return
+      const top = PAD + index * ROW
+      if (snap || active < 0) {
+        s.top.snap(top)
+        s.bottom.snap(top + ROW)
+      } else {
+        const down = index > active
+        ;(down ? s.bottom : s.top).tune(620, 36)
+        ;(down ? s.top : s.bottom).tune(200, 20)
+        s.top.to(top)
+        s.bottom.to(top + ROW)
+      }
+      s.glow.to(1)
+      setActive(index)
+      rowRefs.current[index]?.scrollIntoView({ block: 'nearest' })
+      kick()
+    },
+    [active, kick, options.length, s],
+  )
+
+  const setMenu = useCallback(
+    (next: boolean) => {
+      setOpen(next)
+      s.height.to(next ? menuHeight : 0)
+      s.chevron.to(next ? 1 : 0)
+      const count = s.rows.length
+      s.rows.forEach((row, i) => {
+        window.setTimeout(
+          () => {
+            row.to(next ? 1 : 0)
+            kick()
+          },
+          next ? 50 + i * 45 : (count - 1 - i) * 20,
+        )
+      })
+      if (next) highlight(selectedIndex >= 0 ? selectedIndex : 0, true)
+      else {
+        s.glow.to(0)
+        setActive(-1)
+      }
+      kick()
+    },
+    [highlight, kick, menuHeight, s, selectedIndex],
+  )
+
+  const choose = useCallback(
+    (index: number) => {
+      const option = options[index]
+      if (!option) return
+      if (option.value !== value) {
+        onChange(option.value)
+        setRolled((n) => n + 1)
+      }
+      s.press.snap(0.955).to(1)
+      kick()
+      window.setTimeout(() => setMenu(false), 240)
+      triggerRef.current?.focus()
+    },
+    [kick, onChange, options, s.press, setMenu, value],
+  )
+
+  useEffect(() => {
+    if (!open) return
+    const close = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setMenu(false)
+    }
+    window.addEventListener('pointerdown', close)
+    return () => window.removeEventListener('pointerdown', close)
+  }, [open, setMenu])
+
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const last = options.length - 1
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'ArrowUp': {
+        event.preventDefault()
+        if (!open) setMenu(true)
+        else highlight(Math.min(Math.max(active + (event.key === 'ArrowDown' ? 1 : -1), 0), last))
+        return
+      }
+      case 'Home':
+      case 'End':
+        if (open) {
+          event.preventDefault()
+          highlight(event.key === 'Home' ? 0 : last)
+        }
+        return
+      case 'Enter':
+      case ' ':
+        event.preventDefault()
+        if (open && active >= 0) choose(active)
+        else setMenu(true)
+        return
+      case 'Escape':
+        if (open) {
+          event.preventDefault()
+          setMenu(false)
+        }
+        return
+      case 'Tab':
+        if (open) setMenu(false)
+        return
+      default:
+        if (event.key.length === 1) {
+          const now = Date.now()
+          const t = typeahead.current
+          t.text = now - t.at > 700 ? event.key : t.text + event.key
+          t.at = now
+          const match = options.findIndex((o) => o.label.startsWith(t.text))
+          if (match >= 0) {
+            if (!open) setMenu(true)
+            highlight(match)
+          }
+        }
+    }
+  }
+
+  const labelId = `${id}-label`
+  const listId = `${id}-list`
+  const messageId = `${id}-msg`
+
+  return (
+    <div className="grid gap-1.5">
+      <span id={labelId} className="text-sm font-bold text-foreground">
+        {label}
+      </span>
+      <div ref={rootRef} className="relative">
+        <button
+          ref={triggerRef}
+          type="button"
+          role="combobox"
+          name={name}
+          aria-labelledby={labelId}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-activedescendant={open && active >= 0 ? `${id}-opt-${active}` : undefined}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? messageId : undefined}
+          onClick={() => {
+            s.press.snap(0.965).to(1)
+            setMenu(!open)
+          }}
+          onKeyDown={onKeyDown}
+          onBlur={onBlur}
+          className={cn(
+            'flex h-12 w-full items-center gap-3 overflow-hidden rounded-lg border bg-background px-4 text-left text-[15px] transition-[border-color,box-shadow]',
+            open && 'border-primary ring-3 ring-primary/15',
+            error && 'border-danger',
+          )}
+        >
+          <span className="relative flex min-w-0 flex-1 items-center gap-2.5">
+            {selected ? (
+              <span
+                key={rolled}
+                className={cn('flex items-center gap-2.5 font-bold', rolled > 0 && 'm-value-roll')}
+              >
+                {selected.adornment}
+                {selected.label}
+              </span>
+            ) : (
+              <span className="text-muted">{placeholder}</span>
+            )}
+          </span>
+          <ChevronDown ref={chevronRef} aria-hidden className="size-5 shrink-0 text-muted" />
+        </button>
+        <ul
+          ref={menuRef}
+          id={listId}
+          role="listbox"
+          aria-labelledby={labelId}
+          tabIndex={-1}
+          style={{ height: 0, visibility: 'hidden' }}
+          className="absolute inset-x-0 top-[calc(100%+8px)] z-30 origin-top overflow-hidden rounded-xl border bg-background shadow-[0_12px_40px_rgb(5_20_105/0.18)]"
+        >
+          <span
+            ref={highlightRef}
+            aria-hidden
+            className="pointer-events-none absolute inset-x-1.5 top-0 rounded-lg bg-sky opacity-0"
+          />
+          {options.map((option, i) => {
+            const isSelected = option.value === value
+            return (
+              <li
+                key={option.value}
+                ref={(el) => {
+                  rowRefs.current[i] = el
+                }}
+                id={`${id}-opt-${i}`}
+                role="option"
+                aria-selected={isSelected}
+                onPointerEnter={() => highlight(i)}
+                onPointerMove={() => {
+                  if (active !== i) highlight(i)
+                }}
+                onClick={() => choose(i)}
+                style={{ top: PAD + i * ROW, height: ROW, opacity: 0 }}
+                className="absolute inset-x-1.5 flex cursor-pointer items-center gap-3 rounded-lg px-3 text-[15px] font-medium"
+              >
+                {option.adornment}
+                <span className="flex-1">{option.label}</span>
+                <Check
+                  aria-hidden
+                  strokeWidth={2.6}
+                  className="size-4 text-primary"
+                  style={{
+                    strokeDasharray: 22,
+                    strokeDashoffset: isSelected ? 0 : 22,
+                    opacity: isSelected ? 1 : 0,
+                    transition: 'stroke-dashoffset 0.32s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.12s',
+                  }}
+                />
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+      {error ? (
+        <p id={messageId} role="alert" className="text-xs text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  )
+}

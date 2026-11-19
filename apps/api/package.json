@@ -16,7 +16,8 @@
     "mail:last": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/mail-last.ts",
     "auth:issue-code": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/issue-code.ts",
     "postinstall": "prisma generate",
-    "dev:user": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/dev-user.ts"
+    "dev:user": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/dev-user.ts",
+    "dev:reset-codes": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/dev-reset-codes.ts"
   },
   "prisma": {
     "seed": "node -r @swc-node/register prisma/seed.ts"

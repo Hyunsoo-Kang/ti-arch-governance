@@ -41,7 +41,7 @@ export function CodeStep({
 
   return (
     <form
-      className="grid gap-5"
+      className="m-wipe-right grid gap-5"
       onSubmit={(event) => {
         event.preventDefault()
         setTouched(true)
@@ -65,7 +65,9 @@ export function CodeStep({
                     focused && i === Math.min(code.length, 5) && 'ring-3 ring-cyan/60',
                   )}
                 >
-                  {code.charAt(i)}
+                  <span key={code.charAt(i) || 'empty'} className={code.charAt(i) ? 'm-flap' : undefined}>
+                    {code.charAt(i)}
+                  </span>
                 </span>
               ))}
             </div>

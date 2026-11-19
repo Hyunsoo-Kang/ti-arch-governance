@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import '../shared/styles/tokens.css';
+@import '../shared/ui/motion/motion.css';
 
 @font-face {
   font-family: 'Pretendard';

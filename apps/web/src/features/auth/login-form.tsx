@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { Button } from '@/shared/ui/button'
-import { Alert, Field, Input } from '@/shared/ui/field'
+import { Alert } from '@/shared/ui/field'
+import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { authApi } from './api'
 import { CodeStep } from './code-step'
 import { consumeSessionExpired } from './use-session-expiry'
@@ -74,7 +75,8 @@ export function LoginForm({ next }: { next: string }) {
 
   return (
     <form
-      className="grid gap-4"
+      key="email"
+      className="m-wipe-right grid gap-5"
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
@@ -88,18 +90,15 @@ export function LoginForm({ next }: { next: string }) {
       }}
     >
       {expired ? <Alert>{t('sessionExpired')}</Alert> : null}
-      <Field label={t('email')} error={fieldError}>
-        {(p) => (
-          <Input
-            {...p}
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        )}
-      </Field>
+      <SpringyInput
+        label={t('email')}
+        name="email"
+        type="email"
+        autoComplete="email"
+        value={email}
+        error={fieldError}
+        onChange={(e) => setEmail(e.target.value)}
+      />
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Button type="submit" size="lg" disabled={busy}>
         {t('sendCode')}

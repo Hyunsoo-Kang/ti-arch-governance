@@ -1,0 +1,184 @@
+@keyframes ch-drop {
+  0% {
+    transform: translateY(-14px) scale(0.4);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(2px) scale(1.12);
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(-1px) scale(0.96);
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes ch-out {
+  to {
+    transform: translateY(-18px) rotate(20deg) scale(0.5);
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+@keyframes ch-nope {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-4px) rotate(-8deg);
+  }
+  40% {
+    transform: translateX(4px) rotate(6deg);
+  }
+  60% {
+    transform: translateX(-2px);
+  }
+  80% {
+    transform: translateX(1px);
+  }
+}
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes flap-squash {
+  0% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.2);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+@keyframes word-blur {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+@keyframes wipe-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes row-expand {
+  from {
+    clip-path: inset(46% 0 46% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes wipe-right {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes value-roll {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes field-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+.m-ch-in {
+  display: inline-block;
+  animation: ch-drop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.m-ch-out {
+  position: absolute;
+  top: 0;
+  animation: ch-out 0.34s cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+.m-ch-nope {
+  display: inline-block;
+  animation: ch-nope 0.46s ease both;
+  animation-delay: var(--d, 0ms);
+}
+.m-caret-idle {
+  animation: caret-blink 1.05s steps(1) infinite;
+}
+.m-flap {
+  animation: flap-squash 0.07s linear;
+}
+.m-word {
+  display: inline-block;
+  animation: word-blur 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.m-wipe-down {
+  animation: wipe-down 0.65s cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.m-row-expand {
+  animation: row-expand 0.65s cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.m-wipe-right {
+  animation: wipe-right 0.45s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.m-value-roll {
+  animation: value-roll 0.42s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+.m-shake {
+  animation: field-shake 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-ch-in,
+  .m-ch-out,
+  .m-ch-nope,
+  .m-flap,
+  .m-word,
+  .m-wipe-down,
+  .m-row-expand,
+  .m-wipe-right,
+  .m-value-roll,
+  .m-shake {
+    animation: none !important;
+  }
+  .m-ch-out {
+    display: none;
+  }
+  .m-caret-idle {
+    animation: none;
+  }
+}

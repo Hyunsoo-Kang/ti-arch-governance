@@ -441,6 +441,7 @@ description: "공통 기반 구현 작업 목록"
 ## Phase 9: Polish & Cross-Cutting Concerns
 
 - [ ] T131 [P] 모션 컴포넌트를 이식한다(R15): `apps/web/src/shared/ui/motion/`(사이드바 접기, 명령 팔레트, 탭, 세그먼트를 React로 새로 구현). designbookmark 라이선스 확인 전에는 원본 코드를 복사하지 않는다
+  - 진행: 스프링 엔진(`spring.ts`), Springy input, Spring dropdown, 출도착 보드 타일(`flap.tsx`), 단어 블러(`word-reveal.tsx`), 와이프·행 펼침 등장을 구현했다. 남은 것: 사이드바 접기, 명령 팔레트, 탭, 세그먼트(US5)
 - [ ] T132 [P] 문구를 점검한다: `apps/web/src/messages/ko.json`에서 하드코딩 문자열이 없는지 린트 규칙(`i18next/no-literal-string` 또는 동등)으로 확인
 - [ ] T133 [P] 접근성을 점검한다: 모든 E2E에 axe 위반 0건, 키보드만으로 시나리오 1~15 수행(`apps/web/e2e/a11y.spec.ts`)
 - [ ] T134 [P] 보안을 점검한다: `apps/api/test/integration/security.int.spec.ts`

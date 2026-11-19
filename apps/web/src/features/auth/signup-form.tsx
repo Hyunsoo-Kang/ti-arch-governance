@@ -4,10 +4,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '@/shared/ui/button'
-import { Alert, Field, Input, Select } from '@/shared/ui/field'
+import { Alert } from '@/shared/ui/field'
+import { FlapText } from '@/shared/ui/flap'
+import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
+import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { authApi, type SignupRequest } from './api'
 import { CodeStep } from './code-step'
 import { useProblemMessage } from './use-problem-message'
@@ -90,33 +93,57 @@ export function SignupForm({ divisions, next }: { divisions: DivisionOption[]; n
   }
 
   return (
-    <form className="grid gap-4" noValidate onSubmit={(event) => void form.handleSubmit(send)(event)}>
-      <Field label={t('email')} error={errors.email?.message}>
-        {(p) => <Input {...p} {...form.register('email')} type="email" autoComplete="email" />}
-      </Field>
-      <Field label={t('name')} error={errors.name?.message}>
-        {(p) => <Input {...p} {...form.register('name')} autoComplete="name" />}
-      </Field>
-      <Field label={t('division')} error={errors.divisionCode?.message}>
-        {(p) => (
-          <Select {...p} {...form.register('divisionCode')} defaultValue="">
-            <option value="" disabled>
-              {t('divisionPlaceholder')}
-            </option>
-            {divisions.map((d) => (
-              <option key={d.code} value={d.code}>
-                {d.name}
-              </option>
-            ))}
-          </Select>
+    <form
+      key="details"
+      className="m-wipe-right grid gap-5"
+      noValidate
+      onSubmit={(event) => void form.handleSubmit(send)(event)}
+    >
+      <SpringyInput
+        label={t('email')}
+        type="email"
+        autoComplete="email"
+        error={errors.email?.message}
+        {...form.register('email')}
+      />
+      <SpringyInput
+        label={t('name')}
+        autoComplete="name"
+        error={errors.name?.message}
+        {...form.register('name')}
+      />
+      <Controller
+        control={form.control}
+        name="divisionCode"
+        render={({ field }) => (
+          <SpringDropdown
+            label={t('division')}
+            placeholder={t('divisionPlaceholder')}
+            name={field.name}
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            error={errors.divisionCode?.message}
+            options={divisions.map((d) => ({
+              value: d.code,
+              label: d.name,
+              adornment: <FlapText text={d.code === 'COMMON' ? 'ALL' : d.code} size="sm" animate={false} />,
+            }))}
+          />
         )}
-      </Field>
-      <Field label={t('department')} error={errors.department?.message}>
-        {(p) => <Input {...p} {...form.register('department')} autoComplete="organization-title" />}
-      </Field>
-      <Field label={t('jobTitle')} hint={t('jobTitleHint')} error={errors.jobTitle?.message}>
-        {(p) => <Input {...p} {...form.register('jobTitle')} />}
-      </Field>
+      />
+      <SpringyInput
+        label={t('department')}
+        autoComplete="organization-title"
+        error={errors.department?.message}
+        {...form.register('department')}
+      />
+      <SpringyInput
+        label={t('jobTitle')}
+        hint={t('jobTitleHint')}
+        error={errors.jobTitle?.message}
+        {...form.register('jobTitle')}
+      />
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Button type="submit" size="lg" disabled={busy}>
         {t('sendCode')}

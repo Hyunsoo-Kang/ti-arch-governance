@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { LogoutButton } from '@/features/auth/logout-button'
 import { serverApi } from '@/shared/lib/api/server'
 import { FlapText } from '@/shared/ui/flap'
+import { WordReveal } from '@/shared/ui/motion/word-reveal'
 
 const AREAS = [
   { code: 'PRN', key: 'principles' },
@@ -41,17 +42,20 @@ export default async function HomePage() {
         </div>
       </header>
 
-      <section className="relative isolate overflow-hidden bg-navy text-white">
+      <section className="m-wipe-down relative isolate overflow-hidden bg-navy text-white">
         <img
           src="/images/kv-airport.jpg"
           alt=""
           className="absolute inset-0 -z-10 size-full object-cover object-[40%_55%]"
         />
         <div className="mx-auto max-w-6xl px-6 pt-24 lg:pt-36">
-          <div className="max-w-xl bg-navy px-8 py-8 lg:rounded-t-2xl">
+          <div
+            className="m-row-expand max-w-xl bg-navy px-8 py-8 lg:rounded-t-2xl"
+            style={{ ['--d' as string]: '250ms' }}
+          >
             <p className="text-xs font-bold tracking-[0.3em] text-cyan">TI ARCHITECTURE GOVERNANCE</p>
             <h1 className="mt-3 text-3xl leading-tight font-black lg:text-4xl">
-              {t('home.welcome', { name: me.name })}
+              <WordReveal text={t('home.welcome', { name: me.name })} delay={600} />
             </h1>
             <p className="mt-3 text-sm text-[#C2D5E8]">
               {me.signupDivision.name} · {me.department} · {me.jobTitle}
@@ -79,13 +83,13 @@ export default async function HomePage() {
             <span className="font-mono text-[11px] tracking-[0.35em] text-cyan">DEPARTURES</span>
           </div>
           <ul className="divide-y divide-white/10">
-            {AREAS.map((area) => (
+            {AREAS.map((area, i) => (
               <li key={area.code} className="flex items-center gap-5 px-6 py-4">
-                <FlapText text={area.code} />
+                <FlapText text={area.code} delay={700 + i * 160} />
                 <span className="flex-1 text-[15px] font-bold text-[#E3EFFD]">
                   {t(`landing.areas.${area.key}`)}
                 </span>
-                <FlapText text="TBA" tone="dim" size="sm" />
+                <FlapText text="TBA" tone="dim" size="sm" delay={900 + i * 160} />
               </li>
             ))}
           </ul>
