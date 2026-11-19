@@ -29,6 +29,7 @@ export interface MeView {
   name: string
   status: 'active' | 'inactive'
   jobTitle: string | null
+  phone: string
   team: TeamView
   unassigned: boolean
   roles: RoleAssignmentView[]
@@ -80,6 +81,7 @@ export class GetMeQuery {
       name: user.name,
       status: user.status,
       jobTitle: user.jobTitle,
+      phone: `010-****-${user.phoneLast4}`,
       team: {
         code: user.team.code,
         name: user.team.name,

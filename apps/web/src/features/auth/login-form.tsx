@@ -20,7 +20,7 @@ export function LoginForm({ next }: { next: string }) {
   const message = useProblemMessage()
   const timer = useResendTimer()
   const [email, setEmail] = useState('')
-  const [sentTo, setSentTo] = useState<string | null>(null)
+  const [sent, setSent] = useState<{ email: string; sentTo: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | undefined>()
   const [busy, setBusy] = useState(false)
@@ -32,8 +32,8 @@ export function LoginForm({ next }: { next: string }) {
     setBusy(true)
     setError(null)
     try {
-      await authApi.requestLoginCode(target)
-      setSentTo(target)
+      const { sentTo } = await authApi.requestLoginCode(target)
+      setSent({ email: target, sentTo })
       timer.start()
     } catch (cause) {
       setError(message(cause))
@@ -43,11 +43,11 @@ export function LoginForm({ next }: { next: string }) {
   }
 
   async function verify(code: string) {
-    if (!sentTo) return
+    if (!sent) return
     setBusy(true)
     setError(null)
     try {
-      await authApi.verifyLogin(sentTo, code)
+      await authApi.verifyLogin(sent.email, code)
       router.replace(next)
       router.refresh()
     } catch (cause) {
@@ -56,17 +56,17 @@ export function LoginForm({ next }: { next: string }) {
     }
   }
 
-  if (sentTo) {
+  if (sent) {
     return (
       <CodeStep
-        email={sentTo}
+        fields={[{ key: 'sms', label: t('smsCodeLabel'), hint: t('smsCodeHint', { sentTo: sent.sentTo }) }]}
         busy={busy}
         error={error}
         resendIn={timer.remaining}
-        onVerify={(code) => void verify(code)}
-        onResend={() => void send(sentTo)}
+        onVerify={(codes) => void verify(codes.sms)}
+        onResend={() => void send(sent.email)}
         onChangeEmail={() => {
-          setSentTo(null)
+          setSent(null)
           setError(null)
         }}
       />

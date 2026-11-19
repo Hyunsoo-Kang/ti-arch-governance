@@ -23,6 +23,7 @@ export const PROBLEM_CODES = [
   'last-admin',
   'immutable-version',
   'invalid-reference',
+  'phone-missing',
   'rate-limited',
   'internal',
   'network',

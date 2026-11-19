@@ -17,8 +17,8 @@ async function unwrap<T>(call: Promise<{ data?: T; error?: unknown; response: Re
 
 export const authApi = {
   requestSignupCode: (body: SignupRequest) => unwrap(api.POST('/api/v1/auth/signup/code', { body })),
-  verifySignup: (email: string, code: string) =>
-    unwrap(api.POST('/api/v1/auth/signup/verify', { body: { email, code } })),
+  verifySignup: (email: string, emailCode: string, smsCode: string) =>
+    unwrap(api.POST('/api/v1/auth/signup/verify', { body: { email, emailCode, smsCode } })),
   requestLoginCode: (email: string) => unwrap(api.POST('/api/v1/auth/login/code', { body: { email } })),
   verifyLogin: (email: string, code: string) =>
     unwrap(api.POST('/api/v1/auth/login/verify', { body: { email, code } })),

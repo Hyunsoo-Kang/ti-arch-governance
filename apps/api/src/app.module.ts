@@ -5,7 +5,9 @@ import { InboxModule } from './modules/inbox/index'
 import { UsersModule } from './modules/users/index'
 import { ConfigModule } from './shared/config/config.module'
 import { EventsModule } from './shared/events/in-process-dispatcher'
+import { CryptoModule } from './shared/crypto/crypto.module'
 import { MailModule } from './shared/mail/mail.module'
+import { SmsModule } from './shared/sms/sms.module'
 import { OriginMiddleware } from './shared/http/origin.middleware'
 import { PrismaModule } from './shared/prisma/prisma.module'
 import { TraceMiddleware } from './shared/request-context/trace.middleware'
@@ -15,7 +17,9 @@ import { TraceMiddleware } from './shared/request-context/trace.middleware'
     ConfigModule,
     PrismaModule,
     EventsModule,
+    CryptoModule,
     MailModule,
+    SmsModule,
     AuditModule,
     InboxModule,
     UsersModule,

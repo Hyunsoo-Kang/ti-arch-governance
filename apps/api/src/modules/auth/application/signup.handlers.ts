@@ -2,11 +2,14 @@ import { Inject, Injectable } from '@nestjs/common'
 import { z } from 'zod'
 import { APP_CONFIG } from '../../../shared/config/config.module'
 import type { AppConfig } from '../../../shared/config/config.schema'
+import { PII_CIPHER } from '../../../shared/crypto/crypto.module'
+import type { PiiCipher } from '../../../shared/crypto/pii-cipher'
 import { DomainError } from '../../../shared/errors/domain-error'
 import { Database } from '../../../shared/prisma/transaction'
 import { AuditRecorder } from '../../audit/index'
 import { UserAccounts } from '../../users/index'
 import { isCompanyEmail, normalizeEmail } from '../domain/email-domain'
+import { maskPhone, normalizeKoreanMobile } from '../domain/phone'
 import type { AuthRequestMeta } from './auth-context'
 import { AUTH_IDENTITY_REPOSITORY, type AuthIdentityRepository } from './auth-identity.repository'
 import { CodeIssuer } from './code-issuer'
@@ -22,8 +25,9 @@ const signupPayload = z.object({
     .max(50)
     .nullish()
     .transform((value) => (value ? value : null)),
+  phoneCipher: z.string().min(1),
+  phoneLast4: z.string().regex(/^\d{4}$/),
 })
-export type SignupProfile = z.infer<typeof signupPayload>
 
 export interface AuthenticatedResult {
   userId: string
@@ -54,27 +58,47 @@ export class EmailPolicy {
   }
 }
 
+function invalidField(field: string, message: string): DomainError {
+  return new DomainError('validation', message, { errors: [{ field, message }] })
+}
+
 @Injectable()
 export class RequestSignupCodeHandler {
   constructor(
     @Inject(EmailPolicy) private readonly emails: EmailPolicy,
     @Inject(UserAccounts) private readonly accounts: UserAccounts,
     @Inject(CodeIssuer) private readonly issuer: CodeIssuer,
+    @Inject(PII_CIPHER) private readonly cipher: PiiCipher,
   ) {}
 
   async execute(
-    input: { email: string; name: string; teamCode: string; jobTitle?: string | undefined },
+    input: { email: string; name: string; phone: string; teamCode: string; jobTitle?: string | undefined },
     meta: AuthRequestMeta,
-  ): Promise<{ challenge: string }> {
+  ): Promise<{ challenge: string; sentTo: string }> {
     const email = await this.emails.requireCompanyEmail(input.email, 'signup')
+    const phone = normalizeKoreanMobile(input.phone)
+    if (!phone) throw invalidField('phone', '휴대폰 번호 형식이 아닙니다')
     if (await this.accounts.findByEmail(email)) throw new DomainError('already-registered', '이미 가입')
-    const profile = signupPayload.parse(input)
-    if (!(await this.accounts.teamExists(profile.teamCode))) {
-      throw new DomainError('validation', '없는 팀', {
-        errors: [{ field: 'teamCode', message: '존재하지 않는 팀입니다' }],
-      })
-    }
-    return this.issuer.issue({ email, purpose: 'signup', signupPayload: profile, meta })
+    if (!(await this.accounts.teamExists(input.teamCode)))
+      throw invalidField('teamCode', '존재하지 않는 팀입니다')
+    const payload = signupPayload.parse({
+      name: input.name,
+      teamCode: input.teamCode,
+      jobTitle: input.jobTitle,
+      phoneCipher: Buffer.from(this.cipher.encrypt(phone)).toString('base64'),
+      phoneLast4: phone.slice(-4),
+    })
+    const { challenge } = await this.issuer.issue({
+      email,
+      purpose: 'signup',
+      deliveries: [
+        { channel: 'email', to: email },
+        { channel: 'sms', to: phone },
+      ],
+      signupPayload: payload,
+      meta,
+    })
+    return { challenge, sentTo: maskPhone(phone) }
   }
 }
 
@@ -90,19 +114,32 @@ export class VerifySignupHandler {
     @Inject(Database) private readonly db: Database,
   ) {}
 
-  async execute(input: { email: string; code: string }, meta: AuthRequestMeta): Promise<AuthenticatedResult> {
+  async execute(
+    input: { email: string; emailCode: string; smsCode: string },
+    meta: AuthRequestMeta,
+  ): Promise<AuthenticatedResult> {
     const email = await this.emails.requireCompanyEmail(input.email, 'signup')
-    const stored = await this.verifier.verify({
+    const [stored] = await this.verifier.verify({
       email,
       purpose: 'signup',
-      code: input.code,
+      entries: [
+        { channel: 'email', code: input.emailCode },
+        { channel: 'sms', code: input.smsCode },
+      ],
       challenge: meta.challenge,
     })
-    const profile = signupPayload.parse(stored.signupPayload)
+    const profile = signupPayload.parse(stored?.signupPayload)
     return this.db.transaction(async () => {
       if (await this.accounts.findByEmail(email)) throw new DomainError('already-registered', '이미 가입')
       const user = await this.accounts.register(
-        { email, ...profile },
+        {
+          email,
+          name: profile.name,
+          teamCode: profile.teamCode,
+          jobTitle: profile.jobTitle,
+          phoneCipher: new Uint8Array(Buffer.from(profile.phoneCipher, 'base64')),
+          phoneLast4: profile.phoneLast4,
+        },
         { bootstrapAdmin: this.emails.isBootstrapAdmin(email) },
       )
       const now = new Date()

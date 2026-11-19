@@ -13,6 +13,8 @@ export const REDACT_PATHS = [
   '*.tokenHash',
   '*.codeHmac',
   '*.challenge',
+  '*.phone',
+  '*.to',
 ]
 
 export function createRootLogger(level = process.env['LOG_LEVEL'] ?? 'info'): Logger {

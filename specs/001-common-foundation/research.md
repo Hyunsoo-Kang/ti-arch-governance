@@ -35,20 +35,16 @@ plan의 Technical Context에서 정해야 할 항목을 정리한다. 버전은 
   - `@prisma/adapter-neon`(HTTP/WebSocket): 테스트에서 다른 드라이버를 써야 해 기각.
   - Supabase: 인증·스토리지 등 쓰지 않을 기능이 많아 기각.
 
-## R3. 인증 코드 메일 발송
+## R3. 인증 코드 전달(문자·메일)
 
-- Decision: MVP는 `MailSender` 포트 뒤의 SMTP 어댑터로 Gmail SMTP(`smtp.gmail.com:465`, 앱 비밀번호)를 쓴다.
-  개발·E2E는 발송 대신 DB에 기록하는 `capture` 어댑터를 쓰며 Production에서는 켤 수 없다. → ADR-0012(ADR-0008의 메일 결정 대체)
-- Rationale: 추가 비용과 DNS 작업이 없다. 회사 GWS·GCP 연동이 승인되면 발신 계정을 회사 공용 계정으로 바꾸고,
-  필요하면 Gmail API 어댑터를 같은 포트로 추가한다.
-- Alternatives:
-  - Resend: 회사 DNS 권한과 유료 요금제가 필요해 MVP에서 보류(어댑터는 남겨 둠).
-  - Workspace SMTP 릴레이: 관리자 설정과 Vercel 발신 IP 문제로 기각.
-  - Gmail API: GCP 승인 이후로 미룸.
-- Risk: 발신 주소가 `@gmail.com`이면 사내 메일 필터가 스팸으로 분류할 수 있다. 배포 전 실제 회사 메일함으로 도착률을
-  확인한다(SC-001). 메일이 막힌 사용자는 비상 코드(R16)로 로그인한다.
-- 발송량: 개인 Gmail은 하루 약 500통, Workspace는 약 2,000통이다. 사용자 수 × 하루 로그인 횟수가 한도에 가까워지면
-  발신 방식을 바꾼다.
+- Decision: MVP는 Twilio로 보낸다. 문자는 Messages API, 메일은 Comms Email API(`comms.twilio.com/v1/Emails`)이며 같은
+  API 키(`SK…`)로 인증한다. 가입은 이메일·문자 코드 두 개, 로그인은 문자 코드 하나다. 개발·E2E는 `capture`를 쓴다.
+  → ADR-0013(ADR-0012의 Gmail SMTP를 대체, SMTP 어댑터는 대안으로 남김)
+- Rationale: 사내 메일 스팸 필터를 로그인 경로에서 피하고, 문자와 메일을 한 서비스·한 키로 다룬다. 회사 GWS·GCP 연동이
+  승인되면 Google 로그인으로 옮긴다.
+- Alternatives: Gmail SMTP(ADR-0012), Resend·SendGrid(별도 계정·DNS), 이메일 코드만(사내 스팸 필터 위험).
+- Risk: 체험 계정은 인증한 번호로만 보내고 문구가 붙는다. 한국 번호로 가는 국제 문자는 지연·차단될 수 있어 배포 전에
+  실제 번호로 확인한다(SC-001). 막힌 사용자는 비상 코드(R16)로 로그인한다.
 
 ## R4. 인증 코드 저장과 검증
 
@@ -71,7 +67,7 @@ plan의 Technical Context에서 정해야 할 항목을 정리한다. 버전은 
 
 - Decision: DB 세션. 로그인 성공 시 256비트 랜덤 토큰을 `HttpOnly; Secure; SameSite=Lax; Path=/` 쿠키로 주고,
   DB에는 토큰의 SHA-256만 저장한다. → ADR-0009, ADR-0010
-  - 2시간 무활동이면 만료하고, 활동이 있어도 로그인 후 12시간이면 만료한다(FR-003).
+  - 무활동·최대 유지 시간은 설정값이다. MVP는 7일, 운영 전환 시 2시간·12시간(FR-003, ADR-0013).
   - 요청마다 세션을 조회하고 마지막 활동 시각을 갱신한다(1분 단위로만 기록).
   - 알림 갱신처럼 화면이 자동으로 보내는 요청은 활동 시각을 갱신하지 않는다. 클라이언트가 `x-passive: 1` 헤더를
     붙이고, 서버는 이 헤더가 있고 읽기 요청일 때만 갱신을 건너뛴다.

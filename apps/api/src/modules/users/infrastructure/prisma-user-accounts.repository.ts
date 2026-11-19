@@ -6,7 +6,14 @@ import type {
   UserAccountsRepository,
 } from '../application/user-accounts.repository'
 
-const select = { id: true, email: true, name: true, status: true } as const
+const select = {
+  id: true,
+  email: true,
+  name: true,
+  status: true,
+  phoneCipher: true,
+  phoneLast4: true,
+} as const
 
 @Injectable()
 export class PrismaUserAccountsRepository implements UserAccountsRepository {
@@ -23,7 +30,14 @@ export class PrismaUserAccountsRepository implements UserAccountsRepository {
   async create(account: NewAccount): Promise<AccountSummary> {
     const team = await this.db.client.team.findUniqueOrThrow({ where: { code: account.teamCode } })
     return this.db.client.user.create({
-      data: { email: account.email, name: account.name, jobTitle: account.jobTitle, teamId: team.id },
+      data: {
+        email: account.email,
+        name: account.name,
+        jobTitle: account.jobTitle,
+        teamId: team.id,
+        phoneCipher: new Uint8Array(account.phoneCipher),
+        phoneLast4: account.phoneLast4,
+      },
       select,
     })
   }

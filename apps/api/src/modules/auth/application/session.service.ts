@@ -1,5 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { isSessionValid, newSessionTimes, shouldTouch } from '../domain/session'
+import { APP_CONFIG } from '../../../shared/config/config.module'
+import type { AppConfig } from '../../../shared/config/config.schema'
+import {
+  isSessionValid,
+  newSessionTimes,
+  type SessionPolicy,
+  sessionPolicy,
+  shouldTouch,
+} from '../domain/session'
 import { generateToken, hashToken } from './secure-token'
 import { SESSION_REPOSITORY, type SessionRepository } from './session.repository'
 
@@ -10,7 +18,14 @@ export interface IssuedSession {
 
 @Injectable()
 export class SessionService {
-  constructor(@Inject(SESSION_REPOSITORY) private readonly sessions: SessionRepository) {}
+  private readonly policy: SessionPolicy
+
+  constructor(
+    @Inject(SESSION_REPOSITORY) private readonly sessions: SessionRepository,
+    @Inject(APP_CONFIG) config: AppConfig,
+  ) {
+    this.policy = sessionPolicy(config.SESSION_IDLE_HOURS, config.SESSION_ABSOLUTE_HOURS)
+  }
 
   async issue(
     userId: string,
@@ -18,7 +33,7 @@ export class SessionService {
     now = new Date(),
   ): Promise<IssuedSession> {
     const token = generateToken()
-    const times = newSessionTimes(now)
+    const times = newSessionTimes(this.policy, now)
     await this.sessions.create({ userId, tokenHash: hashToken(token), ...times, ...meta })
     return { token, expiresAt: times.expiresAt }
   }
@@ -29,7 +44,7 @@ export class SessionService {
     now = new Date(),
   ): Promise<{ sessionId: string; userId: string } | null> {
     const session = await this.sessions.findByTokenHash(hashToken(token))
-    if (!session || !isSessionValid(session, now)) return null
+    if (!session || !isSessionValid(this.policy, session, now)) return null
     if (shouldTouch(session, now, passive)) await this.sessions.touch(session.id, now)
     return { sessionId: session.id, userId: session.userId }
   }

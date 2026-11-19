@@ -1,6 +1,6 @@
 # ADR-0012: MVP 인증 메일은 Gmail SMTP로 보낸다
 
-- 상태: Accepted
+- 상태: Superseded by ADR-0013
 - 날짜: 2026-11-20
 
 ## 맥락

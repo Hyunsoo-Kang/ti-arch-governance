@@ -6,6 +6,8 @@ import { CaptureMailSender } from './capture-mail-sender'
 import { MAIL_SENDER, type MailSender } from './mail-sender.port'
 import { ResendMailSender } from './resend-mail-sender'
 import { SmtpMailSender } from './smtp-mail-sender'
+import { TwilioEmailSender } from './twilio-email-sender'
+import { twilioCredentials } from '../sms/sms.module'
 
 @Global()
 @Module({
@@ -15,6 +17,8 @@ import { SmtpMailSender } from './smtp-mail-sender'
       inject: [APP_CONFIG, Database],
       useFactory: (config: AppConfig, db: Database): MailSender => {
         switch (config.MAIL_DRIVER) {
+          case 'twilio':
+            return new TwilioEmailSender(twilioCredentials(config), config.MAIL_FROM)
           case 'smtp':
             return new SmtpMailSender({
               host: config.SMTP_HOST,

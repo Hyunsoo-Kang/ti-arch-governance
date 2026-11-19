@@ -3,6 +3,8 @@ export interface AccountSummary {
   email: string
   name: string
   status: 'active' | 'inactive'
+  phoneCipher: Uint8Array
+  phoneLast4: string
 }
 
 export interface NewAccount {
@@ -10,6 +12,8 @@ export interface NewAccount {
   name: string
   teamCode: string
   jobTitle: string | null
+  phoneCipher: Uint8Array
+  phoneLast4: string
 }
 
 export const USER_ACCOUNTS_REPOSITORY = Symbol('USER_ACCOUNTS_REPOSITORY')

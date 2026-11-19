@@ -15,6 +15,7 @@ export type ErrorCode =
   | 'last-admin'
   | 'immutable-version'
   | 'invalid-reference'
+  | 'phone-missing'
 
 export interface FieldError {
   field: string

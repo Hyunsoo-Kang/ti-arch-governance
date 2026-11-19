@@ -7,6 +7,7 @@ const valid = {
   INTERNAL_PROXY_SECRET: 'a'.repeat(16),
   ALLOWED_EMAIL_DOMAINS: 'Example.com, corp.example.com',
   AUTH_CODE_PEPPER: 'p'.repeat(32),
+  PII_ENCRYPTION_KEY: 'e'.repeat(32),
   ALLOWED_ORIGINS: 'http://localhost:3000',
   MAIL_DRIVER: 'capture',
   MAIL_FROM: 'TI <no-reply@example.com>',
@@ -36,6 +37,24 @@ describe('configSchema', () => {
       SMTP_PASSWORD: 'app-pass',
     })
     expect(config).toMatchObject({ SMTP_HOST: 'smtp.gmail.com', SMTP_PORT: 465 })
+  })
+
+  it('twilio는 계정 SID·API 키와, 문자에는 발신 번호나 메시징 서비스가 필요하다', () => {
+    const twilio = { TWILIO_ACCOUNT_SID: 'AC1', TWILIO_API_KEY_SID: 'SK1', TWILIO_API_KEY_SECRET: 's' }
+    expect(configSchema.safeParse({ ...valid, MAIL_DRIVER: 'twilio' }).success).toBe(false)
+    expect(configSchema.safeParse({ ...valid, MAIL_DRIVER: 'twilio', ...twilio }).success).toBe(true)
+    expect(configSchema.safeParse({ ...valid, SMS_DRIVER: 'twilio', ...twilio }).success).toBe(false)
+    expect(
+      configSchema.safeParse({ ...valid, SMS_DRIVER: 'twilio', ...twilio, TWILIO_SMS_FROM: '+15005550006' })
+        .success,
+    ).toBe(true)
+  })
+
+  it('production에서는 문자도 capture를 쓸 수 없다', () => {
+    expect(
+      configSchema.safeParse({ ...valid, NODE_ENV: 'production', MAIL_DRIVER: 'resend', RESEND_API_KEY: 'k' })
+        .success,
+    ).toBe(false)
   })
 
   it('resend는 API 키가 필요하다', () => {

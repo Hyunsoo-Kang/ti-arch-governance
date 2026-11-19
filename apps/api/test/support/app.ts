@@ -8,6 +8,7 @@ import { configureApp } from '../../src/app.factory'
 
 export const TEST_ORIGIN = 'http://localhost:3000'
 export const TEST_PROXY_SECRET = 'test-proxy-secret-0001'
+export const TEST_PII_KEY = 'test-pii-key-0123456789abcdef01234567'
 
 export const testEnv = (): Record<string, string> => ({
   NODE_ENV: 'test',
@@ -16,6 +17,10 @@ export const testEnv = (): Record<string, string> => ({
   ALLOWED_EMAIL_DOMAINS: 'example.com',
   BOOTSTRAP_ADMIN_EMAILS: 'boot@example.com',
   AUTH_CODE_PEPPER: 'test-pepper-0123456789abcdef0123456789',
+  PII_ENCRYPTION_KEY: TEST_PII_KEY,
+  SMS_DRIVER: 'capture',
+  SESSION_IDLE_HOURS: '2',
+  SESSION_ABSOLUTE_HOURS: '12',
   ALLOWED_ORIGINS: TEST_ORIGIN,
   MAIL_DRIVER: 'capture',
   MAIL_FROM: 'TI <no-reply@example.com>',

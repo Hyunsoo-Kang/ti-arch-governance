@@ -44,6 +44,7 @@ export class MeDto {
   @ApiProperty() name: string
   @ApiProperty({ enum: ['active', 'inactive'], enumName: 'UserStatus' }) status: 'active' | 'inactive'
   @ApiProperty({ type: String, nullable: true }) jobTitle: string | null
+  @ApiProperty({ example: '010-****-1234', description: '가운데를 가린 휴대폰 번호' }) phone: string
   @ApiProperty({ type: TeamRefDto }) team: TeamRefDto
   @ApiProperty() unassigned: boolean
   @ApiProperty({ type: [RoleAssignmentDto] }) roles: RoleAssignmentDto[]

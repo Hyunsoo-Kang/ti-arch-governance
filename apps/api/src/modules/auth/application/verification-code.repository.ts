@@ -1,9 +1,10 @@
-import type { CodePurpose, CodeState, SendCounts } from '../domain/verification-code'
+import type { CodeChannel, CodePurpose, CodeState, SendCounts } from '../domain/verification-code'
 
 export interface StoredCode extends CodeState {
   id: string
   email: string
   purpose: CodePurpose
+  channel: CodeChannel
   codeHmac: Uint8Array
   signupPayload: unknown
   issuedBy: string | null
@@ -12,6 +13,7 @@ export interface StoredCode extends CodeState {
 export interface NewCode {
   email: string
   purpose: CodePurpose
+  channel: CodeChannel
   codeHmac: Uint8Array
   challengeHash: Uint8Array
   signupPayload: unknown
@@ -28,6 +30,7 @@ export interface VerificationCodeRepository {
   findLatestForChallenge(
     email: string,
     purpose: CodePurpose,
+    channel: CodeChannel,
     challengeHash: Uint8Array,
   ): Promise<StoredCode | null>
   incrementAttempts(id: string): Promise<number>

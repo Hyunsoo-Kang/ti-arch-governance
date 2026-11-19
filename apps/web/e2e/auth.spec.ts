@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createUser, expectNoA11yViolations, lastMailCode, pick, signup, uniqueEmail } from './support'
+import { createUser, expectNoA11yViolations, lastSmsCode, pick, signup, uniqueEmail } from './support'
 
 test.describe('가입·로그인 (US1)', () => {
   test('회사 도메인이 아닌 이메일은 안내하고 코드를 보내지 않는다', async ({ page }) => {
@@ -7,11 +7,12 @@ test.describe('가입·로그인 (US1)', () => {
     await expectNoA11yViolations(page)
     await page.getByLabel('회사 이메일').fill('kim@gmail.com')
     await page.getByLabel('이름').fill('김외부')
+    await page.getByLabel('휴대폰 번호').fill('010-1111-2222')
     await pick(page, '소속 담당', '항공담당')
     await pick(page, '소속 팀', '항공사업팀')
     await page.getByRole('button', { name: '인증 코드 받기' }).click()
     await expect(page.getByRole('main').getByRole('alert')).toHaveText('회사 이메일로만 가입할 수 있습니다')
-    await expect(page.getByLabel('인증 코드 6자리')).toHaveCount(0)
+    await expect(page.getByLabel('이메일로 받은 코드')).toHaveCount(0)
   })
 
   test('가입하면 역할 미지정 상태로 대시보드에 들어간다', async ({ page }) => {
@@ -24,21 +25,23 @@ test.describe('가입·로그인 (US1)', () => {
 
   test('틀린 코드는 거부하고 맞는 코드로 로그인한다', async ({ page }) => {
     const email = uniqueEmail('e2e-login')
-    createUser(email, '김수행')
+    const phone = createUser(email, '김수행')
     await page.goto('/login')
     await expectNoA11yViolations(page)
     await page.getByLabel('회사 이메일').fill(email)
     await page.getByRole('button', { name: '인증 코드 받기' }).click()
-    await page.getByLabel('인증 코드 6자리').waitFor()
-    const code = lastMailCode(email)
-    await page.getByLabel('인증 코드 6자리').fill(code === '000000' ? '111111' : '000000')
+    const codeInput = page.getByLabel('문자로 받은 코드')
+    await codeInput.waitFor()
+    await expect(page.getByText(/010-\*\*\*\*-\d{4}로 보낸 코드/)).toBeVisible()
+    const code = lastSmsCode(phone)
+    await codeInput.fill(code === '000000' ? '111111' : '000000')
     await page.getByRole('button', { name: '확인' }).click()
     await expect(page.getByRole('main').getByRole('alert')).toContainText(
       '인증 코드가 올바르지 않거나 만료되었습니다',
     )
     await expectNoA11yViolations(page)
 
-    await page.getByLabel('인증 코드 6자리').fill(code)
+    await codeInput.fill(code)
     await page.getByRole('button', { name: '확인' }).click()
     await expect(page.getByRole('heading', { name: '김수행님, 환영합니다' })).toBeVisible()
   })

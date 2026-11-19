@@ -29,8 +29,23 @@ export function lastMailCode(email: string): string {
   return code
 }
 
-export function createUser(email: string, name: string): void {
-  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:user', email, name], { encoding: 'utf8' })
+export function uniquePhone(): string {
+  const digits = String(Math.floor(Math.random() * 1e8)).padStart(8, '0')
+  return `010-${digits.slice(0, 4)}-${digits.slice(4)}`
+}
+
+export function createUser(email: string, name: string, phone = uniquePhone()): string {
+  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:user', email, name, 'DTI', phone], {
+    encoding: 'utf8',
+  })
+  return phone
+}
+
+export function lastSmsCode(phone: string): string {
+  const out = execFileSync('pnpm', ['--filter', 'api', '--silent', 'sms:last', phone], { encoding: 'utf8' })
+  const code = /인증 코드 (\d{6})/.exec(out)?.[1]
+  if (!code) throw new Error(`문자에서 코드를 찾지 못함: ${out}`)
+  return code
 }
 
 export async function expectNoA11yViolations(page: Page): Promise<void> {
@@ -45,17 +60,24 @@ export async function pick(page: Page, label: string, option: string): Promise<v
   await page.getByRole('option', { name: option }).click()
 }
 
-export async function signup(page: Page, email: string, name = '김수행'): Promise<void> {
+export async function signup(
+  page: Page,
+  email: string,
+  name = '김수행',
+  phone = uniquePhone(),
+): Promise<void> {
   await page.goto('/signup')
   await page.getByLabel('회사 이메일').fill(email)
   await page.getByLabel('이름').fill(name)
+  await page.getByLabel('휴대폰 번호').fill(phone)
   await pick(page, '소속 담당', '금융담당')
   await pick(page, '소속 팀', '금융DX1팀')
   await page.getByLabel('직무 (선택)').fill('수행 PM')
   await page.getByRole('button', { name: '인증 코드 받기' }).click()
-  const codeInput = page.getByLabel('인증 코드 6자리')
-  await codeInput.waitFor()
-  await codeInput.fill(lastMailCode(email))
+  const emailCode = page.getByLabel('이메일로 받은 코드')
+  await emailCode.waitFor()
+  await emailCode.fill(lastMailCode(email))
+  await page.getByLabel('문자로 받은 코드').fill(lastSmsCode(phone))
   await page.getByRole('button', { name: '확인' }).click()
   await expect(page.getByRole('heading', { name: `${name}님, 환영합니다` })).toBeVisible()
 }

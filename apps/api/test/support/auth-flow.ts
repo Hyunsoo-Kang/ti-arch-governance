@@ -2,6 +2,10 @@ import type { Response } from 'supertest'
 import { TEST_ORIGIN, type TestApp } from './app'
 import { ownerDb } from './db'
 
+export const TEST_PHONE = '010-1234-5678'
+export const TEST_PHONE_E164 = '+821012345678'
+export const DEFAULT_USER_PHONE_E164 = '+821000000000'
+
 export function cookieFrom(res: Response, name: string): string | null {
   const raw = res.headers['set-cookie'] as unknown
   const list = Array.isArray(raw) ? (raw as string[]) : typeof raw === 'string' ? [raw] : []
@@ -11,19 +15,32 @@ export function cookieFrom(res: Response, name: string): string | null {
   return pair.endsWith('=') ? null : pair
 }
 
-export async function lastCode(email: string): Promise<string> {
-  const mail = await ownerDb().capturedMail.findFirstOrThrow({
-    where: { to: email },
+async function lastCaptured(channel: 'email' | 'sms', to: string, pattern: RegExp): Promise<string> {
+  const message = await ownerDb().capturedMail.findFirstOrThrow({
+    where: { channel, to },
     orderBy: { createdAt: 'desc' },
   })
-  const match = /인증 코드: (\d{6})/.exec(mail.text)
-  if (!match?.[1]) throw new Error('메일에서 코드를 찾지 못함')
+  const match = pattern.exec(message.text)
+  if (!match?.[1]) throw new Error(`${channel}에서 코드를 찾지 못함`)
   return match[1]
+}
+
+export function lastCode(email: string): Promise<string> {
+  return lastCaptured('email', email, /인증 코드: (\d{6})/)
+}
+
+export function lastSms(phoneE164: string = DEFAULT_USER_PHONE_E164): Promise<string> {
+  return lastCaptured('sms', phoneE164, /인증 코드 (\d{6})/)
+}
+
+export async function signupCodes(email: string, phoneE164 = TEST_PHONE_E164) {
+  return { emailCode: await lastCode(email), smsCode: await lastSms(phoneE164) }
 }
 
 export const signupBody = (email: string) => ({
   email,
   name: '김아키',
+  phone: TEST_PHONE,
   teamCode: 'DTI',
   jobTitle: 'TA',
 })
@@ -45,7 +62,7 @@ export async function signupAndLogin(
 ): Promise<{ session: string; userId: string }> {
   const sent = await post(t, '/auth/signup/code', signupBody(email)).expect(202)
   const challenge = cookieFrom(sent, 'tig_challenge')
-  const verified = await post(t, '/auth/signup/verify', { email, code: await lastCode(email) }, [
+  const verified = await post(t, '/auth/signup/verify', { email, ...(await signupCodes(email)) }, [
     challenge,
   ]).expect(201)
   const session = cookieFrom(verified, 'tig_session')

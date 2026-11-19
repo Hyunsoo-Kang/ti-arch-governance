@@ -8,6 +8,7 @@ const HOUR_MS = 60 * MINUTE_MS
 const LIMITS = { emailPerMinute: 1, emailPerHour: 5, ipPerHour: 20 } as const
 
 export type CodePurpose = 'signup' | 'login'
+export type CodeChannel = 'email' | 'sms'
 
 export interface CodeState {
   expiresAt: Date

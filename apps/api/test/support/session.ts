@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import type { ArchitectArea, DivisionCode, Role } from '../../src/shared/authz/index'
 import { generateToken, hashToken } from '../../src/modules/auth/application/secure-token'
-import { newSessionTimes } from '../../src/modules/auth/domain/session'
+import { newSessionTimes, sessionPolicy } from '../../src/modules/auth/domain/session'
+import { PiiCipher } from '../../src/shared/crypto/pii-cipher'
+import { TEST_PII_KEY } from './app'
 import { divisionId, ownerDb } from './db'
 
 export interface TestGrant {
@@ -22,6 +24,7 @@ export async function createUser(
     email?: string
     name?: string
     team?: string
+    phone?: string
     withSession?: boolean
   } = {},
 ): Promise<TestUser> {
@@ -32,6 +35,8 @@ export async function createUser(
       email,
       name: options.name ?? '테스트',
       jobTitle: '아키텍트',
+      phoneCipher: new PiiCipher(TEST_PII_KEY).encrypt(options.phone ?? '+821000000000'),
+      phoneLast4: (options.phone ?? '+821000000000').slice(-4),
       teamId: (await db.team.findUniqueOrThrow({ where: { code: options.team ?? 'DTI' } })).id,
     },
   })
@@ -49,7 +54,11 @@ export async function createUser(
   if (options.withSession === false) return { id: user.id, email, cookie: '' }
   const token = generateToken()
   await db.session.create({
-    data: { userId: user.id, tokenHash: new Uint8Array(hashToken(token)), ...newSessionTimes(new Date()) },
+    data: {
+      userId: user.id,
+      tokenHash: new Uint8Array(hashToken(token)),
+      ...newSessionTimes(sessionPolicy(2, 12), new Date()),
+    },
   })
   return { id: user.id, email, cookie: `tig_session=${token}` }
 }

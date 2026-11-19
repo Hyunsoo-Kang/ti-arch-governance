@@ -175,6 +175,11 @@ export interface components {
             name: string;
             status: components["schemas"]["UserStatus"];
             jobTitle: string | null;
+            /**
+             * @description 가운데를 가린 휴대폰 번호
+             * @example 010-****-1234
+             */
+            phone: string;
             team: components["schemas"]["TeamRefDto"];
             unassigned: boolean;
             roles: components["schemas"]["RoleAssignmentDto"][];
@@ -212,19 +217,39 @@ export interface components {
             /** Format: email */
             email: string;
             name: string;
+            /**
+             * @description 휴대폰 번호. 인증 코드를 문자로 받는다
+             * @example 010-1234-5678
+             */
+            phone: string;
             /** @description 소속 팀 코드(GET /org) */
             teamCode: string;
             /** @description 선택 항목 */
             jobTitle?: string;
         };
-        VerifyRequestDto: {
+        CodeSentDto: {
+            /**
+             * @description 문자를 보낸 번호(가운데 가림)
+             * @example 010-****-5678
+             */
+            sentTo: string;
+        };
+        SignupVerifyDto: {
             /** Format: email */
             email: string;
-            code: string;
+            /** @description 이메일로 받은 코드 */
+            emailCode: string;
+            /** @description 문자로 받은 코드 */
+            smsCode: string;
         };
         EmailRequestDto: {
             /** Format: email */
             email: string;
+        };
+        VerifyRequestDto: {
+            /** Format: email */
+            email: string;
+            code: string;
         };
     };
     responses: never;
@@ -320,7 +345,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CodeSentDto"];
+                };
             };
             /** @description RFC 9457 Problem Details */
             400: {
@@ -369,7 +396,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["VerifyRequestDto"];
+                "application/json": components["schemas"]["SignupVerifyDto"];
             };
         };
         responses: {
@@ -429,7 +456,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CodeSentDto"];
+                };
             };
             /** @description RFC 9457 Problem Details */
             400: {

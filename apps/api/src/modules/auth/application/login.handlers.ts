@@ -1,8 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common'
+import { PII_CIPHER } from '../../../shared/crypto/crypto.module'
+import type { PiiCipher } from '../../../shared/crypto/pii-cipher'
 import { DomainError } from '../../../shared/errors/domain-error'
 import { Database } from '../../../shared/prisma/transaction'
 import { AuditRecorder } from '../../audit/index'
 import { UserAccounts } from '../../users/index'
+import { maskPhone } from '../domain/phone'
 import type { AuthRequestMeta } from './auth-context'
 import { AUTH_IDENTITY_REPOSITORY, type AuthIdentityRepository } from './auth-identity.repository'
 import { CodeIssuer } from './code-issuer'
@@ -16,14 +19,27 @@ export class RequestLoginCodeHandler {
     @Inject(EmailPolicy) private readonly emails: EmailPolicy,
     @Inject(UserAccounts) private readonly accounts: UserAccounts,
     @Inject(CodeIssuer) private readonly issuer: CodeIssuer,
+    @Inject(PII_CIPHER) private readonly cipher: PiiCipher,
   ) {}
 
-  async execute(input: { email: string }, meta: AuthRequestMeta): Promise<{ challenge: string }> {
+  async execute(
+    input: { email: string },
+    meta: AuthRequestMeta,
+  ): Promise<{ challenge: string; sentTo: string }> {
     const email = await this.emails.requireCompanyEmail(input.email, 'login')
     const account = await this.accounts.findByEmail(email)
     if (!account) throw new DomainError('not-registered', '미가입')
     if (account.status !== 'active') throw new DomainError('user-inactive', '비활성')
-    return this.issuer.issue({ email, purpose: 'login', signupPayload: null, meta })
+    if (account.phoneCipher.length === 0) throw new DomainError('phone-missing', '번호 없음')
+    const phone = this.cipher.decrypt(account.phoneCipher)
+    const { challenge } = await this.issuer.issue({
+      email,
+      purpose: 'login',
+      deliveries: [{ channel: 'sms', to: phone }],
+      signupPayload: null,
+      meta,
+    })
+    return { challenge, sentTo: maskPhone(phone) }
   }
 }
 
@@ -41,7 +57,12 @@ export class VerifyLoginHandler {
 
   async execute(input: { email: string; code: string }, meta: AuthRequestMeta): Promise<AuthenticatedResult> {
     const email = await this.emails.requireCompanyEmail(input.email, 'login')
-    await this.verifier.verify({ email, purpose: 'login', code: input.code, challenge: meta.challenge })
+    await this.verifier.verify({
+      email,
+      purpose: 'login',
+      entries: [{ channel: 'sms', code: input.code }],
+      challenge: meta.challenge,
+    })
     const account = await this.accounts.findByEmail(email)
     if (!account) throw new DomainError('not-registered', '미가입')
     if (account.status !== 'active') throw new DomainError('user-inactive', '비활성')

@@ -41,6 +41,7 @@ export class UserAccounts {
         name: account.name,
         teamCode: account.teamCode,
         jobTitle: account.jobTitle,
+        phone: `****${account.phoneLast4}`,
       },
     })
     if (options.bootstrapAdmin) {

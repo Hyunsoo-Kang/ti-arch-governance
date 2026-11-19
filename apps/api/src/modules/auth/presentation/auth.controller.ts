@@ -19,7 +19,13 @@ import {
   VerifySignupHandler,
 } from '../application/signup.handlers'
 import { clearChallengeCookie, readChallenge, setChallengeCookie } from './challenge-cookie'
-import { EmailRequestDto, SignupRequestDto, VerifyRequestDto } from './dto/auth.dto'
+import {
+  CodeSentDto,
+  EmailRequestDto,
+  SignupRequestDto,
+  SignupVerifyDto,
+  VerifyRequestDto,
+} from './dto/auth.dto'
 import { clearSessionCookie, setSessionCookie } from './session-cookie'
 
 function meta(req: Request): AuthRequestMeta {
@@ -45,15 +51,16 @@ export class AuthController {
   @Post('signup/code')
   @Public()
   @HttpCode(202)
-  @ApiResponse({ status: 202, description: '코드 발송됨. tig_challenge 쿠키 발급' })
+  @ApiResponse({ status: 202, type: CodeSentDto, description: '코드 발송됨. tig_challenge 쿠키 발급' })
   @ApiProblems(400, 403, 409, 429)
   async signupCode(
     @Body() body: SignupRequestDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<void> {
-    const { challenge } = await this.requestSignup.execute(body, meta(req))
+  ): Promise<CodeSentDto> {
+    const { challenge, sentTo } = await this.requestSignup.execute(body, meta(req))
     setChallengeCookie(res, challenge)
+    return { sentTo }
   }
 
   @Post('signup/verify')
@@ -62,7 +69,7 @@ export class AuthController {
   @ApiCreatedResponse({ type: MeDto, description: '가입 완료. 세션 쿠키 발급' })
   @ApiProblems(400, 403, 409)
   async signupVerify(
-    @Body() body: VerifyRequestDto,
+    @Body() body: SignupVerifyDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<MeDto> {
@@ -72,15 +79,16 @@ export class AuthController {
   @Post('login/code')
   @Public()
   @HttpCode(202)
-  @ApiResponse({ status: 202, description: '코드 발송됨. tig_challenge 쿠키 발급' })
+  @ApiResponse({ status: 202, type: CodeSentDto, description: '코드 발송됨. tig_challenge 쿠키 발급' })
   @ApiProblems(400, 403, 404, 429)
   async loginCode(
     @Body() body: EmailRequestDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<void> {
-    const { challenge } = await this.requestLogin.execute(body, meta(req))
+  ): Promise<CodeSentDto> {
+    const { challenge, sentTo } = await this.requestLogin.execute(body, meta(req))
     setChallengeCookie(res, challenge)
+    return { sentTo }
   }
 
   @Post('login/verify')

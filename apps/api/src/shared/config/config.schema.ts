@@ -16,8 +16,17 @@ export const configSchema = z
     ALLOWED_EMAIL_DOMAINS: csv.pipe(z.array(z.string()).min(1)),
     BOOTSTRAP_ADMIN_EMAILS: csv.default([]),
     AUTH_CODE_PEPPER: z.string().min(32),
+    SESSION_IDLE_HOURS: z.coerce.number().positive().default(168),
+    SESSION_ABSOLUTE_HOURS: z.coerce.number().positive().default(168),
     ALLOWED_ORIGINS: csv.pipe(z.array(z.url()).min(1)),
-    MAIL_DRIVER: z.enum(['smtp', 'resend', 'capture']),
+    MAIL_DRIVER: z.enum(['twilio', 'smtp', 'resend', 'capture']),
+    SMS_DRIVER: z.enum(['twilio', 'capture']).default('capture'),
+    PII_ENCRYPTION_KEY: z.string().min(32),
+    TWILIO_ACCOUNT_SID: z.string().optional(),
+    TWILIO_API_KEY_SID: z.string().optional(),
+    TWILIO_API_KEY_SECRET: z.string().optional(),
+    TWILIO_SMS_FROM: z.string().optional(),
+    TWILIO_MESSAGING_SERVICE_SID: z.string().optional(),
     MAIL_FROM: z.string().min(3),
     RESEND_API_KEY: z.string().optional(),
     SMTP_HOST: z.string().default('smtp.gmail.com'),
@@ -31,6 +40,27 @@ export const configSchema = z
         code: 'custom',
         path: ['MAIL_DRIVER'],
         message: 'production에서는 capture를 쓸 수 없다',
+      })
+    }
+    if (config.NODE_ENV === 'production' && config.SMS_DRIVER === 'capture') {
+      ctx.addIssue({ code: 'custom', path: ['SMS_DRIVER'], message: 'production에서는 capture를 쓸 수 없다' })
+    }
+    const usesTwilio = config.MAIL_DRIVER === 'twilio' || config.SMS_DRIVER === 'twilio'
+    if (
+      usesTwilio &&
+      (!config.TWILIO_ACCOUNT_SID || !config.TWILIO_API_KEY_SID || !config.TWILIO_API_KEY_SECRET)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TWILIO_API_KEY_SID'],
+        message: 'twilio 사용 시 계정 SID와 API 키가 필요하다',
+      })
+    }
+    if (config.SMS_DRIVER === 'twilio' && !config.TWILIO_SMS_FROM && !config.TWILIO_MESSAGING_SERVICE_SID) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TWILIO_SMS_FROM'],
+        message: '문자 발신 번호나 메시징 서비스 SID가 필요하다',
       })
     }
     if (config.MAIL_DRIVER === 'smtp' && (!config.SMTP_USER || !config.SMTP_PASSWORD)) {

@@ -25,10 +25,13 @@ export interface OrgOption {
 interface SignupValues {
   email: string
   name: string
+  phone: string
   orgUnitCode: string
   teamCode: string
   jobTitle: string
 }
+
+const KOREAN_MOBILE = /^(\+?82[\s-]?|0)1[016789][\s-]?\d{3,4}[\s-]?\d{4}$/
 
 function schema(t: ReturnType<typeof useTranslations<'auth'>>) {
   return z.object({
@@ -42,6 +45,7 @@ function schema(t: ReturnType<typeof useTranslations<'auth'>>) {
       .trim()
       .min(1, t('required'))
       .max(50, t('tooLong', { max: 50 })),
+    phone: z.string().trim().min(1, t('required')).regex(KOREAN_MOBILE, t('invalidPhone')),
     orgUnitCode: z.string().min(1, t('required')),
     teamCode: z.string().min(1, t('required')),
     jobTitle: z
@@ -56,6 +60,7 @@ function toRequest(values: SignupValues): SignupRequest {
   return {
     email: values.email.trim(),
     name: values.name.trim(),
+    phone: values.phone.trim(),
     teamCode: values.teamCode,
     ...(jobTitle ? { jobTitle } : {}),
   }
@@ -66,13 +71,13 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
   const router = useRouter()
   const message = useProblemMessage()
   const timer = useResendTimer()
-  const [submitted, setSubmitted] = useState<SignupRequest | null>(null)
+  const [submitted, setSubmitted] = useState<{ request: SignupRequest; sentTo: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const form = useForm<SignupValues>({
     resolver: zodResolver(schema(t)),
     mode: 'onTouched',
-    defaultValues: { email: '', name: '', orgUnitCode: '', teamCode: '', jobTitle: '' },
+    defaultValues: { email: '', name: '', phone: '', orgUnitCode: '', teamCode: '', jobTitle: '' },
   })
   const errors = form.formState.errors
   const orgUnitCode = form.watch('orgUnitCode')
@@ -82,8 +87,8 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
     setBusy(true)
     setError(null)
     try {
-      await authApi.requestSignupCode(request)
-      setSubmitted(request)
+      const { sentTo } = await authApi.requestSignupCode(request)
+      setSubmitted({ request, sentTo })
       timer.start()
     } catch (cause) {
       setError(message(cause))
@@ -92,12 +97,12 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
     }
   }
 
-  async function verify(code: string) {
+  async function verify(codes: Record<'email' | 'sms', string>) {
     if (!submitted) return
     setBusy(true)
     setError(null)
     try {
-      await authApi.verifySignup(submitted.email, code)
+      await authApi.verifySignup(submitted.request.email, codes.email, codes.sms)
       router.replace(next)
       router.refresh()
     } catch (cause) {
@@ -109,12 +114,19 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
   if (submitted) {
     return (
       <CodeStep
-        email={submitted.email}
+        fields={[
+          {
+            key: 'email',
+            label: t('emailCodeLabel'),
+            hint: t('emailCodeHint', { email: submitted.request.email }),
+          },
+          { key: 'sms', label: t('smsCodeLabel'), hint: t('smsCodeHint', { sentTo: submitted.sentTo }) },
+        ]}
         busy={busy}
         error={error}
         resendIn={timer.remaining}
-        onVerify={(code) => void verify(code)}
-        onResend={() => void send(submitted)}
+        onVerify={(codes) => void verify(codes)}
+        onResend={() => void send(submitted.request)}
         onChangeEmail={() => {
           setSubmitted(null)
           setError(null)
@@ -142,6 +154,15 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
         autoComplete="name"
         error={errors.name?.message}
         {...form.register('name')}
+      />
+      <SpringyInput
+        label={t('phone')}
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        hint={t('phoneHint')}
+        error={errors.phone?.message}
+        {...form.register('phone')}
       />
       <Controller
         control={form.control}

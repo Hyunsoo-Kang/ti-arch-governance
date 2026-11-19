@@ -3,13 +3,25 @@ import { DomainError } from '../../../shared/errors/domain-error'
 import { MAIL_SENDER, type MailSender } from '../../../shared/mail/mail-sender.port'
 import { verificationCodeMail } from '../../../shared/mail/templates/verification-code'
 import { Database } from '../../../shared/prisma/transaction'
+import { SMS_SENDER, type SmsSender } from '../../../shared/sms/sms-sender.port'
+import { verificationCodeSms } from '../../../shared/sms/templates/verification-code'
 import { AuditRecorder } from '../../audit/index'
 import { CODE_HASHER, type CodeHasher } from '../domain/code-hasher.port'
-import { checkSendLimits, type CodePurpose, newCodeExpiry } from '../domain/verification-code'
+import {
+  checkSendLimits,
+  type CodeChannel,
+  type CodePurpose,
+  newCodeExpiry,
+} from '../domain/verification-code'
 import type { AuthRequestMeta } from './auth-context'
 import { VERIFICATION_CODE_REPOSITORY, type VerificationCodeRepository } from './verification-code.repository'
 
 const CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/
+
+export interface Delivery {
+  channel: CodeChannel
+  to: string
+}
 
 @Injectable()
 export class CodeIssuer {
@@ -17,6 +29,7 @@ export class CodeIssuer {
     @Inject(VERIFICATION_CODE_REPOSITORY) private readonly codes: VerificationCodeRepository,
     @Inject(CODE_HASHER) private readonly hasher: CodeHasher,
     @Inject(MAIL_SENDER) private readonly mail: MailSender,
+    @Inject(SMS_SENDER) private readonly sms: SmsSender,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
   ) {}
@@ -24,6 +37,7 @@ export class CodeIssuer {
   async issue(input: {
     email: string
     purpose: CodePurpose
+    deliveries: Delivery[]
     signupPayload: unknown
     meta: AuthRequestMeta
     now?: Date
@@ -38,27 +52,36 @@ export class CodeIssuer {
         ? input.meta.challenge
         : this.hasher.generateChallenge()
     const challengeHash = this.hasher.hashChallenge(challenge)
-    const code = this.hasher.generateCode()
 
     await this.db.transaction(async () => {
       await this.codes.invalidateForChallenge(input.email, challengeHash, now)
-      await this.codes.create({
-        email: input.email,
-        purpose: input.purpose,
-        codeHmac: this.hasher.hashCode(code),
-        challengeHash,
-        signupPayload: input.signupPayload,
-        expiresAt: newCodeExpiry(now),
-        requestIp: input.meta.ip,
-      })
-      await this.mail.send(verificationCodeMail(input.email, code, input.purpose))
+      for (const delivery of input.deliveries) {
+        const code = this.hasher.generateCode()
+        await this.codes.create({
+          email: input.email,
+          purpose: input.purpose,
+          channel: delivery.channel,
+          codeHmac: this.hasher.hashCode(code),
+          challengeHash,
+          signupPayload: input.signupPayload,
+          expiresAt: newCodeExpiry(now),
+          requestIp: input.meta.ip,
+        })
+        await this.deliver(delivery, code, input.purpose)
+      }
       await this.audit.record({
         action: 'auth.code.sent',
         targetType: 'email',
         actorEmail: input.email,
-        after: { purpose: input.purpose },
+        after: { purpose: input.purpose, channels: input.deliveries.map((d) => d.channel) },
       })
     })
     return { challenge }
+  }
+
+  private deliver(delivery: Delivery, code: string, purpose: CodePurpose): Promise<void> {
+    return delivery.channel === 'email'
+      ? this.mail.send(verificationCodeMail(delivery.to, code, purpose))
+      : this.sms.send(verificationCodeSms(delivery.to, code, purpose))
   }
 }

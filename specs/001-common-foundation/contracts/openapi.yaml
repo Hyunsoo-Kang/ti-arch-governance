@@ -36,6 +36,13 @@ paths:
           description: 코드 발송됨. 요청한 브라우저에 챌린지 쿠키 발급
           headers:
             Set-Cookie: { $ref: '#/components/headers/ChallengeCookie' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sentTo]
+                properties:
+                  sentTo: { type: string, examples: ['010-****-5678'] }
         '400': { $ref: '#/components/responses/Problem' }
         '403': { description: 회사 도메인 아님 (type=/problems/domain-not-allowed), $ref: '#/components/responses/Problem' }
         '409': { description: 이미 가입됨 (type=/problems/already-registered), $ref: '#/components/responses/Problem' }
@@ -44,13 +51,20 @@ paths:
   /auth/signup/verify:
     post:
       tags: [auth]
-      summary: 가입 코드 확인 후 계정 생성과 로그인. tig_challenge 쿠키 필요
+      summary: 이메일·문자 코드를 모두 확인한 뒤 계정 생성과 로그인. tig_challenge 쿠키 필요
       security: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/VerifyRequest' }
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, emailCode, smsCode]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                emailCode: { type: string, pattern: '^[0-9]{6}$' }
+                smsCode: { type: string, pattern: '^[0-9]{6}$' }
       responses:
         '201':
           description: 가입 완료. 세션 쿠키 발급
@@ -81,6 +95,13 @@ paths:
           description: 코드 발송됨. 요청한 브라우저에 챌린지 쿠키 발급
           headers:
             Set-Cookie: { $ref: '#/components/headers/ChallengeCookie' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sentTo]
+                properties:
+                  sentTo: { type: string, examples: ['010-****-5678'] }
         '403': { description: 회사 도메인 아님 또는 비활성 사용자, $ref: '#/components/responses/Problem' }
         '404': { description: 가입되지 않은 이메일 (type=/problems/not-registered), $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/RateLimited' }
@@ -659,10 +680,11 @@ components:
     SignupRequest:
       type: object
       additionalProperties: false
-      required: [email, name, teamCode]
+      required: [email, name, phone, teamCode]
       properties:
         email: { type: string, format: email, maxLength: 254 }
         name: { type: string, minLength: 1, maxLength: 50 }
+        phone: { type: string, examples: ['010-1234-5678'], description: 한국 휴대폰 번호 }
         teamCode: { type: string, pattern: '^[A-Z]{3}$', description: 'GET /org의 팀 코드' }
         jobTitle: { type: string, maxLength: 50, description: 선택 }
 
@@ -712,6 +734,7 @@ components:
         name: { type: string }
         status: { $ref: '#/components/schemas/UserStatus' }
         jobTitle: { type: [string, 'null'] }
+        phone: { type: string, examples: ['010-****-1234'], description: 가운데를 가린 번호 }
         team:
           type: object
           required: [code, name, orgUnit]

@@ -14,6 +14,8 @@
 | name | text | 1~50자 |
 | teamId | uuid | FK Team. 가입 시 고른 소속 팀. 권한 아님 |
 | jobTitle | text, null | 0~50자, 선택. 권한 아님 |
+| phoneCipher | bytea | 휴대폰 번호(E.164) AES-256-GCM 암호문. `PII_ENCRYPTION_KEY` |
+| phoneLast4 | varchar(4) | 화면 표시용 끝 4자리 |
 | status | enum `active`·`inactive` | 기본 `active` |
 | theme | enum `light`·`dark`·`system` | 기본 `system`(FR-037) |
 | createdAt, updatedAt | timestamptz | |
@@ -42,6 +44,7 @@
 | id | uuid | PK |
 | email | citext | 대상 이메일 |
 | purpose | enum `signup`·`login` | |
+| channel | enum `email`·`sms` | 가입은 두 채널, 로그인은 `sms`(ADR-0013) |
 | codeHmac | bytea | HMAC-SHA256(pepper, code). 원문 저장 금지(FR-002b) |
 | challengeHash | bytea | SHA-256(`tig_challenge` 쿠키 값). 요청한 브라우저 결합(FR-002d) |
 | issuedBy | uuid, null | 비상 코드를 발급한 관리자(FR-002e). 메일 발송 코드는 null |
@@ -53,7 +56,7 @@
 | requestIp | inet | 발송 제한·감사용 |
 | createdAt | timestamptz | 발송 제한 판정 기준 |
 
-- 발송 제한(FR-002a): 같은 `email`의 최근 1분 행이 1개 이상이거나 최근 1시간 행이 5개 이상이면 거부한다. 같은
+- 발송 제한(FR-002a)은 요청당 하나씩 생기는 `sms` 행으로 센다. 같은 `email`의 최근 1분 행이 1개 이상이거나 최근 1시간 행이 5개 이상이면 거부한다. 같은
   `requestIp`의 최근 1시간 행이 20개 이상이어도 거부한다.
 - 유효: `consumedAt`·`invalidatedAt` 없음, `expiresAt` 미경과, `attempts < 5`.
 - 확인: `email`, `purpose`, `challengeHash`가 모두 일치하는 유효한 행에서만 코드를 비교한다. 다른 챌린지의 요청과

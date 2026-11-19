@@ -61,15 +61,17 @@ model Team {
 }
 
 model User {
-  id        String     @id @default(uuid(7)) @db.Uuid
-  email     String     @unique @db.Citext
-  name      String     @db.VarChar(50)
-  teamId    String     @map("team_id") @db.Uuid
-  jobTitle  String?    @map("job_title") @db.VarChar(50)
-  status    UserStatus @default(active)
-  theme     Theme      @default(system)
-  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  id          String     @id @default(uuid(7)) @db.Uuid
+  email       String     @unique @db.Citext
+  name        String     @db.VarChar(50)
+  teamId      String     @map("team_id") @db.Uuid
+  jobTitle    String?    @map("job_title") @db.VarChar(50)
+  phoneCipher Bytes      @map("phone_cipher")
+  phoneLast4  String     @map("phone_last4") @db.VarChar(4)
+  status      UserStatus @default(active)
+  theme       Theme      @default(system)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
   team        Team             @relation(fields: [teamId], references: [id])
   identities  AuthIdentity[]

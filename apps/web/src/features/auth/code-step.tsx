@@ -1,15 +1,19 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { type ClipboardEvent, useState } from 'react'
-import { cn } from '@/shared/lib/cn'
+import { useState } from 'react'
 import { Button } from '@/shared/ui/button'
-import { Alert, Field } from '@/shared/ui/field'
+import { Alert } from '@/shared/ui/field'
+import { OtpField } from './otp-field'
 
-const CELLS = [0, 1, 2, 3, 4, 5] as const
+export interface CodeFieldSpec<K extends string> {
+  key: K
+  label: string
+  hint: string
+}
 
-export function CodeStep({
-  email,
+export function CodeStep<K extends string>({
+  fields,
   busy,
   error,
   resendIn,
@@ -17,27 +21,19 @@ export function CodeStep({
   onResend,
   onChangeEmail,
 }: {
-  email: string
+  fields: readonly CodeFieldSpec<K>[]
   busy: boolean
   error: string | null
   resendIn: number
-  onVerify: (code: string) => void
+  onVerify: (codes: Record<K, string>) => void
   onResend: () => void
   onChangeEmail: () => void
 }) {
   const t = useTranslations('auth')
-  const [code, setCode] = useState('')
+  const [codes, setCodes] = useState<Record<string, string>>({})
   const [touched, setTouched] = useState(false)
-  const [focused, setFocused] = useState(false)
-  const valid = /^\d{6}$/.test(code)
-
-  function onPaste(event: ClipboardEvent<HTMLInputElement>) {
-    const digits = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
-    if (digits.length === 6) {
-      event.preventDefault()
-      setCode(digits)
-    }
-  }
+  const valueOf = (key: K) => codes[key] ?? ''
+  const allValid = fields.every((f) => /^\d{6}$/.test(valueOf(f.key)))
 
   return (
     <form
@@ -45,49 +41,22 @@ export function CodeStep({
       onSubmit={(event) => {
         event.preventDefault()
         setTouched(true)
-        if (valid) onVerify(code)
+        if (allValid)
+          onVerify(Object.fromEntries(fields.map((f) => [f.key, valueOf(f.key)])) as Record<K, string>)
       }}
     >
-      <Field
-        label={t('code')}
-        hint={t('codeHint', { email })}
-        error={touched && !valid ? t('invalidCode') : undefined}
-      >
-        {(props) => (
-          <div className="relative">
-            <div aria-hidden className="grid grid-cols-6 gap-2">
-              {CELLS.map((i) => (
-                <span
-                  key={i}
-                  className={cn(
-                    'relative grid h-16 place-items-center rounded-lg bg-flap font-mono text-3xl font-bold text-flap-ink',
-                    'after:absolute after:inset-x-0 after:top-1/2 after:h-0.5 after:bg-flap-line',
-                    focused && i === Math.min(code.length, 5) && 'ring-3 ring-cyan/60',
-                  )}
-                >
-                  <span key={code.charAt(i) || 'empty'} className={code.charAt(i) ? 'm-flap' : undefined}>
-                    {code.charAt(i)}
-                  </span>
-                </span>
-              ))}
-            </div>
-            <input
-              {...props}
-              name="code"
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              onPaste={onPaste}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              autoFocus
-              className="absolute inset-0 size-full cursor-text rounded-lg bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent"
-            />
-          </div>
-        )}
-      </Field>
+      {fields.map((field, index) => (
+        <OtpField
+          key={field.key}
+          name={field.key}
+          label={field.label}
+          hint={field.hint}
+          value={valueOf(field.key)}
+          onChange={(value) => setCodes((current) => ({ ...current, [field.key]: value }))}
+          error={touched && !/^\d{6}$/.test(valueOf(field.key)) ? t('invalidCode') : undefined}
+          autoFocus={index === 0}
+        />
+      ))}
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Button type="submit" size="lg" disabled={busy}>
         {t('verify')}

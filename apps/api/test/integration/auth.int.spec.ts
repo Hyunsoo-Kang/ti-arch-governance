@@ -1,6 +1,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app'
-import { backdateCodes, cookieFrom, lastCode, post, signupAndLogin, signupBody } from '../support/auth-flow'
+import {
+  backdateCodes,
+  cookieFrom,
+  lastSms,
+  post,
+  signupAndLogin,
+  signupBody,
+  signupCodes,
+  TEST_PHONE_E164,
+} from '../support/auth-flow'
 import { ownerDb, resetDatabase } from '../support/db'
 import { createUser } from '../support/session'
 
@@ -33,7 +42,7 @@ describe('인증 API (US1)', () => {
       const verified = await post(
         t,
         '/auth/signup/verify',
-        { email: 'kim@example.com', code: await lastCode('kim@example.com') },
+        { email: 'kim@example.com', ...(await signupCodes('kim@example.com')) },
         [challenge],
       ).expect(201)
       const session = cookieFrom(verified, 'tig_session')
@@ -89,7 +98,7 @@ describe('인증 API (US1)', () => {
       const verified = await post(
         t,
         '/auth/signup/verify',
-        { email: 'nojob@example.com', code: await lastCode('nojob@example.com') },
+        { email: 'nojob@example.com', ...(await signupCodes('nojob@example.com')) },
         [cookieFrom(sent, 'tig_challenge')],
       ).expect(201)
       expect(verified.body).toMatchObject({ jobTitle: null, team: { code: 'DTI' } })
@@ -126,6 +135,67 @@ describe('인증 API (US1)', () => {
       }).expect(400)
       const fields = (res.body as { errors: { field: string }[] }).errors.map((e) => e.field)
       expect(fields).toEqual(expect.arrayContaining(['role', 'teamCode']))
+    })
+  })
+
+  describe('문자 인증 (ADR-0013)', () => {
+    it('가입하면 이메일과 문자로 코드를 하나씩 보내고, 번호는 암호문으로만 저장한다', async () => {
+      const sent = await post(t, '/auth/signup/code', signupBody('sms@example.com')).expect(202)
+      expect(sent.body).toEqual({ sentTo: '010-****-5678' })
+      const messages = await ownerDb().capturedMail.findMany({ orderBy: { createdAt: 'asc' } })
+      expect(messages.map((m) => [m.channel, m.to])).toEqual([
+        ['email', 'sms@example.com'],
+        ['sms', TEST_PHONE_E164],
+      ])
+      await post(
+        t,
+        '/auth/signup/verify',
+        { email: 'sms@example.com', ...(await signupCodes('sms@example.com')) },
+        [cookieFrom(sent, 'tig_challenge')],
+      ).expect(201)
+      const [row] = await ownerDb().$queryRaw<{ cipher: string; last4: string }[]>`
+        SELECT encode(phone_cipher, 'escape') AS cipher, phone_last4 AS last4 FROM app_user WHERE email = 'sms@example.com'`
+      expect(row?.cipher).not.toContain('1012345678')
+      expect(row?.last4).toBe('5678')
+    })
+
+    it('문자 코드를 틀려도 이메일 코드는 버려지지 않는다', async () => {
+      const sent = await post(t, '/auth/signup/code', signupBody('retry@example.com')).expect(202)
+      const challenge = cookieFrom(sent, 'tig_challenge')
+      const codes = await signupCodes('retry@example.com')
+      const wrong = codes.smsCode === '000000' ? '111111' : '000000'
+      const failed = await post(
+        t,
+        '/auth/signup/verify',
+        { email: 'retry@example.com', ...codes, smsCode: wrong },
+        [challenge],
+      ).expect(400)
+      expect((failed.body as { errors: { field: string }[] }).errors[0]?.field).toBe('smsCode')
+      await post(t, '/auth/signup/verify', { email: 'retry@example.com', ...codes }, [challenge]).expect(201)
+    })
+
+    it('로그인은 등록된 번호로 문자만 보내고 가린 번호를 알려 준다', async () => {
+      await createUser({ email: 'login-sms@example.com', phone: '+821099998888', withSession: false })
+      const res = await post(t, '/auth/login/code', { email: 'login-sms@example.com' }).expect(202)
+      expect(res.body).toEqual({ sentTo: '010-****-8888' })
+      const messages = await ownerDb().capturedMail.findMany()
+      expect(messages.map((m) => [m.channel, m.to])).toEqual([['sms', '+821099998888']])
+    })
+
+    it('휴대폰 번호 형식이 아니면 코드를 보내지 않는다', async () => {
+      const res = await post(t, '/auth/signup/code', {
+        ...signupBody('badphone@example.com'),
+        phone: '02-123-4567',
+      }).expect(400)
+      expect((res.body as { errors: { field: string }[] }).errors[0]?.field).toBe('phone')
+      expect(await ownerDb().capturedMail.count()).toBe(0)
+    })
+
+    it('번호가 없는 기존 사용자는 관리자 문의로 안내한다', async () => {
+      const user = await createUser({ email: 'legacy@example.com', withSession: false })
+      await ownerDb().user.update({ where: { id: user.id }, data: { phoneCipher: new Uint8Array() } })
+      const res = await post(t, '/auth/login/code', { email: 'legacy@example.com' }).expect(409)
+      expect(res.body).toMatchObject({ type: '/problems/phone-missing' })
     })
   })
 
@@ -172,7 +242,7 @@ describe('인증 API (US1)', () => {
   describe('코드 확인', () => {
     async function requestLogin(email: string) {
       const sent = await post(t, '/auth/login/code', { email }).expect(202)
-      return { challenge: cookieFrom(sent, 'tig_challenge'), code: await lastCode(email) }
+      return { challenge: cookieFrom(sent, 'tig_challenge'), code: await lastSms() }
     }
 
     it('챌린지 쿠키가 없거나 다르면 거부한다(FR-002d)', async () => {
@@ -235,7 +305,7 @@ describe('인증 API (US1)', () => {
         202,
       )
       expect(cookieFrom(again, 'tig_challenge')).toBe(first.challenge)
-      const second = await lastCode('s@example.com')
+      const second = await lastSms()
       if (second !== first.code)
         await post(t, '/auth/login/verify', { email: 's@example.com', code: first.code }, [
           first.challenge,

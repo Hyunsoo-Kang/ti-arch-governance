@@ -8,6 +8,7 @@ import type {
 } from '../application/verification-code.repository'
 import {
   CHALLENGE_TTL_MS,
+  type CodeChannel,
   type CodePurpose,
   MAX_ATTEMPTS,
   type SendCounts,
@@ -20,6 +21,7 @@ const select = {
   id: true,
   email: true,
   purpose: true,
+  channel: true,
   codeHmac: true,
   signupPayload: true,
   issuedBy: true,
@@ -36,41 +38,27 @@ export class PrismaVerificationCodeRepository implements VerificationCodeReposit
   async countRecentSends(email: string, ip: string | null, now: Date): Promise<SendCounts> {
     const hourAgo = new Date(now.getTime() - HOUR_MS)
     const minuteAgo = new Date(now.getTime() - MINUTE_MS)
-    const sentByEmail = { email, issuedBy: null, createdAt: { gt: hourAgo } }
+    const codes = this.db.client.verificationCode
+    const sentByEmail = { email, channel: 'sms' as const, issuedBy: null, createdAt: { gt: hourAgo } }
     const [emailLastHour, emailLastMinute, oldestEmail] = await Promise.all([
-      this.db.client.verificationCode.count({ where: sentByEmail }),
-      this.db.client.verificationCode.count({ where: { ...sentByEmail, createdAt: { gt: minuteAgo } } }),
-      this.db.client.verificationCode.findFirst({
-        where: sentByEmail,
-        orderBy: { createdAt: 'asc' },
-        select: { createdAt: true },
-      }),
+      codes.count({ where: sentByEmail }),
+      codes.count({ where: { ...sentByEmail, createdAt: { gt: minuteAgo } } }),
+      codes.findFirst({ where: sentByEmail, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
     ])
-    if (!ip) {
-      return {
-        emailLastHour,
-        emailLastMinute,
-        ipLastHour: 0,
-        oldestEmailInHour: oldestEmail?.createdAt ?? null,
-        oldestIpInHour: null,
-      }
-    }
-    const sentByIp = { requestIp: ip, issuedBy: null, createdAt: { gt: hourAgo } }
-    const [ipLastHour, oldestIp] = await Promise.all([
-      this.db.client.verificationCode.count({ where: sentByIp }),
-      this.db.client.verificationCode.findFirst({
-        where: sentByIp,
-        orderBy: { createdAt: 'asc' },
-        select: { createdAt: true },
-      }),
-    ])
-    return {
+    const counts = {
       emailLastHour,
       emailLastMinute,
-      ipLastHour,
+      ipLastHour: 0,
       oldestEmailInHour: oldestEmail?.createdAt ?? null,
-      oldestIpInHour: oldestIp?.createdAt ?? null,
+      oldestIpInHour: null as Date | null,
     }
+    if (!ip) return counts
+    const sentByIp = { requestIp: ip, channel: 'sms' as const, issuedBy: null, createdAt: { gt: hourAgo } }
+    const [ipLastHour, oldestIp] = await Promise.all([
+      codes.count({ where: sentByIp }),
+      codes.findFirst({ where: sentByIp, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
+    ])
+    return { ...counts, ipLastHour, oldestIpInHour: oldestIp?.createdAt ?? null }
   }
 
   async invalidateForChallenge(email: string, challengeHash: Uint8Array, now: Date): Promise<void> {
@@ -95,10 +83,11 @@ export class PrismaVerificationCodeRepository implements VerificationCodeReposit
   findLatestForChallenge(
     email: string,
     purpose: CodePurpose,
+    channel: CodeChannel,
     challengeHash: Uint8Array,
   ): Promise<StoredCode | null> {
     return this.db.client.verificationCode.findFirst({
-      where: { email, purpose, challengeHash: new Uint8Array(challengeHash), invalidatedAt: null },
+      where: { email, purpose, channel, challengeHash: new Uint8Array(challengeHash), invalidatedAt: null },
       orderBy: { createdAt: 'desc' },
       select,
     })

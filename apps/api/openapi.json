@@ -96,7 +96,14 @@
         },
         "responses": {
           "202": {
-            "description": "코드 발송됨. tig_challenge 쿠키 발급"
+            "description": "코드 발송됨. tig_challenge 쿠키 발급",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSentDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "RFC 9457 Problem Details",
@@ -153,7 +160,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VerifyRequestDto"
+                "$ref": "#/components/schemas/SignupVerifyDto"
               }
             }
           }
@@ -221,7 +228,14 @@
         },
         "responses": {
           "202": {
-            "description": "코드 발송됨. tig_challenge 쿠키 발급"
+            "description": "코드 발송됨. tig_challenge 쿠키 발급",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSentDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "RFC 9457 Problem Details",
@@ -535,6 +549,11 @@
               "null"
             ]
           },
+          "phone": {
+            "type": "string",
+            "example": "010-****-1234",
+            "description": "가운데를 가린 휴대폰 번호"
+          },
           "team": {
             "$ref": "#/components/schemas/TeamRefDto"
           },
@@ -568,6 +587,7 @@
           "name",
           "status",
           "jobTitle",
+          "phone",
           "team",
           "unassigned",
           "roles",
@@ -677,6 +697,11 @@
             "minLength": 1,
             "maxLength": 50
           },
+          "phone": {
+            "type": "string",
+            "example": "010-1234-5678",
+            "description": "휴대폰 번호. 인증 코드를 문자로 받는다"
+          },
           "teamCode": {
             "type": "string",
             "pattern": "^[A-Z]{3}$",
@@ -691,7 +716,59 @@
         "required": [
           "email",
           "name",
+          "phone",
           "teamCode"
+        ]
+      },
+      "CodeSentDto": {
+        "type": "object",
+        "properties": {
+          "sentTo": {
+            "type": "string",
+            "example": "010-****-5678",
+            "description": "문자를 보낸 번호(가운데 가림)"
+          }
+        },
+        "required": [
+          "sentTo"
+        ]
+      },
+      "SignupVerifyDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "emailCode": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "description": "이메일로 받은 코드"
+          },
+          "smsCode": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "description": "문자로 받은 코드"
+          }
+        },
+        "required": [
+          "email",
+          "emailCode",
+          "smsCode"
+        ]
+      },
+      "EmailRequestDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "email"
         ]
       },
       "VerifyRequestDto": {
@@ -710,19 +787,6 @@
         "required": [
           "email",
           "code"
-        ]
-      },
-      "EmailRequestDto": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "maxLength": 254
-          }
-        },
-        "required": [
-          "email"
         ]
       }
     }
