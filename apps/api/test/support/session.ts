@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { ArchitectArea, DivisionCode, Role } from '../../src/modules/auth/index'
+import type { ArchitectArea, DivisionCode, Role } from '../../src/shared/authz/index'
 import { generateToken, hashToken } from '../../src/modules/auth/application/secure-token'
 import { newSessionTimes } from '../../src/modules/auth/domain/session'
 import { divisionId, ownerDb } from './db'

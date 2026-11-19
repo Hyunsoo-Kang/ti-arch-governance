@@ -1,4 +1,4 @@
-import type { Subject } from '../../auth/index'
+import type { Subject } from '../../../shared/authz/index'
 
 export const SUBJECT_READER = Symbol('SUBJECT_READER')
 

@@ -1,2 +1,5 @@
 export { UsersModule } from './users.module'
 export { SUBJECT_READER, type SubjectReader } from './application/subject.reader'
+export { UserAccounts } from './application/user-accounts.service'
+export { GetMeQuery, type MeView } from './application/get-me.query'
+export { MeDto } from './presentation/dto/me.dto'

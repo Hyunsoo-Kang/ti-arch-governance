@@ -15,7 +15,8 @@
     "openapi:check": "node -r @swc-node/register scripts/openapi.ts --check",
     "mail:last": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/mail-last.ts",
     "auth:issue-code": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/issue-code.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "dev:user": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/dev-user.ts"
   },
   "prisma": {
     "seed": "node -r @swc-node/register prisma/seed.ts"

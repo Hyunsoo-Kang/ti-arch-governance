@@ -4,10 +4,19 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@ta
 import { type ReactNode, useState } from 'react'
 import { ApiError } from '../api/problem'
 
+function rememberExpiry(): void {
+  try {
+    window.sessionStorage.setItem('tig:session-expired', '1')
+  } catch {
+    // 저장소를 쓸 수 없어도 로그인 이동은 계속한다
+  }
+}
+
 function redirectOnUnauthenticated(error: unknown): void {
   if (error instanceof ApiError && error.code === 'unauthenticated' && typeof window !== 'undefined') {
     const next = encodeURIComponent(window.location.pathname + window.location.search)
     window.dispatchEvent(new CustomEvent('tig:session-expired'))
+    rememberExpiry()
     window.location.assign(`/login?next=${next}`)
   }
 }

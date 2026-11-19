@@ -5,12 +5,22 @@ import { InboxModule } from './modules/inbox/index'
 import { UsersModule } from './modules/users/index'
 import { ConfigModule } from './shared/config/config.module'
 import { EventsModule } from './shared/events/in-process-dispatcher'
+import { MailModule } from './shared/mail/mail.module'
 import { OriginMiddleware } from './shared/http/origin.middleware'
 import { PrismaModule } from './shared/prisma/prisma.module'
 import { TraceMiddleware } from './shared/request-context/trace.middleware'
 
 @Module({
-  imports: [ConfigModule, PrismaModule, EventsModule, AuditModule, InboxModule, UsersModule, AuthModule],
+  imports: [
+    ConfigModule,
+    PrismaModule,
+    EventsModule,
+    MailModule,
+    AuditModule,
+    InboxModule,
+    UsersModule,
+    AuthModule,
+  ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

@@ -1,11 +1,11 @@
-import { Injectable } from '@nestjs/common'
-import type { DivisionCode, Subject } from '../../auth/index'
+import { Inject, Injectable } from '@nestjs/common'
+import type { DivisionCode, Subject } from '../../../shared/authz/index'
 import { Database } from '../../../shared/prisma/transaction'
 import type { SubjectReader } from '../application/subject.reader'
 
 @Injectable()
 export class PrismaSubjectReader implements SubjectReader {
-  constructor(private readonly db: Database) {}
+  constructor(@Inject(Database) private readonly db: Database) {}
 
   async load(userId: string): Promise<Subject | null> {
     const user = await this.db.client.user.findUnique({

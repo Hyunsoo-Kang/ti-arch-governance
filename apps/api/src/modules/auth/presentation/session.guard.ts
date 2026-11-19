@@ -5,7 +5,7 @@ import { DomainError } from '../../../shared/errors/domain-error'
 import { requestContext } from '../../../shared/request-context/request-context'
 import { SUBJECT_READER, type SubjectReader } from '../../users/index'
 import { SessionService } from '../application/session.service'
-import { IS_PUBLIC } from './public.decorator'
+import { IS_PUBLIC } from '../../../shared/authz/index'
 import { SESSION_COOKIE } from './session-cookie'
 
 export const PASSIVE_HEADER = 'x-passive'
@@ -19,8 +19,8 @@ function readCookie(req: Request): string | undefined {
 @Injectable()
 export class SessionGuard implements CanActivate {
   constructor(
-    private readonly reflector: Reflector,
-    private readonly sessions: SessionService,
+    @Inject(Reflector) private readonly reflector: Reflector,
+    @Inject(SessionService) private readonly sessions: SessionService,
     @Inject(SUBJECT_READER) private readonly subjects: SubjectReader,
   ) {}
 

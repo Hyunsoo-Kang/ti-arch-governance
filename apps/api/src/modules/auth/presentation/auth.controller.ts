@@ -1,0 +1,118 @@
+import { Body, Controller, HttpCode, Inject, Post, Req, Res } from '@nestjs/common'
+import {
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger'
+import type { Request, Response } from 'express'
+import { CurrentSubject, Public, type Subject } from '../../../shared/authz/index'
+import { ApiProblems } from '../../../shared/http/api-problem.decorator'
+import { requestContext } from '../../../shared/request-context/request-context'
+import { GetMeQuery, MeDto } from '../../users/index'
+import type { AuthRequestMeta } from '../application/auth-context'
+import { LogoutHandler, RequestLoginCodeHandler, VerifyLoginHandler } from '../application/login.handlers'
+import {
+  type AuthenticatedResult,
+  RequestSignupCodeHandler,
+  VerifySignupHandler,
+} from '../application/signup.handlers'
+import { clearChallengeCookie, readChallenge, setChallengeCookie } from './challenge-cookie'
+import { EmailRequestDto, SignupRequestDto, VerifyRequestDto } from './dto/auth.dto'
+import { clearSessionCookie, setSessionCookie } from './session-cookie'
+
+function meta(req: Request): AuthRequestMeta {
+  return {
+    ip: requestContext.get()?.ip ?? null,
+    userAgent: req.headers['user-agent']?.slice(0, 300) ?? null,
+    challenge: readChallenge(req),
+  }
+}
+
+@ApiTags('auth')
+@Controller('auth')
+export class AuthController {
+  constructor(
+    @Inject(RequestSignupCodeHandler) private readonly requestSignup: RequestSignupCodeHandler,
+    @Inject(VerifySignupHandler) private readonly verifySignup: VerifySignupHandler,
+    @Inject(RequestLoginCodeHandler) private readonly requestLogin: RequestLoginCodeHandler,
+    @Inject(VerifyLoginHandler) private readonly verifyLogin: VerifyLoginHandler,
+    @Inject(LogoutHandler) private readonly logoutHandler: LogoutHandler,
+    @Inject(GetMeQuery) private readonly getMe: GetMeQuery,
+  ) {}
+
+  @Post('signup/code')
+  @Public()
+  @HttpCode(202)
+  @ApiResponse({ status: 202, description: '코드 발송됨. tig_challenge 쿠키 발급' })
+  @ApiProblems(400, 403, 409, 429)
+  async signupCode(
+    @Body() body: SignupRequestDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    const { challenge } = await this.requestSignup.execute(body, meta(req))
+    setChallengeCookie(res, challenge)
+  }
+
+  @Post('signup/verify')
+  @Public()
+  @HttpCode(201)
+  @ApiCreatedResponse({ type: MeDto, description: '가입 완료. 세션 쿠키 발급' })
+  @ApiProblems(400, 403, 409)
+  async signupVerify(
+    @Body() body: VerifyRequestDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<MeDto> {
+    return this.completeLogin(await this.verifySignup.execute(body, meta(req)), res)
+  }
+
+  @Post('login/code')
+  @Public()
+  @HttpCode(202)
+  @ApiResponse({ status: 202, description: '코드 발송됨. tig_challenge 쿠키 발급' })
+  @ApiProblems(400, 403, 404, 429)
+  async loginCode(
+    @Body() body: EmailRequestDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    const { challenge } = await this.requestLogin.execute(body, meta(req))
+    setChallengeCookie(res, challenge)
+  }
+
+  @Post('login/verify')
+  @Public()
+  @HttpCode(200)
+  @ApiOkResponse({ type: MeDto, description: '로그인 성공. 세션 쿠키 발급' })
+  @ApiProblems(400, 403)
+  async loginVerify(
+    @Body() body: VerifyRequestDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<MeDto> {
+    return this.completeLogin(await this.verifyLogin.execute(body, meta(req)), res)
+  }
+
+  @Post('logout')
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: '로그아웃됨' })
+  @ApiProblems(401)
+  async logout(
+    @CurrentSubject() subject: Subject,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    if (req.sessionId) await this.logoutHandler.execute({ sessionId: req.sessionId, userId: subject.userId })
+    clearSessionCookie(res)
+  }
+
+  private async completeLogin(result: AuthenticatedResult, res: Response): Promise<MeDto> {
+    setSessionCookie(res, result.session.token, result.session.expiresAt)
+    clearChallengeCookie(res)
+    requestContext.setActor(result.userId)
+    return this.getMe.execute(result.userId)
+  }
+}

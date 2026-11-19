@@ -9,7 +9,7 @@ export async function serverApi() {
   const incoming = await headers()
   const forwarded = incoming.get('x-forwarded-for')?.split(',')[0]?.trim()
   return createApiClient({
-    baseUrl: `${apiOrigin}/api/v1`,
+    baseUrl: apiOrigin,
     headers: {
       cookie: cookieHeader,
       ...(forwarded ? { 'x-client-ip': forwarded } : {}),

@@ -117,6 +117,7 @@ apps/
 │   │   ├── main.ts
 │   │   ├── app.module.ts
 │   │   ├── shared/
+│   │   │   ├── authz/
 │   │   │   ├── problem/
 │   │   │   ├── request-context/
 │   │   │   ├── prisma/
@@ -162,6 +163,8 @@ packages/
 ```
 
 - `apps/api/src/modules/*`에는 auth와 같은 4계층 폴더가 모두 있다.
+- `apps/api/src/shared/authz/`는 주체·권한 정책·인증 데코레이터다. auth와 users가 서로 의존하지 않도록 공유 커널에 둔다.
+- API는 CommonJS로 빌드하고 상대 경로 import에 확장자를 붙이지 않는다. 로컬 실행은 `@swc-node/register`(데코레이터 메타데이터 생성)를 쓴다.
 - `apps/web/src/app/(auth)`는 가입·로그인, `(shell)`은 앱 셸 아래 화면이다.
 - `apps/web/src/proxy.ts`는 세션 쿠키 유무로만 이동을 처리한다.
 - `apps/web/src/shared/styles/`는 `docs/design/tokens.css`에서 옮긴다.

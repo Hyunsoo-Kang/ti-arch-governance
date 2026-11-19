@@ -1,10 +1,10 @@
-import { Injectable } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
 import { Database } from '../../../shared/prisma/transaction'
 import type { InboxRepository, NewNotification, NewWorkItem } from '../application/inbox.repository'
 
 @Injectable()
 export class PrismaInboxRepository implements InboxRepository {
-  constructor(private readonly db: Database) {}
+  constructor(@Inject(Database) private readonly db: Database) {}
 
   addWorkItem(item: NewWorkItem): Promise<{ id: string }> {
     return this.db.client.workItem.create({ data: item, select: { id: true } })

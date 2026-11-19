@@ -130,14 +130,14 @@ description: "공통 기반 구현 작업 목록"
 
 ### 세션·주체·권한 정책
 
-- [X] T027 [P] 권한 정책 단위 테스트를 쓴다: `apps/api/src/modules/auth/domain/policy.spec.ts`
+- [X] T027 [P] 권한 정책 단위 테스트를 쓴다: `apps/api/src/shared/authz/policy.spec.ts`
   - contracts/kernel.md 권한 정책 표의 모든 행: 비활성, admin, auditor, 역할 미지정, 부문 역할, 영업, 작성자(FR-011), 겸직, 영역 승인, 승인 전 버전(FR-015a), 반출(`artifact.export`)
   - "재검토 필요" 표시가 붙은 승인 버전이 영업·역할 미지정에게 계속 보이는지
   - FR-014 표의 역할별 허용·거부
 - [X] T028 권한 정책을 만든다.
-  - `apps/api/src/modules/auth/domain/subject.ts`: 주체 타입
-  - `apps/api/src/modules/auth/domain/actions.ts`: 행위 목록(`artifact.export` 포함)
-  - `apps/api/src/modules/auth/domain/policy.ts`: `authorize(subject, action, resource)`, `visibleScope(subject, action)` → 부문 코드 목록·작성자 조건·승인만 여부·승인 전 버전 조건. 프레임워크 import 없음
+  - `apps/api/src/shared/authz/subject.ts`: 주체 타입(모든 모듈이 쓰므로 공유 커널에 둔다)
+  - `apps/api/src/shared/authz/actions.ts`: 행위 목록(`artifact.export` 포함)
+  - `apps/api/src/shared/authz/policy.ts`: `authorize(subject, action, resource)`, `visibleScope(subject, action)` → 부문 코드 목록·작성자 조건·승인만 여부·승인 전 버전 조건. 프레임워크 import 없음
 - [X] T029 [P] 세션 토큰 단위 테스트를 쓴다: `apps/api/src/modules/auth/domain/session.spec.ts`(2시간 무활동 만료, 12시간 절대 만료, 1분 단위 갱신 판정, 자동 요청은 갱신하지 않음, 폐기된 세션 거부)
 - [X] T030 세션 도메인을 만든다: `apps/api/src/modules/auth/domain/session.ts`
   - `Session.expiresAt`·`Session.lastSeenAt`·`Session.revokedAt` 판정(data-model.md Session)
@@ -148,8 +148,8 @@ description: "공통 기반 구현 작업 목록"
     - `tig_session` 쿠키 → 세션 → `User.status` 활성 확인 → 활성 RoleAssignment로 주체 구성 → 요청 컨텍스트에 저장
     - `@Public()` 데코레이터는 예외
     - `x-passive: 1` 헤더가 있는 GET 요청은 `Session.lastSeenAt`을 갱신하지 않는다(research.md R5)
-  - `apps/api/src/modules/auth/presentation/current-subject.decorator.ts`
-  - `apps/api/src/modules/auth/index.ts`(policy, guard 공개)
+  - `apps/api/src/shared/authz/current-subject.decorator.ts`, `apps/api/src/shared/authz/public.decorator.ts`
+  - `apps/api/src/modules/auth/index.ts`(세션 서비스·쿠키 공개)
 - [X] T033 [P] 쿠키 헬퍼를 만든다: `apps/api/src/modules/auth/presentation/session-cookie.ts`(`HttpOnly; Secure; SameSite=Lax; Path=/`, 개발 환경만 Secure 해제)
 
 ### 이벤트와 할 일·알림 쓰기
@@ -184,13 +184,13 @@ description: "공통 기반 구현 작업 목록"
 
 ### Tests for User Story 1
 
-- [ ] T042 [P] [US1] 인증 코드 단위 테스트를 쓴다: `apps/api/src/modules/auth/domain/verification-code.spec.ts`
+- [X] T042 [P] [US1] 인증 코드 단위 테스트를 쓴다: `apps/api/src/modules/auth/domain/verification-code.spec.ts`
   - 10분 만료, 1회 사용, 5회 시도 초과 무효, 같은 챌린지로 재요청 시 이전 무효
   - 이메일당 1분 1회·1시간 5회, 접속 주소당 1시간 20회 발송 제한, 상수 시간 비교
   - 챌린지가 다르면 확인 거부, 다른 챌린지의 재요청·실패가 기존 코드와 시도 횟수에 영향 없음(FR-002d)
   - 비상 코드 설정 시 시도 횟수 초기화·30분 연장
-- [ ] T043 [P] [US1] 이메일 도메인 단위 테스트를 쓴다: `apps/api/src/modules/auth/domain/email-domain.spec.ts`(대소문자, 하위 도메인 불허, 복수 도메인)
-- [ ] T044 [P] [US1] 인증 API 통합 테스트를 쓴다: `apps/api/test/integration/auth.int.spec.ts`
+- [X] T043 [P] [US1] 이메일 도메인 단위 테스트를 쓴다: `apps/api/src/modules/auth/domain/email-domain.spec.ts`(대소문자, 하위 도메인 불허, 복수 도메인)
+- [X] T044 [P] [US1] 인증 API 통합 테스트를 쓴다: `apps/api/test/integration/auth.int.spec.ts`
   - contracts/openapi.yaml `/auth/*` 응답 코드 전부
   - 외부 도메인 403 + 감사 기록, 이미 가입 409, 미가입 404, 429 + `Retry-After`
   - 만료·재사용·5회 실패 400, 성공 시 `Set-Cookie`
@@ -199,56 +199,56 @@ description: "공통 기반 구현 작업 목록"
   - 로그아웃 후 401, 비활성 사용자 세션 401
   - `BOOTSTRAP_ADMIN_EMAILS` 가입 시 admin 부여
   - FR-004의 감사 행위 5종
-- [ ] T045 [P] [US1] 부문 격리 통합 테스트를 쓴다: `apps/api/test/integration/isolation.int.spec.ts`(금융 사용자가 항공 산출물 단건 조회 → 404, 본문 미포함, 거부마다 감사 기록. 산출물은 테스트 헬퍼로 직접 삽입)
-- [ ] T046 [P] [US1] 가입·로그인 E2E를 쓴다: `apps/web/e2e/auth.spec.ts`(capture 메일함에서 코드 읽기, 외부 도메인 안내, 잘못된 코드, 로그아웃, axe 검사)
+- [ ] T045 [P] [US1] (산출물 조회 API가 생기는 US3 T097 이후 실행) 부문 격리 통합 테스트를 쓴다: `apps/api/test/integration/isolation.int.spec.ts`(금융 사용자가 항공 산출물 단건 조회 → 404, 본문 미포함, 거부마다 감사 기록. 산출물은 테스트 헬퍼로 직접 삽입)
+- [X] T046 [P] [US1] 가입·로그인 E2E를 쓴다: `apps/web/e2e/auth.spec.ts`(capture 메일함에서 코드 읽기, 외부 도메인 안내, 잘못된 코드, 로그아웃, axe 검사)
 
 ### Implementation for User Story 1
 
-- [ ] T047 [P] [US1] 인증 수단·코드 스키마를 만든다: `apps/api/prisma/schema/auth.prisma`
+- [X] T047 [P] [US1] 인증 수단·코드 스키마를 만든다: `apps/api/prisma/schema/auth.prisma`
   - `AuthIdentity.provider`, `AuthIdentity.subject`(`(provider, subject)` 고유)
   - `VerificationCode.email`, `VerificationCode.purpose`, `VerificationCode.codeHmac`, `VerificationCode.challengeHash`, `VerificationCode.issuedBy`, `VerificationCode.signupPayload`, `VerificationCode.expiresAt`, `VerificationCode.attempts`, `VerificationCode.consumedAt`, `VerificationCode.invalidatedAt`, `VerificationCode.requestIp`, `(email, createdAt desc)`·`(requestIp, createdAt desc)` 인덱스(data-model.md)
   - 마이그레이션 `apps/api/prisma/migrations/0003_auth/migration.sql`. `captured_mail`(개발 전용) 테이블도 포함한다
-- [ ] T048 [P] [US1] 이메일 도메인 규칙을 만든다: `apps/api/src/modules/auth/domain/email-domain.ts`(`User.email` 정규화·허용 도메인 판정)
-- [ ] T049 [P] [US1] 인증 코드 도메인을 만든다: `apps/api/src/modules/auth/domain/verification-code.ts`(유효성·시도·제한·챌린지 일치 판정, 비상 코드 설정, data-model.md VerificationCode)와 `apps/api/src/modules/auth/domain/code-hasher.port.ts`
-- [ ] T050 [P] [US1] HMAC 어댑터를 만든다: `apps/api/src/modules/auth/infrastructure/hmac-code-hasher.ts`(`crypto.randomInt` 6자리, HMAC-SHA256 with `AUTH_CODE_PEPPER`, `timingSafeEqual`)
-- [ ] T051 [P] [US1] 메일 포트와 어댑터를 만든다.
+- [X] T048 [P] [US1] 이메일 도메인 규칙을 만든다: `apps/api/src/modules/auth/domain/email-domain.ts`(`User.email` 정규화·허용 도메인 판정)
+- [X] T049 [P] [US1] 인증 코드 도메인을 만든다: `apps/api/src/modules/auth/domain/verification-code.ts`(유효성·시도·제한·챌린지 일치 판정, 비상 코드 설정, data-model.md VerificationCode)와 `apps/api/src/modules/auth/domain/code-hasher.port.ts`
+- [X] T050 [P] [US1] HMAC 어댑터를 만든다: `apps/api/src/modules/auth/infrastructure/hmac-code-hasher.ts`(`crypto.randomInt` 6자리, HMAC-SHA256 with `AUTH_CODE_PEPPER`, `timingSafeEqual`)
+- [X] T051 [P] [US1] 메일 포트와 어댑터를 만든다.
   - `apps/api/src/shared/mail/mail-sender.port.ts`
   - `apps/api/src/shared/mail/resend-mail-sender.ts`
   - `apps/api/src/shared/mail/capture-mail-sender.ts`: `captured_mail`에 기록
   - `apps/api/src/shared/mail/mail.module.ts`: `MAIL_DRIVER`로 선택
   - `apps/api/src/shared/mail/templates/verification-code.ts`: 한국어 제목·본문, 10분 유효 안내
-- [ ] T052 [P] [US1] 개발 메일함 스크립트를 만든다: `apps/api/scripts/mail-last.ts`(`pnpm --filter api mail:last <이메일>`, production 차단)
-- [ ] T053 [US1] 코드 저장소를 만든다: `apps/api/src/modules/auth/infrastructure/prisma-verification-code.repository.ts`(이메일·접속 주소별 최근 발송 조회, 같은 챌린지의 이전 코드 무효화, 시도 증가는 원자적 UPDATE, 이메일의 유효한 행 조회)
-- [ ] T054 [US1] 가입 명령을 만든다.
-  - `apps/api/src/modules/auth/application/request-signup-code.handler.ts`
+- [X] T052 [P] [US1] 개발 메일함 스크립트를 만든다: `apps/api/scripts/mail-last.ts`(`pnpm --filter api mail:last <이메일>`, production 차단)
+- [X] T053 [US1] 코드 저장소를 만든다: `apps/api/src/modules/auth/infrastructure/prisma-verification-code.repository.ts`(이메일·접속 주소별 최근 발송 조회, 같은 챌린지의 이전 코드 무효화, 시도 증가는 원자적 UPDATE, 이메일의 유효한 행 조회)
+- [X] T054 [US1] 가입 명령을 만든다.
+  - `apps/api/src/modules/auth/application/signup.handlers.ts`(요청·확인 핸들러와 이메일 정책을 한 파일에 둔다)
     - 도메인 → 중복 → 제한 → 챌린지 생성 → 발급·발송
     - `VerificationCode.signupPayload`에 `User.name`·`User.department`·`User.jobTitle`·`User.signupDivisionId` 저장
   - `apps/api/src/modules/auth/application/verify-signup.handler.ts`
     - User + `AuthIdentity`(email_code) 생성
     - 부트스트랩 관리자 부여, 세션 발급
     - `UserSignedUp` 이벤트 발행
-- [ ] T055 [US1] 로그인 명령을 만든다: `apps/api/src/modules/auth/application/request-login-code.handler.ts`(미가입 404, 비활성 403)와 `apps/api/src/modules/auth/application/verify-login.handler.ts`(`AuthIdentity.lastUsedAt` 갱신)
-- [ ] T056 [US1] 로그아웃 명령을 만든다: `apps/api/src/modules/auth/application/logout.handler.ts`(세션 폐기, 감사 기록)
-- [ ] T057 [US1] 인증 DTO를 만든다: `apps/api/src/modules/auth/presentation/dto/*.dto.ts`
+- [X] T055 [US1] 로그인 명령을 만든다: `apps/api/src/modules/auth/application/login.handlers.ts`(미가입 404, 비활성 403, `AuthIdentity.lastUsedAt` 갱신)
+- [X] T056 [US1] 로그아웃 명령을 만든다: `apps/api/src/modules/auth/application/login.handlers.ts`의 `LogoutHandler`(세션 폐기, 감사 기록)
+- [X] T057 [US1] 인증 DTO를 만든다: `apps/api/src/modules/auth/presentation/dto/*.dto.ts`
   - contracts/openapi.yaml의 `SignupRequest`·`VerifyRequest`
   - data-model.md 길이 제한: `User.name`, `User.department`, `User.jobTitle`
-- [ ] T058 [US1] 인증 컨트롤러를 만든다: `apps/api/src/modules/auth/presentation/auth.controller.ts`
+- [X] T058 [US1] 인증 컨트롤러를 만든다: `apps/api/src/modules/auth/presentation/auth.controller.ts`
   - `/auth/signup/code`, `/auth/signup/verify`, `/auth/login/code`, `/auth/login/verify`, `/auth/logout`
   - 코드 요청 응답에 `tig_challenge` 쿠키(`HttpOnly`, `Path=/api/v1/auth`, 30분)를 주고 확인 성공 시 지운다
   - `@Public()`, `@ApiProblemResponses`
-- [ ] T059 [US1] 현재 사용자 API를 만든다: `apps/api/src/modules/users/presentation/me.controller.ts`(`GET /me`, `Me.permissions` 요약). `apps/api/src/modules/users/application/get-me.query.ts`
-- [ ] T060 [P] [US1] 부문 목록 API를 만든다: `apps/api/src/modules/users/presentation/divisions.controller.ts`(`GET /divisions`, `@Public()`)
-- [ ] T061 [US1] 명세와 클라이언트를 갱신한다: `apps/api/openapi.json` 재생성 → `packages/api-client/src/schema.d.ts` 재생성
-- [ ] T062 [P] [US1] 웹 라우팅 보호를 만든다: `apps/web/src/proxy.ts`(`tig_session` 없으면 `(shell)` 경로를 `/login?next=`로. `/api/*` 요청에는 `x-client-ip`와 `x-internal-proxy-secret` 헤더를 붙여 넘긴다)
-- [ ] T063 [P] [US1] 가입 화면을 만든다.
+- [X] T059 [US1] 현재 사용자 API를 만든다: `apps/api/src/modules/users/presentation/me.controller.ts`(`GET /me`, `Me.permissions` 요약). `apps/api/src/modules/users/application/get-me.query.ts`
+- [X] T060 [P] [US1] 부문 목록 API를 만든다: `apps/api/src/modules/users/presentation/divisions.controller.ts`(`GET /divisions`, `@Public()`)
+- [X] T061 [US1] 명세와 클라이언트를 갱신한다: `apps/api/openapi.json` 재생성 → `packages/api-client/src/schema.d.ts` 재생성
+- [X] T062 [P] [US1] 웹 라우팅 보호를 만든다: `apps/web/src/proxy.ts`(`tig_session` 없으면 `(shell)` 경로를 `/login?next=`로. `/api/*` 요청에는 `x-client-ip`와 `x-internal-proxy-secret` 헤더를 붙여 넘긴다)
+- [X] T063 [P] [US1] 가입 화면을 만든다.
   - `apps/web/src/app/(auth)/signup/page.tsx`
   - `apps/web/src/features/auth/signup-form.tsx`: RHF + zod
     - 이름·이메일·부문 선택·부서·직무 → 코드 입력 단계
     - 1분 재발송 타이머, 스팸함·관리자 문의 안내("이 화면을 닫지 말고 관리자에게 비상 코드를 요청하세요")
-- [ ] T064 [P] [US1] 로그인 화면을 만든다.
+- [X] T064 [P] [US1] 로그인 화면을 만든다.
   - `apps/web/src/app/(auth)/login/page.tsx`
   - `apps/web/src/features/auth/login-form.tsx`: 이메일 → 6자리 코드 입력(숫자 키패드, 붙여넣기 지원), 오류 type별 안내
-- [ ] T065 [US1] 세션 만료 처리를 만든다: `apps/web/src/features/auth/use-session-expiry.ts`
+- [X] T065 [US1] 세션 만료 처리를 만든다: `apps/web/src/features/auth/use-session-expiry.ts`
   - 401 수신 시 작성 중 폼 값을 sessionStorage에 임시 보관하고 경고 후 로그인 이동
   - 로그인 후 복원(US1-6)
 

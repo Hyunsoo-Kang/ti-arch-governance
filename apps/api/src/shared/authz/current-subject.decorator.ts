@@ -1,7 +1,7 @@
 import { createParamDecorator, type ExecutionContext } from '@nestjs/common'
 import type { Request } from 'express'
-import { DomainError } from '../../../shared/errors/domain-error'
-import type { Subject } from '../domain/subject'
+import { DomainError } from '../errors/domain-error'
+import type { Subject } from './subject'
 
 export const CurrentSubject = createParamDecorator((_data: unknown, context: ExecutionContext): Subject => {
   const subject = context.switchToHttp().getRequest<Request>().subject

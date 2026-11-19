@@ -1,4 +1,4 @@
-import type { Subject } from '../../modules/auth/domain/subject'
+import type { Subject } from '../authz/subject'
 
 declare global {
   namespace Express {

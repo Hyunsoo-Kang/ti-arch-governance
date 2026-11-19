@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
 import { Prisma } from '../../../generated/prisma/client'
 import { Database } from '../../../shared/prisma/transaction'
 import type { AuditRecord, AuditRepository } from '../application/audit.repository'
@@ -7,7 +7,7 @@ const json = (value: AuditRecord['before']) => (value === null ? Prisma.DbNull :
 
 @Injectable()
 export class PrismaAuditRepository implements AuditRepository {
-  constructor(private readonly db: Database) {}
+  constructor(@Inject(Database) private readonly db: Database) {}
 
   async append(record: AuditRecord): Promise<void> {
     await this.db.client.auditEntry.create({

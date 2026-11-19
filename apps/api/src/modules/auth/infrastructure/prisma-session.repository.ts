@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
 import { Database } from '../../../shared/prisma/transaction'
 import type { SessionRepository, StoredSession } from '../application/session.repository'
 
@@ -6,7 +6,7 @@ const select = { id: true, userId: true, expiresAt: true, lastSeenAt: true, revo
 
 @Injectable()
 export class PrismaSessionRepository implements SessionRepository {
-  constructor(private readonly db: Database) {}
+  constructor(@Inject(Database) private readonly db: Database) {}
 
   create(input: Parameters<SessionRepository['create']>[0]): Promise<StoredSession> {
     return this.db.client.session.create({

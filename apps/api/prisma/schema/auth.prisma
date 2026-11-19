@@ -16,3 +16,40 @@ model AuthIdentity {
   @@unique([provider, subject])
   @@map("auth_identity")
 }
+
+enum CodePurpose {
+  signup
+  login
+}
+
+model VerificationCode {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  email         String      @db.Citext
+  purpose       CodePurpose
+  codeHmac      Bytes       @map("code_hmac")
+  challengeHash Bytes       @map("challenge_hash")
+  issuedBy      String?     @map("issued_by") @db.Uuid
+  signupPayload Json?       @map("signup_payload")
+  expiresAt     DateTime    @map("expires_at") @db.Timestamptz
+  attempts      Int         @default(0)
+  consumedAt    DateTime?   @map("consumed_at") @db.Timestamptz
+  invalidatedAt DateTime?   @map("invalidated_at") @db.Timestamptz
+  requestIp     String?     @map("request_ip") @db.Inet
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([email, createdAt(sort: Desc)], map: "verification_code_email_idx")
+  @@index([requestIp, createdAt(sort: Desc)], map: "verification_code_ip_idx")
+  @@index([email, purpose, challengeHash], map: "verification_code_challenge_idx")
+  @@map("verification_code")
+}
+
+model CapturedMail {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  to        String   @db.Citext
+  subject   String
+  text      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([to, createdAt(sort: Desc)], map: "captured_mail_to_idx")
+  @@map("captured_mail")
+}
