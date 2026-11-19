@@ -449,9 +449,9 @@ description: "공통 기반 구현 작업 목록"
   - Problem에 스택 없음
   - 로그에 이메일·코드·토큰 없음(로거 출력 캡처)
 - [ ] T135 [P] Vercel Preview를 확인한다: Pro 요금제, api 함수 리전 `sin1`, Neon 싱가포르 리전·브랜치 연결, Preview·Production 환경 변수 분리, Production에 `MAIL_DRIVER=capture` 없음
-- [ ] T136 메일 도착률을 확인한다: Resend 발신 도메인 SPF·DKIM 설정 후 회사 메일함으로 10회 발송해 도착 시간과 스팸 분류를 기록한다(SC-001). 결과는 `specs/001-common-foundation/quickstart.md` 배포 전 확인 아래에 적는다
+- [ ] T136 메일 도착률을 확인한다: `MAIL_DRIVER=smtp`(Gmail 공용 계정, ADR-0012)로 회사 메일함에 10회 발송해 도착 시간과 스팸 분류를 기록한다(SC-001). 결과는 `specs/001-common-foundation/quickstart.md` 배포 전 확인 아래에 적는다
 - [ ] T137 [P] 원격 저장소에 올리기 전에 `docs/design/motion/vendor/`의 designbookmark 원본 53개의 라이선스를 확인하고, 확인되지 않으면 저장소에서 뺀 뒤 `docs/adr/`에 새 ADR로 기록한다
-- [ ] T138 [P] 외부 서비스(Vercel, Neon, Resend) 사용에 대한 사내 보안 승인과 Resend 유료 요금제 전환을 확인하고 결과를 `specs/001-common-foundation/quickstart.md` 배포 전 확인에 적는다
+- [ ] T138 [P] 외부 서비스(Vercel, Neon, Gmail) 사용에 대한 사내 보안 승인과 Gmail 발송 한도를 확인하고 결과를 `specs/001-common-foundation/quickstart.md` 배포 전 확인에 적는다
 - [ ] T139 quickstart.md 수동 시나리오 1~15를 수행하고 결과를 기록한다
 
 ---

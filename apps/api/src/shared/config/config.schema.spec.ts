@@ -27,6 +27,17 @@ describe('configSchema', () => {
     expect(configSchema.safeParse({ ...valid, AUTH_CODE_PEPPER: 'short' }).success).toBe(false)
   })
 
+  it('smtp는 계정과 앱 비밀번호가 필요하고 Gmail이 기본 서버다', () => {
+    expect(configSchema.safeParse({ ...valid, MAIL_DRIVER: 'smtp' }).success).toBe(false)
+    const config = configSchema.parse({
+      ...valid,
+      MAIL_DRIVER: 'smtp',
+      SMTP_USER: 'ti@example.com',
+      SMTP_PASSWORD: 'app-pass',
+    })
+    expect(config).toMatchObject({ SMTP_HOST: 'smtp.gmail.com', SMTP_PORT: 465 })
+  })
+
   it('resend는 API 키가 필요하다', () => {
     expect(configSchema.safeParse({ ...valid, MAIL_DRIVER: 'resend' }).success).toBe(false)
   })

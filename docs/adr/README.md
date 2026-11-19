@@ -15,5 +15,6 @@
 | [0009](0009-session-and-authorization.md) | 세션, 권한 판정, 공통 모듈 보완 | Accepted |
 | [0010](0010-auth-hardening.md) | 인증 보강: 브라우저 결합, 비상 코드, 세션 시간 | Accepted |
 | [0011](0011-brand-visual-style.md) | 아시아나IDT 브랜드 화면 스타일 | Accepted |
+| [0012](0012-gmail-smtp-for-mvp.md) | MVP 인증 메일은 Gmail SMTP로 보낸다(ADR-0008의 메일 결정 대체) | Accepted |
 
 새 ADR은 다음 번호로 만들고, 결정을 바꿀 때는 기존 ADR을 고치지 않고 새 ADR로 대체(Superseded)한다.

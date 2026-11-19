@@ -11,7 +11,7 @@
   - `ALLOWED_EMAIL_DOMAINS`: 회사 도메인
   - `BOOTSTRAP_ADMIN_EMAILS`: 본인 회사 이메일
   - `AUTH_CODE_PEPPER`: 32바이트 이상 랜덤
-  - `MAIL_DRIVER=capture`
+  - `MAIL_DRIVER=capture`(실제 발송 시험은 `smtp`와 `SMTP_USER`·`SMTP_PASSWORD`, ADR-0012)
 - `apps/web/.env.local`
   - `API_ORIGIN=http://localhost:4000`
 
@@ -67,10 +67,10 @@ pnpm --filter api openapi:check
 
 ## 배포 전 확인
 
-- Resend 발신 도메인의 SPF·DKIM 설정 후 실제 회사 메일함으로 10회 발송해 도착 시간과 스팸 분류를 확인한다(SC-001).
-- Resend 요금제가 하루 발송량을 감당하는지 확인한다(사용자 수 × 하루 로그인 횟수).
+- `MAIL_DRIVER=smtp`로 Gmail 공용 계정에서 실제 회사 메일함으로 10회 발송해 도착 시간과 스팸 분류를 확인한다(SC-001).
+- Gmail 하루 발송 한도가 발송량(사용자 수 × 하루 로그인 횟수)을 감당하는지 확인한다.
 - Vercel이 Pro 요금제이고 api 함수 리전이 DB와 같은 싱가포르인지 확인한다.
-- 외부 서비스(Vercel, Neon, Resend)에 데이터를 두는 것에 대한 사내 보안 승인을 확인한다.
+- 외부 서비스(Vercel, Neon, Gmail)에 데이터를 두는 것에 대한 사내 보안 승인을 확인한다.
 - 운영자 비상 코드 발급 스크립트(`pnpm --filter api auth:issue-code <이메일>`)가 Production DB 권한자만 실행할 수 있는지 확인한다.
 - Vercel Preview에서 `MAIL_DRIVER=capture`가 Production 환경 변수에 없는지 확인한다.
 - Production Scalar 문서(`/api/docs`)가 로그인 없이는 열리지 않는지 확인한다(ADR-0003).
