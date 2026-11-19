@@ -25,8 +25,10 @@ TI 전사 아키텍처 거버넌스 5개 영역(Principles, Baseline, ADR, Revie
 
 ### II. 보안과 접근 통제
 
-- 인증은 회사 Google Workspace OIDC만 사용하고, 토큰 서명·`aud`·`exp`·회사 도메인(`hd`)을 서버에서
-  검증한다(MUST). 자체 비밀번호는 저장하지 않는다(MUST NOT).
+- 인증의 목표 방식은 회사 Google Workspace OIDC이며, 토큰 서명·`aud`·`exp`·회사 도메인(`hd`)을 서버에서
+  검증한다(MUST). 사내 GCP 승인 전까지는 회사 이메일 도메인 일회용 코드 로그인을 임시로 쓴다(ADR-0007).
+- 어떤 방식이든 회사 이메일 도메인 계정만 허용하고, 비밀번호 등 자체 자격 증명은 저장하지 않는다(MUST NOT).
+- 인증은 교체 가능한 구조로 만들고, 방식이 바뀌어도 같은 회사 이메일의 기존 계정과 권한을 그대로 잇는다(MUST).
 - 인가는 서버 측 RBAC로 강제한다(MUST). 최소 역할은 관리자, 아키텍트(AA/TA/DA), 공통개발, 수행팀,
   영업이다. UI 숨김은 권한 통제가 아니다.
 - 데이터는 사업부문 단위로 격리하고 최소 권한을 기본으로 한다(MUST). 전사 공통 산출물은 예외로 명시한다.
@@ -98,7 +100,7 @@ AI 기능은 MVP 범위 밖이지만, 데이터 준비는 MVP부터 한다.
 | 내부 설계 | Clean Architecture | domain / application / infrastructure / presentation, 의존성은 안쪽으로만 |
 | 도메인 설계 | DDD(전술적) | Aggregate 안에 상태 전이와 불변 규칙을 둔다 |
 | 계층 간 통신 | Dependency Injection | NestJS DI, application은 포트에 의존 |
-| 외부 연계 | Hexagonal | DB·OIDC·스토리지·AI는 어댑터로만 접근 |
+| 외부 연계 | Hexagonal | DB·인증·메일·스토리지·AI는 어댑터로만 접근 |
 | 조회/명령 | CQRS(경량) | Command/Query 핸들러 분리, 같은 DB 사용, Event Sourcing 없음 |
 | 비동기 | EDA(경량) | 도메인 이벤트 + Outbox·Cron, 메시지 브로커 없음 |
 | 프론트엔드 | Feature-based | app → features → shared 단방향, feature 간 직접 import 금지 |
@@ -126,4 +128,4 @@ AI 기능은 MVP 범위 밖이지만, 데이터 준비는 MVP부터 한다.
 - 버전(SemVer): MAJOR 원칙 삭제·재정의, MINOR 원칙·섹션 추가나 실질적 확장, PATCH 문구 정리.
 - 각 `/speckit-plan`의 Constitution Check에서 준수 여부를 점검하고, 분기마다 헌장을 재검토한다.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-18 | **Last Amended**: 2026-11-19
+**Version**: 1.3.0 | **Ratified**: 2026-11-18 | **Last Amended**: 2026-11-19
