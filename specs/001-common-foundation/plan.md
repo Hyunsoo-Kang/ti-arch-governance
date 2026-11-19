@@ -21,11 +21,13 @@ rewrite해 쿠키를 같은 출처로 유지한다. 권한·상태 규칙은 순
 
 ## Technical Context
 
-**Language/Version**: TypeScript 5.x (`strict`), Node.js 24 LTS
+**Language/Version**: TypeScript 6.0 (`strict`), Node.js 22 LTS
+
+- typescript-eslint가 6.0까지만 지원해 TypeScript 7은 쓰지 않는다
 
 **Primary Dependencies**:
 
-- API: NestJS 11, `@nestjs/swagger`, `@scalar/nestjs-api-reference`, `class-validator`, Prisma +
+- API: NestJS 12, `@nestjs/swagger`, `@scalar/nestjs-api-reference`, `class-validator`, Prisma +
   `@prisma/adapter-pg`, Resend SDK
 - Web: Next.js 16 App Router, React 19, Tailwind CSS 4, shadcn/ui, TanStack Query 5, React Hook Form + zod,
   `next-intl`, `openapi-fetch`
@@ -34,7 +36,7 @@ rewrite해 쿠키를 같은 출처로 유지한다. 권한·상태 규칙은 순
 
 **Testing**:
 
-- Vitest: 도메인 단위
+- Vitest 5 + SWC(데코레이터 메타데이터): 도메인 단위
 - Vitest + Testcontainers PostgreSQL + supertest: API 통합
 - Playwright + `@axe-core/playwright`: E2E·접근성
 

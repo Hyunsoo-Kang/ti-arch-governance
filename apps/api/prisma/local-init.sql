@@ -1,0 +1,2 @@
+CREATE ROLE app_rw LOGIN PASSWORD 'app_rw';
+GRANT CONNECT ON DATABASE tig TO app_rw;

@@ -1,0 +1,22 @@
+{
+  "name": "@tig/api-client",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "tsx scripts/generate.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@tig/config": "workspace:*",
+    "@types/node": "^22",
+    "openapi-typescript": "7.13.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3"
+  }
+}

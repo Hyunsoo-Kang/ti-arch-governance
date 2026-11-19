@@ -5,7 +5,7 @@
 
 ## 준비
 
-- Node.js 24 LTS, pnpm, Docker(통합 테스트의 Testcontainers용)
+- Node.js 22 LTS, pnpm(`corepack enable pnpm`), Docker(통합 테스트의 Testcontainers용)
 - `apps/api/.env.local`
   - `DATABASE_URL`(앱 역할), `MIGRATION_DATABASE_URL`(소유자 역할)
   - `ALLOWED_EMAIL_DOMAINS`: 회사 도메인

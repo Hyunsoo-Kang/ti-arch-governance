@@ -38,18 +38,18 @@ description: "공통 기반 구현 작업 목록"
 
 **Purpose**: 모노레포와 두 앱의 골격, 공통 도구
 
-- [ ] T001 pnpm 워크스페이스를 만든다: `package.json`(루트 스크립트 dev·typecheck·lint·test·test:int·test:e2e), `pnpm-workspace.yaml`(apps/*, packages/*), `.nvmrc`(24), `.gitignore`, `.editorconfig`
-- [ ] T002 [P] 공유 설정 패키지를 만든다: `packages/config/tsconfig.base.json`(`strict`, `noUncheckedIndexedAccess`), `packages/config/eslint.config.mjs`(`@typescript-eslint/no-explicit-any: error`), `packages/config/prettier.config.mjs`
-- [ ] T003 [P] NestJS 앱을 초기화한다: `apps/api/package.json`(패키지 이름 `api`), `apps/api/tsconfig.json`, `apps/api/src/main.ts`, `apps/api/src/app.module.ts`, `apps/api/vitest.config.ts`
-- [ ] T004 [P] Next.js 앱을 초기화한다: `apps/web/package.json`(패키지 이름 `web`), `apps/web/next.config.ts`, `apps/web/tsconfig.json`, Tailwind 4, shadcn/ui 초기화(`apps/web/components.json`)
-- [ ] T005 [P] 생성 클라이언트 패키지를 만든다: `packages/api-client/package.json`, `packages/api-client/scripts/generate.ts`(openapi-typescript로 `apps/api/openapi.json`에서 `src/schema.d.ts` 생성), `packages/api-client/src/index.ts`(openapi-fetch 클라이언트)
-- [ ] T006 [P] 로컬 DB를 정의한다: `docker-compose.yml`(postgres 17, 포트 5432)과 `apps/api/.env.example`(quickstart.md 준비 항목의 변수 전부). `apps/web/.env.example`도 만든다
-- [ ] T007 [P] 모듈 경계 린트를 만든다: `apps/api/eslint.config.mjs`
-  - `eslint-plugin-boundaries`로 domain이 `@nestjs/*`·`@prisma/*`를 import하면 오류
+- [X] T001 pnpm 워크스페이스를 만든다: `package.json`(루트 스크립트 dev·typecheck·lint·test·test:int·test:e2e), `pnpm-workspace.yaml`(apps/*, packages/*), `.nvmrc`(22), `.gitignore`, `.editorconfig`
+- [X] T002 [P] 공유 설정 패키지를 만든다: `packages/config/tsconfig.base.json`(`strict`, `noUncheckedIndexedAccess`), `packages/config/eslint.config.mjs`(`@typescript-eslint/no-explicit-any: error`), `packages/config/prettier.config.mjs`
+- [X] T003 [P] NestJS 앱을 초기화한다: `apps/api/package.json`(패키지 이름 `api`), `apps/api/tsconfig.json`, `apps/api/src/main.ts`, `apps/api/src/app.module.ts`, `apps/api/vitest.config.ts`
+- [X] T004 [P] Next.js 앱을 초기화한다: `apps/web/package.json`(패키지 이름 `web`), `apps/web/next.config.ts`, `apps/web/tsconfig.json`, Tailwind 4, shadcn/ui 초기화(`apps/web/components.json`)
+- [X] T005 [P] 생성 클라이언트 패키지를 만든다: `packages/api-client/package.json`, `packages/api-client/scripts/generate.ts`(openapi-typescript로 `apps/api/openapi.json`에서 `src/schema.d.ts` 생성), `packages/api-client/src/index.ts`(openapi-fetch 클라이언트)
+- [X] T006 [P] 로컬 DB를 정의한다: `docker-compose.yml`(postgres 17, 포트 5432)과 `apps/api/.env.example`(quickstart.md 준비 항목의 변수 전부). `apps/web/.env.example`도 만든다
+- [X] T007 [P] 모듈 경계 린트를 만든다: `apps/api/eslint.config.mjs`
+  - `eslint-plugin-boundaries`로 모듈·계층 의존 방향을 검사하고, domain의 `@nestjs/*`·`@prisma/*`·다른 모듈 import는 `no-restricted-imports`로 막는다
   - 모듈 간 접근은 공개 `index.ts`만 허용
-- [ ] T008 [P] 웹 경계 린트를 만든다: `apps/web/eslint.config.mjs`(app → features → shared 단방향, feature 간 import 금지)
-- [ ] T009 [P] CI를 만든다: `.github/workflows/ci.yml`(install, typecheck, lint, test, test:int, openapi diff, prisma migrate diff, e2e)
-- [ ] T010 [P] Vercel 설정을 만든다(ADR-0008).
+- [X] T008 [P] 웹 경계 린트를 만든다: `apps/web/eslint.config.mjs`(app → features → shared 단방향, feature 간 import 금지)
+- [X] T009 [P] CI를 만든다: `.github/workflows/ci.yml`(install, typecheck, lint, test, test:int, openapi diff, prisma migrate diff, e2e)
+- [X] T010 [P] Vercel 설정을 만든다(ADR-0008).
   - `apps/api/vercel.json`: 함수 리전 `sin1`(DB와 같은 싱가포르, research.md R1)
   - `apps/web/vercel.json`
   - `apps/web/next.config.ts`의 `rewrites`: `/api/:path*` → `${API_ORIGIN}/api/:path*`
