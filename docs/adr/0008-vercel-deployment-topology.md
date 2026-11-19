@@ -1,6 +1,6 @@
 # ADR-0008: Vercel 배포 구성과 외부 서비스
 
-- 상태: Proposed
+- 상태: Accepted
 - 날짜: 2026-11-19
 
 ## 맥락

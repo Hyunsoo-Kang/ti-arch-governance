@@ -9,9 +9,9 @@
 | [0003](0003-api-contract-and-client.md) | API 계약과 클라이언트 생성 | Accepted |
 | [0004](0004-backend-architecture.md) | 백엔드 아키텍처 | Accepted |
 | [0005](0005-testing-tools.md) | 테스트 도구 | Accepted |
-| [0006](0006-design-system.md) | 디자인 시스템과 모션 | Proposed |
+| [0006](0006-design-system.md) | 디자인 시스템과 모션 | Accepted |
 | [0007](0007-interim-email-code-auth.md) | 임시 인증: 회사 이메일 일회용 코드 | Accepted |
-| [0008](0008-vercel-deployment-topology.md) | Vercel 배포 구성과 외부 서비스 | Proposed |
-| [0009](0009-session-and-authorization.md) | 세션, 권한 판정, 공통 모듈 보완 | Proposed |
+| [0008](0008-vercel-deployment-topology.md) | Vercel 배포 구성과 외부 서비스 | Accepted |
+| [0009](0009-session-and-authorization.md) | 세션, 권한 판정, 공통 모듈 보완 | Accepted |
 
 새 ADR은 다음 번호로 만들고, 결정을 바꿀 때는 기존 ADR을 고치지 않고 새 ADR로 대체(Superseded)한다.
