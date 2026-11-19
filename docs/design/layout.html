@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Governance App Layout</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="motion-components.css">
+<script>{ const t = new URLSearchParams(location.search).get("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; }</script>
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--background); color: var(--foreground); font: 13px/1.5 "Pretendard Variable", Pretendard, system-ui, sans-serif; }
+button { font: inherit; color: inherit; }
+a { color: var(--link); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
+svg.i { width: 18px; height: 18px; flex: none; }
+.mono { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: 11px; }
+.muted { color: var(--muted); }
+
+.switcher { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface); font-size: 12px; color: var(--muted); }
+.seg { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 2px; border-radius: 999px; background: var(--surface-2); }
+.seg button { border: 0; background: none; color: var(--muted); font-weight: 600; padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--background); color: var(--foreground); box-shadow: var(--shadow); }
+
+.app { display: grid; grid-template-columns: auto 1fr; height: calc(100% - 45px); }
+.main { display: flex; flex-direction: column; min-width: 0; overflow: auto; }
+.top { display: flex; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--background); z-index: 3; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; cursor: pointer; transition: background var(--fast) var(--ease), transform var(--fast) var(--ease); }
+.btn:hover { background: var(--surface-2); }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
+.btn.ghost { background: none; border-color: transparent; color: var(--link); }
+.btn svg.i { width: 15px; height: 15px; }
+.icon { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); display: grid; place-items: center; cursor: pointer; position: relative; flex: none; }
+.icon svg.i { width: 16px; height: 16px; }
+.icon .dot { position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--st-rejected); border: 2px solid var(--surface); }
+.spacer { flex: 1; }
+.user { display: flex; align-items: center; gap: 8px; padding: 2px 4px 2px 10px; border-radius: 999px; cursor: pointer; }
+.user .who { text-align: right; line-height: 1.25; }
+.user .who b { display: block; font-size: 13px; }
+.user .who span { font-size: 11px; color: var(--muted); }
+.avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--av, var(--primary)); flex: none; }
+
+.page { padding: 20px 24px 32px; display: grid; gap: 16px; align-content: start; }
+.page-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.page-head h1 { font-size: 20px; margin: 0 auto 0 0; }
+.select { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--background); font-weight: 600; cursor: pointer; }
+.select svg.i { width: 14px; height: 14px; color: var(--muted); }
+.tabs-row { display: flex; gap: 8px; align-items: center; }
+.tabs-row .mx-tabs { flex: 1; }
+
+.grid-a { display: grid; grid-template-columns: minmax(260px, 1fr) 2fr; gap: 16px; }
+.grid-b { display: grid; grid-template-columns: 2fr minmax(260px, 1fr); gap: 16px; }
+.stack { display: grid; gap: 16px; align-content: start; }
+.card { background: var(--background); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+.card-h { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.card-h h2 { font-size: 14px; margin: 0; display: flex; align-items: center; gap: 6px; }
+.card-h h2 svg.i { width: 14px; height: 14px; color: var(--muted); }
+.kebab { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 4px; border-radius: 6px; }
+.kebab:hover { background: var(--surface-2); }
+
+.group-h { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--muted); margin: 12px 0 6px; }
+.mx-task b { display: block; font-size: 13px; }
+.mx-task .sub { font-size: 12px; color: var(--muted); }
+.mx-task .late { color: var(--st-rejected); font-weight: 600; }
+.more-btn { width: 100%; border: 0; border-radius: 8px; padding: 7px; background: var(--surface); color: var(--link); font-weight: 600; cursor: pointer; }
+.done-count { font-size: 12px; color: var(--muted); display: inline-flex; gap: 4px; align-items: baseline; }
+
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: 240px; overflow: visible; }
+.chart .grid line { stroke: var(--border); stroke-width: 1; }
+.chart .axis text { fill: var(--muted); font-size: 11px; }
+.chart .bar { fill: var(--primary); }
+.chart .band { fill: var(--surface-2); opacity: 0; transition: opacity var(--fast) var(--ease); }
+.chart .col:hover .band, .chart .col:focus .band { opacity: 1; }
+.chart .col { cursor: pointer; outline: none; }
+.tooltip { position: absolute; pointer-events: none; background: var(--background); border: 1px solid var(--border); box-shadow: var(--shadow); border-radius: 10px; padding: 8px 12px; min-width: 150px; opacity: 0; transform: translateY(4px); transition: opacity var(--fast) var(--ease), transform var(--base) var(--spring); }
+.tooltip.on { opacity: 1; transform: none; }
+.tooltip small { color: var(--muted); display: block; }
+.tooltip b { font-size: 20px; }
+.toggle { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
+.toggle button { border: 0; background: none; width: 28px; height: 26px; border-radius: 6px; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.toggle button[aria-pressed="true"] { background: var(--background); color: var(--link); box-shadow: var(--shadow); }
+.toggle svg.i { width: 15px; height: 15px; }
+
+.feed { display: grid; }
+.feed .row { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.feed .row:last-child { border-bottom: 0; }
+.feed .txt { flex: 1; min-width: 0; }
+.feed .txt b { display: block; }
+.feed .txt span { color: var(--muted); font-size: 12px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed time { color: var(--muted); font-size: 11px; white-space: nowrap; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.kpi { background: var(--surface); border-radius: 10px; padding: 12px; }
+.kpi b { font-size: 22px; display: block; line-height: 1.2; }
+.kpi span { font-size: 11px; color: var(--muted); }
+.kpi svg { display: block; width: 100%; height: 34px; margin-top: 6px; }
+.kpi path { fill: none; stroke: var(--link); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ring-wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.ring { position: relative; width: 112px; height: 112px; flex: none; }
+.ring svg { width: 112px; height: 112px; transform: rotate(-90deg); }
+.ring .track { fill: none; stroke: var(--surface-2); stroke-width: 10; }
+.ring .val { fill: none; stroke: var(--primary); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 900ms var(--ease); }
+.ring .lbl { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ring .lbl b { font-size: 22px; line-height: 1.1; }
+.ring .lbl span { font-size: 11px; color: var(--muted); }
+.legend { display: grid; gap: 6px; font-size: 12px; }
+.legend div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); white-space: nowrap; }
+.badge svg.i { width: 12px; height: 12px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { font-size: 11px; color: var(--muted); font-weight: 600; }
+tbody tr { transition: background var(--fast) var(--ease); }
+tbody tr:hover { background: var(--surface); }
+td .type { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.table-scroll { overflow-x: auto; }
+
+.focus { display: grid; grid-template-columns: 240px 1fr; height: calc(100% - 45px); }
+.focus.single { grid-template-columns: 1fr; }
+.progress-panel { background: var(--surface); border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+.progress-panel h2 { font-size: 18px; margin: 8px 0 0; }
+.steps-list { display: grid; gap: 4px; }
+.steps-list div { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 8px; font-weight: 600; color: var(--muted); }
+.steps-list .done { color: var(--foreground); }
+.steps-list .done svg.i { color: var(--st-accepted); }
+.steps-list .now { background: var(--background); color: var(--link); box-shadow: var(--shadow); }
+.steps-list svg.i { width: 16px; height: 16px; }
+.wizard { display: flex; flex-direction: column; min-width: 0; overflow: auto; }
+.wiz-top { display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--background); z-index: 2; }
+.wiz-actions { display: flex; justify-content: flex-end; width: 176px; flex: none; }
+.wiz-body { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 32px; padding: 28px 32px; }
+.wiz-body.solo { grid-template-columns: 1fr; max-width: 960px; }
+.wiz-body h2 { font-size: 18px; margin: 0 0 4px; }
+.wiz-body .desc { color: var(--muted); margin: 0 0 20px; }
+.field { display: grid; gap: 6px; margin-bottom: 18px; }
+.field > label, .field > .label { font-weight: 700; font-size: 12px; }
+.input { height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--background); color: var(--foreground); font: inherit; }
+.input:focus { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 22%, transparent); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--border); background: var(--background); border-radius: 8px; padding: 6px 12px; font-weight: 600; cursor: pointer; transition: all var(--fast) var(--ease); }
+.chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+.pick { display: grid; gap: 6px; }
+.pick label { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease); }
+.pick label:has(input:checked) { border-color: color-mix(in srgb, var(--primary) 55%, var(--border)); background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.pick input { accent-color: var(--primary); width: 16px; height: 16px; }
+.pick .t { flex: 1; }
+.pick .t b { display: block; }
+.radios { display: flex; gap: 18px; flex-wrap: wrap; }
+.radios label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.radios input { accent-color: var(--primary); }
+.help { display: grid; gap: 12px; align-content: start; }
+.help .card { padding: 14px; }
+.help h3 { font-size: 13px; margin: 0 0 8px; }
+.help ul { margin: 0; padding-left: 16px; color: var(--muted); display: grid; gap: 6px; }
+.help .doc { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
+.submitted { display: none; padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--st-accepted) 12%, transparent); color: var(--st-accepted); font-weight: 700; margin-bottom: 16px; }
+.submitted.on { display: block; }
+
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.choice { border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: grid; gap: 10px; grid-template-rows: auto auto 1fr auto; background: var(--background); transition: border-color var(--fast) var(--ease), transform var(--base) var(--spring), box-shadow var(--base) var(--ease); }
+.choice:hover { border-color: color-mix(in srgb, var(--primary) 50%, var(--border)); transform: translateY(-2px); box-shadow: var(--shadow); }
+.choice .ic { width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); color: var(--link); display: grid; place-items: center; }
+.choice h3 { margin: 0; font-size: 15px; }
+.choice p { margin: 0; color: var(--muted); }
+.choice .btn { justify-self: start; }
+
+@media (max-width: 900px) {
+  .grid-a, .grid-b, .wiz-body { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .focus { grid-template-columns: 1fr; }
+  .progress-panel { display: none; }
+  .user .who { display: none; }
+  .top .ctx { display: none; }
+  .mx-pal-slot { width: 36px; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 8-2 6-6 2 2-6Z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7Z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.9"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 20V10M12 20V4M18 20v-6"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-dotc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></symbol>
+</svg>
+
+<div class="switcher">
+  <span>화면</span>
+  <div class="seg" id="screens" role="group" aria-label="화면 전환">
+    <button type="button" data-v="widgets">대시보드 · 위젯</button>
+    <button type="button" data-v="metrics">대시보드 · 지표</button>
+    <button type="button" data-v="wizard">리뷰 요청 마법사</button>
+    <button type="button" data-v="create">새로 만들기</button>
+  </div>
+</div>
+
+<div class="app" id="shell">
+  <aside class="mx-side" id="side" aria-label="주 메뉴">
+    <div class="mx-head">
+      <span class="mx-mark"><svg class="i"><use href="#i-compass"/></svg></span>
+      <span class="mx-lb mx-brand">TI 거버넌스</span>
+      <button class="mx-col" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button>
+    </div>
+    <span class="mx-grp"><span class="mx-lb" style="margin:0">메뉴</span></span>
+    <nav class="mx-list">
+      <span class="mx-hl"></span>
+      <button class="mx-it"><svg class="i"><use href="#i-home"/></svg><span class="mx-lb">대시보드</span><span class="mx-tip">대시보드</span></button>
+      <button class="mx-it"><svg class="i"><use href="#i-compass"/></svg><span class="mx-lb">원칙</span><span class="mx-tip">원칙 Principles</span></button>
+      <button class="mx-it"><svg class="i"><use href="#i-layers"/></svg><span class="mx-lb">기준선</span><span class="mx-tip">기준선 Baseline</span></button>
+      <button class="mx-it"><svg class="i"><use href="#i-file"/></svg><span class="mx-lb">결정 기록 ADR</span><span class="mx-tip">결정 기록 ADR</span></button>
+      <button class="mx-it"><svg class="i"><use href="#i-review"/></svg><span class="mx-lb">리뷰</span><span class="mx-count">3</span><span class="mx-tip">리뷰 Review</span></button>
+      <button class="mx-it"><svg class="i"><use href="#i-list"/></svg><span class="mx-lb">컴플라이언스</span><span class="mx-tip">컴플라이언스 Compliance</span></button>
+      <span class="mx-grp"><span class="mx-lb" style="margin:0">관리</span></span>
+      <button class="mx-it"><svg class="i"><use href="#i-users"/></svg><span class="mx-lb">사용자 · 권한</span><span class="mx-tip">사용자 · 권한</span></button>
+      <button class="mx-it"><svg class="i"><use href="#i-gear"/></svg><span class="mx-lb">설정</span><span class="mx-tip">설정</span></button>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <button class="btn" data-go="create"><svg class="i"><use href="#i-plus"/></svg>새로 만들기</button>
+      <span class="ctx"><b>3</b> <span class="muted">건의 검토가 나를 기다리고 있어요</span></span>
+      <span class="spacer"></span>
+      <div class="mx-pal-slot">
+        <div class="mx-pal" id="pal">
+          <button class="mx-trig" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span>검색 또는 이동</span><kbd>⌘K</kbd></button>
+          <div class="mx-box">
+            <div class="mx-q"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input placeholder="원칙, ADR, 리뷰, 화면 검색" autocomplete="off" spellcheck="false" aria-label="검색"></div>
+            <ul class="mx-res" role="listbox"><span class="mx-hl"></span></ul>
+          </div>
+        </div>
+      </div>
+      <button class="icon" aria-label="알림"><svg class="i"><use href="#i-bell"/></svg><span class="dot"></span></button>
+      <div class="user" role="button" tabindex="0">
+        <div class="who"><b>홍길동</b><span>TA · 금융 사업부</span></div>
+        <span class="avatar">홍</span>
+        <svg class="i muted" style="width:14px;height:14px"><use href="#i-down"/></svg>
+      </div>
+    </header>
+
+    <div class="page">
+      <div class="page-head">
+        <h1>대시보드</h1>
+        <div class="mx-seg" id="division" role="group" aria-label="사업부문">
+          <span class="mx-hl"></span>
+          <button data-v="all">전체</button><button data-v="fin">금융</button><button data-v="air">항공</button><button data-v="log">물류</button><button data-v="mob">모빌리티</button>
+        </div>
+        <button class="select"><svg class="i"><use href="#i-cal"/></svg>최근 7일</button>
+        <button class="icon" aria-label="위젯 설정"><svg class="i"><use href="#i-gear"/></svg></button>
+      </div>
+
+      <div class="tabs-row">
+        <nav class="mx-tabs" id="tabs" role="tablist" aria-label="위젯">
+          <span class="mx-pill"></span>
+          <button role="tab" aria-selected="true">전체 위젯</button><button role="tab">원칙</button><button role="tab">기준선</button><button role="tab">ADR</button><button role="tab">리뷰</button><button role="tab">컴플라이언스</button><button role="tab">감사 이력</button>
+        </nav>
+        <button class="icon" aria-label="더보기"><svg class="i"><use href="#i-more"/></svg></button>
+      </div>
+
+      <section id="screen-widgets" class="grid-a">
+        <div class="card" id="todo">
+          <div class="card-h">
+            <h2>내 할 일 <svg class="i"><use href="#i-info"/></svg></h2>
+            <span class="spacer"></span>
+            <span class="done-count"><span class="mx-count-roll" id="todo-count"></span>/ 6 완료</span>
+            <button class="kebab" aria-label="더보기"><svg class="i" style="width:16px;height:16px"><use href="#i-more"/></svg></button>
+          </div>
+          <div class="group-h"><span>검토 대기</span></div>
+          <div class="mx-task"><button class="mx-cb" role="checkbox" aria-checked="false" aria-label="완료 표시"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></svg></button><div><b><span class="mx-t">REV-0108 항공 예약 시스템 클라우드 전환<i class="mx-strike"></i></span></b><span class="sub">TA 검토 · 요청자 김민준 · 11/21 마감</span></div></div>
+          <div class="mx-task"><button class="mx-cb" role="checkbox" aria-checked="false" aria-label="완료 표시"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></svg></button><div><b><span class="mx-t">ADR-0045 메시지 브로커 이중화<i class="mx-strike"></i></span></b><span class="sub">승인 요청 · 모빌리티</span></div></div>
+          <div class="mx-task"><button class="mx-cb" role="checkbox" aria-checked="false" aria-label="완료 표시"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></svg></button><div><b><span class="mx-t">BSL-TA-0004 로깅 기준선 v2 검토<i class="mx-strike"></i></span></b><span class="sub">개정 제안 · 전사 공통</span></div></div>
+          <div class="group-h"><span>기한 초과</span><a href="#">일정 변경</a></div>
+          <div class="mx-task"><button class="mx-cb" role="checkbox" aria-checked="false" aria-label="완료 표시"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></svg></button><div><b><span class="mx-t">CMP-0031 물류 WMS 체크리스트 평가<i class="mx-strike"></i></span></b><span class="sub late">11/15 마감 · 4일 지남</span></div></div>
+          <div class="mx-task"><button class="mx-cb" role="checkbox" aria-checked="false" aria-label="완료 표시"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></svg></button><div><b><span class="mx-t">ADR-0039 재검토: 상위 원칙 개정<i class="mx-strike"></i></span></b><span class="sub late">11/17 마감 · 2일 지남</span></div></div>
+          <div class="group-h"><span>11월 19일 · 오늘</span></div>
+          <div class="mx-task"><button class="mx-cb" role="checkbox" aria-checked="true" aria-label="완료 표시"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></svg></button><div><b><span class="mx-t">PRN-AA-0007 v3 검토 의견 작성<i class="mx-strike"></i></span></b><span class="sub">완료</span></div></div>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <div class="card-h">
+              <h2>사업부문별 진행 중 리뷰 <svg class="i"><use href="#i-info"/></svg></h2>
+              <span class="spacer"></span>
+              <div class="toggle" role="group" aria-label="보기 전환">
+                <button aria-pressed="true" aria-label="차트"><svg class="i"><use href="#i-bars"/></svg></button>
+                <button aria-pressed="false" aria-label="표"><svg class="i"><use href="#i-table"/></svg></button>
+              </div>
+            </div>
+            <div class="chart" id="chart"><div class="tooltip" id="tt"></div></div>
+            <div class="table-scroll" id="chart-table" hidden></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h2>최근 활동 <svg class="i"><use href="#i-info"/></svg></h2></div>
+            <div class="feed" id="feed"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-metrics" class="stack" hidden>
+        <div class="card">
+          <div class="card-h"><h2>현황 <svg class="i"><use href="#i-info"/></svg></h2></div>
+          <div class="kpis" id="kpis"></div>
+        </div>
+        <div class="grid-b">
+          <div class="card mx-stat" id="stat">
+            <div class="mx-top">
+              <div><p class="mx-lab">완료된 리뷰</p><p class="mx-big">0</p></div>
+              <span class="mx-delta">+0%</span>
+            </div>
+            <div class="mx-cw"><svg class="mx-chart" role="img" aria-label="완료된 리뷰 추이">
+              <defs><linearGradient id="mx-area" x1="0" y1="0" x2="0" y2="1"><stop class="mx-area-top" offset="0"/><stop class="mx-area-bottom" offset="1"/></linearGradient></defs>
+              <path class="mx-fill" fill="url(#mx-area)"/><path class="mx-line"/>
+            </svg><span class="mx-dot"></span></div>
+            <div class="mx-range"><span class="mx-pill"></span><button>주간</button><button>월간</button><button>연간</button></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h2>컴플라이언스 충족률 <svg class="i"><use href="#i-info"/></svg></h2></div>
+            <div class="ring-wrap">
+              <div class="ring" role="img" aria-label="충족률 87%, 평가 대상 53건">
+                <svg viewBox="0 0 112 112"><circle class="track" cx="56" cy="56" r="46"/><circle class="val" id="ring" cx="56" cy="56" r="46"/></svg>
+                <div class="lbl"><b>87%</b><span>53건 중</span></div>
+              </div>
+              <div class="legend" id="legend"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>최근 리뷰 <svg class="i"><use href="#i-info"/></svg></h2><span class="spacer"></span><a href="#">모두 보기</a></div>
+          <div class="table-scroll"><table><thead><tr><th>유형</th><th>제목</th><th>부문</th><th>상태</th><th>담당</th><th>최근 활동</th></tr></thead><tbody id="reviews"></tbody></table></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="focus" id="screen-wizard" hidden>
+  <aside class="progress-panel">
+    <button class="btn ghost" data-go="widgets" style="justify-self:start;padding:0"><svg class="i"><use href="#i-left"/></svg>저장 후 나가기</button>
+    <h2>진행 상황</h2>
+    <div class="steps-list" id="steps-list"></div>
+  </aside>
+  <div class="wizard">
+    <div class="wiz-top">
+      <button class="btn" id="prev">이전</button>
+      <div class="mx-steps" id="wiz-steps"><div class="mx-track"><span class="mx-bar"></span><div class="mx-dots"></div></div><div class="mx-names"></div></div>
+      <div class="wiz-actions">
+        <button class="btn primary" id="next">다음</button>
+        <button class="mx-hold" id="hold" hidden aria-label="길게 눌러 제출">
+          <span class="mx-label"><svg viewBox="0 0 24 24"><use href="#i-upload"/></svg>길게 눌러 제출</span>
+          <span class="mx-fill"></span>
+          <span class="mx-label mx-label-top" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-upload"/></svg>길게 눌러 제출</span>
+          <svg class="mx-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="wiz-body">
+      <div>
+        <div class="submitted" id="submitted">리뷰 요청이 제출되었습니다. 담당 아키텍트에게 알림을 보냈습니다.</div>
+        <h2 id="wiz-title">적용할 원칙과 기준선을 선택하세요</h2>
+        <p class="desc">선택한 항목의 현재 승인 버전이 이 리뷰에 고정됩니다. 이후 개정되면 "재검토 필요"로 표시됩니다.</p>
+        <div class="field">
+          <span class="label">원칙 · 기준선</span>
+          <div class="pick">
+            <label><input type="checkbox" checked><span class="t"><b>외부 API는 게이트웨이로만 노출한다</b><span class="mono muted">BSL-TA-0003@v2</span></span></label>
+            <label><input type="checkbox" checked><span class="t"><b>계층 간 의존은 안쪽으로만 향한다</b><span class="mono muted">PRN-AA-0007@v3</span></span></label>
+            <label><input type="checkbox"><span class="t"><b>개인정보 컬럼은 암호화한다</b><span class="mono muted">PRN-DA-0011@v2</span></span></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">검토 영역</span>
+          <div class="chips" id="chips"><button class="chip" aria-pressed="true">AA</button><button class="chip" aria-pressed="true">TA</button><button class="chip" aria-pressed="false">DA</button><button class="chip" aria-pressed="false">보안</button></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="d1">희망 검토 시작일</label><input class="input" id="d1" type="date" value="2026-11-24"></div>
+          <div class="field"><label for="d2">완료 목표일</label><input class="input" id="d2" type="date" value="2026-12-05"></div>
+        </div>
+        <div class="field">
+          <span class="label">리뷰 유형</span>
+          <div class="radios"><label><input type="radio" name="rt" checked>사전 리뷰</label><label><input type="radio" name="rt">단계 리뷰</label><label><input type="radio" name="rt">사후 리뷰</label></div>
+        </div>
+      </div>
+      <aside class="help">
+        <div class="card">
+          <h3>이 단계에서 할 일</h3>
+          <ul><li>시스템에 적용되는 원칙과 기준선을 고릅니다.</li><li>선택한 버전은 승인 후 바꿀 수 없습니다.</li><li>잘 모르겠다면 비워 두세요. 아키텍트가 검토 중에 추가합니다.</li></ul>
+        </div>
+        <div class="card">
+          <h3>관련 문서</h3>
+          <div class="doc"><svg class="i muted"><use href="#i-play"/></svg><a href="#">리뷰 요청 방법 (2분)</a></div>
+          <div class="doc"><svg class="i muted"><use href="#i-file"/></svg><a href="#">ADR-0042 API 게이트웨이 표준</a></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<div class="focus single" id="screen-create" hidden>
+  <div class="wizard">
+    <div class="wiz-top">
+      <button class="btn" data-go="widgets">이전</button>
+      <div class="mx-steps" id="create-steps"><div class="mx-track"><span class="mx-bar"></span><div class="mx-dots"></div></div><div class="mx-names"></div></div>
+      <div class="wiz-actions"><button class="btn primary" data-go="wizard">다음</button></div>
+    </div>
+    <div class="wiz-body solo">
+      <div>
+        <h2>무엇을 만들까요?</h2>
+        <p class="desc">만들 산출물의 유형을 고르세요. 작성 중에는 언제든 저장 후 나갈 수 있습니다.</p>
+        <div class="choices">
+          <div class="choice"><span class="ic"><svg class="i"><use href="#i-review"/></svg></span><h3>아키텍처 리뷰 요청</h3><p>시스템 설계를 원칙·기준선에 비추어 검토받습니다.</p><button class="btn primary" data-go="wizard">시작</button></div>
+          <div class="choice"><span class="ic"><svg class="i"><use href="#i-file"/></svg></span><h3>ADR 작성</h3><p>중요한 아키텍처 결정과 그 근거·대안을 기록합니다.</p><button class="btn">시작</button></div>
+          <div class="choice"><span class="ic"><svg class="i"><use href="#i-list"/></svg></span><h3>컴플라이언스 평가</h3><p>프로젝트가 기준선 체크리스트를 충족하는지 응답하고 증빙을 첨부합니다.</p><button class="btn">시작</button></div>
+          <div class="choice"><span class="ic"><svg class="i"><use href="#i-compass"/></svg></span><h3>원칙 제안</h3><p>새 아키텍처 원칙이나 기존 원칙의 개정을 제안합니다.</p><button class="btn">시작</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/motion-engine.js"></script>
+<script src="js/motion-components.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const STATUS = {
+  draft: ["작성 중", "--st-draft", "i-pencil"], review: ["검토 중", "--st-review", "i-clock"],
+  accepted: ["승인", "--st-accepted", "i-check"], rejected: ["반려", "--st-rejected", "i-x"],
+  needs: ["재검토 필요", "--st-needs", "i-alert"], waiver: ["예외 승인", "--st-waiver", "i-shield"]
+};
+const badge = (k, label) => { const [l, c, i] = STATUS[k]; return `<span class="badge" style="--c:var(${c})"><svg class="i"><use href="#${i}"/></svg>${label || l}</span>`; };
+const icon = id => `<svg class="i" style="width:16px;height:16px"><use href="#${id}"/></svg>`;
+
+const BARS = [["금융", 14], ["항공", 11], ["물류", 8], ["모빌리티", 6], ["전사 공통", 3]];
+function drawChart() {
+  const box = $("#chart"), W = box.clientWidth, H = 240, pl = 28, pb = 28, pt = 10;
+  if (!W) return;
+  const max = 15, cw = (W - pl) / BARS.length, bw = Math.min(56, cw * .42);
+  const y = v => pt + (H - pt - pb) * (1 - v / max);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="사업부문별 진행 중 리뷰 막대 차트"><g class="grid axis">`;
+  for (const v of [0, 5, 10, 15]) s += `<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  s += `</g>`;
+  BARS.forEach(([k, v], i) => {
+    const cx = pl + cw * i + cw / 2, top = y(v), base = y(0), r = 4;
+    s += `<g class="col" tabindex="0" data-i="${i}" aria-label="${k} ${v}건">
+      <rect class="band" x="${pl + cw * i + 4}" y="${pt}" width="${cw - 8}" height="${base - pt}" rx="8"/>
+      <path class="bar" d="M${cx - bw / 2},${base} V${top + r} Q${cx - bw / 2},${top} ${cx - bw / 2 + r},${top} H${cx + bw / 2 - r} Q${cx + bw / 2},${top} ${cx + bw / 2},${top + r} V${base} Z"/>
+      <text x="${cx}" y="${H - 8}" text-anchor="middle" style="fill:var(--muted);font-size:11px">${k}</text></g>`;
+  });
+  box.querySelector("svg")?.remove();
+  box.insertAdjacentHTML("afterbegin", s + `</svg>`);
+  const tt = $("#tt");
+  box.querySelectorAll(".col").forEach(g => {
+    const show = () => {
+      const [k, v] = BARS[g.dataset.i], r = g.querySelector(".band").getBoundingClientRect(), b = box.getBoundingClientRect();
+      tt.innerHTML = `<small>${k}</small><b>${v}</b> 건 진행 중<small>클릭하면 목록으로 이동</small>`;
+      const right = r.right - b.left + 8;
+      tt.style.left = (right + 170 > b.width ? r.left - b.left - 178 : right) + "px";
+      tt.style.top = "20px"; tt.classList.add("on");
+    };
+    g.addEventListener("pointerenter", show); g.addEventListener("focus", show);
+    g.addEventListener("pointerleave", () => tt.classList.remove("on")); g.addEventListener("blur", () => tt.classList.remove("on"));
+  });
+  $("#chart-table").innerHTML = `<table><thead><tr><th>사업부문</th><th>진행 중 리뷰</th></tr></thead><tbody>${BARS.map(([k, v]) => `<tr><td>${k}</td><td>${v}건</td></tr>`).join("")}</tbody></table>`;
+}
+document.querySelectorAll(".toggle button").forEach((b, i) => b.addEventListener("click", () => {
+  document.querySelectorAll(".toggle button").forEach((x, j) => x.setAttribute("aria-pressed", String(i === j)));
+  $("#chart").hidden = i === 1; $("#chart-table").hidden = i === 0;
+}));
+
+const FEED = [["이서", "#1E64DC", "이서연", "ADR-0042 API 게이트웨이 표준을 승인했습니다", "5분 전"], ["박", "#6D28D9", "박지훈", "REV-0108에 TA 검토 의견 3건을 남겼습니다", "13분 전"], ["최", "#155E75", "최유나", "CMP-0031 증빙 2건을 첨부했습니다", "1시간 전"], ["시", "#475569", "시스템", "PRN-AA-0007 v3 개정으로 ADR 2건이 재검토 필요가 되었습니다", "3시간 전"]];
+$("#feed").innerHTML = FEED.map(([a, c, n, t, m]) => `<div class="row"><span class="avatar" style="--av:${c}">${a}</span><div class="txt"><b>${n}</b><span>${t}</span></div><time>${m}</time></div>`).join("");
+
+const KPIS = [["검토 중 리뷰", 12, [8, 9, 11, 10, 12, 11, 12]], ["재검토 필요", 5, [1, 1, 2, 4, 3, 5, 5]], ["이번 달 승인 ADR", 9, [1, 2, 3, 5, 6, 8, 9]], ["평균 리뷰 기간(일)", 6.4, [8.1, 7.6, 7.9, 7.2, 6.8, 6.6, 6.4]]];
+$("#kpis").innerHTML = KPIS.map(([l, v, d]) => {
+  const mn = Math.min(...d), mx = Math.max(...d), w = 120, h = 34;
+  const pts = d.map((x, i) => `${(i / (d.length - 1)) * (w - 4) + 2},${h - 3 - ((x - mn) / (mx - mn || 1)) * (h - 6)}`).join(" L");
+  return `<div class="kpi"><b>${v}</b><span>${l}</span><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${l} 최근 7주 추이"><path d="M${pts}" vector-effect="non-scaling-stroke"/></svg></div>`;
+}).join("");
+
+$("#legend").innerHTML = [["accepted", "충족", 41], ["waiver", "예외 승인", 5], ["rejected", "미충족", 2], ["draft", "평가 전", 5]].map(([k, l, n]) => `<div>${badge(k, l)}<b>${n}건</b></div>`).join("");
+const C = 2 * Math.PI * 46, ring = $("#ring");
+ring.style.strokeDasharray = C; ring.style.strokeDashoffset = C;
+
+const REVIEWS = [["i-review", "항공 예약 시스템 클라우드 전환", "항공", "review", "김민준", "TA 검토 중 · 1시간 전"], ["i-review", "금융 코어 MSA 분리", "금융", "rejected", "이도현", "반려 · 재제출 대기"], ["i-list", "물류 WMS 차세대 컴플라이언스", "물류", "waiver", "최유나", "예외 승인 · 2027-03-31 만료"], ["i-file", "메시지 브로커 이중화", "모빌리티", "needs", "박지훈", "상위 원칙 개정 · 어제"], ["i-review", "그룹 공통 인증 게이트웨이", "전사 공통", "accepted", "이서연", "승인 · 3일 전"]];
+$("#reviews").innerHTML = REVIEWS.map(([i, t, d, s, o, a]) => `<tr><td><span class="type">${icon(i)}</span></td><td><b>${t}</b></td><td>${d}</td><td>${badge(s)}</td><td>${o}</td><td class="muted">${a}</td></tr>`).join("");
+
+MX.sidebarCollapse($("#side"), { open: new URLSearchParams(location.search).get("side") === "open", wide: 232 });
+const tip = Object.assign(document.createElement("div"), { className: "mx-float-tip" });
+document.body.appendChild(tip);
+document.querySelectorAll("#side .mx-it").forEach(b => {
+  const show = () => {
+    if ($("#side").classList.contains("is-open")) return;
+    const r = b.getBoundingClientRect();
+    tip.textContent = b.querySelector(".mx-tip").textContent;
+    tip.style.left = r.right + 10 + "px"; tip.style.top = r.top + r.height / 2 + "px";
+    tip.classList.add("on");
+  };
+  const hide = () => tip.classList.remove("on");
+  b.addEventListener("pointerenter", show); b.addEventListener("focus", show);
+  b.addEventListener("pointerleave", hide); b.addEventListener("blur", hide); b.addEventListener("click", hide);
+});
+const tabs = MX.tabPill($("#tabs"));
+MX.segmented($("#division"));
+MX.checkboxList($("#todo"), $("#todo-count"));
+MX.statCard($("#stat"), [
+  { v: 23, d: 15.0, pts: [.30, .42, .36, .50, .46, .58, .52, .64, .60, .70, .66, .78] },
+  { v: 96, d: 8.4, pts: [.22, .28, .40, .34, .48, .44, .60, .56, .66, .74, .70, .86] },
+  { v: 1042, d: 31.9, pts: [.10, .16, .14, .26, .34, .30, .46, .52, .58, .70, .80, .94] },
+], v => Math.round(v).toLocaleString("ko-KR") + "건");
+MX.commandPalette($("#pal"), [
+  { name: "ADR-0042 API 게이트웨이 표준", kind: "ADR", icon: icon("i-file") },
+  { name: "REV-0108 항공 예약 시스템 리뷰", kind: "리뷰", icon: icon("i-review") },
+  { name: "PRN-AA-0007 계층 분리 원칙", kind: "원칙", icon: icon("i-compass") },
+  { name: "BSL-TA-0003 API 기준선", kind: "기준선", icon: icon("i-layers") },
+  { name: "CMP-0031 물류 WMS 준수 평가", kind: "준수", icon: icon("i-list") },
+  { name: "새 리뷰 요청", kind: "작업", icon: icon("i-plus"), go: "wizard" },
+], { onRun: c => c.go && go(c.go) });
+
+const STEPS = ["기본 정보", "대상 시스템", "원칙 · 기준선", "증빙 첨부", "검토 후 제출"];
+const wiz = MX.stepProgress($("#wiz-steps"), STEPS, 2);
+MX.stepProgress($("#create-steps"), ["유형 선택", "기본 정보", "상세 내용", "검토", "제출"], 0);
+function drawWizard() {
+  const step = wiz.current;
+  $("#steps-list").innerHTML = STEPS.map((s, i) => `<div class="${i < step ? "done" : i === step ? "now" : ""}">${s}<svg class="i"><use href="#${i < step ? "i-check" : i === step ? "i-dotc" : "i-lock"}"/></svg></div>`).join("");
+  $("#prev").disabled = step === 0;
+  const last = step === STEPS.length - 1;
+  $("#next").hidden = last; $("#hold").hidden = !last;
+  $("#wiz-title").textContent = last ? "요청 내용을 확인하고 제출하세요" : "적용할 원칙과 기준선을 선택하세요";
+}
+$("#prev").addEventListener("click", () => { wiz.go(wiz.current - 1); $("#submitted").classList.remove("on"); drawWizard(); });
+$("#next").addEventListener("click", () => { wiz.go(wiz.current + 1); drawWizard(); });
+document.querySelectorAll("#chips .chip").forEach(c => c.addEventListener("click", () => c.setAttribute("aria-pressed", String(c.getAttribute("aria-pressed") !== "true"))));
+drawWizard();
+requestAnimationFrame(() => MX.holdButton($("#hold"), { onComplete: () => $("#submitted").classList.add("on") }));
+
+const SCREENS = ["widgets", "metrics", "wizard", "create"];
+function go(v) {
+  $("#shell").hidden = !(v === "widgets" || v === "metrics");
+  $("#screen-widgets").hidden = v !== "widgets";
+  $("#screen-metrics").hidden = v !== "metrics";
+  $("#screen-wizard").hidden = v !== "wizard";
+  $("#screen-create").hidden = v !== "create";
+  document.querySelectorAll("#screens button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+  if (v === "wizard") { if (wiz.current === STEPS.length - 1) { $("#hold").hidden = false; } drawWizard(); }
+  requestAnimationFrame(() => {
+    tabs.refresh();
+    if (v === "widgets") drawChart();
+    if (v === "metrics") { ring.style.strokeDashoffset = C; requestAnimationFrame(() => ring.style.strokeDashoffset = C * (1 - .87)); }
+  });
+}
+document.querySelectorAll("#screens button").forEach(b => b.addEventListener("click", () => go(b.dataset.v)));
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+addEventListener("resize", () => { if (!$("#screen-widgets").hidden) drawChart(); });
+
+const params = new URLSearchParams(location.search);
+const setTheme = t => { if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; };
+setTheme(params.get("theme"));
+addEventListener("message", e => { if (e.data && e.data.type === "motion:theme") setTheme(e.data.theme); });
+go(SCREENS.includes(params.get("screen")) ? params.get("screen") : "widgets");
+if (params.get("step")) { wiz.go(+params.get("step"), true); drawWizard(); }
+</script>
+</body>
+</html>
