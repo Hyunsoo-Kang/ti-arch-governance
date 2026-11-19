@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
+import { AuthHeading } from '@/features/auth/auth-heading'
 import { LoginForm } from '@/features/auth/login-form'
 import { safeNext } from '@/shared/lib/safe-next'
-import { Card } from '@/shared/ui/card'
 
 export default async function LoginPage({
   searchParams,
@@ -12,15 +12,15 @@ export default async function LoginPage({
   const t = await getTranslations('auth')
   const next = safeNext((await searchParams)['next'])
   return (
-    <Card className="grid gap-6">
-      <header className="grid gap-1">
-        <h1 className="text-xl font-semibold text-brand">{t('loginTitle')}</h1>
-        <p className="text-sm text-muted">{t('loginLead')}</p>
-      </header>
+    <>
+      <AuthHeading eyebrow="SIGN IN" title={t('loginTitle')} lead={t('loginLead')} />
       <LoginForm next={next} />
-      <Link href="/signup" className="text-center text-sm text-link underline-offset-4 hover:underline">
-        {t('toSignup')}
-      </Link>
-    </Card>
+      <p className="mt-8 border-t pt-6 text-center text-sm text-muted">
+        {t('toSignupLead')}{' '}
+        <Link href="/signup" className="font-bold text-link underline-offset-4 hover:underline">
+          {t('toSignupLink')}
+        </Link>
+      </p>
+    </>
   )
 }

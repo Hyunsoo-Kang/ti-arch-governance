@@ -2,8 +2,11 @@
 
 import { useTranslations } from 'next-intl'
 import { type ClipboardEvent, useState } from 'react'
-import { Alert, Field, Input } from '@/shared/ui/field'
+import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
+import { Alert, Field } from '@/shared/ui/field'
+
+const CELLS = [0, 1, 2, 3, 4, 5] as const
 
 export function CodeStep({
   email,
@@ -25,6 +28,7 @@ export function CodeStep({
   const t = useTranslations('auth')
   const [code, setCode] = useState('')
   const [touched, setTouched] = useState(false)
+  const [focused, setFocused] = useState(false)
   const valid = /^\d{6}$/.test(code)
 
   function onPaste(event: ClipboardEvent<HTMLInputElement>) {
@@ -37,7 +41,7 @@ export function CodeStep({
 
   return (
     <form
-      className="grid gap-4"
+      className="grid gap-5"
       onSubmit={(event) => {
         event.preventDefault()
         setTouched(true)
@@ -50,22 +54,40 @@ export function CodeStep({
         error={touched && !valid ? t('invalidCode') : undefined}
       >
         {(props) => (
-          <Input
-            {...props}
-            name="code"
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            onPaste={onPaste}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            autoFocus
-            className="text-center text-lg tracking-[0.5em]"
-          />
+          <div className="relative">
+            <div aria-hidden className="grid grid-cols-6 gap-2">
+              {CELLS.map((i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    'relative grid h-16 place-items-center rounded-lg bg-flap font-mono text-3xl font-bold text-flap-ink',
+                    'after:absolute after:inset-x-0 after:top-1/2 after:h-0.5 after:bg-flap-line',
+                    focused && i === Math.min(code.length, 5) && 'ring-3 ring-cyan/60',
+                  )}
+                >
+                  {code.charAt(i)}
+                </span>
+              ))}
+            </div>
+            <input
+              {...props}
+              name="code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              onPaste={onPaste}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              autoFocus
+              className="absolute inset-0 size-full cursor-text rounded-lg bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent"
+            />
+          </div>
         )}
       </Field>
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" size="lg" disabled={busy}>
         {t('verify')}
       </Button>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -76,7 +98,7 @@ export function CodeStep({
           {resendIn > 0 ? t('resendIn', { seconds: resendIn }) : t('resend')}
         </Button>
       </div>
-      <p className="text-xs text-muted">{t('notReceived')}</p>
+      <p className="rounded-lg bg-sky px-4 py-3 text-xs leading-relaxed text-muted">{t('notReceived')}</p>
     </form>
   )
 }

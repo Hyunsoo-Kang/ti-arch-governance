@@ -101,7 +101,7 @@ export function LoginForm({ next }: { next: string }) {
         )}
       </Field>
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" size="lg" disabled={busy}>
         {t('sendCode')}
       </Button>
     </form>

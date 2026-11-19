@@ -12,6 +12,7 @@ export function LogoutButton() {
     <Button
       variant="outline"
       size="sm"
+      className="border-white/40 bg-transparent text-white hover:bg-white/10"
       onClick={() => {
         void authApi.logout().finally(() => {
           router.replace('/login')

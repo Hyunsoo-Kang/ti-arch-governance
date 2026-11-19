@@ -18,8 +18,8 @@ test.describe('가입·로그인 (US1)', () => {
   test('가입하면 역할 미지정 상태로 대시보드에 들어간다', async ({ page }) => {
     const email = uniqueEmail('e2e-signup')
     await signup(page, email)
-    await expect(page.getByText('금융 · 금융수행팀 · 역할 미지정')).toBeVisible()
-    await expect(page.getByText('아직 역할이 정해지지 않았습니다')).toBeVisible()
+    await expect(page.getByText('금융 · 금융수행팀 · 수행 PM')).toBeVisible()
+    await expect(page.getByRole('status')).toContainText('아직 역할이 정해지지 않았습니다')
     await expectNoA11yViolations(page)
   })
 

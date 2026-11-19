@@ -17,12 +17,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const theme = (await cookies()).get('tig_theme')?.value
   return (
     <html lang="ko" data-theme={theme && THEMES.has(theme) ? theme : undefined} suppressHydrationWarning>
-      <head>
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
-        />
-      </head>
       <body className="min-h-dvh bg-background text-foreground">
         <NextIntlClientProvider>
           <QueryProvider>{children}</QueryProvider>

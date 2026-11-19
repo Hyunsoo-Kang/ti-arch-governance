@@ -2,7 +2,7 @@ import { type ComponentProps, useId } from 'react'
 import { cn } from '@/shared/lib/cn'
 
 const control =
-  'h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground placeholder:text-muted aria-[invalid=true]:border-danger'
+  'h-12 w-full rounded-lg border bg-background px-4 text-[15px] text-foreground transition-colors placeholder:text-muted hover:border-muted focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/15 aria-[invalid=true]:border-danger'
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cn(control, className)} {...props} />
@@ -31,7 +31,7 @@ export function Field({
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="text-sm font-bold text-foreground">
         {label}
       </label>
       {children({ id, 'aria-invalid': Boolean(error), 'aria-describedby': describedBy })}
@@ -54,8 +54,10 @@ export function Alert({ tone = 'info', children }: { tone?: 'info' | 'error'; ch
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       className={cn(
-        'rounded-md border px-3 py-2 text-sm',
-        tone === 'error' ? 'border-danger/40 text-danger' : 'border-border bg-surface text-foreground',
+        'rounded-lg border px-4 py-3 text-sm',
+        tone === 'error'
+          ? 'border-danger/30 bg-danger/5 text-danger'
+          : 'border-border bg-sky text-foreground',
       )}
     >
       {children}
