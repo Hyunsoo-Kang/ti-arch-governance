@@ -57,7 +57,8 @@ export function SpringDropdown<V extends string>({
   const [rolled, setRolled] = useState(0)
   const typeahead = useRef({ text: '', at: 0 })
 
-  const menuHeight = PAD * 2 + ROW * options.length
+  const optionCount = options.length
+  const menuHeight = PAD * 2 + ROW * optionCount
   const selectedIndex = options.findIndex((o) => o.value === value)
   const selected = options[selectedIndex]
 
@@ -69,9 +70,9 @@ export function SpringDropdown<V extends string>({
       top: spring(PAD, 620, 36),
       bottom: spring(PAD + ROW, 620, 36),
       glow: spring(0, 400, 32),
-      rows: options.map(() => spring(0, 300, 24)),
+      rows: Array.from({ length: optionCount }, () => spring(0, 300, 24)),
     }),
-    [options],
+    [optionCount],
   )
   const all = useMemo(() => [s.height, s.chevron, s.press, s.top, s.bottom, s.glow, ...s.rows], [s])
 
@@ -278,7 +279,8 @@ export function SpringDropdown<V extends string>({
           role="listbox"
           aria-labelledby={labelId}
           tabIndex={-1}
-          style={{ height: 0, visibility: 'hidden' }}
+          onPointerDown={(event) => event.preventDefault()}
+          style={{ height: 0, visibility: 'hidden', pointerEvents: open ? 'auto' : 'none' }}
           className="absolute inset-x-0 top-[calc(100%+8px)] z-30 origin-top overflow-hidden rounded-xl border bg-background shadow-[0_12px_40px_rgb(5_20_105/0.18)]"
         >
           <span

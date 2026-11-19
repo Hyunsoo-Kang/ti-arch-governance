@@ -56,6 +56,31 @@ test.describe('가입·로그인 (US1)', () => {
     await expect(page.getByRole('option')).toHaveText(['SFS금융DX1팀', 'SFB금융DX2팀', 'SICAX사업팀'])
   })
 
+  test('드롭다운 항목은 사람처럼 눌러도 한 번에 선택된다', async ({ page }) => {
+    await page.goto('/signup')
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(1200)
+    const pressLikeHuman = async (target: ReturnType<typeof page.getByRole>) => {
+      const box = await target.boundingBox()
+      if (!box) throw new Error('대상이 보이지 않음')
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.waitForTimeout(150)
+      await page.mouse.up()
+    }
+    const orgUnit = page.getByRole('combobox', { name: '소속 담당' })
+    await pressLikeHuman(orgUnit)
+    await page.waitForTimeout(500)
+    await pressLikeHuman(page.getByRole('option', { name: '금융담당' }))
+    await expect(orgUnit).toContainText('금융담당')
+    await expect(orgUnit).toHaveAttribute('aria-expanded', 'false')
+    const team = page.getByRole('combobox', { name: '소속 팀' })
+    await pressLikeHuman(team)
+    await page.waitForTimeout(500)
+    await pressLikeHuman(page.getByRole('option', { name: '금융DX2팀' }))
+    await expect(team).toContainText('금융DX2팀')
+  })
+
   test('로그인하지 않으면 원래 주소를 기억해 로그인 화면으로 보낸다', async ({ page }) => {
     await page.goto('/admin/users?tab=1')
     await expect(page).toHaveURL(/\/login\?next=%2Fadmin%2Fusers%3Ftab%3D1$/)

@@ -1,9 +1,22 @@
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 
-export const DOMAIN = process.env['E2E_EMAIL_DOMAIN'] ?? 'example.com'
+function allowedDomain(): string {
+  const fromEnv = process.env['E2E_EMAIL_DOMAIN']
+  if (fromEnv) return fromEnv
+  try {
+    const env = readFileSync(new URL('../../api/.env.local', import.meta.url), 'utf8')
+    const line = /^ALLOWED_EMAIL_DOMAINS=(.+)$/m.exec(env)?.[1]
+    return line?.split(',')[0]?.trim() || 'example.com'
+  } catch {
+    return 'example.com'
+  }
+}
+
+export const DOMAIN = allowedDomain()
 
 export function uniqueEmail(prefix: string): string {
   return `${prefix}-${randomUUID().slice(0, 8)}@${DOMAIN}`
