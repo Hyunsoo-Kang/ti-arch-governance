@@ -1,0 +1,95 @@
+:root {
+  --navy: #051469;
+  --blue: #1e64dc;
+  --cyan: #00cdff;
+  --blue-900: #285082;
+  --blue-800: #476996;
+  --blue-700: #6586aa;
+  --blue-600: #81a0be;
+  --blue-500: #a0bed7;
+  --blue-400: #bed7eb;
+  --blue-300: #e1f0ff;
+
+  --background: #ffffff;
+  --surface: #f5f9ff;
+  --surface-2: #e1f0ff;
+  --border: #d6e2f0;
+  --foreground: #0b1437;
+  --muted: #476996;
+  --brand: #051469;
+  --primary: #1e64dc;
+  --primary-fg: #ffffff;
+  --link: #1e64dc;
+  --accent: #00cdff;
+  --ring: #1e64dc;
+  --shadow: 0 1px 2px rgb(5 20 105 / 0.06), 0 4px 16px rgb(5 20 105 / 0.06);
+
+  --st-draft: #475569;
+  --st-review: #1a56c4;
+  --st-accepted: #166534;
+  --st-rejected: #b91c1c;
+  --st-needs: #92400e;
+  --st-waiver: #155e75;
+  --st-superseded: #6d28d9;
+  --st-deprecated: #57534e;
+
+  --fast: 120ms;
+  --base: 200ms;
+  --slow: 320ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --radius: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --background: #060b2e;
+    --surface: #0c1640;
+    --surface-2: #13215a;
+    --border: #22336e;
+    --foreground: #e8f0ff;
+    --muted: #a0bed7;
+    --brand: #e1f0ff;
+    --link: #7fa9f5;
+    --ring: #00cdff;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+    --st-draft: #94a3b8;
+    --st-review: #7fa9f5;
+    --st-accepted: #4ade80;
+    --st-rejected: #f87171;
+    --st-needs: #fbbf24;
+    --st-waiver: #22d3ee;
+    --st-superseded: #a78bfa;
+    --st-deprecated: #a8a29e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --background: #060b2e;
+  --surface: #0c1640;
+  --surface-2: #13215a;
+  --border: #22336e;
+  --foreground: #e8f0ff;
+  --muted: #a0bed7;
+  --brand: #e1f0ff;
+  --link: #7fa9f5;
+  --ring: #00cdff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+  --st-draft: #94a3b8;
+  --st-review: #7fa9f5;
+  --st-accepted: #4ade80;
+  --st-rejected: #f87171;
+  --st-needs: #fbbf24;
+  --st-waiver: #22d3ee;
+  --st-superseded: #a78bfa;
+  --st-deprecated: #a8a29e;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fast: 1ms;
+    --base: 1ms;
+    --slow: 1ms;
+    --spring: linear;
+  }
+}

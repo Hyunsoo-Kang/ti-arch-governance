@@ -64,44 +64,44 @@ description: "공통 기반 구현 작업 목록"
 
 ### API 공통
 
-- [ ] T011 설정 스키마를 만든다: `apps/api/src/shared/config/config.schema.ts`
+- [X] T011 설정 스키마를 만든다: `apps/api/src/shared/config/config.schema.ts`
   - zod로 환경 변수를 검증하고 앱 시작 시 실패시킨다
   - 대상: `DATABASE_URL`(앱 역할 `app_rw`), `INTERNAL_PROXY_SECRET`, `ALLOWED_EMAIL_DOMAINS`, `BOOTSTRAP_ADMIN_EMAILS`, `AUTH_CODE_PEPPER`(32바이트 이상), `MAIL_DRIVER`(`resend`·`capture`), `RESEND_API_KEY`, `MAIL_FROM`, `ALLOWED_ORIGINS`
   - `NODE_ENV=production`에서 `MAIL_DRIVER=capture`면 시작을 거부한다
   - `MIGRATION_DATABASE_URL`(소유자 역할, 직접 연결)은 `apps/api/prisma.config.ts`에서만 읽는다(research.md R2)
-- [ ] T012 [P] 요청 컨텍스트를 만든다: `apps/api/src/shared/request-context/request-context.ts`(AsyncLocalStorage에 traceId·ip·subject 보관)와 `apps/api/src/shared/request-context/trace.middleware.ts`(`x-trace-id` 수신 또는 생성, 응답 헤더 반환). 클라이언트 주소는 `x-internal-proxy-secret`이 `INTERNAL_PROXY_SECRET`과 같을 때만 `x-client-ip` 값을 쓰고, 아니면 연결 주소를 쓴다(research.md R1)
-- [ ] T013 [P] 구조화 로그를 만든다: `apps/api/src/shared/logging/logger.ts`(pino, traceId 포함). 이메일·토큰·코드·쿠키 필드는 마스킹한다
-- [ ] T014 [P] RFC 9457 에러 처리를 만든다: `apps/api/src/shared/problem/problem.ts`(도메인 오류 → `type`·`status` 매핑)와 `apps/api/src/shared/problem/problem.filter.ts`
+- [X] T012 [P] 요청 컨텍스트를 만든다: `apps/api/src/shared/request-context/request-context.ts`(AsyncLocalStorage에 traceId·ip·subject 보관)와 `apps/api/src/shared/request-context/trace.middleware.ts`(`x-trace-id` 수신 또는 생성, 응답 헤더 반환). 클라이언트 주소는 `x-internal-proxy-secret`이 `INTERNAL_PROXY_SECRET`과 같을 때만 `x-client-ip` 값을 쓰고, 아니면 연결 주소를 쓴다(research.md R1)
+- [X] T013 [P] 구조화 로그를 만든다: `apps/api/src/shared/logging/logger.ts`(pino, traceId 포함). 이메일·토큰·코드·쿠키 필드는 마스킹한다
+- [X] T014 [P] RFC 9457 에러 처리를 만든다: `apps/api/src/shared/problem/problem.ts`(도메인 오류 → `type`·`status` 매핑)와 `apps/api/src/shared/problem/problem.filter.ts`
   - 응답 `application/problem+json`, `traceId` 포함, 스택·SQL 비노출
   - ValidationPipe 오류는 `errors[]`로 바꾼다
-- [ ] T015 앱 부트스트랩을 구성한다: `apps/api/src/main.ts`
+- [X] T015 앱 부트스트랩을 구성한다: `apps/api/src/main.ts`
   - 전역 `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })`
   - 접두사 `/api/v1`, 쿠키 파서
   - `Origin` 검사 미들웨어(상태 변경 메서드, `ALLOWED_ORIGINS`, ADR-0009)
   - Scalar `/api/docs`(Production은 세션 필요, ADR-0003)
-- [ ] T016 [P] 명세 생성 스크립트를 만든다: `apps/api/scripts/openapi.ts`(앱을 띄우지 않고 문서 생성 → `apps/api/openapi.json`)와 `openapi:check`(diff 시 실패) 스크립트
+- [X] T016 [P] 명세 생성 스크립트를 만든다: `apps/api/scripts/openapi.ts`(앱을 띄우지 않고 문서 생성 → `apps/api/openapi.json`)와 `openapi:check`(diff 시 실패) 스크립트
 
 ### DB 기반
 
-- [ ] T017 Prisma 기반을 만든다.
+- [X] T017 Prisma 기반을 만든다.
   - `apps/api/prisma.config.ts`
   - `apps/api/prisma/schema/base.prisma`: datasource, generator, `citext`·`pg_trgm` 확장
   - `apps/api/src/shared/prisma/prisma.service.ts`: `@prisma/adapter-pg`, 풀링 URL
   - `apps/api/src/shared/prisma/transaction.ts`: 요청 범위 트랜잭션 헬퍼
-- [ ] T018 사용자·부문·역할·세션 스키마를 만든다: `apps/api/prisma/schema/identity.prisma`
+- [X] T018 사용자·부문·역할·세션 스키마를 만든다: `apps/api/prisma/schema/identity.prisma`
   - data-model.md 기준 필드: `User.email`(citext 고유), `User.name`, `User.signupDivisionId`, `User.department`, `User.jobTitle`, `User.status`, `User.theme`, `Division.code`, `RoleAssignment.role`, `RoleAssignment.architectArea`, `RoleAssignment.divisionId`, `RoleAssignment.revokedAt`, `Session.tokenHash`, `Session.expiresAt`, `Session.lastSeenAt`, `Session.revokedAt`
   - 활성 부여 고유 부분 인덱스(data-model.md RoleAssignment 규칙)
-- [ ] T019 [P] 감사 스키마를 만든다: `apps/api/prisma/schema/audit.prisma`
+- [X] T019 [P] 감사 스키마를 만든다: `apps/api/prisma/schema/audit.prisma`
   - data-model.md 기준 필드: `AuditEntry.id`(bigint identity), `AuditEntry.actorId`, `AuditEntry.actorEmail`, `AuditEntry.action`, `AuditEntry.targetType`, `AuditEntry.targetId`, `AuditEntry.before`, `AuditEntry.after`, `AuditEntry.traceId`
   - data-model.md의 인덱스 4개
-- [ ] T020 [P] 할 일·알림 스키마를 만든다: `apps/api/prisma/schema/inbox.prisma`
+- [X] T020 [P] 할 일·알림 스키마를 만든다: `apps/api/prisma/schema/inbox.prisma`
   - data-model.md 기준 필드: `WorkItem.assigneeId`, `WorkItem.kind`, `WorkItem.sourceArtifactId`, `WorkItem.reason`, `WorkItem.dueAt`, `WorkItem.doneAt`, `Notification.recipientId`, `Notification.kind`, `Notification.title`, `Notification.link`, `Notification.workItemId`, `Notification.readAt`
-- [ ] T021 초기 마이그레이션을 만든다: `apps/api/prisma/migrations/0001_foundation/migration.sql`
-  - T018~T020 테이블
+- [X] T021 초기 마이그레이션을 만든다: `apps/api/prisma/migrations/0001_foundation/migration.sql`
+  - T018~T020 테이블과 `AuthIdentity`(User 관계 때문에 함께 만든다)
   - `audit_entry`의 UPDATE·DELETE·TRUNCATE 거부 트리거
   - 앱 역할 `app_rw`에 `audit_entry` INSERT·SELECT만 GRANT(R8)
-- [ ] T022 seed를 만든다: `apps/api/prisma/seed.ts`. `Division.code` 5개와 이름·순서(data-model.md Division)를 멱등 upsert한다
-- [ ] T023 산출물 스키마를 만든다: `apps/api/prisma/schema/artifacts.prisma`
+- [X] T022 seed를 만든다: `apps/api/prisma/seed.ts`. `Division.code` 5개와 이름·순서(data-model.md Division)를 멱등 upsert한다
+- [X] T023 산출물 스키마를 만든다: `apps/api/prisma/schema/artifacts.prisma`
   - data-model.md 기준 필드
     - Artifact: `Artifact.code`, `Artifact.type`, `Artifact.architectArea`, `Artifact.divisionId`, `Artifact.authorId`, `Artifact.ownerId`, `Artifact.lifecycle`, `Artifact.latestVersionNo`, `Artifact.approvedVersionNo`, `Artifact.searchTitle`, `Artifact.approvedTitle`, `Artifact.version`
     - ArtifactVersion: `ArtifactVersion.versionNo`, `ArtifactVersion.status`, `ArtifactVersion.title`, `ArtifactVersion.summary`, `ArtifactVersion.body`, `ArtifactVersion.bodySchema`, `ArtifactVersion.version`, `ArtifactVersion.approvedBy`, `ArtifactVersion.approvedAt`, `ArtifactVersion.needsReviewSince`, `ArtifactVersion.supersedesVersionId`
@@ -111,7 +111,7 @@ description: "공통 기반 구현 작업 목록"
   - 마이그레이션 `apps/api/prisma/migrations/0002_artifacts/migration.sql`
     - `approvedAt`이 있는 버전의 title·summary·body UPDATE 거부 트리거
     - `searchTitle`·`approvedTitle` trigram GIN 인덱스
-- [ ] T024 [P] 통합 테스트 기반을 만든다.
+- [X] T024 [P] 통합 테스트 기반을 만든다.
   - `apps/api/test/support/db.ts`: Testcontainers PostgreSQL, 마이그레이션 적용, 테스트마다 TRUNCATE(감사 테이블은 트리거를 끄는 전용 역할로. 이 역할은 테스트 컨테이너 안에서만 만들고 마이그레이션에 넣지 않는다)
   - `apps/api/test/support/app.ts`: Nest 앱 + supertest
   - `apps/api/test/support/session.ts`: 테스트용 사용자·역할·세션 직접 생성 후 쿠키 반환
@@ -119,10 +119,10 @@ description: "공통 기반 구현 작업 목록"
 
 ### 감사
 
-- [ ] T025 [P] 감사 쓰기 테스트를 쓴다: `apps/api/test/integration/audit-immutability.int.spec.ts`
+- [X] T025 [P] 감사 쓰기 테스트를 쓴다: `apps/api/test/integration/audit-immutability.int.spec.ts`
   - 기록이 업무 트랜잭션과 함께 커밋·롤백되는지 확인한다
   - 앱 역할의 UPDATE·DELETE·TRUNCATE가 실패하는지 확인한다(SC-006)
-- [ ] T026 감사 모듈 쓰기를 만든다.
+- [X] T026 감사 모듈 쓰기를 만든다.
   - `apps/api/src/modules/audit/application/audit-recorder.ts`: `record(action, target, before, after)`. 행위자·traceId·ip는 컨텍스트에서 채운다
   - `before`·`after`의 민감 키(`token`, `code`, `codeHmac`, `tokenHash`)는 제거한다
   - `apps/api/src/modules/audit/infrastructure/prisma-audit.repository.ts`
@@ -130,47 +130,47 @@ description: "공통 기반 구현 작업 목록"
 
 ### 세션·주체·권한 정책
 
-- [ ] T027 [P] 권한 정책 단위 테스트를 쓴다: `apps/api/src/modules/auth/domain/policy.spec.ts`
+- [X] T027 [P] 권한 정책 단위 테스트를 쓴다: `apps/api/src/modules/auth/domain/policy.spec.ts`
   - contracts/kernel.md 권한 정책 표의 모든 행: 비활성, admin, auditor, 역할 미지정, 부문 역할, 영업, 작성자(FR-011), 겸직, 영역 승인, 승인 전 버전(FR-015a), 반출(`artifact.export`)
   - "재검토 필요" 표시가 붙은 승인 버전이 영업·역할 미지정에게 계속 보이는지
   - FR-014 표의 역할별 허용·거부
-- [ ] T028 권한 정책을 만든다.
+- [X] T028 권한 정책을 만든다.
   - `apps/api/src/modules/auth/domain/subject.ts`: 주체 타입
   - `apps/api/src/modules/auth/domain/actions.ts`: 행위 목록(`artifact.export` 포함)
   - `apps/api/src/modules/auth/domain/policy.ts`: `authorize(subject, action, resource)`, `visibleScope(subject, action)` → 부문 코드 목록·작성자 조건·승인만 여부·승인 전 버전 조건. 프레임워크 import 없음
-- [ ] T029 [P] 세션 토큰 단위 테스트를 쓴다: `apps/api/src/modules/auth/domain/session.spec.ts`(2시간 무활동 만료, 12시간 절대 만료, 1분 단위 갱신 판정, 자동 요청은 갱신하지 않음, 폐기된 세션 거부)
-- [ ] T030 세션 도메인을 만든다: `apps/api/src/modules/auth/domain/session.ts`
+- [X] T029 [P] 세션 토큰 단위 테스트를 쓴다: `apps/api/src/modules/auth/domain/session.spec.ts`(2시간 무활동 만료, 12시간 절대 만료, 1분 단위 갱신 판정, 자동 요청은 갱신하지 않음, 폐기된 세션 거부)
+- [X] T030 세션 도메인을 만든다: `apps/api/src/modules/auth/domain/session.ts`
   - `Session.expiresAt`·`Session.lastSeenAt`·`Session.revokedAt` 판정(data-model.md Session)
   - 토큰 생성(256비트)과 SHA-256 해시로 `Session.tokenHash`를 만든다
-- [ ] T031 세션 저장소를 만든다: `apps/api/src/modules/auth/infrastructure/prisma-session.repository.ts`(생성, 해시 조회, lastSeen 갱신, 사용자 전체 폐기)
-- [ ] T032 인증 가드를 만든다.
+- [X] T031 세션 저장소를 만든다: `apps/api/src/modules/auth/infrastructure/prisma-session.repository.ts`(생성, 해시 조회, lastSeen 갱신, 사용자 전체 폐기)
+- [X] T032 인증 가드를 만든다.
   - `apps/api/src/modules/auth/presentation/session.guard.ts`
     - `tig_session` 쿠키 → 세션 → `User.status` 활성 확인 → 활성 RoleAssignment로 주체 구성 → 요청 컨텍스트에 저장
     - `@Public()` 데코레이터는 예외
     - `x-passive: 1` 헤더가 있는 GET 요청은 `Session.lastSeenAt`을 갱신하지 않는다(research.md R5)
   - `apps/api/src/modules/auth/presentation/current-subject.decorator.ts`
   - `apps/api/src/modules/auth/index.ts`(policy, guard 공개)
-- [ ] T033 [P] 쿠키 헬퍼를 만든다: `apps/api/src/modules/auth/presentation/session-cookie.ts`(`HttpOnly; Secure; SameSite=Lax; Path=/`, 개발 환경만 Secure 해제)
+- [X] T033 [P] 쿠키 헬퍼를 만든다: `apps/api/src/modules/auth/presentation/session-cookie.ts`(`HttpOnly; Secure; SameSite=Lax; Path=/`, 개발 환경만 Secure 해제)
 
 ### 이벤트와 할 일·알림 쓰기
 
-- [ ] T034 inbox 쓰기 서비스를 만든다.
+- [X] T034 inbox 쓰기 서비스를 만든다.
   - `apps/api/src/modules/inbox/application/inbox.service.ts`: `addWorkItem`, `completeWorkItems`, `notify`(contracts/kernel.md)
   - `apps/api/src/modules/inbox/infrastructure/prisma-inbox.repository.ts`
   - `apps/api/src/modules/inbox/index.ts`
-- [ ] T035 이벤트 디스패처를 만든다: `apps/api/src/shared/events/in-process-dispatcher.ts`(같은 트랜잭션 안에서 구독자 실행, ADR-0009)
+- [X] T035 이벤트 디스패처를 만든다: `apps/api/src/shared/events/in-process-dispatcher.ts`(같은 트랜잭션 안에서 구독자 실행, ADR-0009)
 
 ### 웹 공통
 
-- [ ] T036 [P] 디자인 토큰을 이식한다: `docs/design/tokens.css` → `apps/web/src/shared/styles/tokens.css`. `apps/web/src/app/globals.css`에서 Tailwind 테마와 shadcn 변수에 연결한다(ADR-0006)
-- [ ] T037 [P] i18n을 설정한다: `apps/web/src/i18n/request.ts`(next-intl, 로케일 ko 고정), `apps/web/src/messages/ko.json`(공통 문구, 오류 type별 문구)
-- [ ] T038 [P] API 클라이언트를 만든다.
+- [X] T036 [P] 디자인 토큰을 이식한다: `docs/design/tokens.css` → `apps/web/src/shared/styles/tokens.css`. `apps/web/src/app/globals.css`에서 Tailwind 테마와 shadcn 변수에 연결한다(ADR-0006)
+- [X] T037 [P] i18n을 설정한다: `apps/web/src/i18n/request.ts`(next-intl, 로케일 ko 고정), `apps/web/src/messages/ko.json`(공통 문구, 오류 type별 문구)
+- [X] T038 [P] API 클라이언트를 만든다.
   - `apps/web/src/shared/lib/api/server.ts`: 서버 컴포넌트용. 요청 쿠키 전달, `API_ORIGIN`
   - `apps/web/src/shared/lib/api/client.ts`: 브라우저용. 같은 출처 `/api/v1`
   - `apps/web/src/shared/lib/api/problem.ts`: Problem → ko 메시지 매핑
-- [ ] T039 [P] 쿼리 기반을 만든다: `apps/web/src/shared/lib/query/provider.tsx`(TanStack Query, 401 시 로그인 이동)
-- [ ] T040 [P] 시간 표시를 만든다: `apps/web/src/shared/lib/datetime.ts`(UTC → KST 표시) 및 테스트 `apps/web/src/shared/lib/datetime.spec.ts`
-- [ ] T041 [P] 상태 배지를 만든다: `apps/web/src/shared/ui/status-badge.tsx`(ADR-0006 상태 표의 레이블·아이콘·색, `ArtifactVersion.status` 7종과 "재검토 필요" 표시)
+- [X] T039 [P] 쿼리 기반을 만든다: `apps/web/src/shared/lib/query/provider.tsx`(TanStack Query, 401 시 로그인 이동)
+- [X] T040 [P] 시간 표시를 만든다: `apps/web/src/shared/lib/datetime.ts`(UTC → KST 표시) 및 테스트 `apps/web/src/shared/lib/datetime.spec.ts`
+- [X] T041 [P] 상태 배지를 만든다: `apps/web/src/shared/ui/status-badge.tsx`(ADR-0006 상태 표의 레이블·아이콘·색, `ArtifactVersion.status` 7종과 "재검토 필요" 표시)
 
 **Checkpoint**: 설정·에러·DB·감사·세션 가드·권한 정책·할 일 쓰기가 준비됐다
 

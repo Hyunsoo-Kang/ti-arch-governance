@@ -1,0 +1,22 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { Injectable } from '@nestjs/common'
+import type { Prisma } from '../../generated/prisma/client'
+import { PrismaService } from './prisma.service'
+
+export type Db = Prisma.TransactionClient
+
+const current = new AsyncLocalStorage<Db>()
+
+@Injectable()
+export class Database {
+  constructor(private readonly prisma: PrismaService) {}
+
+  get client(): Db {
+    return current.getStore() ?? this.prisma.client
+  }
+
+  async transaction<T>(fn: () => Promise<T>): Promise<T> {
+    if (current.getStore()) return fn()
+    return this.prisma.client.$transaction((tx) => current.run(tx, fn), { timeout: 10_000 })
+  }
+}

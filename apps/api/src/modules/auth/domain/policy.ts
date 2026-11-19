@@ -1,0 +1,117 @@
+import type { AdminAction, ArtifactAction, ArtifactType } from './actions'
+import {
+  type ArchitectArea,
+  type Assignment,
+  type DivisionCode,
+  hasRole,
+  type Role,
+  type Subject,
+} from './subject'
+
+export interface ArtifactResource {
+  type: ArtifactType
+  architectArea: ArchitectArea | null
+  divisionCode: DivisionCode
+  authorId: string
+  ownerId: string
+  participantIds: readonly string[]
+  approved: boolean
+}
+
+export type ReadScope =
+  | { kind: 'all' }
+  | { kind: 'none' }
+  | { kind: 'scoped'; userId: string; approvedIn: DivisionCode[]; unapprovedIn: DivisionCode[] }
+
+const WRITABLE_TYPES: Partial<Record<Role, readonly ArtifactType[]>> = {
+  architect: ['PRN', 'BSL', 'ADR', 'REV', 'CMP'],
+  common_dev: ['BSL', 'ADR'],
+  delivery: ['REV', 'CMP'],
+}
+
+const ADMIN_ACTION_ROLES: Record<AdminAction, readonly Role[]> = {
+  'users.manage': ['admin'],
+  'taxonomy.manage': ['admin'],
+  'audit.read': ['admin', 'auditor'],
+}
+
+function rolesIn(subject: Subject, division: DivisionCode): Assignment[] {
+  return subject.assignments.filter(
+    (a) => a.divisionCode === division || (division === 'COMMON' && a.role === 'common_dev'),
+  )
+}
+
+function isInvolved(subject: Subject, resource: ArtifactResource): boolean {
+  return (
+    resource.authorId === subject.userId ||
+    resource.ownerId === subject.userId ||
+    resource.participantIds.includes(subject.userId)
+  )
+}
+
+function isDivisionArchitect(subject: Subject, division: DivisionCode): boolean {
+  return rolesIn(subject, division).some((a) => a.role === 'architect')
+}
+
+function canRead(subject: Subject, resource: ArtifactResource): boolean {
+  if (hasRole(subject, 'admin') || hasRole(subject, 'auditor')) return true
+  if (resource.authorId === subject.userId) return true
+  if (resource.approved) {
+    return resource.divisionCode === 'COMMON' || rolesIn(subject, resource.divisionCode).length > 0
+  }
+  return isInvolved(subject, resource) || isDivisionArchitect(subject, resource.divisionCode)
+}
+
+function canWrite(subject: Subject, resource: ArtifactResource): boolean {
+  const writers = rolesIn(subject, resource.divisionCode).filter((a) =>
+    WRITABLE_TYPES[a.role]?.includes(resource.type),
+  )
+  if (writers.length === 0) return false
+  if (writers.some((a) => a.role === 'architect')) return true
+  return isInvolved(subject, resource)
+}
+
+function canReview(subject: Subject, resource: ArtifactResource): boolean {
+  return rolesIn(subject, resource.divisionCode).some(
+    (a) =>
+      a.role === 'architect' &&
+      (resource.architectArea === null || a.architectArea === resource.architectArea),
+  )
+}
+
+export function authorize(subject: Subject, action: ArtifactAction, resource: ArtifactResource): boolean {
+  if (!subject.active) return false
+  switch (action) {
+    case 'artifact.read':
+      return canRead(subject, resource)
+    case 'artifact.write':
+      return canWrite(subject, resource)
+    case 'artifact.review':
+      return canReview(subject, resource)
+    case 'artifact.metadata':
+      return canWrite(subject, resource) || isDivisionArchitect(subject, resource.divisionCode)
+    case 'artifact.export':
+      return hasRole(subject, 'admin') || isDivisionArchitect(subject, resource.divisionCode)
+  }
+}
+
+export function authorizeAdmin(subject: Subject, action: AdminAction): boolean {
+  return subject.active && subject.assignments.some((a) => ADMIN_ACTION_ROLES[action].includes(a.role))
+}
+
+export function readScope(subject: Subject): ReadScope {
+  if (!subject.active) return { kind: 'none' }
+  if (hasRole(subject, 'admin') || hasRole(subject, 'auditor')) return { kind: 'all' }
+  const approvedIn = new Set<DivisionCode>(['COMMON'])
+  const unapprovedIn = new Set<DivisionCode>()
+  for (const a of subject.assignments) {
+    if (a.divisionCode) approvedIn.add(a.divisionCode)
+    if (a.role === 'architect' && a.divisionCode) unapprovedIn.add(a.divisionCode)
+  }
+  return {
+    kind: 'scoped',
+    userId: subject.userId,
+    approvedIn: [...approvedIn],
+    unapprovedIn: [...unapprovedIn],
+  }
+}

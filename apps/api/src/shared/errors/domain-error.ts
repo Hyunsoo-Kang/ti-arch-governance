@@ -1,0 +1,33 @@
+export type ErrorCode =
+  | 'validation'
+  | 'unauthenticated'
+  | 'forbidden'
+  | 'not-found'
+  | 'conflict'
+  | 'origin-not-allowed'
+  | 'domain-not-allowed'
+  | 'already-registered'
+  | 'not-registered'
+  | 'user-inactive'
+  | 'invalid-code'
+  | 'rate-limited'
+  | 'no-active-challenge'
+  | 'last-admin'
+  | 'immutable-version'
+  | 'invalid-reference'
+
+export interface FieldError {
+  field: string
+  message: string
+}
+
+export class DomainError extends Error {
+  constructor(
+    readonly code: ErrorCode,
+    message: string,
+    readonly details: { errors?: FieldError[]; retryAfterSeconds?: number } = {},
+  ) {
+    super(message)
+    this.name = 'DomainError'
+  }
+}

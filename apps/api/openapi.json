@@ -1,0 +1,27 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "info": {
+    "title": "TI Architecture Governance API",
+    "description": "",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "tig_session"
+      }
+    },
+    "schemas": {}
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ]
+}

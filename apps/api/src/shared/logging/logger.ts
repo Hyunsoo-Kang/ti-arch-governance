@@ -1,0 +1,59 @@
+import type { LoggerService } from '@nestjs/common'
+import { pino, type Logger } from 'pino'
+import { requestContext } from '../request-context/request-context'
+
+export const REDACT_PATHS = [
+  'req.headers.cookie',
+  'req.headers.authorization',
+  'req.headers["x-internal-proxy-secret"]',
+  'res.headers["set-cookie"]',
+  '*.email',
+  '*.code',
+  '*.token',
+  '*.tokenHash',
+  '*.codeHmac',
+  '*.challenge',
+]
+
+export function createRootLogger(level = process.env['LOG_LEVEL'] ?? 'info'): Logger {
+  return pino({
+    level,
+    redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
+    mixin: () => {
+      const ctx = requestContext.get()
+      return ctx ? { traceId: ctx.traceId } : {}
+    },
+  })
+}
+
+export class PinoNestLogger implements LoggerService {
+  constructor(private readonly logger: Logger) {}
+
+  log(message: unknown, context?: string): void {
+    this.write('info', message, context)
+  }
+  error(message: unknown, _trace?: string, context?: string): void {
+    this.write('error', message, context)
+  }
+  warn(message: unknown, context?: string): void {
+    this.write('warn', message, context)
+  }
+  debug(message: unknown, context?: string): void {
+    this.write('debug', message, context)
+  }
+  verbose(message: unknown, context?: string): void {
+    this.write('trace', message, context)
+  }
+
+  private write(
+    level: 'info' | 'error' | 'warn' | 'debug' | 'trace',
+    message: unknown,
+    context?: string,
+  ): void {
+    if (typeof message === 'object' && message !== null) {
+      this.logger[level]({ context, ...message })
+    } else {
+      this.logger[level]({ context }, String(message))
+    }
+  }
+}

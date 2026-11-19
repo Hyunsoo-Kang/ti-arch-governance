@@ -1,0 +1,46 @@
+import type { ErrorCode, FieldError } from '../errors/domain-error'
+
+export interface Problem {
+  type: string
+  title: string
+  status: number
+  detail?: string
+  traceId: string
+  errors?: FieldError[]
+}
+
+const catalog: Record<ErrorCode | 'internal', { status: number; title: string }> = {
+  validation: { status: 400, title: '입력값을 확인해 주세요' },
+  'invalid-code': { status: 400, title: '인증 코드가 올바르지 않거나 만료되었습니다' },
+  unauthenticated: { status: 401, title: '로그인이 필요합니다' },
+  forbidden: { status: 403, title: '권한이 없습니다' },
+  'origin-not-allowed': { status: 403, title: '허용되지 않은 출처의 요청입니다' },
+  'domain-not-allowed': { status: 403, title: '회사 이메일로만 가입할 수 있습니다' },
+  'user-inactive': { status: 403, title: '비활성화된 사용자입니다' },
+  'not-found': { status: 404, title: '대상을 찾을 수 없습니다' },
+  'not-registered': { status: 404, title: '가입되지 않은 이메일입니다' },
+  conflict: { status: 409, title: '다른 사용자가 먼저 변경했습니다. 새로 고친 뒤 다시 시도해 주세요' },
+  'already-registered': { status: 409, title: '이미 가입된 이메일입니다. 로그인해 주세요' },
+  'no-active-challenge': { status: 409, title: '이 이메일로 요청된 인증 코드가 없습니다' },
+  'last-admin': { status: 409, title: '최소 1명의 관리자가 필요합니다' },
+  'immutable-version': { status: 409, title: '승인된 버전은 수정할 수 없습니다' },
+  'invalid-reference': { status: 409, title: '참조할 수 없는 대상입니다' },
+  'rate-limited': { status: 429, title: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요' },
+  internal: { status: 500, title: '일시적인 오류가 발생했습니다' },
+}
+
+export function toProblem(
+  code: ErrorCode | 'internal',
+  traceId: string,
+  extra: { detail?: string; errors?: FieldError[] } = {},
+): Problem {
+  const entry = catalog[code]
+  return {
+    type: `/problems/${code}`,
+    title: entry.title,
+    status: entry.status,
+    traceId,
+    ...(extra.detail ? { detail: extra.detail } : {}),
+    ...(extra.errors ? { errors: extra.errors } : {}),
+  }
+}

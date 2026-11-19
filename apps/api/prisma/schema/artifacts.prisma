@@ -1,0 +1,121 @@
+enum ArtifactType {
+  PRN
+  BSL
+  ADR
+  REV
+  CMP
+}
+
+enum ArtifactLifecycle {
+  active
+  deprecated
+}
+
+enum VersionStatus {
+  draft
+  in_review
+  approved
+  rejected
+  waived
+  superseded
+  deprecated
+}
+
+enum ReferenceRelation {
+  grounds
+  applies
+  supersedes
+  relates
+}
+
+model Artifact {
+  id                String            @id @default(uuid(7)) @db.Uuid
+  code              String            @unique
+  type              ArtifactType
+  architectArea     ArchitectArea?    @map("architect_area")
+  divisionId        String            @map("division_id") @db.Uuid
+  authorId          String            @map("author_id") @db.Uuid
+  ownerId           String            @map("owner_id") @db.Uuid
+  lifecycle         ArtifactLifecycle @default(active)
+  latestVersionNo   Int               @map("latest_version_no")
+  approvedVersionNo Int?              @map("approved_version_no")
+  searchTitle       String            @map("search_title")
+  approvedTitle     String?           @map("approved_title")
+  version           Int               @default(0)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  division   Division            @relation(fields: [divisionId], references: [id])
+  versions   ArtifactVersion[]
+  referredBy ArtifactReference[] @relation("target")
+
+  @@index([divisionId, type], map: "artifact_division_type_idx")
+  @@index([searchTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_search_title_trgm")
+  @@index([approvedTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_approved_title_trgm")
+  @@map("artifact")
+}
+
+model ArtifactVersion {
+  id                  String        @id @default(uuid(7)) @db.Uuid
+  artifactId          String        @map("artifact_id") @db.Uuid
+  versionNo           Int           @map("version_no")
+  status              VersionStatus
+  title               String        @db.VarChar(200)
+  summary             String        @db.VarChar(1000)
+  body                Json
+  bodySchema          String        @map("body_schema")
+  version             Int           @default(0)
+  approvedBy          String?       @map("approved_by") @db.Uuid
+  approvedAt          DateTime?     @map("approved_at") @db.Timestamptz
+  needsReviewSince    DateTime?     @map("needs_review_since") @db.Timestamptz
+  supersedesVersionId String?       @map("supersedes_version_id") @db.Uuid
+  createdBy           String        @map("created_by") @db.Uuid
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  artifact     Artifact              @relation(fields: [artifactId], references: [id])
+  references   ArtifactReference[]   @relation("from")
+  participants ArtifactParticipant[]
+
+  @@unique([artifactId, versionNo])
+  @@map("artifact_version")
+}
+
+model ArtifactParticipant {
+  versionId String @map("version_id") @db.Uuid
+  userId    String @map("user_id") @db.Uuid
+
+  version ArtifactVersion @relation(fields: [versionId], references: [id])
+
+  @@id([versionId, userId])
+  @@index([userId], map: "artifact_participant_user_idx")
+  @@map("artifact_participant")
+}
+
+model ArtifactReference {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  fromVersionId String            @map("from_version_id") @db.Uuid
+  toArtifactId  String            @map("to_artifact_id") @db.Uuid
+  toVersionNo   Int               @map("to_version_no")
+  relation      ReferenceRelation
+  needsReview   Boolean           @default(false) @map("needs_review")
+  flaggedAt     DateTime?         @map("flagged_at") @db.Timestamptz
+  createdBy     String            @map("created_by") @db.Uuid
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz
+
+  from ArtifactVersion @relation("from", fields: [fromVersionId], references: [id])
+  to   Artifact        @relation("target", fields: [toArtifactId], references: [id])
+
+  @@unique([fromVersionId, toArtifactId, relation])
+  @@index([toArtifactId], map: "artifact_reference_target_idx")
+  @@map("artifact_reference")
+}
+
+model IdCounter {
+  type          ArtifactType
+  architectArea String       @map("architect_area")
+  next          Int          @default(1)
+
+  @@id([type, architectArea])
+  @@map("id_counter")
+}

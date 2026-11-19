@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest'
+import { configSchema } from './config.schema'
+
+const valid = {
+  NODE_ENV: 'development',
+  DATABASE_URL: 'postgresql://app_rw:x@localhost:5432/tig',
+  INTERNAL_PROXY_SECRET: 'a'.repeat(16),
+  ALLOWED_EMAIL_DOMAINS: 'Example.com, corp.example.com',
+  AUTH_CODE_PEPPER: 'p'.repeat(32),
+  ALLOWED_ORIGINS: 'http://localhost:3000',
+  MAIL_DRIVER: 'capture',
+  MAIL_FROM: 'TI <no-reply@example.com>',
+}
+
+describe('configSchema', () => {
+  it('쉼표 목록을 소문자 배열로 바꾼다', () => {
+    const config = configSchema.parse(valid)
+    expect(config.ALLOWED_EMAIL_DOMAINS).toEqual(['example.com', 'corp.example.com'])
+    expect(config.BOOTSTRAP_ADMIN_EMAILS).toEqual([])
+  })
+
+  it('production에서 capture 메일을 거부한다', () => {
+    expect(configSchema.safeParse({ ...valid, NODE_ENV: 'production' }).success).toBe(false)
+  })
+
+  it('32바이트보다 짧은 pepper를 거부한다', () => {
+    expect(configSchema.safeParse({ ...valid, AUTH_CODE_PEPPER: 'short' }).success).toBe(false)
+  })
+
+  it('resend는 API 키가 필요하다', () => {
+    expect(configSchema.safeParse({ ...valid, MAIL_DRIVER: 'resend' }).success).toBe(false)
+  })
+})

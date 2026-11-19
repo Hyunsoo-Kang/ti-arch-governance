@@ -1,0 +1,32 @@
+model WorkItem {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  assigneeId       String    @map("assignee_id") @db.Uuid
+  kind             String
+  sourceArtifactId String?   @map("source_artifact_id") @db.Uuid
+  reason           String
+  dueAt            DateTime? @map("due_at") @db.Timestamptz
+  doneAt           DateTime? @map("done_at") @db.Timestamptz
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  notifications Notification[]
+
+  @@index([assigneeId, doneAt], map: "work_item_assignee_idx")
+  @@index([sourceArtifactId, kind], map: "work_item_source_idx")
+  @@map("work_item")
+}
+
+model Notification {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  recipientId String    @map("recipient_id") @db.Uuid
+  kind        String
+  title       String
+  link        String
+  workItemId  String?   @map("work_item_id") @db.Uuid
+  readAt      DateTime? @map("read_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  workItem WorkItem? @relation(fields: [workItemId], references: [id])
+
+  @@index([recipientId, readAt, createdAt(sort: Desc)], map: "notification_recipient_idx")
+  @@map("notification")
+}

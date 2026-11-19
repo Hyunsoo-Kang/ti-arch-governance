@@ -1,0 +1,32 @@
+import { Injectable } from '@nestjs/common'
+import type { DivisionCode, Subject } from '../../auth/index'
+import { Database } from '../../../shared/prisma/transaction'
+import type { SubjectReader } from '../application/subject.reader'
+
+@Injectable()
+export class PrismaSubjectReader implements SubjectReader {
+  constructor(private readonly db: Database) {}
+
+  async load(userId: string): Promise<Subject | null> {
+    const user = await this.db.client.user.findUnique({
+      where: { id: userId },
+      select: {
+        status: true,
+        assignments: {
+          where: { revokedAt: null },
+          select: { role: true, architectArea: true, division: { select: { code: true } } },
+        },
+      },
+    })
+    if (!user) return null
+    return {
+      userId,
+      active: user.status === 'active',
+      assignments: user.assignments.map((a) => ({
+        role: a.role,
+        architectArea: a.architectArea,
+        divisionCode: (a.division?.code ?? null) as DivisionCode | null,
+      })),
+    }
+  }
+}

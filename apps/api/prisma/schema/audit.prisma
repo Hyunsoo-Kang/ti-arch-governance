@@ -1,0 +1,19 @@
+model AuditEntry {
+  id         BigInt   @id @default(autoincrement())
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz
+  actorId    String?  @map("actor_id") @db.Uuid
+  actorEmail String?  @map("actor_email") @db.Citext
+  action     String
+  targetType String   @map("target_type")
+  targetId   String?  @map("target_id")
+  before     Json?
+  after      Json?
+  traceId    String   @map("trace_id")
+  ip         String?  @db.Inet
+
+  @@index([occurredAt(sort: Desc)], map: "audit_entry_occurred_idx")
+  @@index([actorId, occurredAt(sort: Desc)], map: "audit_entry_actor_idx")
+  @@index([targetType, targetId], map: "audit_entry_target_idx")
+  @@index([action, occurredAt(sort: Desc)], map: "audit_entry_action_idx")
+  @@map("audit_entry")
+}

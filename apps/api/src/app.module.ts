@@ -1,4 +1,19 @@
-import { Module } from '@nestjs/common'
+import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common'
+import { AuditModule } from './modules/audit/index'
+import { AuthModule } from './modules/auth/index'
+import { InboxModule } from './modules/inbox/index'
+import { UsersModule } from './modules/users/index'
+import { ConfigModule } from './shared/config/config.module'
+import { EventsModule } from './shared/events/in-process-dispatcher'
+import { OriginMiddleware } from './shared/http/origin.middleware'
+import { PrismaModule } from './shared/prisma/prisma.module'
+import { TraceMiddleware } from './shared/request-context/trace.middleware'
 
-@Module({})
-export class AppModule {}
+@Module({
+  imports: [ConfigModule, PrismaModule, EventsModule, AuditModule, InboxModule, UsersModule, AuthModule],
+})
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(TraceMiddleware, OriginMiddleware).forRoutes('*path')
+  }
+}

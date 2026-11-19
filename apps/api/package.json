@@ -2,23 +2,23 @@
   "name": "api",
   "private": true,
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=.env.local src/main.ts",
+    "dev": "node --watch -r @swc-node/register --env-file-if-exists=.env.local src/main.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:int": "vitest run --config vitest.int.config.ts",
+    "test:int": "vitest run --config vitest.int.config.mts",
     "prisma": "prisma",
     "db:generate": "prisma generate",
-    "openapi": "tsx scripts/openapi.ts",
-    "openapi:check": "tsx scripts/openapi.ts --check",
-    "mail:last": "tsx --env-file-if-exists=.env.local scripts/mail-last.ts",
-    "auth:issue-code": "tsx --env-file-if-exists=.env.local scripts/issue-code.ts",
+    "openapi": "node -r @swc-node/register scripts/openapi.ts",
+    "openapi:check": "node -r @swc-node/register scripts/openapi.ts --check",
+    "mail:last": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/mail-last.ts",
+    "auth:issue-code": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/issue-code.ts",
     "postinstall": "prisma generate"
   },
   "prisma": {
-    "seed": "tsx prisma/seed.ts"
+    "seed": "node -r @swc-node/register prisma/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "12.5.1",
@@ -41,6 +41,7 @@
   },
   "devDependencies": {
     "@nestjs/testing": "12.5.1",
+    "@swc-node/register": "1.12.1",
     "@swc/core": "1.16.22",
     "@testcontainers/postgresql": "12.2.1",
     "@tig/config": "workspace:*",
@@ -54,7 +55,6 @@
     "eslint-plugin-boundaries": "7.4.4",
     "prisma": "7.10.1",
     "supertest": "7.3.2",
-    "tsx": "4.23.15",
     "typescript": "6.0.3",
     "unplugin-swc": "2.0.0",
     "vitest": "5.1.1"

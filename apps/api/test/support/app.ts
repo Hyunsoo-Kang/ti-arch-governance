@@ -1,0 +1,41 @@
+import type { Server } from 'node:http'
+import type { INestApplication } from '@nestjs/common'
+import { Test } from '@nestjs/testing'
+import supertest from 'supertest'
+import { inject } from 'vitest'
+import { AppModule } from '../../src/app.module'
+import { configureApp } from '../../src/app.factory'
+
+export const TEST_ORIGIN = 'http://localhost:3000'
+export const TEST_PROXY_SECRET = 'test-proxy-secret-0001'
+
+export const testEnv = (): Record<string, string> => ({
+  NODE_ENV: 'test',
+  DATABASE_URL: inject('appUrl'),
+  INTERNAL_PROXY_SECRET: TEST_PROXY_SECRET,
+  ALLOWED_EMAIL_DOMAINS: 'example.com',
+  BOOTSTRAP_ADMIN_EMAILS: 'boot@example.com',
+  AUTH_CODE_PEPPER: 'test-pepper-0123456789abcdef0123456789',
+  ALLOWED_ORIGINS: TEST_ORIGIN,
+  MAIL_DRIVER: 'capture',
+  MAIL_FROM: 'TI <no-reply@example.com>',
+})
+
+export interface TestApp {
+  app: INestApplication
+  http: () => ReturnType<typeof supertest>
+  close: () => Promise<void>
+}
+
+export async function createTestApp(overrides: Record<string, string> = {}): Promise<TestApp> {
+  Object.assign(process.env, testEnv(), overrides)
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile()
+  const app = moduleRef.createNestApplication({ logger: false })
+  configureApp(app)
+  await app.init()
+  return {
+    app,
+    http: () => supertest(app.getHttpServer() as Server),
+    close: () => app.close(),
+  }
+}

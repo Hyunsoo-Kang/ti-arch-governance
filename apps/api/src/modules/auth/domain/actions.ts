@@ -1,0 +1,13 @@
+export const ARTIFACT_ACTIONS = [
+  'artifact.read',
+  'artifact.write',
+  'artifact.review',
+  'artifact.metadata',
+  'artifact.export',
+] as const
+export type ArtifactAction = (typeof ARTIFACT_ACTIONS)[number]
+
+export const ADMIN_ACTIONS = ['users.manage', 'taxonomy.manage', 'audit.read'] as const
+export type AdminAction = (typeof ADMIN_ACTIONS)[number]
+
+export type ArtifactType = 'PRN' | 'BSL' | 'ADR' | 'REV' | 'CMP'

@@ -1,0 +1,57 @@
+export interface Problem {
+  type: string
+  title: string
+  status: number
+  detail?: string
+  traceId?: string
+  errors?: { field: string; message: string }[]
+}
+
+export const PROBLEM_CODES = [
+  'validation',
+  'invalid-code',
+  'unauthenticated',
+  'forbidden',
+  'origin-not-allowed',
+  'domain-not-allowed',
+  'user-inactive',
+  'not-found',
+  'not-registered',
+  'conflict',
+  'already-registered',
+  'no-active-challenge',
+  'last-admin',
+  'immutable-version',
+  'invalid-reference',
+  'rate-limited',
+  'internal',
+  'network',
+] as const
+export type ProblemCode = (typeof PROBLEM_CODES)[number]
+
+export class ApiError extends Error {
+  constructor(
+    readonly code: ProblemCode,
+    readonly problem: Problem | null,
+    readonly retryAfterSeconds: number | null = null,
+  ) {
+    super(code)
+    this.name = 'ApiError'
+  }
+}
+
+function isProblem(value: unknown): value is Problem {
+  return typeof value === 'object' && value !== null && 'type' in value && 'status' in value
+}
+
+export function problemCode(problem: Problem): ProblemCode {
+  const slug = problem.type.replace('/problems/', '')
+  return (PROBLEM_CODES as readonly string[]).includes(slug) ? (slug as ProblemCode) : 'internal'
+}
+
+export function toApiError(error: unknown, response?: Response): ApiError {
+  const retry = response?.headers.get('retry-after')
+  const retryAfter = retry ? Number(retry) : null
+  if (isProblem(error)) return new ApiError(problemCode(error), error, retryAfter)
+  return new ApiError(response ? 'internal' : 'network', null, retryAfter)
+}

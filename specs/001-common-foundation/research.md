@@ -19,6 +19,9 @@ plan의 Technical Context에서 정해야 할 항목을 정리한다. 버전은 
   도메인을 직접 호출한 요청은 연결 주소를 쓴다. `proxy`에서 바꾼 요청 헤더가 rewrite 대상까지 전달되는지는 구현 첫
   단계에서 확인한다.
 - Open: 거버넌스 데이터를 외부 서비스(Vercel, Neon, Resend)에 두는 것에 대한 사내 보안 승인. 배포 전에 확인한다.
+- 빌드: NestJS DI와 `ValidationPipe`는 데코레이터 메타데이터(`emitDecoratorMetadata`)가 있어야 동작한다. esbuild 계열
+  도구(tsx 등)는 이를 만들지 않아 DTO 검증이 조용히 빠진다. 로컬은 `@swc-node/register`, 빌드는 `tsc`를 쓰고, Vercel
+  배포 빌드도 메타데이터를 만드는지 첫 Preview 배포에서 확인한다.
 
 ## R2. 데이터베이스와 연결
 

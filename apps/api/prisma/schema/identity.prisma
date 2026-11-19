@@ -1,0 +1,94 @@
+enum UserStatus {
+  active
+  inactive
+}
+
+enum Theme {
+  light
+  dark
+  system
+}
+
+enum Role {
+  admin
+  architect
+  common_dev
+  delivery
+  sales
+  auditor
+}
+
+enum ArchitectArea {
+  AA
+  TA
+  DA
+}
+
+model Division {
+  id        String @id @default(uuid(7)) @db.Uuid
+  code      String @unique
+  name      String
+  sortOrder Int    @map("sort_order")
+
+  signupUsers User[]
+  assignments RoleAssignment[]
+  artifacts   Artifact[]
+
+  @@map("division")
+}
+
+model User {
+  id               String     @id @default(uuid(7)) @db.Uuid
+  email            String     @unique @db.Citext
+  name             String     @db.VarChar(50)
+  signupDivisionId String     @map("signup_division_id") @db.Uuid
+  department       String     @db.VarChar(100)
+  jobTitle         String     @map("job_title") @db.VarChar(50)
+  status           UserStatus @default(active)
+  theme            Theme      @default(system)
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  signupDivision Division         @relation(fields: [signupDivisionId], references: [id])
+  identities     AuthIdentity[]
+  sessions       Session[]
+  assignments    RoleAssignment[] @relation("assignee")
+
+  @@map("app_user")
+}
+
+model RoleAssignment {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  role          Role
+  architectArea ArchitectArea? @map("architect_area")
+  divisionId    String?        @map("division_id") @db.Uuid
+  grantedBy     String         @map("granted_by") @db.Uuid
+  grantedAt     DateTime       @default(now()) @map("granted_at") @db.Timestamptz
+  revokedBy     String?        @map("revoked_by") @db.Uuid
+  revokedAt     DateTime?      @map("revoked_at") @db.Timestamptz
+
+  user     User      @relation("assignee", fields: [userId], references: [id])
+  division Division? @relation(fields: [divisionId], references: [id])
+
+  @@unique([userId, role, architectArea, divisionId], map: "role_assignment_active_key", where: raw("revoked_at IS NULL"))
+  @@index([userId], map: "role_assignment_user_idx")
+  @@map("role_assignment")
+}
+
+model Session {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  Bytes     @unique @map("token_hash")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  lastSeenAt DateTime  @map("last_seen_at") @db.Timestamptz
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+  userAgent  String?   @map("user_agent")
+  ip         String?   @db.Inet
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "session_user_idx")
+  @@map("session")
+}
