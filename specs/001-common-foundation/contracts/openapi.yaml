@@ -32,7 +32,10 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/SignupRequest' }
       responses:
-        '202': { description: 코드 발송됨 }
+        '202':
+          description: 코드 발송됨. 요청한 브라우저에 챌린지 쿠키 발급
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/ChallengeCookie' }
         '400': { $ref: '#/components/responses/Problem' }
         '403': { description: 회사 도메인 아님 (type=/problems/domain-not-allowed), $ref: '#/components/responses/Problem' }
         '409': { description: 이미 가입됨 (type=/problems/already-registered), $ref: '#/components/responses/Problem' }
@@ -41,7 +44,7 @@ paths:
   /auth/signup/verify:
     post:
       tags: [auth]
-      summary: 가입 코드 확인 후 계정 생성과 로그인
+      summary: 가입 코드 확인 후 계정 생성과 로그인. tig_challenge 쿠키 필요
       security: []
       requestBody:
         required: true
@@ -74,7 +77,10 @@ paths:
               properties:
                 email: { type: string, format: email, maxLength: 254 }
       responses:
-        '202': { description: 코드 발송됨 }
+        '202':
+          description: 코드 발송됨. 요청한 브라우저에 챌린지 쿠키 발급
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/ChallengeCookie' }
         '403': { description: 회사 도메인 아님 또는 비활성 사용자, $ref: '#/components/responses/Problem' }
         '404': { description: 가입되지 않은 이메일 (type=/problems/not-registered), $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/RateLimited' }
@@ -82,7 +88,7 @@ paths:
   /auth/login/verify:
     post:
       tags: [auth]
-      summary: 로그인 코드 확인
+      summary: 로그인 코드 확인. tig_challenge 쿠키 필요
       security: []
       requestBody:
         required: true
@@ -220,6 +226,35 @@ paths:
         '204': { description: 회수됨 }
         '409': { description: 마지막 관리자 (type=/problems/last-admin), $ref: '#/components/responses/Problem' }
 
+  /admin/emergency-codes:
+    post:
+      tags: [users]
+      summary: 비상 코드 발급 (관리자). 사용자가 요청해 둔 유효한 챌린지에 새 코드를 설정한다
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+      responses:
+        '201':
+          description: 발급됨. 코드는 이 응답에서만 볼 수 있다
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, expiresAt, purpose]
+                properties:
+                  code: { type: string, pattern: '^[0-9]{6}$' }
+                  expiresAt: { type: string, format: date-time }
+                  purpose: { type: string, enum: [signup, login] }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { description: 유효한 코드 요청이 없음 (type=/problems/no-active-challenge), $ref: '#/components/responses/Problem' }
+
   /divisions:
     get:
       tags: [divisions]
@@ -303,6 +338,31 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/Tag' } }
+
+  /artifacts:
+    get:
+      tags: [artifacts]
+      summary: 볼 수 있는 산출물 목록. 유형·부문·분류·태그·상태로 거른다
+      parameters:
+        - { name: type, in: query, schema: { $ref: '#/components/schemas/ArtifactType' } }
+        - { name: divisionCode, in: query, schema: { $ref: '#/components/schemas/DivisionCode' } }
+        - { name: termId, in: query, schema: { type: array, items: { type: string, format: uuid }, maxItems: 10 } }
+        - { name: tag, in: query, schema: { type: array, items: { type: string, maxLength: 50 }, maxItems: 10 } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/VersionStatus' } }
+        - { name: needsReview, in: query, schema: { type: boolean } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ArtifactSummary' } }
+                  nextCursor: { type: [string, 'null'] }
 
   /artifacts/{code}:
     parameters:
@@ -464,7 +524,7 @@ paths:
   /inbox/notifications:
     get:
       tags: [inbox]
-      summary: 내 알림
+      summary: 내 알림. 자동 갱신 요청은 x-passive 헤더를 붙여 세션 활동으로 치지 않는다
       parameters:
         - { name: unread, in: query, schema: { type: boolean } }
         - { $ref: '#/components/parameters/Cursor' }
@@ -509,6 +569,9 @@ components:
   headers:
     SessionCookie:
       description: 'tig_session=<token>; HttpOnly; Secure; SameSite=Lax; Path=/'
+      schema: { type: string }
+    ChallengeCookie:
+      description: 'tig_challenge=<token>; HttpOnly; Secure; SameSite=Lax; Path=/api/v1/auth; Max-Age=1800'
       schema: { type: string }
 
   parameters:
@@ -563,7 +626,7 @@ components:
     ArtifactType: { type: string, enum: [PRN, BSL, ADR, REV, CMP] }
     VersionStatus:
       type: string
-      enum: [draft, in_review, approved, rejected, needs_review, waived, superseded, deprecated]
+      enum: [draft, in_review, approved, rejected, waived, superseded, deprecated]
     TaxonomyScheme: { type: string, enum: [architect_area, tech_category] }
 
     SignupRequest:
@@ -664,6 +727,20 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
 
+    ArtifactSummary:
+      type: object
+      required: [code, type, division, title, status, needsReview, latestVersionNo]
+      properties:
+        code: { type: string }
+        type: { $ref: '#/components/schemas/ArtifactType' }
+        division: { $ref: '#/components/schemas/Division' }
+        title: { type: string, description: 볼 수 있는 가장 최신 버전의 제목 }
+        status: { $ref: '#/components/schemas/VersionStatus' }
+        needsReview: { type: boolean }
+        latestVersionNo: { type: integer }
+        approvedVersionNo: { type: [integer, 'null'] }
+        updatedAt: { type: string, format: date-time }
+
     ArtifactDetail:
       type: object
       required: [code, type, division, author, lifecycle, latestVersionNo, versions, terms, tags, etag]
@@ -681,10 +758,11 @@ components:
           type: array
           items:
             type: object
-            required: [versionNo, status, title]
+            required: [versionNo, status, needsReview, title]
             properties:
               versionNo: { type: integer }
               status: { $ref: '#/components/schemas/VersionStatus' }
+              needsReview: { type: boolean }
               title: { type: string }
               approvedAt: { type: [string, 'null'], format: date-time }
         terms: { type: array, items: { $ref: '#/components/schemas/TaxonomyTerm' } }
@@ -694,12 +772,13 @@ components:
 
     ArtifactVersion:
       type: object
-      required: [code, versionNo, citation, status, title, summary, body, bodySchema, createdAt]
+      required: [code, versionNo, citation, status, needsReview, title, summary, body, bodySchema, createdAt]
       properties:
         code: { type: string }
         versionNo: { type: integer }
         citation: { type: string, examples: [PRN-AA-0007@v3] }
         status: { $ref: '#/components/schemas/VersionStatus' }
+        needsReview: { type: boolean, description: 상위 산출물 개정으로 붙는 표시. 상태가 아니다 }
         title: { type: string }
         summary: { type: string }
         body: { type: object }
@@ -745,12 +824,13 @@ components:
 
     SearchHit:
       type: object
-      required: [code, title, type, status, href]
+      required: [code, title, type, status, needsReview, href]
       properties:
         code: { type: string }
         title: { type: string }
         type: { $ref: '#/components/schemas/ArtifactType' }
         status: { $ref: '#/components/schemas/VersionStatus' }
+        needsReview: { type: boolean }
         href: { type: string }
 
     WorkItem:

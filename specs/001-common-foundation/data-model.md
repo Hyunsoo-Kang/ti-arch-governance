@@ -44,17 +44,24 @@
 | email | citext | 대상 이메일 |
 | purpose | enum `signup`·`login` | |
 | codeHmac | bytea | HMAC-SHA256(pepper, code). 원문 저장 금지(FR-002b) |
+| challengeHash | bytea | SHA-256(`tig_challenge` 쿠키 값). 요청한 브라우저 결합(FR-002d) |
+| issuedBy | uuid, null | 비상 코드를 발급한 관리자(FR-002e). 메일 발송 코드는 null |
 | signupPayload | jsonb, null | 가입 시 입력값. 코드 확인 후 User 생성에 쓴다 |
-| expiresAt | timestamptz | 발급 + 10분 |
-| attempts | int | 0~5. 5에 도달하면 무효 |
+| expiresAt | timestamptz | 발급 + 10분. 비상 코드 발급 시 그 시각 + 30분 |
+| attempts | int | 0~5. 5에 도달하면 무효. 챌린지별로 센다 |
 | consumedAt | timestamptz, null | 사용 시각. 한 번만 사용 |
-| invalidatedAt | timestamptz, null | 새 코드 발급 시 이전 코드 무효화 |
-| requestIp | inet | 감사·남용 분석용 |
+| invalidatedAt | timestamptz, null | 같은 챌린지로 다시 요청하면 이전 코드 무효화 |
+| requestIp | inet | 발송 제한·감사용 |
 | createdAt | timestamptz | 발송 제한 판정 기준 |
 
-- 발송 제한: 같은 `email`의 최근 1분 행이 1개 이상이면 거부, 최근 1시간 행이 5개 이상이면 거부(FR-002a).
+- 발송 제한(FR-002a): 같은 `email`의 최근 1분 행이 1개 이상이거나 최근 1시간 행이 5개 이상이면 거부한다. 같은
+  `requestIp`의 최근 1시간 행이 20개 이상이어도 거부한다.
 - 유효: `consumedAt`·`invalidatedAt` 없음, `expiresAt` 미경과, `attempts < 5`.
-- 인덱스: `(email, createdAt desc)`.
+- 확인: `email`, `purpose`, `challengeHash`가 모두 일치하는 유효한 행에서만 코드를 비교한다. 다른 챌린지의 요청과
+  실패는 이 행에 영향을 주지 않는다.
+- 비상 코드: 그 `email`의 유효한 행들에 새 `codeHmac`을 설정하고 `attempts`를 0으로, `expiresAt`을 30분 뒤로,
+  `issuedBy`를 관리자로 바꾼다. 유효한 행이 없으면 발급할 수 없다.
+- 인덱스: `(email, createdAt desc)`, `(requestIp, createdAt desc)`.
 
 ### Session
 
@@ -64,11 +71,12 @@
 | userId | uuid | FK User |
 | tokenHash | bytea | SHA-256(쿠키 토큰). 고유 |
 | createdAt | timestamptz | |
-| lastSeenAt | timestamptz | 5분 단위로 갱신 |
+| expiresAt | timestamptz | 생성 + 12시간. 절대 만료(FR-003) |
+| lastSeenAt | timestamptz | 1분 단위로 갱신. 자동 요청(`x-passive`)은 갱신하지 않음 |
 | revokedAt | timestamptz, null | 로그아웃·비활성화 |
 | userAgent, ip | text, inet | |
 
-- 유효: `revokedAt` 없음 그리고 `now - lastSeenAt < 8h`.
+- 유효: `revokedAt` 없음, `now < expiresAt`, `now - lastSeenAt < 2h`.
 
 ## 역할·부문
 
@@ -116,9 +124,12 @@
 | lifecycle | enum `active`·`deprecated` | 폐기는 `deprecated`(FR-024) |
 | latestVersionNo | int | |
 | approvedVersionNo | int, null | 현재 유효한 승인 버전 |
+| searchTitle | text | 최신 버전 제목 사본. 초안을 볼 수 있는 사용자의 검색용 |
+| approvedTitle | text, null | 승인 버전 제목 사본. 승인본만 보는 사용자의 검색용 |
+| version | int | 낙관적 락. 메타데이터 변경 시 `If-Match`와 비교, 충돌 시 409 |
 | createdAt, updatedAt | timestamptz | |
 
-- 제목 검색용 `pg_trgm` 인덱스는 최신 버전 제목을 복사한 `searchTitle`(text) 컬럼에 둔다.
+- `searchTitle`과 `approvedTitle`에 `pg_trgm` GIN 인덱스를 둔다(R10).
 
 ### ArtifactVersion
 
@@ -133,23 +144,33 @@
 | body | jsonb | 영역 모듈이 zod 스키마로 검증 |
 | bodySchema | text | 예: `adr@1` |
 | version | int | 낙관적 락. 충돌 시 409(FR-025) |
-| approvedBy, approvedAt | uuid, timestamptz, null | |
+| approvedBy, approvedAt | uuid, timestamptz, null | `approvedAt`이 있으면 본문 불변 |
+| needsReviewSince | timestamptz, null | "재검토 필요" 표시. 상태가 아니다(FR-019) |
 | supersedesVersionId | uuid, null | 대체한 이전 버전(FR-020) |
 | createdBy, createdAt, updatedAt | | |
 
 #### 상태
 
-`draft`(작성 중), `in_review`(검토 중), `approved`(승인), `rejected`(반려), `needs_review`(재검토 필요),
-`waived`(예외 승인), `superseded`(대체됨), `deprecated`(폐기).
+`draft`(작성 중), `in_review`(검토 중), `approved`(승인), `rejected`(반려), `waived`(예외 승인),
+`superseded`(대체됨), `deprecated`(폐기).
+
+"재검토 필요"는 상태가 아니라 `needsReviewSince` 표시다. 표시가 붙어도 상태는 `approved` 그대로여서 승인 효력, 조회
+범위, 본문 불변이 유지된다.
 
 커널이 강제하는 규칙. 그 밖의 전이는 영역 spec이 정한다.
 
-- `approved`·`waived`·`superseded`·`deprecated` 버전의 `title`·`summary`·`body`는 바꿀 수 없다(FR-020).
-  도메인 Aggregate와 DB 트리거 양쪽에서 막는다.
+- `approvedAt`이 있는 버전의 `title`·`summary`·`body`는 상태와 관계없이 바꿀 수 없다(FR-020). 도메인 Aggregate와
+  DB 트리거 양쪽에서 막는다.
+- 승인된 적 없는 버전(`approvedAt` 없음)은 작성자·담당자·해당 부문 아키텍트·관리자·감사자·영역이 지정한 참여자만
+  본다(FR-015a).
 - 본문 수정 요청이 승인된 버전으로 오면 새 `draft` 버전(`versionNo + 1`)을 만든다. 산출물당 열린 초안은 1개다.
 - 새 버전이 `approved`가 되면 이전 승인 버전은 `superseded`가 되고 `supersedesVersionId`를 기록한다.
-- `approved` → `needs_review`는 상위 개정 전파(R9)로만 일어난다.
+- 상위 개정 전파(R9)는 하위 승인 버전에 `needsReviewSince`를 기록한다. 해제는 영역 spec이 정한 재검토 완료 때 한다.
 - 산출물 폐기 시 `lifecycle = deprecated`, 승인 버전은 `deprecated`가 된다.
+
+### ArtifactParticipant
+
+`(versionId, userId)` PK. 승인 전 버전을 볼 수 있는 참여자(검토자 등). 영역 모듈이 커널을 통해 지정한다(FR-015a).
 
 ### ArtifactReference
 

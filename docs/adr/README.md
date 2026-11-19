@@ -13,5 +13,6 @@
 | [0007](0007-interim-email-code-auth.md) | 임시 인증: 회사 이메일 일회용 코드 | Accepted |
 | [0008](0008-vercel-deployment-topology.md) | Vercel 배포 구성과 외부 서비스 | Accepted |
 | [0009](0009-session-and-authorization.md) | 세션, 권한 판정, 공통 모듈 보완 | Accepted |
+| [0010](0010-auth-hardening.md) | 인증 보강: 브라우저 결합, 비상 코드, 세션 시간 | Accepted |
 
 새 ADR은 다음 번호로 만들고, 결정을 바꿀 때는 기존 ADR을 고치지 않고 새 ADR로 대체(Superseded)한다.

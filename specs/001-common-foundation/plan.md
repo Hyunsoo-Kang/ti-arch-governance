@@ -8,7 +8,7 @@
 
 5개 거버넌스 영역이 함께 쓰는 기반을 만든다. 범위는 다음과 같다.
 
-- 회사 이메일 인증 코드 가입·로그인과 DB 세션
+- 회사 이메일 인증 코드 가입·로그인, 관리자 비상 코드, DB 세션(2시간 무활동·최대 12시간)
 - 사업부문별 역할 부여와 서버 측 권한 판정
 - 산출물 커널(ID·버전·상태·참조·불변 규칙)
 - 공통 분류·태그
@@ -38,7 +38,7 @@ rewrite해 쿠키를 같은 출처로 유지한다. 권한·상태 규칙은 순
 - Vitest + Testcontainers PostgreSQL + supertest: API 통합
 - Playwright + `@axe-core/playwright`: E2E·접근성
 
-**Target Platform**: Vercel 서버리스(Fluid compute), 최신 Chrome·Edge·Safari
+**Target Platform**: Vercel Pro 서버리스(Fluid compute, 함수 리전 `sin1`), Neon 싱가포르 리전, 최신 Chrome·Edge·Safari
 
 **Project Type**: 웹 애플리케이션(API + 웹, 모노레포)
 
@@ -67,8 +67,8 @@ rewrite해 쿠키를 같은 출처로 유지한다. 권한·상태 규칙은 순
 
 | 원칙·제약 | 판정 | 근거 |
 | --- | --- | --- |
-| I 추적성·불변 | 통과 | 감사 트리거·INSERT 전용 역할(R8), 승인 본문 변경 시 새 버전·DB 트리거, 버전 고정 참조·재검토 전파(R9), 물리 삭제 없음 |
-| II 보안·접근 통제 | 통과 | 회사 도메인만, 비밀번호 없음, 코드 HMAC 저장(R4), 교체 가능한 인증(`AuthIdentity`), 서버 RBAC + 부문 격리(R6), 비밀값 환경 변수 |
+| I 추적성·불변 | 통과 | 감사 트리거·INSERT 전용 역할(R8), 승인 시각 기준 본문 불변·DB 트리거, 버전 고정 참조, 재검토 필요는 상태가 아닌 표시(R9), 물리 삭제 없음 |
+| II 보안·접근 통제 | 통과 | 회사 도메인만, 비밀번호 없음, 코드 HMAC 저장·브라우저 결합(R4), 비상 코드도 비밀번호 없이(R16), 교체 가능한 인증(`AuthIdentity`), 서버 RBAC + 부문 격리(R6), 비밀값 환경 변수 |
 | II 반출 워터마크 | 해당 없음 | 반출 기능은 영역 spec에서 만든다. 001은 권한만 정의 |
 | III 계약 우선 API | 통과 | [contracts/openapi.yaml](contracts/openapi.yaml), `whitelist`/`forbidNonWhitelisted`, RFC 9457, 생성 클라이언트, Scalar |
 | IV 테스트 규율 | 통과 | 정책·상태·버전·코드 규칙 단위 테스트, 실제 PostgreSQL 통합 테스트(인가 실패 포함), E2E. 상태 전이 핵심 워크플로 E2E는 영역 spec |
@@ -78,11 +78,12 @@ rewrite해 쿠키를 같은 출처로 유지한다. 권한·상태 규칙은 순
 | 서버리스 제약 | 통과 | DB 세션, 풀링 연결, 상태 없는 요청 |
 | 낙관적 락 | 통과 | `ArtifactVersion.version`, 메타데이터 `If-Match`, 409 |
 | 설계 방법론 | 통과 | 모듈 = BC, 4계층, `domain`은 프레임워크 import 금지, 경량 CQRS, 이벤트는 프로세스 내 |
-| 기술 결정 기록 | 통과 | ADR-0008(배포·외부 서비스), ADR-0009(세션·권한·공통 모듈 보완) 추가 |
+| 기술 결정 기록 | 통과 | ADR-0008(배포·외부 서비스), ADR-0009(세션·권한·공통 모듈 보완), ADR-0010(인증 보강) 추가 |
 
 미결 사항(게이트 아님)
 
-- ADR-0006·0008·0009는 2026-11-19 승인됐다. designbookmark 라이선스 확인 전에는 원본 코드를 복사하지 않는다(R15).
+- designbookmark 라이선스 확인 전에는 원본 코드를 복사하지 않는다(R15).
+- 외부 서비스(Vercel, Neon, Resend) 사용에 대한 사내 보안 승인과 발신 도메인 DNS 설정은 배포 전에 받는다.
 
 ## Project Structure
 
@@ -171,7 +172,8 @@ ADR-0002의 Feature-based 구조를 따른다.
 
 ## 구현 순서
 
-각 단계는 독립적으로 테스트할 수 있다. 우선순위는 spec의 P1 → P3 순서다.
+각 단계는 독립적으로 테스트할 수 있다. 우선순위는 spec의 P1 → P3 순서다. 스토리 하나가 끝날 때마다 `main` 위로
+rebase해 fast-forward로 병합하고, 브랜치가 오래 떨어져 있지 않게 한다.
 
 1. 모노레포 골격
    - pnpm 워크스페이스, 공유 설정, CI(타입·린트·테스트·명세 diff)
@@ -180,13 +182,13 @@ ADR-0002의 Feature-based 구조를 따른다.
    - Problem Details 필터, 요청 `traceId`, 구조화 로그, 설정 검증
    - Prisma 초기 마이그레이션(확장, 감사 트리거, 승인 본문 불변 트리거), seed
 3. US1 인증
-   - 코드 발급·검증 도메인, MailSender(Resend·capture), 세션
+   - 코드 발급·검증 도메인(챌린지 결합), MailSender(Resend·capture), 세션
    - 가입·로그인 화면
 4. US2 역할·부문
-   - 권한 정책 함수, 역할 부여·회수, 마지막 관리자 보호, 역할 부여 요청 알림
+   - 역할 부여·회수, 마지막 관리자 보호, 역할 부여 요청 알림, 비상 코드 발급
    - 사용자 관리 화면
 5. US3 산출물 커널
-   - ID 카운터, 버전·상태 Aggregate, 참조·재검토 전파, 낙관적 락
+   - ID 카운터, 버전·상태 Aggregate, 참조·재검토 표시 전파, 낙관적 락, 목록 조회
    - 시험용 seed 산출물
 6. US4 감사 조회 화면과 API
 7. US5 앱 셸
