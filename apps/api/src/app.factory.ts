@@ -6,27 +6,21 @@ import type { NextFunction, Request, Response } from 'express'
 import { AppModule } from './app.module'
 import { SESSION_COOKIE, SessionService } from './modules/auth/index'
 import { createRootLogger, PinoNestLogger } from './shared/logging/logger'
-import { API_PREFIX, buildOpenApiDocument } from './shared/http/openapi'
+import openApiDocument from './openapi.json'
+import { API_PREFIX } from './shared/http/openapi'
+import { VALIDATION_OPTIONS } from './shared/http/valid-body'
 import { ProblemFilter } from './shared/problem/problem.filter'
-import { validationExceptionFactory } from './shared/problem/validation'
 
 export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix(API_PREFIX)
   app.use(cookieParser())
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      exceptionFactory: validationExceptionFactory,
-    }),
-  )
+  app.useGlobalPipes(new ValidationPipe(VALIDATION_OPTIONS))
   app.useGlobalFilters(new ProblemFilter())
 }
 
 function mountDocs(app: INestApplication, { requireSession }: { requireSession: boolean }): void {
   const sessions = app.get(SessionService)
-  const reference = apiReference({ content: buildOpenApiDocument(app), theme: 'default' })
+  const reference = apiReference({ content: openApiDocument, theme: 'default' })
   const gate = (req: Request, res: Response, next: NextFunction): void => {
     if (!requireSession) {
       next()

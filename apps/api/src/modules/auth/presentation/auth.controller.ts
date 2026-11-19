@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Inject, Post, Req, Res } from '@nestjs/common'
+import { Controller, HttpCode, Inject, Post, Req, Res } from '@nestjs/common'
 import {
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -9,6 +9,7 @@ import {
 import type { Request, Response } from 'express'
 import { CurrentSubject, Public, type Subject } from '../../../shared/authz/index'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator'
+import { ValidBody } from '../../../shared/http/valid-body'
 import { requestContext } from '../../../shared/request-context/request-context'
 import { GetMeQuery, MeDto } from '../../users/index'
 import type { AuthRequestMeta } from '../application/auth-context'
@@ -54,7 +55,7 @@ export class AuthController {
   @ApiResponse({ status: 202, type: CodeSentDto, description: '코드 발송됨. tig_challenge 쿠키 발급' })
   @ApiProblems(400, 403, 409, 429)
   async signupCode(
-    @Body() body: SignupRequestDto,
+    @ValidBody(SignupRequestDto) body: SignupRequestDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<CodeSentDto> {
@@ -69,7 +70,7 @@ export class AuthController {
   @ApiCreatedResponse({ type: MeDto, description: '가입 완료. 세션 쿠키 발급' })
   @ApiProblems(400, 403, 409)
   async signupVerify(
-    @Body() body: SignupVerifyDto,
+    @ValidBody(SignupVerifyDto) body: SignupVerifyDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<MeDto> {
@@ -82,7 +83,7 @@ export class AuthController {
   @ApiResponse({ status: 202, type: CodeSentDto, description: '코드 발송됨. tig_challenge 쿠키 발급' })
   @ApiProblems(400, 403, 404, 429)
   async loginCode(
-    @Body() body: EmailRequestDto,
+    @ValidBody(EmailRequestDto) body: EmailRequestDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<CodeSentDto> {
@@ -97,7 +98,7 @@ export class AuthController {
   @ApiOkResponse({ type: MeDto, description: '로그인 성공. 세션 쿠키 발급' })
   @ApiProblems(400, 403)
   async loginVerify(
-    @Body() body: VerifyRequestDto,
+    @ValidBody(VerifyRequestDto) body: VerifyRequestDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<MeDto> {

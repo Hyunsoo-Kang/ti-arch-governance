@@ -17,5 +17,6 @@
 | [0011](0011-brand-visual-style.md) | 아시아나IDT 브랜드 화면 스타일 | Accepted |
 | [0012](0012-gmail-smtp-for-mvp.md) | MVP 인증 메일은 Gmail SMTP로 보낸다(ADR-0008의 메일 결정 대체) | Superseded by 0013 |
 | [0013](0013-twilio-sms-login-and-7day-session.md) | MVP 인증: Twilio 문자·메일과 7일 세션 | Accepted |
+| [0014](0014-supabase-database.md) | DB는 Supabase PostgreSQL(도쿄)로 한다(ADR-0008의 DB 결정 대체) | Accepted |
 
 새 ADR은 다음 번호로 만들고, 결정을 바꿀 때는 기존 ADR을 고치지 않고 새 ADR로 대체(Superseded)한다.

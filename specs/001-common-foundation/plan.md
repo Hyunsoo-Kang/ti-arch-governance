@@ -32,7 +32,7 @@ rewrite해 쿠키를 같은 출처로 유지한다. 권한·상태 규칙은 순
 - Web: Next.js 16 App Router, React 19, Tailwind CSS 4, shadcn/ui, TanStack Query 5, React Hook Form + zod,
   `next-intl`, `openapi-fetch`
 
-**Storage**: PostgreSQL(Neon, 풀링 엔드포인트). 확장은 `citext`, `pg_trgm`
+**Storage**: PostgreSQL(Supabase 도쿄, 트랜잭션 풀러, ADR-0014). 확장은 `citext`, `pg_trgm`
 
 **Testing**:
 
@@ -40,7 +40,7 @@ rewrite해 쿠키를 같은 출처로 유지한다. 권한·상태 규칙은 순
 - Vitest + Testcontainers PostgreSQL + supertest: API 통합
 - Playwright + `@axe-core/playwright`: E2E·접근성
 
-**Target Platform**: Vercel Pro 서버리스(Fluid compute, 함수 리전 `sin1`), Neon 싱가포르 리전, 최신 Chrome·Edge·Safari
+**Target Platform**: Vercel Pro 서버리스(Fluid compute, 함수 리전 `hnd1`), Supabase 도쿄 리전, 최신 Chrome·Edge·Safari
 
 **Project Type**: 웹 애플리케이션(API + 웹, 모노레포)
 
@@ -112,7 +112,7 @@ apps/
 │   │   ├── schema.prisma
 │   │   ├── migrations/
 │   │   └── seed.ts
-│   ├── openapi.json
+│   ├── src/openapi.json
 │   ├── src/
 │   │   ├── main.ts
 │   │   ├── app.module.ts

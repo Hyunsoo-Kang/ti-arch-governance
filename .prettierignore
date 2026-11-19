@@ -5,7 +5,7 @@ build/
 coverage/
 pnpm-lock.yaml
 apps/api/src/generated/
-apps/api/openapi.json
+apps/api/src/openapi.json
 packages/api-client/src/schema.d.ts
 docs/design/
 .specify/

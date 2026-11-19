@@ -6,7 +6,7 @@ import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/app.factory'
 import { buildOpenApiDocument } from '../src/shared/http/openapi'
 
-const outPath = join(__dirname, '..', 'openapi.json')
+const outPath = join(__dirname, '..', 'src', 'openapi.json')
 
 async function main(): Promise<void> {
   const app = await NestFactory.create(AppModule, { preview: true, logger: false, abortOnError: false })

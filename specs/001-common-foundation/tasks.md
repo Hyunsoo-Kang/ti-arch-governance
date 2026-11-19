@@ -42,7 +42,7 @@ description: "공통 기반 구현 작업 목록"
 - [X] T002 [P] 공유 설정 패키지를 만든다: `packages/config/tsconfig.base.json`(`strict`, `noUncheckedIndexedAccess`), `packages/config/eslint.config.mjs`(`@typescript-eslint/no-explicit-any: error`), `packages/config/prettier.config.mjs`
 - [X] T003 [P] NestJS 앱을 초기화한다: `apps/api/package.json`(패키지 이름 `api`), `apps/api/tsconfig.json`, `apps/api/src/main.ts`, `apps/api/src/app.module.ts`, `apps/api/vitest.config.ts`
 - [X] T004 [P] Next.js 앱을 초기화한다: `apps/web/package.json`(패키지 이름 `web`), `apps/web/next.config.ts`, `apps/web/tsconfig.json`, Tailwind 4, shadcn/ui 초기화(`apps/web/components.json`)
-- [X] T005 [P] 생성 클라이언트 패키지를 만든다: `packages/api-client/package.json`, `packages/api-client/scripts/generate.ts`(openapi-typescript로 `apps/api/openapi.json`에서 `src/schema.d.ts` 생성), `packages/api-client/src/index.ts`(openapi-fetch 클라이언트)
+- [X] T005 [P] 생성 클라이언트 패키지를 만든다: `packages/api-client/package.json`, `packages/api-client/scripts/generate.ts`(openapi-typescript로 `apps/api/src/openapi.json`에서 `src/schema.d.ts` 생성), `packages/api-client/src/index.ts`(openapi-fetch 클라이언트)
 - [X] T006 [P] 로컬 DB를 정의한다: `docker-compose.yml`(postgres 17, 포트 5432)과 `apps/api/.env.example`(quickstart.md 준비 항목의 변수 전부). `apps/web/.env.example`도 만든다
 - [X] T007 [P] 모듈 경계 린트를 만든다: `apps/api/eslint.config.mjs`
   - `eslint-plugin-boundaries`로 모듈·계층 의존 방향을 검사하고, domain의 `@nestjs/*`·`@prisma/*`·다른 모듈 import는 `no-restricted-imports`로 막는다
@@ -79,7 +79,7 @@ description: "공통 기반 구현 작업 목록"
   - 접두사 `/api/v1`, 쿠키 파서
   - `Origin` 검사 미들웨어(상태 변경 메서드, `ALLOWED_ORIGINS`, ADR-0009)
   - Scalar `/api/docs`(Production은 세션 필요, ADR-0003)
-- [X] T016 [P] 명세 생성 스크립트를 만든다: `apps/api/scripts/openapi.ts`(앱을 띄우지 않고 문서 생성 → `apps/api/openapi.json`)와 `openapi:check`(diff 시 실패) 스크립트
+- [X] T016 [P] 명세 생성 스크립트를 만든다: `apps/api/scripts/openapi.ts`(앱을 띄우지 않고 문서 생성 → `apps/api/src/openapi.json`)와 `openapi:check`(diff 시 실패) 스크립트
 
 ### DB 기반
 
@@ -238,7 +238,7 @@ description: "공통 기반 구현 작업 목록"
   - `@Public()`, `@ApiProblemResponses`
 - [X] T059 [US1] 현재 사용자 API를 만든다: `apps/api/src/modules/users/presentation/me.controller.ts`(`GET /me`, `Me.permissions` 요약). `apps/api/src/modules/users/application/get-me.query.ts`
 - [X] T060 [P] [US1] 부문 목록 API를 만든다: `apps/api/src/modules/users/presentation/divisions.controller.ts`(`GET /divisions`, `@Public()`)
-- [X] T061 [US1] 명세와 클라이언트를 갱신한다: `apps/api/openapi.json` 재생성 → `packages/api-client/src/schema.d.ts` 재생성
+- [X] T061 [US1] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json` 재생성 → `packages/api-client/src/schema.d.ts` 재생성
 - [X] T062 [P] [US1] 웹 라우팅 보호를 만든다: `apps/web/src/proxy.ts`(`tig_session` 없으면 `(shell)` 경로를 `/login?next=`로. `/api/*` 요청에는 `x-client-ip`와 `x-internal-proxy-secret` 헤더를 붙여 넘긴다)
 - [X] T063 [P] [US1] 가입 화면을 만든다.
   - `apps/web/src/app/(auth)/signup/page.tsx`
@@ -295,7 +295,7 @@ description: "공통 기반 구현 작업 목록"
   - `/users`, `/users/{userId}`, `/users/{userId}/roles`, `/users/{userId}/roles/{assignmentId}`, `/admin/emergency-codes`
   - `users.manage` 권한 검사
   - DTO는 contracts/openapi.yaml `RoleGrant`
-- [ ] T079 [US2] 명세와 클라이언트를 갱신한다: `apps/api/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [ ] T079 [US2] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [ ] T080 [P] [US2] 사용자 목록 화면을 만든다: `apps/web/src/app/(shell)/admin/users/page.tsx`, `apps/web/src/features/users/user-table.tsx`(검색, 역할 미지정 필터, 상태 배지)
 - [ ] T081 [P] [US2] 사용자 상세·역할 편집 화면을 만든다: `apps/web/src/app/(shell)/admin/users/[userId]/page.tsx`, `apps/web/src/features/users/role-editor.tsx`(역할·영역·부문 선택, 회수 확인, 마지막 관리자 오류 안내, 비활성화)
 - [ ] T082 [P] [US2] 비상 코드 발급 화면을 만든다: `apps/web/src/features/users/emergency-code-dialog.tsx`(이메일 입력 → 코드와 만료 시각을 한 번만 표시, 본인 확인 후 전달하라는 안내, 요청 없음 409 안내)
@@ -346,7 +346,7 @@ description: "공통 기반 구현 작업 목록"
   - `/artifacts`, `/artifacts/{code}`, `/artifacts/{code}/versions/{versionNo}`, `/artifacts/{code}/links`, `/artifacts/{code}/deprecate`
   - code 경로 패턴 검증
 - [ ] T097 [US3] 시험 산출물 seed를 만든다: `apps/api/prisma/seed.dev.ts`(개발 전용. 승인된 `PRN-AA-0001@v1`(COMMON), 이를 참조하는 `ADR-0001`(FIN) 초안. quickstart.md 시나리오 9)
-- [ ] T098 [US3] 명세와 클라이언트를 갱신한다: `apps/api/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [ ] T098 [US3] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [ ] T099 [P] [US3] 인용 복사 컴포넌트를 만든다: `apps/web/src/shared/ui/citation.tsx`(`CODE@vN` 표시·복사, 상태 배지)와 `apps/web/src/shared/ui/user-ref.tsx`(비활성 사용자는 "비활성 사용자"로 표시)
 
 **Checkpoint**: 영역 spec이 커널 위에서 바로 산출물을 만들 수 있다
@@ -368,7 +368,7 @@ description: "공통 기반 구현 작업 목록"
 
 - [ ] T102 [US4] 감사 조회를 만든다: `apps/api/src/modules/audit/application/list-audit.query.ts`(`AuditEntry.occurredAt` desc 커서, 인덱스 사용)
 - [ ] T103 [US4] 감사 API를 만든다: `apps/api/src/modules/audit/presentation/audit.controller.ts`(`GET /audit`, `audit.read` 권한)
-- [ ] T104 [US4] 명세와 클라이언트를 갱신한다: `apps/api/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [ ] T104 [US4] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [ ] T105 [P] [US4] 감사 화면을 만든다: `apps/web/src/app/(shell)/admin/audit/page.tsx`, `apps/web/src/features/audit/audit-filters.tsx`(기간 프리셋·행위 유형·사용자), `apps/web/src/features/audit/audit-table.tsx`(KST 시각, 전/후 diff 펼침)
 
 **Checkpoint**: 감사 기록을 걸러 볼 수 있다
@@ -392,7 +392,7 @@ description: "공통 기반 구현 작업 목록"
 - [ ] T109 [P] [US5] 검색 쿼리를 만든다: `apps/api/src/modules/search/application/search.query.ts`(`Artifact.code` 접두 일치 + 제목 trigram. 승인본만 보는 주체는 `Artifact.approvedTitle`, 그 밖에는 `Artifact.searchTitle`. `visibleScope` 조건)와 `apps/api/src/modules/search/presentation/search.controller.ts`
 - [ ] T110 [P] [US5] inbox 조회 API를 만든다: `apps/api/src/modules/inbox/application/list-inbox.query.ts`, `apps/api/src/modules/inbox/presentation/inbox.controller.ts`(`/inbox/work-items`, `/inbox/notifications`, `/inbox/notifications/read`)
 - [ ] T111 [P] [US5] 테마 설정 API를 만든다: `apps/api/src/modules/users/presentation/me.controller.ts`에 `PATCH /me/preferences`(`User.theme`)
-- [ ] T112 [US5] 명세와 클라이언트를 갱신한다: `apps/api/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [ ] T112 [US5] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [ ] T113 [US5] 셸 레이아웃을 만든다: `apps/web/src/app/(shell)/layout.tsx`
   - 서버에서 `/me` 조회
   - `tig_theme` 쿠키로 `<html data-theme>` 설정
@@ -430,7 +430,7 @@ description: "공통 기반 구현 작업 목록"
 - [ ] T125 [US6] 분류 서비스를 만든다: `apps/api/src/modules/taxonomy/application/taxonomy.service.ts`(term 추가·변경, 태그 제안, 산출물 메타데이터용 `resolveTerms`·`upsertTags`)와 `apps/api/src/modules/taxonomy/index.ts`
 - [ ] T126 [US6] 메타데이터 변경을 만든다: `apps/api/src/modules/artifacts/application/update-metadata.handler.ts`(`If-Match`를 `Artifact.version`과 비교, taxonomy 공개 서비스 사용, 산출물 버전 유지, 감사 전/후)와 `artifacts.controller.ts`의 `PATCH /artifacts/{code}/metadata`. `list-artifacts.query.ts`에 `termId`·`tag` 필터를 더한다(FR-027)
 - [ ] T127 [US6] 분류 API를 만든다: `apps/api/src/modules/taxonomy/presentation/taxonomy.controller.ts`(`/taxonomy/terms`, `/taxonomy/terms/{termId}`, `/tags/suggest`)
-- [ ] T128 [US6] 명세와 클라이언트를 갱신한다: `apps/api/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [ ] T128 [US6] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [ ] T129 [P] [US6] 분류 관리 화면을 만든다: `apps/web/src/app/(shell)/admin/taxonomy/page.tsx`, `apps/web/src/features/taxonomy/term-table.tsx`(추가·이름 변경·사용 중지)
 - [ ] T130 [P] [US6] 태그 입력 컴포넌트를 만든다: `apps/web/src/shared/ui/tag-input.tsx`(입력 중 `/tags/suggest` 제안을 먼저 보여 주고 새 태그는 확인 후 추가)
 
