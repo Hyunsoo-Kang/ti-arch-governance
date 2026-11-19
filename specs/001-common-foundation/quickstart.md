@@ -1,0 +1,69 @@
+# Quickstart: 공통 기반 검증
+
+구현이 끝난 뒤 이 기능이 동작하는지 확인하는 절차다. API 상세는 [contracts/openapi.yaml](contracts/openapi.yaml),
+데이터 규칙은 [data-model.md](data-model.md)를 본다.
+
+## 준비
+
+- Node.js 24 LTS, pnpm, Docker(통합 테스트의 Testcontainers용)
+- `apps/api/.env.local`
+  - `DATABASE_URL`
+  - `ALLOWED_EMAIL_DOMAINS`: 회사 도메인
+  - `BOOTSTRAP_ADMIN_EMAILS`: 본인 회사 이메일
+  - `AUTH_CODE_PEPPER`, `SESSION_SECRET`: 각각 32바이트 이상 랜덤
+  - `MAIL_DRIVER=capture`
+- `apps/web/.env.local`
+  - `API_ORIGIN=http://localhost:4000`
+
+```bash
+pnpm install
+docker compose up -d db
+pnpm --filter api prisma migrate dev
+pnpm --filter api prisma db seed
+pnpm dev
+```
+
+`MAIL_DRIVER=capture`이면 메일을 보내지 않고 DB에 남긴다. 받은 코드는 `pnpm --filter api mail:last <이메일>`로 본다.
+
+## 자동 검증
+
+```bash
+pnpm typecheck && pnpm lint
+pnpm test
+pnpm test:int
+pnpm test:e2e
+pnpm --filter api openapi:check
+```
+
+- `pnpm test`: 도메인 단위 테스트(권한 정책, 상태·버전 규칙, ID 형식, 코드 만료·시도 횟수)
+- `pnpm test:int`: 실제 PostgreSQL 대상. 인가 실패 케이스와 감사 테이블 UPDATE·DELETE 거부를 포함한다
+- `pnpm test:e2e`: Playwright + axe. 시나리오 1~5를 다룬다
+- `openapi:check`: 생성된 `openapi.json`과 커밋된 파일의 diff를 확인한다
+
+## 수동 시나리오
+
+| # | 절차 | 기대 결과 | 근거 |
+| --- | --- | --- | --- |
+| 1 | `http://localhost:3000` → 가입. 외부 도메인 이메일 입력 | 코드 미발송, "회사 이메일로만 가입할 수 있습니다", 감사 기록 | US1-2 |
+| 2 | 회사 이메일로 가입, 받은 코드 입력 | "역할 미지정"으로 로그인, 전사 공통 승인 산출물만 보임, 관리자 알림 생성 | US1-1, US2-1 |
+| 3 | 같은 코드 다시 입력, 틀린 코드 5회, 11분 뒤 입력 | 모두 거부, 새 코드 요청 안내 | US1-4·5 |
+| 4 | 1분 안에 코드 재요청, 1시간에 6번째 요청 | 429와 남은 시간 안내 | FR-002a |
+| 5 | 관리자로 2번 사용자에게 금융 TA 부여 | 사용자의 다음 화면 이동부터 금융 데이터 보임, 감사 이력에 전/후 | US2-2, SC-003 |
+| 6 | 마지막 관리자 역할 회수 시도 | "최소 1명의 관리자가 필요합니다" | US2-5 |
+| 7 | 금융 사용자로 항공 산출물 주소 직접 입력 | 404, 내용 미노출 | US1-7 |
+| 8 | 부문을 금융 → 물류로 변경 | 금융의 본인 작성 문서만 읽기 전용, 다른 금융 문서는 안 보임 | US2-3 |
+| 9 | seed의 `PRN-AA-0001@v1`(승인)을 참조하는 시험 ADR이 있을 때 PRN v2 승인 | ADR 참조는 v1 유지, "재검토 필요" 표시, 담당자 할 일·알림 | US3-4, SC-005 |
+| 10 | 승인 버전 본문 수정 시도 | v2 초안 생성, v1 변경 없음 | US3-2 |
+| 11 | 두 탭에서 같은 초안 저장 | 나중 저장 409, 충돌 안내 | FR-025 |
+| 12 | ⌘K로 `PRN` 입력 | 볼 수 있는 산출물만 1초 안에 표시 | US5-1, SC-007 |
+| 13 | 테마를 다크로 바꾸고 로그아웃 후 재로그인 | 첫 화면부터 다크, 깜빡임 없음 | US5-3 |
+| 14 | 감사자로 "최근 7일 · 권한 변경" 필터 | 5·6번 행위 표시, 수정·삭제 수단 없음 | US4 |
+| 15 | 관리자가 2번 사용자 비활성화 | 그 사용자의 열린 탭이 다음 요청에서 로그인 화면으로 | FR-003 |
+
+9~11번은 영역 화면이 아직 없으므로 seed 데이터와 통합 테스트(`artifacts.int.spec.ts`)로 확인한다.
+
+## 배포 전 확인
+
+- Resend 발신 도메인의 SPF·DKIM 설정 후 실제 회사 메일함으로 10회 발송해 도착 시간과 스팸 분류를 확인한다(SC-001).
+- Vercel Preview에서 `MAIL_DRIVER=capture`가 Production 환경 변수에 없는지 확인한다.
+- Production Scalar 문서(`/api/docs`)가 로그인 없이는 열리지 않는지 확인한다(ADR-0003).

@@ -1,0 +1,777 @@
+openapi: 3.1.0
+info:
+  title: TI Architecture Governance API - 공통 기반
+  version: 0.1.0
+  description: |
+    설계 단계 계약이다. 구현 후에는 @nestjs/swagger가 생성한 apps/api/openapi.json이 기준이며,
+    이 문서와 다르면 CI 명세 diff 검토에서 맞춘다.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+tags:
+  - name: auth
+  - name: me
+  - name: users
+  - name: divisions
+  - name: taxonomy
+  - name: artifacts
+  - name: audit
+  - name: search
+  - name: inbox
+
+paths:
+  /auth/signup/code:
+    post:
+      tags: [auth]
+      summary: 가입 인증 코드 발송
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SignupRequest' }
+      responses:
+        '202': { description: 코드 발송됨 }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { description: 회사 도메인 아님 (type=/problems/domain-not-allowed), $ref: '#/components/responses/Problem' }
+        '409': { description: 이미 가입됨 (type=/problems/already-registered), $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/signup/verify:
+    post:
+      tags: [auth]
+      summary: 가입 코드 확인 후 계정 생성과 로그인
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VerifyRequest' }
+      responses:
+        '201':
+          description: 가입 완료. 세션 쿠키 발급
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400': { description: 코드 불일치·만료·사용됨·시도 초과 (type=/problems/invalid-code), $ref: '#/components/responses/Problem' }
+
+  /auth/login/code:
+    post:
+      tags: [auth]
+      summary: 로그인 인증 코드 발송
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+      responses:
+        '202': { description: 코드 발송됨 }
+        '403': { description: 회사 도메인 아님 또는 비활성 사용자, $ref: '#/components/responses/Problem' }
+        '404': { description: 가입되지 않은 이메일 (type=/problems/not-registered), $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/login/verify:
+    post:
+      tags: [auth]
+      summary: 로그인 코드 확인
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VerifyRequest' }
+      responses:
+        '200':
+          description: 로그인 성공
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400': { $ref: '#/components/responses/Problem' }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: 로그아웃(세션 폐기)
+      responses:
+        '204': { description: 로그아웃됨 }
+
+  /me:
+    get:
+      tags: [me]
+      summary: 현재 사용자와 권한 요약
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+          description: OK
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /me/preferences:
+    patch:
+      tags: [me]
+      summary: 테마 설정 변경
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [theme]
+              properties:
+                theme: { $ref: '#/components/schemas/Theme' }
+      responses:
+        '204': { description: 저장됨 }
+
+  /users:
+    get:
+      tags: [users]
+      summary: 사용자 목록 (관리자)
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: unassigned, in: query, schema: { type: boolean } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/UserStatus' } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/UserSummary' } }
+                  nextCursor: { type: [string, 'null'] }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /users/{userId}:
+    parameters:
+      - { $ref: '#/components/parameters/UserId' }
+    get:
+      tags: [users]
+      summary: 사용자 상세와 활성 역할 (관리자)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDetail' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [users]
+      summary: 사용자 활성·비활성 (관리자). 비활성 시 세션 즉시 폐기
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/UserStatus' }
+      responses:
+        '204': { description: 변경됨 }
+        '409': { description: 마지막 관리자 비활성화 (type=/problems/last-admin), $ref: '#/components/responses/Problem' }
+
+  /users/{userId}/roles:
+    parameters:
+      - { $ref: '#/components/parameters/UserId' }
+    post:
+      tags: [users]
+      summary: 역할 부여 (관리자)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoleGrant' }
+      responses:
+        '201':
+          description: 부여됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleAssignment' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { description: 이미 같은 부여가 있음, $ref: '#/components/responses/Problem' }
+
+  /users/{userId}/roles/{assignmentId}:
+    parameters:
+      - { $ref: '#/components/parameters/UserId' }
+      - { name: assignmentId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [users]
+      summary: 역할 회수 (관리자). 행은 남고 revokedAt이 기록된다
+      responses:
+        '204': { description: 회수됨 }
+        '409': { description: 마지막 관리자 (type=/problems/last-admin), $ref: '#/components/responses/Problem' }
+
+  /divisions:
+    get:
+      tags: [divisions]
+      summary: 사업부문 목록 (가입 화면에서도 사용)
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Division' } }
+
+  /taxonomy/terms:
+    get:
+      tags: [taxonomy]
+      summary: 분류 값 목록
+      parameters:
+        - { name: scheme, in: query, required: true, schema: { $ref: '#/components/schemas/TaxonomyScheme' } }
+        - { name: includeInactive, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TaxonomyTerm' } }
+    post:
+      tags: [taxonomy]
+      summary: 기술 카테고리 추가 (관리자)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, label]
+              properties:
+                code: { type: string, pattern: '^[a-z][a-z0-9-]{1,39}$' }
+                label: { type: string, minLength: 1, maxLength: 50 }
+      responses:
+        '201':
+          description: 추가됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaxonomyTerm' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /taxonomy/terms/{termId}:
+    parameters:
+      - { name: termId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [taxonomy]
+      summary: 이름 변경·사용 중지 (관리자)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                label: { type: string, minLength: 1, maxLength: 50 }
+                active: { type: boolean }
+      responses:
+        '200':
+          description: 변경됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaxonomyTerm' }
+
+  /tags/suggest:
+    get:
+      tags: [taxonomy]
+      summary: 태그 제안
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 50 } }
+      responses:
+        '200':
+          description: 최대 10개
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Tag' } }
+
+  /artifacts/{code}:
+    parameters:
+      - { $ref: '#/components/parameters/ArtifactCode' }
+    get:
+      tags: [artifacts]
+      summary: 산출물 공통 정보와 버전 목록
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArtifactDetail' }
+        '404': { description: 없음 또는 권한 없음(존재 여부를 숨김), $ref: '#/components/responses/Problem' }
+
+  /artifacts/{code}/versions/{versionNo}:
+    parameters:
+      - { $ref: '#/components/parameters/ArtifactCode' }
+      - { name: versionNo, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [artifacts]
+      summary: 특정 버전 조회 (인용 PRN-AA-0007@v3 해석)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArtifactVersion' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /artifacts/{code}/metadata:
+    parameters:
+      - { $ref: '#/components/parameters/ArtifactCode' }
+    patch:
+      tags: [artifacts]
+      summary: 태그·분류 변경 (버전 유지, 감사 기록)
+      parameters:
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: 산출물 ETag }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                termIds: { type: array, items: { type: string, format: uuid }, maxItems: 30 }
+                tags: { type: array, items: { type: string, minLength: 1, maxLength: 50 }, maxItems: 30 }
+      responses:
+        '200':
+          description: 변경됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArtifactDetail' }
+        '409': { description: 동시 수정 충돌 (type=/problems/conflict), $ref: '#/components/responses/Problem' }
+
+  /artifacts/{code}/links:
+    parameters:
+      - { $ref: '#/components/parameters/ArtifactCode' }
+    get:
+      tags: [artifacts]
+      summary: 상위(참조하는 대상)·하위(이 산출물을 참조하는 쪽) 양방향 링크
+      responses:
+        '200':
+          description: OK. 권한 없는 상대는 code만 보이고 title은 null
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [upstream, downstream]
+                properties:
+                  upstream: { type: array, items: { $ref: '#/components/schemas/Link' } }
+                  downstream: { type: array, items: { $ref: '#/components/schemas/Link' } }
+
+  /artifacts/{code}/deprecate:
+    parameters:
+      - { $ref: '#/components/parameters/ArtifactCode' }
+    post:
+      tags: [artifacts]
+      summary: 폐기 (물리 삭제 없음)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        '200':
+          description: 폐기됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArtifactDetail' }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /audit:
+    get:
+      tags: [audit]
+      summary: 감사 이력 조회 (관리자·감사자). 수정·삭제 API는 없다
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: actorId, in: query, schema: { type: string, format: uuid } }
+        - { name: targetType, in: query, schema: { type: string } }
+        - { name: targetId, in: query, schema: { type: string } }
+        - { name: actionPrefix, in: query, schema: { type: string }, description: '예: role. 또는 auth.login' }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
+                  nextCursor: { type: [string, 'null'] }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /search:
+    get:
+      tags: [search]
+      summary: 전역 검색(⌘K). 볼 수 있는 산출물만
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
+      responses:
+        '200':
+          description: 최대 20건
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/SearchHit' } }
+
+  /inbox/work-items:
+    get:
+      tags: [inbox]
+      summary: 내 할 일
+      parameters:
+        - { name: done, in: query, schema: { type: boolean, default: false } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/WorkItem' } }
+                  nextCursor: { type: [string, 'null'] }
+
+  /inbox/notifications:
+    get:
+      tags: [inbox]
+      summary: 내 알림
+      parameters:
+        - { name: unread, in: query, schema: { type: boolean } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, unreadCount]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+                  unreadCount: { type: integer }
+                  nextCursor: { type: [string, 'null'] }
+
+  /inbox/notifications/read:
+    post:
+      tags: [inbox]
+      summary: 알림 읽음 처리
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                ids: { type: array, items: { type: string, format: uuid }, maxItems: 100 }
+                all: { type: boolean }
+      responses:
+        '204': { description: 처리됨 }
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: tig_session
+
+  headers:
+    SessionCookie:
+      description: 'tig_session=<token>; HttpOnly; Secure; SameSite=Lax; Path=/'
+      schema: { type: string }
+
+  parameters:
+    UserId: { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+    ArtifactCode:
+      name: code
+      in: path
+      required: true
+      schema: { type: string, pattern: '^(PRN|BSL|ADR|REV|CMP)(-(AA|TA|DA))?-[0-9]{4,}$' }
+    Cursor: { name: cursor, in: query, schema: { type: string } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+
+  responses:
+    Problem:
+      description: RFC 9457 Problem Details
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: 발송 제한 (type=/problems/rate-limited)
+      headers:
+        Retry-After: { schema: { type: integer }, description: 초 }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, traceId]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        traceId: { type: string }
+        errors:
+          type: array
+          description: 입력 검증 실패 필드
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+    Theme: { type: string, enum: [light, dark, system] }
+    UserStatus: { type: string, enum: [active, inactive] }
+    Role: { type: string, enum: [admin, architect, common_dev, delivery, sales, auditor] }
+    ArchitectArea: { type: string, enum: [AA, TA, DA] }
+    DivisionCode: { type: string, enum: [FIN, AIR, LOG, MOB, COMMON] }
+    ArtifactType: { type: string, enum: [PRN, BSL, ADR, REV, CMP] }
+    VersionStatus:
+      type: string
+      enum: [draft, in_review, approved, rejected, needs_review, waived, superseded, deprecated]
+    TaxonomyScheme: { type: string, enum: [architect_area, tech_category] }
+
+    SignupRequest:
+      type: object
+      additionalProperties: false
+      required: [email, name, divisionCode, department, jobTitle]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        name: { type: string, minLength: 1, maxLength: 50 }
+        divisionCode: { $ref: '#/components/schemas/DivisionCode' }
+        department: { type: string, minLength: 1, maxLength: 100 }
+        jobTitle: { type: string, minLength: 1, maxLength: 50 }
+
+    VerifyRequest:
+      type: object
+      additionalProperties: false
+      required: [email, code]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        code: { type: string, pattern: '^[0-9]{6}$' }
+
+    Division:
+      type: object
+      required: [id, code, name]
+      properties:
+        id: { type: string, format: uuid }
+        code: { $ref: '#/components/schemas/DivisionCode' }
+        name: { type: string }
+
+    RoleGrant:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        role: { $ref: '#/components/schemas/Role' }
+        architectArea: { $ref: '#/components/schemas/ArchitectArea' }
+        divisionCode:
+          $ref: '#/components/schemas/DivisionCode'
+          description: admin·auditor는 생략, 나머지는 필수
+
+    RoleAssignment:
+      type: object
+      required: [id, role, grantedAt]
+      properties:
+        id: { type: string, format: uuid }
+        role: { $ref: '#/components/schemas/Role' }
+        architectArea: { oneOf: [{ $ref: '#/components/schemas/ArchitectArea' }, { type: 'null' }] }
+        division: { oneOf: [{ $ref: '#/components/schemas/Division' }, { type: 'null' }] }
+        grantedAt: { type: string, format: date-time }
+
+    UserSummary:
+      type: object
+      required: [id, email, name, status, department, jobTitle, unassigned]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        name: { type: string }
+        status: { $ref: '#/components/schemas/UserStatus' }
+        department: { type: string }
+        jobTitle: { type: string }
+        signupDivision: { $ref: '#/components/schemas/Division' }
+        unassigned: { type: boolean }
+
+    UserDetail:
+      allOf:
+        - $ref: '#/components/schemas/UserSummary'
+        - type: object
+          required: [roles]
+          properties:
+            roles: { type: array, items: { $ref: '#/components/schemas/RoleAssignment' } }
+
+    Me:
+      allOf:
+        - $ref: '#/components/schemas/UserDetail'
+        - type: object
+          required: [theme, permissions]
+          properties:
+            theme: { $ref: '#/components/schemas/Theme' }
+            permissions:
+              type: array
+              description: 메뉴 표시용 요약(예 users.manage, audit.read). 권한 판정은 서버가 한다
+              items: { type: string }
+
+    TaxonomyTerm:
+      type: object
+      required: [id, scheme, code, label, active]
+      properties:
+        id: { type: string, format: uuid }
+        scheme: { $ref: '#/components/schemas/TaxonomyScheme' }
+        code: { type: string }
+        label: { type: string }
+        active: { type: boolean }
+
+    Tag:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+
+    ArtifactDetail:
+      type: object
+      required: [code, type, division, author, lifecycle, latestVersionNo, versions, terms, tags, etag]
+      properties:
+        code: { type: string, examples: [PRN-AA-0007] }
+        type: { $ref: '#/components/schemas/ArtifactType' }
+        architectArea: { oneOf: [{ $ref: '#/components/schemas/ArchitectArea' }, { type: 'null' }] }
+        division: { $ref: '#/components/schemas/Division' }
+        author: { $ref: '#/components/schemas/UserRef' }
+        owner: { $ref: '#/components/schemas/UserRef' }
+        lifecycle: { type: string, enum: [active, deprecated] }
+        latestVersionNo: { type: integer }
+        approvedVersionNo: { type: [integer, 'null'] }
+        versions:
+          type: array
+          items:
+            type: object
+            required: [versionNo, status, title]
+            properties:
+              versionNo: { type: integer }
+              status: { $ref: '#/components/schemas/VersionStatus' }
+              title: { type: string }
+              approvedAt: { type: [string, 'null'], format: date-time }
+        terms: { type: array, items: { $ref: '#/components/schemas/TaxonomyTerm' } }
+        tags: { type: array, items: { $ref: '#/components/schemas/Tag' } }
+        readOnly: { type: boolean, description: 이전 부문 본인 작성 문서 등 }
+        etag: { type: string }
+
+    ArtifactVersion:
+      type: object
+      required: [code, versionNo, citation, status, title, summary, body, bodySchema, createdAt]
+      properties:
+        code: { type: string }
+        versionNo: { type: integer }
+        citation: { type: string, examples: [PRN-AA-0007@v3] }
+        status: { $ref: '#/components/schemas/VersionStatus' }
+        title: { type: string }
+        summary: { type: string }
+        body: { type: object }
+        bodySchema: { type: string }
+        approvedBy: { oneOf: [{ $ref: '#/components/schemas/UserRef' }, { type: 'null' }] }
+        approvedAt: { type: [string, 'null'], format: date-time }
+        supersedes: { type: [string, 'null'], description: 대체한 버전 인용 }
+        createdAt: { type: string, format: date-time }
+
+    Link:
+      type: object
+      required: [citation, relation, needsReview, accessible]
+      properties:
+        citation: { type: string, examples: [PRN-AA-0007@v2] }
+        title: { type: [string, 'null'] }
+        relation: { type: string, enum: [grounds, applies, supersedes, relates] }
+        needsReview: { type: boolean }
+        accessible: { type: boolean }
+        targetStatus: { oneOf: [{ $ref: '#/components/schemas/VersionStatus' }, { type: 'null' }] }
+
+    UserRef:
+      type: object
+      required: [id, name, active]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        active: { type: boolean, description: false면 "비활성 사용자"로 표시 }
+
+    AuditEntry:
+      type: object
+      required: [id, occurredAt, action, targetType, traceId]
+      properties:
+        id: { type: string }
+        occurredAt: { type: string, format: date-time }
+        actor: { oneOf: [{ $ref: '#/components/schemas/UserRef' }, { type: 'null' }] }
+        actorEmail: { type: [string, 'null'] }
+        action: { type: string }
+        targetType: { type: string }
+        targetId: { type: [string, 'null'] }
+        before: { type: [object, 'null'] }
+        after: { type: [object, 'null'] }
+        traceId: { type: string }
+
+    SearchHit:
+      type: object
+      required: [code, title, type, status, href]
+      properties:
+        code: { type: string }
+        title: { type: string }
+        type: { $ref: '#/components/schemas/ArtifactType' }
+        status: { $ref: '#/components/schemas/VersionStatus' }
+        href: { type: string }
+
+    WorkItem:
+      type: object
+      required: [id, kind, reason, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        reason: { type: string }
+        source: { type: [string, 'null'], description: 원천 산출물 인용 }
+        dueAt: { type: [string, 'null'], format: date-time }
+        doneAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+
+    Notification:
+      type: object
+      required: [id, kind, title, link, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        title: { type: string }
+        link: { type: string }
+        readAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }

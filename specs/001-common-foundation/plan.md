@@ -1,0 +1,200 @@
+# Implementation Plan: 공통 기반 (Common Foundation)
+
+**Branch**: `001-common-foundation` | **Date**: 2026-11-19 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `specs/001-common-foundation/spec.md`
+
+## Summary
+
+5개 거버넌스 영역이 함께 쓰는 기반을 만든다. 범위는 다음과 같다.
+
+- 회사 이메일 인증 코드 가입·로그인과 DB 세션
+- 사업부문별 역할 부여와 서버 측 권한 판정
+- 산출물 커널(ID·버전·상태·참조·불변 규칙)
+- 공통 분류·태그
+- 추가만 가능한 감사 이력
+- 앱 셸(사이드바, 상단 바, ⌘K, 할 일·알림, 테마)
+
+기술적으로는 pnpm 모노레포에 NestJS API와 Next.js 웹을 두고 Vercel 프로젝트 2개로 배포한다. 웹이 `/api`를
+rewrite해 쿠키를 같은 출처로 유지한다. 권한·상태 규칙은 순수 도메인 함수로 두어 단위 테스트한다. 감사 불변성은 DB
+트리거로 강제한다.
+
+## Technical Context
+
+**Language/Version**: TypeScript 5.x (`strict`), Node.js 24 LTS
+
+**Primary Dependencies**:
+
+- API: NestJS 11, `@nestjs/swagger`, `@scalar/nestjs-api-reference`, `class-validator`, Prisma +
+  `@prisma/adapter-pg`, Resend SDK
+- Web: Next.js 16 App Router, React 19, Tailwind CSS 4, shadcn/ui, TanStack Query 5, React Hook Form + zod,
+  `next-intl`, `openapi-fetch`
+
+**Storage**: PostgreSQL(Neon, 풀링 엔드포인트). 확장은 `citext`, `pg_trgm`
+
+**Testing**:
+
+- Vitest: 도메인 단위
+- Vitest + Testcontainers PostgreSQL + supertest: API 통합
+- Playwright + `@axe-core/playwright`: E2E·접근성
+
+**Target Platform**: Vercel 서버리스(Fluid compute), 최신 Chrome·Edge·Safari
+
+**Project Type**: 웹 애플리케이션(API + 웹, 모노레포)
+
+**Performance Goals**:
+
+- 전역 검색 1초 이내(SC-007)
+- 권한 변경 다음 요청 반영(SC-003)
+- 재검토 전파 1분 이내(SC-005)
+- 일반 API p95 500ms 이하
+
+**Constraints**:
+
+- 함수 요청 본문 4.5MB. 001에는 파일 업로드가 없다.
+- 상주 프로세스·인메모리 상태 금지
+- 메일 도착 95%가 1분 이내(SC-001)
+
+**Scale/Scope**:
+
+- 사용자 수백 명(TI팀 + 4개 사업부문)
+- 산출물 수천~수만 건
+- 화면: 가입·로그인, 앱 셸, 사용자 관리, 분류 관리, 감사 이력, 할 일·알림
+
+## Constitution Check
+
+*GATE: Phase 0 전 통과. Phase 1 설계 후 재확인 완료.*
+
+| 원칙·제약 | 판정 | 근거 |
+| --- | --- | --- |
+| I 추적성·불변 | 통과 | 감사 트리거·INSERT 전용 역할(R8), 승인 본문 변경 시 새 버전·DB 트리거, 버전 고정 참조·재검토 전파(R9), 물리 삭제 없음 |
+| II 보안·접근 통제 | 통과 | 회사 도메인만, 비밀번호 없음, 코드 HMAC 저장(R4), 교체 가능한 인증(`AuthIdentity`), 서버 RBAC + 부문 격리(R6), 비밀값 환경 변수 |
+| II 반출 워터마크 | 해당 없음 | 반출 기능은 영역 spec에서 만든다. 001은 권한만 정의 |
+| III 계약 우선 API | 통과 | [contracts/openapi.yaml](contracts/openapi.yaml), `whitelist`/`forbidNonWhitelisted`, RFC 9457, 생성 클라이언트, Scalar |
+| IV 테스트 규율 | 통과 | 정책·상태·버전·코드 규칙 단위 테스트, 실제 PostgreSQL 통합 테스트(인가 실패 포함), E2E. 상태 전이 핵심 워크플로 E2E는 영역 spec |
+| V 단순성 | 통과 | Redis·검색 엔진·Outbox 없음. DB만으로 제한·검색·전파 처리 |
+| VI 한국어·접근성 | 통과 | `next-intl` ko, KST 표시·UTC 저장, Radix 기반 키보드 조작, axe 검사 |
+| VII AI 준비성 | 통과 | 안정 ID·버전 인용, 공통 분류, 스키마 검증된 JSONB 본문(R11), 참조 관계 |
+| 서버리스 제약 | 통과 | DB 세션, 풀링 연결, 상태 없는 요청 |
+| 낙관적 락 | 통과 | `ArtifactVersion.version`, 메타데이터 `If-Match`, 409 |
+| 설계 방법론 | 통과 | 모듈 = BC, 4계층, `domain`은 프레임워크 import 금지, 경량 CQRS, 이벤트는 프로세스 내 |
+| 기술 결정 기록 | 통과 | ADR-0008(배포·외부 서비스), ADR-0009(세션·권한·공통 모듈 보완) 추가 |
+
+미결 사항(게이트 아님)
+
+- ADR-0006(디자인 시스템)이 Proposed다. 승인 전에는 shadcn/ui 기본 컴포넌트로 앱 셸을 만든다(R15).
+- ADR-0008·0009도 Proposed이며 이 plan 승인 시 함께 승인한다.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/001-common-foundation/
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
+├── contracts/
+│   ├── openapi.yaml
+│   └── kernel.md
+└── tasks.md
+```
+
+### Source Code (repository root)
+
+```text
+apps/
+├── api/
+│   ├── prisma/
+│   │   ├── schema.prisma
+│   │   ├── migrations/
+│   │   └── seed.ts
+│   ├── openapi.json
+│   ├── src/
+│   │   ├── main.ts
+│   │   ├── app.module.ts
+│   │   ├── shared/
+│   │   │   ├── problem/
+│   │   │   ├── request-context/
+│   │   │   ├── prisma/
+│   │   │   └── config/
+│   │   └── modules/
+│   │       ├── auth/
+│   │       │   ├── domain/
+│   │       │   ├── application/
+│   │       │   ├── infrastructure/
+│   │       │   └── presentation/
+│   │       ├── users/
+│   │       ├── audit/
+│   │       ├── artifacts/
+│   │       ├── taxonomy/
+│   │       ├── inbox/
+│   │       └── search/
+│   └── test/
+│       ├── integration/
+│       └── support/
+└── web/
+    ├── src/
+    │   ├── app/
+    │   │   ├── (auth)/
+    │   │   ├── (shell)/
+    │   │   └── layout.tsx
+    │   ├── proxy.ts
+    │   ├── features/
+    │   │   ├── auth/
+    │   │   ├── shell/
+    │   │   ├── users/
+    │   │   ├── taxonomy/
+    │   │   ├── audit/
+    │   │   └── inbox/
+    │   ├── shared/
+    │   │   ├── ui/
+    │   │   ├── lib/
+    │   │   └── styles/
+    │   └── messages/
+    └── e2e/
+packages/
+├── api-client/
+└── config/
+```
+
+- `apps/api/src/modules/*`에는 auth와 같은 4계층 폴더가 모두 있다.
+- `apps/web/src/app/(auth)`는 가입·로그인, `(shell)`은 앱 셸 아래 화면이다.
+- `apps/web/src/proxy.ts`는 세션 쿠키 유무로만 이동을 처리한다.
+- `apps/web/src/shared/styles/`는 `docs/design/tokens.css`에서 옮긴다.
+- `apps/web/src/messages/ko.json`이 화면 문구 리소스다.
+- `packages/api-client`는 openapi-typescript로 생성한 타입과 openapi-fetch 클라이언트다.
+
+**Structure Decision**: ADR-0001의 모노레포에 ADR-0004·0009의 모듈을 둔다. 공통 모듈 7개(auth, users, audit,
+artifacts, taxonomy, inbox, search)를 만들고, attachments는 파일 업로드가 생기는 영역 spec에서 만든다. 웹은
+ADR-0002의 Feature-based 구조를 따른다.
+
+## 구현 순서
+
+각 단계는 독립적으로 테스트할 수 있다. 우선순위는 spec의 P1 → P3 순서다.
+
+1. 모노레포 골격
+   - pnpm 워크스페이스, 공유 설정, CI(타입·린트·테스트·명세 diff)
+   - Vercel 프로젝트 2개, Neon 연결
+2. API 기반
+   - Problem Details 필터, 요청 `traceId`, 구조화 로그, 설정 검증
+   - Prisma 초기 마이그레이션(확장, 감사 트리거, 승인 본문 불변 트리거), seed
+3. US1 인증
+   - 코드 발급·검증 도메인, MailSender(Resend·capture), 세션
+   - 가입·로그인 화면
+4. US2 역할·부문
+   - 권한 정책 함수, 역할 부여·회수, 마지막 관리자 보호, 역할 부여 요청 알림
+   - 사용자 관리 화면
+5. US3 산출물 커널
+   - ID 카운터, 버전·상태 Aggregate, 참조·재검토 전파, 낙관적 락
+   - 시험용 seed 산출물
+6. US4 감사 조회 화면과 API
+7. US5 앱 셸
+   - 사이드바, 상단 바, ⌘K 검색, 할 일·알림, 테마(쿠키 + 사용자 설정)
+8. US6 분류
+   - 기술 카테고리 관리, 태그 제안
+
+## Complexity Tracking
+
+헌장 위반 없음.
