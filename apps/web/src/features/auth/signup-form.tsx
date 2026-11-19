@@ -16,27 +16,52 @@ import { CodeStep } from './code-step'
 import { useProblemMessage } from './use-problem-message'
 import { useResendTimer } from './use-resend-timer'
 
-export interface DivisionOption {
-  code: SignupRequest['divisionCode']
+export interface OrgOption {
+  code: string
   name: string
+  teams: { code: string; name: string }[]
+}
+
+interface SignupValues {
+  email: string
+  name: string
+  orgUnitCode: string
+  teamCode: string
+  jobTitle: string
 }
 
 function schema(t: ReturnType<typeof useTranslations<'auth'>>) {
-  const text = (max: number) => z.string().trim().min(1, t('required')).max(max, t('tooLong', { max }))
   return z.object({
     email: z
       .string()
       .trim()
       .min(1, t('required'))
       .pipe(z.email({ message: t('invalidEmail') }).max(254)),
-    name: text(50),
-    divisionCode: z.enum(['COMMON', 'FIN', 'AIR', 'LOG', 'MOB'], { message: t('required') }),
-    department: text(100),
-    jobTitle: text(50),
+    name: z
+      .string()
+      .trim()
+      .min(1, t('required'))
+      .max(50, t('tooLong', { max: 50 })),
+    orgUnitCode: z.string().min(1, t('required')),
+    teamCode: z.string().min(1, t('required')),
+    jobTitle: z
+      .string()
+      .trim()
+      .max(50, t('tooLong', { max: 50 })),
   })
 }
 
-export function SignupForm({ divisions, next }: { divisions: DivisionOption[]; next: string }) {
+function toRequest(values: SignupValues): SignupRequest {
+  const jobTitle = values.jobTitle.trim()
+  return {
+    email: values.email.trim(),
+    name: values.name.trim(),
+    teamCode: values.teamCode,
+    ...(jobTitle ? { jobTitle } : {}),
+  }
+}
+
+export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
   const t = useTranslations('auth')
   const router = useRouter()
   const message = useProblemMessage()
@@ -44,15 +69,21 @@ export function SignupForm({ divisions, next }: { divisions: DivisionOption[]; n
   const [submitted, setSubmitted] = useState<SignupRequest | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const form = useForm<SignupRequest>({ resolver: zodResolver(schema(t)), mode: 'onTouched' })
+  const form = useForm<SignupValues>({
+    resolver: zodResolver(schema(t)),
+    mode: 'onTouched',
+    defaultValues: { email: '', name: '', orgUnitCode: '', teamCode: '', jobTitle: '' },
+  })
   const errors = form.formState.errors
+  const orgUnitCode = form.watch('orgUnitCode')
+  const teams = org.find((unit) => unit.code === orgUnitCode)?.teams ?? []
 
-  async function send(values: SignupRequest) {
+  async function send(request: SignupRequest) {
     setBusy(true)
     setError(null)
     try {
-      await authApi.requestSignupCode(values)
-      setSubmitted(values)
+      await authApi.requestSignupCode(request)
+      setSubmitted(request)
       timer.start()
     } catch (cause) {
       setError(message(cause))
@@ -97,7 +128,7 @@ export function SignupForm({ divisions, next }: { divisions: DivisionOption[]; n
       key="details"
       className="m-wipe-right grid gap-5"
       noValidate
-      onSubmit={(event) => void form.handleSubmit(send)(event)}
+      onSubmit={(event) => void form.handleSubmit((values) => send(toRequest(values)))(event)}
     >
       <SpringyInput
         label={t('email')}
@@ -114,29 +145,48 @@ export function SignupForm({ divisions, next }: { divisions: DivisionOption[]; n
       />
       <Controller
         control={form.control}
-        name="divisionCode"
+        name="orgUnitCode"
         render={({ field }) => (
           <SpringDropdown
-            label={t('division')}
-            placeholder={t('divisionPlaceholder')}
+            label={t('orgUnit')}
+            placeholder={t('selectPlaceholder')}
             name={field.name}
-            value={field.value}
-            onChange={field.onChange}
+            value={field.value || undefined}
+            onChange={(value) => {
+              field.onChange(value)
+              form.setValue('teamCode', '')
+            }}
             onBlur={field.onBlur}
-            error={errors.divisionCode?.message}
-            options={divisions.map((d) => ({
-              value: d.code,
-              label: d.name,
-              adornment: <FlapText text={d.code === 'COMMON' ? 'ALL' : d.code} size="sm" animate={false} />,
+            error={errors.orgUnitCode?.message}
+            options={org.map((unit) => ({
+              value: unit.code,
+              label: unit.name,
+              adornment: <FlapText text={unit.code} size="sm" animate={false} decorative />,
             }))}
           />
         )}
       />
-      <SpringyInput
-        label={t('department')}
-        autoComplete="organization-title"
-        error={errors.department?.message}
-        {...form.register('department')}
+      <Controller
+        control={form.control}
+        name="teamCode"
+        render={({ field }) => (
+          <SpringDropdown
+            key={orgUnitCode}
+            label={t('team')}
+            placeholder={orgUnitCode ? t('selectPlaceholder') : t('teamNeedsOrgUnit')}
+            name={field.name}
+            value={field.value || undefined}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            error={errors.teamCode?.message}
+            disabled={!orgUnitCode}
+            options={teams.map((team) => ({
+              value: team.code,
+              label: team.name,
+              adornment: <FlapText text={team.code} size="sm" animate={false} decorative />,
+            }))}
+          />
+        )}
       />
       <SpringyInput
         label={t('jobTitle')}

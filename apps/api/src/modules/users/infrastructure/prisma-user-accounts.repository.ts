@@ -16,18 +16,14 @@ export class PrismaUserAccountsRepository implements UserAccountsRepository {
     return this.db.client.user.findUnique({ where: { email }, select })
   }
 
+  async teamExists(code: string): Promise<boolean> {
+    return (await this.db.client.team.count({ where: { code } })) > 0
+  }
+
   async create(account: NewAccount): Promise<AccountSummary> {
-    const division = await this.db.client.division.findUniqueOrThrow({
-      where: { code: account.divisionCode },
-    })
+    const team = await this.db.client.team.findUniqueOrThrow({ where: { code: account.teamCode } })
     return this.db.client.user.create({
-      data: {
-        email: account.email,
-        name: account.name,
-        department: account.department,
-        jobTitle: account.jobTitle,
-        signupDivisionId: division.id,
-      },
+      data: { email: account.email, name: account.name, jobTitle: account.jobTitle, teamId: team.id },
       select,
     })
   }

@@ -27,14 +27,18 @@ export async function expectNoA11yViolations(page: Page): Promise<void> {
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
 }
 
+export async function pick(page: Page, label: string, option: string): Promise<void> {
+  await page.getByRole('combobox', { name: label }).click()
+  await page.getByRole('option', { name: option }).click()
+}
+
 export async function signup(page: Page, email: string, name = '김수행'): Promise<void> {
   await page.goto('/signup')
   await page.getByLabel('회사 이메일').fill(email)
   await page.getByLabel('이름').fill(name)
-  await page.getByRole('combobox', { name: '소속 사업부문' }).click()
-  await page.getByRole('option', { name: /금융/ }).click()
-  await page.getByLabel('부서').fill('금융수행팀')
-  await page.getByLabel('직무').fill('수행 PM')
+  await pick(page, '소속 담당', '금융담당')
+  await pick(page, '소속 팀', '금융DX1팀')
+  await page.getByLabel('직무 (선택)').fill('수행 PM')
   await page.getByRole('button', { name: '인증 코드 받기' }).click()
   const codeInput = page.getByLabel('인증 코드 6자리')
   await codeInput.waitFor()

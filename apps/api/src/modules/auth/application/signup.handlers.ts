@@ -6,7 +6,6 @@ import { DomainError } from '../../../shared/errors/domain-error'
 import { Database } from '../../../shared/prisma/transaction'
 import { AuditRecorder } from '../../audit/index'
 import { UserAccounts } from '../../users/index'
-import { DIVISION_CODES } from '../../../shared/authz/index'
 import { isCompanyEmail, normalizeEmail } from '../domain/email-domain'
 import type { AuthRequestMeta } from './auth-context'
 import { AUTH_IDENTITY_REPOSITORY, type AuthIdentityRepository } from './auth-identity.repository'
@@ -16,9 +15,13 @@ import { type IssuedSession, SessionService } from './session.service'
 
 const signupPayload = z.object({
   name: z.string().min(1).max(50),
-  divisionCode: z.enum(DIVISION_CODES),
-  department: z.string().min(1).max(100),
-  jobTitle: z.string().min(1).max(50),
+  teamCode: z.string().regex(/^[A-Z]{3}$/),
+  jobTitle: z
+    .string()
+    .trim()
+    .max(50)
+    .nullish()
+    .transform((value) => (value ? value : null)),
 })
 export type SignupProfile = z.infer<typeof signupPayload>
 
@@ -60,12 +63,17 @@ export class RequestSignupCodeHandler {
   ) {}
 
   async execute(
-    input: { email: string } & SignupProfile,
+    input: { email: string; name: string; teamCode: string; jobTitle?: string | undefined },
     meta: AuthRequestMeta,
   ): Promise<{ challenge: string }> {
     const email = await this.emails.requireCompanyEmail(input.email, 'signup')
     if (await this.accounts.findByEmail(email)) throw new DomainError('already-registered', '이미 가입')
     const profile = signupPayload.parse(input)
+    if (!(await this.accounts.teamExists(profile.teamCode))) {
+      throw new DomainError('validation', '없는 팀', {
+        errors: [{ field: 'teamCode', message: '존재하지 않는 팀입니다' }],
+      })
+    }
     return this.issuer.issue({ email, purpose: 'signup', signupPayload: profile, meta })
   }
 }

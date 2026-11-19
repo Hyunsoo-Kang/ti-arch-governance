@@ -255,10 +255,37 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '409': { description: 유효한 코드 요청이 없음 (type=/problems/no-active-challenge), $ref: '#/components/responses/Problem' }
 
+  /org:
+    get:
+      tags: [divisions]
+      summary: 가입 화면의 담당·팀 목록
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [code, name, teams]
+                  properties:
+                    code: { type: string }
+                    name: { type: string }
+                    teams:
+                      type: array
+                      items:
+                        type: object
+                        required: [code, name]
+                        properties:
+                          code: { type: string }
+                          name: { type: string }
+
   /divisions:
     get:
       tags: [divisions]
-      summary: 사업부문 목록 (가입 화면에서도 사용)
+      summary: 사업부문 목록(데이터 격리 단위)
       security: []
       responses:
         '200':
@@ -632,13 +659,12 @@ components:
     SignupRequest:
       type: object
       additionalProperties: false
-      required: [email, name, divisionCode, department, jobTitle]
+      required: [email, name, teamCode]
       properties:
         email: { type: string, format: email, maxLength: 254 }
         name: { type: string, minLength: 1, maxLength: 50 }
-        divisionCode: { $ref: '#/components/schemas/DivisionCode' }
-        department: { type: string, minLength: 1, maxLength: 100 }
-        jobTitle: { type: string, minLength: 1, maxLength: 50 }
+        teamCode: { type: string, pattern: '^[A-Z]{3}$', description: 'GET /org의 팀 코드' }
+        jobTitle: { type: string, maxLength: 50, description: 선택 }
 
     VerifyRequest:
       type: object
@@ -679,15 +705,25 @@ components:
 
     UserSummary:
       type: object
-      required: [id, email, name, status, department, jobTitle, unassigned]
+      required: [id, email, name, status, team, jobTitle, unassigned]
       properties:
         id: { type: string, format: uuid }
         email: { type: string }
         name: { type: string }
         status: { $ref: '#/components/schemas/UserStatus' }
-        department: { type: string }
-        jobTitle: { type: string }
-        signupDivision: { $ref: '#/components/schemas/Division' }
+        jobTitle: { type: [string, 'null'] }
+        team:
+          type: object
+          required: [code, name, orgUnit]
+          properties:
+            code: { type: string, examples: [DTI] }
+            name: { type: string, examples: [TI팀] }
+            orgUnit:
+              type: object
+              required: [code, name]
+              properties:
+                code: { type: string, examples: [DIT] }
+                name: { type: string, examples: [DX컨설팅담당] }
         unassigned: { type: boolean }
 
     UserDetail:

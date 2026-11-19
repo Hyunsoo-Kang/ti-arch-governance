@@ -21,7 +21,7 @@ export async function createUser(
     grants?: TestGrant[]
     email?: string
     name?: string
-    division?: DivisionCode
+    team?: string
     withSession?: boolean
   } = {},
 ): Promise<TestUser> {
@@ -31,9 +31,8 @@ export async function createUser(
     data: {
       email,
       name: options.name ?? '테스트',
-      department: 'TI',
       jobTitle: '아키텍트',
-      signupDivisionId: await divisionId(options.division ?? 'FIN'),
+      teamId: (await db.team.findUniqueOrThrow({ where: { code: options.team ?? 'DTI' } })).id,
     },
   })
   for (const grant of options.grants ?? []) {

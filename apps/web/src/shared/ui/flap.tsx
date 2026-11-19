@@ -57,17 +57,19 @@ export function FlapText({
   size = 'md',
   delay = 0,
   animate = true,
+  decorative = false,
 }: {
   text: string
   tone?: 'ink' | 'dim' | 'white'
   size?: 'sm' | 'md' | 'lg'
   delay?: number
   animate?: boolean
+  decorative?: boolean
 }) {
   const chars = useFlap(text, delay, animate)
   return (
-    <span className="inline-flex gap-[3px]">
-      <span className="sr-only">{text}</span>
+    <span className="inline-flex gap-[3px]" aria-hidden={decorative || undefined}>
+      {decorative ? null : <span className="sr-only">{text}</span>}
       {chars.map((char, i) => (
         <span
           key={i}

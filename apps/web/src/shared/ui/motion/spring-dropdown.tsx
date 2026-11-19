@@ -33,6 +33,7 @@ export function SpringDropdown<V extends string>({
   name,
   onChange,
   onBlur,
+  disabled = false,
 }: {
   label: string
   options: readonly DropdownOption<V>[]
@@ -42,6 +43,7 @@ export function SpringDropdown<V extends string>({
   name?: string
   onChange: (value: V) => void
   onBlur?: () => void
+  disabled?: boolean
 }) {
   const id = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -247,9 +249,10 @@ export function SpringDropdown<V extends string>({
             setMenu(!open)
           }}
           onKeyDown={onKeyDown}
+          disabled={disabled}
           onBlur={onBlur}
           className={cn(
-            'flex h-12 w-full items-center gap-3 overflow-hidden rounded-lg border bg-background px-4 text-left text-[15px] transition-[border-color,box-shadow]',
+            'flex h-12 w-full items-center gap-3 overflow-hidden rounded-lg border bg-background px-4 text-left text-[15px] transition-[border-color,box-shadow] disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-60',
             open && 'border-primary ring-3 ring-primary/15',
             error && 'border-danger',
           )}

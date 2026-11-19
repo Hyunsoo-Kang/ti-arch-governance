@@ -32,6 +32,30 @@
         ]
       }
     },
+    "/api/v1/org": {
+      "get": {
+        "operationId": "Divisions_org",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "가입 화면의 담당·팀 목록",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrgUnitDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "divisions"
+        ]
+      }
+    },
     "/api/v1/divisions": {
       "get": {
         "operationId": "Divisions_list",
@@ -345,6 +369,55 @@
           "inactive"
         ]
       },
+      "OrgUnitRefDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "DIT"
+          },
+          "name": {
+            "type": "string",
+            "example": "DX컨설팅담당"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "TeamRefDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "DTI"
+          },
+          "name": {
+            "type": "string",
+            "example": "TI팀"
+          },
+          "orgUnit": {
+            "$ref": "#/components/schemas/OrgUnitRefDto"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "orgUnit"
+        ]
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "architect",
+          "common_dev",
+          "delivery",
+          "sales",
+          "auditor"
+        ]
+      },
       "DivisionCode": {
         "type": "string",
         "enum": [
@@ -377,17 +450,6 @@
           "id",
           "code",
           "name"
-        ]
-      },
-      "Role": {
-        "type": "string",
-        "enum": [
-          "admin",
-          "architect",
-          "common_dev",
-          "delivery",
-          "sales",
-          "auditor"
         ]
       },
       "RoleAssignmentDto": {
@@ -467,14 +529,14 @@
               }
             ]
           },
-          "department": {
-            "type": "string"
-          },
           "jobTitle": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
-          "signupDivision": {
-            "$ref": "#/components/schemas/DivisionDto"
+          "team": {
+            "$ref": "#/components/schemas/TeamRefDto"
           },
           "unassigned": {
             "type": "boolean"
@@ -505,9 +567,8 @@
           "email",
           "name",
           "status",
-          "department",
           "jobTitle",
-          "signupDivision",
+          "team",
           "unassigned",
           "roles",
           "theme",
@@ -562,6 +623,47 @@
           "traceId"
         ]
       },
+      "OrgTeamDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "DTI"
+          },
+          "name": {
+            "type": "string",
+            "example": "TI팀"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "OrgUnitDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "DIT"
+          },
+          "name": {
+            "type": "string",
+            "example": "DX컨설팅담당"
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrgTeamDto"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "teams"
+        ]
+      },
       "SignupRequestDto": {
         "type": "object",
         "properties": {
@@ -575,30 +677,21 @@
             "minLength": 1,
             "maxLength": 50
           },
-          "divisionCode": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DivisionCode"
-              }
-            ]
-          },
-          "department": {
+          "teamCode": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 100
+            "pattern": "^[A-Z]{3}$",
+            "description": "소속 팀 코드(GET /org)"
           },
           "jobTitle": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 50
+            "maxLength": 50,
+            "description": "선택 항목"
           }
         },
         "required": [
           "email",
           "name",
-          "divisionCode",
-          "department",
-          "jobTitle"
+          "teamCode"
         ]
       },
       "VerifyRequestDto": {

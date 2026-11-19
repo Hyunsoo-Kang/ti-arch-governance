@@ -9,6 +9,12 @@ export interface DivisionView {
   name: string
 }
 
+export interface TeamView {
+  code: string
+  name: string
+  orgUnit: { code: string; name: string }
+}
+
 export interface RoleAssignmentView {
   id: string
   role: string
@@ -22,9 +28,8 @@ export interface MeView {
   email: string
   name: string
   status: 'active' | 'inactive'
-  department: string
-  jobTitle: string
-  signupDivision: DivisionView
+  jobTitle: string | null
+  team: TeamView
   unassigned: boolean
   roles: RoleAssignmentView[]
   theme: 'light' | 'dark' | 'system'
@@ -46,7 +51,7 @@ export class GetMeQuery {
     const user = await this.db.client.user.findUnique({
       where: { id: userId },
       include: {
-        signupDivision: true,
+        team: { include: { orgUnit: true } },
         assignments: {
           where: { revokedAt: null },
           include: { division: true },
@@ -74,9 +79,12 @@ export class GetMeQuery {
       email: user.email,
       name: user.name,
       status: user.status,
-      department: user.department,
       jobTitle: user.jobTitle,
-      signupDivision: division(user.signupDivision),
+      team: {
+        code: user.team.code,
+        name: user.team.name,
+        orgUnit: { code: user.team.orgUnit.code, name: user.team.orgUnit.name },
+      },
       unassigned: user.assignments.length === 0,
       roles: user.assignments.map((a) => ({
         id: a.id,

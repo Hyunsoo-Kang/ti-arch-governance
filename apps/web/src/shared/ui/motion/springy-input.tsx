@@ -15,15 +15,25 @@ import {
 import { cn } from '@/shared/lib/cn'
 import { spring, useSpringLoop } from './spring'
 
+type GlyphState = 'in' | 'out' | 'nope' | 'static'
+
 interface Glyph {
   id: number
   char: string
-  state: 'in' | 'out' | 'nope'
+  state: GlyphState
   delay: number
   left?: number
 }
 
+const GLYPH_CLASS: Record<GlyphState, string | undefined> = {
+  in: 'm-ch-in',
+  out: 'm-ch-out',
+  nope: 'm-ch-nope',
+  static: undefined,
+}
+
 let glyphSeq = 0
+const nextId = (): number => (glyphSeq += 1)
 
 function diff(prev: string, next: string): { start: number; removed: number; inserted: string } {
   let start = 0
@@ -64,10 +74,11 @@ export function SpringyInput({
   const labelRef = useRef<HTMLLabelElement>(null)
   const glyphEls = useRef(new Map<number, HTMLSpanElement>())
   const prev = useRef('')
+  const composing = useRef(false)
+  const composedIds = useRef(new Set<number>())
   const [glyphs, setGlyphs] = useState<Glyph[]>([])
   const [focused, setFocused] = useState(false)
   const [idle, setIdle] = useState(true)
-  const [shaking, setShaking] = useState(false)
 
   useImperativeHandle(ref, () => inputRef.current as HTMLInputElement)
 
@@ -78,17 +89,15 @@ export function SpringyInput({
   const all = useMemo(() => [springs.caret, springs.label, springs.scroll], [springs])
 
   const render = useCallback(() => {
-    const caret = caretRef.current
-    const layer = layerRef.current
     const labelEl = labelRef.current
     if (labelEl) {
       const p = springs.label.x
       labelEl.style.transform = `translateY(${(-11 * p).toFixed(2)}px) scale(${(1 - 0.22 * p).toFixed(4)})`
     }
-    if (layer) layer.style.transform = `translateX(${(-springs.scroll.x).toFixed(2)}px)`
-    if (caret) {
+    if (layerRef.current) layerRef.current.style.transform = `translateX(${(-springs.scroll.x).toFixed(2)}px)`
+    if (caretRef.current) {
       const stretch = Math.min(Math.abs(springs.caret.v) / 900, 2.5)
-      caret.style.transform = `translateX(${(springs.caret.x - springs.scroll.x).toFixed(2)}px) scaleX(${(1 + stretch * 4).toFixed(3)})`
+      caretRef.current.style.transform = `translateX(${(springs.caret.x - springs.scroll.x).toFixed(2)}px) scaleX(${(1 + stretch * 4).toFixed(3)})`
     }
   }, [springs])
   const kick = useSpringLoop(all, render)
@@ -98,9 +107,9 @@ export function SpringyInput({
     if (!input) return
     const index = input.selectionEnd ?? input.value.length
     const live = glyphs.filter((g) => g.state !== 'out')
-    let x = 0
     const at = live[index]
     const lastLive = live[live.length - 1]
+    let x = 0
     if (at) x = glyphEls.current.get(at.id)?.offsetLeft ?? 0
     else if (lastLive) {
       const el = glyphEls.current.get(lastLive.id)
@@ -119,29 +128,45 @@ export function SpringyInput({
     if (next === prev.current) return
     const { start, removed, inserted } = diff(prev.current, next)
     prev.current = next
+    const quiet = composing.current
     setGlyphs((current) => {
       const live = current.filter((g) => g.state !== 'out')
-      const gone = live.slice(start, start + removed).map<Glyph>((g) => ({
-        ...g,
-        state: 'out',
-        left: glyphEls.current.get(g.id)?.offsetLeft ?? 0,
-      }))
-      const fresh = Array.from(inserted, (char, i) => ({
-        id: (glyphSeq += 1),
-        char,
-        state: 'in' as const,
-        delay: Math.min(i, 30) * 18,
-      }))
+      const gone = quiet
+        ? []
+        : live.slice(start, start + removed).map<Glyph>((g) => ({
+            ...g,
+            state: 'out',
+            left: glyphEls.current.get(g.id)?.offsetLeft ?? 0,
+          }))
+      const fresh = Array.from(inserted, (char, i): Glyph => {
+        const glyph: Glyph = {
+          id: nextId(),
+          char,
+          state: quiet ? 'static' : 'in',
+          delay: Math.min(i, 30) * 18,
+        }
+        if (quiet) composedIds.current.add(glyph.id)
+        return glyph
+      })
       for (const g of gone)
         window.setTimeout(() => setGlyphs((list) => list.filter((x) => x.id !== g.id)), 360)
       return [...live.slice(0, start), ...fresh, ...live.slice(start + removed), ...gone]
     })
   }, [])
 
+  const endComposition = useCallback(() => {
+    composing.current = false
+    sync()
+    const landed = composedIds.current
+    composedIds.current = new Set()
+    setGlyphs((list) =>
+      list.map((g) => (landed.has(g.id) ? { ...g, id: nextId(), state: 'in', delay: 0 } : g)),
+    )
+  }, [sync])
+
   useEffect(() => {
     sync()
-    const hasValue = (inputRef.current?.value.length ?? 0) > 0
-    springs.label.snap(hasValue ? 1 : 0)
+    springs.label.snap((inputRef.current?.value.length ?? 0) > 0 ? 1 : 0)
     render()
   }, [render, springs, sync])
 
@@ -151,8 +176,9 @@ export function SpringyInput({
 
   useEffect(() => {
     if (!error) return
-    setGlyphs((list) => list.map((g, i) => (g.state === 'out' ? g : { ...g, state: 'nope', delay: i * 14 })))
-    setShaking(true)
+    setGlyphs((list) =>
+      list.map((g, i) => (g.state === 'out' ? g : { ...g, id: nextId(), state: 'nope', delay: i * 14 })),
+    )
   }, [error])
 
   useEffect(() => {
@@ -173,14 +199,10 @@ export function SpringyInput({
   return (
     <div className={cn('grid gap-1.5', className)}>
       <div
-        onAnimationEnd={(event) => {
-          if (event.target === event.currentTarget) setShaking(false)
-        }}
         className={cn(
           'relative h-14 rounded-lg border bg-background transition-[border-color,box-shadow] duration-200',
           focused && 'border-primary ring-3 ring-primary/15',
           error && 'border-danger ring-danger/15',
-          shaking && 'm-shake',
         )}
       >
         <label
@@ -204,7 +226,7 @@ export function SpringyInput({
                   if (el) glyphEls.current.set(g.id, el)
                   else glyphEls.current.delete(g.id)
                 }}
-                className={g.state === 'in' ? 'm-ch-in' : g.state === 'nope' ? 'm-ch-nope' : 'm-ch-out'}
+                className={GLYPH_CLASS[g.state]}
                 style={{ ['--d' as string]: `${g.delay}ms`, ...(g.state === 'out' ? { left: g.left } : {}) }}
               >
                 {g.char}
@@ -232,6 +254,11 @@ export function SpringyInput({
             sync()
           }}
           onInput={sync}
+          onCompositionStart={() => {
+            composing.current = true
+            composedIds.current = new Set()
+          }}
+          onCompositionEnd={endComposition}
           onFocus={(event) => {
             setFocused(true)
             onFocus?.(event)

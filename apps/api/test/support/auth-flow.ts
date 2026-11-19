@@ -24,8 +24,7 @@ export async function lastCode(email: string): Promise<string> {
 export const signupBody = (email: string) => ({
   email,
   name: '김아키',
-  divisionCode: 'FIN',
-  department: 'TI팀',
+  teamCode: 'DTI',
   jobTitle: 'TA',
 })
 

@@ -58,7 +58,7 @@ export default async function HomePage() {
               <WordReveal text={t('home.welcome', { name: me.name })} delay={600} />
             </h1>
             <p className="mt-3 text-sm text-[#C2D5E8]">
-              {me.signupDivision.name} · {me.department} · {me.jobTitle}
+              {[me.team.orgUnit.name, me.team.name, me.jobTitle].filter(Boolean).join(' · ')}
             </p>
           </div>
         </div>

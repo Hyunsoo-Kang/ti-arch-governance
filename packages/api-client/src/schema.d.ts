@@ -15,6 +15,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/org": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Divisions_org"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/divisions": {
         parameters: {
             query?: never;
@@ -117,6 +133,21 @@ export interface components {
     schemas: {
         /** @enum {string} */
         UserStatus: "active" | "inactive";
+        OrgUnitRefDto: {
+            /** @example DIT */
+            code: string;
+            /** @example DX컨설팅담당 */
+            name: string;
+        };
+        TeamRefDto: {
+            /** @example DTI */
+            code: string;
+            /** @example TI팀 */
+            name: string;
+            orgUnit: components["schemas"]["OrgUnitRefDto"];
+        };
+        /** @enum {string} */
+        Role: "admin" | "architect" | "common_dev" | "delivery" | "sales" | "auditor";
         /** @enum {string} */
         DivisionCode: "COMMON" | "FIN" | "AIR" | "LOG" | "MOB";
         DivisionDto: {
@@ -125,8 +156,6 @@ export interface components {
             code: components["schemas"]["DivisionCode"];
             name: string;
         };
-        /** @enum {string} */
-        Role: "admin" | "architect" | "common_dev" | "delivery" | "sales" | "auditor";
         RoleAssignmentDto: {
             /** Format: uuid */
             id: string;
@@ -145,9 +174,8 @@ export interface components {
             email: string;
             name: string;
             status: components["schemas"]["UserStatus"];
-            department: string;
-            jobTitle: string;
-            signupDivision: components["schemas"]["DivisionDto"];
+            jobTitle: string | null;
+            team: components["schemas"]["TeamRefDto"];
             unassigned: boolean;
             roles: components["schemas"]["RoleAssignmentDto"][];
             theme: components["schemas"]["Theme"];
@@ -167,13 +195,27 @@ export interface components {
             traceId: string;
             errors?: components["schemas"]["FieldErrorDto"][];
         };
+        OrgTeamDto: {
+            /** @example DTI */
+            code: string;
+            /** @example TI팀 */
+            name: string;
+        };
+        OrgUnitDto: {
+            /** @example DIT */
+            code: string;
+            /** @example DX컨설팅담당 */
+            name: string;
+            teams: components["schemas"]["OrgTeamDto"][];
+        };
         SignupRequestDto: {
             /** Format: email */
             email: string;
             name: string;
-            divisionCode: components["schemas"]["DivisionCode"];
-            department: string;
-            jobTitle: string;
+            /** @description 소속 팀 코드(GET /org) */
+            teamCode: string;
+            /** @description 선택 항목 */
+            jobTitle?: string;
         };
         VerifyRequestDto: {
             /** Format: email */
@@ -217,6 +259,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Divisions_org: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 가입 화면의 담당·팀 목록 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgUnitDto"][];
                 };
             };
         };

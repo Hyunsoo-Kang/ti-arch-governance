@@ -51,7 +51,10 @@ describe('인증 API (US1)', () => {
         .get('/api/v1/me')
         .set('Cookie', session ?? '')
         .expect(200)
-      expect(me.body).toMatchObject({ signupDivision: { code: 'FIN' }, department: 'TI팀', jobTitle: 'TA' })
+      expect(me.body).toMatchObject({
+        team: { code: 'DTI', name: 'TI팀', orgUnit: { code: 'DIT', name: 'DX컨설팅담당' } },
+        jobTitle: 'TA',
+      })
       expect(await actions()).toEqual([
         'auth.code.sent',
         'user.created',
@@ -80,14 +83,49 @@ describe('인증 API (US1)', () => {
       ])
     })
 
+    it('직무 없이도 가입할 수 있다', async () => {
+      const body = { ...signupBody('nojob@example.com'), jobTitle: undefined }
+      const sent = await post(t, '/auth/signup/code', body).expect(202)
+      const verified = await post(
+        t,
+        '/auth/signup/verify',
+        { email: 'nojob@example.com', code: await lastCode('nojob@example.com') },
+        [cookieFrom(sent, 'tig_challenge')],
+      ).expect(201)
+      expect(verified.body).toMatchObject({ jobTitle: null, team: { code: 'DTI' } })
+    })
+
+    it('없는 팀 코드는 코드를 보내지 않고 거부한다', async () => {
+      const res = await post(t, '/auth/signup/code', {
+        ...signupBody('team@example.com'),
+        teamCode: 'ZZZ',
+      }).expect(400)
+      expect((res.body as { errors: { field: string }[] }).errors).toEqual([
+        { field: 'teamCode', message: '존재하지 않는 팀입니다' },
+      ])
+      expect(await ownerDb().capturedMail.count()).toBe(0)
+    })
+
+    it('가입 화면용 담당·팀 목록을 준다', async () => {
+      const res = await t.http().get('/api/v1/org').expect(200)
+      const units = res.body as { code: string; teams: { code: string }[] }[]
+      expect(units.map((u) => u.code)).toEqual(['DAA', 'DMT', 'DFM', 'DIT'])
+      expect(units.find((u) => u.code === 'DIT')?.teams.map((t) => t.code)).toEqual([
+        'DCS',
+        'DCL',
+        'DFC',
+        'DTI',
+      ])
+    })
+
     it('정의되지 않은 필드와 잘못된 형식은 400과 필드 오류를 준다', async () => {
       const res = await post(t, '/auth/signup/code', {
         ...signupBody('a@example.com'),
         role: 'admin',
-        divisionCode: 'XX',
+        teamCode: 'xx',
       }).expect(400)
       const fields = (res.body as { errors: { field: string }[] }).errors.map((e) => e.field)
-      expect(fields).toEqual(expect.arrayContaining(['role', 'divisionCode']))
+      expect(fields).toEqual(expect.arrayContaining(['role', 'teamCode']))
     })
   })
 

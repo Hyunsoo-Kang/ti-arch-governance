@@ -26,6 +26,10 @@ export class UserAccounts {
     return this.accounts.findByEmail(email)
   }
 
+  teamExists(code: string): Promise<boolean> {
+    return this.accounts.teamExists(code)
+  }
+
   async register(account: NewAccount, options: { bootstrapAdmin: boolean }): Promise<AccountSummary> {
     const user = await this.accounts.create(account)
     await this.audit.record({
@@ -35,8 +39,7 @@ export class UserAccounts {
       actorId: user.id,
       after: {
         name: account.name,
-        divisionCode: account.divisionCode,
-        department: account.department,
+        teamCode: account.teamCode,
         jobTitle: account.jobTitle,
       },
     })

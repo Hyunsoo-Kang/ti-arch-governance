@@ -1,0 +1,3 @@
+-- 조직 ID는 다른 테이블처럼 앱에서 UUIDv7로 만든다
+ALTER TABLE "org_unit" ALTER COLUMN "id" DROP DEFAULT;
+ALTER TABLE "team" ALTER COLUMN "id" DROP DEFAULT;

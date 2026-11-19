@@ -7,6 +7,28 @@ export class DivisionDto {
   @ApiProperty() name: string
 }
 
+export class OrgUnitRefDto {
+  @ApiProperty({ example: 'DIT' }) code: string
+  @ApiProperty({ example: 'DX컨설팅담당' }) name: string
+}
+
+export class TeamRefDto {
+  @ApiProperty({ example: 'DTI' }) code: string
+  @ApiProperty({ example: 'TI팀' }) name: string
+  @ApiProperty({ type: OrgUnitRefDto }) orgUnit: OrgUnitRefDto
+}
+
+export class OrgTeamDto {
+  @ApiProperty({ example: 'DTI' }) code: string
+  @ApiProperty({ example: 'TI팀' }) name: string
+}
+
+export class OrgUnitDto {
+  @ApiProperty({ example: 'DIT' }) code: string
+  @ApiProperty({ example: 'DX컨설팅담당' }) name: string
+  @ApiProperty({ type: [OrgTeamDto] }) teams: OrgTeamDto[]
+}
+
 export class RoleAssignmentDto {
   @ApiProperty({ format: 'uuid' }) id: string
   @ApiProperty({ enum: ROLES, enumName: 'Role' }) role: string
@@ -21,9 +43,8 @@ export class MeDto {
   @ApiProperty() email: string
   @ApiProperty() name: string
   @ApiProperty({ enum: ['active', 'inactive'], enumName: 'UserStatus' }) status: 'active' | 'inactive'
-  @ApiProperty() department: string
-  @ApiProperty() jobTitle: string
-  @ApiProperty({ type: DivisionDto }) signupDivision: DivisionDto
+  @ApiProperty({ type: String, nullable: true }) jobTitle: string | null
+  @ApiProperty({ type: TeamRefDto }) team: TeamRefDto
   @ApiProperty() unassigned: boolean
   @ApiProperty({ type: [RoleAssignmentDto] }) roles: RoleAssignmentDto[]
   @ApiProperty({ enum: ['light', 'dark', 'system'], enumName: 'Theme' }) theme: 'light' | 'dark' | 'system'

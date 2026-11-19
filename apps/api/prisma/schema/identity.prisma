@@ -30,29 +30,51 @@ model Division {
   name      String
   sortOrder Int    @map("sort_order")
 
-  signupUsers User[]
   assignments RoleAssignment[]
   artifacts   Artifact[]
 
   @@map("division")
 }
 
-model User {
-  id               String     @id @default(uuid(7)) @db.Uuid
-  email            String     @unique @db.Citext
-  name             String     @db.VarChar(50)
-  signupDivisionId String     @map("signup_division_id") @db.Uuid
-  department       String     @db.VarChar(100)
-  jobTitle         String     @map("job_title") @db.VarChar(50)
-  status           UserStatus @default(active)
-  theme            Theme      @default(system)
-  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+model OrgUnit {
+  id        String @id @default(uuid(7)) @db.Uuid
+  code      String @unique
+  name      String
+  sortOrder Int    @map("sort_order")
 
-  signupDivision Division         @relation(fields: [signupDivisionId], references: [id])
-  identities     AuthIdentity[]
-  sessions       Session[]
-  assignments    RoleAssignment[] @relation("assignee")
+  teams Team[]
+
+  @@map("org_unit")
+}
+
+model Team {
+  id        String @id @default(uuid(7)) @db.Uuid
+  code      String @unique
+  name      String
+  orgUnitId String @map("org_unit_id") @db.Uuid
+  sortOrder Int    @map("sort_order")
+
+  orgUnit OrgUnit @relation(fields: [orgUnitId], references: [id])
+  members User[]
+
+  @@map("team")
+}
+
+model User {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  email     String     @unique @db.Citext
+  name      String     @db.VarChar(50)
+  teamId    String     @map("team_id") @db.Uuid
+  jobTitle  String?    @map("job_title") @db.VarChar(50)
+  status    UserStatus @default(active)
+  theme     Theme      @default(system)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  team        Team             @relation(fields: [teamId], references: [id])
+  identities  AuthIdentity[]
+  sessions    Session[]
+  assignments RoleAssignment[] @relation("assignee")
 
   @@map("app_user")
 }

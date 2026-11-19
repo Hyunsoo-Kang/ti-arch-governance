@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { createPrismaClient } from '../src/shared/prisma/prisma.service'
 import { DIVISIONS } from './divisions'
+import { ORG_UNITS } from './org'
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
 
@@ -15,6 +16,20 @@ async function main(): Promise<void> {
         update: { name: division.name, sortOrder: division.sortOrder },
         create: division,
       })
+    }
+    for (const [unitOrder, unit] of ORG_UNITS.entries()) {
+      const saved = await prisma.orgUnit.upsert({
+        where: { code: unit.code },
+        update: { name: unit.name, sortOrder: unitOrder },
+        create: { code: unit.code, name: unit.name, sortOrder: unitOrder },
+      })
+      for (const [teamOrder, team] of unit.teams.entries()) {
+        await prisma.team.upsert({
+          where: { code: team.code },
+          update: { name: team.name, orgUnitId: saved.id, sortOrder: teamOrder },
+          create: { code: team.code, name: team.name, orgUnitId: saved.id, sortOrder: teamOrder },
+        })
+      }
     }
   } finally {
     await prisma.$disconnect()

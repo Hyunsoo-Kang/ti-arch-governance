@@ -12,9 +12,8 @@
 | id | uuid | PK |
 | email | citext | 고유. 허용 도메인만(FR-001) |
 | name | text | 1~50자 |
-| signupDivisionId | uuid | 가입 시 입력한 소속 부문. 권한 아님 |
-| department | text | 1~100자. 권한 아님 |
-| jobTitle | text | 1~50자. 권한 아님 |
+| teamId | uuid | FK Team. 가입 시 고른 소속 팀. 권한 아님 |
+| jobTitle | text, null | 0~50자, 선택. 권한 아님 |
 | status | enum `active`·`inactive` | 기본 `active` |
 | theme | enum `light`·`dark`·`system` | 기본 `system`(FR-037) |
 | createdAt, updatedAt | timestamptz | |
@@ -77,6 +76,29 @@
 | userAgent, ip | text, inet | |
 
 - 유효: `revokedAt` 없음, `now < expiresAt`, `now - lastSeenAt < 2h`.
+
+## 조직
+
+### OrgUnit (담당)
+
+| 필드 | 타입 | 규칙 |
+| --- | --- | --- |
+| id | uuid | PK |
+| code | text | `DAA`·`DMT`·`DFM`·`DIT` 고유 |
+| name | text | 항공담당, 공항/물류담당, 금융담당, DX컨설팅담당 |
+| sortOrder | int | |
+
+### Team (팀)
+
+| 필드 | 타입 | 규칙 |
+| --- | --- | --- |
+| id | uuid | PK |
+| code | text | 3자리 대문자 고유(예: `DTI`) |
+| name | text | 예: TI팀 |
+| orgUnitId | uuid | FK OrgUnit |
+| sortOrder | int | |
+
+- 마이그레이션(0004)이 기준 데이터를 넣고 seed가 이름을 맞춘다. 데이터 격리 단위인 Division과 별개다.
 
 ## 역할·부문
 

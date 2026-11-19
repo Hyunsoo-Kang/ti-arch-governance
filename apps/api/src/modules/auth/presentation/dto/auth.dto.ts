@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { IsEmail, IsIn, IsString, Length, Matches, MaxLength } from 'class-validator'
-import { DIVISION_CODES, type DivisionCode } from '../../../../shared/authz/index'
+import { IsEmail, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator'
 
 export class SignupRequestDto {
   @ApiProperty({ format: 'email', maxLength: 254 })
@@ -13,19 +12,15 @@ export class SignupRequestDto {
   @Length(1, 50)
   name: string
 
-  @ApiProperty({ enum: DIVISION_CODES, enumName: 'DivisionCode' })
-  @IsIn(DIVISION_CODES)
-  divisionCode: DivisionCode
+  @ApiProperty({ pattern: '^[A-Z]{3}$', description: '소속 팀 코드(GET /org)' })
+  @Matches(/^[A-Z]{3}$/)
+  teamCode: string
 
-  @ApiProperty({ minLength: 1, maxLength: 100 })
+  @ApiProperty({ required: false, maxLength: 50, description: '선택 항목' })
+  @IsOptional()
   @IsString()
-  @Length(1, 100)
-  department: string
-
-  @ApiProperty({ minLength: 1, maxLength: 50 })
-  @IsString()
-  @Length(1, 50)
-  jobTitle: string
+  @MaxLength(50)
+  jobTitle?: string
 }
 
 export class EmailRequestDto {
