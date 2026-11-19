@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion Components</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root {
+  --background: #060B2E; --surface: #0C1640; --surface-2: #13215A; --border: #22336E;
+  --foreground: #E8F0FF; --muted: #A0BED7; --brand: #E1F0FF; --link: #7FA9F5; --ring: #00CDFF;
+  --adopted: #4ADE80; --candidate: #7FA9F5;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --background: #FFFFFF; --surface: #F5F9FF; --surface-2: #E1F0FF; --border: #D6E2F0;
+  --foreground: #0B1437; --muted: #476996; --brand: #051469; --link: #1E64DC; --ring: #1E64DC;
+  --adopted: #166534; --candidate: #1A56C4;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--background); color: var(--foreground); font: 14px/1.6 "Pretendard Variable", Pretendard, system-ui, sans-serif; }
+a { color: var(--link); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+header { position: sticky; top: 0; z-index: 5; background: var(--background); border-bottom: 1px solid var(--border); }
+header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 10px; padding-bottom: 10px; }
+h1 { font-size: 18px; margin: 0; color: var(--brand); }
+.spacer { flex: 1; }
+.seg { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 2px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--border); }
+.seg button { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; padding: 5px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--background); color: var(--foreground); }
+.seg button .n { font-weight: 500; color: var(--muted); margin-left: 4px; font-size: 12px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 16px 0; }
+.lead { color: var(--muted); margin: 16px 0 0; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); padding-bottom: 48px; }
+.item { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.item iframe, .item .placeholder { width: 100%; height: 400px; border: 0; display: block; background: var(--surface); }
+.placeholder { display: grid !important; place-items: center; text-align: center; color: var(--muted); padding: 24px; }
+.meta { padding: 12px 14px; border-top: 1px solid var(--border); display: grid; gap: 2px; }
+.meta .title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.meta b { font-size: 15px; }
+.meta span { color: var(--muted); font-size: 13px; }
+.meta small { color: var(--muted); font-size: 12px; }
+.tier { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); background: color-mix(in srgb, var(--c) 12%, transparent); }
+.cat { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
+.empty { color: var(--muted); padding: 40px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Motion 컴포넌트 · CI 적용</h1>
+    <span class="spacer"></span>
+    <div class="seg" id="theme" role="group" aria-label="테마">
+      <button type="button" data-v="light">라이트</button>
+      <button type="button" data-v="dark">다크</button>
+    </div>
+    <div class="seg" id="source" role="group" aria-label="버전">
+      <button type="button" data-v="themed">CI 적용</button>
+      <button type="button" data-v="vendor">원본</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <p class="lead">designbookmark.com/motion 원본 54종입니다. 원본은 수정하지 않고, <code>ti-theme.css</code> 하나로 색·폰트 토큰만 CI로 바꿨습니다. 각 카드 안에서 직접 조작해 보세요.</p>
+  <div class="filters">
+    <div class="seg" id="tier" role="group" aria-label="채택 여부"></div>
+    <div class="seg" id="cat" role="group" aria-label="분류"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const ITEMS = [
+ {
+  "id": "command-button",
+  "name": "Command button",
+  "cat": "Buttons",
+  "kind": "react",
+  "tier": "adopted",
+  "use": "상단 검색 버튼 (React · MIT)"
+ },
+ {
+  "id": "copy-button",
+  "name": "Copy button",
+  "cat": "Buttons",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "산출물 ID · 인용 링크 복사"
+ },
+ {
+  "id": "hold-button",
+  "name": "Hold to publish",
+  "cat": "Buttons",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "승인 · 폐기 · 제출 확정"
+ },
+ {
+  "id": "loading-success",
+  "name": "Loading to success",
+  "cat": "Buttons",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "저장 · 제출 버튼"
+ },
+ {
+  "id": "expand-card",
+  "name": "Expand card",
+  "cat": "Cards",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "목록 항목 펼쳐 보기"
+ },
+ {
+  "id": "focus-mode",
+  "name": "Focus mode",
+  "cat": "Cards",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "알림 일시 중지(검토 집중 모드)"
+ },
+ {
+  "id": "morph-island",
+  "name": "Morph island",
+  "cat": "Cards",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "저장 · 업로드 · 결재 진행 상태 알림"
+ },
+ {
+  "id": "profile-card",
+  "name": "Profile card",
+  "cat": "Cards",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "담당자 · 아키텍트 정보"
+ },
+ {
+  "id": "stat-card",
+  "name": "Stat card",
+  "cat": "Cards",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "대시보드 처리량 지표"
+ },
+ {
+  "id": "checkbox-list",
+  "name": "Checkbox list",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "내 할 일 · 체크리스트 응답"
+ },
+ {
+  "id": "file-drop",
+  "name": "File drop",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "컴플라이언스 증빙 업로드"
+ },
+ {
+  "id": "invite-people",
+  "name": "Invite people",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "리뷰어 · 결재자 지정"
+ },
+ {
+  "id": "letter-limit",
+  "name": "Letter limit",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "제목 · 요약 글자 수 제한"
+ },
+ {
+  "id": "mention-picker",
+  "name": "Mention picker",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "리뷰 코멘트 @멘션"
+ },
+ {
+  "id": "number-stepper",
+  "name": "Number stepper",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "점수 · 가중치 입력"
+ },
+ {
+  "id": "range-slider",
+  "name": "Range slider",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "점수 · 기간 범위 필터"
+ },
+ {
+  "id": "spring-dropdown",
+  "name": "Spring dropdown",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "부문 · 영역 · 상태 선택"
+ },
+ {
+  "id": "springy-input",
+  "name": "Springy input",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "모든 텍스트 입력의 기본 형태"
+ },
+ {
+  "id": "star-rating",
+  "name": "Star rating",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "리뷰 만족도 · 성숙도 평가(1~5)"
+ },
+ {
+  "id": "tag-input",
+  "name": "Tag input",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "분류 · 태그 입력"
+ },
+ {
+  "id": "toggle-switch",
+  "name": "Toggle switch",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "설정 · 필터 켜기/끄기"
+ },
+ {
+  "id": "command-palette",
+  "name": "Command palette",
+  "cat": "Navigation",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "전역 검색 · 이동 (⌘K)"
+ },
+ {
+  "id": "dynamic-menu",
+  "name": "Dynamic menu",
+  "cat": "Navigation",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "행 단위 작업 메뉴"
+ },
+ {
+  "id": "morph-tooltip",
+  "name": "Morph tooltip",
+  "cat": "Navigation",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "상태 배지 설명"
+ },
+ {
+  "id": "pagination-dots",
+  "name": "Pagination dots",
+  "cat": "Navigation",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "온보딩 · 안내 단계"
+ },
+ {
+  "id": "segmented-control",
+  "name": "Segmented control",
+  "cat": "Navigation",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "사업부문 필터"
+ },
+ {
+  "id": "sidebar-collapse",
+  "name": "Sidebar collapse",
+  "cat": "Navigation",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "앱 사이드바 펼치기/접기"
+ },
+ {
+  "id": "step-progress",
+  "name": "Step progress",
+  "cat": "Navigation",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "리뷰 결재 단계 · 작성 마법사"
+ },
+ {
+  "id": "tab-pill",
+  "name": "Tab pill",
+  "cat": "Navigation",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "위젯 · 상세 화면 탭"
+ },
+ {
+  "id": "roll-links",
+  "name": "Roll links",
+  "cat": "Text",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "내비게이션 · 문서 링크 호버"
+ },
+ {
+  "id": "scramble-text",
+  "name": "Scramble text",
+  "cat": "Text",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "새 산출물 ID 발급 표시"
+ },
+ {
+  "id": "word-roll",
+  "name": "Word roll",
+  "cat": "Text",
+  "kind": "file",
+  "tier": "adopted",
+  "use": "대시보드 수치 · 상태 문구 전환"
+ },
+ {
+  "id": "ghost-suggestion",
+  "name": "Ghost suggestion",
+  "cat": "AI",
+  "kind": "file",
+  "tier": "later",
+  "use": "AI 입력 제안"
+ },
+ {
+  "id": "goo-thinking",
+  "name": "Goo thinking",
+  "cat": "AI",
+  "kind": "file",
+  "tier": "later",
+  "use": "AI 생각 중 표시"
+ },
+ {
+  "id": "prompt-box",
+  "name": "Prompt box",
+  "cat": "AI",
+  "kind": "file",
+  "tier": "later",
+  "use": "RFP 기반 AI 질의 입력"
+ },
+ {
+  "id": "streaming-reply",
+  "name": "Streaming reply",
+  "cat": "AI",
+  "kind": "file",
+  "tier": "later",
+  "use": "AI 추천 응답 표시"
+ },
+ {
+  "id": "pull-refresh",
+  "name": "Pull to refresh",
+  "cat": "Cards",
+  "kind": "file",
+  "tier": "later",
+  "use": "모바일 목록 새로고침"
+ },
+ {
+  "id": "bottom-bar",
+  "name": "Bottom bar",
+  "cat": "Navigation",
+  "kind": "file",
+  "tier": "later",
+  "use": "모바일 하단 내비게이션"
+ },
+ {
+  "id": "read-along",
+  "name": "Read along",
+  "cat": "Text",
+  "kind": "file",
+  "tier": "later",
+  "use": "AI 응답 근거 하이라이트"
+ },
+ {
+  "id": "goo-menu",
+  "name": "Goo menu",
+  "cat": "Buttons",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "like-burst",
+  "name": "Like burst",
+  "cat": "Buttons",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "magnetic-button",
+  "name": "Magnetic button",
+  "cat": "Buttons",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "pull-cord",
+  "name": "Pull cord",
+  "cat": "Buttons",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "fan-cards",
+  "name": "Fan cards",
+  "cat": "Cards",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "glass-lens",
+  "name": "Glass lens",
+  "cat": "Cards",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "parallax-ticket",
+  "name": "Parallax ticket",
+  "cat": "Cards",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "plan-switch",
+  "name": "Plan switch",
+  "cat": "Cards",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "swipe-deck",
+  "name": "Swipe deck",
+  "cat": "Cards",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "jelly-slider",
+  "name": "Jelly slider",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "otp-code",
+  "name": "OTP code",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "password-strength",
+  "name": "Password strength",
+  "cat": "Inputs",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "rubber-dock",
+  "name": "Rubber dock",
+  "cat": "Navigation",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "goo-morph",
+  "name": "Goo morph",
+  "cat": "Text",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ },
+ {
+  "id": "weight-wave",
+  "name": "Weight wave",
+  "cat": "Text",
+  "kind": "file",
+  "tier": "other",
+  "use": ""
+ }
+];
+const TIERS = { adopted: ["채택", "--adopted"], later: ["향후 채택", "--candidate"], other: ["제외", "--muted"] };
+const CATS = { Buttons: "버튼", Inputs: "입력", Navigation: "내비게이션", Cards: "카드", Text: "텍스트", AI: "AI" };
+
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+};
+const params = new URLSearchParams(location.search);
+const state = {
+  theme: params.get("theme") || store.get("motion-theme") || "dark",
+  source: params.get("source") || store.get("motion-source") || "themed",
+  tier: params.get("tier") || store.get("motion-tier") || "adopted",
+  cat: params.get("cat") || store.get("motion-cat") || "all"
+};
+
+if (state.tier !== "all" && !TIERS[state.tier]) state.tier = "adopted";
+const count = pred => ITEMS.filter(pred).length;
+document.getElementById("tier").innerHTML =
+  Object.entries(TIERS).map(([k, [l]]) => `<button type="button" data-v="${k}">${l}<span class="n">${count(i => i.tier === k)}</span></button>`).join("") +
+  `<button type="button" data-v="all">전체<span class="n">${ITEMS.length}</span></button>`;
+document.getElementById("cat").innerHTML =
+  `<button type="button" data-v="all">모든 분류</button>` +
+  Object.entries(CATS).map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join("");
+
+const grid = document.getElementById("grid");
+grid.innerHTML = ITEMS.map(i => {
+  const [tl, tc] = TIERS[i.tier];
+  const stage = i.kind === "react"
+    ? `<div class="placeholder"><div><b>React 컴포넌트 (MIT)</b><br><code>vendor/${i.id}.tsx</code><br>react · motion · Tailwind v4 필요<br>브라우저 단독 미리보기 불가</div></div>`
+    : `<iframe data-id="${i.id}" title="${i.name}" loading="lazy"></iframe>`;
+  return `<article class="item" data-tier="${i.tier}" data-cat="${i.cat}">
+    ${stage}
+    <div class="meta">
+      <div class="title"><b>${i.name}</b><span class="tier" style="--c:var(${tc})">${tl}</span><span class="cat">${CATS[i.cat] || i.cat}</span></div>
+      ${i.use ? `<span>${i.use}</span>` : ""}
+      <small><a href="https://designbookmark.com/motion#db-${i.id}" target="_blank" rel="noopener">원본 보기</a></small>
+    </div>
+  </article>`;
+}).join("") + `<p class="empty" id="empty" hidden>조건에 맞는 컴포넌트가 없습니다.</p>`;
+
+const frames = [...grid.querySelectorAll("iframe")];
+const postTheme = f => { try { f.contentWindow.postMessage({ type: "motion:theme", theme: state.theme }, "*"); } catch {} };
+frames.forEach(f => f.addEventListener("load", () => postTheme(f)));
+
+function apply() {
+  document.documentElement.dataset.theme = state.theme;
+  let shown = 0;
+  grid.querySelectorAll(".item").forEach(el => {
+    const ok = (state.tier === "all" || el.dataset.tier === state.tier) && (state.cat === "all" || el.dataset.cat === state.cat);
+    el.hidden = !ok;
+    if (!ok) return;
+    shown++;
+    const f = el.querySelector("iframe");
+    if (!f) return;
+    const src = (state.source === "vendor" ? "vendor/" : "") + f.dataset.id + ".html";
+    if (f.getAttribute("src") !== src) f.setAttribute("src", src); else postTheme(f);
+  });
+  document.getElementById("empty").hidden = shown > 0;
+  for (const k of ["theme", "source", "tier", "cat"])
+    document.querySelectorAll(`#${k} button`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === state[k])));
+}
+for (const k of ["theme", "source", "tier", "cat"])
+  document.getElementById(k).addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    state[k] = b.dataset.v;
+    store.set("motion-" + k, state[k]);
+    apply();
+  });
+apply();
+</script>
+</body>
+</html>

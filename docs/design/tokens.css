@@ -1,0 +1,39 @@
+:root {
+  --navy: #051469; --blue: #1E64DC; --cyan: #00CDFF;
+  --blue-900: #285082; --blue-800: #476996; --blue-700: #6586AA; --blue-600: #81A0BE;
+  --blue-500: #A0BED7; --blue-400: #BED7EB; --blue-300: #E1F0FF;
+
+  --background: #FFFFFF; --surface: #F5F9FF; --surface-2: #E1F0FF; --border: #D6E2F0;
+  --foreground: #0B1437; --muted: #476996; --brand: #051469;
+  --primary: #1E64DC; --primary-fg: #FFFFFF; --link: #1E64DC; --accent: #00CDFF; --ring: #1E64DC;
+  --shadow: 0 1px 2px rgb(5 20 105 / .06), 0 4px 16px rgb(5 20 105 / .06);
+
+  --st-draft: #475569; --st-review: #1A56C4; --st-accepted: #166534; --st-rejected: #B91C1C;
+  --st-needs: #92400E; --st-waiver: #155E75; --st-superseded: #6D28D9; --st-deprecated: #57534E;
+
+  --fast: 120ms; --base: 200ms; --slow: 320ms; --ease: cubic-bezier(.2, 0, 0, 1);
+  --spring: cubic-bezier(.34, 1.4, .64, 1);
+  --radius: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #060B2E; --surface: #0C1640; --surface-2: #13215A; --border: #22336E;
+    --foreground: #E8F0FF; --muted: #A0BED7; --brand: #E1F0FF;
+    --link: #7FA9F5; --ring: #00CDFF; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 8px 24px rgb(0 0 0 / .35);
+    --st-draft: #94A3B8; --st-review: #7FA9F5; --st-accepted: #4ADE80; --st-rejected: #F87171;
+    --st-needs: #FBBF24; --st-waiver: #22D3EE; --st-superseded: #A78BFA; --st-deprecated: #A8A29E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --background: #060B2E; --surface: #0C1640; --surface-2: #13215A; --border: #22336E;
+  --foreground: #E8F0FF; --muted: #A0BED7; --brand: #E1F0FF;
+  --link: #7FA9F5; --ring: #00CDFF; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 8px 24px rgb(0 0 0 / .35);
+  --st-draft: #94A3B8; --st-review: #7FA9F5; --st-accepted: #4ADE80; --st-rejected: #F87171;
+  --st-needs: #FBBF24; --st-waiver: #22D3EE; --st-superseded: #A78BFA; --st-deprecated: #A8A29E;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --fast: 1ms; --base: 1ms; --slow: 1ms; --spring: linear; }
+}

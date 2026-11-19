@@ -1,0 +1,68 @@
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+
+:root {
+  --stage: #060B2E;
+  --card: #0C1640;
+  --surface: #13215A;
+  --object: #13215A;
+  --fill-1: rgba(225, 240, 255, .05);
+  --fill-2: rgba(225, 240, 255, .09);
+  --fill-3: rgba(225, 240, 255, .14);
+  --line: rgba(225, 240, 255, .14);
+  --text: #E8F0FF;
+  --text-2: rgba(232, 240, 255, .8);
+  --muted: #A0BED7;
+  --muted-2: #81A0BE;
+  --chip-text: #BED7EB;
+  --blue: #00CDFF;
+  --green: #4ADE80;
+  --green-text: #4ADE80;
+  --orange: #FBBF24;
+  --orange-text: #FBBF24;
+  --red: #F87171;
+  --purple: #A78BFA;
+  --inverse: #1E64DC;
+  --on-inverse: #FFFFFF;
+  --glow: rgba(0, 205, 255, .14);
+  --font: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+}
+
+:root[data-theme="light"] {
+  --stage: #FFFFFF;
+  --card: #F5F9FF;
+  --surface: #FFFFFF;
+  --object: #E1F0FF;
+  --fill-1: rgba(5, 20, 105, .04);
+  --fill-2: rgba(5, 20, 105, .07);
+  --fill-3: rgba(5, 20, 105, .12);
+  --line: rgba(5, 20, 105, .16);
+  --text: #0B1437;
+  --text-2: #285082;
+  --muted: #476996;
+  --muted-2: #476996;
+  --chip-text: #476996;
+  --blue: #1E64DC;
+  --green: #166534;
+  --green-text: #166534;
+  --orange: #92400E;
+  --orange-text: #92400E;
+  --red: #B91C1C;
+  --purple: #6D28D9;
+  --inverse: #1E64DC;
+  --on-inverse: #FFFFFF;
+  --glow: rgba(30, 100, 220, .08);
+}
+
+.theme-dark {
+  --card: #0C1640; --surface: #13215A; --object: #13215A;
+  --fill-1: rgba(225, 240, 255, .05); --fill-2: rgba(225, 240, 255, .09); --fill-3: rgba(225, 240, 255, .14);
+  --text: #E8F0FF; --text-2: rgba(232, 240, 255, .8); --muted: #A0BED7; --muted-2: #81A0BE;
+  --inverse: #1E64DC; --on-inverse: #FFFFFF;
+}
+
+.theme-light {
+  --card: #F5F9FF; --surface: #FFFFFF; --object: #E1F0FF;
+  --fill-1: rgba(5, 20, 105, .04); --fill-2: rgba(5, 20, 105, .07); --fill-3: rgba(5, 20, 105, .12);
+  --text: #0B1437; --text-2: #285082; --muted: #476996; --muted-2: #476996;
+  --inverse: #1E64DC; --on-inverse: #FFFFFF;
+}

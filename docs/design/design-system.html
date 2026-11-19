@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Governance Design System</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+@import url("tokens.css");
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--background); color: var(--foreground);
+  font: 14px/1.6 "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  transition: background var(--slow) var(--ease), color var(--slow) var(--ease);
+}
+code, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+a { color: var(--link); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3 { line-height: 1.3; margin: 0; }
+h2 { font-size: 20px; color: var(--brand); }
+h3 { font-size: 16px; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--background) 85%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+}
+.topbar .wrap { display: flex; align-items: center; gap: 16px; height: 64px; }
+.logo { height: 44px; width: auto; display: block; }
+.logo-dark { display: none; }
+:root[data-theme="dark"] .logo-light { display: none; }
+:root[data-theme="dark"] .logo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo-light { display: none; }
+  :root:not([data-theme="light"]) .logo-dark { display: block; }
+}
+.topbar .title { font-weight: 600; color: var(--muted); border-left: 1px solid var(--border); padding-left: 16px; }
+.spacer { flex: 1; }
+
+.seg {
+  position: relative; display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.seg button {
+  position: relative; z-index: 1; border: 0; background: none; color: var(--muted); font: inherit;
+  font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  transition: color var(--base) var(--ease);
+}
+.seg button[aria-pressed="true"] { color: var(--foreground); }
+.seg .thumb {
+  position: absolute; top: 3px; bottom: 3px; border-radius: 999px; background: var(--background);
+  box-shadow: var(--shadow); transition: left var(--base) var(--spring), width var(--base) var(--spring);
+}
+
+section { padding: 40px 0; border-bottom: 1px solid var(--border); }
+section > .wrap > p.lead { color: var(--muted); margin: 6px 0 20px; }
+.grid { display: grid; gap: 12px; }
+.g-4 { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.g-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.swatch { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); background: var(--surface); }
+.swatch .chip { height: 72px; }
+.swatch .meta { padding: 10px 12px; }
+.swatch .meta b { display: block; }
+.swatch .meta span { color: var(--muted); }
+.note { font-size: 12px; margin-top: 4px; }
+.note.bad { color: var(--st-rejected); }
+.note.ok { color: var(--st-accepted); }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; }
+.tok { display: inline-flex; align-items: center; gap: 8px; }
+.dot { width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--border); flex: none; }
+.table-scroll { overflow-x: auto; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; color: var(--c);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
+}
+.badge svg { width: 14px; height: 14px; }
+
+.type-row { display: flex; align-items: baseline; gap: 16px; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+.type-row .mono { width: 120px; color: var(--muted); flex: none; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px;
+  border-radius: 8px; border: 1px solid transparent; font: inherit; font-weight: 600; cursor: pointer;
+  transition: background var(--fast) var(--ease), transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--primary); color: var(--primary-fg); }
+.btn-primary:hover { background: color-mix(in srgb, var(--primary) 88%, black); }
+.btn-secondary { background: var(--surface-2); color: var(--foreground); border-color: var(--border); }
+.btn-ghost { background: transparent; color: var(--link); }
+.btn-ghost:hover { background: var(--surface-2); }
+.btn-danger { background: var(--st-rejected); color: #fff; }
+:root[data-theme="dark"] .btn-danger { color: #2A0707; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-danger { color: #2A0707; } }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.motion-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.motion-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.motion-card iframe { display: block; width: 100%; height: 380px; border: 0; background: var(--surface); }
+.motion-meta { padding: 10px 14px; border-top: 1px solid var(--border); display: grid; }
+.motion-meta span { color: var(--muted); font-size: 13px; }
+
+.field { display: grid; gap: 6px; }
+.field label { font-weight: 600; font-size: 13px; }
+.input {
+  height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--background);
+  color: var(--foreground); font: inherit; transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+.input:focus { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 22%, transparent); }
+
+.layout-frame { display: block; width: 100%; height: 820px; border: 1px solid var(--border); border-radius: 14px; background: var(--background); box-shadow: var(--shadow); }
+
+.motion-demo { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.box { width: 48px; height: 48px; border-radius: 10px; background: var(--primary); }
+.motion-demo .lane { flex: 1; min-width: 220px; height: 56px; border-radius: 10px; background: var(--surface-2); position: relative; }
+.motion-demo .lane .box { position: absolute; top: 4px; left: 4px; }
+.motion-demo .lane.go .box { left: calc(100% - 52px); }
+
+footer { padding: 32px 0 56px; color: var(--muted); font-size: 12px; }
+
+@media (max-width: 720px) {
+  .topbar .title { display: none; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M6 9v6M18 9a9 9 0 0 1-9 9"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 8-2 6-6 2 2-6Z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7Z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.9"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="wrap">
+    <img class="logo logo-light" src="assets/logo.svg" alt="회사 로고">
+    <img class="logo logo-dark" src="assets/logo-white.svg" alt="회사 로고">
+    <span class="title">Architecture Governance · Design System</span>
+    <span class="spacer"></span>
+    <div class="seg" id="theme" role="group" aria-label="테마">
+      <span class="thumb"></span>
+      <button type="button" data-v="light">라이트</button>
+      <button type="button" data-v="dark">다크</button>
+      <button type="button" data-v="system">시스템</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="wrap">
+    <h2>1. CI 색상</h2>
+    <p class="lead">회사 CI 원색입니다. 화면 코드는 원색을 직접 쓰지 않고 2번의 의미 토큰만 참조합니다.</p>
+    <div class="grid g-4" id="ci"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>2. 의미 토큰 (라이트 / 다크)</h2>
+    <p class="lead">상단에서 테마를 바꾸면 현재 값이 바뀝니다. shadcn/ui 변수와 Tailwind 테마에 그대로 연결합니다.</p>
+    <div class="card table-scroll">
+      <table>
+        <thead><tr><th>토큰</th><th>현재 값</th><th>용도</th></tr></thead>
+        <tbody id="tokens"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>3. 거버넌스 상태</h2>
+    <p class="lead">다섯 영역 공통입니다. 색만으로 구분하지 않고 항상 아이콘과 레이블을 함께 씁니다.</p>
+    <div class="row" id="badges"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>4. 타이포그래피</h2>
+    <p class="lead">Pretendard Variable · 본문 기본 14px · 본문 줄 간격 1.6</p>
+    <div class="card">
+      <div class="type-row"><span class="mono">30 / Bold</span><span style="font-size:30px;font-weight:700">아키텍처 거버넌스</span></div>
+      <div class="type-row"><span class="mono">24 / Bold</span><span style="font-size:24px;font-weight:700">ADR-0042 API 게이트웨이 표준</span></div>
+      <div class="type-row"><span class="mono">20 / SemiBold</span><span style="font-size:20px;font-weight:600">리뷰 결재 현황</span></div>
+      <div class="type-row"><span class="mono">16 / SemiBold</span><span style="font-size:16px;font-weight:600">컴플라이언스 체크리스트</span></div>
+      <div class="type-row"><span class="mono">14 / Regular</span><span>모든 외부 API는 게이트웨이를 통해 노출하며, 인증은 사내 SSO를 따른다.</span></div>
+      <div class="type-row"><span class="mono">12 / Regular</span><span style="font-size:12px;color:var(--muted)">2026-11-19 14:30 KST · 아키텍트 승인</span></div>
+      <div class="type-row"><span class="mono">12 / Mono</span><span class="mono">PRN-AA-0007@v3</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>5. 컴포넌트</h2>
+    <p class="lead">기본 버튼·입력은 shadcn/ui에 토큰을 적용합니다. 모션 컴포넌트는 designbookmark 원본에 CI 토큰(<code>motion/ti-theme.css</code>)만 입힌 채택 32종이며(React 원본인 Command button 제외하고 미리보기), 상단 테마와 함께 바뀝니다. 향후 채택(AI·모바일)과 전체 54종은 <a href="motion/index.html">모션 갤러리</a>에서 볼 수 있습니다.</p>
+    <div class="card">
+      <h3>기본 버튼 · 입력</h3>
+      <div class="row" style="margin-top:12px">
+        <button class="btn btn-primary">제출</button>
+        <button class="btn btn-secondary">임시 저장</button>
+        <button class="btn btn-ghost">취소</button>
+        <button class="btn btn-danger">반려</button>
+      </div>
+      <div class="field" style="margin-top:12px;max-width:420px">
+        <label for="t">제목</label>
+        <input class="input" id="t" placeholder="예: 결제 시스템 아키텍처 리뷰">
+      </div>
+    </div>
+    <h3 style="margin:24px 0 12px">모션 컴포넌트 · 채택 32종</h3>
+    <div class="motion-grid">
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/copy-button.html" title="Copy button" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Copy button</b><span>산출물 ID · 인용 링크 복사</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/hold-button.html" title="Hold to publish" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Hold to publish</b><span>승인 · 폐기 · 제출 확정</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/loading-success.html" title="Loading to success" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Loading to success</b><span>저장 · 제출 버튼</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/expand-card.html" title="Expand card" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Expand card</b><span>목록 항목 펼쳐 보기</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/focus-mode.html" title="Focus mode" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Focus mode</b><span>알림 일시 중지(검토 집중 모드)</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/morph-island.html" title="Morph island" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Morph island</b><span>저장 · 업로드 · 결재 진행 상태 알림</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/profile-card.html" title="Profile card" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Profile card</b><span>담당자 · 아키텍트 정보</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/stat-card.html" title="Stat card" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Stat card</b><span>대시보드 처리량 지표</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/checkbox-list.html" title="Checkbox list" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Checkbox list</b><span>내 할 일 · 체크리스트 응답</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/file-drop.html" title="File drop" loading="lazy"></iframe>
+        <div class="motion-meta"><b>File drop</b><span>컴플라이언스 증빙 업로드</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/invite-people.html" title="Invite people" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Invite people</b><span>리뷰어 · 결재자 지정</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/letter-limit.html" title="Letter limit" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Letter limit</b><span>제목 · 요약 글자 수 제한</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/mention-picker.html" title="Mention picker" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Mention picker</b><span>리뷰 코멘트 @멘션</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/number-stepper.html" title="Number stepper" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Number stepper</b><span>점수 · 가중치 입력</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/range-slider.html" title="Range slider" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Range slider</b><span>점수 · 기간 범위 필터</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/spring-dropdown.html" title="Spring dropdown" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Spring dropdown</b><span>부문 · 영역 · 상태 선택</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/springy-input.html" title="Springy input" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Springy input</b><span>모든 텍스트 입력의 기본 형태</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/star-rating.html" title="Star rating" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Star rating</b><span>리뷰 만족도 · 성숙도 평가(1~5)</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/tag-input.html" title="Tag input" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Tag input</b><span>분류 · 태그 입력</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/toggle-switch.html" title="Toggle switch" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Toggle switch</b><span>설정 · 필터 켜기/끄기</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/command-palette.html" title="Command palette" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Command palette</b><span>전역 검색 · 이동 (⌘K)</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/dynamic-menu.html" title="Dynamic menu" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Dynamic menu</b><span>행 단위 작업 메뉴</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/morph-tooltip.html" title="Morph tooltip" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Morph tooltip</b><span>상태 배지 설명</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/pagination-dots.html" title="Pagination dots" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Pagination dots</b><span>온보딩 · 안내 단계</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/segmented-control.html" title="Segmented control" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Segmented control</b><span>사업부문 필터</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/sidebar-collapse.html" title="Sidebar collapse" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Sidebar collapse</b><span>앱 사이드바 펼치기/접기</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/step-progress.html" title="Step progress" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Step progress</b><span>리뷰 결재 단계 · 작성 마법사</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/tab-pill.html" title="Tab pill" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Tab pill</b><span>위젯 · 상세 화면 탭</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/roll-links.html" title="Roll links" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Roll links</b><span>내비게이션 · 문서 링크 호버</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/scramble-text.html" title="Scramble text" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Scramble text</b><span>새 산출물 ID 발급 표시</span></div>
+      </article>
+      <article class="motion-card">
+        <iframe class="motion-frame" src="motion/word-roll.html" title="Word roll" loading="lazy"></iframe>
+        <div class="motion-meta"><b>Word roll</b><span>대시보드 수치 · 상태 문구 전환</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>6. 앱 레이아웃</h2>
+    <p class="lead">접히는 사이드바 · 상단 바(새로 만들기, ⌘K 검색, 알림, 사용자) · 페이지 헤더와 위젯 탭 구조입니다. 사이드바, 위젯 탭, 사업부문 필터, ⌘K 검색, 할 일 체크, 처리량 카드, 마법사 단계 표시, 길게 눌러 제출은 designbookmark 원본을 이식한 실제 컴포넌트(<code>js/motion-components.js</code>)입니다. 화면 4종을 전환해 볼 수 있고, 상단 테마와 함께 바뀝니다. <a href="layout.html" target="_blank" rel="noopener">전체 화면으로 열기</a></p>
+    <iframe class="motion-frame layout-frame" src="layout.html" title="앱 레이아웃 시안" loading="lazy"></iframe>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>7. 모션 토큰</h2>
+    <p class="lead">OS에서 "동작 줄이기"를 켜면 모든 이동 모션이 즉시 끝나도록 바뀝니다(<code>prefers-reduced-motion</code>).</p>
+    <div class="card">
+      <table>
+        <thead><tr><th>토큰</th><th>값</th><th>쓰는 곳</th></tr></thead>
+        <tbody>
+          <tr><td><code>fast</code></td><td>120ms</td><td>호버, 토글, 버튼 눌림</td></tr>
+          <tr><td><code>base</code></td><td>200ms</td><td>탭, 드롭다운, 배지</td></tr>
+          <tr><td><code>slow</code></td><td>320ms</td><td>사이드바, 패널, 테마 전환</td></tr>
+          <tr><td><code>ease</code></td><td><code>cubic-bezier(.2, 0, 0, 1)</code></td><td>기본</td></tr>
+          <tr><td><code>spring</code></td><td><code>cubic-bezier(.34, 1.4, .64, 1)</code></td><td>탭 표시줄, 단계 표시(살짝 튕김)</td></tr>
+        </tbody>
+      </table>
+      <div class="motion-demo" style="margin-top:16px">
+        <button class="btn btn-secondary" id="play">재생</button>
+        <div class="lane" id="lane-ease"><div class="box" style="transition:left var(--slow) var(--ease)"></div></div>
+        <div class="lane" id="lane-spring"><div class="box" style="background:var(--accent);transition:left var(--slow) var(--spring)"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">ADR-0006 디자인 시스템과 모션 · 시안 v0.1 · 2026-11-19</div></footer>
+
+<script>
+const CI = [
+  ["Navy", "#051469", "주 브랜드", 16.02],
+  ["Blue", "#1E64DC", "주요 액션", 5.37],
+  ["Cyan", "#00CDFF", "강조(다크) · 장식", 1.88],
+  ["Blue 900", "#285082", "", 8.20],
+  ["Blue 800", "#476996", "보조 텍스트", 5.63],
+  ["Blue 700", "#6586AA", "큰 텍스트·아이콘", 3.79],
+  ["Blue 600", "#81A0BE", "", null],
+  ["Blue 500", "#A0BED7", "다크 보조 텍스트", null],
+  ["Blue 400", "#BED7EB", "", null],
+  ["Blue 300", "#E1F0FF", "선택 영역", null],
+  ["White", "#FFFFFF", "배경", null]
+];
+document.getElementById("ci").innerHTML = CI.map(([n, h, u, c]) => {
+  const note = c == null ? "" : c >= 4.5
+    ? `<div class="note ok">흰 배경 ${c}:1 · 본문 가능</div>`
+    : c >= 3 ? `<div class="note" style="color:var(--st-needs)">흰 배경 ${c}:1 · 큰 텍스트만</div>`
+    : `<div class="note bad">흰 배경 ${c}:1 · 텍스트 금지</div>`;
+  return `<div class="swatch"><div class="chip" style="background:${h}"></div><div class="meta"><b>${n}</b><span class="mono">${h}</span>${u ? `<div class="note" style="color:var(--muted)">${u}</div>` : ""}${note}</div></div>`;
+}).join("");
+
+const TOKENS = [
+  ["--background", "페이지 배경"], ["--surface", "카드 · 사이드바"], ["--surface-2", "선택 · 강조 영역"],
+  ["--border", "구분선"], ["--foreground", "본문"], ["--muted", "보조 텍스트"], ["--brand", "제목 강조"],
+  ["--primary", "주요 버튼"], ["--link", "링크"], ["--accent", "강조 (라이트에서는 장식 전용)"], ["--ring", "포커스 링"]
+];
+function renderTokens() {
+  const cs = getComputedStyle(document.documentElement);
+  document.getElementById("tokens").innerHTML = TOKENS.map(([t, u]) => {
+    const v = cs.getPropertyValue(t).trim();
+    return `<tr><td><code>${t}</code></td><td><span class="tok"><span class="dot" style="background:${v}"></span><span class="mono">${v}</span></span></td><td>${u}</td></tr>`;
+  }).join("");
+}
+
+const STATUS = {
+  draft: ["작성 중", "--st-draft", "i-pencil"], review: ["검토 중", "--st-review", "i-clock"],
+  accepted: ["승인", "--st-accepted", "i-check"], rejected: ["반려", "--st-rejected", "i-x"],
+  needs: ["재검토 필요", "--st-needs", "i-alert"], waiver: ["예외 승인", "--st-waiver", "i-shield"],
+  superseded: ["대체됨", "--st-superseded", "i-branch"], deprecated: ["폐기", "--st-deprecated", "i-archive"]
+};
+const badge = k => { const [l, c, i] = STATUS[k]; return `<span class="badge" style="--c:var(${c})"><svg><use href="#${i}"/></svg>${l}</span>`; };
+document.getElementById("badges").innerHTML = Object.keys(STATUS).map(badge).join("");
+
+function seg(el, onChange) {
+  const thumb = el.querySelector(".thumb");
+  const btns = [...el.querySelectorAll("button")];
+  const select = v => {
+    btns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    const a = btns.find(b => b.dataset.v === v);
+    thumb.style.left = a.offsetLeft + "px";
+    thumb.style.width = a.offsetWidth + "px";
+    onChange && onChange(v);
+  };
+  btns.forEach(b => b.addEventListener("click", () => select(b.dataset.v)));
+  return select;
+}
+
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+};
+const selectTheme = seg(document.getElementById("theme"), v => {
+  if (v === "system") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", v);
+  store.set("theme", v);
+  requestAnimationFrame(renderTokens);
+});
+selectTheme(store.get("theme") || "system");
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderTokens);
+const MOTION = [...document.querySelectorAll(".motion-frame")];
+const resolvedTheme = () => document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+const syncMotion = () => MOTION.forEach(f => { try { f.contentWindow.postMessage({ type: "motion:theme", theme: resolvedTheme() }, "*"); } catch {} });
+MOTION.forEach(f => f.addEventListener("load", syncMotion));
+new MutationObserver(syncMotion).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncMotion);
+
+document.getElementById("play").addEventListener("click", () => {
+  ["lane-ease", "lane-spring"].forEach(id => document.getElementById(id).classList.toggle("go"));
+});
+</script>
+</body>
+</html>
