@@ -1,7 +1,8 @@
 import { getTranslations } from 'next-intl/server'
 import { EmergencyCodeDialog } from '@/features/users/emergency-code-dialog'
-import { USER_FILTERS, type UserFilter, UserTable } from '@/features/users/user-table'
-import { serverApi } from '@/shared/lib/api/server'
+import { UserBrowser } from '@/features/users/user-browser'
+import { USER_FILTERS, type UserFilter } from '@/features/users/user-filter'
+import { getMe } from '../../me'
 import { AdminForbidden, AdminHeading } from '../admin-heading'
 
 type Search = Promise<Record<string, string | string[] | undefined>>
@@ -9,37 +10,16 @@ type Search = Promise<Record<string, string | string[] | undefined>>
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? ''
 
 export default async function UsersPage({ searchParams }: { searchParams: Search }) {
-  const params = await searchParams
-  const q = one(params['q']).slice(0, 100)
+  const [me, params, t] = await Promise.all([getMe(), searchParams, getTranslations('users')])
+  if (!me.permissions.includes('users.manage')) return <AdminForbidden message={t('forbidden')} />
   const raw = one(params['filter'])
   const filter: UserFilter = USER_FILTERS.includes(raw as UserFilter) ? (raw as UserFilter) : 'all'
-  const cursor = one(params['cursor']) || undefined
-  const t = await getTranslations('users')
-
-  const { data, response } = await (
-    await serverApi()
-  ).GET('/api/v1/users', {
-    params: {
-      query: {
-        ...(q ? { q } : {}),
-        ...(filter === 'unassigned' ? { unassigned: true } : {}),
-        ...(filter === 'active' || filter === 'inactive' ? { status: filter } : {}),
-        ...(cursor ? { cursor } : {}),
-      },
-    },
-  })
-  if (response.status === 403 || !data) return <AdminForbidden message={t('forbidden')} />
+  const page = Math.max(1, Number.parseInt(one(params['page']), 10) || 1)
 
   return (
-    <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-8 px-4 py-10 sm:px-6">
+    <main className="flex flex-col gap-6 px-4 py-8 sm:px-6 lg:h-full lg:overflow-hidden lg:px-8">
       <AdminHeading title={t('title')} lead={t('lead')} action={<EmergencyCodeDialog />} />
-      <UserTable
-        items={data.items}
-        nextCursor={data.nextCursor}
-        q={q}
-        filter={filter}
-        paged={Boolean(cursor)}
-      />
+      <UserBrowser initialQ={one(params['q']).slice(0, 100)} initialFilter={filter} initialPage={page} />
     </main>
   )
 }

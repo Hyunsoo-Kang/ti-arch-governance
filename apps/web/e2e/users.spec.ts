@@ -20,9 +20,11 @@ test.describe('사용자 관리 (US2)', () => {
     await expect(admin.getByRole('heading', { name: '사용자 관리' })).toBeVisible()
     await expectNoA11yViolations(admin)
 
-    await admin.getByRole('link', { name: '역할 미지정' }).click()
+    await admin.getByRole('button', { name: '역할 미지정' }).click()
+    await expect(admin).toHaveURL(/filter=unassigned/)
     await admin.getByLabel('이름·이메일 검색').fill(memberEmail)
     await admin.getByRole('button', { name: '검색' }).click()
+    await expect(admin.getByRole('link', { name: '박신입' })).toHaveCount(1)
     await admin.getByRole('link', { name: '박신입' }).click()
     await expect(admin.getByText('부여된 역할이 없습니다')).toBeVisible()
     await expectNoA11yViolations(admin)
@@ -32,7 +34,9 @@ test.describe('사용자 관리 (US2)', () => {
     await admin.getByRole('button', { name: '부여', exact: true }).click()
     await expect(admin.getByText('영업 · 금융')).toBeVisible()
 
+    await member.getByRole('radio', { name: '다크' }).click()
     await member.reload()
+    await expect(member.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expect(member.getByText('영업 · 금융')).toBeVisible()
     await expect(member.getByRole('status').getByText('역할 미지정')).toHaveCount(0)
 

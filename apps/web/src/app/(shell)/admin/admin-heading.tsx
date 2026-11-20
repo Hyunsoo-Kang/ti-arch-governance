@@ -19,7 +19,7 @@ export function AdminHeading({ title, lead, action }: { title: string; lead?: st
 
 export function AdminForbidden({ message }: { message: string }) {
   return (
-    <main className="mx-auto max-w-6xl px-6 py-16">
+    <main className="px-4 py-16 sm:px-6 lg:px-8">
       <div
         role="alert"
         className="flex items-center gap-3 rounded-2xl border bg-surface p-6 text-sm text-muted shadow-card"

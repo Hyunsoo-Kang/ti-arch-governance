@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Prisma } from '../../../generated/prisma/client.js'
 import type { DivisionCode } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import type {
   ActiveAssignment,
@@ -17,8 +16,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export class PrismaUserRepository implements UserAdminRepository {
   constructor(@Inject(Database) private readonly db: Database) {}
 
-  async list(filter: UserListFilter): Promise<{ items: UserWithView[]; nextCursor: string | null }> {
-    if (filter.cursor && !UUID.test(filter.cursor)) throw new DomainError('validation', '잘못된 커서')
+  async list(filter: UserListFilter): Promise<{ items: UserWithView[]; total: number }> {
     const q = filter.q?.trim()
     const where: Prisma.UserWhereInput = {
       ...(q
@@ -31,16 +29,18 @@ export class PrismaUserRepository implements UserAdminRepository {
         : {}),
       ...(filter.status ? { status: filter.status } : {}),
       ...(filter.unassigned ? { assignments: { none: { revokedAt: null } } } : {}),
-      ...(filter.cursor ? { id: { lt: filter.cursor } } : {}),
     }
-    const rows = await this.db.client.user.findMany({
-      where,
-      include: userViewInclude,
-      orderBy: { id: 'desc' },
-      take: filter.limit + 1,
-    })
-    const items = rows.slice(0, filter.limit)
-    return { items, nextCursor: rows.length > filter.limit ? (items.at(-1)?.id ?? null) : null }
+    const [items, total] = await Promise.all([
+      this.db.client.user.findMany({
+        where,
+        include: userViewInclude,
+        orderBy: { id: 'desc' },
+        skip: (filter.page - 1) * filter.limit,
+        take: filter.limit,
+      }),
+      this.db.client.user.count({ where }),
+    ])
+    return { items, total }
   }
 
   find(userId: string): Promise<UserWithView | null> {

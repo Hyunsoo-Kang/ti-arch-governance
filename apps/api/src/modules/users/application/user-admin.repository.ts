@@ -5,7 +5,7 @@ export interface UserListFilter {
   q?: string | undefined
   unassigned?: boolean | undefined
   status?: 'active' | 'inactive' | undefined
-  cursor?: string | undefined
+  page: number
   limit: number
 }
 
@@ -16,7 +16,7 @@ export interface ActiveAssignment extends RoleGrant {
 export const USER_ADMIN_REPOSITORY = Symbol('USER_ADMIN_REPOSITORY')
 
 export interface UserAdminRepository {
-  list(filter: UserListFilter): Promise<{ items: UserWithView[]; nextCursor: string | null }>
+  list(filter: UserListFilter): Promise<{ items: UserWithView[]; total: number }>
   find(userId: string): Promise<UserWithView | null>
   activeAssignments(userId: string): Promise<ActiveAssignment[]>
   lockActiveAdmins(): Promise<string[]>

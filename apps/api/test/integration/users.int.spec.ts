@@ -32,6 +32,13 @@ describe('사용자 관리 API (US2)', () => {
     admin = await createUser({ email: 'admin@example.com', grants: [{ role: 'admin' }] })
   })
 
+  it('본인 테마를 저장하면 /me에 반영된다', async () => {
+    const user = await createUser()
+    await call('patch', '/me/preferences', user.cookie, { theme: 'dark' }).expect(204)
+    expect((await call('get', '/me', user.cookie).expect(200)).body).toMatchObject({ theme: 'dark' })
+    await call('patch', '/me/preferences', user.cookie, { theme: 'neon' }).expect(400)
+  })
+
   it('관리자가 아니면 사용자 관리와 비상 코드를 쓸 수 없다', async () => {
     const user = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
     await call('get', '/users', user.cookie).expect(403)
@@ -40,7 +47,7 @@ describe('사용자 관리 API (US2)', () => {
     await call('post', '/admin/emergency-codes', user.cookie, { email: 'a@example.com' }).expect(403)
   })
 
-  it('목록은 검색·역할 미지정·상태로 거르고 커서로 넘긴다', async () => {
+  it('목록은 검색·역할 미지정·상태로 거르고 페이지 번호로 넘긴다', async () => {
     await createUser({ email: 'kim@example.com', name: '김미지정' })
     await createUser({
       email: 'lee@example.com',
@@ -56,18 +63,16 @@ describe('사용자 관리 API (US2)', () => {
       'kim@example.com',
     ])
     const search = await call('get', `/users?q=${encodeURIComponent('영업')}`, admin.cookie).expect(200)
-    expect(search.body).toMatchObject({
-      items: [{ email: 'lee@example.com', unassigned: false }],
-      nextCursor: null,
-    })
+    expect(search.body).toMatchObject({ items: [{ email: 'lee@example.com', unassigned: false }], total: 1 })
     const inactive = await call('get', '/users?status=inactive', admin.cookie).expect(200)
     expect((inactive.body as { items: unknown[] }).items).toHaveLength(1)
 
     const first = await call('get', '/users?limit=3', admin.cookie).expect(200)
-    const page = first.body as { items: { id: string }[]; nextCursor: string }
-    expect(page.items).toHaveLength(3)
-    const second = await call('get', `/users?limit=3&cursor=${page.nextCursor}`, admin.cookie).expect(200)
-    expect(second.body).toMatchObject({ items: [{ email: 'admin@example.com' }], nextCursor: null })
+    expect(first.body).toMatchObject({ total: 4, page: 1, limit: 3 })
+    expect((first.body as { items: unknown[] }).items).toHaveLength(3)
+    const second = await call('get', '/users?limit=3&page=2', admin.cookie).expect(200)
+    expect(second.body).toMatchObject({ items: [{ email: 'admin@example.com' }], total: 4, page: 2 })
+    await call('get', '/users?page=0', admin.cookie).expect(400)
     await call('get', '/users?limit=0', admin.cookie).expect(400)
   })
 

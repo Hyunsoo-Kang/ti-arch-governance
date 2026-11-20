@@ -1,13 +1,43 @@
+import { cookies } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
-import { AppHeader } from './app-header'
 import { getMe } from './me'
+import type { NavGroup } from './nav-items'
+import { Sidebar } from './sidebar'
+import type { Theme } from './theme-toggle'
+import { Topbar } from './topbar'
+
+const THEMES = new Set<string>(['light', 'dark'])
 
 export default async function ShellLayout({ children }: { children: ReactNode }) {
-  const me = await getMe()
+  const [me, jar, t] = await Promise.all([getMe(), cookies(), getTranslations('nav')])
+  const theme = jar.get('tig_theme')?.value
+  const groups: NavGroup[] = [
+    { label: t('groupMenu'), items: [{ href: '/', label: t('home'), icon: 'home', exact: true }] },
+    ...(me.permissions.includes('users.manage')
+      ? [
+          {
+            label: t('groupAdmin'),
+            items: [{ href: '/admin/users', label: t('users'), icon: 'users' as const }],
+          },
+        ]
+      : []),
+  ]
+
   return (
-    <div className="min-h-dvh bg-background">
-      <AppHeader me={me} />
-      {children}
+    <div className="flex h-dvh overflow-hidden bg-background">
+      <Sidebar groups={groups} initialCollapsed={jar.get('tig_sidebar')?.value === 'collapsed'} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Topbar me={me} groups={groups} themeCookie={theme && THEMES.has(theme) ? (theme as Theme) : null} />
+        <div
+          role="region"
+          aria-label={t('content')}
+          tabIndex={0}
+          className="relative min-h-0 flex-1 overflow-y-auto focus:outline-none"
+        >
+          {children}
+        </div>
+      </div>
     </div>
   )
 }

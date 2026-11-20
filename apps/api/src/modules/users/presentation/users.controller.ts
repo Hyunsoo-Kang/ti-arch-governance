@@ -36,7 +36,7 @@ export class UsersController {
       q: query.q,
       unassigned: query.unassigned,
       status: query.status,
-      cursor: query.cursor,
+      page: query.page ?? 1,
       limit: query.limit ?? 20,
     })
   }

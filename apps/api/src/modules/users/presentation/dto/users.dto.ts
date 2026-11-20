@@ -30,7 +30,9 @@ export class UserDetailDto extends UserSummaryDto {
 
 export class UserPageDto {
   @ApiProperty({ type: [UserDetailDto] }) items: UserDetailDto[]
-  @ApiProperty({ type: String, nullable: true }) nextCursor: string | null
+  @ApiProperty({ description: '조건에 맞는 전체 사용자 수' }) total: number
+  @ApiProperty({ minimum: 1 }) page: number
+  @ApiProperty({ minimum: 1, maximum: 100 }) limit: number
 }
 
 export class ListUsersQueryDto {
@@ -51,10 +53,12 @@ export class ListUsersQueryDto {
   @IsIn(STATUSES)
   status?: 'active' | 'inactive'
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ minimum: 1, default: 1 })
   @IsOptional()
-  @IsString()
-  cursor?: string
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
   @IsOptional()
@@ -95,4 +99,10 @@ export class MeDto extends UserDetailDto {
   @ApiProperty({ enum: ['light', 'dark', 'system'], enumName: 'Theme' }) theme: 'light' | 'dark' | 'system'
   @ApiProperty({ type: [String], description: '메뉴 표시용 요약. 권한 판정은 서버가 한다' })
   permissions: string[]
+}
+
+export class PreferencesDto {
+  @ApiProperty({ enum: ['light', 'dark', 'system'], enumName: 'Theme' })
+  @IsIn(['light', 'dark', 'system'])
+  theme: 'light' | 'dark' | 'system'
 }

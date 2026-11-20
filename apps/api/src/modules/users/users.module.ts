@@ -6,6 +6,7 @@ import { GrantRoleHandler } from './application/grant-role.handler.js'
 import { ListUsersQuery } from './application/list-users.query.js'
 import { OnUserSignedUp } from './application/on-user-signed-up.js'
 import { RevokeRoleHandler } from './application/revoke-role.handler.js'
+import { SetThemeHandler } from './application/set-theme.handler.js'
 import { SetUserStatusHandler } from './application/set-user-status.handler.js'
 import { SUBJECT_READER } from './application/subject.reader.js'
 import { USER_ACCOUNTS_REPOSITORY } from './application/user-accounts.repository.js'
@@ -30,6 +31,7 @@ import { UsersController } from './presentation/users.controller.js'
     RevokeRoleHandler,
     SetUserStatusHandler,
     OnUserSignedUp,
+    SetThemeHandler,
     { provide: SUBJECT_READER, useClass: PrismaSubjectReader },
     { provide: USER_ACCOUNTS_REPOSITORY, useClass: PrismaUserAccountsRepository },
     { provide: USER_ADMIN_REPOSITORY, useClass: PrismaUserRepository },

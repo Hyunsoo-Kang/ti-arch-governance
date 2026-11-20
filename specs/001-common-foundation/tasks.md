@@ -391,7 +391,7 @@ description: "공통 기반 구현 작업 목록"
 
 - [ ] T109 [P] [US5] 검색 쿼리를 만든다: `apps/api/src/modules/search/application/search.query.ts`(`Artifact.code` 접두 일치 + 제목 trigram. 승인본만 보는 주체는 `Artifact.approvedTitle`, 그 밖에는 `Artifact.searchTitle`. `visibleScope` 조건)와 `apps/api/src/modules/search/presentation/search.controller.ts`
 - [ ] T110 [P] [US5] inbox 조회 API를 만든다: `apps/api/src/modules/inbox/application/list-inbox.query.ts`, `apps/api/src/modules/inbox/presentation/inbox.controller.ts`(`/inbox/work-items`, `/inbox/notifications`, `/inbox/notifications/read`)
-- [ ] T111 [P] [US5] 테마 설정 API를 만든다: `apps/api/src/modules/users/presentation/me.controller.ts`에 `PATCH /me/preferences`(`User.theme`)
+- [X] T111 [P] [US5] 테마 설정 API를 만든다: `apps/api/src/modules/users/presentation/me.controller.ts`에 `PATCH /me/preferences`(`User.theme`)
 - [ ] T112 [US5] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [ ] T113 [US5] 셸 레이아웃을 만든다: `apps/web/src/app/(shell)/layout.tsx`
   - 서버에서 `/me` 조회

@@ -15,6 +15,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Me_preferences"];
+        trace?: never;
+    };
     "/api/v1/org": {
         parameters: {
             query?: never;
@@ -312,6 +328,9 @@ export interface components {
             traceId: string;
             errors?: components["schemas"]["FieldErrorDto"][];
         };
+        PreferencesDto: {
+            theme: components["schemas"]["Theme"];
+        };
         OrgTeamDto: {
             /** @example DTI */
             code: string;
@@ -343,7 +362,10 @@ export interface components {
         };
         UserPageDto: {
             items: components["schemas"]["UserDetailDto"][];
-            nextCursor: string | null;
+            /** @description 조건에 맞는 전체 사용자 수 */
+            total: number;
+            page: number;
+            limit: number;
         };
         UserStatusDto: {
             status: components["schemas"]["UserStatus"];
@@ -458,6 +480,46 @@ export interface operations {
             };
         };
     };
+    Me_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesDto"];
+            };
+        };
+        responses: {
+            /** @description 저장됨 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     Divisions_org: {
         parameters: {
             query?: never;
@@ -505,7 +567,7 @@ export interface operations {
                 /** @description 활성 역할이 없는 사용자만 */
                 unassigned?: boolean;
                 status?: components["schemas"]["UserStatus"];
-                cursor?: string;
+                page?: number;
                 limit?: number;
             };
             header?: never;

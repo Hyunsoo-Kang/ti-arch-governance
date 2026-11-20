@@ -130,7 +130,14 @@
   "nav": {
     "home": "홈",
     "users": "사용자 관리",
-    "main": "주 메뉴"
+    "main": "주 메뉴",
+    "groupMenu": "메뉴",
+    "groupAdmin": "관리",
+    "expand": "메뉴 펼치기",
+    "collapse": "메뉴 접기",
+    "open": "메뉴 열기",
+    "close": "메뉴 닫기",
+    "content": "본문"
   },
   "area": {
     "AA": "애플리케이션(AA)",
@@ -162,8 +169,6 @@
     },
     "unassigned": "역할 미지정",
     "empty": "조건에 맞는 사용자가 없습니다",
-    "next": "다음",
-    "first": "처음으로",
     "back": "사용자 목록",
     "profile": "기본 정보",
     "phone": "휴대폰",
@@ -189,7 +194,10 @@
     "activeNote": "로그인할 수 있는 활성 계정입니다.",
     "inactiveNote": "비활성 계정입니다. 로그인할 수 없고 작성한 산출물은 \"비활성 사용자\"로 표시됩니다.",
     "forbidden": "사용자 관리는 플랫폼 관리자만 할 수 있습니다.",
-    "notFound": "사용자를 찾을 수 없습니다."
+    "notFound": "사용자를 찾을 수 없습니다.",
+    "total": "총 {total}명",
+    "range": "{from}–{to}",
+    "open": "상세 보기"
   },
   "emergency": {
     "open": "비상 코드 발급",
@@ -211,5 +219,17 @@
     "close": "닫기",
     "again": "다른 이메일",
     "noChallenge": "이 이메일로 요청된 인증 코드가 없습니다. 사용자가 먼저 로그인·회원가입 화면에서 코드를 요청해야 합니다"
+  },
+  "theme": {
+    "label": "화면 테마",
+    "light": "라이트",
+    "system": "시스템 설정",
+    "dark": "다크"
+  },
+  "pagination": {
+    "label": "페이지",
+    "prev": "이전 페이지",
+    "next": "다음 페이지",
+    "page": "{page} 페이지"
   }
 }

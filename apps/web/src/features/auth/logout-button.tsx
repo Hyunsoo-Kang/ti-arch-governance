@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { LogOut } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/shared/ui/button'
 import { authApi } from './api'
@@ -10,9 +11,11 @@ export function LogoutButton() {
   const router = useRouter()
   return (
     <Button
-      variant="outline"
-      size="sm"
-      className="border-white/40 bg-transparent whitespace-nowrap text-white hover:bg-white/10"
+      variant="ghost"
+      size="icon"
+      aria-label={t('logout')}
+      title={t('logout')}
+      className="rounded-full text-muted hover:text-foreground"
       onClick={() => {
         void authApi.logout().finally(() => {
           router.replace('/login')
@@ -20,7 +23,7 @@ export function LogoutButton() {
         })
       }}
     >
-      {t('logout')}
+      <LogOut aria-hidden className="size-4" />
     </Button>
   )
 }

@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { AccountStatus, RoleEditor } from '@/features/users/role-editor'
-import { UserStatusBadge } from '@/features/users/user-table'
+import { UserStatusBadge } from '@/features/users/user-status-badge'
 import { serverApi } from '@/shared/lib/api/server'
 import { AdminForbidden, AdminHeading } from '../../admin-heading'
 
@@ -24,7 +24,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ use
   ] as const
 
   return (
-    <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-8 px-4 py-10 sm:px-6">
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-8 px-4 py-8 sm:px-6 lg:px-8">
       <Link
         href="/admin/users"
         className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-link hover:underline"

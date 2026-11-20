@@ -14,9 +14,9 @@ export class ListUsersQuery {
   async execute(
     actor: Subject,
     filter: UserListFilter,
-  ): Promise<{ items: UserDetailView[]; nextCursor: string | null }> {
+  ): Promise<{ items: UserDetailView[]; total: number; page: number; limit: number }> {
     requireAdmin(actor, 'users.manage')
     const page = await this.users.list(filter)
-    return { items: page.items.map(toUserDetail), nextCursor: page.nextCursor }
+    return { items: page.items.map(toUserDetail), total: page.total, page: filter.page, limit: filter.limit }
   }
 }
