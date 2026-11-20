@@ -20,7 +20,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
 
   return (
     <main className="flex flex-col lg:h-[calc(100%-4rem)]">
-      <AdminHeading eyebrow="AUDIT" title={t('title')} lead={t('lead')} />
+      <AdminHeading eyebrow="AUDIT" image="/images/kv-data.jpg" title={t('title')} lead={t('lead')} />
       <div className="flex min-h-0 flex-1 flex-col px-4 pb-6 sm:px-6 lg:px-8">
         <AuditTable
           initialPeriod={period}

@@ -8,17 +8,19 @@ export function AdminHeading({
   action,
   leading,
   eyebrow = 'ADMIN',
+  image = '/images/kv-tech.jpg',
 }: {
   title: string
   lead?: string | undefined
   action?: ReactNode
   leading?: ReactNode
   eyebrow?: string
+  image?: string
 }) {
   return (
     <section className="relative isolate -mt-16 h-[264px] shrink-0 overflow-hidden text-white lg:h-60">
       <img
-        src="/images/kv-tech.jpg"
+        src={image}
         alt=""
         className="m-hero-in absolute inset-0 -z-20 size-full object-cover object-[60%_45%]"
       />
