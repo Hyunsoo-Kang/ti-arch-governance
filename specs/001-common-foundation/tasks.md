@@ -361,15 +361,15 @@ description: "공통 기반 구현 작업 목록"
 
 ### Tests for User Story 4
 
-- [ ] T100 [P] [US4] 감사 조회 통합 테스트를 쓴다: `apps/api/test/integration/audit-query.int.spec.ts`(기간·행위자·대상·`actionPrefix` 필터, 커서 페이지, 일반 사용자 403, 수정·삭제 경로 없음 확인: openapi.json에 `/audit` PATCH·DELETE 없음)
-- [ ] T101 [P] [US4] 감사 화면 E2E를 쓴다: `apps/web/e2e/audit.spec.ts`(최근 7일·권한 변경 필터, axe)
+- [X] T100 [P] [US4] 감사 조회 통합 테스트를 쓴다: `apps/api/test/integration/audit-query.int.spec.ts`(기간·행위자·대상·`actionPrefix` 필터, 커서 페이지, 일반 사용자 403, 수정·삭제 경로 없음 확인: openapi.json에 `/audit` PATCH·DELETE 없음)
+- [X] T101 [P] [US4] 감사 화면 E2E를 쓴다: `apps/web/e2e/audit.spec.ts`(최근 7일·권한 변경 필터, axe)
 
 ### Implementation for User Story 4
 
-- [ ] T102 [US4] 감사 조회를 만든다: `apps/api/src/modules/audit/application/list-audit.query.ts`(`AuditEntry.occurredAt` desc 커서, 인덱스 사용)
-- [ ] T103 [US4] 감사 API를 만든다: `apps/api/src/modules/audit/presentation/audit.controller.ts`(`GET /audit`, `audit.read` 권한)
-- [ ] T104 [US4] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T105 [P] [US4] 감사 화면을 만든다: `apps/web/src/app/(shell)/admin/audit/page.tsx`, `apps/web/src/features/audit/audit-filters.tsx`(기간 프리셋·행위 유형·사용자), `apps/web/src/features/audit/audit-table.tsx`(KST 시각, 전/후 diff 펼침)
+- [X] T102 [US4] 감사 조회를 만든다: `apps/api/src/modules/audit/application/list-audit.query.ts`(`AuditEntry.occurredAt` desc 커서, 인덱스 사용)
+- [X] T103 [US4] 감사 API를 만든다: `apps/api/src/modules/audit/presentation/audit.controller.ts`(`GET /audit`, `audit.read` 권한)
+- [X] T104 [US4] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T105 [P] [US4] 감사 화면을 만든다: `apps/web/src/app/(shell)/admin/audit/page.tsx`, `apps/web/src/features/audit/audit-filters.tsx`(기간 프리셋·행위 유형·사용자), `apps/web/src/features/audit/audit-table.tsx`(KST 시각, 전/후 diff 펼침)
 
 **Checkpoint**: 감사 기록을 걸러 볼 수 있다
 
