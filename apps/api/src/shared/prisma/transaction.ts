@@ -15,6 +15,10 @@ export class Database {
     return current.getStore() ?? this.prisma.client
   }
 
+  detached<T>(fn: () => Promise<T>): Promise<T> {
+    return current.exit(fn)
+  }
+
   async transaction<T>(fn: () => Promise<T>): Promise<T> {
     if (current.getStore()) return fn()
     return this.prisma.client.$transaction((tx) => current.run(tx, fn), { timeout: 10_000 })

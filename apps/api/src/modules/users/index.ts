@@ -3,3 +3,4 @@ export { SUBJECT_READER, type SubjectReader } from './application/subject.reader
 export { UserAccounts } from './application/user-accounts.service.js'
 export { GetMeQuery, type MeView } from './application/get-me.query.js'
 export { MeDto } from './presentation/dto/users.dto.js'
+export { DivisionDto } from './presentation/dto/me.dto.js'

@@ -21,7 +21,8 @@
     "dev:reset-codes": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/dev-reset-codes.ts",
     "sms:last": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/sms-last.ts",
     "start:e2e": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local src/main.ts",
-    "dev:grant": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/dev-grant.ts"
+    "dev:grant": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/dev-grant.ts",
+    "seed:dev": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local prisma/seed.dev.ts"
   },
   "prisma": {
     "seed": "node --import @swc-node/register/esm-register prisma/seed.ts"

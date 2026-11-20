@@ -255,6 +255,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Artifacts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Artifacts_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{code}/versions/{versionNo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Artifacts_version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{code}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Artifacts_links"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{code}/deprecate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Artifacts_deprecate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -442,6 +522,102 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
             purpose: components["schemas"]["CodePurpose"];
+        };
+        /** @enum {string} */
+        ArtifactType: "PRN" | "BSL" | "ADR" | "REV" | "CMP";
+        /** @enum {string} */
+        VersionStatus: "draft" | "in_review" | "approved" | "rejected" | "waived" | "superseded" | "deprecated";
+        ArtifactSummaryDto: {
+            /** @example PRN-AA-0007 */
+            code: string;
+            type: components["schemas"]["ArtifactType"];
+            division: components["schemas"]["DivisionDto"];
+            /** @description 볼 수 있는 가장 최신 버전의 제목 */
+            title: string;
+            status: components["schemas"]["VersionStatus"];
+            needsReview: boolean;
+            latestVersionNo: number;
+            approvedVersionNo: number | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ArtifactPageDto: {
+            items: components["schemas"]["ArtifactSummaryDto"][];
+            nextCursor: string | null;
+        };
+        UserRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description false면 "비활성 사용자"로 표시 */
+            active: boolean;
+        };
+        ArtifactVersionItemDto: {
+            versionNo: number;
+            status: components["schemas"]["VersionStatus"];
+            needsReview: boolean;
+            title: string;
+            /** Format: date-time */
+            approvedAt: string | null;
+        };
+        ArtifactDetailDto: {
+            /** @example PRN-AA-0007 */
+            code: string;
+            type: components["schemas"]["ArtifactType"];
+            /** @enum {string|null} */
+            architectArea: "AA" | "TA" | "DA" | null;
+            division: components["schemas"]["DivisionDto"];
+            author: components["schemas"]["UserRefDto"];
+            owner: components["schemas"]["UserRefDto"];
+            /** @enum {string} */
+            lifecycle: "active" | "deprecated";
+            latestVersionNo: number;
+            approvedVersionNo: number | null;
+            versions: components["schemas"]["ArtifactVersionItemDto"][];
+            /** @description 분류(US6에서 채움) */
+            terms: Record<string, never>[];
+            /** @description 태그(US6에서 채움) */
+            tags: Record<string, never>[];
+            /** @description 이전 부문 본인 작성 문서 등 수정할 수 없는 상태 */
+            readOnly: boolean;
+            etag: string;
+        };
+        ArtifactVersionDto: {
+            code: string;
+            versionNo: number;
+            /** @example PRN-AA-0007@v3 */
+            citation: string;
+            status: components["schemas"]["VersionStatus"];
+            /** @description 상위 산출물 개정으로 붙는 표시. 상태가 아니다 */
+            needsReview: boolean;
+            title: string;
+            summary: string;
+            body: Record<string, never>;
+            bodySchema: string;
+            approvedBy: components["schemas"]["UserRefDto"] | null;
+            /** Format: date-time */
+            approvedAt: string | null;
+            /** @description 대체한 버전 인용 */
+            supersedes: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        LinkDto: {
+            /** @example PRN-AA-0007@v2 */
+            citation: string;
+            title: string | null;
+            /** @enum {string} */
+            relation: "grounds" | "applies" | "supersedes" | "relates";
+            needsReview: boolean;
+            accessible: boolean;
+            targetStatus: components["schemas"]["VersionStatus"] | null;
+        };
+        LinksDto: {
+            upstream: components["schemas"]["LinkDto"][];
+            downstream: components["schemas"]["LinkDto"][];
+        };
+        DeprecateDto: {
+            reason: string;
         };
     };
     responses: never;
@@ -1239,6 +1415,239 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Artifacts_list: {
+        parameters: {
+            query?: {
+                type?: components["schemas"]["ArtifactType"];
+                divisionCode?: components["schemas"]["DivisionCode"];
+                status?: components["schemas"]["VersionStatus"];
+                needsReview?: boolean;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactPageDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Artifacts_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactDetailDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Artifacts_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Artifacts_links: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 권한 없는 상대는 인용만 보이고 title은 null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinksDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Artifacts_deprecate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeprecateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactDetailDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

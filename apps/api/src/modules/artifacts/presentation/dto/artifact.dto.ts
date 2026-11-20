@@ -1,0 +1,131 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { Transform, Type } from 'class-transformer'
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator'
+import { ARCHITECT_AREAS, DIVISION_CODES, type DivisionCode } from '../../../../shared/authz/index.js'
+import { DivisionDto } from '../../../users/index.js'
+import { VERSION_STATUSES, type VersionStatus } from '../../domain/version-status.js'
+
+const TYPES = ['PRN', 'BSL', 'ADR', 'REV', 'CMP'] as const
+
+export class UserRefDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty() name: string
+  @ApiProperty({ description: 'false면 "비활성 사용자"로 표시' }) active: boolean
+}
+
+export class ArtifactSummaryDto {
+  @ApiProperty({ example: 'PRN-AA-0007' }) code: string
+  @ApiProperty({ enum: TYPES, enumName: 'ArtifactType' }) type: string
+  @ApiProperty({ type: DivisionDto }) division: DivisionDto
+  @ApiProperty({ description: '볼 수 있는 가장 최신 버전의 제목' }) title: string
+  @ApiProperty({ enum: VERSION_STATUSES, enumName: 'VersionStatus' }) status: VersionStatus
+  @ApiProperty() needsReview: boolean
+  @ApiProperty() latestVersionNo: number
+  @ApiProperty({ type: Number, nullable: true }) approvedVersionNo: number | null
+  @ApiProperty({ format: 'date-time' }) updatedAt: string
+}
+
+export class ArtifactPageDto {
+  @ApiProperty({ type: [ArtifactSummaryDto] }) items: ArtifactSummaryDto[]
+  @ApiProperty({ type: String, nullable: true }) nextCursor: string | null
+}
+
+export class ArtifactVersionItemDto {
+  @ApiProperty() versionNo: number
+  @ApiProperty({ enum: VERSION_STATUSES, enumName: 'VersionStatus' }) status: VersionStatus
+  @ApiProperty() needsReview: boolean
+  @ApiProperty() title: string
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) approvedAt: string | null
+}
+
+export class ArtifactDetailDto {
+  @ApiProperty({ example: 'PRN-AA-0007' }) code: string
+  @ApiProperty({ enum: TYPES, enumName: 'ArtifactType' }) type: string
+  @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea', type: String, nullable: true })
+  architectArea: string | null
+  @ApiProperty({ type: DivisionDto }) division: DivisionDto
+  @ApiProperty({ type: UserRefDto }) author: UserRefDto
+  @ApiProperty({ type: UserRefDto }) owner: UserRefDto
+  @ApiProperty({ enum: ['active', 'deprecated'] }) lifecycle: 'active' | 'deprecated'
+  @ApiProperty() latestVersionNo: number
+  @ApiProperty({ type: Number, nullable: true }) approvedVersionNo: number | null
+  @ApiProperty({ type: [ArtifactVersionItemDto] }) versions: ArtifactVersionItemDto[]
+  @ApiProperty({ type: [Object], description: '분류(US6에서 채움)' }) terms: never[]
+  @ApiProperty({ type: [Object], description: '태그(US6에서 채움)' }) tags: never[]
+  @ApiProperty({ description: '이전 부문 본인 작성 문서 등 수정할 수 없는 상태' }) readOnly: boolean
+  @ApiProperty() etag: string
+}
+
+export class ArtifactVersionDto {
+  @ApiProperty() code: string
+  @ApiProperty() versionNo: number
+  @ApiProperty({ example: 'PRN-AA-0007@v3' }) citation: string
+  @ApiProperty({ enum: VERSION_STATUSES, enumName: 'VersionStatus' }) status: VersionStatus
+  @ApiProperty({ description: '상위 산출물 개정으로 붙는 표시. 상태가 아니다' }) needsReview: boolean
+  @ApiProperty() title: string
+  @ApiProperty() summary: string
+  @ApiProperty({ type: Object }) body: unknown
+  @ApiProperty() bodySchema: string
+  @ApiProperty({ type: UserRefDto, nullable: true }) approvedBy: UserRefDto | null
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) approvedAt: string | null
+  @ApiProperty({ type: String, nullable: true, description: '대체한 버전 인용' }) supersedes: string | null
+  @ApiProperty({ format: 'date-time' }) createdAt: string
+}
+
+export class LinkDto {
+  @ApiProperty({ example: 'PRN-AA-0007@v2' }) citation: string
+  @ApiProperty({ type: String, nullable: true }) title: string | null
+  @ApiProperty({ enum: ['grounds', 'applies', 'supersedes', 'relates'] }) relation: string
+  @ApiProperty() needsReview: boolean
+  @ApiProperty() accessible: boolean
+  @ApiProperty({ enum: VERSION_STATUSES, enumName: 'VersionStatus', nullable: true })
+  targetStatus: VersionStatus | null
+}
+
+export class LinksDto {
+  @ApiProperty({ type: [LinkDto] }) upstream: LinkDto[]
+  @ApiProperty({ type: [LinkDto] }) downstream: LinkDto[]
+}
+
+export class ListArtifactsQueryDto {
+  @ApiPropertyOptional({ enum: TYPES, enumName: 'ArtifactType' })
+  @IsOptional()
+  @IsIn(TYPES)
+  type?: (typeof TYPES)[number]
+
+  @ApiPropertyOptional({ enum: DIVISION_CODES, enumName: 'DivisionCode' })
+  @IsOptional()
+  @IsIn(DIVISION_CODES)
+  divisionCode?: DivisionCode
+
+  @ApiPropertyOptional({ enum: VERSION_STATUSES, enumName: 'VersionStatus' })
+  @IsOptional()
+  @IsIn(VERSION_STATUSES)
+  status?: VersionStatus
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (value === 'true' ? true : value === 'false' ? false : value))
+  @IsBoolean()
+  needsReview?: boolean
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  cursor?: string
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number
+}
+
+export class DeprecateDto {
+  @ApiProperty({ minLength: 1, maxLength: 500 })
+  @IsString()
+  @Length(1, 500)
+  reason: string
+}

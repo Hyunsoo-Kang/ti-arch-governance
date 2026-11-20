@@ -1,0 +1,62 @@
+import { Inject, Injectable } from '@nestjs/common'
+import type { DivisionCode, Subject } from '../../../shared/authz/index.js'
+import { DomainError } from '../../../shared/errors/domain-error.js'
+import { Database } from '../../../shared/prisma/transaction.js'
+import { AuditRecorder } from '../../audit/index.js'
+import type { Artifact, VersionState } from '../domain/artifact.js'
+import { parseCode } from '../domain/artifact-code.js'
+import { can, recordDenial, resourceOf } from './artifact-access.js'
+import { ARTIFACT_REPOSITORY, type ArtifactRepository } from './artifact.repository.js'
+import type { DivisionRefView, UserRefView } from './artifact-views.js'
+
+@Injectable()
+export class ArtifactReader {
+  constructor(
+    @Inject(ARTIFACT_REPOSITORY) private readonly artifacts: ArtifactRepository,
+    @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(Database) private readonly db: Database,
+  ) {}
+
+  async visible(
+    actor: Subject,
+    code: string,
+  ): Promise<{ artifact: Artifact; versions: Readonly<VersionState>[] }> {
+    const artifact = parseCode(code) ? await this.artifacts.load(code) : null
+    const versions = artifact
+      ? artifact.versions.filter((v) => can(actor, 'artifact.read', resourceOf(artifact.snapshot, v)))
+      : []
+    if (!artifact || versions.length === 0) {
+      await recordDenial(this.db, this.audit, code, null)
+      throw new DomainError('not-found', '산출물 없음')
+    }
+    return { artifact, versions }
+  }
+
+  peek(actor: Subject, artifact: Artifact | null, versionNo: number): Readonly<VersionState> | null {
+    const version = artifact?.versions.find((v) => v.versionNo === versionNo)
+    return artifact && version && can(actor, 'artifact.read', resourceOf(artifact.snapshot, version))
+      ? version
+      : null
+  }
+
+  async users(ids: readonly (string | null)[]): Promise<Map<string, UserRefView>> {
+    const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))]
+    const rows = await this.db.client.user.findMany({
+      where: { id: { in: wanted } },
+      select: { id: true, name: true, status: true },
+    })
+    return new Map(rows.map((u) => [u.id, { id: u.id, name: u.name, active: u.status === 'active' }]))
+  }
+
+  async division(id: string): Promise<DivisionRefView> {
+    const row = await this.db.client.division.findUniqueOrThrow({
+      where: { id },
+      select: { id: true, code: true, name: true },
+    })
+    return { id: row.id, code: row.code as DivisionCode, name: row.name }
+  }
+}
+
+export function userRef(users: Map<string, UserRefView>, id: string): UserRefView {
+  return users.get(id) ?? { id, name: '', active: false }
+}
