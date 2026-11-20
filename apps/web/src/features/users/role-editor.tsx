@@ -40,8 +40,8 @@ function Card({ title, aside, children }: { title: string; aside?: ReactNode; ch
 
 function Step({ index, label, children }: { index: number; label: string; children: ReactNode }) {
   return (
-    <fieldset className="m-value-roll grid gap-3">
-      <legend className="flex items-center gap-2 text-sm font-bold text-foreground">
+    <fieldset className="m-value-roll">
+      <legend className="mb-3 flex items-center gap-2.5 text-sm font-bold text-foreground">
         <span className="grid size-5 place-items-center rounded-full bg-action text-[11px] font-black text-white">
           {index}
         </span>
@@ -259,7 +259,7 @@ export function RoleEditor({
 
       {panelOpen ? (
         <form
-          className="m-value-roll mt-6 grid gap-5 border-t pt-5"
+          className="m-value-roll mt-6 grid gap-7 border-t pt-5"
           onSubmit={(event) => {
             event.preventDefault()
             void grant()
