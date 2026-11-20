@@ -1,4 +1,20 @@
 export interface paths {
+    "/api/v1/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Audit_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -339,6 +355,45 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AuditActorDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description false면 "비활성 사용자"로 표시 */
+            active: boolean;
+        };
+        AuditEntryDto: {
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            actor: components["schemas"]["AuditActorDto"] | null;
+            actorEmail: string | null;
+            /** @example role.granted */
+            action: string;
+            /** @example user */
+            targetType: string;
+            targetId: string | null;
+            before: Record<string, never> | null;
+            after: Record<string, never> | null;
+            traceId: string;
+        };
+        AuditPageDto: {
+            items: components["schemas"]["AuditEntryDto"][];
+            nextCursor: string | null;
+        };
+        FieldErrorDto: {
+            field: string;
+            message: string;
+        };
+        ProblemDto: {
+            /** @example /problems/validation */
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            traceId: string;
+            errors?: components["schemas"]["FieldErrorDto"][];
+        };
         /** @enum {string} */
         UserStatus: "active" | "inactive";
         OrgUnitRefDto: {
@@ -394,19 +449,6 @@ export interface components {
             theme: components["schemas"]["Theme"];
             /** @description 메뉴 표시용 요약. 권한 판정은 서버가 한다 */
             permissions: string[];
-        };
-        FieldErrorDto: {
-            field: string;
-            message: string;
-        };
-        ProblemDto: {
-            /** @example /problems/validation */
-            type: string;
-            title: string;
-            status: number;
-            detail?: string;
-            traceId: string;
-            errors?: components["schemas"]["FieldErrorDto"][];
         };
         PreferencesDto: {
             theme: components["schemas"]["Theme"];
@@ -628,6 +670,65 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    Audit_list: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                actorId?: string;
+                /** @description 행위자 이름·이메일 부분 일치 */
+                actor?: string;
+                targetType?: string;
+                targetId?: string;
+                /** @description 예: role. 또는 auth.login */
+                actionPrefix?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 관리자·감사자. 수정·삭제 API는 없다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPageDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     Me_me: {
         parameters: {
             query?: never;
