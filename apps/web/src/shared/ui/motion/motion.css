@@ -163,3 +163,30 @@
     animation: none;
   }
 }
+
+@keyframes otp-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(1px);
+  }
+}
+.m-otp-shake {
+  animation: otp-shake 0.42s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-otp-shake {
+    animation: none;
+  }
+}

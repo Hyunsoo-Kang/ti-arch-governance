@@ -35,11 +35,16 @@ const select = {
 export class PrismaVerificationCodeRepository implements VerificationCodeRepository {
   constructor(@Inject(Database) private readonly db: Database) {}
 
-  async countRecentSends(email: string, ip: string | null, now: Date): Promise<SendCounts> {
+  async countRecentSends(
+    email: string,
+    ip: string | null,
+    channel: CodeChannel,
+    now: Date,
+  ): Promise<SendCounts> {
     const hourAgo = new Date(now.getTime() - HOUR_MS)
     const minuteAgo = new Date(now.getTime() - MINUTE_MS)
     const codes = this.db.client.verificationCode
-    const sentByEmail = { email, channel: 'sms' as const, issuedBy: null, createdAt: { gt: hourAgo } }
+    const sentByEmail = { email, channel, issuedBy: null, createdAt: { gt: hourAgo } }
     const [emailLastHour, emailLastMinute, oldestEmail] = await Promise.all([
       codes.count({ where: sentByEmail }),
       codes.count({ where: { ...sentByEmail, createdAt: { gt: minuteAgo } } }),
@@ -53,7 +58,7 @@ export class PrismaVerificationCodeRepository implements VerificationCodeReposit
       oldestIpInHour: null as Date | null,
     }
     if (!ip) return counts
-    const sentByIp = { requestIp: ip, channel: 'sms' as const, issuedBy: null, createdAt: { gt: hourAgo } }
+    const sentByIp = { requestIp: ip, channel, issuedBy: null, createdAt: { gt: hourAgo } }
     const [ipLastHour, oldestIp] = await Promise.all([
       codes.count({ where: sentByIp }),
       codes.findFirst({ where: sentByIp, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
@@ -61,9 +66,20 @@ export class PrismaVerificationCodeRepository implements VerificationCodeReposit
     return { ...counts, ipLastHour, oldestIpInHour: oldestIp?.createdAt ?? null }
   }
 
-  async invalidateForChallenge(email: string, challengeHash: Uint8Array, now: Date): Promise<void> {
+  async invalidateForChallenge(
+    email: string,
+    channel: CodeChannel,
+    challengeHash: Uint8Array,
+    now: Date,
+  ): Promise<void> {
     await this.db.client.verificationCode.updateMany({
-      where: { email, challengeHash: new Uint8Array(challengeHash), consumedAt: null, invalidatedAt: null },
+      where: {
+        email,
+        channel,
+        challengeHash: new Uint8Array(challengeHash),
+        consumedAt: null,
+        invalidatedAt: null,
+      },
       data: { invalidatedAt: now },
     })
   }

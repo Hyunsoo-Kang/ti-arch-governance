@@ -35,7 +35,7 @@ export class RequestLoginCodeHandler {
     const { challenge } = await this.issuer.issue({
       email,
       purpose: 'login',
-      deliveries: [{ channel: 'sms', to: phone }],
+      delivery: { channel: 'sms', to: phone },
       signupPayload: null,
       meta,
     })

@@ -21,32 +21,74 @@ tags:
   - name: inbox
 
 paths:
-  /auth/signup/code:
+  /auth/signup/email-code:
     post:
       tags: [auth]
-      summary: 가입 인증 코드 발송
+      summary: 가입 이메일 코드 발송(이메일 옆 [인증 요청])
       security: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/SignupRequest' }
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
       responses:
         '202':
-          description: 코드 발송됨. 요청한 브라우저에 챌린지 쿠키 발급
+          description: 발송됨. 챌린지 쿠키 발급
           headers:
             Set-Cookie: { $ref: '#/components/headers/ChallengeCookie' }
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [sentTo]
-                properties:
-                  sentTo: { type: string, examples: ['010-****-5678'] }
-        '400': { $ref: '#/components/responses/Problem' }
-        '403': { description: 회사 도메인 아님 (type=/problems/domain-not-allowed), $ref: '#/components/responses/Problem' }
-        '409': { description: 이미 가입됨 (type=/problems/already-registered), $ref: '#/components/responses/Problem' }
+        '403': { description: 회사 도메인 아님, $ref: '#/components/responses/Problem' }
+        '409': { description: 이미 가입됨, $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/signup/sms-code:
+    post:
+      tags: [auth]
+      summary: 가입 문자 코드 발송(번호 형식이 맞으면 나타나는 [인증번호 발송]). 보낸 번호를 서버가 보관해 가입 때 쓴다
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, phone]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                phone: { type: string, examples: ['010-1234-5678'] }
+      responses:
+        '202':
+          description: 발송됨. 같은 챌린지 쿠키 유지
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/ChallengeCookie' }
+        '400': { description: 번호 형식 오류, $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/signup/check:
+    post:
+      tags: [auth]
+      summary: 코드 즉시 확인(6자리 입력 시). 사용 처리하지 않으며 틀리면 시도 횟수를 센다
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, channel, code]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                channel: { type: string, enum: [email, sms] }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '204': { description: 코드가 맞음 }
+        '400': { description: 코드 불일치·만료·시도 초과, $ref: '#/components/responses/Problem' }
 
   /auth/signup/verify:
     post:
@@ -60,11 +102,14 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [email, emailCode, smsCode]
+              required: [email, emailCode, smsCode, name, teamCode]
               properties:
                 email: { type: string, format: email, maxLength: 254 }
                 emailCode: { type: string, pattern: '^[0-9]{6}$' }
                 smsCode: { type: string, pattern: '^[0-9]{6}$' }
+                name: { type: string, minLength: 1, maxLength: 50 }
+                teamCode: { type: string, pattern: '^[A-Z]{3}$' }
+                jobTitle: { type: string, maxLength: 50 }
       responses:
         '201':
           description: 가입 완료. 세션 쿠키 발급

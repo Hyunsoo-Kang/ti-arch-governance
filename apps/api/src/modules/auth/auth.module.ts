@@ -7,7 +7,14 @@ import { CodeVerifier } from './application/code-verifier.js'
 import { LogoutHandler, RequestLoginCodeHandler, VerifyLoginHandler } from './application/login.handlers.js'
 import { SESSION_REPOSITORY } from './application/session.repository.js'
 import { SessionService } from './application/session.service.js'
-import { EmailPolicy, RequestSignupCodeHandler, VerifySignupHandler } from './application/signup.handlers.js'
+import {
+  CheckSignupCodeHandler,
+  EmailPolicy,
+  RequestSignupEmailCodeHandler,
+  RequestSignupSmsCodeHandler,
+  SignupGuard,
+  VerifySignupHandler,
+} from './application/signup.handlers.js'
 import { VERIFICATION_CODE_REPOSITORY } from './application/verification-code.repository.js'
 import { CODE_HASHER } from './domain/code-hasher.port.js'
 import { HmacCodeHasher } from './infrastructure/hmac-code-hasher.js'
@@ -25,7 +32,10 @@ import { SessionGuard } from './presentation/session.guard.js'
     CodeIssuer,
     CodeVerifier,
     EmailPolicy,
-    RequestSignupCodeHandler,
+    SignupGuard,
+    RequestSignupEmailCodeHandler,
+    RequestSignupSmsCodeHandler,
+    CheckSignupCodeHandler,
     VerifySignupHandler,
     RequestLoginCodeHandler,
     VerifyLoginHandler,

@@ -1,0 +1,72 @@
+'use client'
+
+import { useCallback, useState } from 'react'
+import type { LoadingState } from '@/shared/ui/motion/loading-button'
+import type { OtpStatus } from '@/shared/ui/motion/otp-code'
+import { useProblemMessage } from './use-problem-message'
+import { useResendTimer } from './use-resend-timer'
+
+const SUCCESS_HOLD_MS = 900
+
+export function useVerification(check: (code: string) => Promise<unknown>) {
+  const message = useProblemMessage()
+  const timer = useResendTimer()
+  const [sendState, setSendState] = useState<LoadingState>('idle')
+  const [sentTo, setSentTo] = useState<string | null>(null)
+  const [code, setCode] = useState('')
+  const [status, setStatus] = useState<OtpStatus>('idle')
+  const [error, setError] = useState<string | undefined>()
+
+  const send = useCallback(
+    async (request: () => Promise<{ sentTo: string }>): Promise<string | null> => {
+      setSendState('loading')
+      try {
+        const result = await request()
+        setSendState('success')
+        setSentTo(result.sentTo)
+        setCode('')
+        setStatus('idle')
+        setError(undefined)
+        timer.start()
+        window.setTimeout(() => setSendState('idle'), SUCCESS_HOLD_MS)
+        return null
+      } catch (cause) {
+        setSendState('idle')
+        return message(cause)
+      }
+    },
+    [message, timer],
+  )
+
+  const input = useCallback(
+    (next: string) => {
+      setCode(next)
+      setError(undefined)
+      if (next.length < 6) {
+        setStatus('idle')
+        return
+      }
+      setStatus('checking')
+      check(next).then(
+        () => setStatus('verified'),
+        (cause: unknown) => {
+          setStatus('error')
+          setError(message(cause))
+        },
+      )
+    },
+    [check, message],
+  )
+
+  const reset = useCallback(() => {
+    setSentTo(null)
+    setCode('')
+    setStatus('idle')
+    setError(undefined)
+    setSendState('idle')
+  }, [])
+
+  return { sendState, sentTo, code, status, error, resendIn: timer.remaining, send, input, reset }
+}
+
+export const SUCCESS_HOLD = SUCCESS_HOLD_MS

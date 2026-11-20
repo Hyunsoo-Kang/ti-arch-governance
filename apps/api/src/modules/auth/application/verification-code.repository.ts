@@ -24,8 +24,13 @@ export interface NewCode {
 export const VERIFICATION_CODE_REPOSITORY = Symbol('VERIFICATION_CODE_REPOSITORY')
 
 export interface VerificationCodeRepository {
-  countRecentSends(email: string, ip: string | null, now: Date): Promise<SendCounts>
-  invalidateForChallenge(email: string, challengeHash: Uint8Array, now: Date): Promise<void>
+  countRecentSends(email: string, ip: string | null, channel: CodeChannel, now: Date): Promise<SendCounts>
+  invalidateForChallenge(
+    email: string,
+    channel: CodeChannel,
+    challengeHash: Uint8Array,
+    now: Date,
+  ): Promise<void>
   create(code: NewCode): Promise<void>
   findLatestForChallenge(
     email: string,

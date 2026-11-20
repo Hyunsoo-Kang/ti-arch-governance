@@ -37,13 +37,18 @@ export async function signupCodes(email: string, phoneE164 = TEST_PHONE_E164) {
   return { emailCode: await lastCode(email), smsCode: await lastSms(phoneE164) }
 }
 
-export const signupBody = (email: string) => ({
-  email,
-  name: '김아키',
-  phone: TEST_PHONE,
-  teamCode: 'DTI',
-  jobTitle: 'TA',
-})
+export const profile = { name: '김아키', teamCode: 'DTI', jobTitle: 'TA' }
+
+export async function requestSignupCodes(
+  t: TestApp,
+  email: string,
+  phone = TEST_PHONE,
+): Promise<{ challenge: string | null; sentTo: string }> {
+  const emailSent = await post(t, '/auth/signup/email-code', { email }).expect(202)
+  const challenge = cookieFrom(emailSent, 'tig_challenge')
+  const smsSent = await post(t, '/auth/signup/sms-code', { email, phone }, [challenge]).expect(202)
+  return { challenge, sentTo: (smsSent.body as { sentTo: string }).sentTo }
+}
 
 export function post(t: TestApp, path: string, body: object, cookies: (string | null)[] = []) {
   const req = t.http().post(`/api/v1${path}`).set('Origin', TEST_ORIGIN).send(body)
@@ -60,11 +65,13 @@ export async function signupAndLogin(
   t: TestApp,
   email: string,
 ): Promise<{ session: string; userId: string }> {
-  const sent = await post(t, '/auth/signup/code', signupBody(email)).expect(202)
-  const challenge = cookieFrom(sent, 'tig_challenge')
-  const verified = await post(t, '/auth/signup/verify', { email, ...(await signupCodes(email)) }, [
-    challenge,
-  ]).expect(201)
+  const { challenge } = await requestSignupCodes(t, email)
+  const verified = await post(
+    t,
+    '/auth/signup/verify',
+    { email, ...(await signupCodes(email)), ...profile },
+    [challenge],
+  ).expect(201)
   const session = cookieFrom(verified, 'tig_session')
   if (!session) throw new Error('세션 쿠키 없음')
   return { session, userId: (verified.body as { id: string }).id }

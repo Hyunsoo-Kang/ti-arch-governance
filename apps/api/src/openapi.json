@@ -80,23 +80,23 @@
         ]
       }
     },
-    "/api/v1/auth/signup/code": {
+    "/api/v1/auth/signup/email-code": {
       "post": {
-        "operationId": "Auth_signupCode",
+        "operationId": "Auth_signupEmailCode",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SignupRequestDto"
+                "$ref": "#/components/schemas/EmailRequestDto"
               }
             }
           }
         },
         "responses": {
           "202": {
-            "description": "코드 발송됨. tig_challenge 쿠키 발급",
+            "description": "이메일 코드 발송됨. tig_challenge 쿠키 발급",
             "content": {
               "application/json": {
                 "schema": {
@@ -136,6 +136,121 @@
             }
           },
           "429": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/signup/sms-code": {
+      "post": {
+        "operationId": "Auth_signupSmsCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupSmsCodeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "문자 코드 발송됨. tig_challenge 쿠키 발급",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/signup/check": {
+      "post": {
+        "operationId": "Auth_signupCheck",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "코드가 맞음. 사용 처리는 가입 완료 때 한다"
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
             "description": "RFC 9457 Problem Details",
             "content": {
               "application/json": {
@@ -684,40 +799,17 @@
           "teams"
         ]
       },
-      "SignupRequestDto": {
+      "EmailRequestDto": {
         "type": "object",
         "properties": {
           "email": {
             "type": "string",
             "format": "email",
             "maxLength": 254
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 50
-          },
-          "phone": {
-            "type": "string",
-            "example": "010-1234-5678",
-            "description": "휴대폰 번호. 인증 코드를 문자로 받는다"
-          },
-          "teamCode": {
-            "type": "string",
-            "pattern": "^[A-Z]{3}$",
-            "description": "소속 팀 코드(GET /org)"
-          },
-          "jobTitle": {
-            "type": "string",
-            "maxLength": 50,
-            "description": "선택 항목"
           }
         },
         "required": [
-          "email",
-          "name",
-          "phone",
-          "teamCode"
+          "email"
         ]
       },
       "CodeSentDto": {
@@ -726,11 +818,63 @@
           "sentTo": {
             "type": "string",
             "example": "010-****-5678",
-            "description": "문자를 보낸 번호(가운데 가림)"
+            "description": "코드를 보낸 곳(휴대폰은 가운데 가림)"
           }
         },
         "required": [
           "sentTo"
+        ]
+      },
+      "SignupSmsCodeRequestDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "phone": {
+            "type": "string",
+            "example": "010-1234-5678",
+            "description": "휴대폰 번호"
+          }
+        },
+        "required": [
+          "email",
+          "phone"
+        ]
+      },
+      "CodeChannel": {
+        "type": "string",
+        "enum": [
+          "email",
+          "sms"
+        ]
+      },
+      "SignupCheckDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CodeChannel"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$"
+          }
+        },
+        "required": [
+          "email",
+          "channel",
+          "code"
         ]
       },
       "SignupVerifyDto": {
@@ -750,25 +894,29 @@
             "type": "string",
             "pattern": "^[0-9]{6}$",
             "description": "문자로 받은 코드"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "teamCode": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "소속 팀 코드(GET /org)"
+          },
+          "jobTitle": {
+            "type": "string",
+            "maxLength": 50,
+            "description": "선택 항목"
           }
         },
         "required": [
           "email",
           "emailCode",
-          "smsCode"
-        ]
-      },
-      "EmailRequestDto": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "maxLength": 254
-          }
-        },
-        "required": [
-          "email"
+          "smsCode",
+          "name",
+          "teamCode"
         ]
       },
       "VerifyRequestDto": {

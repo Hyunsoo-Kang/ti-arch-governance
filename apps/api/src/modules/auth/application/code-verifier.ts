@@ -29,6 +29,7 @@ export class CodeVerifier {
     purpose: CodePurpose
     entries: CodeEntry[]
     challenge: string | null
+    consume?: boolean
     now?: Date
   }): Promise<StoredCode[]> {
     const now = input.now ?? new Date()
@@ -50,6 +51,7 @@ export class CodeVerifier {
       }
       matched.push(stored)
     }
+    if (input.consume === false) return matched
     for (const stored of matched) {
       if (!(await this.codes.consume(stored.id, now))) return this.fail(input, 'race', stored.channel)
     }

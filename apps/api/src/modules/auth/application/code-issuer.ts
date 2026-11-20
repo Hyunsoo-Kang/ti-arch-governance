@@ -40,13 +40,15 @@ export class CodeIssuer {
   async issue(input: {
     email: string
     purpose: CodePurpose
-    deliveries: Delivery[]
+    delivery: Delivery
     signupPayload: unknown
     meta: AuthRequestMeta
     now?: Date
   }): Promise<{ challenge: string }> {
     const now = input.now ?? new Date()
-    const decision = checkSendLimits(await this.codes.countRecentSends(input.email, input.meta.ip, now), now)
+    const { channel } = input.delivery
+    const counts = await this.codes.countRecentSends(input.email, input.meta.ip, channel, now)
+    const decision = checkSendLimits(counts, now)
     if (!decision.ok) {
       throw new DomainError('rate-limited', '발송 제한', { retryAfterSeconds: decision.retryAfterSeconds })
     }
@@ -55,36 +57,30 @@ export class CodeIssuer {
         ? input.meta.challenge
         : this.hasher.generateChallenge()
     const challengeHash = this.hasher.hashChallenge(challenge)
+    const code = this.hasher.generateCode()
 
     await this.db.transaction(async () => {
-      await this.codes.invalidateForChallenge(input.email, challengeHash, now)
-      for (const delivery of input.deliveries) {
-        const code = this.hasher.generateCode()
-        await this.codes.create({
-          email: input.email,
-          purpose: input.purpose,
-          channel: delivery.channel,
-          codeHmac: this.hasher.hashCode(code),
-          challengeHash,
-          signupPayload: input.signupPayload,
-          expiresAt: newCodeExpiry(now),
-          requestIp: input.meta.ip,
-        })
-        await this.deliver(delivery, code, input.purpose)
-      }
+      await this.codes.invalidateForChallenge(input.email, channel, challengeHash, now)
+      await this.codes.create({
+        email: input.email,
+        purpose: input.purpose,
+        channel,
+        codeHmac: this.hasher.hashCode(code),
+        challengeHash,
+        signupPayload: input.signupPayload,
+        expiresAt: newCodeExpiry(now),
+        requestIp: input.meta.ip,
+      })
+      await (channel === 'email'
+        ? this.mail.send(verificationCodeMail(input.delivery.to, code, input.purpose))
+        : this.sms.send(verificationCodeSms(input.delivery.to, code, input.purpose)))
       await this.audit.record({
         action: 'auth.code.sent',
         targetType: 'email',
         actorEmail: input.email,
-        after: { purpose: input.purpose, channels: input.deliveries.map((d) => d.channel) },
+        after: { purpose: input.purpose, channel },
       })
     })
     return { challenge }
-  }
-
-  private deliver(delivery: Delivery, code: string, purpose: CodePurpose): Promise<void> {
-    return delivery.channel === 'email'
-      ? this.mail.send(verificationCodeMail(delivery.to, code, purpose))
-      : this.sms.send(verificationCodeSms(delivery.to, code, purpose))
   }
 }

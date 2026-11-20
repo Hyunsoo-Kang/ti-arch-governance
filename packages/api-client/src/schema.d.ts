@@ -47,7 +47,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/signup/code": {
+    "/api/v1/auth/signup/email-code": {
         parameters: {
             query?: never;
             header?: never;
@@ -56,7 +56,39 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["Auth_signupCode"];
+        post: operations["Auth_signupEmailCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/signup/sms-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Auth_signupSmsCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/signup/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Auth_signupCheck"];
         delete?: never;
         options?: never;
         head?: never;
@@ -213,26 +245,33 @@ export interface components {
             name: string;
             teams: components["schemas"]["OrgTeamDto"][];
         };
-        SignupRequestDto: {
+        EmailRequestDto: {
             /** Format: email */
             email: string;
-            name: string;
-            /**
-             * @description 휴대폰 번호. 인증 코드를 문자로 받는다
-             * @example 010-1234-5678
-             */
-            phone: string;
-            /** @description 소속 팀 코드(GET /org) */
-            teamCode: string;
-            /** @description 선택 항목 */
-            jobTitle?: string;
         };
         CodeSentDto: {
             /**
-             * @description 문자를 보낸 번호(가운데 가림)
+             * @description 코드를 보낸 곳(휴대폰은 가운데 가림)
              * @example 010-****-5678
              */
             sentTo: string;
+        };
+        SignupSmsCodeRequestDto: {
+            /** Format: email */
+            email: string;
+            /**
+             * @description 휴대폰 번호
+             * @example 010-1234-5678
+             */
+            phone: string;
+        };
+        /** @enum {string} */
+        CodeChannel: "email" | "sms";
+        SignupCheckDto: {
+            /** Format: email */
+            email: string;
+            channel: components["schemas"]["CodeChannel"];
+            code: string;
         };
         SignupVerifyDto: {
             /** Format: email */
@@ -241,10 +280,11 @@ export interface components {
             emailCode: string;
             /** @description 문자로 받은 코드 */
             smsCode: string;
-        };
-        EmailRequestDto: {
-            /** Format: email */
-            email: string;
+            name: string;
+            /** @description 소속 팀 코드(GET /org) */
+            teamCode: string;
+            /** @description 선택 항목 */
+            jobTitle?: string;
         };
         VerifyRequestDto: {
             /** Format: email */
@@ -327,7 +367,7 @@ export interface operations {
             };
         };
     };
-    Auth_signupCode: {
+    Auth_signupEmailCode: {
         parameters: {
             query?: never;
             header?: never;
@@ -336,11 +376,11 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SignupRequestDto"];
+                "application/json": components["schemas"]["EmailRequestDto"];
             };
         };
         responses: {
-            /** @description 코드 발송됨. tig_challenge 쿠키 발급 */
+            /** @description 이메일 코드 발송됨. tig_challenge 쿠키 발급 */
             202: {
                 headers: {
                     [name: string]: unknown;
@@ -378,6 +418,106 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Auth_signupSmsCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupSmsCodeRequestDto"];
+            };
+        };
+        responses: {
+            /** @description 문자 코드 발송됨. tig_challenge 쿠키 발급 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeSentDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Auth_signupCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupCheckDto"];
+            };
+        };
+        responses: {
+            /** @description 코드가 맞음. 사용 처리는 가입 완료 때 한다 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -2,91 +2,61 @@
 
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
-import { Button } from '@/shared/ui/button'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert } from '@/shared/ui/field'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
+import { OtpCode } from '@/shared/ui/motion/otp-code'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { Button } from '@/shared/ui/button'
 import { authApi } from './api'
-import { CodeStep } from './code-step'
 import { consumeSessionExpired } from './use-session-expiry'
-import { useProblemMessage } from './use-problem-message'
-import { useResendTimer } from './use-resend-timer'
+import { SUCCESS_HOLD, useVerification } from './use-verification'
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 export function LoginForm({ next }: { next: string }) {
   const t = useTranslations('auth')
   const router = useRouter()
-  const message = useProblemMessage()
-  const timer = useResendTimer()
   const [email, setEmail] = useState('')
-  const [sent, setSent] = useState<{ email: string; sentTo: string } | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | undefined>()
-  const [busy, setBusy] = useState(false)
   const [expired, setExpired] = useState(false)
+  const emailRef = useRef(email)
+  emailRef.current = email
+
+  const verifyLogin = useCallback(
+    async (code: string) => {
+      await authApi.verifyLogin(emailRef.current.trim(), code)
+      window.setTimeout(() => {
+        router.replace(next)
+        router.refresh()
+      }, SUCCESS_HOLD)
+    },
+    [next, router],
+  )
+  const login = useVerification(verifyLogin)
 
   useEffect(() => setExpired(consumeSessionExpired()), [])
 
-  async function send(target: string) {
-    setBusy(true)
-    setError(null)
-    try {
-      const { sentTo } = await authApi.requestLoginCode(target)
-      setSent({ email: target, sentTo })
-      timer.start()
-    } catch (cause) {
-      setError(message(cause))
-    } finally {
-      setBusy(false)
+  async function send() {
+    const value = email.trim()
+    if (!EMAIL.test(value)) {
+      setFieldError(value ? t('invalidEmail') : t('required'))
+      return
     }
+    setFieldError(undefined)
+    const failure = await login.send(() => authApi.requestLoginCode(value))
+    if (failure) setFieldError(failure)
   }
 
-  async function verify(code: string) {
-    if (!sent) return
-    setBusy(true)
-    setError(null)
-    try {
-      await authApi.verifyLogin(sent.email, code)
-      router.replace(next)
-      router.refresh()
-    } catch (cause) {
-      setError(message(cause))
-      setBusy(false)
-    }
-  }
-
-  if (sent) {
-    return (
-      <CodeStep
-        fields={[{ key: 'sms', label: t('smsCodeLabel'), hint: t('smsCodeHint', { sentTo: sent.sentTo }) }]}
-        busy={busy}
-        error={error}
-        resendIn={timer.remaining}
-        onVerify={(codes) => void verify(codes.sms)}
-        onResend={() => void send(sent.email)}
-        onChangeEmail={() => {
-          setSent(null)
-          setError(null)
-        }}
-      />
-    )
-  }
+  const sent = login.sentTo !== null && login.sendState !== 'success'
 
   return (
     <form
-      key="email"
       className="m-wipe-right grid gap-5"
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
-        const value = email.trim()
-        if (!EMAIL.test(value)) {
-          setFieldError(value ? t('invalidEmail') : t('required'))
-          return
-        }
-        setFieldError(undefined)
-        void send(value)
+        if (!sent) void send()
       }}
     >
       {expired ? <Alert>{t('sessionExpired')}</Alert> : null}
@@ -97,12 +67,50 @@ export function LoginForm({ next }: { next: string }) {
         autoComplete="email"
         value={email}
         error={fieldError}
+        readOnly={sent}
         onChange={(e) => setEmail(e.target.value)}
       />
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      <Button type="submit" size="lg" disabled={busy}>
-        {t('sendCode')}
-      </Button>
+      {sent ? (
+        <div className="m-row-expand grid gap-3">
+          <OtpCode
+            label={t('smsOtpLabel')}
+            hint={t('smsOtpHint', { sentTo: login.sentTo ?? '' })}
+            error={login.error}
+            value={login.code}
+            status={login.status}
+            verifiedLabel={t('loginDone')}
+            onChange={login.input}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="px-0"
+              onClick={() => {
+                login.reset()
+                setFieldError(undefined)
+              }}
+            >
+              {t('changeEmail')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={login.resendIn > 0 || login.status === 'verified'}
+              onClick={() => void send()}
+            >
+              {login.resendIn > 0 ? t('resendIn', { seconds: login.resendIn }) : t('resend')}
+            </Button>
+          </div>
+          <p className="rounded-lg bg-sky px-4 py-3 text-xs leading-relaxed text-muted">{t('notReceived')}</p>
+        </div>
+      ) : (
+        <LoadingButton type="submit" state={login.sendState} successLabel={t('sent')}>
+          {t('sendCode')}
+        </LoadingButton>
+      )}
     </form>
   )
 }

@@ -3,18 +3,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { FlapText } from '@/shared/ui/flap'
+import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
-import { authApi, type SignupRequest } from './api'
-import { CodeStep } from './code-step'
+import { authApi } from './api'
 import { useProblemMessage } from './use-problem-message'
-import { useResendTimer } from './use-resend-timer'
+import { SUCCESS_HOLD, useVerification } from './use-verification'
+import { VerifiedField } from './verified-field'
 
 export interface OrgOption {
   code: string
@@ -24,28 +24,25 @@ export interface OrgOption {
 
 interface SignupValues {
   email: string
-  name: string
   phone: string
+  name: string
   orgUnitCode: string
   teamCode: string
   jobTitle: string
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const KOREAN_MOBILE = /^(\+?82[\s-]?|0)1[016789][\s-]?\d{3,4}[\s-]?\d{4}$/
 
 function schema(t: ReturnType<typeof useTranslations<'auth'>>) {
   return z.object({
-    email: z
-      .string()
-      .trim()
-      .min(1, t('required'))
-      .pipe(z.email({ message: t('invalidEmail') }).max(254)),
+    email: z.string().trim().min(1, t('required')).regex(EMAIL, t('invalidEmail')).max(254),
+    phone: z.string().trim().min(1, t('required')).regex(KOREAN_MOBILE, t('invalidPhone')),
     name: z
       .string()
       .trim()
       .min(1, t('required'))
       .max(50, t('tooLong', { max: 50 })),
-    phone: z.string().trim().min(1, t('required')).regex(KOREAN_MOBILE, t('invalidPhone')),
     orgUnitCode: z.string().min(1, t('required')),
     teamCode: z.string().min(1, t('required')),
     jobTitle: z
@@ -55,114 +52,157 @@ function schema(t: ReturnType<typeof useTranslations<'auth'>>) {
   })
 }
 
-function toRequest(values: SignupValues): SignupRequest {
-  const jobTitle = values.jobTitle.trim()
-  return {
-    email: values.email.trim(),
-    name: values.name.trim(),
-    phone: values.phone.trim(),
-    teamCode: values.teamCode,
-    ...(jobTitle ? { jobTitle } : {}),
-  }
-}
-
 export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
   const t = useTranslations('auth')
   const router = useRouter()
   const message = useProblemMessage()
-  const timer = useResendTimer()
-  const [submitted, setSubmitted] = useState<{ request: SignupRequest; sentTo: string } | null>(null)
+  const [submitState, setSubmitState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
   const form = useForm<SignupValues>({
     resolver: zodResolver(schema(t)),
     mode: 'onTouched',
-    defaultValues: { email: '', name: '', phone: '', orgUnitCode: '', teamCode: '', jobTitle: '' },
+    defaultValues: { email: '', phone: '', name: '', orgUnitCode: '', teamCode: '', jobTitle: '' },
   })
   const errors = form.formState.errors
+  const email = form.watch('email').trim()
+  const phone = form.watch('phone').trim()
   const orgUnitCode = form.watch('orgUnitCode')
   const teams = org.find((unit) => unit.code === orgUnitCode)?.teams ?? []
 
-  async function send(request: SignupRequest) {
-    setBusy(true)
-    setError(null)
-    try {
-      const { sentTo } = await authApi.requestSignupCode(request)
-      setSubmitted({ request, sentTo })
-      timer.start()
-    } catch (cause) {
-      setError(message(cause))
-    } finally {
-      setBusy(false)
+  const emailRef = useRef(email)
+  emailRef.current = email
+  const checkEmail = useCallback((code: string) => authApi.signupCheck(emailRef.current, 'email', code), [])
+  const checkSms = useCallback((code: string) => authApi.signupCheck(emailRef.current, 'sms', code), [])
+  const emailVerification = useVerification(checkEmail)
+  const smsVerification = useVerification(checkSms)
+
+  const sentEmail = useRef<string | null>(null)
+  const sentPhone = useRef<string | null>(null)
+  const { reset: resetEmail } = emailVerification
+  const { reset: resetSms } = smsVerification
+  useEffect(() => {
+    if (sentEmail.current !== null && sentEmail.current !== email) {
+      sentEmail.current = null
+      sentPhone.current = null
+      resetEmail()
+      resetSms()
+    }
+  }, [email, resetEmail, resetSms])
+  useEffect(() => {
+    if (sentPhone.current !== null && sentPhone.current !== phone) {
+      sentPhone.current = null
+      resetSms()
+    }
+  }, [phone, resetSms])
+
+  async function sendEmail() {
+    const failure = await emailVerification.send(() => authApi.signupEmailCode(email))
+    if (failure) form.setError('email', { message: failure })
+    else sentEmail.current = email
+  }
+
+  async function sendSms() {
+    if (!EMAIL.test(email)) {
+      form.setError('email', { message: t('invalidEmail') })
+      return
+    }
+    const failure = await smsVerification.send(() => authApi.signupSmsCode(email, phone))
+    if (failure) form.setError('phone', { message: failure })
+    else {
+      sentEmail.current ??= email
+      sentPhone.current = phone
     }
   }
 
-  async function verify(codes: Record<'email' | 'sms', string>) {
-    if (!submitted) return
-    setBusy(true)
-    setError(null)
-    try {
-      await authApi.verifySignup(submitted.request.email, codes.email, codes.sms)
-      router.replace(next)
-      router.refresh()
-    } catch (cause) {
-      setError(message(cause))
-      setBusy(false)
+  async function submit(values: SignupValues) {
+    if (emailVerification.status !== 'verified' || smsVerification.status !== 'verified') {
+      setError(t('needVerification'))
+      return
     }
-  }
-
-  if (submitted) {
-    return (
-      <CodeStep
-        fields={[
-          {
-            key: 'email',
-            label: t('emailCodeLabel'),
-            hint: t('emailCodeHint', { email: submitted.request.email }),
-          },
-          { key: 'sms', label: t('smsCodeLabel'), hint: t('smsCodeHint', { sentTo: submitted.sentTo }) },
-        ]}
-        busy={busy}
-        error={error}
-        resendIn={timer.remaining}
-        onVerify={(codes) => void verify(codes)}
-        onResend={() => void send(submitted.request)}
-        onChangeEmail={() => {
-          setSubmitted(null)
-          setError(null)
-        }}
-      />
-    )
+    setError(null)
+    setSubmitState('loading')
+    try {
+      const jobTitle = values.jobTitle.trim()
+      await authApi.verifySignup({
+        email: values.email.trim(),
+        emailCode: emailVerification.code,
+        smsCode: smsVerification.code,
+        name: values.name.trim(),
+        teamCode: values.teamCode,
+        ...(jobTitle ? { jobTitle } : {}),
+      })
+      setSubmitState('success')
+      window.setTimeout(() => {
+        router.replace(next)
+        router.refresh()
+      }, SUCCESS_HOLD)
+    } catch (cause) {
+      setSubmitState('idle')
+      setError(message(cause))
+    }
   }
 
   return (
     <form
-      key="details"
       className="m-wipe-right grid gap-5"
       noValidate
-      onSubmit={(event) => void form.handleSubmit((values) => send(toRequest(values)))(event)}
+      onSubmit={(event) => void form.handleSubmit(submit)(event)}
     >
-      <SpringyInput
-        label={t('email')}
-        type="email"
-        autoComplete="email"
-        error={errors.email?.message}
-        {...form.register('email')}
+      <VerifiedField
+        input={
+          <SpringyInput
+            label={t('email')}
+            type="email"
+            autoComplete="email"
+            error={errors.email?.message}
+            readOnly={emailVerification.status === 'verified'}
+            {...form.register('email')}
+          />
+        }
+        canSend={EMAIL.test(email)}
+        sendLabel={t('sendEmailCode')}
+        sendState={emailVerification.sendState}
+        resendIn={emailVerification.resendIn}
+        sentTo={emailVerification.sentTo}
+        otpLabel={t('emailOtpLabel')}
+        otpHint={t('emailOtpHint', { email: emailVerification.sentTo ?? email })}
+        code={emailVerification.code}
+        status={emailVerification.status}
+        error={emailVerification.error}
+        onSend={() => void sendEmail()}
+        onCode={emailVerification.input}
+      />
+      <VerifiedField
+        input={
+          <SpringyInput
+            label={t('phone')}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            hint={t('phoneHint')}
+            error={errors.phone?.message}
+            readOnly={smsVerification.status === 'verified'}
+            {...form.register('phone')}
+          />
+        }
+        canSend={KOREAN_MOBILE.test(phone)}
+        sendLabel={t('sendSmsCode')}
+        sendState={smsVerification.sendState}
+        resendIn={smsVerification.resendIn}
+        sentTo={smsVerification.sentTo}
+        otpLabel={t('smsOtpLabel')}
+        otpHint={t('smsOtpHint', { sentTo: smsVerification.sentTo ?? '' })}
+        code={smsVerification.code}
+        status={smsVerification.status}
+        error={smsVerification.error}
+        onSend={() => void sendSms()}
+        onCode={smsVerification.input}
       />
       <SpringyInput
         label={t('name')}
         autoComplete="name"
         error={errors.name?.message}
         {...form.register('name')}
-      />
-      <SpringyInput
-        label={t('phone')}
-        type="tel"
-        inputMode="tel"
-        autoComplete="tel"
-        hint={t('phoneHint')}
-        error={errors.phone?.message}
-        {...form.register('phone')}
       />
       <Controller
         control={form.control}
@@ -216,9 +256,9 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
         {...form.register('jobTitle')}
       />
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <Button type="submit" size="lg" disabled={busy}>
-        {t('sendCode')}
-      </Button>
+      <LoadingButton type="submit" state={submitState} successLabel={t('signupDone')}>
+        {t('signupSubmit')}
+      </LoadingButton>
     </form>
   )
 }

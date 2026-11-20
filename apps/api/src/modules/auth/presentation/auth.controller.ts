@@ -16,14 +16,17 @@ import type { AuthRequestMeta } from '../application/auth-context.js'
 import { LogoutHandler, RequestLoginCodeHandler, VerifyLoginHandler } from '../application/login.handlers.js'
 import {
   type AuthenticatedResult,
-  RequestSignupCodeHandler,
+  CheckSignupCodeHandler,
+  RequestSignupEmailCodeHandler,
+  RequestSignupSmsCodeHandler,
   VerifySignupHandler,
 } from '../application/signup.handlers.js'
 import { clearChallengeCookie, readChallenge, setChallengeCookie } from './challenge-cookie.js'
 import {
   CodeSentDto,
   EmailRequestDto,
-  SignupRequestDto,
+  SignupCheckDto,
+  SignupSmsCodeRequestDto,
   SignupVerifyDto,
   VerifyRequestDto,
 } from './dto/auth.dto.js'
@@ -41,7 +44,9 @@ function meta(req: Request): AuthRequestMeta {
 @Controller('auth')
 export class AuthController {
   constructor(
-    @Inject(RequestSignupCodeHandler) private readonly requestSignup: RequestSignupCodeHandler,
+    @Inject(RequestSignupEmailCodeHandler) private readonly requestSignupEmail: RequestSignupEmailCodeHandler,
+    @Inject(RequestSignupSmsCodeHandler) private readonly requestSignupSms: RequestSignupSmsCodeHandler,
+    @Inject(CheckSignupCodeHandler) private readonly checkSignup: CheckSignupCodeHandler,
     @Inject(VerifySignupHandler) private readonly verifySignup: VerifySignupHandler,
     @Inject(RequestLoginCodeHandler) private readonly requestLogin: RequestLoginCodeHandler,
     @Inject(VerifyLoginHandler) private readonly verifyLogin: VerifyLoginHandler,
@@ -49,19 +54,43 @@ export class AuthController {
     @Inject(GetMeQuery) private readonly getMe: GetMeQuery,
   ) {}
 
-  @Post('signup/code')
+  @Post('signup/email-code')
   @Public()
   @HttpCode(202)
-  @ApiResponse({ status: 202, type: CodeSentDto, description: '코드 발송됨. tig_challenge 쿠키 발급' })
+  @ApiResponse({ status: 202, type: CodeSentDto, description: '이메일 코드 발송됨. tig_challenge 쿠키 발급' })
   @ApiProblems(400, 403, 409, 429)
-  async signupCode(
-    @ValidBody(SignupRequestDto) body: SignupRequestDto,
+  async signupEmailCode(
+    @ValidBody(EmailRequestDto) body: EmailRequestDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<CodeSentDto> {
-    const { challenge, sentTo } = await this.requestSignup.execute(body, meta(req))
+    const { challenge, sentTo } = await this.requestSignupEmail.execute(body, meta(req))
     setChallengeCookie(res, challenge)
     return { sentTo }
+  }
+
+  @Post('signup/sms-code')
+  @Public()
+  @HttpCode(202)
+  @ApiResponse({ status: 202, type: CodeSentDto, description: '문자 코드 발송됨. tig_challenge 쿠키 발급' })
+  @ApiProblems(400, 403, 409, 429)
+  async signupSmsCode(
+    @ValidBody(SignupSmsCodeRequestDto) body: SignupSmsCodeRequestDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<CodeSentDto> {
+    const { challenge, sentTo } = await this.requestSignupSms.execute(body, meta(req))
+    setChallengeCookie(res, challenge)
+    return { sentTo }
+  }
+
+  @Post('signup/check')
+  @Public()
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: '코드가 맞음. 사용 처리는 가입 완료 때 한다' })
+  @ApiProblems(400, 403)
+  async signupCheck(@ValidBody(SignupCheckDto) body: SignupCheckDto, @Req() req: Request): Promise<void> {
+    await this.checkSignup.execute(body, meta(req))
   }
 
   @Post('signup/verify')
