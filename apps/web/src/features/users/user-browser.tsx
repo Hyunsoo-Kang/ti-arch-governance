@@ -10,22 +10,11 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { Pagination } from '@/shared/ui/pagination'
+import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { roleLabel } from './role-label'
 import { ROLE_META } from './role-meta'
 import { USER_FILTERS, type UserFilter } from './user-filter'
 import { UserStatusBadge } from './user-status-badge'
-
-const ROW = 56
-const HEAD = 44
-const MOBILE_ROWS = 10
-const WIDE = '(min-width: 1024px)'
-
-function fit(box: HTMLElement): { rows: number; height: number | null } {
-  if (!window.matchMedia(WIDE).matches) return { rows: MOBILE_ROWS, height: null }
-  const space = box.clientHeight - HEAD
-  const rows = Math.max(3, Math.floor(space / ROW))
-  return { rows, height: Math.floor((space / rows) * 100) / 100 }
-}
 
 function urlOf(q: string, filter: UserFilter, page: number): string {
   const search = new URLSearchParams()
@@ -51,23 +40,8 @@ export function UserBrowser({
   const [q, setQ] = useState(initialQ)
   const [filter, setFilter] = useState(initialFilter)
   const [page, setPage] = useState(initialPage)
-  const [limit, setLimit] = useState<number | null>(null)
-  const [rowHeight, setRowHeight] = useState<number | null>(null)
   const boxRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const box = boxRef.current
-    if (!box) return
-    const measure = () => {
-      const next = fit(box)
-      setLimit(next.rows)
-      setRowHeight(next.height)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(box)
-    return () => observer.disconnect()
-  }, [])
+  const { limit, rowStyle } = useFitRows(boxRef)
 
   const query = useQuery({
     queryKey: ['users', q, filter, page, limit],
@@ -82,7 +56,7 @@ export function UserBrowser({
               ...(filter === 'unassigned' ? { unassigned: true } : {}),
               ...(filter === 'active' || filter === 'inactive' ? { status: filter } : {}),
               page,
-              limit: limit ?? MOBILE_ROWS,
+              limit: limit ?? 10,
             },
           },
         }),
@@ -101,7 +75,6 @@ export function UserBrowser({
 
   const from = data && data.total > 0 ? (data.page - 1) * data.limit + 1 : 0
   const to = data ? Math.min(data.total, from + data.items.length - 1) : 0
-  const rowStyle = rowHeight ? { height: rowHeight } : undefined
   const skeleton = Array.from({ length: limit ?? 6 }, (_, i) => i)
 
   return (

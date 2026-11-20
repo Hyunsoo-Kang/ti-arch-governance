@@ -141,7 +141,8 @@
     "detail": "상세",
     "location": "현재 위치",
     "userMenu": "사용자 메뉴",
-    "roles": "역할"
+    "roles": "역할",
+    "audit": "감사 이력"
   },
   "area": {
     "AA": "애플리케이션(AA)",
@@ -254,5 +255,72 @@
   "userRef": {
     "inactive": "비활성 사용자",
     "inactiveHint": "비활성화된 계정입니다"
+  },
+  "audit": {
+    "title": "감사 이력",
+    "lead": "로그인, 권한 변경, 산출물 생성·상태 전이·폐기 기록을 확인합니다. 기록은 추가만 되고 수정·삭제할 수 없습니다.",
+    "forbidden": "감사 이력은 관리자와 감사자만 볼 수 있습니다.",
+    "actorSearch": "행위자 이름·이메일",
+    "search": "검색",
+    "period": "기간",
+    "kind": "행위 유형",
+    "periods": {
+      "today": "오늘",
+      "week": "최근 7일",
+      "month": "최근 30일",
+      "all": "전체"
+    },
+    "kinds": {
+      "all": "전체",
+      "auth": "인증",
+      "role": "권한 변경",
+      "user": "사용자",
+      "artifact": "산출물"
+    },
+    "columns": {
+      "time": "시각 (KST)",
+      "actor": "행위자",
+      "action": "행위",
+      "target": "대상"
+    },
+    "open": "상세 보기",
+    "openEntry": "{time} {action} 상세 보기",
+    "empty": "조건에 맞는 기록이 없습니다",
+    "pageInfo": "{page}쪽 · {count}건",
+    "prev": "이전 페이지",
+    "next": "다음 페이지",
+    "close": "닫기",
+    "system": "시스템",
+    "inactiveActor": "비활성 사용자",
+    "trace": "추적 ID",
+    "diff": "변경 전·후",
+    "noDiff": "전·후 값이 없는 기록입니다",
+    "field": "항목",
+    "before": "변경 전",
+    "after": "변경 후",
+    "actions": {
+      "auth_login_succeeded": "로그인",
+      "auth_login_failed": "로그인 실패",
+      "auth_logout": "로그아웃",
+      "auth_code_sent": "인증 코드 발송",
+      "auth_code_rejected": "인증 코드 거부",
+      "auth_code_issued_by_admin": "비상 코드 발급",
+      "auth_signup_completed": "회원가입",
+      "user_created": "사용자 생성",
+      "user_status_changed": "계정 상태 변경",
+      "role_granted": "역할 부여",
+      "role_revoked": "역할 회수",
+      "artifact_created": "산출물 생성",
+      "artifact_draft_edited": "초안 수정",
+      "artifact_revised": "개정 초안 생성",
+      "artifact_transitioned": "상태 전이",
+      "artifact_deprecated": "산출물 폐기",
+      "artifact_access_denied": "조회 거부",
+      "artifact_needs_review_flagged": "재검토 필요 표시",
+      "artifact_review_cleared": "재검토 완료",
+      "artifact_participants_set": "참여자 지정",
+      "artifact_reference_added": "참조 추가",
+      "artifact_reference_removed": "참조 삭제"
+    }
   }
 }

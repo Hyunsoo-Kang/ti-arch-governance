@@ -2,7 +2,7 @@ import { cookies } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { getMe } from './me'
-import type { NavGroup } from './nav-items'
+import type { NavGroup, NavItem } from './nav-items'
 import { Sidebar } from './sidebar'
 import type { Theme } from './theme-toggle'
 import { Topbar } from './topbar'
@@ -12,16 +12,17 @@ const THEMES = new Set<string>(['light', 'dark'])
 export default async function ShellLayout({ children }: { children: ReactNode }) {
   const [me, jar, t] = await Promise.all([getMe(), cookies(), getTranslations('nav')])
   const theme = jar.get('tig_theme')?.value
+  const admin: NavItem[] = [
+    ...(me.permissions.includes('users.manage')
+      ? [{ href: '/admin/users', label: t('users'), icon: 'users' as const }]
+      : []),
+    ...(me.permissions.includes('audit.read')
+      ? [{ href: '/admin/audit', label: t('audit'), icon: 'audit' as const }]
+      : []),
+  ]
   const groups: NavGroup[] = [
     { label: t('groupMenu'), items: [{ href: '/', label: t('home'), icon: 'home', exact: true }] },
-    ...(me.permissions.includes('users.manage')
-      ? [
-          {
-            label: t('groupAdmin'),
-            items: [{ href: '/admin/users', label: t('users'), icon: 'users' as const }],
-          },
-        ]
-      : []),
+    ...(admin.length > 0 ? [{ label: t('groupAdmin'), items: admin }] : []),
   ]
 
   return (

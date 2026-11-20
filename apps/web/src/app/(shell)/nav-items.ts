@@ -1,4 +1,4 @@
-export type NavIcon = 'home' | 'users'
+export type NavIcon = 'home' | 'users' | 'audit'
 
 export interface NavItem {
   href: string

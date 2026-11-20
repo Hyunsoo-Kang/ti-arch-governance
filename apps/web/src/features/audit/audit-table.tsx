@@ -1,0 +1,360 @@
+'use client'
+
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import type { Schemas } from '@tig/api-client'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { Dialog } from 'radix-ui'
+import { useEffect, useRef, useState } from 'react'
+import { api } from '@/shared/lib/api/client'
+import { unwrap } from '@/shared/lib/api/unwrap'
+import { cn } from '@/shared/lib/cn'
+import { formatKstDateTime } from '@/shared/lib/datetime'
+import { useFitRows } from '@/shared/ui/use-fit-rows'
+import { auditDiff } from './audit-diff'
+import { AuditFilters } from './audit-filters'
+import { actionPrefix, type Kind, type Period, periodStart } from './audit-period'
+
+type Entry = Schemas['AuditEntryDto']
+
+const TONES: Record<string, string> = {
+  auth: 'bg-sky-500/12 text-sky-600',
+  role: 'bg-violet-500/12 text-violet-600',
+  user: 'bg-emerald-500/12 text-emerald-600',
+  artifact: 'bg-amber-500/14 text-amber-700',
+}
+
+function urlOf(period: Period, kind: Kind, actor: string): string {
+  const search = new URLSearchParams()
+  if (period !== 'week') search.set('period', period)
+  if (kind !== 'all') search.set('kind', kind)
+  if (actor) search.set('actor', actor)
+  const query = search.toString()
+  return query ? `/admin/audit?${query}` : '/admin/audit'
+}
+
+function useActionLabel() {
+  const t = useTranslations('audit.actions')
+  return (action: string) => {
+    const key = action.replaceAll('.', '_')
+    return t.has(key) ? t(key) : action
+  }
+}
+
+function ActionBadge({ action }: { action: string }) {
+  const label = useActionLabel()
+  const tone = TONES[action.split('.')[0] ?? ''] ?? 'bg-surface-2 text-muted'
+  return (
+    <span
+      className={cn('inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-bold', tone)}
+    >
+      <span className="truncate">{label(action)}</span>
+    </span>
+  )
+}
+
+function Actor({ entry }: { entry: Entry }) {
+  const t = useTranslations('audit')
+  const name = entry.actor
+    ? entry.actor.active
+      ? entry.actor.name
+      : t('inactiveActor')
+    : (entry.actorEmail ?? t('system'))
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <span
+        aria-hidden
+        data-initial={name.slice(0, 1)}
+        className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-black text-link before:content-[attr(data-initial)]"
+      />
+      <span className="min-w-0">
+        <span className="block truncate font-bold text-foreground">{name}</span>
+        {entry.actor && entry.actorEmail ? (
+          <span className="block truncate text-xs text-muted">{entry.actorEmail}</span>
+        ) : null}
+      </span>
+    </span>
+  )
+}
+
+export function AuditTable({
+  initialPeriod,
+  initialKind,
+  initialActor,
+}: {
+  initialPeriod: Period
+  initialKind: Kind
+  initialActor: string
+}) {
+  const t = useTranslations('audit')
+  const label = useActionLabel()
+  const [period, setPeriod] = useState(initialPeriod)
+  const [kind, setKind] = useState(initialKind)
+  const [actor, setActor] = useState(initialActor)
+  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined])
+  const [selected, setSelected] = useState<Entry | null>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+  const { limit, rowStyle } = useFitRows(boxRef)
+  const cursor = cursors.at(-1)
+  const [from] = useState(() => periodStart(initialPeriod))
+  const start = period === initialPeriod ? from : periodStart(period)
+
+  const query = useQuery({
+    queryKey: ['audit', period, kind, actor, cursor, limit],
+    enabled: limit !== null,
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/audit', {
+          params: {
+            query: {
+              ...(start ? { from: start } : {}),
+              ...(actionPrefix(kind) ? { actionPrefix: actionPrefix(kind) } : {}),
+              ...(actor ? { actor } : {}),
+              ...(cursor ? { cursor } : {}),
+              limit: limit ?? 10,
+            },
+          },
+        }),
+      ),
+  })
+  const data = query.data
+
+  useEffect(() => {
+    window.history.replaceState(null, '', urlOf(period, kind, actor))
+  }, [period, kind, actor])
+
+  const restart = () => setCursors([undefined])
+  const diff = selected ? auditDiff(selected.before, selected.after) : []
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <AuditFilters
+        period={period}
+        kind={kind}
+        actor={actor}
+        onPeriod={(next) => {
+          setPeriod(next)
+          restart()
+        }}
+        onKind={(next) => {
+          setKind(next)
+          restart()
+        }}
+        onActor={(next) => {
+          setActor(next)
+          restart()
+        }}
+      />
+
+      <div
+        ref={boxRef}
+        className="relative overflow-x-auto rounded-2xl border bg-surface shadow-card lg:min-h-0 lg:flex-1 lg:overflow-hidden"
+      >
+        {query.isFetching && data ? (
+          <span aria-hidden className="m-progress absolute inset-x-0 top-0 z-10 h-0.5 bg-primary" />
+        ) : null}
+        <table className="w-full min-w-[760px] table-fixed text-left text-sm" aria-busy={query.isFetching}>
+          <thead className="border-b bg-surface-2 text-xs text-muted">
+            <tr className="h-11">
+              <th scope="col" className="w-44 px-5 font-bold">
+                {t('columns.time')}
+              </th>
+              <th scope="col" className="w-[26%] px-5 font-bold">
+                {t('columns.actor')}
+              </th>
+              <th scope="col" className="w-[24%] px-5 font-bold">
+                {t('columns.action')}
+              </th>
+              <th scope="col" className="px-5 font-bold">
+                {t('columns.target')}
+              </th>
+              <th scope="col" className="w-10">
+                <span className="sr-only">{t('open')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {!data ? (
+              Array.from({ length: limit ?? 6 }, (_, i) => (
+                <tr key={i} className="h-14" style={rowStyle}>
+                  <td colSpan={5} className="px-5">
+                    <span className="block h-3 w-1/3 animate-pulse rounded-full bg-surface-2" />
+                  </td>
+                </tr>
+              ))
+            ) : data.items.length === 0 ? (
+              <tr className="h-14" style={rowStyle}>
+                <td colSpan={5} className="px-5 text-center text-muted">
+                  {t('empty')}
+                </td>
+              </tr>
+            ) : (
+              data.items.map((entry) => (
+                <tr
+                  key={entry.id}
+                  className="group relative h-14 transition-colors hover:bg-sky/60"
+                  style={rowStyle}
+                >
+                  <td className="px-5 font-mono text-xs text-muted tabular-nums">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(entry)}
+                      aria-label={t('openEntry', {
+                        action: label(entry.action),
+                        time: formatKstDateTime(entry.occurredAt),
+                      })}
+                      className="text-left after:absolute after:inset-0 focus-visible:outline-none"
+                    >
+                      {formatKstDateTime(entry.occurredAt)}
+                    </button>
+                  </td>
+                  <td className="px-5">
+                    <Actor entry={entry} />
+                  </td>
+                  <td className="px-5">
+                    <ActionBadge action={entry.action} />
+                  </td>
+                  <td className="truncate px-5 text-muted">
+                    <span className="text-xs">{entry.targetType}</span>
+                    {entry.targetId ? (
+                      <span className="ml-2 font-mono text-xs font-bold text-foreground">
+                        {entry.targetId}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="pr-4 text-muted">
+                    <ChevronRight
+                      aria-hidden
+                      className="size-4 transition-transform group-hover:translate-x-0.5"
+                    />
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex min-h-9 items-center justify-between gap-4">
+        <p className="text-sm text-muted" aria-live="polite">
+          {data ? t('pageInfo', { page: cursors.length, count: data.items.length }) : null}
+        </p>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label={t('prev')}
+            disabled={cursors.length <= 1}
+            onClick={() => setCursors((c) => c.slice(0, -1))}
+            className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            <ChevronLeft aria-hidden className="size-4" />
+          </button>
+          <span className="grid size-9 place-items-center rounded-full bg-action text-sm font-bold text-white tabular-nums">
+            {cursors.length}
+          </span>
+          <button
+            type="button"
+            aria-label={t('next')}
+            disabled={!data?.nextCursor}
+            onClick={() => data?.nextCursor && setCursors((c) => [...c, data.nextCursor ?? undefined])}
+            className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            <ChevronRight aria-hidden className="size-4" />
+          </button>
+        </div>
+      </div>
+
+      <Dialog.Root open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-navy/40 backdrop-blur-[2px]" />
+          <Dialog.Content className="m-sheet-in fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col bg-background shadow-[0_0_60px_-10px_rgb(5_20_105/0.4)] focus:outline-none">
+            {selected ? (
+              <>
+                <div className="flex items-start justify-between gap-4 border-b px-6 py-5">
+                  <div className="min-w-0">
+                    <ActionBadge action={selected.action} />
+                    <Dialog.Title className="mt-2 text-lg font-black text-brand">
+                      {label(selected.action)}
+                    </Dialog.Title>
+                    <Dialog.Description className="mt-0.5 font-mono text-xs text-muted">
+                      {formatKstDateTime(selected.occurredAt)} · {selected.action}
+                    </Dialog.Description>
+                  </div>
+                  <Dialog.Close
+                    aria-label={t('close')}
+                    className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2"
+                  >
+                    <X aria-hidden className="size-4" />
+                  </Dialog.Close>
+                </div>
+                <div className="grid flex-1 content-start gap-6 overflow-y-auto px-6 py-5">
+                  <dl className="grid grid-cols-[88px_1fr] gap-x-4 gap-y-3 text-sm">
+                    <dt className="text-muted">{t('columns.actor')}</dt>
+                    <dd>
+                      <Actor entry={selected} />
+                    </dd>
+                    <dt className="text-muted">{t('columns.target')}</dt>
+                    <dd className="font-mono text-xs break-all text-foreground">
+                      {selected.targetType}
+                      {selected.targetId ? ` · ${selected.targetId}` : ''}
+                    </dd>
+                    <dt className="text-muted">{t('trace')}</dt>
+                    <dd className="font-mono text-xs break-all text-muted">{selected.traceId}</dd>
+                  </dl>
+                  <section aria-labelledby="audit-diff">
+                    <h3 id="audit-diff" className="text-sm font-black text-foreground">
+                      {t('diff')}
+                    </h3>
+                    {diff.length === 0 ? (
+                      <p className="mt-2 text-sm text-muted">{t('noDiff')}</p>
+                    ) : (
+                      <table className="mt-3 w-full table-fixed overflow-hidden rounded-xl border text-left text-xs">
+                        <thead className="bg-surface-2 text-muted">
+                          <tr>
+                            <th scope="col" className="w-28 px-3 py-2 font-bold">
+                              {t('field')}
+                            </th>
+                            <th scope="col" className="px-3 py-2 font-bold">
+                              {t('before')}
+                            </th>
+                            <th scope="col" className="px-3 py-2 font-bold">
+                              {t('after')}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                          {diff.map((row) => (
+                            <tr key={row.key} className={row.changed ? 'bg-amber-500/6' : undefined}>
+                              <th
+                                scope="row"
+                                className="px-3 py-2 align-top font-mono font-bold text-foreground"
+                              >
+                                {row.key}
+                              </th>
+                              <td className="px-3 py-2 align-top font-mono break-all text-muted">
+                                {row.before ?? '—'}
+                              </td>
+                              <td
+                                className={cn(
+                                  'px-3 py-2 align-top font-mono break-all',
+                                  row.changed ? 'font-bold text-foreground' : 'text-muted',
+                                )}
+                              >
+                                {row.after ?? '—'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </section>
+                </div>
+              </>
+            ) : null}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </div>
+  )
+}
