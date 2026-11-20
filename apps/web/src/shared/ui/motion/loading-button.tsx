@@ -49,7 +49,7 @@ export function LoadingButton({
     const button = buttonRef.current
     if (!box || !button) return
     const full = width === 'full' ? box.clientWidth : width
-    button.style.width = `${(CIRCLE + (full - CIRCLE) * Math.max(0, s.w.x)).toFixed(2)}px`
+    button.style.width = `${(CIRCLE + (full - CIRCLE) * Math.min(Math.max(0, s.w.x), 1)).toFixed(2)}px`
     const g = Math.min(Math.max(s.green.x, 0), 1)
     button.style.backgroundColor =
       g > 0.01 ? `color-mix(in srgb, var(--st-accepted) ${(g * 100).toFixed(1)}%, var(--action))` : ''
@@ -128,7 +128,7 @@ export function LoadingButton({
   }, [render, state])
 
   return (
-    <div ref={boxRef} className={cn('flex justify-center', width === 'full' && 'w-full', className)}>
+    <div ref={boxRef} className={cn('flex min-w-0 justify-center', width === 'full' && 'w-full', className)}>
       <button
         ref={buttonRef}
         {...props}
