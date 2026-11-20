@@ -1,29 +1,82 @@
 'use client'
 
 import type { Schemas } from '@tig/api-client'
-import { ShieldCheck, X } from 'lucide-react'
+import { Check, Plus, Power, ShieldOff, Sparkles, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
-import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { type RoleGrant, usersApi } from './api'
-import { roleLabel } from './role-label'
+import { GLOBAL_ROLES, ROLE_META, ROLE_ORDER, type RoleKey } from './role-meta'
 
-type Role = RoleGrant['role']
 type Area = NonNullable<RoleGrant['architectArea']>
 type DivisionCode = NonNullable<RoleGrant['divisionCode']>
 
-const ROLES: readonly Role[] = ['architect', 'common_dev', 'delivery', 'sales', 'auditor', 'admin']
 const AREAS: readonly Area[] = ['AA', 'TA', 'DA']
-const GLOBAL: readonly Role[] = ['admin', 'auditor']
 const SUCCESS_HOLD = 900
 
 function grantedOn(iso: string): string {
   return new Date(iso).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })
+}
+
+function Card({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+  const id = title.replace(/\s/g, '-')
+  return (
+    <section aria-labelledby={id} className="rounded-3xl border bg-surface/70 p-6 shadow-card backdrop-blur">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id={id} className="text-base font-black text-brand">
+          {title}
+        </h2>
+        {aside}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function Step({ index, label, children }: { index: number; label: string; children: ReactNode }) {
+  return (
+    <fieldset className="m-value-roll grid gap-3">
+      <legend className="flex items-center gap-2 text-sm font-bold text-foreground">
+        <span className="grid size-5 place-items-center rounded-full bg-action text-[11px] font-black text-white">
+          {index}
+        </span>
+        {label}
+      </legend>
+      {children}
+    </fieldset>
+  )
+}
+
+function Chip({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onClick}
+      className={cn(
+        'h-10 rounded-full border px-4 text-sm font-bold transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+        selected
+          ? 'border-transparent bg-action text-white shadow-card'
+          : 'bg-background text-muted hover:border-muted hover:text-foreground',
+      )}
+    >
+      {children}
+    </button>
+  )
 }
 
 export function RoleEditor({
@@ -37,7 +90,7 @@ export function RoleEditor({
   const tu = useTranslations('users')
   const router = useRouter()
   const message = useProblemMessage()
-  const [role, setRole] = useState<Role | undefined>()
+  const [role, setRole] = useState<RoleKey | undefined>()
   const [area, setArea] = useState<Area | undefined>()
   const [division, setDivision] = useState<DivisionCode | undefined>()
   const [state, setState] = useState<LoadingState>('idle')
@@ -45,8 +98,21 @@ export function RoleEditor({
   const [confirming, setConfirming] = useState<string | null>(null)
   const [revoking, setRevoking] = useState<string | null>(null)
 
-  const global = role ? GLOBAL.includes(role) : false
+  const global = role ? GLOBAL_ROLES.includes(role) : false
   const ready = Boolean(role) && (role !== 'architect' || Boolean(area)) && (global || Boolean(division))
+  const divisionName = divisions.find((d) => d.code === division)?.name
+  const summary = role
+    ? [t(`role.${role}`), role === 'architect' ? area : null, global ? tu('globalScope') : divisionName]
+        .filter(Boolean)
+        .join(' · ')
+    : null
+
+  function chooseRole(next: RoleKey) {
+    setRole(next)
+    setError(null)
+    if (next !== 'architect') setArea(undefined)
+    if (GLOBAL_ROLES.includes(next)) setDivision(undefined)
+  }
 
   async function grant() {
     if (!role || !ready) return
@@ -88,101 +154,182 @@ export function RoleEditor({
 
   return (
     <div className="grid gap-6">
-      <section aria-labelledby="roles-title" className="rounded-2xl border bg-surface p-6 shadow-card">
-        <h2 id="roles-title" className="text-lg font-black text-brand">
-          {tu('roles')}
-        </h2>
+      <Card
+        title={tu('roles')}
+        aside={
+          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-black text-link tabular-nums">
+            {user.roles.length}
+          </span>
+        }
+      >
         {user.roles.length === 0 ? (
-          <p className="mt-3 rounded-xl bg-sky px-4 py-3 text-sm text-muted">{tu('noRoles')}</p>
+          <div className="mt-4 flex items-center gap-4 rounded-2xl border border-dashed px-5 py-6">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-st-needs/10 text-st-needs">
+              <ShieldOff aria-hidden className="size-5" />
+            </span>
+            <p className="text-sm leading-relaxed text-muted">{tu('noRoles')}</p>
+          </div>
         ) : (
-          <ul className="mt-4 divide-y rounded-xl border">
-            {user.roles.map((assignment) => (
-              <li key={assignment.id} className="m-value-roll flex flex-wrap items-center gap-3 px-4 py-3">
-                <ShieldCheck aria-hidden className="size-4 shrink-0 text-primary" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-foreground">{roleLabel(t, assignment)}</p>
-                  <p className="text-xs text-muted">
-                    {assignment.division ? null : `${tu('globalScope')} · `}
-                    {tu('grantedAt', { date: grantedOn(assignment.grantedAt) })}
-                  </p>
-                </div>
-                {confirming === assignment.id ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-danger">{tu('revokeConfirm')}</span>
-                    <Button
-                      size="sm"
-                      className="bg-danger hover:bg-danger/90"
-                      disabled={revoking !== null}
-                      onClick={() => void revoke(assignment.id)}
-                    >
-                      {tu('revokeYes')}
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setConfirming(null)}>
-                      {tu('cancel')}
-                    </Button>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {user.roles.map((assignment) => {
+              const key = assignment.role
+              const { icon: Icon, tile } = ROLE_META[key]
+              const label = [t(`role.${key}`), assignment.architectArea, assignment.division?.name]
+                .filter(Boolean)
+                .join(' · ')
+              const asking = confirming === assignment.id
+              return (
+                <li
+                  key={assignment.id}
+                  className={cn(
+                    'm-value-roll relative flex items-start gap-3 rounded-2xl border bg-background p-4 transition-shadow hover:shadow-card',
+                    asking && 'border-danger/40',
+                  )}
+                >
+                  <span className={cn('grid size-11 shrink-0 place-items-center rounded-2xl', tile)}>
+                    <Icon aria-hidden className="size-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-black text-foreground">{label}</p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      {assignment.division ? null : `${tu('globalScope')} · `}
+                      {tu('grantedAt', { date: grantedOn(assignment.grantedAt) })}
+                    </p>
+                    {asking ? (
+                      <div className="mt-3 flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          className="rounded-full bg-danger hover:bg-danger/90"
+                          disabled={revoking !== null}
+                          onClick={() => void revoke(assignment.id)}
+                        >
+                          {tu('revokeYes')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="rounded-full"
+                          onClick={() => setConfirming(null)}
+                        >
+                          {tu('cancel')}
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    aria-label={`${roleLabel(t, assignment)} ${tu('revoke')}`}
-                    onClick={() => {
-                      setError(null)
-                      setConfirming(assignment.id)
-                    }}
-                  >
-                    <X aria-hidden className="size-3.5" />
-                    {tu('revoke')}
-                  </Button>
-                )}
-              </li>
-            ))}
+                  {asking ? null : (
+                    <button
+                      type="button"
+                      aria-label={`${label} ${tu('revoke')}`}
+                      title={tu('revoke')}
+                      onClick={() => {
+                        setError(null)
+                        setConfirming(assignment.id)
+                      }}
+                      className="grid size-8 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                    >
+                      <X aria-hidden className="size-4" />
+                    </button>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         )}
+        {error && state === 'idle' && !role ? (
+          <div className="mt-4">
+            <Alert tone="error">{error}</Alert>
+          </div>
+        ) : null}
+      </Card>
 
+      <Card title={tu('grantTitle')} aside={<Sparkles aria-hidden className="size-4 text-primary" />}>
         <form
-          className="mt-6 grid gap-4 border-t pt-6"
+          className="mt-5 grid gap-6"
           onSubmit={(event) => {
             event.preventDefault()
             void grant()
           }}
         >
-          <h3 className="text-sm font-black text-foreground">{tu('grantTitle')}</h3>
-          <div className="grid gap-3 md:grid-cols-3 md:items-start">
-            <SpringDropdown
-              label={tu('role')}
-              placeholder={tu('choose')}
-              value={role}
-              onChange={(value) => {
-                setRole(value)
-                setError(null)
-              }}
-              options={ROLES.map((value) => ({ value, label: t(`role.${value}`) }))}
-            />
-            {role === 'architect' ? (
-              <SpringDropdown
-                label={tu('area')}
-                placeholder={tu('choose')}
-                value={area}
-                onChange={setArea}
-                options={AREAS.map((value) => ({ value, label: t(`area.${value}`) }))}
-              />
-            ) : null}
-            {role && !global ? (
-              <SpringDropdown
-                label={tu('division')}
-                placeholder={tu('choose')}
-                value={division}
-                onChange={setDivision}
-                options={divisions.map((d) => ({ value: d.code, label: d.name }))}
-              />
-            ) : null}
-            {global ? (
-              <p className="self-center pt-6 text-sm text-muted md:col-span-2">{tu('globalScope')}</p>
-            ) : null}
-          </div>
-          {error ? <Alert tone="error">{error}</Alert> : null}
-          <div className="flex justify-end">
+          <Step index={1} label={tu('role')}>
+            <div
+              role="radiogroup"
+              aria-label={tu('role')}
+              className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3"
+            >
+              {ROLE_ORDER.map((key) => {
+                const { icon: Icon, tile } = ROLE_META[key]
+                const selected = role === key
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => chooseRole(key)}
+                    className={cn(
+                      'group relative flex items-start gap-3 rounded-2xl border bg-background p-3.5 text-left transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+                      selected
+                        ? 'border-primary shadow-[0_0_0_3px_rgb(30_100_220/0.15)]'
+                        : 'hover:-translate-y-0.5 hover:border-muted hover:shadow-card',
+                    )}
+                  >
+                    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', tile)}>
+                      <Icon aria-hidden className="size-[18px]" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-black text-foreground">{t(`role.${key}`)}</span>
+                      <span className="mt-0.5 block text-xs leading-snug text-muted">
+                        {tu(`roleDesc.${key}`)}
+                      </span>
+                    </span>
+                    {selected ? (
+                      <span className="m-check-pop absolute top-2.5 right-2.5 grid size-5 place-items-center rounded-full bg-primary text-white">
+                        <Check aria-hidden className="size-3" strokeWidth={3} />
+                      </span>
+                    ) : null}
+                  </button>
+                )
+              })}
+            </div>
+          </Step>
+
+          {role === 'architect' ? (
+            <Step index={2} label={tu('area')}>
+              <div role="radiogroup" aria-label={tu('area')} className="flex flex-wrap gap-2">
+                {AREAS.map((value) => (
+                  <Chip key={value} selected={area === value} onClick={() => setArea(value)}>
+                    {t(`area.${value}`)}
+                  </Chip>
+                ))}
+              </div>
+            </Step>
+          ) : null}
+
+          {role && !global ? (
+            <Step index={role === 'architect' ? 3 : 2} label={tu('division')}>
+              <div role="radiogroup" aria-label={tu('division')} className="flex flex-wrap gap-2">
+                {divisions.map((d) => (
+                  <Chip key={d.code} selected={division === d.code} onClick={() => setDivision(d.code)}>
+                    {d.name}
+                  </Chip>
+                ))}
+              </div>
+            </Step>
+          ) : null}
+
+          {error && role ? <Alert tone="error">{error}</Alert> : null}
+
+          <div className="flex flex-col gap-3 rounded-2xl bg-background p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex items-center gap-2 text-sm text-muted">
+              <Plus aria-hidden className="size-4 shrink-0 text-primary" />
+              {summary ? (
+                <span>
+                  <strong className="font-black text-foreground">{summary}</strong> {tu('summarySuffix')}
+                </span>
+              ) : (
+                tu('summaryEmpty')
+              )}
+            </p>
             <LoadingButton
               type="submit"
               width={140}
@@ -195,7 +342,7 @@ export function RoleEditor({
             </LoadingButton>
           </div>
         </form>
-      </section>
+      </Card>
     </div>
   )
 }
@@ -224,16 +371,26 @@ export function AccountStatus({ user }: { user: Schemas['UserDetailDto'] }) {
   }
 
   return (
-    <section aria-labelledby="account-title" className="rounded-2xl border bg-surface p-6 shadow-card">
-      <h2 id="account-title" className="text-lg font-black text-brand">
-        {tu('account')}
-      </h2>
-      <p className="mt-2 text-sm text-muted">{active ? tu('activeNote') : tu('inactiveNote')}</p>
+    <Card title={tu('account')}>
+      <div className="mt-4 flex items-start gap-3 rounded-2xl bg-background p-4">
+        <span
+          className={cn(
+            'mt-1 size-2.5 shrink-0 rounded-full',
+            active ? 'bg-st-accepted shadow-[0_0_0_4px_rgb(16_185_129/0.15)]' : 'bg-st-deprecated',
+          )}
+        />
+        <div>
+          <p className="text-sm font-black text-foreground">{tu(`status.${user.status}`)}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">
+            {active ? tu('activeNote') : tu('inactiveNote')}
+          </p>
+        </div>
+      </div>
       {confirming ? (
         <div
           role="alertdialog"
           aria-labelledby="deactivate-note"
-          className="mt-4 grid gap-3 rounded-xl bg-danger/5 p-4"
+          className="m-value-roll mt-3 grid gap-3 rounded-2xl border border-danger/30 bg-danger/5 p-4"
         >
           <p id="deactivate-note" className="text-sm font-bold text-danger">
             {tu('deactivateConfirm')}
@@ -241,25 +398,31 @@ export function AccountStatus({ user }: { user: Schemas['UserDetailDto'] }) {
           <div className="flex gap-2">
             <Button
               size="sm"
-              className="bg-danger hover:bg-danger/90"
+              className="rounded-full bg-danger hover:bg-danger/90"
               disabled={busy}
               onClick={() => void change('inactive')}
             >
               {tu('deactivate')}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
+            <Button size="sm" variant="ghost" className="rounded-full" onClick={() => setConfirming(false)}>
               {tu('cancel')}
             </Button>
           </div>
         </div>
       ) : (
-        <div className="mt-4">
+        <div className="mt-3">
           {active ? (
-            <Button variant="outline" className="text-danger" onClick={() => setConfirming(true)}>
+            <Button
+              variant="outline"
+              className="w-full rounded-full border-danger/30 text-danger hover:bg-danger/5"
+              onClick={() => setConfirming(true)}
+            >
+              <Power aria-hidden className="size-4" />
               {tu('deactivate')}
             </Button>
           ) : (
-            <Button disabled={busy} onClick={() => void change('active')}>
+            <Button className="w-full rounded-full" disabled={busy} onClick={() => void change('active')}>
+              <Power aria-hidden className="size-4" />
               {tu('activate')}
             </Button>
           )}
@@ -270,6 +433,34 @@ export function AccountStatus({ user }: { user: Schemas['UserDetailDto'] }) {
           <Alert tone="error">{error}</Alert>
         </div>
       ) : null}
-    </section>
+    </Card>
+  )
+}
+
+export function ProfileCard({
+  rows,
+  title,
+}: {
+  title: string
+  rows: { icon: ReactNode; label: string; value: string }[]
+}) {
+  return (
+    <Card title={title}>
+      <ul className="mt-4 grid gap-1">
+        {rows.map((row) => (
+          <li key={row.label} className="flex items-center gap-3 rounded-xl px-1 py-2">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-link">
+              {row.icon}
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold text-muted">{row.label}</p>
+              <p className="truncate text-sm font-bold text-foreground" title={row.value}>
+                {row.value}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }

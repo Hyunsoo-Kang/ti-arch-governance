@@ -11,6 +11,7 @@ import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { Pagination } from '@/shared/ui/pagination'
 import { roleLabel } from './role-label'
+import { ROLE_META } from './role-meta'
 import { USER_FILTERS, type UserFilter } from './user-filter'
 import { UserStatusBadge } from './user-status-badge'
 
@@ -207,14 +208,26 @@ export function UserBrowser({
                   className="group relative h-14 transition-colors hover:bg-sky/60"
                   style={rowStyle}
                 >
-                  <td className="truncate px-5">
-                    <Link
-                      href={`/admin/users/${user.id}`}
-                      className="font-bold text-foreground after:absolute after:inset-0 focus-visible:outline-none"
-                    >
-                      {user.name}
-                    </Link>
-                    <p className="truncate text-xs text-muted">{user.email}</p>
+                  <td className="px-5">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden
+                        data-initial={user.name.slice(0, 1)}
+                        className={cn(
+                          'grid size-9 shrink-0 place-items-center rounded-full text-sm font-black before:content-[attr(data-initial)]',
+                          user.status === 'active' ? 'bg-primary/10 text-link' : 'bg-surface-2 text-muted',
+                        )}
+                      />
+                      <div className="min-w-0">
+                        <Link
+                          href={`/admin/users/${user.id}`}
+                          className="block truncate font-bold text-foreground after:absolute after:inset-0 focus-visible:outline-none"
+                        >
+                          {user.name}
+                        </Link>
+                        <p className="truncate text-xs text-muted">{user.email}</p>
+                      </div>
+                    </div>
                   </td>
                   <td className="truncate px-5 text-muted">
                     {user.team.orgUnit.name} · {user.team.name}
@@ -225,13 +238,25 @@ export function UserBrowser({
                         {t('unassigned')}
                       </span>
                     ) : (
-                      <span className="text-foreground">
-                        {user.roles
-                          .slice(0, 2)
-                          .map((r) => roleLabel(tAll, r))
-                          .join(', ')}
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        {user.roles.slice(0, 2).map((r) => {
+                          const { icon: Icon, tile } = ROLE_META[r.role]
+                          return (
+                            <span
+                              key={r.id}
+                              className="inline-flex min-w-0 items-center gap-1.5 rounded-full border bg-background py-0.5 pr-2.5 pl-0.5 text-xs font-bold text-foreground"
+                            >
+                              <span
+                                className={cn('grid size-5 shrink-0 place-items-center rounded-full', tile)}
+                              >
+                                <Icon aria-hidden className="size-3" />
+                              </span>
+                              <span className="truncate">{roleLabel(tAll, r)}</span>
+                            </span>
+                          )
+                        })}
                         {user.roles.length > 2 ? (
-                          <span className="ml-1 text-xs text-muted">+{user.roles.length - 2}</span>
+                          <span className="text-xs font-bold text-muted">+{user.roles.length - 2}</span>
                         ) : null}
                       </span>
                     )}

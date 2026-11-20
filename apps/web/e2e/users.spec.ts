@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createUser, expectNoA11yViolations, grantAdmin, login, pick, uniqueEmail } from './support'
+import { createUser, expectNoA11yViolations, grantAdmin, login, uniqueEmail } from './support'
 
 test.describe('사용자 관리 (US2)', () => {
   test('관리자가 역할 미지정 사용자에게 역할을 주면 그 사용자의 화면이 바뀐다', async ({ browser }) => {
@@ -29,10 +29,10 @@ test.describe('사용자 관리 (US2)', () => {
     await expect(admin.getByText('부여된 역할이 없습니다')).toBeVisible()
     await expectNoA11yViolations(admin)
 
-    await pick(admin, '역할', '영업')
-    await pick(admin, '사업부문', '금융')
+    await admin.getByRole('radio', { name: /^영업/ }).click()
+    await admin.getByRole('radio', { name: '금융', exact: true }).click()
     await admin.getByRole('button', { name: '부여', exact: true }).click()
-    await expect(admin.getByText('영업 · 금융')).toBeVisible()
+    await expect(admin.getByRole('button', { name: '영업 · 금융 회수' })).toBeVisible()
 
     await member.getByRole('button', { name: '사용자 메뉴' }).click()
     await member.getByRole('radio', { name: '다크' }).click()
