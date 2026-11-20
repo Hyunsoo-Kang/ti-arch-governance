@@ -41,6 +41,18 @@ export function createUser(email: string, name: string, phone = uniquePhone()): 
   return phone
 }
 
+export function grantAdmin(email: string): void {
+  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:grant', email, 'admin'], { encoding: 'utf8' })
+}
+
+export async function login(page: Page, email: string, phone: string): Promise<void> {
+  await page.goto('/login')
+  await page.getByLabel('회사 이메일').fill(email)
+  await page.getByRole('button', { name: '인증 코드 받기' }).click()
+  await page.getByLabel('문자 인증 코드').fill(lastSmsCode(phone))
+  await page.waitForURL((url) => url.pathname === '/')
+}
+
 export function lastSmsCode(phone: string): string {
   const out = execFileSync('pnpm', ['--filter', 'api', '--silent', 'sms:last', phone], { encoding: 'utf8' })
   const code = /인증 코드 (\d{6})/.exec(out)?.[1]

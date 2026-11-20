@@ -2,18 +2,10 @@
 
 import type { Schemas } from '@tig/api-client'
 import { api } from '@/shared/lib/api/client'
-import { toApiError } from '@/shared/lib/api/problem'
+import { unwrap } from '@/shared/lib/api/unwrap'
 
 export type Me = Schemas['MeDto']
 export type SignupVerify = Schemas['SignupVerifyDto']
-
-async function unwrap<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
-  const { data, error, response } = await call.catch((cause: unknown) => {
-    throw toApiError(cause)
-  })
-  if (!response.ok) throw toApiError(error, response)
-  return data as T
-}
 
 export const authApi = {
   signupEmailCode: (email: string) => unwrap(api.POST('/api/v1/auth/signup/email-code', { body: { email } })),

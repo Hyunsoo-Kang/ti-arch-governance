@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test'
+import { createUser, expectNoA11yViolations, grantAdmin, login, pick, uniqueEmail } from './support'
+
+test.describe('사용자 관리 (US2)', () => {
+  test('관리자가 역할 미지정 사용자에게 역할을 주면 그 사용자의 화면이 바뀐다', async ({ browser }) => {
+    const adminEmail = uniqueEmail('e2e-admin')
+    const adminPhone = createUser(adminEmail, '관리자')
+    grantAdmin(adminEmail)
+    const memberEmail = uniqueEmail('e2e-member')
+    const memberPhone = createUser(memberEmail, '박신입')
+
+    const member = await (await browser.newContext()).newPage()
+    await login(member, memberEmail, memberPhone)
+    await expect(member.getByRole('status').getByText('역할 미지정')).toBeVisible()
+    await expect(member.getByRole('link', { name: '사용자 관리' })).toHaveCount(0)
+
+    const admin = await (await browser.newContext()).newPage()
+    await login(admin, adminEmail, adminPhone)
+    await admin.getByRole('link', { name: '사용자 관리' }).click()
+    await expect(admin.getByRole('heading', { name: '사용자 관리' })).toBeVisible()
+    await expectNoA11yViolations(admin)
+
+    await admin.getByRole('link', { name: '역할 미지정' }).click()
+    await admin.getByLabel('이름·이메일 검색').fill(memberEmail)
+    await admin.getByRole('button', { name: '검색' }).click()
+    await admin.getByRole('link', { name: '박신입' }).click()
+    await expect(admin.getByText('부여된 역할이 없습니다')).toBeVisible()
+    await expectNoA11yViolations(admin)
+
+    await pick(admin, '역할', '영업')
+    await pick(admin, '사업부문', '금융')
+    await admin.getByRole('button', { name: '부여', exact: true }).click()
+    await expect(admin.getByText('영업 · 금융')).toBeVisible()
+
+    await member.reload()
+    await expect(member.getByText('영업 · 금융')).toBeVisible()
+    await expect(member.getByRole('status').getByText('역할 미지정')).toHaveCount(0)
+
+    await admin.getByRole('button', { name: '영업 · 금융 회수' }).click()
+    await admin.getByRole('button', { name: '회수', exact: true }).click()
+    await expect(admin.getByText('부여된 역할이 없습니다')).toBeVisible()
+  })
+
+  test('관리자가 아니면 사용자 관리 화면을 볼 수 없다', async ({ page }) => {
+    const email = uniqueEmail('e2e-nonadmin')
+    await login(page, email, createUser(email, '최일반'))
+    await page.goto('/admin/users')
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('플랫폼 관리자만')
+  })
+})

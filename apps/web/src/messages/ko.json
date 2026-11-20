@@ -35,7 +35,8 @@
     "rate-limited": "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요",
     "internal": "일시적인 오류가 발생했습니다",
     "network": "서버에 연결할 수 없습니다",
-    "phone-missing": "등록된 휴대폰 번호가 없습니다. 관리자에게 문의해 주세요"
+    "phone-missing": "등록된 휴대폰 번호가 없습니다. 관리자에게 문의해 주세요",
+    "role-duplicate": "이미 같은 역할이 부여되어 있습니다"
   },
   "auth": {
     "signupTitle": "회원가입",
@@ -125,5 +126,90 @@
         "board": "가입 완료 · 탑승"
       }
     }
+  },
+  "nav": {
+    "home": "홈",
+    "users": "사용자 관리",
+    "main": "주 메뉴"
+  },
+  "area": {
+    "AA": "애플리케이션(AA)",
+    "TA": "기술(TA)",
+    "DA": "데이터(DA)"
+  },
+  "users": {
+    "title": "사용자 관리",
+    "lead": "역할과 사업부문을 부여하고 계정을 관리합니다. 바뀐 권한은 해당 사용자의 다음 요청부터 적용됩니다.",
+    "search": "이름·이메일 검색",
+    "searchSubmit": "검색",
+    "filter": {
+      "all": "전체",
+      "unassigned": "역할 미지정",
+      "active": "활성",
+      "inactive": "비활성"
+    },
+    "filterLabel": "필터",
+    "columns": {
+      "name": "이름",
+      "email": "이메일",
+      "team": "소속",
+      "roles": "역할",
+      "status": "상태"
+    },
+    "status": {
+      "active": "활성",
+      "inactive": "비활성"
+    },
+    "unassigned": "역할 미지정",
+    "empty": "조건에 맞는 사용자가 없습니다",
+    "next": "다음",
+    "first": "처음으로",
+    "back": "사용자 목록",
+    "profile": "기본 정보",
+    "phone": "휴대폰",
+    "roles": "활성 역할",
+    "noRoles": "부여된 역할이 없습니다. 전사 공통 승인 산출물만 볼 수 있습니다.",
+    "grantTitle": "역할 부여",
+    "role": "역할",
+    "area": "아키텍트 영역",
+    "division": "사업부문",
+    "globalScope": "전체 사업부문",
+    "choose": "선택",
+    "grant": "부여",
+    "granted": "부여됨",
+    "revoke": "회수",
+    "revokeConfirm": "회수하시겠습니까?",
+    "revokeYes": "회수",
+    "cancel": "취소",
+    "grantedAt": "{date} 부여",
+    "account": "계정 상태",
+    "deactivate": "비활성화",
+    "activate": "다시 활성화",
+    "deactivateConfirm": "비활성화하면 이 사용자의 모든 세션이 즉시 끊기고 로그인할 수 없습니다.",
+    "activeNote": "로그인할 수 있는 활성 계정입니다.",
+    "inactiveNote": "비활성 계정입니다. 로그인할 수 없고 작성한 산출물은 \"비활성 사용자\"로 표시됩니다.",
+    "forbidden": "사용자 관리는 플랫폼 관리자만 할 수 있습니다.",
+    "notFound": "사용자를 찾을 수 없습니다."
+  },
+  "emergency": {
+    "open": "비상 코드 발급",
+    "title": "비상 코드 발급",
+    "lead": "메일을 받지 못하거나 입력 횟수를 넘긴 사용자가 이미 요청해 둔 화면에서 쓸 코드를 새로 만듭니다.",
+    "email": "사용자 이메일",
+    "issue": "발급",
+    "issued": "발급됨",
+    "code": "인증 코드",
+    "purpose": {
+      "signup": "회원가입",
+      "login": "로그인"
+    },
+    "expires": "{time}까지 유효 · {purpose}",
+    "once": "이 코드는 지금 한 번만 표시됩니다. 창을 닫으면 다시 볼 수 없습니다.",
+    "verify": "전화나 대면으로 본인임을 확인한 뒤 전달하세요.",
+    "copy": "복사",
+    "copied": "복사됨",
+    "close": "닫기",
+    "again": "다른 이메일",
+    "noChallenge": "이 이메일로 요청된 인증 코드가 없습니다. 사용자가 먼저 로그인·회원가입 화면에서 코드를 요청해야 합니다"
   }
 }

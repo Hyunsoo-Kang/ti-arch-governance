@@ -24,6 +24,7 @@ export const PROBLEM_CODES = [
   'already-registered',
   'no-active-challenge',
   'last-admin',
+  'role-duplicate',
   'immutable-version',
   'invalid-reference',
   'phone-missing',

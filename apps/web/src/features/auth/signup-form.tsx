@@ -12,7 +12,7 @@ import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-but
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { authApi } from './api'
-import { useProblemMessage } from './use-problem-message'
+import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { SUCCESS_HOLD, useVerification } from './use-verification'
 import { VerifiedField } from './verified-field'
 

@@ -1270,76 +1270,6 @@
           "teams"
         ]
       },
-      "UserSummaryDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "email": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/UserStatus"
-              }
-            ]
-          },
-          "jobTitle": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "phone": {
-            "type": "string",
-            "example": "010-****-1234",
-            "description": "가운데를 가린 휴대폰 번호"
-          },
-          "team": {
-            "$ref": "#/components/schemas/TeamRefDto"
-          },
-          "unassigned": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "email",
-          "name",
-          "status",
-          "jobTitle",
-          "phone",
-          "team",
-          "unassigned"
-        ]
-      },
-      "UserPageDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/UserSummaryDto"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor"
-        ]
-      },
       "UserDetailDto": {
         "type": "object",
         "properties": {
@@ -1394,6 +1324,27 @@
           "team",
           "unassigned",
           "roles"
+        ]
+      },
+      "UserPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserDetailDto"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
         ]
       },
       "UserStatusDto": {

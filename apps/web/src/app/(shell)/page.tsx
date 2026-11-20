@@ -1,9 +1,7 @@
-import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { LogoutButton } from '@/features/auth/logout-button'
-import { serverApi } from '@/shared/lib/api/server'
 import { FlapText } from '@/shared/ui/flap'
 import { WordReveal } from '@/shared/ui/motion/word-reveal'
+import { getMe } from './me'
 
 const AREAS = [
   { code: 'PRN', key: 'principles' },
@@ -14,34 +12,11 @@ const AREAS = [
 ] as const
 
 export default async function HomePage() {
-  const { data: me, response } = await (await serverApi()).GET('/api/v1/me')
-  if (response.status === 401 || !me) redirect('/login')
+  const me = await getMe()
   const t = await getTranslations()
-  const roles = me.roles.map((r) =>
-    [t(`role.${r.role}`), r.architectArea, r.division?.name].filter(Boolean).join(' · '),
-  )
 
   return (
-    <div className="min-h-dvh bg-background">
-      <header className="bg-navy text-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
-          <div className="flex items-center gap-4">
-            <img src="/logo-en-white.svg" alt="ASIANA IDT" className="h-auto w-32" />
-            <span className="hidden h-4 w-px bg-white/30 sm:block" />
-            <span className="hidden text-sm font-bold tracking-wide sm:block">{t('app.name')}</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-bold">{me.name}</p>
-              <p className="text-xs text-[#A5BCD3]">
-                {roles.length > 0 ? roles.join(', ') : t('home.noRoles')}
-              </p>
-            </div>
-            <LogoutButton />
-          </div>
-        </div>
-      </header>
-
+    <>
       <section className="m-wipe-down relative isolate overflow-hidden bg-navy text-white">
         <img
           src="/images/kv-airport.jpg"
@@ -95,6 +70,6 @@ export default async function HomePage() {
           </ul>
         </section>
       </main>
-    </div>
+    </>
   )
 }

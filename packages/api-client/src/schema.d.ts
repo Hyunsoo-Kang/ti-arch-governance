@@ -325,25 +325,6 @@ export interface components {
             name: string;
             teams: components["schemas"]["OrgTeamDto"][];
         };
-        UserSummaryDto: {
-            /** Format: uuid */
-            id: string;
-            email: string;
-            name: string;
-            status: components["schemas"]["UserStatus"];
-            jobTitle: string | null;
-            /**
-             * @description 가운데를 가린 휴대폰 번호
-             * @example 010-****-1234
-             */
-            phone: string;
-            team: components["schemas"]["TeamRefDto"];
-            unassigned: boolean;
-        };
-        UserPageDto: {
-            items: components["schemas"]["UserSummaryDto"][];
-            nextCursor: string | null;
-        };
         UserDetailDto: {
             /** Format: uuid */
             id: string;
@@ -359,6 +340,10 @@ export interface components {
             team: components["schemas"]["TeamRefDto"];
             unassigned: boolean;
             roles: components["schemas"]["RoleAssignmentDto"][];
+        };
+        UserPageDto: {
+            items: components["schemas"]["UserDetailDto"][];
+            nextCursor: string | null;
         };
         UserStatusDto: {
             status: components["schemas"]["UserStatus"];

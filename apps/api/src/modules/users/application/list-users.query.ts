@@ -5,7 +5,7 @@ import {
   type UserAdminRepository,
   type UserListFilter,
 } from './user-admin.repository.js'
-import { toUserSummary, type UserSummaryView } from './user-view.js'
+import { toUserDetail, type UserDetailView } from './user-view.js'
 
 @Injectable()
 export class ListUsersQuery {
@@ -14,9 +14,9 @@ export class ListUsersQuery {
   async execute(
     actor: Subject,
     filter: UserListFilter,
-  ): Promise<{ items: UserSummaryView[]; nextCursor: string | null }> {
+  ): Promise<{ items: UserDetailView[]; nextCursor: string | null }> {
     requireAdmin(actor, 'users.manage')
     const page = await this.users.list(filter)
-    return { items: page.items.map(toUserSummary), nextCursor: page.nextCursor }
+    return { items: page.items.map(toUserDetail), nextCursor: page.nextCursor }
   }
 }

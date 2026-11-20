@@ -29,7 +29,7 @@ export class UserDetailDto extends UserSummaryDto {
 }
 
 export class UserPageDto {
-  @ApiProperty({ type: [UserSummaryDto] }) items: UserSummaryDto[]
+  @ApiProperty({ type: [UserDetailDto] }) items: UserDetailDto[]
   @ApiProperty({ type: String, nullable: true }) nextCursor: string | null
 }
 

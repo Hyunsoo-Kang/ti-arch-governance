@@ -71,12 +71,6 @@ export function toUserDetail(user: UserWithView): UserDetailView {
   }
 }
 
-export function toUserSummary(user: UserWithView): UserSummaryView {
-  const detail: Partial<UserDetailView> & UserSummaryView = toUserDetail(user)
-  delete detail.roles
-  return detail
-}
-
 export function subjectOf(user: UserWithView): Subject {
   return {
     userId: user.id,

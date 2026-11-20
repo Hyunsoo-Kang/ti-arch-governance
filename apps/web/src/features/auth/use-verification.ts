@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '@/shared/lib/api/problem'
 import type { LoadingState } from '@/shared/ui/motion/loading-button'
 import type { OtpStatus } from '@/shared/ui/motion/otp-code'
-import { useProblemMessage } from './use-problem-message'
+import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { useResendTimer } from './use-resend-timer'
 
 const SUCCESS_HOLD_MS = 900
