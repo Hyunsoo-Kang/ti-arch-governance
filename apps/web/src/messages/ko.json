@@ -175,7 +175,7 @@
     "empty": "조건에 맞는 사용자가 없습니다",
     "profile": "기본 정보",
     "phone": "휴대폰",
-    "roles": "보유 권한",
+    "roles": "권한",
     "noRoles": "부여된 역할이 없습니다. 전사 공통 승인 산출물만 볼 수 있습니다.",
     "grantTitle": "역할 부여",
     "role": "역할",
@@ -211,7 +211,8 @@
     },
     "summarySuffix": "권한을 부여합니다",
     "summaryEmpty": "부여할 역할을 고르세요",
-    "jobTitle": "직무"
+    "jobTitle": "직무",
+    "addRole": "역할 추가"
   },
   "emergency": {
     "open": "비상 코드 발급",

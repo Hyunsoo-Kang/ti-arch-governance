@@ -131,3 +131,8 @@
 .app-no-drag {
   -webkit-app-region: no-drag;
 }
+
+body {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

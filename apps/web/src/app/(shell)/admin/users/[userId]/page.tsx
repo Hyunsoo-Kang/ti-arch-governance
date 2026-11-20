@@ -32,6 +32,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ use
     <main>
       <AdminHeading
         title={user.name}
+        eyebrow="USER"
         lead={`${user.email} · ${team}`}
         leading={
           <span

@@ -7,11 +7,13 @@ export function AdminHeading({
   lead,
   action,
   leading,
+  eyebrow = 'ADMIN',
 }: {
   title: string
   lead?: string | undefined
   action?: ReactNode
   leading?: ReactNode
+  eyebrow?: string
 }) {
   return (
     <section className="relative isolate -mt-16 h-[264px] shrink-0 overflow-hidden text-white lg:h-60">
@@ -32,7 +34,7 @@ export function AdminHeading({
         <div className="flex min-w-0 items-center gap-5">
           {leading}
           <div className="min-w-0">
-            <p className="m-wipe-right text-xs font-bold tracking-[0.3em] text-cyan">ADMIN</p>
+            <p className="m-wipe-right text-xs font-bold tracking-[0.3em] text-cyan">{eyebrow}</p>
             <h1 className="mt-2 truncate text-3xl font-black drop-shadow-sm">
               <WordReveal text={title} />
             </h1>
@@ -41,7 +43,7 @@ export function AdminHeading({
             ) : null}
           </div>
         </div>
-        {action ? <div className="shrink-0 md:mt-7">{action}</div> : null}
+        {action ? <div className="shrink-0 md:self-center md:pb-4">{action}</div> : null}
       </div>
     </section>
   )
