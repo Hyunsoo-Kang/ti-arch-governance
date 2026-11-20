@@ -11,7 +11,8 @@
   - `ALLOWED_EMAIL_DOMAINS`: 회사 도메인
   - `BOOTSTRAP_ADMIN_EMAILS`: 본인 회사 이메일
   - `AUTH_CODE_PEPPER`: 32바이트 이상 랜덤
-  - `MAIL_DRIVER=capture`, `SMS_DRIVER=capture`(실제 발송은 `twilio`와 `TWILIO_*`, ADR-0013)
+  - 메일·문자: 운영과 같게 쓰려면 `MAIL_DRIVER=smtp`(`SMTP_*`, `MAIL_FROM`, ADR-0015)와 `SMS_DRIVER=bypass`(ADR-0016).
+    보내지 않고 DB에만 남기려면 둘 다 `capture`
   - `PII_ENCRYPTION_KEY`: 32바이트 이상 랜덤(휴대폰 번호 암호화)
 - `apps/web/.env.local`
   - `API_ORIGIN=http://localhost:4000`
@@ -24,7 +25,8 @@ pnpm --filter api prisma db seed
 pnpm dev
 ```
 
-`capture`이면 메일·문자를 보내지 않고 DB에 남긴다. 받은 코드는 `pnpm --filter api mail:last <이메일>`,
+`capture`이면 메일·문자를 보내지 않고 DB에 남긴다. E2E는 `.env.local`과 관계없이 API를 `capture`로 따로 띄우므로
+로컬 `pnpm dev`(4000번 포트)를 끄고 실행한다. 받은 코드는 `pnpm --filter api mail:last <이메일>`,
 `pnpm --filter api sms:last <휴대폰>`으로 본다.
 
 ## 자동 검증

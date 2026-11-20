@@ -17,7 +17,8 @@ export default defineConfig({
     {
       command: 'pnpm --filter api start:e2e',
       url: 'http://localhost:4000/api/v1/divisions',
-      reuseExistingServer: !ci,
+      env: { MAIL_DRIVER: 'capture', SMS_DRIVER: 'capture' },
+      reuseExistingServer: false,
       timeout: 120_000,
       stdout: 'pipe',
     },
