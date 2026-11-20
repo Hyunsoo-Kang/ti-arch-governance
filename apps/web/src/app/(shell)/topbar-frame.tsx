@@ -27,8 +27,8 @@ export function TopbarFrame({ children }: { children: ReactNode }) {
       ref={ref}
       data-hero={over}
       className={cn(
-        'app-drag group/top sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b px-4 transition-[background-color,border-color] duration-300 sm:px-6 lg:px-8',
-        over ? 'border-transparent bg-transparent' : 'bg-background/80 backdrop-blur',
+        'app-drag group/top sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 px-4 transition-[background-color,box-shadow] duration-300 sm:px-6 lg:px-8',
+        scrolled && 'bg-background/80 shadow-[0_10px_30px_-18px_rgb(5_20_105/0.35)] backdrop-blur',
       )}
     >
       {children}
