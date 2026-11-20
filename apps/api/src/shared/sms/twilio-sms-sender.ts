@@ -1,5 +1,5 @@
-import { defaultFetcher, type Fetcher } from '../http/fetcher'
-import type { SmsMessage, SmsSender } from './sms-sender.port'
+import { defaultFetcher, type Fetcher } from '../http/fetcher.js'
+import type { SmsMessage, SmsSender } from './sms-sender.port.js'
 
 export interface TwilioCredentials {
   accountSid: string

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveClientIp } from './client-ip'
+import { resolveClientIp } from './client-ip.js'
 
 const secret = 's'.repeat(16)
 

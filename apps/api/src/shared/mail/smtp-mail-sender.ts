@@ -1,5 +1,5 @@
 import { createTransport, type Transporter } from 'nodemailer'
-import type { MailMessage, MailSender } from './mail-sender.port'
+import type { MailMessage, MailSender } from './mail-sender.port.js'
 
 export interface SmtpOptions {
   host: string

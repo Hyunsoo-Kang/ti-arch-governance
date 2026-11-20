@@ -7,27 +7,27 @@ import {
   ApiTags,
 } from '@nestjs/swagger'
 import type { Request, Response } from 'express'
-import { CurrentSubject, Public, type Subject } from '../../../shared/authz/index'
-import { ApiProblems } from '../../../shared/http/api-problem.decorator'
-import { ValidBody } from '../../../shared/http/valid-body'
-import { requestContext } from '../../../shared/request-context/request-context'
-import { GetMeQuery, MeDto } from '../../users/index'
-import type { AuthRequestMeta } from '../application/auth-context'
-import { LogoutHandler, RequestLoginCodeHandler, VerifyLoginHandler } from '../application/login.handlers'
+import { CurrentSubject, Public, type Subject } from '../../../shared/authz/index.js'
+import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
+import { ValidBody } from '../../../shared/http/valid-body.js'
+import { requestContext } from '../../../shared/request-context/request-context.js'
+import { GetMeQuery, MeDto } from '../../users/index.js'
+import type { AuthRequestMeta } from '../application/auth-context.js'
+import { LogoutHandler, RequestLoginCodeHandler, VerifyLoginHandler } from '../application/login.handlers.js'
 import {
   type AuthenticatedResult,
   RequestSignupCodeHandler,
   VerifySignupHandler,
-} from '../application/signup.handlers'
-import { clearChallengeCookie, readChallenge, setChallengeCookie } from './challenge-cookie'
+} from '../application/signup.handlers.js'
+import { clearChallengeCookie, readChallenge, setChallengeCookie } from './challenge-cookie.js'
 import {
   CodeSentDto,
   EmailRequestDto,
   SignupRequestDto,
   SignupVerifyDto,
   VerifyRequestDto,
-} from './dto/auth.dto'
-import { clearSessionCookie, setSessionCookie } from './session-cookie'
+} from './dto/auth.dto.js'
+import { clearSessionCookie, setSessionCookie } from './session-cookie.js'
 
 function meta(req: Request): AuthRequestMeta {
   return {

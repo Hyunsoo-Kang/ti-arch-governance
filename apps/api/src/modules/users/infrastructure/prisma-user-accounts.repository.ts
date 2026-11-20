@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { Database } from '../../../shared/prisma/transaction'
+import { Database } from '../../../shared/prisma/transaction.js'
 import type {
   AccountSummary,
   NewAccount,
   UserAccountsRepository,
-} from '../application/user-accounts.repository'
+} from '../application/user-accounts.repository.js'
 
 const select = {
   id: true,

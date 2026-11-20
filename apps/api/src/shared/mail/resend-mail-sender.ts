@@ -1,5 +1,5 @@
 import { Resend } from 'resend'
-import type { MailMessage, MailSender } from './mail-sender.port'
+import type { MailMessage, MailSender } from './mail-sender.port.js'
 
 export class ResendMailSender implements MailSender {
   private readonly client: Resend

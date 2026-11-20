@@ -1,15 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { APP_CONFIG } from '../../../shared/config/config.module'
-import type { AppConfig } from '../../../shared/config/config.schema'
+import { APP_CONFIG } from '../../../shared/config/config.module.js'
+import type { AppConfig } from '../../../shared/config/config.schema.js'
 import {
   isSessionValid,
   newSessionTimes,
   type SessionPolicy,
   sessionPolicy,
   shouldTouch,
-} from '../domain/session'
-import { generateToken, hashToken } from './secure-token'
-import { SESSION_REPOSITORY, type SessionRepository } from './session.repository'
+} from '../domain/session.js'
+import { generateToken, hashToken } from './secure-token.js'
+import { SESSION_REPOSITORY, type SessionRepository } from './session.repository.js'
 
 export interface IssuedSession {
   token: string

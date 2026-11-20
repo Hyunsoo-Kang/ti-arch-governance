@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { ARCHITECT_AREAS, DIVISION_CODES, ROLES } from '../../../../shared/authz/index'
+import { ARCHITECT_AREAS, DIVISION_CODES, ROLES } from '../../../../shared/authz/index.js'
 
 export class DivisionDto {
   @ApiProperty({ format: 'uuid' }) id: string

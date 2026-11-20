@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { authorize, authorizeAdmin, type ArtifactResource, readScope } from './policy'
-import type { Assignment, Subject } from './subject'
+import { authorize, authorizeAdmin, type ArtifactResource, readScope } from './policy.js'
+import type { Assignment, Subject } from './subject.js'
 
 const subject = (assignments: Assignment[], overrides: Partial<Subject> = {}): Subject => ({
   userId: 'me',

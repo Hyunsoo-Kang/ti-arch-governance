@@ -1,7 +1,7 @@
 import { Global, Module } from '@nestjs/common'
-import { APP_CONFIG } from '../config/config.module'
-import type { AppConfig } from '../config/config.schema'
-import { PiiCipher } from './pii-cipher'
+import { APP_CONFIG } from '../config/config.module.js'
+import type { AppConfig } from '../config/config.schema.js'
+import { PiiCipher } from './pii-cipher.js'
 
 export const PII_CIPHER = Symbol('PII_CIPHER')
 

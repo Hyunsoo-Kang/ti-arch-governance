@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isSessionValid, newSessionTimes, sessionPolicy, shouldTouch } from './session'
+import { isSessionValid, newSessionTimes, sessionPolicy, shouldTouch } from './session.js'
 
 const t0 = new Date('2026-11-19T00:00:00Z')
 const at = (ms: number) => new Date(t0.getTime() + ms)

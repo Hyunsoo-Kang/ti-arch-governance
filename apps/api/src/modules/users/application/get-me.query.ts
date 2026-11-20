@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { authorizeAdmin, type DivisionCode, type Subject } from '../../../shared/authz/index'
-import { DomainError } from '../../../shared/errors/domain-error'
-import { Database } from '../../../shared/prisma/transaction'
+import { authorizeAdmin, type DivisionCode, type Subject } from '../../../shared/authz/index.js'
+import { DomainError } from '../../../shared/errors/domain-error.js'
+import { Database } from '../../../shared/prisma/transaction.js'
 
 export interface DivisionView {
   id: string

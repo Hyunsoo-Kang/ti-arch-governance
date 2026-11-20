@@ -1,4 +1,4 @@
-import type { AdminAction, ArtifactAction, ArtifactType } from './actions'
+import type { AdminAction, ArtifactAction, ArtifactType } from './actions.js'
 import {
   type ArchitectArea,
   type Assignment,
@@ -6,7 +6,7 @@ import {
   hasRole,
   type Role,
   type Subject,
-} from './subject'
+} from './subject.js'
 
 export interface ArtifactResource {
   type: ArtifactType

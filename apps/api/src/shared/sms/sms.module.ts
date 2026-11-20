@@ -1,10 +1,10 @@
 import { Global, Module } from '@nestjs/common'
-import { APP_CONFIG } from '../config/config.module'
-import type { AppConfig } from '../config/config.schema'
-import { Database } from '../prisma/transaction'
-import { CaptureSmsSender } from './capture-sms-sender'
-import { SMS_SENDER, type SmsSender } from './sms-sender.port'
-import { TwilioSmsSender } from './twilio-sms-sender'
+import { APP_CONFIG } from '../config/config.module.js'
+import type { AppConfig } from '../config/config.schema.js'
+import { Database } from '../prisma/transaction.js'
+import { CaptureSmsSender } from './capture-sms-sender.js'
+import { SMS_SENDER, type SmsSender } from './sms-sender.port.js'
+import { TwilioSmsSender } from './twilio-sms-sender.js'
 
 export function twilioCredentials(config: AppConfig) {
   return {

@@ -2,11 +2,11 @@ import 'reflect-metadata'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { NestFactory } from '@nestjs/core'
-import { AppModule } from '../src/app.module'
-import { configureApp } from '../src/app.factory'
-import { buildOpenApiDocument } from '../src/shared/http/openapi'
+import { AppModule } from '../src/app.module.js'
+import { configureApp } from '../src/app.factory.js'
+import { buildOpenApiDocument } from '../src/shared/http/openapi.js'
 
-const outPath = join(__dirname, '..', 'src', 'openapi.json')
+const outPath = join(import.meta.dirname, '..', 'src', 'openapi.json')
 
 async function main(): Promise<void> {
   const app = await NestFactory.create(AppModule, { preview: true, logger: false, abortOnError: false })

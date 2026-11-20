@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { AuditRecorder } from '../../src/modules/audit/index'
-import { Database } from '../../src/shared/prisma/transaction'
-import { requestContext } from '../../src/shared/request-context/request-context'
-import { createTestApp, type TestApp } from '../support/app'
-import { appDb, ownerDb, resetDatabase } from '../support/db'
+import { AuditRecorder } from '../../src/modules/audit/index.js'
+import { Database } from '../../src/shared/prisma/transaction.js'
+import { requestContext } from '../../src/shared/request-context/request-context.js'
+import { createTestApp, type TestApp } from '../support/app.js'
+import { appDb, ownerDb, resetDatabase } from '../support/db.js'
 
 describe('감사 이력 불변성', () => {
   let t: TestApp

@@ -1,20 +1,23 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { DomainError } from '../../../shared/errors/domain-error'
-import { MAIL_SENDER, type MailSender } from '../../../shared/mail/mail-sender.port'
-import { verificationCodeMail } from '../../../shared/mail/templates/verification-code'
-import { Database } from '../../../shared/prisma/transaction'
-import { SMS_SENDER, type SmsSender } from '../../../shared/sms/sms-sender.port'
-import { verificationCodeSms } from '../../../shared/sms/templates/verification-code'
-import { AuditRecorder } from '../../audit/index'
-import { CODE_HASHER, type CodeHasher } from '../domain/code-hasher.port'
+import { DomainError } from '../../../shared/errors/domain-error.js'
+import { MAIL_SENDER, type MailSender } from '../../../shared/mail/mail-sender.port.js'
+import { verificationCodeMail } from '../../../shared/mail/templates/verification-code.js'
+import { Database } from '../../../shared/prisma/transaction.js'
+import { SMS_SENDER, type SmsSender } from '../../../shared/sms/sms-sender.port.js'
+import { verificationCodeSms } from '../../../shared/sms/templates/verification-code.js'
+import { AuditRecorder } from '../../audit/index.js'
+import { CODE_HASHER, type CodeHasher } from '../domain/code-hasher.port.js'
 import {
   checkSendLimits,
   type CodeChannel,
   type CodePurpose,
   newCodeExpiry,
-} from '../domain/verification-code'
-import type { AuthRequestMeta } from './auth-context'
-import { VERIFICATION_CODE_REPOSITORY, type VerificationCodeRepository } from './verification-code.repository'
+} from '../domain/verification-code.js'
+import type { AuthRequestMeta } from './auth-context.js'
+import {
+  VERIFICATION_CODE_REPOSITORY,
+  type VerificationCodeRepository,
+} from './verification-code.repository.js'
 
 const CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/
 

@@ -1,8 +1,8 @@
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common'
 import { PrismaPg } from '@prisma/adapter-pg'
-import { PrismaClient } from '../../generated/prisma/client'
-import { APP_CONFIG } from '../config/config.module'
-import type { AppConfig } from '../config/config.schema'
+import { PrismaClient } from '../../generated/prisma/client.js'
+import { APP_CONFIG } from '../config/config.module.js'
+import type { AppConfig } from '../config/config.schema.js'
 
 export function createPrismaClient(connectionString: string): PrismaClient {
   return new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 5 }) })

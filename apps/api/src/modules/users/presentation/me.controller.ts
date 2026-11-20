@@ -1,9 +1,9 @@
 import { Controller, Get, Inject } from '@nestjs/common'
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
-import { CurrentSubject, type Subject } from '../../../shared/authz/index'
-import { ApiProblems } from '../../../shared/http/api-problem.decorator'
-import { GetMeQuery } from '../application/get-me.query'
-import { MeDto } from './dto/me.dto'
+import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
+import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
+import { GetMeQuery } from '../application/get-me.query.js'
+import { MeDto } from './dto/me.dto.js'
 
 @ApiTags('me')
 @Controller('me')

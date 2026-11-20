@@ -1,4 +1,4 @@
-import type { JsonValue } from '../domain/sanitize'
+import type { JsonValue } from '../domain/sanitize.js'
 
 export interface AuditRecord {
   action: string

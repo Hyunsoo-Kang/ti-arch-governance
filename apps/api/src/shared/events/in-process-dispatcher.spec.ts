@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { EventBus } from './in-process-dispatcher'
+import { EventBus } from './in-process-dispatcher.js'
 
-declare module './in-process-dispatcher' {
+declare module './in-process-dispatcher.js' {
   interface DomainEventMap {
     'test.happened': { value: number }
   }

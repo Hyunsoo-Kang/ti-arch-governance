@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
-import type { DivisionCode, Subject } from '../../../shared/authz/index'
-import { Database } from '../../../shared/prisma/transaction'
-import type { SubjectReader } from '../application/subject.reader'
+import type { DivisionCode, Subject } from '../../../shared/authz/index.js'
+import { Database } from '../../../shared/prisma/transaction.js'
+import type { SubjectReader } from '../application/subject.reader.js'
 
 @Injectable()
 export class PrismaSubjectReader implements SubjectReader {

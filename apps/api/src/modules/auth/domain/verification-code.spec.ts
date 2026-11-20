@@ -8,7 +8,7 @@ import {
   MAX_ATTEMPTS,
   newCodeExpiry,
   type CodeState,
-} from './verification-code'
+} from './verification-code.js'
 
 const t0 = new Date('2026-11-19T00:00:00Z')
 const at = (ms: number) => new Date(t0.getTime() + ms)

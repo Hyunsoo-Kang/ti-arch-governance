@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql'
 import type { TestProject } from 'vitest/node'
-import { createPrismaClient } from '../../src/shared/prisma/prisma.service'
-import { DIVISIONS } from '../../prisma/divisions'
+import { createPrismaClient } from '../../src/shared/prisma/prisma.service.js'
+import { DIVISIONS } from '../../prisma/divisions.js'
 
 declare module 'vitest' {
   export interface ProvidedContext {

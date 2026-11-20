@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { Database } from '../../../shared/prisma/transaction'
-import type { InboxRepository, NewNotification, NewWorkItem } from '../application/inbox.repository'
+import { Database } from '../../../shared/prisma/transaction.js'
+import type { InboxRepository, NewNotification, NewWorkItem } from '../application/inbox.repository.js'
 
 @Injectable()
 export class PrismaInboxRepository implements InboxRepository {

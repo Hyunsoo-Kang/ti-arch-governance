@@ -1,12 +1,12 @@
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import type { Request } from 'express'
-import { DomainError } from '../../../shared/errors/domain-error'
-import { requestContext } from '../../../shared/request-context/request-context'
-import { SUBJECT_READER, type SubjectReader } from '../../users/index'
-import { SessionService } from '../application/session.service'
-import { IS_PUBLIC } from '../../../shared/authz/index'
-import { SESSION_COOKIE } from './session-cookie'
+import { DomainError } from '../../../shared/errors/domain-error.js'
+import { requestContext } from '../../../shared/request-context/request-context.js'
+import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
+import { SessionService } from '../application/session.service.js'
+import { IS_PUBLIC } from '../../../shared/authz/index.js'
+import { SESSION_COOKIE } from './session-cookie.js'
 
 export const PASSIVE_HEADER = 'x-passive'
 

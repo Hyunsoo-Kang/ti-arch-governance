@@ -1,13 +1,13 @@
 import { Global, Module } from '@nestjs/common'
-import { APP_CONFIG } from '../config/config.module'
-import type { AppConfig } from '../config/config.schema'
-import { Database } from '../prisma/transaction'
-import { CaptureMailSender } from './capture-mail-sender'
-import { MAIL_SENDER, type MailSender } from './mail-sender.port'
-import { ResendMailSender } from './resend-mail-sender'
-import { SmtpMailSender } from './smtp-mail-sender'
-import { TwilioEmailSender } from './twilio-email-sender'
-import { twilioCredentials } from '../sms/sms.module'
+import { APP_CONFIG } from '../config/config.module.js'
+import type { AppConfig } from '../config/config.schema.js'
+import { Database } from '../prisma/transaction.js'
+import { CaptureMailSender } from './capture-mail-sender.js'
+import { MAIL_SENDER, type MailSender } from './mail-sender.port.js'
+import { ResendMailSender } from './resend-mail-sender.js'
+import { SmtpMailSender } from './smtp-mail-sender.js'
+import { TwilioEmailSender } from './twilio-email-sender.js'
+import { twilioCredentials } from '../sms/sms.module.js'
 
 @Global()
 @Module({

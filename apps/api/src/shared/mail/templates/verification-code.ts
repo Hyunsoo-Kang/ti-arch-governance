@@ -1,4 +1,4 @@
-import type { MailMessage } from '../mail-sender.port'
+import type { MailMessage } from '../mail-sender.port.js'
 
 const PURPOSE_LABEL = { signup: '가입', login: '로그인' } as const
 

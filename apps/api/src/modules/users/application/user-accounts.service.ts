@@ -1,14 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { AuditRecorder } from '../../audit/index'
-import { EventBus } from '../../../shared/events/in-process-dispatcher'
+import { AuditRecorder } from '../../audit/index.js'
+import { EventBus } from '../../../shared/events/in-process-dispatcher.js'
 import {
   type AccountSummary,
   type NewAccount,
   USER_ACCOUNTS_REPOSITORY,
   type UserAccountsRepository,
-} from './user-accounts.repository'
+} from './user-accounts.repository.js'
 
-declare module '../../../shared/events/in-process-dispatcher' {
+declare module '../../../shared/events/in-process-dispatcher.js' {
   interface DomainEventMap {
     'user.signed_up': { userId: string; email: string; name: string }
   }

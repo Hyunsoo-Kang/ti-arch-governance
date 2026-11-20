@@ -1,18 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { Prisma } from '../../../generated/prisma/client'
-import { Database } from '../../../shared/prisma/transaction'
+import { Prisma } from '../../../generated/prisma/client.js'
+import { Database } from '../../../shared/prisma/transaction.js'
 import type {
   NewCode,
   StoredCode,
   VerificationCodeRepository,
-} from '../application/verification-code.repository'
+} from '../application/verification-code.repository.js'
 import {
   CHALLENGE_TTL_MS,
   type CodeChannel,
   type CodePurpose,
   MAX_ATTEMPTS,
   type SendCounts,
-} from '../domain/verification-code'
+} from '../domain/verification-code.js'
 
 const HOUR_MS = 60 * 60 * 1000
 const MINUTE_MS = 60 * 1000

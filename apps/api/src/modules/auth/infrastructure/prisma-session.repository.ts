@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { Database } from '../../../shared/prisma/transaction'
-import type { SessionRepository, StoredSession } from '../application/session.repository'
+import { Database } from '../../../shared/prisma/transaction.js'
+import type { SessionRepository, StoredSession } from '../application/session.repository.js'
 
 const select = { id: true, userId: true, expiresAt: true, lastSeenAt: true, revokedAt: true } as const
 

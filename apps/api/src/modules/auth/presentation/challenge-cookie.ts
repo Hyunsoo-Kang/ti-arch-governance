@@ -1,5 +1,5 @@
 import type { CookieOptions, Request, Response } from 'express'
-import { CHALLENGE_TTL_MS } from '../domain/verification-code'
+import { CHALLENGE_TTL_MS } from '../domain/verification-code.js'
 
 export const CHALLENGE_COOKIE = 'tig_challenge'
 

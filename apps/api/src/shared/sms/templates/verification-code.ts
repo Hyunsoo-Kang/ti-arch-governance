@@ -1,4 +1,4 @@
-import type { SmsMessage } from '../sms-sender.port'
+import type { SmsMessage } from '../sms-sender.port.js'
 
 const PURPOSE_LABEL = { signup: '가입', login: '로그인' } as const
 

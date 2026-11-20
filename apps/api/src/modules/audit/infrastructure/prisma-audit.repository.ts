@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { Prisma } from '../../../generated/prisma/client'
-import { Database } from '../../../shared/prisma/transaction'
-import type { AuditRecord, AuditRepository } from '../application/audit.repository'
+import { Prisma } from '../../../generated/prisma/client.js'
+import { Database } from '../../../shared/prisma/transaction.js'
+import type { AuditRecord, AuditRepository } from '../application/audit.repository.js'
 
 const json = (value: AuditRecord['before']) => (value === null ? Prisma.DbNull : value)
 

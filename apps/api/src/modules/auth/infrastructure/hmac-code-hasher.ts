@@ -1,8 +1,8 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
-import { APP_CONFIG } from '../../../shared/config/config.module'
-import type { AppConfig } from '../../../shared/config/config.schema'
-import type { CodeHasher } from '../domain/code-hasher.port'
+import { APP_CONFIG } from '../../../shared/config/config.module.js'
+import type { AppConfig } from '../../../shared/config/config.schema.js'
+import type { CodeHasher } from '../domain/code-hasher.port.js'
 
 export class HmacCodeHasherCore implements CodeHasher {
   constructor(private readonly pepper: string) {}

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app'
+import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import {
   backdateCodes,
   cookieFrom,
@@ -9,9 +9,9 @@ import {
   signupBody,
   signupCodes,
   TEST_PHONE_E164,
-} from '../support/auth-flow'
-import { ownerDb, resetDatabase } from '../support/db'
-import { createUser } from '../support/session'
+} from '../support/auth-flow.js'
+import { ownerDb, resetDatabase } from '../support/db.js'
+import { createUser } from '../support/session.js'
 
 const actions = async () =>
   (await ownerDb().auditEntry.findMany({ orderBy: { id: 'asc' } })).map((a) => a.action)

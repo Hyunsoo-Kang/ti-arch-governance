@@ -1,5 +1,5 @@
 import type { CookieOptions, Response } from 'express'
-import { SESSION_COOKIE } from '../../../shared/http/openapi'
+import { SESSION_COOKIE } from '../../../shared/http/openapi.js'
 
 export { SESSION_COOKIE }
 

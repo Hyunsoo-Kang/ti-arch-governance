@@ -1,7 +1,7 @@
 import { Writable } from 'node:stream'
 import { pino } from 'pino'
 import { describe, expect, it } from 'vitest'
-import { REDACT_PATHS } from './logger'
+import { REDACT_PATHS } from './logger.js'
 
 describe('로그 마스킹', () => {
   it('이메일·코드·토큰·쿠키를 남기지 않는다', () => {

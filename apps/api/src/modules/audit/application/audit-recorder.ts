@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { requestContext } from '../../../shared/request-context/request-context'
-import { sanitize } from '../domain/sanitize'
-import { AUDIT_REPOSITORY, type AuditRepository } from './audit.repository'
+import { requestContext } from '../../../shared/request-context/request-context.js'
+import { sanitize } from '../domain/sanitize.js'
+import { AUDIT_REPOSITORY, type AuditRepository } from './audit.repository.js'
 
 export interface AuditEvent {
   action: string

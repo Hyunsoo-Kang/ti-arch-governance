@@ -1,6 +1,6 @@
 import type { SendMailOptions, Transporter } from 'nodemailer'
 import { describe, expect, it } from 'vitest'
-import { SmtpMailSender, smtpTransportOptions } from './smtp-mail-sender'
+import { SmtpMailSender, smtpTransportOptions } from './smtp-mail-sender.js'
 
 const options = {
   host: 'smtp.gmail.com',

@@ -1,9 +1,9 @@
 generator client {
   provider            = "prisma-client"
   output              = "../../src/generated/prisma"
-  moduleFormat        = "cjs"
+  moduleFormat        = "esm"
   runtime             = "nodejs"
-  importFileExtension = ""
+  importFileExtension = "js"
   previewFeatures     = ["partialIndexes", "postgresqlExtensions"]
 }
 

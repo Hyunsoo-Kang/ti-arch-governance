@@ -1,6 +1,6 @@
 import type { Response } from 'supertest'
-import { TEST_ORIGIN, type TestApp } from './app'
-import { ownerDb } from './db'
+import { TEST_ORIGIN, type TestApp } from './app.js'
+import { ownerDb } from './db.js'
 
 export const TEST_PHONE = '010-1234-5678'
 export const TEST_PHONE_E164 = '+821012345678'

@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
-import { appLogger, configureApp, mountDocs } from './app.factory'
-import { AppModule } from './app.module'
+import { appLogger, configureApp, mountDocs } from './app.factory.js'
+import { AppModule } from './app.module.js'
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { logger: appLogger(), bufferLogs: true })

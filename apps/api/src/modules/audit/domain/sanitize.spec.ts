@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sanitize } from './sanitize'
+import { sanitize } from './sanitize.js'
 
 describe('sanitize', () => {
   it('중첩된 민감 키를 제거하고 날짜를 문자열로 바꾼다', () => {

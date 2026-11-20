@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { Database } from '../prisma/transaction'
-import type { MailMessage, MailSender } from './mail-sender.port'
+import { Database } from '../prisma/transaction.js'
+import type { MailMessage, MailSender } from './mail-sender.port.js'
 
 @Injectable()
 export class CaptureMailSender implements MailSender {

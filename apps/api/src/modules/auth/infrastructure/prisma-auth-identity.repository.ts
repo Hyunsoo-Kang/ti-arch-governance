@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { Database } from '../../../shared/prisma/transaction'
-import type { AuthIdentityRepository } from '../application/auth-identity.repository'
+import { Database } from '../../../shared/prisma/transaction.js'
+import type { AuthIdentityRepository } from '../application/auth-identity.repository.js'
 
 @Injectable()
 export class PrismaAuthIdentityRepository implements AuthIdentityRepository {

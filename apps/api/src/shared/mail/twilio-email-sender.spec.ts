@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Fetcher } from '../http/fetcher'
-import { parseAddress, textToHtml, TwilioEmailSender } from './twilio-email-sender'
+import type { Fetcher } from '../http/fetcher.js'
+import { parseAddress, textToHtml, TwilioEmailSender } from './twilio-email-sender.js'
 
 const credentials = { accountSid: 'AC123', apiKeySid: 'SK456', apiKeySecret: 'secret' }
 

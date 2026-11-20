@@ -1,13 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { DomainError } from '../../../shared/errors/domain-error'
-import { AuditRecorder } from '../../audit/index'
-import { CODE_HASHER, type CodeHasher } from '../domain/code-hasher.port'
-import { type CodeChannel, type CodePurpose, isUsable } from '../domain/verification-code'
+import { DomainError } from '../../../shared/errors/domain-error.js'
+import { AuditRecorder } from '../../audit/index.js'
+import { CODE_HASHER, type CodeHasher } from '../domain/code-hasher.port.js'
+import { type CodeChannel, type CodePurpose, isUsable } from '../domain/verification-code.js'
 import {
   type StoredCode,
   VERIFICATION_CODE_REPOSITORY,
   type VerificationCodeRepository,
-} from './verification-code.repository'
+} from './verification-code.repository.js'
 
 type FailureReason = 'no_challenge' | 'not_found' | 'unusable' | 'mismatch' | 'race'
 

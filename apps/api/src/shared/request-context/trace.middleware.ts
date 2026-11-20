@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { Inject, Injectable, type NestMiddleware } from '@nestjs/common'
 import type { NextFunction, Request, Response } from 'express'
-import { APP_CONFIG } from '../config/config.module'
-import type { AppConfig } from '../config/config.schema'
-import { resolveClientIp } from './client-ip'
-import { requestContext } from './request-context'
+import { APP_CONFIG } from '../config/config.module.js'
+import type { AppConfig } from '../config/config.schema.js'
+import { resolveClientIp } from './client-ip.js'
+import { requestContext } from './request-context.js'
 
 const TRACE_HEADER = 'x-trace-id'
 const TRACE_PATTERN = /^[A-Za-z0-9-]{8,64}$/

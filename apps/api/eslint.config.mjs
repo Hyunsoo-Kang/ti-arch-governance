@@ -71,7 +71,7 @@ export default [
               message: 'domain은 NestJS·Prisma 등 프레임워크를 import하지 않는다',
             },
             {
-              group: ['../../*/index', '../../../*/index'],
+              group: ['../../*/index.js', '../../../*/index.js'],
               message: 'domain은 다른 모듈에 의존하지 않는다',
             },
           ],

@@ -1,8 +1,9 @@
 {
   "name": "api",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "node --watch -r @swc-node/register --env-file-if-exists=.env.local src/main.ts",
+    "dev": "node --watch --import @swc-node/register/esm-register --env-file-if-exists=.env.local src/main.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
@@ -11,18 +12,18 @@
     "test:int": "vitest run --config vitest.int.config.mts",
     "prisma": "prisma",
     "db:generate": "prisma generate",
-    "openapi": "node -r @swc-node/register scripts/openapi.ts",
-    "openapi:check": "node -r @swc-node/register scripts/openapi.ts --check",
-    "mail:last": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/mail-last.ts",
-    "auth:issue-code": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/issue-code.ts",
+    "openapi": "node --import @swc-node/register/esm-register scripts/openapi.ts",
+    "openapi:check": "node --import @swc-node/register/esm-register scripts/openapi.ts --check",
+    "mail:last": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/mail-last.ts",
+    "auth:issue-code": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/issue-code.ts",
     "postinstall": "prisma generate",
-    "dev:user": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/dev-user.ts",
-    "dev:reset-codes": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/dev-reset-codes.ts",
-    "sms:last": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/sms-last.ts",
-    "start:e2e": "node -r @swc-node/register --env-file-if-exists=.env.local src/main.ts"
+    "dev:user": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/dev-user.ts",
+    "dev:reset-codes": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/dev-reset-codes.ts",
+    "sms:last": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/sms-last.ts",
+    "start:e2e": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local src/main.ts"
   },
   "prisma": {
-    "seed": "node -r @swc-node/register prisma/seed.ts"
+    "seed": "node --import @swc-node/register/esm-register prisma/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "12.5.1",

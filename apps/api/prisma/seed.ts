@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
-import { createPrismaClient } from '../src/shared/prisma/prisma.service'
-import { DIVISIONS } from './divisions'
-import { ORG_UNITS } from './org'
+import { createPrismaClient } from '../src/shared/prisma/prisma.service.js'
+import { DIVISIONS } from './divisions.js'
+import { ORG_UNITS } from './org.js'
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
 

@@ -1,4 +1,4 @@
-import type { ErrorCode, FieldError } from '../errors/domain-error'
+import type { ErrorCode, FieldError } from '../errors/domain-error.js'
 
 export interface Problem {
   type: string

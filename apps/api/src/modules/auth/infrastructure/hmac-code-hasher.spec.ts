@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HmacCodeHasherCore } from './hmac-code-hasher'
+import { HmacCodeHasherCore } from './hmac-code-hasher.js'
 
 describe('HmacCodeHasher (FR-002b)', () => {
   const hasher = new HmacCodeHasherCore('p'.repeat(32))

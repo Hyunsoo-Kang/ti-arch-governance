@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import type { ArchitectArea, DivisionCode, Role } from '../../src/shared/authz/index'
-import { generateToken, hashToken } from '../../src/modules/auth/application/secure-token'
-import { newSessionTimes, sessionPolicy } from '../../src/modules/auth/domain/session'
-import { PiiCipher } from '../../src/shared/crypto/pii-cipher'
-import { TEST_PII_KEY } from './app'
-import { divisionId, ownerDb } from './db'
+import type { ArchitectArea, DivisionCode, Role } from '../../src/shared/authz/index.js'
+import { generateToken, hashToken } from '../../src/modules/auth/application/secure-token.js'
+import { newSessionTimes, sessionPolicy } from '../../src/modules/auth/domain/session.js'
+import { PiiCipher } from '../../src/shared/crypto/pii-cipher.js'
+import { TEST_PII_KEY } from './app.js'
+import { divisionId, ownerDb } from './db.js'
 
 export interface TestGrant {
   role: Role

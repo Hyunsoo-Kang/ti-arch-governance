@@ -1,6 +1,6 @@
 import { inject } from 'vitest'
-import type { PrismaClient } from '../../src/generated/prisma/client'
-import { createPrismaClient } from '../../src/shared/prisma/prisma.service'
+import type { PrismaClient } from '../../src/generated/prisma/client.js'
+import { createPrismaClient } from '../../src/shared/prisma/prisma.service.js'
 
 let owner: PrismaClient | undefined
 

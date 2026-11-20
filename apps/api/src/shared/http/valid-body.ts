@@ -1,5 +1,5 @@
 import { Body, type Type, ValidationPipe } from '@nestjs/common'
-import { validationExceptionFactory } from '../problem/validation'
+import { validationExceptionFactory } from '../problem/validation.js'
 
 export const VALIDATION_OPTIONS = {
   whitelist: true,

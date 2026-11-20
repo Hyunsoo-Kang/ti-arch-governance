@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { maskPhone, normalizeKoreanMobile } from './phone'
+import { maskPhone, normalizeKoreanMobile } from './phone.js'
 
 describe('휴대폰 번호', () => {
   it('여러 입력 형식을 국제 형식으로 바꾼다', () => {

@@ -1,4 +1,4 @@
-import type { CodeChannel, CodePurpose, CodeState, SendCounts } from '../domain/verification-code'
+import type { CodeChannel, CodePurpose, CodeState, SendCounts } from '../domain/verification-code.js'
 
 export interface StoredCode extends CodeState {
   id: string

@@ -1,5 +1,5 @@
 import { Global, Module } from '@nestjs/common'
-import { loadConfig, type AppConfig } from './config.schema'
+import { loadConfig, type AppConfig } from './config.schema.js'
 
 export const APP_CONFIG = Symbol('APP_CONFIG')
 

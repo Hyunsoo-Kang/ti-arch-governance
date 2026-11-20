@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { INBOX_REPOSITORY, type InboxRepository } from './inbox.repository'
+import { INBOX_REPOSITORY, type InboxRepository } from './inbox.repository.js'
 
 export interface AssignInput {
   assigneeId: string

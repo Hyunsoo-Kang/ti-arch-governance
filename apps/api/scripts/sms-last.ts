@@ -1,5 +1,5 @@
-import { normalizeKoreanMobile } from '../src/modules/auth/domain/phone'
-import { createPrismaClient } from '../src/shared/prisma/prisma.service'
+import { normalizeKoreanMobile } from '../src/modules/auth/domain/phone.js'
+import { createPrismaClient } from '../src/shared/prisma/prisma.service.js'
 
 async function main(): Promise<void> {
   if (process.env['NODE_ENV'] === 'production') throw new Error('production에서는 쓸 수 없다')

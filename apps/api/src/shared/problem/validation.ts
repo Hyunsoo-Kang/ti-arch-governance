@@ -1,5 +1,5 @@
 import type { ValidationError } from '@nestjs/common'
-import { DomainError, type FieldError } from '../errors/domain-error'
+import { DomainError, type FieldError } from '../errors/domain-error.js'
 
 function flatten(errors: ValidationError[], parent = ''): FieldError[] {
   return errors.flatMap((error) => {

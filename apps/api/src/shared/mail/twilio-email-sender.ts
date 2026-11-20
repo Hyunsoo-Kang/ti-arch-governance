@@ -1,6 +1,6 @@
-import { defaultFetcher, type Fetcher } from '../http/fetcher'
-import type { TwilioCredentials } from '../sms/twilio-sms-sender'
-import type { MailMessage, MailSender } from './mail-sender.port'
+import { defaultFetcher, type Fetcher } from '../http/fetcher.js'
+import type { TwilioCredentials } from '../sms/twilio-sms-sender.js'
+import type { MailMessage, MailSender } from './mail-sender.port.js'
 
 export function parseAddress(raw: string): { address: string; name?: string } {
   const match = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(raw)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isOriginAllowed } from './origin.middleware'
+import { isOriginAllowed } from './origin.middleware.js'
 
 const allowed = ['http://localhost:3000']
 

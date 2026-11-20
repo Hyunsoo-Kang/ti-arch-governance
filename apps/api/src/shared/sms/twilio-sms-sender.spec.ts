@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Fetcher } from '../http/fetcher'
-import { TwilioSmsSender } from './twilio-sms-sender'
+import type { Fetcher } from '../http/fetcher.js'
+import { TwilioSmsSender } from './twilio-sms-sender.js'
 
 const options = { accountSid: 'AC123', apiKeySid: 'SK456', apiKeySecret: 'secret', from: '+15005550006' }
 

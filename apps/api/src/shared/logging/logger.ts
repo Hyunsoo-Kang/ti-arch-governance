@@ -1,6 +1,6 @@
 import type { LoggerService } from '@nestjs/common'
 import { pino, type Logger } from 'pino'
-import { requestContext } from '../request-context/request-context'
+import { requestContext } from '../request-context/request-context.js'
 
 export const REDACT_PATHS = [
   'req.headers.cookie',

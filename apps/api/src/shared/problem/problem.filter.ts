@@ -1,8 +1,8 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger } from '@nestjs/common'
 import type { Response } from 'express'
-import { DomainError, type ErrorCode } from '../errors/domain-error'
-import { requestContext } from '../request-context/request-context'
-import { type Problem, toProblem } from './problem'
+import { DomainError, type ErrorCode } from '../errors/domain-error.js'
+import { requestContext } from '../request-context/request-context.js'
+import { type Problem, toProblem } from './problem.js'
 
 const httpStatusCodes: Record<number, ErrorCode> = {
   400: 'validation',

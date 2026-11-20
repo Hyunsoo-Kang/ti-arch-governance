@@ -1,5 +1,5 @@
-export { authorize, authorizeAdmin, readScope, type ArtifactResource, type ReadScope } from './policy'
-export type { AdminAction, ArtifactAction, ArtifactType } from './actions'
+export { authorize, authorizeAdmin, readScope, type ArtifactResource, type ReadScope } from './policy.js'
+export type { AdminAction, ArtifactAction, ArtifactType } from './actions.js'
 export {
   ARCHITECT_AREAS,
   DIVISION_CODES,
@@ -10,6 +10,6 @@ export {
   type DivisionCode,
   type Role,
   type Subject,
-} from './subject'
-export { CurrentSubject } from './current-subject.decorator'
-export { IS_PUBLIC, Public } from './public.decorator'
+} from './subject.js'
+export { CurrentSubject } from './current-subject.decorator.js'
+export { IS_PUBLIC, Public } from './public.decorator.js'

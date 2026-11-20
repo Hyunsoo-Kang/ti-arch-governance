@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { Inject, Injectable } from '@nestjs/common'
-import type { Prisma } from '../../generated/prisma/client'
-import { PrismaService } from './prisma.service'
+import type { Prisma } from '../../generated/prisma/client.js'
+import { PrismaService } from './prisma.service.js'
 
 export type Db = Prisma.TransactionClient
 

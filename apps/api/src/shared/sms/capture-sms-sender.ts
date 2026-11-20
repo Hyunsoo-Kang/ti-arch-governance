@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { Database } from '../prisma/transaction'
-import type { SmsMessage, SmsSender } from './sms-sender.port'
+import { Database } from '../prisma/transaction.js'
+import type { SmsMessage, SmsSender } from './sms-sender.port.js'
 
 @Injectable()
 export class CaptureSmsSender implements SmsSender {

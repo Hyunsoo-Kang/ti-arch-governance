@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isCompanyEmail, normalizeEmail } from './email-domain'
+import { isCompanyEmail, normalizeEmail } from './email-domain.js'
 
 const domains = ['example.com', 'corp.example.co.kr']
 

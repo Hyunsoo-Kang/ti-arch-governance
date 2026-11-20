@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PiiCipher } from './pii-cipher'
+import { PiiCipher } from './pii-cipher.js'
 
 describe('PiiCipher', () => {
   const cipher = new PiiCipher('k'.repeat(32))

@@ -1,8 +1,8 @@
 import { Controller, Get, Inject } from '@nestjs/common'
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
-import { Public } from '../../../shared/authz/index'
-import { Database } from '../../../shared/prisma/transaction'
-import { DivisionDto, OrgUnitDto } from './dto/me.dto'
+import { Public } from '../../../shared/authz/index.js'
+import { Database } from '../../../shared/prisma/transaction.js'
+import { DivisionDto, OrgUnitDto } from './dto/me.dto.js'
 
 @ApiTags('divisions')
 @Controller()

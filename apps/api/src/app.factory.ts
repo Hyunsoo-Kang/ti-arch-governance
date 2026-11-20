@@ -2,12 +2,12 @@ import { type INestApplication, ValidationPipe } from '@nestjs/common'
 import { apiReference } from '@scalar/nestjs-api-reference'
 import cookieParser from 'cookie-parser'
 import type { NextFunction, Request, Response } from 'express'
-import { SESSION_COOKIE, SessionService } from './modules/auth/index'
-import { createRootLogger, PinoNestLogger } from './shared/logging/logger'
-import openApiDocument from './openapi.json'
-import { API_PREFIX } from './shared/http/openapi'
-import { VALIDATION_OPTIONS } from './shared/http/valid-body'
-import { ProblemFilter } from './shared/problem/problem.filter'
+import { SESSION_COOKIE, SessionService } from './modules/auth/index.js'
+import { createRootLogger, PinoNestLogger } from './shared/logging/logger.js'
+import openApiDocument from './openapi.json' with { type: 'json' }
+import { API_PREFIX } from './shared/http/openapi.js'
+import { VALIDATION_OPTIONS } from './shared/http/valid-body.js'
+import { ProblemFilter } from './shared/problem/problem.filter.js'
 
 export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix(API_PREFIX)
