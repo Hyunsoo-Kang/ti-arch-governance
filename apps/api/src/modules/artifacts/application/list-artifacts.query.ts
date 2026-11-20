@@ -1,15 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Prisma } from '../../../generated/prisma/client.js'
-import {
-  type ArtifactType,
-  authorize,
-  type DivisionCode,
-  readScope,
-  type Subject,
-} from '../../../shared/authz/index.js'
+import { type ArtifactType, type DivisionCode, readScope, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import type { VersionStatus } from '../domain/version-status.js'
+import { summarizeArtifact, summaryInclude } from './artifact-summary.js'
 import type { ArtifactSummaryView } from './artifact-views.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -23,24 +18,6 @@ export interface ArtifactListFilter {
   cursor?: string | undefined
   limit: number
 }
-
-const include = {
-  division: { select: { id: true, code: true, name: true } },
-  versions: {
-    orderBy: { versionNo: 'asc' },
-    select: {
-      versionNo: true,
-      status: true,
-      title: true,
-      approvedAt: true,
-      needsReviewSince: true,
-      updatedAt: true,
-      participants: { select: { userId: true } },
-    },
-  },
-} as const satisfies Prisma.ArtifactInclude
-
-type Row = Prisma.ArtifactGetPayload<{ include: typeof include }>
 
 @Injectable()
 export class ListArtifactsQuery {
@@ -77,14 +54,14 @@ export class ListArtifactsQuery {
     for (let round = 0; round < MAX_ROUNDS && items.length < filter.limit && !exhausted; round++) {
       const rows = await this.db.client.artifact.findMany({
         where: { AND: [...where, ...(cursor ? [{ id: { lt: cursor } }] : [])] },
-        include,
+        include: summaryInclude,
         orderBy: { id: 'desc' },
         take: filter.limit * 2,
       })
       exhausted = rows.length < filter.limit * 2
       for (const row of rows) {
         cursor = row.id
-        const view = this.summarize(actor, row)
+        const view = summarizeArtifact(actor, row)
         if (!view) continue
         if (filter.status && view.status !== filter.status) continue
         if (filter.needsReview && !view.needsReview) continue
@@ -93,33 +70,5 @@ export class ListArtifactsQuery {
       }
     }
     return { items, nextCursor: items.length === filter.limit ? (cursor ?? null) : null }
-  }
-
-  private summarize(actor: Subject, row: Row): ArtifactSummaryView | null {
-    const visible = row.versions.filter((v) =>
-      authorize(actor, 'artifact.read', {
-        type: row.type,
-        architectArea: row.architectArea,
-        divisionCode: row.division.code as DivisionCode,
-        authorId: row.authorId,
-        ownerId: row.ownerId,
-        participantIds: v.participants.map((p) => p.userId),
-        approved: v.approvedAt !== null,
-      }),
-    )
-    const shown = visible.at(-1)
-    if (!shown) return null
-    const approvedVisible = visible.some((v) => v.versionNo === row.approvedVersionNo)
-    return {
-      code: row.code,
-      type: row.type,
-      division: { id: row.division.id, code: row.division.code as DivisionCode, name: row.division.name },
-      title: shown.title,
-      status: shown.status,
-      needsReview: shown.needsReviewSince !== null,
-      latestVersionNo: shown.versionNo,
-      approvedVersionNo: approvedVisible ? row.approvedVersionNo : null,
-      updatedAt: row.updatedAt.toISOString(),
-    }
   }
 }

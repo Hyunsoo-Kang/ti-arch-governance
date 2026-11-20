@@ -3,6 +3,7 @@ import { ArtifactsModule } from './modules/artifacts/index.js'
 import { AuditModule } from './modules/audit/index.js'
 import { AuthModule } from './modules/auth/index.js'
 import { InboxModule } from './modules/inbox/index.js'
+import { SearchModule } from './modules/search/index.js'
 import { UsersModule } from './modules/users/index.js'
 import { ConfigModule } from './shared/config/config.module.js'
 import { EventsModule } from './shared/events/in-process-dispatcher.js'
@@ -26,6 +27,7 @@ import { TraceMiddleware } from './shared/request-context/trace.middleware.js'
     UsersModule,
     AuthModule,
     ArtifactsModule,
+    SearchModule,
   ],
 })
 export class AppModule implements NestModule {
