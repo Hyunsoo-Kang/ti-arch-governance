@@ -226,7 +226,7 @@ paths:
                 type: object
                 required: [items]
                 properties:
-                  items: { type: array, items: { $ref: '#/components/schemas/UserSummary' } }
+                  items: { type: array, items: { $ref: '#/components/schemas/UserDetail' } }
                   nextCursor: { type: [string, 'null'] }
         '403': { $ref: '#/components/responses/Problem' }
 
@@ -279,7 +279,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RoleAssignment' }
         '400': { $ref: '#/components/responses/Problem' }
-        '409': { description: 이미 같은 부여가 있음, $ref: '#/components/responses/Problem' }
+        '409': { description: 이미 같은 부여가 있음 (type=/problems/role-duplicate), $ref: '#/components/responses/Problem' }
 
   /users/{userId}/roles/{assignmentId}:
     parameters:

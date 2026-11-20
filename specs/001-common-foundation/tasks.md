@@ -264,11 +264,11 @@ description: "공통 기반 구현 작업 목록"
 
 ### Tests for User Story 2
 
-- [ ] T066 [P] [US2] 역할 부여 단위 테스트를 쓴다: `apps/api/src/modules/users/domain/role-assignment.spec.ts`
+- [X] T066 [P] [US2] 역할 부여 단위 테스트를 쓴다: `apps/api/src/modules/users/domain/role-assignment.spec.ts`
   - architect는 `RoleAssignment.architectArea` 필수
   - admin·auditor는 `RoleAssignment.divisionId` 없음, 나머지는 필수
   - 중복 거부, 마지막 관리자 회수 거부
-- [ ] T067 [P] [US2] 사용자 관리 통합 테스트를 쓴다: `apps/api/test/integration/users.int.spec.ts`
+- [X] T067 [P] [US2] 사용자 관리 통합 테스트를 쓴다: `apps/api/test/integration/users.int.spec.ts`
   - 비관리자 403
   - 부여 후 다음 요청부터 접근 가능(SC-003), 회수 시 `RoleAssignment.revokedAt` 기록
   - 마지막 관리자 회수·비활성화 409
@@ -276,29 +276,29 @@ description: "공통 기반 구현 작업 목록"
   - 감사 전/후 기록
   - 가입 시 admin 전원에게 WorkItem·Notification(FR-010)
   - 비상 코드: 비관리자 403, 유효한 요청 없으면 409, 발급 코드로 같은 챌린지에서 로그인·가입 성공, 다른 챌린지에서는 400, 감사 기록에 코드 미포함(FR-002e)
-- [ ] T068 [P] [US2] 부문 이동 통합 테스트를 쓴다: `apps/api/test/integration/division-transfer.int.spec.ts`(금융 → 물류 이동 후 본인 작성 금융 산출물 조회 가능·수정 403, 타인 금융 산출물 404, 작성자 표시 유지)
-- [ ] T069 [P] [US2] 사용자 관리 E2E를 쓴다: `apps/web/e2e/users.spec.ts`(역할 미지정 필터 → 부여 → 해당 사용자 화면 변화, axe)
+- [ ] T068 [P] [US2] (산출물 API가 생기는 US3 T097 이후 실행) 부문 이동 통합 테스트를 쓴다: `apps/api/test/integration/division-transfer.int.spec.ts`(금융 → 물류 이동 후 본인 작성 금융 산출물 조회 가능·수정 403, 타인 금융 산출물 404, 작성자 표시 유지)
+- [X] T069 [P] [US2] 사용자 관리 E2E를 쓴다: `apps/web/e2e/users.spec.ts`(역할 미지정 필터 → 부여 → 해당 사용자 화면 변화, axe)
 
 ### Implementation for User Story 2
 
-- [ ] T070 [P] [US2] 역할 부여 도메인을 만든다: `apps/api/src/modules/users/domain/role-assignment.ts`(data-model.md `RoleAssignment.role`·`RoleAssignment.architectArea`·`RoleAssignment.divisionId` 조합 규칙)와 `apps/api/src/modules/users/domain/last-admin.ts`
-- [ ] T071 [US2] 사용자 저장소를 만든다: `apps/api/src/modules/users/infrastructure/prisma-user.repository.ts`(목록 커서 페이지, `q`·`unassigned`·`status` 필터, 활성 admin 수 `FOR UPDATE` 확인)
-- [ ] T072 [US2] 역할 명령을 만든다: `apps/api/src/modules/users/application/grant-role.handler.ts`, `apps/api/src/modules/users/application/revoke-role.handler.ts`(행 유지, `RoleAssignment.revokedBy`·`RoleAssignment.revokedAt` 기록, 감사·이벤트)
-- [ ] T073 [US2] 사용자 상태 명령을 만든다: `apps/api/src/modules/users/application/set-user-status.handler.ts`(`User.status` inactive 시 세션 전체 폐기, 마지막 관리자 보호)
-- [ ] T074 [US2] 비상 코드 발급 명령을 만든다: `apps/api/src/modules/auth/application/issue-emergency-code.handler.ts`
+- [X] T070 [P] [US2] 역할 부여 도메인을 만든다: `apps/api/src/modules/users/domain/role-assignment.ts`(data-model.md `RoleAssignment.role`·`RoleAssignment.architectArea`·`RoleAssignment.divisionId` 조합 규칙)와 `apps/api/src/modules/users/domain/last-admin.ts`
+- [X] T071 [US2] 사용자 저장소를 만든다: `apps/api/src/modules/users/infrastructure/prisma-user.repository.ts`(목록 커서 페이지, `q`·`unassigned`·`status` 필터, 활성 admin 수 `FOR UPDATE` 확인)
+- [X] T072 [US2] 역할 명령을 만든다: `apps/api/src/modules/users/application/grant-role.handler.ts`, `apps/api/src/modules/users/application/revoke-role.handler.ts`(행 유지, `RoleAssignment.revokedBy`·`RoleAssignment.revokedAt` 기록, 감사·이벤트)
+- [X] T073 [US2] 사용자 상태 명령을 만든다: `apps/api/src/modules/users/application/set-user-status.handler.ts`(`User.status` inactive 시 세션 전체 폐기, 마지막 관리자 보호)
+- [X] T074 [US2] 비상 코드 발급 명령을 만든다: `apps/api/src/modules/auth/application/issue-emergency-code.handler.ts`
   - 그 이메일의 유효한 VerificationCode 행에 새 `VerificationCode.codeHmac`을 설정하고 `VerificationCode.attempts`·`VerificationCode.expiresAt`·`VerificationCode.issuedBy`를 data-model.md 비상 코드 규칙대로 바꾼다
   - 유효한 행이 없으면 `no-active-challenge` 오류, 감사 기록(`auth.code.issued_by_admin`, 코드 값 제외)
-- [ ] T075 [P] [US2] 운영자용 비상 코드 스크립트를 만든다: `apps/api/scripts/issue-code.ts`(`pnpm --filter api auth:issue-code <이메일>`, T074 핸들러 호출, 행위자는 `system`으로 감사 기록)
-- [ ] T076 [US2] 역할 요청 알림을 만든다: `apps/api/src/modules/users/application/on-user-signed-up.ts`(`UserSignedUp` → 활성 admin에게 `role_request` WorkItem·Notification, 역할 부여 시 그 WorkItem 완료)
-- [ ] T077 [US2] 사용자 조회를 만든다: `apps/api/src/modules/users/application/list-users.query.ts`, `apps/api/src/modules/users/application/get-user.query.ts`
-- [ ] T078 [US2] 사용자 관리 API를 만든다: `apps/api/src/modules/users/presentation/users.controller.ts`
+- [X] T075 [P] [US2] 운영자용 비상 코드 스크립트를 만든다: `apps/api/scripts/issue-code.ts`(`pnpm --filter api auth:issue-code <이메일>`, T074 핸들러 호출, 행위자는 `system`으로 감사 기록)
+- [X] T076 [US2] 역할 요청 알림을 만든다: `apps/api/src/modules/users/application/on-user-signed-up.ts`(`UserSignedUp` → 활성 admin에게 `role_request` WorkItem·Notification, 역할 부여 시 그 WorkItem 완료)
+- [X] T077 [US2] 사용자 조회를 만든다: `apps/api/src/modules/users/application/list-users.query.ts`, `apps/api/src/modules/users/application/get-user.query.ts`
+- [X] T078 [US2] 사용자 관리 API를 만든다: `apps/api/src/modules/users/presentation/users.controller.ts`
   - `/users`, `/users/{userId}`, `/users/{userId}/roles`, `/users/{userId}/roles/{assignmentId}`, `/admin/emergency-codes`
   - `users.manage` 권한 검사
   - DTO는 contracts/openapi.yaml `RoleGrant`
-- [ ] T079 [US2] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T080 [P] [US2] 사용자 목록 화면을 만든다: `apps/web/src/app/(shell)/admin/users/page.tsx`, `apps/web/src/features/users/user-table.tsx`(검색, 역할 미지정 필터, 상태 배지)
-- [ ] T081 [P] [US2] 사용자 상세·역할 편집 화면을 만든다: `apps/web/src/app/(shell)/admin/users/[userId]/page.tsx`, `apps/web/src/features/users/role-editor.tsx`(역할·영역·부문 선택, 회수 확인, 마지막 관리자 오류 안내, 비활성화)
-- [ ] T082 [P] [US2] 비상 코드 발급 화면을 만든다: `apps/web/src/features/users/emergency-code-dialog.tsx`(이메일 입력 → 코드와 만료 시각을 한 번만 표시, 본인 확인 후 전달하라는 안내, 요청 없음 409 안내)
+- [X] T079 [US2] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T080 [P] [US2] 사용자 목록 화면을 만든다: `apps/web/src/app/(shell)/admin/users/page.tsx`, `apps/web/src/features/users/user-table.tsx`(검색, 역할 미지정 필터, 상태 배지)
+- [X] T081 [P] [US2] 사용자 상세·역할 편집 화면을 만든다: `apps/web/src/app/(shell)/admin/users/[userId]/page.tsx`, `apps/web/src/features/users/role-editor.tsx`(역할·영역·부문 선택, 회수 확인, 마지막 관리자 오류 안내, 비활성화)
+- [X] T082 [P] [US2] 비상 코드 발급 화면을 만든다: `apps/web/src/features/users/emergency-code-dialog.tsx`(이메일 입력 → 코드와 만료 시각을 한 번만 표시, 본인 확인 후 전달하라는 안내, 요청 없음 409 안내)
 
 **Checkpoint**: 관리자가 권한을 관리하고, 권한 변화가 다음 요청부터 적용된다
 
