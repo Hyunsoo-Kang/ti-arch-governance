@@ -1,3 +1,4 @@
+import { defaultFetcher, type Fetcher } from '../http/fetcher'
 import type { SmsMessage, SmsSender } from './sms-sender.port'
 
 export interface TwilioCredentials {
@@ -14,7 +15,7 @@ export interface TwilioOptions extends TwilioCredentials {
 export class TwilioSmsSender implements SmsSender {
   constructor(
     private readonly options: TwilioOptions,
-    private readonly fetcher: typeof fetch = fetch,
+    private readonly fetcher: Fetcher = defaultFetcher,
   ) {}
 
   async send(message: SmsMessage): Promise<void> {

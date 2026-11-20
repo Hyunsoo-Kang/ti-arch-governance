@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Fetcher } from '../http/fetcher'
 import { TwilioSmsSender } from './twilio-sms-sender'
 
 const options = { accountSid: 'AC123', apiKeySid: 'SK456', apiKeySecret: 'secret', from: '+15005550006' }
@@ -8,7 +9,7 @@ function fakeFetch(status: number, json: unknown) {
   const fetcher = ((url: string, init: RequestInit) => {
     calls.push({ url, init })
     return Promise.resolve(new Response(JSON.stringify(json), { status }))
-  }) as unknown as typeof fetch
+  }) as unknown as Fetcher
   return { calls, fetcher }
 }
 

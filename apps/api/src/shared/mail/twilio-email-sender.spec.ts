@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Fetcher } from '../http/fetcher'
 import { parseAddress, textToHtml, TwilioEmailSender } from './twilio-email-sender'
 
 const credentials = { accountSid: 'AC123', apiKeySid: 'SK456', apiKeySecret: 'secret' }
@@ -22,7 +23,7 @@ describe('TwilioEmailSender', () => {
     const fetcher = ((url: string, init: RequestInit) => {
       calls.push({ url, init })
       return Promise.resolve(response)
-    }) as unknown as typeof fetch
+    }) as unknown as Fetcher
     const sender = new TwilioEmailSender(credentials, 'TI 거버넌스 <ti@example.com>', fetcher)
     await sender.send({ to: 'kim@example.com', subject: '제목', text: '본문' })
     expect(calls[0]?.url).toBe('https://comms.twilio.com/v1/Emails')

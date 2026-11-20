@@ -1,3 +1,4 @@
+import { defaultFetcher, type Fetcher } from '../http/fetcher'
 import type { TwilioCredentials } from '../sms/twilio-sms-sender'
 import type { MailMessage, MailSender } from './mail-sender.port'
 
@@ -25,7 +26,7 @@ export class TwilioEmailSender implements MailSender {
   constructor(
     private readonly credentials: TwilioCredentials,
     private readonly from: string,
-    private readonly fetcher: typeof fetch = fetch,
+    private readonly fetcher: Fetcher = defaultFetcher,
   ) {}
 
   async send(message: MailMessage): Promise<void> {
