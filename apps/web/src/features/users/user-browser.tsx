@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
+import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { Pagination } from '@/shared/ui/pagination'
 import { roleLabel } from './role-label'
 import { USER_FILTERS, type UserFilter } from './user-filter'
@@ -107,34 +108,29 @@ export function UserBrowser({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <form
           role="search"
-          className="flex w-full max-w-md gap-2"
+          className="flex w-full max-w-lg items-start gap-2"
           onSubmit={(event) => {
             event.preventDefault()
             setQ(draft.trim())
             setPage(1)
           }}
         >
-          <label htmlFor="user-search" className="sr-only">
-            {t('search')}
-          </label>
-          <div className="relative min-w-0 flex-1">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted"
-            />
-            <input
-              id="user-search"
-              type="search"
-              value={draft}
-              maxLength={100}
-              placeholder={t('search')}
-              onChange={(event) => setDraft(event.target.value)}
-              className="h-10 w-full rounded-full border bg-background pr-4 pl-10 text-sm placeholder:text-muted focus:border-primary focus:ring-3 focus:ring-primary/15 focus:outline-none"
-            />
-          </div>
+          <SpringyInput
+            label={t('search')}
+            type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            name="q"
+            value={draft}
+            maxLength={100}
+            autoComplete="off"
+            className="min-w-0 flex-1"
+            trailing={<Search aria-hidden className="size-4 text-muted" />}
+            onChange={(event) => setDraft(event.target.value)}
+          />
           <button
             type="submit"
-            className="h-10 rounded-full bg-action px-5 text-sm font-bold text-white hover:bg-action-hover"
+            className="h-14 shrink-0 rounded-lg bg-action px-6 text-sm font-bold text-white transition-colors hover:bg-action-hover"
           >
             {t('searchSubmit')}
           </button>

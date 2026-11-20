@@ -28,7 +28,7 @@ export function AdminHeading({ title, lead, action }: { title: string; lead?: st
             <p className="mt-2 line-clamp-2 max-w-2xl text-sm leading-relaxed text-white/80">{lead}</p>
           ) : null}
         </div>
-        {action ? <div className="shrink-0 md:self-end">{action}</div> : null}
+        {action ? <div className="shrink-0 md:mt-7">{action}</div> : null}
       </div>
     </section>
   )

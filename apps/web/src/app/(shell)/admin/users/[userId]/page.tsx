@@ -26,11 +26,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ use
       <AdminHeading
         title={user.name}
         lead={user.jobTitle ?? undefined}
-        action={
-          <span className="rounded-full bg-white/95 px-1 py-0.5 shadow-card">
-            <UserStatusBadge status={user.status} label={t(`status.${user.status}`)} />
-          </span>
-        }
+        action={<UserStatusBadge tone="image" status={user.status} label={t(`status.${user.status}`)} />}
       />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:px-8">
         <RoleEditor user={user} divisions={divisions ?? []} />
