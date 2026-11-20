@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
+import { ApiError } from '@/shared/lib/api/problem'
 import type { LoadingState } from '@/shared/ui/motion/loading-button'
 import type { OtpStatus } from '@/shared/ui/motion/otp-code'
 import { useProblemMessage } from './use-problem-message'
@@ -38,6 +39,9 @@ export function useVerification(check: (code: string) => Promise<unknown>) {
         return null
       } catch (cause) {
         setSendState('idle')
+        if (cause instanceof ApiError && cause.code === 'rate-limited' && cause.retryAfterSeconds) {
+          timer.start(cause.retryAfterSeconds)
+        }
         return message(cause)
       }
     },

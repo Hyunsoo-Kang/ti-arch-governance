@@ -6,6 +6,7 @@ import { cn } from '@/shared/lib/cn'
 import { CheckBadge } from '@/shared/ui/motion/check-badge'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { OtpCode, type OtpStatus } from '@/shared/ui/motion/otp-code'
+import { formatWait, WordRoll } from '@/shared/ui/motion/word-roll'
 
 const SEND_WIDTH = 116
 const SETTLE_MS = 1300
@@ -60,11 +61,8 @@ export function VerifiedField({
   }, [verified])
   const otpOpen = sentTo !== null && !settled
   const showButton = canSend && !verified
-  const label = sentTo
-    ? resendIn > 0
-      ? t('resendCountdown', { seconds: resendIn })
-      : t('resendShort')
-    : sendLabel
+  const waiting = resendIn > 0
+  const label = waiting ? <WordRoll text={formatWait(resendIn)} /> : sentTo ? t('resendShort') : sendLabel
 
   return (
     <div className="grid gap-3">
@@ -84,7 +82,7 @@ export function VerifiedField({
             width={SEND_WIDTH}
             state={sendState}
             successLabel={t('sent')}
-            disabled={!showButton || (sentTo !== null && resendIn > 0)}
+            disabled={!showButton || waiting}
             tabIndex={showButton ? 0 : -1}
             onClick={onSend}
           >

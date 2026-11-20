@@ -9,7 +9,7 @@ export function useProblemMessage() {
   return (error: unknown): string => {
     if (!(error instanceof ApiError)) return t('internal')
     if (error.code === 'rate-limited' && error.retryAfterSeconds) {
-      return ta('retryAfter', { seconds: error.retryAfterSeconds })
+      return ta('retryAfter')
     }
     return t(error.code)
   }

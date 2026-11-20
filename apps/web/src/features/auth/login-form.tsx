@@ -7,6 +7,7 @@ import { Alert } from '@/shared/ui/field'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { OtpCode } from '@/shared/ui/motion/otp-code'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { formatWait, WordRoll } from '@/shared/ui/motion/word-roll'
 import { Button } from '@/shared/ui/button'
 import { authApi } from './api'
 import { consumeSessionExpired } from './use-session-expiry'
@@ -105,14 +106,26 @@ export function LoginForm({ next }: { next: string }) {
               disabled={login.resendIn > 0 || login.status === 'verified'}
               onClick={() => void send()}
             >
-              {login.resendIn > 0 ? t('resendIn', { seconds: login.resendIn }) : t('resend')}
+              {login.resendIn > 0 ? <WordRoll text={formatWait(login.resendIn)} /> : t('resend')}
             </Button>
           </div>
           <p className="rounded-lg bg-sky px-4 py-3 text-xs leading-relaxed text-muted">{t('notReceived')}</p>
         </div>
       ) : (
-        <LoadingButton type="submit" state={login.sendState} successLabel={t('sent')}>
-          {t('sendCode')}
+        <LoadingButton
+          type="submit"
+          state={login.sendState}
+          successLabel={t('sent')}
+          disabled={login.resendIn > 0}
+        >
+          {login.resendIn > 0 ? (
+            <>
+              <WordRoll text={formatWait(login.resendIn)} />
+              {t('retryLater')}
+            </>
+          ) : (
+            t('sendCode')
+          )}
         </LoadingButton>
       )}
     </form>
