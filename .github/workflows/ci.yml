@@ -11,6 +11,17 @@ jobs:
     env:
       DATABASE_URL: postgresql://app_rw:app_rw@localhost:5432/tig
       MIGRATION_DATABASE_URL: postgresql://owner:owner@localhost:5432/tig
+      ALLOWED_EMAIL_DOMAINS: example.com
+      BOOTSTRAP_ADMIN_EMAILS: admin@example.com
+      AUTH_CODE_PEPPER: ci-only-pepper-0123456789abcdef0123456789
+      PII_ENCRYPTION_KEY: ci-only-pii-key-0123456789abcdef012345678
+      INTERNAL_PROXY_SECRET: ci-only-proxy-secret-0001
+      ALLOWED_ORIGINS: http://localhost:3000
+      MAIL_DRIVER: capture
+      SMS_DRIVER: capture
+      MAIL_FROM: TI 거버넌스 <no-reply@example.com>
+      API_ORIGIN: http://localhost:4000
+      E2E_EMAIL_DOMAIN: example.com
     services:
       db:
         image: postgres:17
@@ -39,6 +50,7 @@ jobs:
       - name: migration drift
         run: |
           pnpm --filter api prisma migrate deploy
+          pnpm --filter api prisma db seed
           pnpm --filter api prisma migrate diff --from-config-datasource --to-schema prisma/schema --exit-code
       - run: pnpm test:int
       - run: pnpm --filter web exec playwright install --with-deps chromium

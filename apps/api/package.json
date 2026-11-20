@@ -18,7 +18,8 @@
     "postinstall": "prisma generate",
     "dev:user": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/dev-user.ts",
     "dev:reset-codes": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/dev-reset-codes.ts",
-    "sms:last": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/sms-last.ts"
+    "sms:last": "node -r @swc-node/register --env-file-if-exists=.env.local scripts/sms-last.ts",
+    "start:e2e": "node -r @swc-node/register --env-file-if-exists=.env.local src/main.ts"
   },
   "prisma": {
     "seed": "node -r @swc-node/register prisma/seed.ts"
