@@ -17,29 +17,34 @@ export default async function HomePage() {
 
   return (
     <>
-      <section className="m-wipe-down relative isolate overflow-hidden bg-navy text-white">
+      <section className="relative isolate overflow-hidden text-white">
         <img
-          src="/images/kv-airport.jpg"
+          src="/images/kv-sky.jpg"
           alt=""
-          className="absolute inset-0 -z-10 size-full object-cover object-[40%_55%]"
+          className="m-hero-in absolute inset-0 -z-20 size-full object-cover object-[72%_42%]"
         />
-        <div className="mx-auto max-w-6xl px-6 pt-24 lg:pt-36">
-          <div
-            className="m-row-expand max-w-xl bg-navy px-8 py-8 lg:rounded-t-2xl"
-            style={{ ['--d' as string]: '250ms' }}
-          >
-            <p className="text-xs font-bold tracking-[0.3em] text-cyan">TI ARCHITECTURE GOVERNANCE</p>
-            <h1 className="mt-3 text-3xl leading-tight font-black lg:text-4xl">
-              <WordReveal text={t('home.welcome', { name: me.name })} delay={600} />
-            </h1>
-            <p className="mt-3 text-sm text-[#C2D5E8]">
-              {[me.team.orgUnit.name, me.team.name, me.jobTitle].filter(Boolean).join(' · ')}
-            </p>
-          </div>
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-gradient-to-r from-navy/75 via-navy/25 to-transparent"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-background"
+        />
+        <div className="mx-auto max-w-6xl px-4 pt-16 pb-36 sm:px-6 lg:pt-24 lg:pb-44">
+          <p className="m-wipe-right text-xs font-bold tracking-[0.3em] text-cyan">
+            TI ARCHITECTURE GOVERNANCE
+          </p>
+          <h1 className="mt-3 text-3xl leading-tight font-black drop-shadow-sm lg:text-5xl">
+            <WordReveal text={t('home.welcome', { name: me.name })} delay={300} />
+          </h1>
+          <p className="mt-4 text-sm text-white/85 lg:text-base">
+            {[me.team.orgUnit.name, me.team.name, me.jobTitle].filter(Boolean).join(' · ')}
+          </p>
         </div>
       </section>
 
-      <main className="mx-auto grid max-w-6xl gap-8 px-6 py-10">
+      <main className="relative mx-auto -mt-24 grid max-w-6xl gap-8 px-4 pb-12 sm:px-6 lg:-mt-28">
         {me.unassigned ? (
           <div role="status" className="rounded-2xl bg-sky px-6 py-5">
             <p className="text-sm font-black text-brand">{t('home.noRoles')}</p>

@@ -137,7 +137,7 @@ export function Sidebar({ groups, initialCollapsed }: { groups: NavGroup[]; init
         onClick={toggle}
         aria-expanded={!collapsed}
         aria-label={collapsed ? t('expand') : t('collapse')}
-        className="absolute top-6 -right-3 z-10 grid size-6 place-items-center rounded-full border bg-background text-muted shadow-card transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+        className="absolute top-1/2 -right-3 z-10 grid size-6 -translate-y-1/2 place-items-center rounded-full border bg-background text-muted shadow-card transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
       >
         <ChevronLeft
           aria-hidden

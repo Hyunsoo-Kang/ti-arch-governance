@@ -309,3 +309,22 @@
     opacity: 0.5;
   }
 }
+
+@keyframes hero-in {
+  from {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.m-hero-in {
+  animation: hero-in 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-hero-in {
+    animation: none;
+  }
+}
