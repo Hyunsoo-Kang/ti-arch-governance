@@ -66,7 +66,6 @@
     "selectPlaceholder": "선택해 주세요",
     "teamNeedsOrgUnit": "담당 먼저 선택",
     "phone": "휴대폰 번호",
-    "phoneHint": "본인 휴대폰 번호를 입력해 주세요",
     "invalidPhone": "휴대폰 번호 형식이 아닙니다",
     "sendEmailCode": "인증 요청",
     "sendSmsCode": "인증번호 발송",
@@ -84,7 +83,9 @@
     "signupDone": "가입 완료",
     "loginDone": "로그인 완료",
     "changeEmail": "이메일 바꾸기",
-    "smsSimulatedHint": "MVP 기간에는 문자를 실제로 보내지 않습니다. 아무 6자리나 입력해 주세요"
+    "smsSimulatedHint": "MVP 기간에는 문자를 실제로 보내지 않습니다. 아무 6자리나 입력해 주세요",
+    "emailVerified": "이메일 인증 완료",
+    "phoneVerified": "휴대폰 인증 완료"
   },
   "home": {
     "welcome": "{name}님, 환영합니다",

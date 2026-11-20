@@ -149,8 +149,10 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
       onSubmit={(event) => void form.handleSubmit(submit)(event)}
     >
       <VerifiedField
-        input={
+        verifiedLabel={t('emailVerified')}
+        input={(trailing) => (
           <SpringyInput
+            trailing={trailing}
             label={t('email')}
             type="email"
             autoComplete="email"
@@ -158,7 +160,7 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
             readOnly={emailVerification.status === 'verified'}
             {...form.register('email')}
           />
-        }
+        )}
         canSend={EMAIL.test(email)}
         sendLabel={t('sendEmailCode')}
         sendState={emailVerification.sendState}
@@ -173,18 +175,19 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
         onCode={emailVerification.input}
       />
       <VerifiedField
-        input={
+        verifiedLabel={t('phoneVerified')}
+        input={(trailing) => (
           <SpringyInput
+            trailing={trailing}
             label={t('phone')}
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            hint={t('phoneHint')}
             error={errors.phone?.message}
             readOnly={smsVerification.status === 'verified'}
             {...form.register('phone')}
           />
-        }
+        )}
         canSend={KOREAN_MOBILE.test(phone)}
         sendLabel={t('sendSmsCode')}
         sendState={smsVerification.sendState}

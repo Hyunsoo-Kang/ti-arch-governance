@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  type ReactNode,
   type ComponentProps,
   type Ref,
   useCallback,
@@ -53,6 +54,7 @@ export type SpringyInputProps = Omit<ComponentProps<'input'>, 'ref'> & {
   label: string
   error?: string | undefined
   hint?: string | undefined
+  trailing?: ReactNode
   ref?: Ref<HTMLInputElement>
 }
 
@@ -61,6 +63,7 @@ export function SpringyInput({
   error,
   hint,
   className,
+  trailing,
   ref,
   onChange,
   onFocus,
@@ -217,7 +220,13 @@ export function SpringyInput({
         >
           {label}
         </label>
-        <div aria-hidden className="pointer-events-none absolute inset-x-4 top-[22px] h-7 overflow-hidden">
+        <div
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute top-[22px] left-4 h-7 overflow-hidden',
+            trailing ? 'right-12' : 'right-4',
+          )}
+        >
           <div ref={layerRef} className="relative h-7 text-[15px] leading-7 whitespace-pre text-foreground">
             {glyphs.map((g) => (
               <span
@@ -242,13 +251,21 @@ export function SpringyInput({
             )}
           />
         </div>
+        {trailing ? (
+          <span className="pointer-events-none absolute inset-y-0 right-3 z-10 flex items-center">
+            {trailing}
+          </span>
+        ) : null}
         <input
           {...props}
           ref={inputRef}
           id={id}
           aria-invalid={Boolean(error)}
           aria-describedby={message ? messageId : undefined}
-          className="absolute inset-0 size-full rounded-lg bg-transparent px-4 pt-[22px] pb-[4px] text-[15px] leading-7 text-transparent caret-transparent outline-none selection:bg-primary/20"
+          className={cn(
+            'absolute inset-0 size-full rounded-lg bg-transparent pt-[22px] pb-[4px] pl-4 text-[15px] leading-7 text-transparent caret-transparent outline-none selection:bg-primary/20',
+            trailing ? 'pr-12' : 'pr-4',
+          )}
           onChange={(event) => {
             onChange?.(event)
             sync()
