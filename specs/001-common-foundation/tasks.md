@@ -199,7 +199,7 @@ description: "공통 기반 구현 작업 목록"
   - 로그아웃 후 401, 비활성 사용자 세션 401
   - `BOOTSTRAP_ADMIN_EMAILS` 가입 시 admin 부여
   - FR-004의 감사 행위 5종
-- [ ] T045 [P] [US1] (산출물 조회 API가 생기는 US3 T097 이후 실행) 부문 격리 통합 테스트를 쓴다: `apps/api/test/integration/isolation.int.spec.ts`(금융 사용자가 항공 산출물 단건 조회 → 404, 본문 미포함, 거부마다 감사 기록. 산출물은 테스트 헬퍼로 직접 삽입)
+- [X] T045 [P] [US1] (산출물 조회 API가 생기는 US3 T097 이후 실행) 부문 격리 통합 테스트를 쓴다: `apps/api/test/integration/isolation.int.spec.ts`(금융 사용자가 항공 산출물 단건 조회 → 404, 본문 미포함, 거부마다 감사 기록. 산출물은 테스트 헬퍼로 직접 삽입)
 - [X] T046 [P] [US1] 가입·로그인 E2E를 쓴다: `apps/web/e2e/auth.spec.ts`(capture 메일함에서 코드 읽기, 외부 도메인 안내, 잘못된 코드, 로그아웃, axe 검사)
 
 ### Implementation for User Story 1
@@ -276,7 +276,7 @@ description: "공통 기반 구현 작업 목록"
   - 감사 전/후 기록
   - 가입 시 admin 전원에게 WorkItem·Notification(FR-010)
   - 비상 코드: 비관리자 403, 유효한 요청 없으면 409, 발급 코드로 같은 챌린지에서 로그인·가입 성공, 다른 챌린지에서는 400, 감사 기록에 코드 미포함(FR-002e)
-- [ ] T068 [P] [US2] (산출물 API가 생기는 US3 T097 이후 실행) 부문 이동 통합 테스트를 쓴다: `apps/api/test/integration/division-transfer.int.spec.ts`(금융 → 물류 이동 후 본인 작성 금융 산출물 조회 가능·수정 403, 타인 금융 산출물 404, 작성자 표시 유지)
+- [X] T068 [P] [US2] (산출물 API가 생기는 US3 T097 이후 실행) 부문 이동 통합 테스트를 쓴다: `apps/api/test/integration/division-transfer.int.spec.ts`(금융 → 물류 이동 후 본인 작성 금융 산출물 조회 가능·수정 403, 타인 금융 산출물 404, 작성자 표시 유지)
 - [X] T069 [P] [US2] 사용자 관리 E2E를 쓴다: `apps/web/e2e/users.spec.ts`(역할 미지정 필터 → 부여 → 해당 사용자 화면 변화, axe)
 
 ### Implementation for User Story 2
@@ -312,8 +312,8 @@ description: "공통 기반 구현 작업 목록"
 
 ### Tests for User Story 3
 
-- [ ] T083 [P] [US3] ID 형식 단위 테스트를 쓴다: `apps/api/src/modules/artifacts/domain/artifact-code.spec.ts`(`Artifact.code` 형식, 영역 필요 유형, 4자리 0 채움, 9999 초과, 인용 `CODE@vN` 파싱)
-- [ ] T084 [P] [US3] 버전 Aggregate 단위 테스트를 쓴다: `apps/api/src/modules/artifacts/domain/artifact.spec.ts`
+- [X] T083 [P] [US3] ID 형식 단위 테스트를 쓴다: `apps/api/src/modules/artifacts/domain/artifact-code.spec.ts`(`Artifact.code` 형식, 영역 필요 유형, 4자리 0 채움, 9999 초과, 인용 `CODE@vN` 파싱)
+- [X] T084 [P] [US3] 버전 Aggregate 단위 테스트를 쓴다: `apps/api/src/modules/artifacts/domain/artifact.spec.ts`
   - 승인 본문 변경 → 새 초안
   - 열린 초안 1개
   - 승인 시 이전 승인 `superseded`·`ArtifactVersion.supersedesVersionId`
@@ -321,33 +321,33 @@ description: "공통 기반 구현 작업 목록"
   - 커널 → 정책 → 영역 규칙 순서
   - `ArtifactVersion.approvedAt`이 있으면 상태와 관계없이 본문 변경 거부
   - `ArtifactVersion.needsReviewSince` 기록·해제가 상태를 바꾸지 않음
-- [ ] T085 [P] [US3] 참조 규칙 단위 테스트를 쓴다: `apps/api/src/modules/artifacts/domain/reference.spec.ts`(대체·폐기 대상 신규 참조 거부, 그런 참조가 있으면 승인 거부, 상위 승인 시 `ArtifactReference.needsReview`)
-- [ ] T086 [P] [US3] 커널 통합 테스트를 쓴다: `apps/api/test/integration/artifacts.int.spec.ts`
+- [X] T085 [P] [US3] 참조 규칙 단위 테스트를 쓴다: `apps/api/src/modules/artifacts/domain/reference.spec.ts`(대체·폐기 대상 신규 참조 거부, 그런 참조가 있으면 승인 거부, 상위 승인 시 `ArtifactReference.needsReview`)
+- [X] T086 [P] [US3] 커널 통합 테스트를 쓴다: `apps/api/test/integration/artifacts.int.spec.ts`
   - 동시 생성 50건 ID 중복 없음(R7)
   - DB 트리거가 승인 버전 본문 UPDATE 거부
   - 상위 v2 승인 → 하위 승인 버전에 `needsReviewSince` 기록, 상태는 `approved` 유지, 담당자 WorkItem·Notification
   - 목록: 유형·부문·상태·`needsReview` 필터, 권한 밖 0건, 승인 전 버전은 작성자·담당자·아키텍트·참여자에게만(FR-015a)
-  - 메타데이터 `If-Match` 불일치 409
+  - 메타데이터 `If-Match` 불일치 409 (메타데이터 API는 US6 T126에서 만들고 T122에서 검증한다)
   - 링크 양방향, 권한 없는 링크는 title null
   - 폐기, 감사 기록
 
 ### Implementation for User Story 3
 
-- [ ] T087 [P] [US3] ID 값 객체를 만든다: `apps/api/src/modules/artifacts/domain/artifact-code.ts`(`Artifact.code` 생성·파싱, `Citation`)
-- [ ] T088 [P] [US3] 상태 정의를 만든다: `apps/api/src/modules/artifacts/domain/version-status.ts`(`ArtifactVersion.status` 7종)와 `apps/api/src/modules/artifacts/domain/transition-rule.ts`(영역 규칙 등록 타입)
-- [ ] T089 [US3] 산출물 Aggregate를 만든다: `apps/api/src/modules/artifacts/domain/artifact.ts`(create, editDraft, revise, transition, clearNeedsReview, setParticipants, deprecate. 도메인 이벤트 `ArtifactVersionApproved`·`ArtifactDeprecated`를 수집한다)
-- [ ] T090 [P] [US3] 참조 규칙을 만든다: `apps/api/src/modules/artifacts/domain/reference.ts`(`ArtifactReference.relation`, 대상 상태 검사, 승인 가능 여부)
-- [ ] T091 [US3] ID 발급기를 만든다: `apps/api/src/modules/artifacts/infrastructure/prisma-id-counter.ts`(`IdCounter.next` 증가 `UPDATE … RETURNING`, 없으면 `INSERT … ON CONFLICT`)
-- [ ] T092 [US3] 산출물 저장소를 만든다: `apps/api/src/modules/artifacts/infrastructure/prisma-artifact.repository.ts`(Aggregate 저장 시 `ArtifactVersion.version` 조건부 UPDATE → 0행이면 충돌, `Artifact.searchTitle`·`Artifact.approvedTitle` 동기화)
-- [ ] T093 [US3] 재검토 전파를 만든다: `apps/api/src/modules/artifacts/application/on-version-approved.ts`(하위 참조 `ArtifactReference.needsReview`·`ArtifactReference.flaggedAt`, 하위 승인 버전 `ArtifactVersion.needsReviewSince` 기록(상태 유지), 담당자 WorkItem·Notification, 감사)
-- [ ] T094 [US3] 커널 서비스를 만든다: `apps/api/src/modules/artifacts/application/artifact-kernel.service.ts`(contracts/kernel.md 명령 전부, 정책 검사, 감사. FR-023의 경고 화면은 영역 spec 몫이고 커널은 승인만 막는다)와 `apps/api/src/modules/artifacts/index.ts`
-- [ ] T095 [US3] 산출물 조회를 만든다: `apps/api/src/modules/artifacts/application/get-artifact.query.ts`(정책 → 없거나 권한 없으면 404, `readOnly` 계산, ETag), `get-version.query.ts`, `get-links.query.ts`(권한 없는 상대 title 가림), `list-artifacts.query.ts`(`visibleScope` 조건, 유형·부문·상태·`needsReview` 필터, 커서 페이지). 작성자·담당자는 `UserRef.active`를 함께 돌려준다
-- [ ] T096 [US3] 산출물 API를 만든다: `apps/api/src/modules/artifacts/presentation/artifacts.controller.ts`
+- [X] T087 [P] [US3] ID 값 객체를 만든다: `apps/api/src/modules/artifacts/domain/artifact-code.ts`(`Artifact.code` 생성·파싱, `Citation`)
+- [X] T088 [P] [US3] 상태 정의를 만든다: `apps/api/src/modules/artifacts/domain/version-status.ts`(`ArtifactVersion.status` 7종)와 `apps/api/src/modules/artifacts/domain/transition-rule.ts`(영역 규칙 등록 타입)
+- [X] T089 [US3] 산출물 Aggregate를 만든다: `apps/api/src/modules/artifacts/domain/artifact.ts`(create, editDraft, revise, transition, clearNeedsReview, setParticipants, deprecate. 도메인 이벤트 `ArtifactVersionApproved`·`ArtifactDeprecated`를 수집한다)
+- [X] T090 [P] [US3] 참조 규칙을 만든다: `apps/api/src/modules/artifacts/domain/reference.ts`(`ArtifactReference.relation`, 대상 상태 검사, 승인 가능 여부)
+- [X] T091 [US3] ID 발급기를 만든다: `apps/api/src/modules/artifacts/infrastructure/prisma-id-counter.ts`(`IdCounter.next` 증가 `UPDATE … RETURNING`, 없으면 `INSERT … ON CONFLICT`)
+- [X] T092 [US3] 산출물 저장소를 만든다: `apps/api/src/modules/artifacts/infrastructure/prisma-artifact.repository.ts`(Aggregate 저장 시 `ArtifactVersion.version` 조건부 UPDATE → 0행이면 충돌, `Artifact.searchTitle`·`Artifact.approvedTitle` 동기화)
+- [X] T093 [US3] 재검토 전파를 만든다: `apps/api/src/modules/artifacts/application/on-version-approved.ts`(하위 참조 `ArtifactReference.needsReview`·`ArtifactReference.flaggedAt`, 하위 승인 버전 `ArtifactVersion.needsReviewSince` 기록(상태 유지), 담당자 WorkItem·Notification, 감사)
+- [X] T094 [US3] 커널 서비스를 만든다: `apps/api/src/modules/artifacts/application/artifact-kernel.service.ts`(contracts/kernel.md 명령 전부, 정책 검사, 감사. FR-023의 경고 화면은 영역 spec 몫이고 커널은 승인만 막는다)와 `apps/api/src/modules/artifacts/index.ts`
+- [X] T095 [US3] 산출물 조회를 만든다: `apps/api/src/modules/artifacts/application/get-artifact.query.ts`(정책 → 없거나 권한 없으면 404, `readOnly` 계산, ETag), `get-version.query.ts`, `get-links.query.ts`(권한 없는 상대 title 가림), `list-artifacts.query.ts`(`visibleScope` 조건, 유형·부문·상태·`needsReview` 필터, 커서 페이지). 작성자·담당자는 `UserRef.active`를 함께 돌려준다
+- [X] T096 [US3] 산출물 API를 만든다: `apps/api/src/modules/artifacts/presentation/artifacts.controller.ts`
   - `/artifacts`, `/artifacts/{code}`, `/artifacts/{code}/versions/{versionNo}`, `/artifacts/{code}/links`, `/artifacts/{code}/deprecate`
   - code 경로 패턴 검증
-- [ ] T097 [US3] 시험 산출물 seed를 만든다: `apps/api/prisma/seed.dev.ts`(개발 전용. 승인된 `PRN-AA-0001@v1`(COMMON), 이를 참조하는 `ADR-0001`(FIN) 초안. quickstart.md 시나리오 9)
-- [ ] T098 [US3] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T099 [P] [US3] 인용 복사 컴포넌트를 만든다: `apps/web/src/shared/ui/citation.tsx`(`CODE@vN` 표시·복사, 상태 배지)와 `apps/web/src/shared/ui/user-ref.tsx`(비활성 사용자는 "비활성 사용자"로 표시)
+- [X] T097 [US3] 시험 산출물 seed를 만든다: `apps/api/prisma/seed.dev.ts`(개발 전용. 승인된 `PRN-AA-0001@v1`(COMMON), 이를 참조하는 `ADR-0001`(FIN) 초안. quickstart.md 시나리오 9)
+- [X] T098 [US3] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T099 [P] [US3] 인용 복사 컴포넌트를 만든다: `apps/web/src/shared/ui/citation.tsx`(`CODE@vN` 표시·복사, 상태 배지)와 `apps/web/src/shared/ui/user-ref.tsx`(비활성 사용자는 "비활성 사용자"로 표시)
 
 **Checkpoint**: 영역 spec이 커널 위에서 바로 산출물을 만들 수 있다
 
