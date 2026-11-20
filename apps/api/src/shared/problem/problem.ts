@@ -11,7 +11,10 @@ export interface Problem {
 
 const catalog: Record<ErrorCode | 'internal', { status: number; title: string }> = {
   validation: { status: 400, title: '입력값을 확인해 주세요' },
-  'invalid-code': { status: 400, title: '인증 코드가 올바르지 않거나 만료되었습니다' },
+  'invalid-code': { status: 400, title: '인증 코드가 일치하지 않습니다' },
+  'code-expired': { status: 400, title: '인증 코드가 만료되었습니다' },
+  'code-locked': { status: 400, title: '입력 횟수를 초과했습니다' },
+  'code-unavailable': { status: 400, title: '사용할 수 없는 인증 코드입니다' },
   unauthenticated: { status: 401, title: '로그인이 필요합니다' },
   forbidden: { status: 403, title: '권한이 없습니다' },
   'origin-not-allowed': { status: 403, title: '허용되지 않은 출처의 요청입니다' },

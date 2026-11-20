@@ -118,7 +118,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Me' }
-        '400': { description: 코드 불일치·만료·사용됨·시도 초과 (type=/problems/invalid-code), $ref: '#/components/responses/Problem' }
+        '400': { description: 코드 불일치(invalid-code)·만료(code-expired)·5회 초과(code-locked)·무효/사용됨(code-unavailable), $ref: '#/components/responses/Problem' }
 
   /auth/login/code:
     post:

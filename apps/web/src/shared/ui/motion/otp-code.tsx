@@ -142,6 +142,7 @@ export function OtpCode({
 
   const messageId = `${id}-msg`
   const caretAt = Math.min(value.length, LENGTH - 1)
+  const verified = status === 'verified'
 
   return (
     <div className="grid gap-2">
@@ -207,17 +208,19 @@ export function OtpCode({
           maxLength={LENGTH}
           autoFocus={autoFocus}
           aria-invalid={Boolean(error)}
-          aria-describedby={messageId}
+          aria-describedby={verified ? undefined : messageId}
           className="absolute inset-0 z-10 size-full cursor-text opacity-0"
         />
       </div>
-      <p
-        id={messageId}
-        role={error ? 'alert' : undefined}
-        className={cn('text-xs', error ? 'text-danger' : 'text-muted')}
-      >
-        {error ?? hint}
-      </p>
+      {verified ? null : (
+        <p
+          id={messageId}
+          role={error ? 'alert' : undefined}
+          className={cn('text-xs', error ? 'text-danger' : 'text-muted')}
+        >
+          {error ?? hint}
+        </p>
+      )}
     </div>
   )
 }

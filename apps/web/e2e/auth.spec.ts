@@ -41,9 +41,7 @@ test.describe('가입·로그인 (US1)', () => {
     await expect(page.getByText(/010-\*\*\*\*-\d{4}로 보낸 6자리/)).toBeVisible()
     const code = lastSmsCode(phone)
     await codeInput.fill(code === '000000' ? '111111' : '000000')
-    await expect(page.getByRole('main').getByRole('alert')).toContainText(
-      '인증 코드가 올바르지 않거나 만료되었습니다',
-    )
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('인증 코드가 일치하지 않습니다')
     await expectNoA11yViolations(page)
     await codeInput.fill(code)
     await expect(page.getByRole('heading', { name: '김수행님, 환영합니다' })).toBeVisible()

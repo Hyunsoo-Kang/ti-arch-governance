@@ -1,15 +1,30 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, type ErrorCode } from '../../../shared/errors/domain-error.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { CODE_HASHER, type CodeHasher } from '../domain/code-hasher.port.js'
-import { type CodeChannel, type CodePurpose, isUsable } from '../domain/verification-code.js'
+import {
+  type CodeChannel,
+  type CodePurpose,
+  type CodeRejection,
+  rejectionOf,
+} from '../domain/verification-code.js'
 import {
   type StoredCode,
   VERIFICATION_CODE_REPOSITORY,
   type VerificationCodeRepository,
 } from './verification-code.repository.js'
 
-type FailureReason = 'no_challenge' | 'not_found' | 'unusable' | 'mismatch' | 'race'
+type FailureReason = 'no_challenge' | 'not_found' | CodeRejection | 'mismatch' | 'race'
+
+const ERROR_BY_REASON: Record<FailureReason, ErrorCode> = {
+  mismatch: 'invalid-code',
+  expired: 'code-expired',
+  locked: 'code-locked',
+  used: 'code-unavailable',
+  not_found: 'code-unavailable',
+  no_challenge: 'code-unavailable',
+  race: 'code-unavailable',
+}
 
 export interface CodeEntry {
   channel: CodeChannel
@@ -44,7 +59,8 @@ export class CodeVerifier {
         challengeHash,
       )
       if (!stored) return this.fail(input, 'not_found', entry.channel)
-      if (!isUsable(stored, now)) return this.fail(input, 'unusable', entry.channel)
+      const rejection = rejectionOf(stored, now)
+      if (rejection) return this.fail(input, rejection, entry.channel)
       if (!this.hasher.matches(entry.code, stored.codeHmac)) {
         await this.codes.incrementAttempts(stored.id)
         return this.fail(input, 'mismatch', entry.channel)
@@ -70,7 +86,7 @@ export class CodeVerifier {
       after: { purpose: input.purpose, reason, ...(channel ? { channel } : {}) },
     })
     throw new DomainError(
-      'invalid-code',
+      ERROR_BY_REASON[reason],
       reason,
       channel ? { errors: [{ field: `${channel}Code`, message: reason }] } : {},
     )

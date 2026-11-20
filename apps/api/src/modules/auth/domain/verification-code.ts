@@ -31,8 +31,17 @@ export function newCodeExpiry(now: Date): Date {
   return new Date(now.getTime() + CODE_TTL_MS)
 }
 
+export type CodeRejection = 'used' | 'locked' | 'expired'
+
+export function rejectionOf(code: CodeState, now: Date): CodeRejection | null {
+  if (code.consumedAt || code.invalidatedAt) return 'used'
+  if (code.attempts >= MAX_ATTEMPTS) return 'locked'
+  if (now >= code.expiresAt) return 'expired'
+  return null
+}
+
 export function isUsable(code: CodeState, now: Date): boolean {
-  return !code.consumedAt && !code.invalidatedAt && code.attempts < MAX_ATTEMPTS && now < code.expiresAt
+  return rejectionOf(code, now) === null
 }
 
 function untilHourPasses(oldest: Date | null, now: Date): number {

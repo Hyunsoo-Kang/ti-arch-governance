@@ -10,6 +10,9 @@ export interface Problem {
 export const PROBLEM_CODES = [
   'validation',
   'invalid-code',
+  'code-expired',
+  'code-locked',
+  'code-unavailable',
   'unauthenticated',
   'forbidden',
   'origin-not-allowed',

@@ -345,7 +345,7 @@ describe('인증 API (US1)', () => {
       const res = await post(t, '/auth/login/verify', { email: 'w@example.com', code }, [challenge]).expect(
         400,
       )
-      expect(res.body).toMatchObject({ type: '/problems/invalid-code' })
+      expect(res.body).toMatchObject({ type: '/problems/code-locked' })
       expect((await actions()).filter((a) => a === 'auth.login.failed')).toHaveLength(6)
     })
 
@@ -353,7 +353,10 @@ describe('인증 API (US1)', () => {
       await createUser({ email: 'e@example.com', withSession: false })
       const { challenge, code } = await requestLogin('e@example.com')
       await ownerDb().verificationCode.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } })
-      await post(t, '/auth/login/verify', { email: 'e@example.com', code }, [challenge]).expect(400)
+      const res = await post(t, '/auth/login/verify', { email: 'e@example.com', code }, [challenge]).expect(
+        400,
+      )
+      expect(res.body).toMatchObject({ type: '/problems/code-expired' })
     })
 
     it('다른 브라우저의 요청과 실패는 먼저 요청한 코드에 영향이 없다(FR-002d)', async () => {
