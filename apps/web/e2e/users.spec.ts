@@ -34,10 +34,13 @@ test.describe('사용자 관리 (US2)', () => {
     await admin.getByRole('button', { name: '부여', exact: true }).click()
     await expect(admin.getByText('영업 · 금융')).toBeVisible()
 
+    await member.getByRole('button', { name: '사용자 메뉴' }).click()
     await member.getByRole('radio', { name: '다크' }).click()
     await member.reload()
     await expect(member.locator('html')).toHaveAttribute('data-theme', 'dark')
-    await expect(member.getByText('영업 · 금융')).toBeVisible()
+    await member.getByRole('button', { name: '사용자 메뉴' }).click()
+    await expect(member.getByRole('menu').getByText('영업 · 금융')).toBeVisible()
+    await member.keyboard.press('Escape')
     await expect(member.getByRole('status').getByText('역할 미지정')).toHaveCount(0)
 
     await admin.getByRole('button', { name: '영업 · 금융 회수' }).click()

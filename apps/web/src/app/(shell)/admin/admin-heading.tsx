@@ -4,16 +4,33 @@ import { WordReveal } from '@/shared/ui/motion/word-reveal'
 
 export function AdminHeading({ title, lead, action }: { title: string; lead?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-4 border-b pb-6 md:flex-row md:items-end md:justify-between">
-      <div>
-        <p className="text-xs font-bold tracking-[0.3em] text-primary">ADMIN</p>
-        <h1 className="mt-2 text-3xl font-black text-brand">
-          <WordReveal text={title} />
-        </h1>
-        {lead ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{lead}</p> : null}
+    <section className="relative isolate -mt-16 h-[264px] shrink-0 overflow-hidden text-white lg:h-60">
+      <img
+        src="/images/kv-tech.jpg"
+        alt=""
+        className="m-hero-in absolute inset-0 -z-20 size-full object-cover object-[60%_45%]"
+      />
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-gradient-to-r from-navy/90 via-navy/60 to-navy/20"
+      />
+      <div
+        aria-hidden
+        className="absolute inset-x-0 bottom-0 -z-10 h-6 bg-gradient-to-b from-transparent to-background md:h-16"
+      />
+      <div className="flex h-full flex-col gap-4 px-4 pt-24 pb-9 sm:px-6 md:flex-row md:justify-between lg:px-8">
+        <div className="min-w-0">
+          <p className="m-wipe-right text-xs font-bold tracking-[0.3em] text-cyan">ADMIN</p>
+          <h1 className="mt-2 truncate text-3xl font-black drop-shadow-sm">
+            <WordReveal text={title} />
+          </h1>
+          {lead ? (
+            <p className="mt-2 line-clamp-2 max-w-2xl text-sm leading-relaxed text-white/80">{lead}</p>
+          ) : null}
+        </div>
+        {action ? <div className="shrink-0 md:self-end">{action}</div> : null}
       </div>
-      {action}
-    </div>
+    </section>
   )
 }
 

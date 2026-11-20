@@ -1,14 +1,14 @@
 'use client'
 
-import { ChevronLeft, Compass, House, type LucideIcon, UsersRound } from 'lucide-react'
+import { ChevronLeft, Compass } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import type { NavGroup, NavIcon, NavItem } from './nav-items'
+import { NAV_ICONS as ICONS } from './nav-icons'
+import type { NavGroup, NavItem } from './nav-items'
 
-const ICONS: Record<NavIcon, LucideIcon> = { home: House, users: UsersRound }
 const COOKIE = 'tig_sidebar'
 const YEAR = 60 * 60 * 24 * 365
 

@@ -137,7 +137,11 @@
     "collapse": "메뉴 접기",
     "open": "메뉴 열기",
     "close": "메뉴 닫기",
-    "content": "본문"
+    "content": "본문",
+    "detail": "상세",
+    "location": "현재 위치",
+    "userMenu": "사용자 메뉴",
+    "roles": "역할"
   },
   "area": {
     "AA": "애플리케이션(AA)",
@@ -169,7 +173,6 @@
     },
     "unassigned": "역할 미지정",
     "empty": "조건에 맞는 사용자가 없습니다",
-    "back": "사용자 목록",
     "profile": "기본 정보",
     "phone": "휴대폰",
     "roles": "활성 역할",

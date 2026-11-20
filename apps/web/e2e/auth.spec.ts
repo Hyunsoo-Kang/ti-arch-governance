@@ -93,7 +93,8 @@ test.describe('가입·로그인 (US1)', () => {
 
   test('로그아웃하면 다시 들어갈 수 없다', async ({ page }) => {
     await signup(page, uniqueEmail('e2e-logout'))
-    await page.getByRole('button', { name: '로그아웃' }).click()
+    await page.getByRole('button', { name: '사용자 메뉴' }).click()
+    await page.getByRole('menuitem', { name: '로그아웃' }).click()
     await expect(page).toHaveURL(/\/login$/)
     await page.goto('/')
     await expect(page).toHaveURL(/\/login/)

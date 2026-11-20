@@ -46,7 +46,7 @@ export function ThemeToggle({ cookie, saved }: { cookie: Theme | null; saved: Th
     <div
       role="radiogroup"
       aria-label={t('label')}
-      className="relative flex h-10 items-center gap-1 rounded-full border bg-surface p-1 transition-colors group-data-[hero=true]/top:border-white/25 group-data-[hero=true]/top:bg-white/10 group-data-[hero=true]/top:backdrop-blur"
+      className="relative flex h-10 items-center gap-1 rounded-full border bg-surface p-1 transition-colors"
     >
       <span
         aria-hidden
@@ -64,9 +64,7 @@ export function ThemeToggle({ cookie, saved }: { cookie: Theme | null; saved: Th
           onClick={() => choose(value)}
           className={cn(
             'relative grid size-8 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
-            theme === value
-              ? 'text-link'
-              : 'text-muted hover:text-foreground group-data-[hero=true]/top:text-white/80 group-data-[hero=true]/top:hover:text-white',
+            theme === value ? 'text-link' : 'text-muted hover:text-foreground',
           )}
         >
           <Icon aria-hidden className="size-4" />

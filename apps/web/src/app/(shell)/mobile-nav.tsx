@@ -6,17 +6,23 @@ import { Dialog } from 'radix-ui'
 import { useState } from 'react'
 import type { NavGroup } from './nav-items'
 import { Brand, NavList } from './sidebar'
+import { useOverHero } from './topbar-frame'
+import { cn } from '@/shared/lib/cn'
 
 export function MobileNav({ groups }: { groups: NavGroup[] }) {
   const t = useTranslations('nav')
   const [open, setOpen] = useState(false)
+  const over = useOverHero()
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
         <button
           type="button"
           aria-label={t('open')}
-          className="grid size-10 place-items-center rounded-xl text-foreground hover:bg-surface-2 lg:hidden group-data-[hero=true]/top:text-white group-data-[hero=true]/top:hover:bg-white/15"
+          className={cn(
+            'grid size-10 place-items-center rounded-xl lg:hidden',
+            over ? 'text-white hover:bg-white/15' : 'text-foreground hover:bg-surface-2',
+          )}
         >
           <Menu aria-hidden className="size-5" />
         </button>

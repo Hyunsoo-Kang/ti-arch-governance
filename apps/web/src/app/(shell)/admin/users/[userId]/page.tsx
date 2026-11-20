@@ -1,5 +1,3 @@
-import { ArrowLeft } from 'lucide-react'
-import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { AccountStatus, RoleEditor } from '@/features/users/role-editor'
 import { UserStatusBadge } from '@/features/users/user-status-badge'
@@ -24,20 +22,17 @@ export default async function UserDetailPage({ params }: { params: Promise<{ use
   ] as const
 
   return (
-    <main className="grid grid-cols-[minmax(0,1fr)] gap-8 px-4 py-8 sm:px-6 lg:px-8">
-      <Link
-        href="/admin/users"
-        className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-link hover:underline"
-      >
-        <ArrowLeft aria-hidden className="size-4" />
-        {t('back')}
-      </Link>
+    <main>
       <AdminHeading
         title={user.name}
         lead={user.jobTitle ?? undefined}
-        action={<UserStatusBadge status={user.status} label={t(`status.${user.status}`)} />}
+        action={
+          <span className="rounded-full bg-white/95 px-1 py-0.5 shadow-card">
+            <UserStatusBadge status={user.status} label={t(`status.${user.status}`)} />
+          </span>
+        }
       />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:px-8">
         <RoleEditor user={user} divisions={divisions ?? []} />
         <div className="grid gap-6">
           <section aria-labelledby="profile-title" className="rounded-2xl border bg-surface p-6 shadow-card">

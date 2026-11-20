@@ -75,7 +75,10 @@ export function EmergencyCodeDialog() {
       }}
     >
       <Dialog.Trigger asChild>
-        <Button variant="outline">
+        <Button
+          variant="outline"
+          className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
+        >
           <KeyRound aria-hidden className="size-4" />
           {t('open')}
         </Button>
