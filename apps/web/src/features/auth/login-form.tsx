@@ -45,7 +45,10 @@ export function LoginForm({ next }: { next: string }) {
       return
     }
     setFieldError(undefined)
-    const failure = await login.send(() => authApi.requestLoginCode(value))
+    const failure = await login.send(
+      () => authApi.requestLoginCode(value),
+      () => setFieldError((current) => (current === failure ? undefined : current)),
+    )
     if (failure) setFieldError(failure)
   }
 

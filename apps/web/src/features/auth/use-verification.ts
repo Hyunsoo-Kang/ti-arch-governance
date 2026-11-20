@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '@/shared/lib/api/problem'
 import type { LoadingState } from '@/shared/ui/motion/loading-button'
 import type { OtpStatus } from '@/shared/ui/motion/otp-code'
@@ -19,12 +19,21 @@ export function useVerification(check: (code: string) => Promise<unknown>) {
   const [code, setCode] = useState('')
   const [status, setStatus] = useState<OtpStatus>('idle')
   const [error, setError] = useState<string | undefined>()
+  const onWaitOver = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    if (timer.remaining > 0 || !onWaitOver.current) return
+    onWaitOver.current()
+    onWaitOver.current = null
+  }, [timer.remaining])
 
   const send = useCallback(
     async (
       request: () => Promise<{ sentTo: string; channel: 'email' | 'sms'; simulated: boolean }>,
+      clearLimit?: () => void,
     ): Promise<string | null> => {
       setSendState('loading')
+      onWaitOver.current = null
       try {
         const result = await request()
         setSendState('success')
@@ -41,6 +50,7 @@ export function useVerification(check: (code: string) => Promise<unknown>) {
         setSendState('idle')
         if (cause instanceof ApiError && cause.code === 'rate-limited' && cause.retryAfterSeconds) {
           timer.start(cause.retryAfterSeconds)
+          onWaitOver.current = clearLimit ?? null
         }
         return message(cause)
       }

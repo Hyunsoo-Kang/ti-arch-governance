@@ -95,8 +95,15 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
     }
   }, [phone, resetSms])
 
+  function clearIfStill(field: 'email' | 'phone', message: string | null) {
+    if (message && form.getFieldState(field).error?.message === message) form.clearErrors(field)
+  }
+
   async function sendEmail() {
-    const failure = await emailVerification.send(() => authApi.signupEmailCode(email))
+    const failure = await emailVerification.send(
+      () => authApi.signupEmailCode(email),
+      () => clearIfStill('email', failure),
+    )
     if (failure) form.setError('email', { message: failure })
     else sentEmail.current = email
   }
@@ -106,7 +113,10 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
       form.setError('email', { message: t('invalidEmail') })
       return
     }
-    const failure = await smsVerification.send(() => authApi.signupSmsCode(email, phone))
+    const failure = await smsVerification.send(
+      () => authApi.signupSmsCode(email, phone),
+      () => clearIfStill('phone', failure),
+    )
     if (failure) form.setError('phone', { message: failure })
     else {
       sentEmail.current ??= email
