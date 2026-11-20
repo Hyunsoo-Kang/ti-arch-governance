@@ -383,27 +383,27 @@ description: "공통 기반 구현 작업 목록"
 
 ### Tests for User Story 5
 
-- [ ] T106 [P] [US5] 검색 통합 테스트를 쓴다: `apps/api/test/integration/search.int.spec.ts`(ID·제목 부분 일치, 한글 2글자 검색어, 권한 밖 결과 0건, 역할 미지정은 COMMON 승인만, 승인본만 보는 사용자는 초안 제목으로 찾을 수 없음, 20건 제한, 1만 건 seed에서 p95 1초 이내)
-- [ ] T107 [P] [US5] inbox·설정 통합 테스트를 쓴다: `apps/api/test/integration/inbox.int.spec.ts`(본인 항목만, 읽음 처리, `unreadCount`, 테마 저장)
-- [ ] T108 [P] [US5] 앱 셸 E2E를 쓴다: `apps/web/e2e/shell.spec.ts`(⌘K 키보드만으로 검색·이동, 알림 열기·이동, 다크 테마 유지와 첫 화면 깜빡임 없음, 사이드바 접기, 권한 없는 메뉴 숨김, axe)
+- [X] T106 [P] [US5] 검색 통합 테스트를 쓴다: `apps/api/test/integration/search.int.spec.ts`(ID·제목 부분 일치, 한글 2글자 검색어, 권한 밖 결과 0건, 역할 미지정은 COMMON 승인만, 승인본만 보는 사용자는 초안 제목으로 찾을 수 없음, 20건 제한, 1만 건 seed에서 p95 1초 이내)
+- [X] T107 [P] [US5] inbox·설정 통합 테스트를 쓴다: `apps/api/test/integration/inbox.int.spec.ts`(본인 항목만, 읽음 처리, `unreadCount`, 테마 저장)
+- [X] T108 [P] [US5] 앱 셸 E2E를 쓴다: `apps/web/e2e/shell.spec.ts`(⌘K 키보드만으로 검색·이동, 알림 열기·이동, 다크 테마 유지와 첫 화면 깜빡임 없음, 사이드바 접기, 권한 없는 메뉴 숨김, axe)
 
 ### Implementation for User Story 5
 
-- [ ] T109 [P] [US5] 검색 쿼리를 만든다: `apps/api/src/modules/search/application/search.query.ts`(`Artifact.code` 접두 일치 + 제목 trigram. 승인본만 보는 주체는 `Artifact.approvedTitle`, 그 밖에는 `Artifact.searchTitle`. `visibleScope` 조건)와 `apps/api/src/modules/search/presentation/search.controller.ts`
-- [ ] T110 [P] [US5] inbox 조회 API를 만든다: `apps/api/src/modules/inbox/application/list-inbox.query.ts`, `apps/api/src/modules/inbox/presentation/inbox.controller.ts`(`/inbox/work-items`, `/inbox/notifications`, `/inbox/notifications/read`)
+- [X] T109 [P] [US5] 검색 쿼리를 만든다: `apps/api/src/modules/search/application/search.query.ts`(`Artifact.code` 접두 일치 + 제목 trigram. 승인본만 보는 주체는 `Artifact.approvedTitle`, 그 밖에는 `Artifact.searchTitle`. `visibleScope` 조건)와 `apps/api/src/modules/search/presentation/search.controller.ts`
+- [X] T110 [P] [US5] inbox 조회 API를 만든다: `apps/api/src/modules/inbox/application/list-inbox.query.ts`, `apps/api/src/modules/inbox/presentation/inbox.controller.ts`(`/inbox/work-items`, `/inbox/notifications`, `/inbox/notifications/read`)
 - [X] T111 [P] [US5] 테마 설정 API를 만든다: `apps/api/src/modules/users/presentation/me.controller.ts`에 `PATCH /me/preferences`(`User.theme`)
-- [ ] T112 [US5] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T113 [US5] 셸 레이아웃을 만든다: `apps/web/src/app/(shell)/layout.tsx`
+- [X] T112 [US5] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T113 [US5] 셸 레이아웃을 만든다: `apps/web/src/app/(shell)/layout.tsx`
   - 서버에서 `/me` 조회
   - `tig_theme` 쿠키로 `<html data-theme>` 설정
   - `apps/web/src/app/layout.tsx`에 Pretendard 폰트를 넣는다
-- [ ] T114 [P] [US5] 사이드바를 만든다: `apps/web/src/features/shell/sidebar.tsx`(아이콘 레일 + 펼침, 영역 메뉴, `Me.permissions`로 관리 메뉴 표시, 접힘 상태 localStorage, 접힘 툴팁)
-- [ ] T115 [P] [US5] 상단 바를 만든다: `apps/web/src/features/shell/topbar.tsx`(새로 만들기 메뉴 자리, 검색 버튼, 알림, 사용자 메뉴: 이름·역할·부문, 테마, 로그아웃)
-- [ ] T116 [P] [US5] 명령 팔레트를 만든다: `apps/web/src/features/shell/command-palette.tsx`(⌘K·Ctrl+K, 디바운스 150ms `/search`, 화면 이름 정적 목록을 권한으로 거름, 방향키·Enter 이동)
-- [ ] T117 [P] [US5] 알림 패널을 만든다: `apps/web/src/features/inbox/notification-popover.tsx`(읽지 않은 수 배지, 30초 간격 갱신은 `x-passive: 1` 헤더로 보냄, 선택 시 이동·읽음)
-- [ ] T118 [P] [US5] 내 할 일 대시보드를 만든다: `apps/web/src/app/(shell)/page.tsx`, `apps/web/src/features/inbox/work-item-list.tsx`(이유·원천 인용·기한 KST, 빈 상태 안내)
-- [ ] T119 [P] [US5] 테마 전환을 만든다: `apps/web/src/features/shell/theme-switcher.tsx`(라이트·다크·시스템, 쿠키 + `PATCH /me/preferences`)
-- [ ] T120 [P] [US5] 부문 필터를 만든다: `apps/web/src/features/shell/division-filter.tsx`(겸직자의 현재 부문 걸러 보기, URL 검색 파라미터 → `/artifacts`·`/inbox` 조회의 `divisionCode`)
+- [X] T114 [P] [US5] 사이드바를 만든다: `apps/web/src/app/(shell)/sidebar.tsx`(아이콘 레일 + 펼침, 영역 메뉴, `Me.permissions`로 관리 메뉴 표시, 접힘 상태는 첫 화면 깜빡임이 없도록 쿠키, 접힘 툴팁)
+- [X] T115 [P] [US5] 상단 바를 만든다(새로 만들기 메뉴는 산출물 작성 화면이 생기는 영역 spec에서 단다): `apps/web/src/features/shell/topbar.tsx`(새로 만들기 메뉴 자리, 검색 버튼, 알림, 사용자 메뉴: 이름·역할·부문, 테마, 로그아웃)
+- [X] T116 [P] [US5] 명령 팔레트를 만든다: `apps/web/src/features/shell/command-palette.tsx`(⌘K·Ctrl+K, 디바운스 150ms `/search`, 화면 이름 정적 목록을 권한으로 거름, 방향키·Enter 이동)
+- [X] T117 [P] [US5] 알림 패널을 만든다: `apps/web/src/features/inbox/notification-popover.tsx`(읽지 않은 수 배지, 30초 간격 갱신은 `x-passive: 1` 헤더로 보냄, 선택 시 이동·읽음)
+- [X] T118 [P] [US5] 내 할 일 대시보드를 만든다: `apps/web/src/app/(shell)/page.tsx`, `apps/web/src/features/inbox/work-item-list.tsx`(이유·원천 인용·기한 KST, 빈 상태 안내)
+- [X] T119 [P] [US5] 테마 전환을 만든다: `apps/web/src/features/shell/theme-switcher.tsx`(라이트·다크·시스템, 쿠키 + `PATCH /me/preferences`)
+- [X] T120 [P] [US5] 부문 필터를 만든다: `apps/web/src/features/shell/division-filter.tsx`(겸직자의 현재 부문 걸러 보기, URL 검색 파라미터 → `/artifacts`·`/inbox` 조회의 `divisionCode`)
 
 **Checkpoint**: 모든 화면이 공통 셸 안에서 동작한다
 
