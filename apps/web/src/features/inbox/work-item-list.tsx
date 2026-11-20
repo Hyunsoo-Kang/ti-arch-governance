@@ -1,0 +1,111 @@
+'use client'
+
+import { useQuery } from '@tanstack/react-query'
+import { CalendarClock, CircleCheckBig, RefreshCcw, UserPlus } from 'lucide-react'
+import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { api } from '@/shared/lib/api/client'
+import { unwrap } from '@/shared/lib/api/unwrap'
+import { cn } from '@/shared/lib/cn'
+import { formatKstDate } from '@/shared/lib/datetime'
+
+const DIVISIONS = ['COMMON', 'FIN', 'AIR', 'LOG', 'MOB'] as const
+type Division = (typeof DIVISIONS)[number]
+
+const KINDS: Record<string, { icon: typeof RefreshCcw; tone: string }> = {
+  needs_review: { icon: RefreshCcw, tone: 'bg-st-needs/12 text-st-needs' },
+  role_request: { icon: UserPlus, tone: 'bg-violet-500/12 text-violet-500' },
+}
+
+export function WorkItemList() {
+  const t = useTranslations('inbox')
+  const params = useSearchParams()
+  const raw = params.get('division')
+  const division = DIVISIONS.includes(raw as Division) ? (raw as Division) : undefined
+  const query = useQuery({
+    queryKey: ['work-items', division],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/inbox/work-items', {
+          params: { query: { limit: 20, ...(division ? { divisionCode: division } : {}) } },
+        }),
+      ),
+  })
+  const items = query.data?.items
+
+  if (!items)
+    return (
+      <ul aria-busy className="grid gap-2">
+        {[0, 1].map((i) => (
+          <li key={i} className="h-16 animate-pulse rounded-2xl bg-surface-2" />
+        ))}
+      </ul>
+    )
+
+  if (items.length === 0)
+    return (
+      <div className="flex items-center gap-4 rounded-2xl border border-dashed px-5 py-6">
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-st-accepted/12 text-st-accepted">
+          <CircleCheckBig aria-hidden className="size-5" />
+        </span>
+        <div>
+          <p className="text-sm font-black text-foreground">{t('emptyWork')}</p>
+          <p className="mt-0.5 text-xs text-muted">{t('emptyWorkHint')}</p>
+        </div>
+      </div>
+    )
+
+  return (
+    <ul className="-mr-2 grid max-h-[460px] grid-cols-[minmax(0,1fr)] gap-2 overflow-y-auto pr-2">
+      {items.map((item) => {
+        const { icon: Icon, tone } = KINDS[item.kind] ?? {
+          icon: CalendarClock,
+          tone: 'bg-surface-2 text-muted',
+        }
+        const body = (
+          <>
+            <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', tone)}>
+              <Icon aria-hidden className="size-[18px]" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex min-w-0 items-center gap-2 text-xs text-muted">
+                <span className="shrink-0 font-bold">
+                  {t.has(`kinds.${item.kind}`) ? t(`kinds.${item.kind}`) : item.kind}
+                </span>
+                {item.source ? (
+                  <span className="truncate rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] font-bold text-foreground">
+                    {item.source}
+                  </span>
+                ) : null}
+                <span className="ml-auto shrink-0 font-mono text-[11px]">
+                  {item.dueAt ? (
+                    <span className="font-bold text-st-needs">
+                      {t('due', { date: formatKstDate(item.dueAt) })}
+                    </span>
+                  ) : (
+                    formatKstDate(item.createdAt)
+                  )}
+                </span>
+              </span>
+              <span className="mt-1 block truncate text-sm font-bold text-foreground">{item.reason}</span>
+            </span>
+          </>
+        )
+        const className =
+          'group flex items-center gap-3 rounded-2xl border bg-background p-3.5 transition-all hover:-translate-y-0.5 hover:shadow-card'
+        return (
+          <li key={item.id}>
+            {item.link ? (
+              <Link href={item.link} className={className}>
+                {body}
+              </Link>
+            ) : (
+              <div className={className}>{body}</div>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

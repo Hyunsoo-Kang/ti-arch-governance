@@ -142,7 +142,9 @@
     "location": "현재 위치",
     "userMenu": "사용자 메뉴",
     "roles": "역할",
-    "audit": "감사 이력"
+    "audit": "감사 이력",
+    "allDivisions": "전체 부문",
+    "division": "사업부문 보기"
   },
   "area": {
     "AA": "애플리케이션(AA)",
@@ -321,6 +323,36 @@
       "artifact_participants_set": "참여자 지정",
       "artifact_reference_added": "참조 추가",
       "artifact_reference_removed": "참조 삭제"
+    }
+  },
+  "palette": {
+    "trigger": "검색 또는 이동",
+    "title": "검색 또는 이동",
+    "description": "화면 이름이나 산출물 ID·제목으로 찾습니다",
+    "results": "검색 결과",
+    "screens": "화면",
+    "artifacts": "산출물",
+    "screen": "화면으로 이동",
+    "empty": "일치하는 결과가 없습니다",
+    "searching": "찾는 중…",
+    "move": "이동",
+    "open": "열기",
+    "close": "닫기"
+  },
+  "inbox": {
+    "title": "알림",
+    "bell": "알림",
+    "bellUnread": "알림 {count}개 읽지 않음",
+    "readAll": "모두 읽음",
+    "unread": "읽지 않음",
+    "emptyNotifications": "새 알림이 없습니다",
+    "myWork": "내 할 일",
+    "emptyWork": "처리할 일이 없습니다",
+    "emptyWorkHint": "재검토나 역할 부여 요청이 생기면 여기에 나타납니다",
+    "due": "{date} 마감",
+    "kinds": {
+      "needs_review": "재검토 필요",
+      "role_request": "역할 부여 요청"
     }
   }
 }

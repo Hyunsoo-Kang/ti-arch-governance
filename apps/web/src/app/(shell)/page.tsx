@@ -1,4 +1,6 @@
 import { getTranslations } from 'next-intl/server'
+import { Suspense } from 'react'
+import { WorkItemList } from '@/features/inbox/work-item-list'
 import { FlapText } from '@/shared/ui/flap'
 import { WordReveal } from '@/shared/ui/motion/word-reveal'
 import { getMe } from './me'
@@ -56,28 +58,42 @@ export default async function HomePage() {
           </div>
         ) : null}
 
-        <section
-          aria-labelledby="board-title"
-          className="overflow-hidden rounded-2xl bg-navy text-white shadow-card"
-        >
-          <div className="flex items-baseline gap-3 border-b border-white/10 px-6 py-5">
-            <h2 id="board-title" className="text-xl font-black">
-              {t('landing.boardTitle')}
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+          <section
+            aria-labelledby="board-title"
+            className="overflow-hidden rounded-2xl bg-navy text-white shadow-card"
+          >
+            <div className="flex items-baseline gap-3 border-b border-white/10 px-6 py-5">
+              <h2 id="board-title" className="text-xl font-black">
+                {t('landing.boardTitle')}
+              </h2>
+              <span className="font-mono text-[11px] tracking-[0.35em] text-cyan">DEPARTURES</span>
+            </div>
+            <ul className="divide-y divide-white/10">
+              {AREAS.map((area, i) => (
+                <li key={area.code} className="flex items-center gap-5 px-6 py-4">
+                  <FlapText text={area.code} delay={700 + i * 160} />
+                  <span className="flex-1 text-[15px] font-bold text-[#E3EFFD]">
+                    {t(`landing.areas.${area.key}`)}
+                  </span>
+                  <FlapText text="TBA" tone="dim" size="sm" delay={900 + i * 160} />
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section
+            aria-labelledby="work-title"
+            className="m-row-expand rounded-2xl border bg-surface/90 p-5 shadow-card backdrop-blur"
+            style={{ ['--d' as string]: '450ms' }}
+          >
+            <h2 id="work-title" className="mb-4 text-base font-black text-brand">
+              {t('inbox.myWork')}
             </h2>
-            <span className="font-mono text-[11px] tracking-[0.35em] text-cyan">DEPARTURES</span>
-          </div>
-          <ul className="divide-y divide-white/10">
-            {AREAS.map((area, i) => (
-              <li key={area.code} className="flex items-center gap-5 px-6 py-4">
-                <FlapText text={area.code} delay={700 + i * 160} />
-                <span className="flex-1 text-[15px] font-bold text-[#E3EFFD]">
-                  {t(`landing.areas.${area.key}`)}
-                </span>
-                <FlapText text="TBA" tone="dim" size="sm" delay={900 + i * 160} />
-              </li>
-            ))}
-          </ul>
-        </section>
+            <Suspense>
+              <WorkItemList />
+            </Suspense>
+          </section>
+        </div>
       </main>
     </>
   )

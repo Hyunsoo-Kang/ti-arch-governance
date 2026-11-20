@@ -23,7 +23,7 @@ test.describe('사용자 관리 (US2)', () => {
     await admin.getByRole('button', { name: '역할 미지정' }).click()
     await expect(admin).toHaveURL(/filter=unassigned/)
     await admin.getByLabel('이름·이메일 검색').fill(memberEmail)
-    await admin.getByRole('button', { name: '검색' }).click()
+    await admin.getByRole('button', { name: '검색', exact: true }).click()
     await expect(admin.getByRole('link', { name: '박신입' })).toHaveCount(1)
     await admin.getByRole('link', { name: '박신입' }).click()
     await expect(admin.getByText('부여된 역할이 없습니다')).toBeVisible()
