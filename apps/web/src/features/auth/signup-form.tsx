@@ -144,7 +144,7 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
 
   return (
     <form
-      className="m-wipe-right grid gap-5"
+      className="m-wipe-right grid gap-4"
       noValidate
       onSubmit={(event) => void form.handleSubmit(submit)(event)}
     >
@@ -202,63 +202,67 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
         onSend={() => void sendSms()}
         onCode={smsVerification.input}
       />
-      <SpringyInput
-        label={t('name')}
-        autoComplete="name"
-        error={errors.name?.message}
-        {...form.register('name')}
-      />
-      <Controller
-        control={form.control}
-        name="orgUnitCode"
-        render={({ field }) => (
-          <SpringDropdown
-            label={t('orgUnit')}
-            placeholder={t('selectPlaceholder')}
-            name={field.name}
-            value={field.value || undefined}
-            onChange={(value) => {
-              field.onChange(value)
-              form.setValue('teamCode', '')
-            }}
-            onBlur={field.onBlur}
-            error={errors.orgUnitCode?.message}
-            options={org.map((unit) => ({
-              value: unit.code,
-              label: unit.name,
-              adornment: <FlapText text={unit.code} size="sm" animate={false} decorative />,
-            }))}
-          />
-        )}
-      />
-      <Controller
-        control={form.control}
-        name="teamCode"
-        render={({ field }) => (
-          <SpringDropdown
-            key={orgUnitCode}
-            label={t('team')}
-            placeholder={orgUnitCode ? t('selectPlaceholder') : t('teamNeedsOrgUnit')}
-            name={field.name}
-            value={field.value || undefined}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            error={errors.teamCode?.message}
-            disabled={!orgUnitCode}
-            options={teams.map((team) => ({
-              value: team.code,
-              label: team.name,
-              adornment: <FlapText text={team.code} size="sm" animate={false} decorative />,
-            }))}
-          />
-        )}
-      />
-      <SpringyInput
-        label={t('jobTitle')}
-        hint={t('jobTitleHint')}
-        error={errors.jobTitle?.message}
-        {...form.register('jobTitle')}
-      />
+      <div className="grid grid-cols-2 items-start gap-3">
+        <SpringyInput
+          label={t('name')}
+          autoComplete="name"
+          error={errors.name?.message}
+          {...form.register('name')}
+        />
+        <SpringyInput
+          label={t('jobTitle')}
+          hint={t('jobTitleHint')}
+          error={errors.jobTitle?.message}
+          {...form.register('jobTitle')}
+        />
+      </div>
+      <div className="grid grid-cols-2 items-start gap-3">
+        <Controller
+          control={form.control}
+          name="orgUnitCode"
+          render={({ field }) => (
+            <SpringDropdown
+              label={t('orgUnit')}
+              placeholder={t('selectPlaceholder')}
+              name={field.name}
+              value={field.value || undefined}
+              onChange={(value) => {
+                field.onChange(value)
+                form.setValue('teamCode', '')
+              }}
+              onBlur={field.onBlur}
+              error={errors.orgUnitCode?.message}
+              options={org.map((unit) => ({
+                value: unit.code,
+                label: unit.name,
+                adornment: <FlapText text={unit.code} size="sm" animate={false} decorative />,
+              }))}
+            />
+          )}
+        />
+        <Controller
+          control={form.control}
+          name="teamCode"
+          render={({ field }) => (
+            <SpringDropdown
+              key={orgUnitCode}
+              label={t('team')}
+              placeholder={orgUnitCode ? t('selectPlaceholder') : t('teamNeedsOrgUnit')}
+              name={field.name}
+              value={field.value || undefined}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.teamCode?.message}
+              disabled={!orgUnitCode}
+              options={teams.map((team) => ({
+                value: team.code,
+                label: team.name,
+                adornment: <FlapText text={team.code} size="sm" animate={false} decorative />,
+              }))}
+            />
+          )}
+        />
+      </div>
       {error ? <Alert tone="error">{error}</Alert> : null}
       <LoadingButton type="submit" state={submitState} successLabel={t('signupDone')}>
         {t('signupSubmit')}

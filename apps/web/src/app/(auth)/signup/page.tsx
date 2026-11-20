@@ -18,7 +18,7 @@ export default async function SignupPage({
     <>
       <AuthHeading eyebrow="JOIN" title={t('signupTitle')} lead={t('signupLead')} />
       <SignupForm org={org} next={next} />
-      <p className="mt-8 border-t pt-6 text-center text-sm text-muted">
+      <p className="mt-6 border-t pt-5 text-center text-sm text-muted">
         {t('toLoginLead')}{' '}
         <Link href="/login" className="font-bold text-link underline-offset-4 hover:underline">
           {t('toLoginLink')}

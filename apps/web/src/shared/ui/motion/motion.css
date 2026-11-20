@@ -190,3 +190,20 @@
     animation: none;
   }
 }
+
+@keyframes kv-drift {
+  from {
+    transform: scale(1.35) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.35) translate3d(-4%, 1.5%, 0);
+  }
+}
+.m-kv-drift {
+  animation: kv-drift 24s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-kv-drift {
+    animation: none;
+  }
+}
