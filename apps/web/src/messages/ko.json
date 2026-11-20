@@ -246,5 +246,13 @@
     "prev": "이전 페이지",
     "next": "다음 페이지",
     "page": "{page} 페이지"
+  },
+  "citation": {
+    "copy": "{citation} 인용 복사",
+    "copied": "인용을 복사했습니다"
+  },
+  "userRef": {
+    "inactive": "비활성 사용자",
+    "inactiveHint": "비활성화된 계정입니다"
   }
 }
