@@ -17,7 +17,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
   const page = Math.max(1, Number.parseInt(one(params['page']), 10) || 1)
 
   return (
-    <main className="flex flex-col gap-6 px-4 py-8 sm:px-6 lg:h-full lg:overflow-hidden lg:px-8">
+    <main className="flex flex-col gap-6 px-4 py-8 sm:px-6 lg:h-[calc(100%-4rem)] lg:overflow-hidden lg:px-8">
       <AdminHeading title={t('title')} lead={t('lead')} action={<EmergencyCodeDialog />} />
       <UserBrowser initialQ={one(params['q']).slice(0, 100)} initialFilter={filter} initialPage={page} />
     </main>

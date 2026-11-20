@@ -28,13 +28,17 @@ export default async function ShellLayout({ children }: { children: ReactNode })
     <div className="flex h-dvh overflow-hidden bg-background">
       <Sidebar groups={groups} initialCollapsed={jar.get('tig_sidebar')?.value === 'collapsed'} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar me={me} groups={groups} themeCookie={theme && THEMES.has(theme) ? (theme as Theme) : null} />
         <div
           role="region"
           aria-label={t('content')}
           tabIndex={0}
           className="relative min-h-0 flex-1 overflow-y-auto focus:outline-none"
         >
+          <Topbar
+            me={me}
+            groups={groups}
+            themeCookie={theme && THEMES.has(theme) ? (theme as Theme) : null}
+          />
           {children}
         </div>
       </div>

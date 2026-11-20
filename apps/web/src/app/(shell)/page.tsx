@@ -17,7 +17,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden text-white">
+      <section className="relative isolate -mt-16 overflow-hidden text-white">
         <img
           src="/images/kv-sky.jpg"
           alt=""
@@ -29,9 +29,13 @@ export default async function HomePage() {
         />
         <div
           aria-hidden
+          className="absolute inset-x-0 top-0 -z-10 h-36 bg-gradient-to-b from-navy/60 to-transparent"
+        />
+        <div
+          aria-hidden
           className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-background"
         />
-        <div className="mx-auto max-w-6xl px-4 pt-16 pb-36 sm:px-6 lg:pt-24 lg:pb-44">
+        <div className="mx-auto max-w-6xl px-4 pt-32 pb-36 sm:px-6 lg:pt-40 lg:pb-44">
           <p className="m-wipe-right text-xs font-bold tracking-[0.3em] text-cyan">
             TI ARCHITECTURE GOVERNANCE
           </p>

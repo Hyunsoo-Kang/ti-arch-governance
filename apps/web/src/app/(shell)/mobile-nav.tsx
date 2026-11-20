@@ -16,7 +16,7 @@ export function MobileNav({ groups }: { groups: NavGroup[] }) {
         <button
           type="button"
           aria-label={t('open')}
-          className="grid size-10 place-items-center rounded-xl text-foreground hover:bg-surface-2 lg:hidden"
+          className="grid size-10 place-items-center rounded-xl text-foreground hover:bg-surface-2 lg:hidden group-data-[hero=true]/top:text-white group-data-[hero=true]/top:hover:bg-white/15"
         >
           <Menu aria-hidden className="size-5" />
         </button>
