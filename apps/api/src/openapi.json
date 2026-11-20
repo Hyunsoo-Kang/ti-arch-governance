@@ -27,7 +27,9 @@
             }
           }
         },
-        "tags": ["me"]
+        "tags": [
+          "me"
+        ]
       }
     },
     "/api/v1/org": {
@@ -49,7 +51,9 @@
             }
           }
         },
-        "tags": ["divisions"]
+        "tags": [
+          "divisions"
+        ]
       }
     },
     "/api/v1/divisions": {
@@ -71,7 +75,9 @@
             }
           }
         },
-        "tags": ["divisions"]
+        "tags": [
+          "divisions"
+        ]
       }
     },
     "/api/v1/auth/signup/code": {
@@ -140,7 +146,9 @@
             }
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/v1/auth/signup/verify": {
@@ -199,7 +207,9 @@
             }
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/v1/auth/login/code": {
@@ -268,7 +278,9 @@
             }
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/v1/auth/login/verify": {
@@ -317,7 +329,9 @@
             }
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/v1/auth/logout": {
@@ -339,7 +353,9 @@
             }
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     }
   },
@@ -362,7 +378,10 @@
     "schemas": {
       "UserStatus": {
         "type": "string",
-        "enum": ["active", "inactive"]
+        "enum": [
+          "active",
+          "inactive"
+        ]
       },
       "OrgUnitRefDto": {
         "type": "object",
@@ -376,7 +395,10 @@
             "example": "DX컨설팅담당"
           }
         },
-        "required": ["code", "name"]
+        "required": [
+          "code",
+          "name"
+        ]
       },
       "TeamRefDto": {
         "type": "object",
@@ -393,15 +415,32 @@
             "$ref": "#/components/schemas/OrgUnitRefDto"
           }
         },
-        "required": ["code", "name", "orgUnit"]
+        "required": [
+          "code",
+          "name",
+          "orgUnit"
+        ]
       },
       "Role": {
         "type": "string",
-        "enum": ["admin", "architect", "common_dev", "delivery", "sales", "auditor"]
+        "enum": [
+          "admin",
+          "architect",
+          "common_dev",
+          "delivery",
+          "sales",
+          "auditor"
+        ]
       },
       "DivisionCode": {
         "type": "string",
-        "enum": ["COMMON", "FIN", "AIR", "LOG", "MOB"]
+        "enum": [
+          "COMMON",
+          "FIN",
+          "AIR",
+          "LOG",
+          "MOB"
+        ]
       },
       "DivisionDto": {
         "type": "object",
@@ -421,7 +460,11 @@
             "type": "string"
           }
         },
-        "required": ["id", "code", "name"]
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
       },
       "RoleAssignmentDto": {
         "type": "object",
@@ -438,8 +481,16 @@
             ]
           },
           "architectArea": {
-            "type": ["string", "null"],
-            "enum": ["AA", "TA", "DA", null]
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "AA",
+              "TA",
+              "DA",
+              null
+            ]
           },
           "division": {
             "anyOf": [
@@ -456,11 +507,21 @@
             "format": "date-time"
           }
         },
-        "required": ["id", "role", "architectArea", "division", "grantedAt"]
+        "required": [
+          "id",
+          "role",
+          "architectArea",
+          "division",
+          "grantedAt"
+        ]
       },
       "Theme": {
         "type": "string",
-        "enum": ["light", "dark", "system"]
+        "enum": [
+          "light",
+          "dark",
+          "system"
+        ]
       },
       "MeDto": {
         "type": "object",
@@ -483,7 +544,10 @@
             ]
           },
           "jobTitle": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "phone": {
             "type": "string",
@@ -541,7 +605,10 @@
             "type": "string"
           }
         },
-        "required": ["field", "message"]
+        "required": [
+          "field",
+          "message"
+        ]
       },
       "ProblemDto": {
         "type": "object",
@@ -569,7 +636,12 @@
             }
           }
         },
-        "required": ["type", "title", "status", "traceId"]
+        "required": [
+          "type",
+          "title",
+          "status",
+          "traceId"
+        ]
       },
       "OrgTeamDto": {
         "type": "object",
@@ -583,7 +655,10 @@
             "example": "TI팀"
           }
         },
-        "required": ["code", "name"]
+        "required": [
+          "code",
+          "name"
+        ]
       },
       "OrgUnitDto": {
         "type": "object",
@@ -603,7 +678,11 @@
             }
           }
         },
-        "required": ["code", "name", "teams"]
+        "required": [
+          "code",
+          "name",
+          "teams"
+        ]
       },
       "SignupRequestDto": {
         "type": "object",
@@ -634,7 +713,12 @@
             "description": "선택 항목"
           }
         },
-        "required": ["email", "name", "phone", "teamCode"]
+        "required": [
+          "email",
+          "name",
+          "phone",
+          "teamCode"
+        ]
       },
       "CodeSentDto": {
         "type": "object",
@@ -645,7 +729,9 @@
             "description": "문자를 보낸 번호(가운데 가림)"
           }
         },
-        "required": ["sentTo"]
+        "required": [
+          "sentTo"
+        ]
       },
       "SignupVerifyDto": {
         "type": "object",
@@ -666,7 +752,11 @@
             "description": "문자로 받은 코드"
           }
         },
-        "required": ["email", "emailCode", "smsCode"]
+        "required": [
+          "email",
+          "emailCode",
+          "smsCode"
+        ]
       },
       "EmailRequestDto": {
         "type": "object",
@@ -677,7 +767,9 @@
             "maxLength": 254
           }
         },
-        "required": ["email"]
+        "required": [
+          "email"
+        ]
       },
       "VerifyRequestDto": {
         "type": "object",
@@ -692,7 +784,10 @@
             "pattern": "^[0-9]{6}$"
           }
         },
-        "required": ["email", "code"]
+        "required": [
+          "email",
+          "code"
+        ]
       }
     }
   },
