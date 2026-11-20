@@ -353,6 +353,11 @@
     "kinds": {
       "needs_review": "재검토 필요",
       "role_request": "역할 부여 요청"
-    }
+    },
+    "focus": "집중 모드",
+    "bellFocused": "알림 (집중 모드 켜짐)",
+    "silenced": "알림을 잠시 멈췄습니다",
+    "silencedHint": "집중 모드를 끄면 그동안 온 알림을 다시 보여 드립니다",
+    "held": "보류된 알림 {count}개"
   }
 }

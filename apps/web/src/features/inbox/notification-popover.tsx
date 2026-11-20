@@ -1,24 +1,63 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, CheckCheck } from 'lucide-react'
+import type { Schemas } from '@tig/api-client'
+import { Archive, Bell, CheckCheck, Moon, RefreshCcw, UserPlus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Popover } from 'radix-ui'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, PASSIVE_HEADERS } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
-import { formatKstDateTime } from '@/shared/lib/datetime'
+import { formatRelative } from '@/shared/lib/datetime'
+import { WordRoll } from '@/shared/ui/motion/word-roll'
+
+type Note = Schemas['NotificationDto']
 
 const POLL_MS = 30_000
 const KEY = ['notifications'] as const
+const FOCUS_KEY = 'tig:focus-since'
+const CARD = 64
+const GAP = 8
+const SHOWN = 5
+
+const KINDS: Record<string, { icon: typeof Bell; tone: string }> = {
+  role_request: { icon: UserPlus, tone: 'bg-violet-500/14 text-violet-500' },
+  needs_review: { icon: RefreshCcw, tone: 'bg-amber-500/14 text-amber-500' },
+  upstream_deprecated: { icon: Archive, tone: 'bg-slate-500/14 text-slate-500' },
+}
+
+function readFocus(): string | null {
+  try {
+    return window.localStorage.getItem(FOCUS_KEY)
+  } catch {
+    return null
+  }
+}
+
+function writeFocus(since: string | null): void {
+  try {
+    if (since) window.localStorage.setItem(FOCUS_KEY, since)
+    else window.localStorage.removeItem(FOCUS_KEY)
+  } catch {
+    // 저장소를 쓸 수 없어도 이번 화면에서는 집중 모드가 동작한다
+  }
+}
 
 export function NotificationPopover({ over = false }: { over?: boolean }) {
   const t = useTranslations('inbox')
   const router = useRouter()
   const client = useQueryClient()
   const [open, setOpen] = useState(false)
+  const [focusSince, setFocusSince] = useState<string | null>(null)
+  const [ringing, setRinging] = useState(false)
+  const seen = useRef<Set<string> | null>(null)
+  const [fresh, setFresh] = useState<Set<string>>(new Set())
+  const lastUnread = useRef<number | null>(null)
+
+  useEffect(() => setFocusSince(readFocus()), [])
+
   const query = useQuery({
     queryKey: KEY,
     refetchInterval: POLL_MS,
@@ -35,22 +74,53 @@ export function NotificationPopover({ over = false }: { over?: boolean }) {
       unwrap(api.POST('/api/v1/inbox/notifications/read', { body })),
     onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
   })
-  const unread = query.data?.unreadCount ?? 0
+
   const items = query.data?.items ?? []
+  const unread = query.data?.unreadCount ?? 0
+  const focused = focusSince !== null
+  const held = focused ? items.filter((n) => !n.readAt && n.createdAt >= focusSince).length : 0
+
+  useEffect(() => {
+    if (!query.data) return
+    const ids = query.data.items.map((n) => n.id)
+    if (seen.current) {
+      const arrived = ids.filter((id) => !seen.current?.has(id))
+      if (arrived.length > 0) setFresh(new Set(arrived))
+    }
+    seen.current = new Set(ids)
+    if (lastUnread.current !== null && unread > lastUnread.current && !focused) setRinging(true)
+    lastUnread.current = unread
+  }, [focused, query.data, unread])
+
+  function toggleFocus() {
+    const next = focused ? null : new Date().toISOString()
+    writeFocus(next)
+    setFocusSince(next)
+    setFresh(new Set())
+  }
+
+  const shown = items.slice(0, SHOWN)
+  const listHeight = shown.length === 0 ? 96 : shown.length * (CARD + GAP) - GAP
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
-        aria-label={unread > 0 ? t('bellUnread', { count: unread }) : t('bell')}
+        aria-label={focused ? t('bellFocused') : unread > 0 ? t('bellUnread', { count: unread }) : t('bell')}
+        onAnimationEnd={() => setRinging(false)}
         className={cn(
           'app-no-drag relative grid size-10 place-items-center rounded-full border transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+          ringing && 'm-bell-ring',
           over
             ? 'border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/20'
             : 'bg-surface text-muted hover:border-muted hover:text-foreground',
         )}
       >
-        <Bell aria-hidden className="size-[18px]" />
-        {unread > 0 ? (
+        {focused ? (
+          <Moon aria-hidden className="size-[18px] fill-current" />
+        ) : (
+          <Bell aria-hidden className="size-[18px]" />
+        )}
+        {!focused && unread > 0 ? (
           <span
             aria-hidden
             className="m-check-pop absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[10px] font-black text-white ring-2 ring-background"
@@ -63,11 +133,11 @@ export function NotificationPopover({ over = false }: { over?: boolean }) {
         <Popover.Content
           align="end"
           sideOffset={10}
-          className="m-menu-in z-50 w-[min(380px,calc(100vw-32px))] overflow-hidden rounded-2xl border bg-background shadow-[0_24px_60px_-20px_rgb(5_20_105/0.35)] focus:outline-none"
+          className="m-menu-in z-50 w-[min(380px,calc(100vw-32px))] rounded-3xl border bg-background p-3 shadow-[0_24px_60px_-20px_rgb(5_20_105/0.35)] focus:outline-none"
         >
-          <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+          <div className="flex items-center justify-between gap-3 px-2 pt-1 pb-3">
             <p className="text-sm font-black text-brand">{t('title')}</p>
-            {unread > 0 ? (
+            {!focused && unread > 0 ? (
               <button
                 type="button"
                 onClick={() => read.mutate({ all: true })}
@@ -78,49 +148,140 @@ export function NotificationPopover({ over = false }: { over?: boolean }) {
               </button>
             ) : null}
           </div>
-          {items.length === 0 ? (
-            <p className="px-4 py-10 text-center text-sm text-muted">{t('emptyNotifications')}</p>
-          ) : (
-            <ul className="max-h-96 divide-y overflow-y-auto">
-              {items.map((n) => (
-                <li key={n.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!n.readAt) read.mutate({ ids: [n.id] })
-                      setOpen(false)
-                      router.push(n.link)
-                    }}
-                    className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2/60 focus-visible:bg-surface-2/60 focus-visible:outline-none"
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'mt-1.5 size-2 shrink-0 rounded-full',
-                        n.readAt ? 'bg-transparent' : 'bg-primary',
-                      )}
-                    />
-                    <span className="min-w-0">
-                      <span
-                        className={cn(
-                          'block text-sm leading-snug',
-                          n.readAt ? 'text-muted' : 'font-bold text-foreground',
-                        )}
-                      >
-                        {n.title}
-                        {n.readAt ? null : <span className="sr-only"> ({t('unread')})</span>}
-                      </span>
-                      <span className="mt-0.5 block font-mono text-[11px] text-muted">
-                        {formatKstDateTime(n.createdAt)}
-                      </span>
-                    </span>
-                  </button>
-                </li>
+
+          <div
+            className="relative transition-[height] duration-500 ease-[cubic-bezier(0.34,1.2,0.64,1)]"
+            style={{ height: focused ? 72 : listHeight }}
+          >
+            <p
+              aria-hidden={!focused}
+              className={cn(
+                'absolute inset-x-0 top-4 text-center text-sm text-muted transition-all duration-500',
+                focused ? 'translate-y-0 opacity-100 delay-200' : 'translate-y-2 opacity-0',
+              )}
+            >
+              {t('silenced')}
+              <span className="mt-0.5 block text-xs">{t('silencedHint')}</span>
+            </p>
+            {shown.length === 0 && !focused ? (
+              <p className="pt-8 text-center text-sm text-muted">{t('emptyNotifications')}</p>
+            ) : null}
+            <ul aria-live="polite" aria-hidden={focused} inert={focused}>
+              {shown.map((note, i) => (
+                <NoteCard
+                  key={note.id}
+                  note={note}
+                  index={i}
+                  focused={focused}
+                  tuck={listHeight}
+                  fresh={fresh.has(note.id)}
+                  onOpen={() => {
+                    if (!note.readAt) read.mutate({ ids: [note.id] })
+                    setOpen(false)
+                    router.push(note.link)
+                  }}
+                />
               ))}
             </ul>
-          )}
+          </div>
+
+          <div className="relative z-10 mt-3 flex h-14 items-center gap-3 rounded-full bg-surface px-2">
+            <span
+              aria-hidden
+              className={cn(
+                'grid size-10 place-items-center rounded-full bg-surface-2 transition-colors',
+                focused ? 'text-foreground' : 'text-muted',
+              )}
+            >
+              <Moon className={cn('size-5 transition-all', focused && 'fill-current')} />
+            </span>
+            <span className="text-sm font-black text-foreground">{t('focus')}</span>
+            {focused ? (
+              <span className="m-check-pop grid h-6 min-w-6 place-items-center rounded-full bg-surface-2 px-2 text-xs font-bold text-muted">
+                <WordRoll text={String(held)} />
+                <span className="sr-only">{t('held', { count: held })}</span>
+              </span>
+            ) : null}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={focused}
+              aria-label={t('focus')}
+              onClick={toggleFocus}
+              className={cn(
+                'relative ml-auto h-8 w-[52px] shrink-0 rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none',
+                focused ? 'bg-st-accepted' : 'bg-border',
+              )}
+            >
+              <span
+                aria-hidden
+                className="absolute top-[3px] left-[3px] size-[26px] rounded-full bg-white shadow transition-transform duration-300 ease-[cubic-bezier(0.34,1.5,0.64,1)]"
+                style={{ transform: `translateX(${focused ? 20 : 0}px)` }}
+              />
+            </button>
+          </div>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+  )
+}
+
+function NoteCard({
+  note,
+  index,
+  focused,
+  tuck,
+  fresh,
+  onOpen,
+}: {
+  note: Note
+  index: number
+  focused: boolean
+  tuck: number
+  fresh: boolean
+  onOpen: () => void
+}) {
+  const t = useTranslations('inbox')
+  const { icon: Icon, tone } = KINDS[note.kind] ?? { icon: Bell, tone: 'bg-primary/12 text-link' }
+  const y = focused ? tuck + 12 : index * (CARD + GAP)
+  return (
+    <li
+      className="absolute inset-x-0 top-0"
+      style={{
+        height: CARD,
+        transform: `translateY(${y}px) scale(${focused ? 0.9 : 1})`,
+        opacity: focused ? 0 : 1,
+        transition: `transform 520ms cubic-bezier(0.34, 1.2, 0.64, 1) ${focused ? index * 45 : (4 - index) * 40}ms, opacity 320ms ease ${focused ? index * 45 + 120 : 0}ms`,
+        zIndex: 10 - index,
+      }}
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        className={cn(
+          'flex h-full w-full items-center gap-3 rounded-2xl bg-surface px-3 text-left transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+          fresh && 'm-ping-in',
+        )}
+      >
+        <span className={cn('grid size-9 shrink-0 place-items-center rounded-full', tone)}>
+          <Icon aria-hidden className="size-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span
+            className={cn(
+              'line-clamp-2 text-sm leading-snug',
+              note.readAt ? 'text-muted' : 'font-bold text-foreground',
+            )}
+          >
+            {note.title}
+            {note.readAt ? null : <span className="sr-only"> ({t('unread')})</span>}
+          </span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-1 self-start pt-3">
+          <span className="text-[11px] text-muted">{formatRelative(note.createdAt)}</span>
+          {note.readAt ? null : <span aria-hidden className="size-2 rounded-full bg-primary" />}
+        </span>
+      </button>
+    </li>
   )
 }

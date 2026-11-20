@@ -30,3 +30,12 @@ export function formatKstDate(iso: string | Date): string {
   const p = parts(dateFormat, new Date(iso))
   return `${p['year']}-${p['month']}-${p['day']}`
 }
+
+export function formatRelative(iso: string | Date, now: Date = new Date()): string {
+  const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000)
+  if (minutes < 1) return '방금'
+  if (minutes < 60) return `${minutes}분 전`
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}시간 전`
+  if (minutes < 7 * 24 * 60) return `${Math.floor(minutes / (24 * 60))}일 전`
+  return formatKstDate(iso)
+}
