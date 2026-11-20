@@ -1,9 +1,7 @@
 import { type INestApplication, ValidationPipe } from '@nestjs/common'
-import { NestFactory } from '@nestjs/core'
 import { apiReference } from '@scalar/nestjs-api-reference'
 import cookieParser from 'cookie-parser'
 import type { NextFunction, Request, Response } from 'express'
-import { AppModule } from './app.module'
 import { SESSION_COOKIE, SessionService } from './modules/auth/index'
 import { createRootLogger, PinoNestLogger } from './shared/logging/logger'
 import openApiDocument from './openapi.json'
@@ -18,7 +16,7 @@ export function configureApp(app: INestApplication): void {
   app.useGlobalFilters(new ProblemFilter())
 }
 
-function mountDocs(app: INestApplication, { requireSession }: { requireSession: boolean }): void {
+export function mountDocs(app: INestApplication, { requireSession }: { requireSession: boolean }): void {
   const sessions = app.get(SessionService)
   const reference = apiReference({ content: openApiDocument, theme: 'default' })
   const gate = (req: Request, res: Response, next: NextFunction): void => {
@@ -46,12 +44,6 @@ function mountDocs(app: INestApplication, { requireSession }: { requireSession: 
   app.use(`/${API_PREFIX}/docs`, gate, reference)
 }
 
-export async function createApp(options: { requireDocsSession?: boolean } = {}): Promise<INestApplication> {
-  const app = await NestFactory.create(AppModule, {
-    logger: new PinoNestLogger(createRootLogger()),
-    bufferLogs: true,
-  })
-  configureApp(app)
-  mountDocs(app, { requireSession: options.requireDocsSession ?? process.env['NODE_ENV'] === 'production' })
-  return app
+export function appLogger(): PinoNestLogger {
+  return new PinoNestLogger(createRootLogger())
 }

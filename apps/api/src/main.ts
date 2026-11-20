@@ -1,8 +1,12 @@
 import 'reflect-metadata'
-import { createApp } from './app.factory'
+import { NestFactory } from '@nestjs/core'
+import { appLogger, configureApp, mountDocs } from './app.factory'
+import { AppModule } from './app.module'
 
 async function bootstrap(): Promise<void> {
-  const app = await createApp()
+  const app = await NestFactory.create(AppModule, { logger: appLogger(), bufferLogs: true })
+  configureApp(app)
+  mountDocs(app, { requireSession: process.env['NODE_ENV'] === 'production' })
   app.enableShutdownHooks()
   await app.listen(process.env['PORT'] ?? 4000)
 }
