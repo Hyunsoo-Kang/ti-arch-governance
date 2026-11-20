@@ -1,5 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common'
+import { APP_CONFIG } from '../../../shared/config/config.module.js'
+import type { AppConfig } from '../../../shared/config/config.schema.js'
 import { DomainError, type ErrorCode } from '../../../shared/errors/domain-error.js'
+import { smsBypassed } from '../../../shared/sms/sms-mode.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { CODE_HASHER, type CodeHasher } from '../domain/code-hasher.port.js'
 import {
@@ -37,6 +40,7 @@ export class CodeVerifier {
     @Inject(VERIFICATION_CODE_REPOSITORY) private readonly codes: VerificationCodeRepository,
     @Inject(CODE_HASHER) private readonly hasher: CodeHasher,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   async verify(input: {
@@ -61,7 +65,8 @@ export class CodeVerifier {
       if (!stored) return this.fail(input, 'not_found', entry.channel)
       const rejection = rejectionOf(stored, now)
       if (rejection) return this.fail(input, rejection, entry.channel)
-      if (!this.hasher.matches(entry.code, stored.codeHmac)) {
+      const bypass = entry.channel === 'sms' && smsBypassed(this.config)
+      if (!bypass && !this.hasher.matches(entry.code, stored.codeHmac)) {
         await this.codes.incrementAttempts(stored.id)
         return this.fail(input, 'mismatch', entry.channel)
       }

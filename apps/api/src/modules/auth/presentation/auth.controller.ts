@@ -64,9 +64,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<CodeSentDto> {
-    const { challenge, sentTo } = await this.requestSignupEmail.execute(body, meta(req))
+    const { challenge, ...sent } = await this.requestSignupEmail.execute(body, meta(req))
     setChallengeCookie(res, challenge)
-    return { sentTo }
+    return sent
   }
 
   @Post('signup/sms-code')
@@ -79,9 +79,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<CodeSentDto> {
-    const { challenge, sentTo } = await this.requestSignupSms.execute(body, meta(req))
+    const { challenge, ...sent } = await this.requestSignupSms.execute(body, meta(req))
     setChallengeCookie(res, challenge)
-    return { sentTo }
+    return sent
   }
 
   @Post('signup/check')
@@ -116,9 +116,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<CodeSentDto> {
-    const { challenge, sentTo } = await this.requestLogin.execute(body, meta(req))
+    const { challenge, ...sent } = await this.requestLogin.execute(body, meta(req))
     setChallengeCookie(res, challenge)
-    return { sentTo }
+    return sent
   }
 
   @Post('login/verify')

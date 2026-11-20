@@ -38,7 +38,7 @@ describe('인증 API (US1)', () => {
 
     it('이메일·문자 코드를 각각 받아 확인하면 역할 미지정 사용자로 가입·로그인된다', async () => {
       const emailSent = await post(t, '/auth/signup/email-code', { email: 'Kim@Example.com' }).expect(202)
-      expect(emailSent.body).toEqual({ sentTo: 'kim@example.com' })
+      expect(emailSent.body).toEqual({ sentTo: 'kim@example.com', channel: 'email', simulated: false })
       const challenge = cookieFrom(emailSent, 'tig_challenge')
       expect(String(emailSent.headers['set-cookie'])).toContain('HttpOnly')
       const smsSent = await post(
@@ -47,7 +47,7 @@ describe('인증 API (US1)', () => {
         { email: 'kim@example.com', phone: TEST_PHONE },
         [challenge],
       ).expect(202)
-      expect(smsSent.body).toEqual({ sentTo: '010-****-5678' })
+      expect(smsSent.body).toEqual({ sentTo: '010-****-5678', channel: 'sms', simulated: false })
       expect(cookieFrom(smsSent, 'tig_challenge')).toBe(challenge)
 
       const codes = await signupCodes('kim@example.com')
@@ -258,7 +258,7 @@ describe('인증 API (US1)', () => {
     it('로그인은 등록된 번호로 문자만 보내고 가린 번호를 알려 준다', async () => {
       await createUser({ email: 'login-sms@example.com', phone: '+821099998888', withSession: false })
       const res = await post(t, '/auth/login/code', { email: 'login-sms@example.com' }).expect(202)
-      expect(res.body).toEqual({ sentTo: '010-****-8888' })
+      expect(res.body).toEqual({ sentTo: '010-****-8888', channel: 'sms', simulated: false })
       const messages = await ownerDb().capturedMail.findMany()
       expect(messages.map((m) => [m.channel, m.to])).toEqual([['sms', '+821099998888']])
     })

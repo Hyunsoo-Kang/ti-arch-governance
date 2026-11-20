@@ -79,4 +79,10 @@ export class VerifyRequestDto {
 export class CodeSentDto {
   @ApiProperty({ example: '010-****-5678', description: '코드를 보낸 곳(휴대폰은 가운데 가림)' })
   sentTo: string
+
+  @ApiProperty({ enum: ['email', 'sms'], description: '코드를 보낸 수단' })
+  channel: 'email' | 'sms'
+
+  @ApiProperty({ description: '실제로 보내지 않고 아무 6자리나 받는 모의 발송(MVP 문자)' })
+  simulated: boolean
 }

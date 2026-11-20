@@ -19,5 +19,6 @@
 | [0013](0013-twilio-sms-login-and-7day-session.md) | MVP 인증: Twilio 문자·메일과 7일 세션 | Accepted |
 | [0014](0014-supabase-database.md) | DB는 Supabase PostgreSQL(도쿄)로 한다(ADR-0008의 DB 결정 대체) | Accepted |
 | [0015](0015-mail-via-gmail-smtp-sms-via-twilio.md) | MVP 메일은 Gmail SMTP, 문자는 Twilio(ADR-0013의 메일 결정 대체) | Accepted |
+| [0016](0016-mvp-sms-bypass-email-login.md) | MVP 동안 문자는 모의 발송, 로그인 코드는 이메일(ADR-0015의 문자 결정 대체) | Accepted |
 
 새 ADR은 다음 번호로 만들고, 결정을 바꿀 때는 기존 ADR을 고치지 않고 새 ADR로 대체(Superseded)한다.

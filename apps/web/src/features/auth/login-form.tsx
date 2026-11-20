@@ -73,8 +73,12 @@ export function LoginForm({ next }: { next: string }) {
       {sent ? (
         <div className="m-row-expand grid gap-3">
           <OtpCode
-            label={t('smsOtpLabel')}
-            hint={t('smsOtpHint', { sentTo: login.sentTo ?? '' })}
+            label={login.channel === 'email' ? t('emailOtpLabel') : t('smsOtpLabel')}
+            hint={
+              login.channel === 'email'
+                ? t('emailOtpHint', { email: login.sentTo ?? '' })
+                : t('smsOtpHint', { sentTo: login.sentTo ?? '' })
+            }
             error={login.error}
             value={login.code}
             status={login.status}

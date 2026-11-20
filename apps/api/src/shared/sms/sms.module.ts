@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common'
 import { APP_CONFIG } from '../config/config.module.js'
 import type { AppConfig } from '../config/config.schema.js'
 import { Database } from '../prisma/transaction.js'
+import { BypassSmsSender } from './bypass-sms-sender.js'
 import { CaptureSmsSender } from './capture-sms-sender.js'
 import { SMS_SENDER, type SmsSender } from './sms-sender.port.js'
 import { TwilioSmsSender } from './twilio-sms-sender.js'
@@ -27,7 +28,9 @@ export function twilioCredentials(config: AppConfig) {
               from: config.TWILIO_SMS_FROM,
               messagingServiceSid: config.TWILIO_MESSAGING_SERVICE_SID,
             })
-          : new CaptureSmsSender(db),
+          : config.SMS_DRIVER === 'bypass'
+            ? new BypassSmsSender()
+            : new CaptureSmsSender(db),
     },
   ],
   exports: [SMS_SENDER],

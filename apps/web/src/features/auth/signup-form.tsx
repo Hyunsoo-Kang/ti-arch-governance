@@ -191,7 +191,11 @@ export function SignupForm({ org, next }: { org: OrgOption[]; next: string }) {
         resendIn={smsVerification.resendIn}
         sentTo={smsVerification.sentTo}
         otpLabel={t('smsOtpLabel')}
-        otpHint={t('smsOtpHint', { sentTo: smsVerification.sentTo ?? '' })}
+        otpHint={
+          smsVerification.simulated
+            ? t('smsSimulatedHint')
+            : t('smsOtpHint', { sentTo: smsVerification.sentTo ?? '' })
+        }
         code={smsVerification.code}
         status={smsVerification.status}
         error={smsVerification.error}

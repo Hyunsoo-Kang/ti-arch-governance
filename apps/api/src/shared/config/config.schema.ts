@@ -20,7 +20,7 @@ export const configSchema = z
     SESSION_ABSOLUTE_HOURS: z.coerce.number().positive().default(168),
     ALLOWED_ORIGINS: csv.pipe(z.array(z.url()).min(1)),
     MAIL_DRIVER: z.enum(['twilio', 'smtp', 'resend', 'capture']),
-    SMS_DRIVER: z.enum(['twilio', 'capture']).default('capture'),
+    SMS_DRIVER: z.enum(['twilio', 'bypass', 'capture']).default('capture'),
     PII_ENCRYPTION_KEY: z.string().min(32),
     TWILIO_ACCOUNT_SID: z.string().optional(),
     TWILIO_API_KEY_SID: z.string().optional(),

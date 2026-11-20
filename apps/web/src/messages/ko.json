@@ -41,7 +41,7 @@
     "signupTitle": "회원가입",
     "loginTitle": "로그인",
     "signupLead": "회사 이메일로 가입합니다. 비밀번호는 없고, 휴대폰 문자로 받은 인증 코드로 로그인합니다.",
-    "loginLead": "회사 이메일을 입력하면 등록된 휴대폰으로 인증 코드를 문자로 보내 드립니다.",
+    "loginLead": "회사 이메일을 입력하면 인증 코드를 보내 드립니다.",
     "email": "회사 이메일",
     "name": "이름",
     "jobTitle": "직무 (선택)",
@@ -66,7 +66,7 @@
     "selectPlaceholder": "선택해 주세요",
     "teamNeedsOrgUnit": "담당을 먼저 선택해 주세요",
     "phone": "휴대폰 번호",
-    "phoneHint": "로그인 인증 코드를 문자로 받습니다",
+    "phoneHint": "본인 휴대폰 번호를 입력해 주세요",
     "invalidPhone": "휴대폰 번호 형식이 아닙니다",
     "sendEmailCode": "인증 요청",
     "sendSmsCode": "인증번호 발송",
@@ -83,7 +83,8 @@
     "signupSubmit": "가입하기",
     "signupDone": "가입 완료",
     "loginDone": "로그인 완료",
-    "changeEmail": "이메일 바꾸기"
+    "changeEmail": "이메일 바꾸기",
+    "smsSimulatedHint": "MVP 기간에는 문자를 실제로 보내지 않습니다. 아무 6자리나 입력해 주세요"
   },
   "home": {
     "welcome": "{name}님, 환영합니다",

@@ -5,6 +5,7 @@ import type { AppConfig } from '../../../shared/config/config.schema.js'
 import { PII_CIPHER } from '../../../shared/crypto/crypto.module.js'
 import type { PiiCipher } from '../../../shared/crypto/pii-cipher.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
+import { smsBypassed } from '../../../shared/sms/sms-mode.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { UserAccounts } from '../../users/index.js'
@@ -66,6 +67,13 @@ export class SignupGuard {
   }
 }
 
+export interface CodeSent {
+  challenge: string
+  sentTo: string
+  channel: CodeChannel
+  simulated: boolean
+}
+
 @Injectable()
 export class RequestSignupEmailCodeHandler {
   constructor(
@@ -73,10 +81,7 @@ export class RequestSignupEmailCodeHandler {
     @Inject(CodeIssuer) private readonly issuer: CodeIssuer,
   ) {}
 
-  async execute(
-    input: { email: string },
-    meta: AuthRequestMeta,
-  ): Promise<{ challenge: string; sentTo: string }> {
+  async execute(input: { email: string }, meta: AuthRequestMeta): Promise<CodeSent> {
     const email = await this.guard.newCompanyEmail(input.email)
     const { challenge } = await this.issuer.issue({
       email,
@@ -85,7 +90,7 @@ export class RequestSignupEmailCodeHandler {
       signupPayload: null,
       meta,
     })
-    return { challenge, sentTo: email }
+    return { challenge, sentTo: email, channel: 'email', simulated: false }
   }
 }
 
@@ -95,12 +100,10 @@ export class RequestSignupSmsCodeHandler {
     @Inject(SignupGuard) private readonly guard: SignupGuard,
     @Inject(CodeIssuer) private readonly issuer: CodeIssuer,
     @Inject(PII_CIPHER) private readonly cipher: PiiCipher,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
-  async execute(
-    input: { email: string; phone: string },
-    meta: AuthRequestMeta,
-  ): Promise<{ challenge: string; sentTo: string }> {
+  async execute(input: { email: string; phone: string }, meta: AuthRequestMeta): Promise<CodeSent> {
     const phone = normalizeKoreanMobile(input.phone)
     if (!phone) throw invalidField('phone', '휴대폰 번호 형식이 아닙니다')
     const email = await this.guard.newCompanyEmail(input.email)
@@ -114,7 +117,7 @@ export class RequestSignupSmsCodeHandler {
       },
       meta,
     })
-    return { challenge, sentTo: maskPhone(phone) }
+    return { challenge, sentTo: maskPhone(phone), channel: 'sms', simulated: smsBypassed(this.config) }
   }
 }
 

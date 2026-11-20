@@ -13,17 +13,23 @@ export function useVerification(check: (code: string) => Promise<unknown>) {
   const timer = useResendTimer()
   const [sendState, setSendState] = useState<LoadingState>('idle')
   const [sentTo, setSentTo] = useState<string | null>(null)
+  const [channel, setChannel] = useState<'email' | 'sms'>('email')
+  const [simulated, setSimulated] = useState(false)
   const [code, setCode] = useState('')
   const [status, setStatus] = useState<OtpStatus>('idle')
   const [error, setError] = useState<string | undefined>()
 
   const send = useCallback(
-    async (request: () => Promise<{ sentTo: string }>): Promise<string | null> => {
+    async (
+      request: () => Promise<{ sentTo: string; channel: 'email' | 'sms'; simulated: boolean }>,
+    ): Promise<string | null> => {
       setSendState('loading')
       try {
         const result = await request()
         setSendState('success')
         setSentTo(result.sentTo)
+        setChannel(result.channel)
+        setSimulated(result.simulated)
         setCode('')
         setStatus('idle')
         setError(undefined)
@@ -66,7 +72,19 @@ export function useVerification(check: (code: string) => Promise<unknown>) {
     setSendState('idle')
   }, [])
 
-  return { sendState, sentTo, code, status, error, resendIn: timer.remaining, send, input, reset }
+  return {
+    sendState,
+    sentTo,
+    channel,
+    simulated,
+    code,
+    status,
+    error,
+    resendIn: timer.remaining,
+    send,
+    input,
+    reset,
+  }
 }
 
 export const SUCCESS_HOLD = SUCCESS_HOLD_MS
