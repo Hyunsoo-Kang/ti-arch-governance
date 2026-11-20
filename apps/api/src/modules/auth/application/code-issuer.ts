@@ -1,4 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
+import { APP_CONFIG } from '../../../shared/config/config.module.js'
+import type { AppConfig } from '../../../shared/config/config.schema.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { MAIL_SENDER, type MailSender } from '../../../shared/mail/mail-sender.port.js'
 import { verificationCodeMail } from '../../../shared/mail/templates/verification-code.js'
@@ -7,6 +9,7 @@ import { SMS_SENDER, type SmsSender } from '../../../shared/sms/sms-sender.port.
 import { verificationCodeSms } from '../../../shared/sms/templates/verification-code.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { CODE_HASHER, type CodeHasher } from '../domain/code-hasher.port.js'
+import { fixedCodeFor } from '../domain/fixed-code.js'
 import {
   checkSendLimits,
   type CodeChannel,
@@ -35,6 +38,7 @@ export class CodeIssuer {
     @Inject(SMS_SENDER) private readonly sms: SmsSender,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   async issue(input: {
@@ -57,7 +61,8 @@ export class CodeIssuer {
         ? input.meta.challenge
         : this.hasher.generateChallenge()
     const challengeHash = this.hasher.hashChallenge(challenge)
-    const code = this.hasher.generateCode()
+    const fixed = fixedCodeFor(this.config, input.email)
+    const code = fixed ?? this.hasher.generateCode()
 
     await this.db.transaction(async () => {
       await this.codes.invalidateForChallenge(input.email, channel, challengeHash, now)
@@ -71,14 +76,16 @@ export class CodeIssuer {
         expiresAt: newCodeExpiry(now),
         requestIp: input.meta.ip,
       })
-      await (channel === 'email'
-        ? this.mail.send(verificationCodeMail(input.delivery.to, code, input.purpose))
-        : this.sms.send(verificationCodeSms(input.delivery.to, code, input.purpose)))
+      if (!fixed) {
+        await (channel === 'email'
+          ? this.mail.send(verificationCodeMail(input.delivery.to, code, input.purpose))
+          : this.sms.send(verificationCodeSms(input.delivery.to, code, input.purpose)))
+      }
       await this.audit.record({
         action: 'auth.code.sent',
         targetType: 'email',
         actorEmail: input.email,
-        after: { purpose: input.purpose, channel },
+        after: { purpose: input.purpose, channel, ...(fixed ? { fixed: true } : {}) },
       })
     })
     return { challenge }

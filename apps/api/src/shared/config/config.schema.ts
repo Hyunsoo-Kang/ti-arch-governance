@@ -15,6 +15,11 @@ export const configSchema = z
     INTERNAL_PROXY_SECRET: z.string().min(16),
     ALLOWED_EMAIL_DOMAINS: csv.pipe(z.array(z.string()).min(1)),
     BOOTSTRAP_ADMIN_EMAILS: csv.default([]),
+    FIXED_CODE_EMAILS: csv.default([]),
+    FIXED_CODE: z
+      .string()
+      .regex(/^\d{6}$/, '6자리 숫자')
+      .optional(),
     AUTH_CODE_PEPPER: z.string().min(32),
     SESSION_IDLE_HOURS: z.coerce.number().positive().default(168),
     SESSION_ABSOLUTE_HOURS: z.coerce.number().positive().default(168),
@@ -35,6 +40,9 @@ export const configSchema = z
     SMTP_PASSWORD: z.string().optional(),
   })
   .superRefine((config, ctx) => {
+    if (config.FIXED_CODE_EMAILS.length > 0 && !config.FIXED_CODE) {
+      ctx.addIssue({ code: 'custom', path: ['FIXED_CODE'], message: 'FIXED_CODE_EMAILS를 쓰려면 필요하다' })
+    }
     if (config.NODE_ENV === 'production' && config.MAIL_DRIVER === 'capture') {
       ctx.addIssue({
         code: 'custom',
