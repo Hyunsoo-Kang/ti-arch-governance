@@ -5,12 +5,12 @@ import type { Schemas } from '@tig/api-client'
 import { Archive, Bell, CheckCheck, Moon, RefreshCcw, UserPlus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Popover } from 'radix-ui'
 import { useEffect, useRef, useState } from 'react'
 import { api, PASSIVE_HEADERS } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { formatRelative } from '@/shared/lib/datetime'
+import { MorphPanel } from '@/shared/ui/motion/morph-panel'
 import { WordRoll } from '@/shared/ui/motion/word-roll'
 
 type Note = Schemas['NotificationDto']
@@ -50,6 +50,7 @@ export function NotificationPopover({ over = false }: { over?: boolean }) {
   const router = useRouter()
   const client = useQueryClient()
   const [open, setOpen] = useState(false)
+  const bellRef = useRef<HTMLButtonElement>(null)
   const [focusSince, setFocusSince] = useState<string | null>(null)
   const [ringing, setRinging] = useState(false)
   const seen = useRef<Set<string> | null>(null)
@@ -103,13 +104,19 @@ export function NotificationPopover({ over = false }: { over?: boolean }) {
   const listHeight = shown.length === 0 ? 96 : shown.length * (CARD + GAP) - GAP
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
+    <>
+      <button
+        ref={bellRef}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
         aria-label={focused ? t('bellFocused') : unread > 0 ? t('bellUnread', { count: unread }) : t('bell')}
         onAnimationEnd={() => setRinging(false)}
         className={cn(
-          'app-no-drag relative grid size-10 place-items-center rounded-full border transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+          'app-no-drag relative grid size-10 place-items-center rounded-full border transition-[color,background-color,opacity] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
           ringing && 'm-bell-ring',
+          open && 'opacity-0',
           over
             ? 'border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/20'
             : 'bg-surface text-muted hover:border-muted hover:text-foreground',
@@ -123,18 +130,21 @@ export function NotificationPopover({ over = false }: { over?: boolean }) {
         {!focused && unread > 0 ? (
           <span
             aria-hidden
-            className="m-check-pop absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[10px] font-black text-white ring-2 ring-background"
+            className="m-check-pop absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[10px] font-black text-white shadow-[0_2px_6px_rgb(220_38_38/0.45)]"
           >
             {unread > 9 ? '9+' : unread}
           </span>
         ) : null}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          align="end"
-          sideOffset={10}
-          className="m-menu-in z-50 w-[min(380px,calc(100vw-32px))] rounded-3xl border bg-background p-3 shadow-[0_24px_60px_-20px_rgb(5_20_105/0.35)] focus:outline-none"
-        >
+      </button>
+      <MorphPanel
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={bellRef}
+        width={380}
+        label={t('title')}
+        radius={28}
+      >
+        <div className="p-3">
           <div className="flex items-center justify-between gap-3 px-2 pt-1 pb-3">
             <p className="text-sm font-black text-brand">{t('title')}</p>
             {!focused && unread > 0 ? (
@@ -220,9 +230,9 @@ export function NotificationPopover({ over = false }: { over?: boolean }) {
               />
             </button>
           </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+        </div>
+      </MorphPanel>
+    </>
   )
 }
 

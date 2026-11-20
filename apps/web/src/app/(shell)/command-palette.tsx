@@ -4,11 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 import { CornerDownLeft, FileText, Search } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
+import { MorphPanel } from '@/shared/ui/motion/morph-panel'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { StatusBadge, type VersionStatus } from '@/shared/ui/status-badge'
 import { NAV_ICONS } from './nav-icons'
@@ -18,7 +18,6 @@ import { useOverHero } from './topbar-frame'
 const DEBOUNCE_MS = 150
 const ROW = 52
 const MAX_ROWS = 7
-const HEAD = 80
 const FOOT = 40
 const PANEL_W = 480
 const SPRING = 'cubic-bezier(0.34, 1.25, 0.64, 1)'
@@ -47,33 +46,15 @@ export function CommandPalette({ screens }: { screens: NavItem[] }) {
   const over = useOverHero()
   const pillRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
-  const [expanded, setExpanded] = useState(false)
-  const [anchor, setAnchor] = useState<{ top: number; right: number; width: number; height: number } | null>(
-    null,
-  )
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
   const term = useDebounced(q.trim())
 
-  const show = useCallback(() => {
-    const rect = pillRef.current?.getBoundingClientRect()
-    if (!rect) return
-    setAnchor({
-      top: rect.top,
-      right: window.innerWidth - rect.right,
-      width: rect.width,
-      height: rect.height,
-    })
-    setOpen(true)
-  }, [])
+  const show = useCallback(() => setOpen(true), [])
 
   const hide = useCallback(() => {
-    setExpanded(false)
-    window.setTimeout(() => {
-      setOpen(false)
-      setQ('')
-      pillRef.current?.focus()
-    }, 220)
+    setOpen(false)
+    window.setTimeout(() => setQ(''), 220)
   }, [])
 
   useEffect(() => {
@@ -87,12 +68,6 @@ export function CommandPalette({ screens }: { screens: NavItem[] }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [hide, open, show])
-
-  useLayoutEffect(() => {
-    if (!open) return
-    const id = window.requestAnimationFrame(() => setExpanded(true))
-    return () => window.cancelAnimationFrame(id)
-  }, [open])
 
   const search = useQuery({
     queryKey: ['search', term],
@@ -192,9 +167,6 @@ export function CommandPalette({ screens }: { screens: NavItem[] }) {
     )
   }
 
-  const panelWidth = typeof window === 'undefined' ? PANEL_W : Math.min(PANEL_W, window.innerWidth - 32)
-  const panelHeight = HEAD + rows * ROW + 8 + FOOT
-
   return (
     <>
       <button
@@ -222,120 +194,87 @@ export function CommandPalette({ screens }: { screens: NavItem[] }) {
           ⌘K
         </kbd>
       </button>
-      {open && anchor
-        ? createPortal(
-            <>
-              <div
-                aria-hidden
-                onMouseDown={hide}
-                className={cn(
-                  'fixed inset-0 z-40 bg-navy/25 backdrop-blur-[2px] transition-opacity duration-300',
-                  expanded ? 'opacity-100' : 'opacity-0',
-                )}
-              />
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={t('title')}
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') {
-                    event.preventDefault()
-                    hide()
-                  } else if (event.key === 'ArrowDown') {
-                    event.preventDefault()
-                    setActive((i) => Math.min(i + 1, visible.length - 1))
-                  } else if (event.key === 'ArrowUp') {
-                    event.preventDefault()
-                    setActive((i) => Math.max(i - 1, 0))
-                  } else if (event.key === 'Enter') {
-                    event.preventDefault()
-                    go(visible[active])
-                  }
-                }}
-                className="fixed z-50 overflow-hidden border bg-background shadow-[0_30px_80px_-20px_rgb(5_20_105/0.45)]"
-                style={{
-                  top: anchor.top,
-                  right: anchor.right,
-                  width: expanded ? panelWidth : anchor.width,
-                  height: expanded ? panelHeight : anchor.height,
-                  borderRadius: expanded ? 24 : anchor.height / 2,
-                  transition: `width 420ms ${SPRING}, height 420ms ${SPRING}, border-radius 300ms ease`,
-                }}
-              >
-                <div
-                  className="transition-opacity duration-200"
-                  style={{
-                    width: panelWidth,
-                    opacity: expanded ? 1 : 0,
-                    transitionDelay: expanded ? '90ms' : '0ms',
-                  }}
-                >
-                  <div className="p-3">
-                    <SpringyInput
-                      label={t('trigger')}
-                      type="text"
-                      inputMode="search"
-                      autoComplete="off"
-                      autoFocus
-                      value={q}
-                      maxLength={100}
-                      role="combobox"
-                      aria-expanded
-                      aria-controls="palette-results"
-                      aria-activedescendant={visible[active] ? `palette-${active}` : undefined}
-                      trailing={<Search aria-hidden className="size-4 text-muted" />}
-                      onChange={(event) => setQ(event.target.value)}
-                    />
-                  </div>
-                  <div className="relative overflow-hidden" style={{ height: rows * ROW + 8 }}>
-                    <div
-                      className="absolute inset-x-0 top-0"
-                      style={{
-                        transform: `translateY(${-offset * ROW}px)`,
-                        transition: `transform 320ms ${SPRING}`,
-                      }}
-                    >
-                      <span
-                        aria-hidden
-                        className="absolute inset-x-2 top-0 rounded-xl bg-primary/10"
-                        style={{
-                          height: ROW - 4,
-                          transform: `translateY(${active * ROW}px)`,
-                          opacity: visible.length > 0 ? 1 : 0,
-                          transition: `transform 320ms ${SPRING}, opacity 150ms ease`,
-                        }}
-                      />
-                      <ul id="palette-results" role="listbox" aria-label={t('results')} className="relative">
-                        {screenEntries.map((entry) => renderRow(entry, position(entry.key)))}
-                        {hits.map((entry) => renderRow(entry, position(entry.key)))}
-                      </ul>
-                    </div>
-                    {visible.length === 0 ? (
-                      <p className="absolute inset-x-0 top-3 text-center text-sm text-muted">
-                        {search.isFetching ? t('searching') : t('empty')}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div
-                    className="flex items-center gap-4 border-t bg-surface px-4 text-[11px] text-muted"
-                    style={{ height: FOOT }}
-                  >
-                    <span>
-                      <kbd className="font-sans font-bold">↑↓</kbd> {t('move')}
-                    </span>
-                    <span>
-                      <kbd className="font-sans font-bold">Enter</kbd> {t('open')}
-                    </span>
-                    <span>
-                      <kbd className="font-sans font-bold">Esc</kbd> {t('close')}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </>,
-            document.body,
-          )
-        : null}
+      <MorphPanel
+        open={open}
+        onClose={hide}
+        anchorRef={pillRef}
+        width={PANEL_W}
+        label={t('title')}
+        dim
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault()
+            setActive((i) => Math.min(i + 1, visible.length - 1))
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault()
+            setActive((i) => Math.max(i - 1, 0))
+          } else if (event.key === 'Enter') {
+            event.preventDefault()
+            go(visible[active])
+          }
+        }}
+      >
+        <div className="p-3">
+          <SpringyInput
+            label={t('trigger')}
+            type="text"
+            inputMode="search"
+            autoComplete="off"
+            autoFocus
+            value={q}
+            maxLength={100}
+            role="combobox"
+            aria-expanded
+            aria-controls="palette-results"
+            aria-activedescendant={visible[active] ? `palette-${active}` : undefined}
+            trailing={<Search aria-hidden className="size-4 text-muted" />}
+            onChange={(event) => setQ(event.target.value)}
+          />
+        </div>
+        <div className="relative overflow-hidden" style={{ height: rows * ROW + 8 }}>
+          <div
+            className="absolute inset-x-0 top-0"
+            style={{
+              transform: `translateY(${-offset * ROW}px)`,
+              transition: `transform 320ms ${SPRING}`,
+            }}
+          >
+            <span
+              aria-hidden
+              className="absolute inset-x-2 top-0 rounded-xl bg-primary/10"
+              style={{
+                height: ROW - 4,
+                transform: `translateY(${active * ROW}px)`,
+                opacity: visible.length > 0 ? 1 : 0,
+                transition: `transform 320ms ${SPRING}, opacity 150ms ease`,
+              }}
+            />
+            <ul id="palette-results" role="listbox" aria-label={t('results')} className="relative">
+              {screenEntries.map((entry) => renderRow(entry, position(entry.key)))}
+              {hits.map((entry) => renderRow(entry, position(entry.key)))}
+            </ul>
+          </div>
+          {visible.length === 0 ? (
+            <p className="absolute inset-x-0 top-3 text-center text-sm text-muted">
+              {search.isFetching ? t('searching') : t('empty')}
+            </p>
+          ) : null}
+        </div>
+        <div
+          className="flex items-center gap-4 border-t bg-surface px-4 text-[11px] text-muted"
+          style={{ height: FOOT }}
+        >
+          <span>
+            <kbd className="font-sans font-bold">↑↓</kbd> {t('move')}
+          </span>
+          <span>
+            <kbd className="font-sans font-bold">Enter</kbd> {t('open')}
+          </span>
+          <span>
+            <kbd className="font-sans font-bold">Esc</kbd> {t('close')}
+          </span>
+        </div>
+      </MorphPanel>
     </>
   )
 }
