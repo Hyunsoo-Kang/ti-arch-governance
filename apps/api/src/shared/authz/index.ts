@@ -1,8 +1,16 @@
-export { authorize, authorizeAdmin, readScope, type ArtifactResource, type ReadScope } from './policy.js'
+export {
+  authorize,
+  authorizeAdmin,
+  readScope,
+  requireAdmin,
+  type ArtifactResource,
+  type ReadScope,
+} from './policy.js'
 export type { AdminAction, ArtifactAction, ArtifactType } from './actions.js'
 export {
   ARCHITECT_AREAS,
   DIVISION_CODES,
+  GLOBAL_ROLES,
   ROLES,
   hasRole,
   type ArchitectArea,

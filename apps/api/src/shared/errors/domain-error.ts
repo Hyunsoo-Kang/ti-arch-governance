@@ -16,6 +16,7 @@ export type ErrorCode =
   | 'rate-limited'
   | 'no-active-challenge'
   | 'last-admin'
+  | 'role-duplicate'
   | 'immutable-version'
   | 'invalid-reference'
   | 'phone-missing'

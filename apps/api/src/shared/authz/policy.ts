@@ -1,3 +1,4 @@
+import { DomainError } from '../errors/domain-error.js'
 import type { AdminAction, ArtifactAction, ArtifactType } from './actions.js'
 import {
   type ArchitectArea,
@@ -114,4 +115,8 @@ export function readScope(subject: Subject): ReadScope {
     approvedIn: [...approvedIn],
     unapprovedIn: [...unapprovedIn],
   }
+}
+
+export function requireAdmin(subject: Subject, action: AdminAction): void {
+  if (!authorizeAdmin(subject, action)) throw new DomainError('forbidden', `${action} 권한 없음`)
 }

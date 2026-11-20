@@ -19,7 +19,7 @@ export const INBOX_REPOSITORY = Symbol('INBOX_REPOSITORY')
 export interface InboxRepository {
   addWorkItem(item: NewWorkItem): Promise<{ id: string }>
   completeWorkItems(
-    filter: { kind: string; sourceArtifactId?: string | null; assigneeId?: string },
+    filter: { kind: string; sourceArtifactId?: string | null; assigneeId?: string; link?: string },
     at: Date,
   ): Promise<number>
   addNotification(notification: NewNotification): Promise<{ id: string }>

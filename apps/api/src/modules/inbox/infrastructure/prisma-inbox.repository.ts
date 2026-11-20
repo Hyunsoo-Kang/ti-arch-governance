@@ -11,7 +11,7 @@ export class PrismaInboxRepository implements InboxRepository {
   }
 
   async completeWorkItems(
-    filter: { kind: string; sourceArtifactId?: string | null; assigneeId?: string },
+    filter: { kind: string; sourceArtifactId?: string | null; assigneeId?: string; link?: string },
     at: Date,
   ): Promise<number> {
     const result = await this.db.client.workItem.updateMany({
@@ -20,6 +20,7 @@ export class PrismaInboxRepository implements InboxRepository {
         doneAt: null,
         ...(filter.sourceArtifactId !== undefined ? { sourceArtifactId: filter.sourceArtifactId } : {}),
         ...(filter.assigneeId ? { assigneeId: filter.assigneeId } : {}),
+        ...(filter.link ? { notifications: { some: { link: filter.link } } } : {}),
       },
       data: { doneAt: at },
     })

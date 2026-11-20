@@ -37,18 +37,3 @@ export class RoleAssignmentDto {
   @ApiProperty({ type: DivisionDto, nullable: true }) division: DivisionDto | null
   @ApiProperty({ format: 'date-time' }) grantedAt: string
 }
-
-export class MeDto {
-  @ApiProperty({ format: 'uuid' }) id: string
-  @ApiProperty() email: string
-  @ApiProperty() name: string
-  @ApiProperty({ enum: ['active', 'inactive'], enumName: 'UserStatus' }) status: 'active' | 'inactive'
-  @ApiProperty({ type: String, nullable: true }) jobTitle: string | null
-  @ApiProperty({ example: '010-****-1234', description: '가운데를 가린 휴대폰 번호' }) phone: string
-  @ApiProperty({ type: TeamRefDto }) team: TeamRefDto
-  @ApiProperty() unassigned: boolean
-  @ApiProperty({ type: [RoleAssignmentDto] }) roles: RoleAssignmentDto[]
-  @ApiProperty({ enum: ['light', 'dark', 'system'], enumName: 'Theme' }) theme: 'light' | 'dark' | 'system'
-  @ApiProperty({ type: [String], description: '메뉴 표시용 요약. 권한 판정은 서버가 한다' })
-  permissions: string[]
-}

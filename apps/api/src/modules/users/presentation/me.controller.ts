@@ -3,7 +3,7 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { GetMeQuery } from '../application/get-me.query.js'
-import { MeDto } from './dto/me.dto.js'
+import { MeDto } from './dto/users.dto.js'
 
 @ApiTags('me')
 @Controller('me')

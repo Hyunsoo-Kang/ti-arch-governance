@@ -41,6 +41,7 @@ export class InboxService {
     kind: string
     sourceArtifactId?: string | null
     assigneeId?: string
+    link?: string
   }): Promise<number> {
     return this.inbox.completeWorkItems(filter, new Date())
   }

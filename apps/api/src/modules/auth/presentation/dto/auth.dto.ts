@@ -86,3 +86,9 @@ export class CodeSentDto {
   @ApiProperty({ description: '실제로 보내지 않고 아무 6자리나 받는 모의 발송(MVP 문자)' })
   simulated: boolean
 }
+
+export class EmergencyCodeDto {
+  @ApiProperty({ pattern: '^[0-9]{6}$' }) code: string
+  @ApiProperty({ format: 'date-time' }) expiresAt: string
+  @ApiProperty({ enum: ['signup', 'login'], enumName: 'CodePurpose' }) purpose: 'signup' | 'login'
+}
