@@ -258,8 +258,18 @@ describe('산출물 커널 (US3)', () => {
     const res = await post(architect).send({ reason: '클라우드 원칙으로 통합' }).expect(200)
     expect(res.body).toMatchObject({ lifecycle: 'deprecated', versions: [{ status: 'deprecated' }] })
     expect(await ownerDb().notification.findMany({ where: { recipientId: fin.id } })).toMatchObject([
-      { kind: 'upstream_deprecated' },
+      { kind: 'needs_review' },
     ])
+    expect(await ownerDb().workItem.findMany({ where: { assigneeId: fin.id, doneAt: null } })).toMatchObject([
+      { kind: 'needs_review' },
+    ])
+    expect(
+      await ownerDb().artifactReference.findMany({
+        where: {
+          toArtifactId: (await ownerDb().artifact.findUniqueOrThrow({ where: { code: prn.code } })).id,
+        },
+      }),
+    ).toMatchObject([{ needsReview: true }])
     expect(await ownerDb().auditEntry.findMany({ where: { action: 'artifact.deprecated' } })).toMatchObject([
       { targetId: prn.code, actorId: architect.id, after: { reason: '클라우드 원칙으로 통합' } },
     ])

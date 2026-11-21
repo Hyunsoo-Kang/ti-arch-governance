@@ -6,7 +6,7 @@ import { formatCitation } from '../domain/artifact-code.js'
 import { ARTIFACT_REPOSITORY, type ArtifactRepository, type Downstream } from './artifact.repository.js'
 import { NEEDS_REVIEW } from './artifact-kernel.service.js'
 
-export const UPSTREAM_DEPRECATED = 'upstream_deprecated'
+const EVERY_VERSION = 2_147_483_647
 const link = (code: string) => `/artifacts/${code}`
 
 function byArtifact(rows: readonly Downstream[]): Downstream[] {
@@ -54,13 +54,32 @@ export class OnVersionApproved implements OnModuleInit {
     }
   }
 
-  private async warnDeprecated(event: { artifactId: string; code: string }): Promise<void> {
+  private async warnDeprecated(event: {
+    artifactId: string
+    code: string
+    replacementCode: string | null
+  }): Promise<void> {
+    const now = new Date()
+    const flagged = await this.artifacts.flagReferences(event.artifactId, EVERY_VERSION, now)
+    await this.artifacts.flagVersionsNeedingReview(
+      flagged.filter((row) => row.approved).map((row) => row.versionId),
+      now,
+    )
+    const instead = event.replacementCode ? ` 대체 원칙: ${event.replacementCode}` : ''
     for (const row of byArtifact(await this.artifacts.downstream(event.artifactId))) {
-      await this.inbox.notify({
-        recipientId: row.ownerId,
-        kind: UPSTREAM_DEPRECATED,
-        title: `${row.code}이 참조하는 ${event.code}이 폐기되었습니다`,
+      await this.inbox.assign({
+        assigneeId: row.ownerId,
+        kind: NEEDS_REVIEW,
+        sourceArtifactId: row.artifactId,
+        reason: `${event.code} 폐기로 ${row.code} 재검토 필요.${instead}`,
+        title: `${row.code}이 참조하는 ${event.code}이 폐기되었습니다.${instead}`,
         link: link(row.code),
+      })
+      await this.audit.record({
+        action: 'artifact.needs_review_flagged',
+        targetType: 'artifact',
+        targetId: row.code,
+        after: { upstream: event.code, deprecated: true, replacementCode: event.replacementCode },
       })
     }
   }

@@ -427,6 +427,21 @@
     "catalogTitle": "원칙 카탈로그"
   },
   "comments": {
-    "title": "댓글"
+    "title": "검토 댓글",
+    "unresolved": "해결 안 됨 {count}개",
+    "loading": "댓글을 불러오는 중…",
+    "empty": "댓글이 없습니다",
+    "emptyWritable": "아직 댓글이 없습니다. 첫 의견을 남겨 보세요",
+    "newLabel": "새 댓글",
+    "newPlaceholder": "의견을 남겨 주세요. 마크다운을 쓸 수 있어요",
+    "replyLabel": "답글",
+    "replyPlaceholder": "답글을 남겨 주세요",
+    "reply": "답글",
+    "resolve": "해결",
+    "reopen": "다시 열기",
+    "resolvedBy": "{name} 님이 해결",
+    "submit": "남기기",
+    "hint": "⌘ Enter로 남기기 · 남긴 댓글은 고칠 수 없어요",
+    "readOnly": "확정된 버전이라 댓글을 더 남길 수 없습니다"
   }
 }

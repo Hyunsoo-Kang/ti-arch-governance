@@ -109,6 +109,17 @@ export class ListArtifactsQueryDto {
   @IsIn(TYPES)
   type?: (typeof TYPES)[number]
 
+  @ApiPropertyOptional({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' })
+  @IsOptional()
+  @IsIn(ARCHITECT_AREAS)
+  architectArea?: (typeof ARCHITECT_AREAS)[number]
+
+  @ApiPropertyOptional({ maxLength: 100, description: 'ID 접두·제목·본문 검색' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string
+
   @ApiPropertyOptional({ enum: DIVISION_CODES, enumName: 'DivisionCode' })
   @IsOptional()
   @IsIn(DIVISION_CODES)

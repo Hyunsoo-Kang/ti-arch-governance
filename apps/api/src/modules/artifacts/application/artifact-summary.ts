@@ -41,7 +41,11 @@ export function summarizeArtifact(actor: Subject, row: SummaryRow): ArtifactSumm
   return {
     code: row.code,
     type: row.type,
-    divisions: row.divisions.map(({ division: d }) => ({ id: d.id, code: d.code as DivisionCode, name: d.name })),
+    divisions: row.divisions.map(({ division: d }) => ({
+      id: d.id,
+      code: d.code as DivisionCode,
+      name: d.name,
+    })),
     title: shown.title,
     status: shown.status,
     needsReview: shown.needsReviewSince !== null,

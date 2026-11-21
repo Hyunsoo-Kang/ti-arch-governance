@@ -47,7 +47,7 @@ export type ArtifactEvent =
       versionNo: number
       previousVersionNo: number | null
     }
-  | { type: 'ArtifactDeprecated'; artifactId: string; code: string }
+  | { type: 'ArtifactDeprecated'; artifactId: string; code: string; replacementCode: string | null }
 
 export interface DraftContent {
   title: string
@@ -278,7 +278,7 @@ export class Artifact {
     this.touch(versionNo)
   }
 
-  deprecate(): void {
+  deprecate(replacementCode: string | null = null): void {
     this.ensureActive()
     this.state.lifecycle = 'deprecated'
     const approved = this.approved
@@ -286,7 +286,12 @@ export class Artifact {
       this.mutable(approved.versionNo).status = 'deprecated'
       this.touch(approved.versionNo)
     }
-    this.events.push({ type: 'ArtifactDeprecated', artifactId: this.state.id, code: this.state.code })
+    this.events.push({
+      type: 'ArtifactDeprecated',
+      artifactId: this.state.id,
+      code: this.state.code,
+      replacementCode,
+    })
   }
 
   private addVersion(content: DraftContent, actorId: string, now: Date): Readonly<VersionState> {

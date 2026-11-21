@@ -67,11 +67,11 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
   - 기존 한 부문 케이스는 그대로 통과(contracts/kernel-changes.md 권한 정책 표)
 - [X] T006 [P] 산출물 부문 집합 도메인 단위 테스트를 쓴다: `apps/api/src/modules/artifacts/domain/artifact.spec.ts`
   - 빈 집합 거부, `COMMON`과 다른 부문 혼합 거부, 중복 제거(data-model.md `ArtifactDivision.divisionId`)
-- [ ] T007 [P] 댓글 규칙 단위 테스트를 쓴다: `apps/api/src/modules/artifacts/domain/comment.spec.ts`
+- [X] T007 [P] 댓글 규칙 단위 테스트를 쓴다: `apps/api/src/modules/artifacts/domain/comment.spec.ts`
   - 1~4,000자, 답글의 답글 불가, 최상위만 해결(data-model.md `ArtifactComment.parentId`, `ArtifactComment.body`,
     `ArtifactComment.resolvedAt`)
   - 승인·대체·폐기 버전에 쓰기 불가
-- [ ] T008 [P] 커널 확장 통합 테스트를 쓴다: `apps/api/test/integration/artifacts-kernel-ext.int.spec.ts`
+- [X] T008 [P] 커널 확장 통합 테스트를 쓴다: `apps/api/test/integration/artifacts-kernel-ext.int.spec.ts`
   - 여러 부문 산출물의 목록·단건·검색 노출, 본문 평문 검색(`searchText`·`approvedText` 권한 분기)
   - 댓글 쓰기·해결·다시 열기·UPDATE 거부 트리거
   - 폐기 시 하위 참조 `needsReview`와 담당자 할 일
@@ -94,37 +94,37 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
 - [X] T012 부문 집합 변경을 search·inbox·users(부문 이동 FR-011)·seed·테스트 헬퍼에 반영한다
   - 대상: `apps/api/src/modules/search/`, `apps/api/prisma/seed.ts`, `apps/api/prisma/seed.dev.ts`, `apps/api/test/support/artifacts.ts`
   - 001 통합 테스트 전부(특히 isolation, search, division-transfer, artifacts)를 실행해 통과를 확인한다
-- [ ] T013 본문 평문 검색 칸을 더한다: `apps/api/prisma/schema/artifacts.prisma`,
+- [X] T013 본문 평문 검색 칸을 더한다: `apps/api/prisma/schema/artifacts.prisma`,
   `apps/api/prisma/migrations/0011_artifact_search_text/migration.sql`
   - `Artifact.searchText`, `Artifact.approvedText`와 `pg_trgm` GIN 인덱스(data-model.md)
   - 기존 행은 제목·요약으로 채운다
-- [ ] T014 평문 추출 등록 지점과 갱신을 만든다(P10): `apps/api/src/modules/artifacts/domain/plain-text.ts`,
+- [X] T014 평문 추출 등록 지점과 갱신을 만든다(P10): `apps/api/src/modules/artifacts/domain/plain-text.ts`,
   `application/artifact-kernel.service.ts`
   - `PlainTextExtractor` 등록 지점, `create`·`editDraft` 때 `searchText` 갱신, 승인 때 `approvedText` 갱신
   - 목록·⌘K 검색이 두 칸을 권한별로 쓰게 한다: `application/list-artifacts.query.ts`, `apps/api/src/modules/search/`
-- [ ] T015 댓글 스키마와 마이그레이션을 만든다: `apps/api/prisma/schema/artifacts.prisma`,
+- [X] T015 댓글 스키마와 마이그레이션을 만든다: `apps/api/prisma/schema/artifacts.prisma`,
   `apps/api/prisma/migrations/0012_artifact_comments/migration.sql`
   - `ArtifactComment.versionId`, `ArtifactComment.parentId`, `ArtifactComment.authorId`, `ArtifactComment.body`,
     `ArtifactComment.resolvedBy`, `ArtifactComment.resolvedAt`, `ArtifactComment.createdAt`, `(versionId, createdAt)` 인덱스
     (data-model.md)
   - 해결 칸 외 UPDATE와 DELETE를 거부하는 트리거
-- [ ] T016 커널 댓글 명령·조회와 `CommentPolicy` 등록 지점을 만든다(P7)
+- [X] T016 커널 댓글 명령·조회와 `CommentPolicy` 등록 지점을 만든다(P7)
   - 대상: `apps/api/src/modules/artifacts/domain/comment.ts`, `application/comments.service.ts`, `presentation/comments.controller.ts`
   - 계약: contracts/openapi.yaml `/artifacts/{code}/versions/{versionNo}/comments`, `/artifacts/{code}/comments/{commentId}/resolution`
   - 감사 `artifact.comment_added`·`artifact.comment_resolved`·`artifact.comment_reopened`
-- [ ] T017 폐기 전파를 더한다: `apps/api/src/modules/artifacts/application/artifact-kernel.service.ts`,
+- [X] T017 폐기 전파를 더한다: `apps/api/src/modules/artifacts/application/artifact-kernel.service.ts`,
   `application/on-version-approved.ts`
   - `deprecate`가 하위 참조 `needsReview` 표시와 담당자 `needs_review` 할 일을 만든다
   - `artifact.deprecated` 페이로드에 `replacementCode?`를 더한다(contracts/kernel-changes.md)
-- [ ] T018 역할 회수·사용자 비활성화 도메인 이벤트를 확인하고, 없으면 발행한다: `apps/api/src/modules/users/application/`
+- [X] T018 역할 회수·사용자 비활성화 도메인 이벤트를 확인하고, 없으면 발행한다: `apps/api/src/modules/users/application/`
   - `user.role_revoked`, `user.deactivated`(contracts/kernel-changes.md 도메인 이벤트)
-- [ ] T019 OpenAPI와 생성 클라이언트를 다시 만들고 웹 타입 오류를 고친다
+- [X] T019 OpenAPI와 생성 클라이언트를 다시 만들고 웹 타입 오류를 고친다
   - 대상: `apps/api/src/openapi.json`, `packages/api-client/`
   - 웹에서 `divisionCode` 쓰는 곳(분류·감사·검색 화면)을 고친다
-- [ ] T020 [P] 웹 안전 마크다운 렌더러를 만든다(P3, FR-007): `apps/web/src/shared/ui/markdown/markdown.tsx`
+- [X] T020 [P] 웹 안전 마크다운 렌더러를 만든다(P3, FR-007): `apps/web/src/shared/ui/markdown/markdown.tsx`
   - raw HTML 끔, 이미지 → 링크, `http(s)` 링크만 허용하고 `rel="noopener noreferrer"`를 붙인다
   - 단위 테스트: `markdown.spec.tsx`(`<script>`, `javascript:` 링크, 외부 이미지)
-- [ ] T021 [P] 웹 댓글 스레드 컴포넌트를 만든다: `apps/web/src/features/comments/comment-thread.tsx`
+- [X] T021 [P] 웹 댓글 스레드 컴포넌트를 만든다: `apps/web/src/features/comments/comment-thread.tsx`
   - 댓글·답글 작성, 해결·다시 열기, 읽기 전용 모드, 해결 안 된 개수 표시
 
 **Checkpoint**: 001 테스트 전부 + T005~T008 통과. 기존 화면 동작 변화 없음

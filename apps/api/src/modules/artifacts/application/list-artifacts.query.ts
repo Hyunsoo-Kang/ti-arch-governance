@@ -1,6 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Prisma } from '../../../generated/prisma/client.js'
-import { type ArtifactType, type DivisionCode, readScope, type Subject } from '../../../shared/authz/index.js'
+import {
+  type ArchitectArea,
+  type ArtifactType,
+  type DivisionCode,
+  readScope,
+  type Subject,
+} from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import type { VersionStatus } from '../domain/version-status.js'
@@ -12,6 +18,9 @@ const MAX_ROUNDS = 5
 
 export interface ArtifactListFilter {
   type?: ArtifactType | undefined
+  architectArea?: ArchitectArea | undefined
+  q?: string | undefined
+  includeDeprecated?: boolean | undefined
   divisionCode?: DivisionCode | undefined
   status?: VersionStatus | undefined
   needsReview?: boolean | undefined
@@ -35,11 +44,22 @@ export class ListArtifactsQuery {
 
     const where: Prisma.ArtifactWhereInput[] = []
     if (filter.type) where.push({ type: filter.type })
+    if (filter.architectArea) where.push({ architectArea: filter.architectArea })
+    if (filter.includeDeprecated === false) where.push({ lifecycle: 'active' })
     if (filter.divisionCode) where.push({ divisions: { some: { division: { code: filter.divisionCode } } } })
     if (filter.status) where.push({ versions: { some: { status: filter.status } } })
     if (filter.needsReview) where.push({ versions: { some: { needsReviewSince: { not: null } } } })
     for (const termId of filter.termIds ?? []) where.push({ terms: { some: { termId } } })
     for (const name of filter.tags ?? []) where.push({ tags: { some: { tag: { name } } } })
+    const draftVisible: Prisma.ArtifactWhereInput[] =
+      scope.kind === 'scoped'
+        ? [
+            { authorId: scope.userId },
+            { ownerId: scope.userId },
+            { divisions: { some: { division: { code: { in: scope.unapprovedIn } } } } },
+            { versions: { some: { participants: { some: { userId: scope.userId } } } } },
+          ]
+        : []
     if (scope.kind === 'scoped') {
       where.push({
         OR: [
@@ -47,10 +67,18 @@ export class ListArtifactsQuery {
             divisions: { some: { division: { code: { in: scope.approvedIn } } } },
             approvedVersionNo: { not: null },
           },
-          { authorId: scope.userId },
-          { ownerId: scope.userId },
-          { divisions: { some: { division: { code: { in: scope.unapprovedIn } } } } },
-          { versions: { some: { participants: { some: { userId: scope.userId } } } } },
+          ...draftVisible,
+        ],
+      })
+    }
+    const q = filter.q?.trim()
+    if (q) {
+      const draftText: Prisma.ArtifactWhereInput = { searchText: { contains: q, mode: 'insensitive' } }
+      where.push({
+        OR: [
+          { code: { startsWith: q.toUpperCase() } },
+          { approvedVersionNo: { not: null }, approvedText: { contains: q, mode: 'insensitive' } },
+          scope.kind === 'all' ? draftText : { AND: [draftText, { OR: draftVisible }] },
         ],
       })
     }

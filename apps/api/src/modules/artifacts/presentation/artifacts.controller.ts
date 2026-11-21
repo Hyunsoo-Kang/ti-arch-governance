@@ -43,6 +43,8 @@ export class ArtifactsController {
   list(@CurrentSubject() subject: Subject, @ValidQuery(ListArtifactsQueryDto) query: ListArtifactsQueryDto) {
     return this.listArtifacts.execute(subject, {
       type: query.type,
+      architectArea: query.architectArea,
+      q: query.q,
       divisionCode: query.divisionCode,
       status: query.status,
       needsReview: query.needsReview,

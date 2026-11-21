@@ -40,6 +40,8 @@ model Artifact {
   approvedVersionNo Int?              @map("approved_version_no")
   searchTitle       String            @map("search_title")
   approvedTitle     String?           @map("approved_title")
+  searchText        String            @default("") @map("search_text")
+  approvedText      String?           @map("approved_text")
   version           Int               @default(0)
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz
@@ -53,6 +55,8 @@ model Artifact {
   @@index([type], map: "artifact_type_idx")
   @@index([searchTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_search_title_trgm")
   @@index([approvedTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_approved_title_trgm")
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_search_text_trgm")
+  @@index([approvedText(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_approved_text_trgm")
   @@map("artifact")
 }
 
@@ -89,6 +93,7 @@ model ArtifactVersion {
   artifact     Artifact              @relation(fields: [artifactId], references: [id])
   references   ArtifactReference[]   @relation("from")
   participants ArtifactParticipant[]
+  comments     ArtifactComment[]
 
   @@unique([artifactId, versionNo])
   @@map("artifact_version")
@@ -131,4 +136,22 @@ model IdCounter {
 
   @@id([type, architectArea])
   @@map("id_counter")
+}
+
+model ArtifactComment {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  versionId  String    @map("version_id") @db.Uuid
+  parentId   String?   @map("parent_id") @db.Uuid
+  authorId   String    @map("author_id") @db.Uuid
+  body       String    @db.VarChar(4000)
+  resolvedBy String?   @map("resolved_by") @db.Uuid
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  version ArtifactVersion   @relation(fields: [versionId], references: [id])
+  parent  ArtifactComment?  @relation("replies", fields: [parentId], references: [id])
+  replies ArtifactComment[] @relation("replies")
+
+  @@index([versionId, createdAt], map: "artifact_comment_version_idx")
+  @@map("artifact_comment")
 }

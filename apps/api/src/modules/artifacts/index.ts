@@ -4,6 +4,17 @@ export {
   type CreateArtifactInput,
   NEEDS_REVIEW,
 } from './application/artifact-kernel.service.js'
+export { ArtifactReader, userRef } from './application/artifact-reader.js'
+export { CommentsService } from './application/comments.service.js'
+export {
+  COMMENT_POLICIES,
+  CommentPolicies,
+  type CommentContext,
+  type CommentPolicy,
+} from './domain/comment-policy.js'
+export { PLAIN_TEXT, PlainTextExtractors } from './domain/plain-text.js'
+export type { DivisionRefView, UserRefView } from './application/artifact-views.js'
+export { UserRefDto } from './presentation/dto/artifact.dto.js'
 export { GetVersionQuery } from './application/get-version.query.js'
 export { ListArtifactsQuery } from './application/list-artifacts.query.js'
 export {

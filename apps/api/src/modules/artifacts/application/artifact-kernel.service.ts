@@ -32,7 +32,7 @@ declare module '../../../shared/events/in-process-dispatcher.js' {
       versionNo: number
       previousVersionNo: number | null
     }
-    'artifact.deprecated': { artifactId: string; code: string }
+    'artifact.deprecated': { artifactId: string; code: string; replacementCode: string | null }
   }
 }
 
@@ -274,18 +274,23 @@ export class ArtifactKernel {
     })
   }
 
-  async deprecate(actor: Subject, code: string, reason: string): Promise<void> {
+  async deprecate(
+    actor: Subject,
+    code: string,
+    reason: string,
+    replacementCode: string | null = null,
+  ): Promise<void> {
     await this.db.transaction(async () => {
       const artifact = await this.load(actor, code)
       const version = artifact.approved ?? artifact.latest
       this.require(actor, 'artifact.review', resourceOf(artifact.snapshot, version))
-      artifact.deprecate()
+      artifact.deprecate(replacementCode)
       await this.artifacts.save(artifact)
       await this.record(
         'artifact.deprecated',
         code,
         { lifecycle: 'active' },
-        { lifecycle: 'deprecated', reason },
+        { lifecycle: 'deprecated', reason, replacementCode },
       )
       await this.dispatch(artifact)
     })
@@ -351,7 +356,11 @@ export class ArtifactKernel {
           previousVersionNo: event.previousVersionNo,
         })
       } else {
-        await this.events.emit('artifact.deprecated', { artifactId: event.artifactId, code: event.code })
+        await this.events.emit('artifact.deprecated', {
+          artifactId: event.artifactId,
+          code: event.code,
+          replacementCode: event.replacementCode,
+        })
       }
     }
   }

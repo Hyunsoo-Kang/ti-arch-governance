@@ -1,0 +1,31 @@
+import type { ArtifactType } from '../../../shared/authz/index.js'
+
+export interface TextSource {
+  title: string
+  summary: string
+  body: unknown
+}
+
+export type PlainTextExtractor = (body: unknown) => string
+
+export const PLAIN_TEXT = Symbol('PLAIN_TEXT')
+
+function stringsIn(value: unknown): string[] {
+  if (typeof value === 'string') return [value]
+  if (Array.isArray(value)) return value.flatMap(stringsIn)
+  if (value && typeof value === 'object') return Object.values(value).flatMap(stringsIn)
+  return []
+}
+
+export class PlainTextExtractors {
+  private readonly extractors = new Map<ArtifactType, PlainTextExtractor>()
+
+  register(type: ArtifactType, extractor: PlainTextExtractor): void {
+    this.extractors.set(type, extractor)
+  }
+
+  textOf(type: ArtifactType, source: TextSource): string {
+    const body = (this.extractors.get(type) ?? ((b) => stringsIn(b).join(' ')))(source.body)
+    return [source.title, source.summary, body].filter(Boolean).join('\n').replace(/\s+/g, ' ').trim()
+  }
+}

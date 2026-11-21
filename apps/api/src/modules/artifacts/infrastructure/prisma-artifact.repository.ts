@@ -10,6 +10,7 @@ import type {
   StoredReference,
 } from '../application/artifact.repository.js'
 import { Artifact, type VersionState } from '../domain/artifact.js'
+import { PLAIN_TEXT, type PlainTextExtractors } from '../domain/plain-text.js'
 import type { ReferenceTarget } from '../domain/reference.js'
 
 const json = (value: unknown) => value as Prisma.InputJsonValue
@@ -35,7 +36,10 @@ function versionRow(artifactId: string, v: Readonly<VersionState>) {
 
 @Injectable()
 export class PrismaArtifactRepository implements ArtifactRepository {
-  constructor(@Inject(Database) private readonly db: Database) {}
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(PLAIN_TEXT) private readonly text: PlainTextExtractors,
+  ) {}
 
   async load(code: string): Promise<Artifact | null> {
     const row = await this.db.client.artifact.findUnique({
@@ -90,6 +94,8 @@ export class PrismaArtifactRepository implements ArtifactRepository {
       approvedVersionNo: s.approvedVersionNo,
       searchTitle: artifact.searchTitle,
       approvedTitle: artifact.approvedTitle,
+      searchText: this.text.textOf(s.type, artifact.latest),
+      approvedText: artifact.approved ? this.text.textOf(s.type, artifact.approved) : null,
     }
     if (artifact.isNew) {
       await db.artifact.create({

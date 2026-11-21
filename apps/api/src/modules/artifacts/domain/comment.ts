@@ -1,0 +1,36 @@
+import { DomainError } from '../../../shared/errors/domain-error.js'
+import type { VersionStatus } from './version-status.js'
+
+const BODY_MAX = 4000
+const CLOSED: readonly VersionStatus[] = ['superseded', 'deprecated']
+
+export function checkCommentBody(body: string): string {
+  const trimmed = body.trim()
+  if (trimmed.length < 1 || trimmed.length > BODY_MAX)
+    throw new DomainError('validation', '댓글 길이 오류', {
+      errors: [{ field: 'body', message: `댓글은 1~${BODY_MAX}자` }],
+    })
+  return trimmed
+}
+
+export function checkReplyTarget(
+  parent: { versionId: string; parentId: string | null },
+  versionId: string,
+): void {
+  if (parent.versionId !== versionId || parent.parentId !== null)
+    throw new DomainError('validation', '답글 대상 오류', {
+      errors: [{ field: 'parentId', message: '같은 버전의 최상위 댓글에만 답글을 달 수 있습니다' }],
+    })
+}
+
+export function checkResolvable(comment: { parentId: string | null }): void {
+  if (comment.parentId !== null)
+    throw new DomainError('validation', '답글은 해결 표시를 할 수 없음', {
+      errors: [{ field: 'commentId', message: '최상위 댓글만 해결할 수 있습니다' }],
+    })
+}
+
+export function checkCommentable(version: { status: VersionStatus; approvedAt: Date | null }): void {
+  if (version.approvedAt !== null || CLOSED.includes(version.status))
+    throw new DomainError('conflict', '확정된 버전에는 댓글을 바꿀 수 없음')
+}
