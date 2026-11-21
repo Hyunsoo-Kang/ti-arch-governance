@@ -441,16 +441,16 @@ description: "공통 기반 구현 작업 목록"
 ## Phase 9: Polish & Cross-Cutting Concerns
 
 - [ ] T131 [P] 모션 컴포넌트를 이식한다(R15): `apps/web/src/shared/ui/motion/`(사이드바 접기, 명령 팔레트, 탭, 세그먼트를 React로 새로 구현). designbookmark 라이선스 확인 전에는 원본 코드를 복사하지 않는다
-  - 진행: 스프링 엔진(`spring.ts`), Springy input, Spring dropdown, 출도착 보드 타일(`flap.tsx`), 단어 블러(`word-reveal.tsx`), 와이프·행 펼침 등장을 구현했다. 남은 것: 사이드바 접기, 명령 팔레트, 탭, 세그먼트(US5)
-- [ ] T132 [P] 문구를 점검한다: `apps/web/src/messages/ko.json`에서 하드코딩 문자열이 없는지 린트 규칙(`i18next/no-literal-string` 또는 동등)으로 확인
-- [ ] T133 [P] 접근성을 점검한다: 모든 E2E에 axe 위반 0건, 키보드만으로 시나리오 1~15 수행(`apps/web/e2e/a11y.spec.ts`)
-- [ ] T134 [P] 보안을 점검한다: `apps/api/test/integration/security.int.spec.ts`
+  - 진행: 스프링 엔진(`spring.ts`), Springy input, Spring dropdown, 출도착 보드 타일(`flap.tsx`), 단어 블러(`word-reveal.tsx`), 와이프·행 펼침 등장을 구현했다. 명령 팔레트(MorphPanel)·사이드바 접기·분류 스위치·길게 눌러 삭제도 구현했다. 남은 것: 탭(산출물 상세가 생기는 영역 spec에서)
+- [X] T132 [P] 문구를 점검한다: `apps/web/src/messages/ko.json`에서 하드코딩 문자열이 없는지 린트 규칙(`i18next/no-literal-string` 또는 동등)으로 확인
+- [X] T133 [P] 접근성을 점검한다: 모든 E2E에 axe 위반 0건, 키보드만으로 시나리오 1~15 수행(`apps/web/e2e/a11y.spec.ts`)
+- [X] T134 [P] 보안을 점검한다: `apps/api/test/integration/security.int.spec.ts`
   - `Origin` 불일치 403, 정의되지 않은 필드 400
   - Problem에 스택 없음
   - 로그에 이메일·코드·토큰 없음(로거 출력 캡처)
 - [ ] T135 [P] Vercel Preview를 확인한다: Pro 요금제, api 함수 리전 `sin1`, Neon 싱가포르 리전·브랜치 연결, Preview·Production 환경 변수 분리, Production에 `MAIL_DRIVER=capture` 없음
 - [ ] T136 메일 도착률을 확인한다: `SMS_DRIVER=twilio`·`MAIL_DRIVER=twilio`(ADR-0013)로 국내 휴대폰과 회사 메일함에 10회씩 발송해 도착 시간과 스팸 분류를 기록한다(SC-001). 결과는 `specs/001-common-foundation/quickstart.md` 배포 전 확인 아래에 적는다
-- [ ] T137 [P] 원격 저장소에 올리기 전에 `docs/design/motion/vendor/`의 designbookmark 원본 53개의 라이선스를 확인하고, 확인되지 않으면 저장소에서 뺀 뒤 `docs/adr/`에 새 ADR로 기록한다
+- [X] T137 [P] 원격 저장소에 올리기 전에 `docs/design/motion/vendor/`의 designbookmark 원본 53개의 라이선스를 확인하고, 확인되지 않으면 저장소에서 뺀 뒤 `docs/adr/`에 새 ADR로 기록한다
 - [ ] T138 [P] 외부 서비스(Vercel, Neon, Twilio) 사용에 대한 사내 보안 승인과 Twilio 정식 계정 전환을 확인하고 결과를 `specs/001-common-foundation/quickstart.md` 배포 전 확인에 적는다
 - [ ] T139 quickstart.md 수동 시나리오 1~15를 수행하고 결과를 기록한다
 

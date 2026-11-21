@@ -18,10 +18,10 @@ import { actionPrefix, type Kind, type Period, periodStart } from './audit-perio
 type Entry = Schemas['AuditEntryDto']
 
 const TONES: Record<string, string> = {
-  auth: 'bg-sky-500/12 text-sky-600',
-  role: 'bg-violet-500/12 text-violet-600',
-  user: 'bg-emerald-500/12 text-emerald-600',
-  artifact: 'bg-amber-500/14 text-amber-700',
+  auth: 'bg-st-review/12 text-st-review',
+  role: 'bg-st-superseded/12 text-st-superseded',
+  user: 'bg-st-accepted/12 text-st-accepted',
+  artifact: 'bg-st-needs/14 text-st-needs',
 }
 
 function urlOf(period: Period, kind: Kind, actor: string): string {

@@ -1,0 +1,82 @@
+import { expect, type Locator, type Page, test } from '@playwright/test'
+import { createUser, expectNoA11yViolations, grantAdmin, lastSmsCode, uniqueEmail } from './support'
+
+async function tabTo(page: Page, target: Locator, limit = 40): Promise<void> {
+  for (let i = 0; i < limit; i++) {
+    await page.keyboard.press('Tab')
+    if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) return
+  }
+  throw new Error(`Tab ${limit}번 안에 도달하지 못함`)
+}
+
+const SHELL = [
+  { path: '/', heading: /님/ },
+  { path: '/admin/users', heading: '사용자 관리' },
+  { path: '/admin/audit', heading: '감사 이력' },
+  { path: '/admin/taxonomy', heading: '분류 관리' },
+]
+
+test.describe('접근성', () => {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`로그인·가입 화면에 axe 위반이 없다 (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      for (const path of ['/login', '/signup']) {
+        await page.goto(path)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await expectNoA11yViolations(page)
+      }
+    })
+  }
+
+  test('관리자가 키보드만으로 로그인하고 관리 화면을 오간다', async ({ page }) => {
+    const email = uniqueEmail('e2e-a11y-admin')
+    const phone = createUser(email, '키보드관리자')
+    grantAdmin(email)
+
+    await page.goto('/login')
+    await tabTo(page, page.getByLabel('회사 이메일'))
+    await page.keyboard.type(email)
+    await page.keyboard.press('Enter')
+    const code = page.getByLabel('문자 인증 코드')
+    await expect(code).toBeFocused()
+    await page.keyboard.type(lastSmsCode(phone))
+    await page.waitForURL((url) => url.pathname === '/')
+
+    for (const name of ['사용자 관리', '감사 이력', '분류 관리']) {
+      await tabTo(page, page.getByRole('link', { name, exact: true }))
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+    }
+
+    await page.keyboard.press('ControlOrMeta+k')
+    await expect(page.getByRole('dialog').getByRole('combobox')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`셸 화면 전체에 axe 위반이 없다 (${scheme})`, async ({ page }) => {
+      const email = uniqueEmail(`e2e-a11y-${scheme}`)
+      const phone = createUser(email, '접근성관리자')
+      grantAdmin(email)
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.goto('/login')
+      await page.getByLabel('회사 이메일').fill(email)
+      await page.getByRole('button', { name: '인증 코드 받기' }).click()
+      await page.getByLabel('문자 인증 코드').fill(lastSmsCode(phone))
+      await page.waitForURL((url) => url.pathname === '/')
+
+      for (const { path, heading } of SHELL) {
+        await page.goto(path)
+        await expect(page.getByRole('heading', { name: heading }).first()).toBeVisible()
+        await expectNoA11yViolations(page)
+      }
+      await page.goto('/admin/users')
+      await page.getByLabel('이름·이메일 검색').fill(email)
+      await page.keyboard.press('Enter')
+      await page.getByRole('link', { name: '접근성관리자' }).click()
+      await expect(page.getByRole('heading', { name: '접근성관리자' })).toBeVisible()
+      await expectNoA11yViolations(page)
+    })
+  }
+})

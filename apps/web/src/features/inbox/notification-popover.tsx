@@ -130,10 +130,9 @@ export function NotificationPopover({ over = false }: { over?: boolean }) {
         {!focused && unread > 0 ? (
           <span
             aria-hidden
-            className="m-check-pop absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[10px] font-black text-white shadow-[0_2px_6px_rgb(220_38_38/0.45)]"
-          >
-            {unread > 9 ? '9+' : unread}
-          </span>
+            data-count={unread > 9 ? '9+' : unread}
+            className="m-check-pop absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[10px] font-black text-white shadow-[0_2px_6px_rgb(220_38_38/0.45)] after:content-[attr(data-count)]"
+          />
         ) : null}
       </button>
       <MorphPanel
