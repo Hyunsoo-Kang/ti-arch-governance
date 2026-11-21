@@ -49,9 +49,6 @@ describe('공통 분류체계 (US6)', () => {
       await req('get', '/taxonomy/terms?scheme=tech_category&includeInactive=true', admin).expect(200)
     ).body as Term[]
     expect(all.find((t) => t.id === term.id)).toMatchObject({ label: '서비스 메시 · Istio', active: false })
-    await expect(
-      ownerDb().$executeRaw`DELETE FROM taxonomy_term WHERE id = ${term.id}::uuid`,
-    ).rejects.toThrow()
     expect(await ownerDb().auditEntry.findMany({ where: { action: 'taxonomy.term_updated' } })).toMatchObject(
       [
         {
@@ -59,6 +56,45 @@ describe('공통 분류체계 (US6)', () => {
           after: { label: '서비스 메시 · Istio', active: false },
         },
       ],
+    )
+  })
+
+  it('쓰인 적 없는 기술 카테고리만 지우고 쓰인 값·아키텍처 영역은 409로 막는다', async () => {
+    const admin = await createUser({ grants: [{ role: 'admin' }] })
+    const architect = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+    const del = (id: string | undefined, user: TestUser) =>
+      t.http().delete(`/api/v1/taxonomy/terms/${id}`).set('Origin', TEST_ORIGIN).set('Cookie', user.cookie)
+    const typo = (
+      await req('post', '/taxonomy/terms', admin)
+        .send({ code: uniqueCode(), label: '오타 카테고리' })
+        .expect(201)
+    ).body as Term
+    const used = (
+      await req('post', '/taxonomy/terms', admin)
+        .send({ code: uniqueCode(), label: '쓰는 카테고리' })
+        .expect(201)
+    ).body as Term
+    const actor = await subjectOf(t, architect.id)
+    const { code } = await kernelOf(t).create(actor, draft({ type: 'ADR', divisionCode: 'FIN' }))
+    const detail = (await req('get', `/artifacts/${code}`, architect).expect(200)).body as Detail
+    await req('patch', `/artifacts/${code}/metadata`, architect)
+      .set('If-Match', detail.etag)
+      .send({ termIds: [used.id] })
+      .expect(200)
+
+    await del(typo.id, architect).expect(403)
+    await del(typo.id, admin).expect(204)
+    expect((await del(used.id, admin).expect(409)).body).toMatchObject({ type: '/problems/term-in-use' })
+    const area = (
+      (await req('get', '/taxonomy/terms?scheme=architect_area', admin).expect(200)).body as Term[]
+    )[0]
+    await del(area?.id, admin).expect(409)
+    await expect(
+      ownerDb().$executeRaw`DELETE FROM taxonomy_term WHERE id = ${used.id}::uuid`,
+    ).rejects.toThrow()
+    expect(await ownerDb().taxonomyTerm.count({ where: { id: typo.id } })).toBe(0)
+    expect(await ownerDb().auditEntry.findMany({ where: { action: 'taxonomy.term_deleted' } })).toMatchObject(
+      [{ targetId: typo.id, before: { label: '오타 카테고리' } }],
     )
   })
 

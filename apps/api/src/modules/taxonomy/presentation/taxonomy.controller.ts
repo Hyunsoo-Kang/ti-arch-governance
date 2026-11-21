@@ -1,5 +1,5 @@
-import { Controller, Get, Inject, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common'
-import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
+import { Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common'
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
@@ -50,6 +50,20 @@ export class TaxonomyController {
         errors: [{ field: 'label', message: '변경할 값이 없습니다' }],
       })
     return this.taxonomy.update(subject, termId, body)
+  }
+
+  @Delete('taxonomy/terms/:termId')
+  @HttpCode(204)
+  @ApiNoContentResponse({
+    description: '쓰인 적 없는 기술 카테고리만 삭제 (관리자). 쓰인 값은 409(term-in-use)',
+  })
+  @ApiProblems(401, 403, 404, 409)
+  async remove(
+    @CurrentSubject() subject: Subject,
+    @Param('termId', new ParseUUIDPipe({ exceptionFactory: () => new DomainError('not-found', '분류 없음') }))
+    termId: string,
+  ): Promise<void> {
+    await this.taxonomy.remove(subject, termId)
   }
 
   @Get('tags/suggest')

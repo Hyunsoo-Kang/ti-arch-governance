@@ -102,6 +102,26 @@ export class TaxonomyService {
     })
   }
 
+  async remove(actor: Subject, id: string): Promise<void> {
+    requireAdmin(actor, 'taxonomy.manage')
+    await this.db.transaction(async () => {
+      const term = await this.db.client.taxonomyTerm.findUnique({
+        where: { id },
+        select: { ...termSelect, _count: { select: { artifacts: true } } },
+      })
+      if (!term) throw new DomainError('not-found', '분류 없음')
+      if (term.scheme !== 'tech_category' || term._count.artifacts > 0)
+        throw new DomainError('term-in-use', '삭제할 수 없는 분류')
+      await this.db.client.taxonomyTerm.delete({ where: { id } })
+      await this.audit.record({
+        action: 'taxonomy.term_deleted',
+        targetType: 'taxonomy_term',
+        targetId: id,
+        before: { code: term.code, label: term.label, active: term.active },
+      })
+    })
+  }
+
   async suggest(q: string): Promise<TagView[]> {
     const needle = q.trim().toLowerCase()
     if (!needle) return []

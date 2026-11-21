@@ -421,6 +421,13 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/TaxonomyTerm' }
 
+    delete:
+      tags: [taxonomy]
+      summary: 쓰인 적 없는 기술 카테고리 삭제 (관리자). 산출물에 쓰인 값은 사용 중지만 할 수 있다
+      responses:
+        '204': { description: 삭제됨 }
+        '409': { description: 산출물에 쓰인 값 또는 아키텍처 영역 (type=/problems/term-in-use), $ref: '#/components/responses/Problem' }
+
   /tags/suggest:
     get:
       tags: [taxonomy]

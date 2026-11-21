@@ -17,6 +17,7 @@ export type ErrorCode =
   | 'no-active-challenge'
   | 'last-admin'
   | 'role-duplicate'
+  | 'term-in-use'
   | 'immutable-version'
   | 'invalid-reference'
   | 'phone-missing'

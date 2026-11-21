@@ -233,7 +233,7 @@
 | scheme | enum `architect_area`·`tech_category` | 사업부문은 Division을 쓴다 |
 | code | text | scheme 안에서 고유, 불변 |
 | label | text | 이름 변경 가능(FR-028) |
-| active | boolean | 사용 중지 시 false. 삭제 없음 |
+| active | boolean | 사용 중지 시 false. 산출물에 쓰인 값은 삭제할 수 없고, 쓰인 적 없는 기술 카테고리만 삭제할 수 있다(FR-028) |
 | sortOrder | int | |
 
 ### ArtifactTerm

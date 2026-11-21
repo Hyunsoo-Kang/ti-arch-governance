@@ -27,6 +27,7 @@ const catalog: Record<ErrorCode | 'internal', { status: number; title: string }>
   'no-active-challenge': { status: 409, title: '이 이메일로 요청된 인증 코드가 없습니다' },
   'last-admin': { status: 409, title: '최소 1명의 관리자가 필요합니다' },
   'role-duplicate': { status: 409, title: '이미 같은 역할이 부여되어 있습니다' },
+  'term-in-use': { status: 409, title: '산출물에 쓰인 분류는 삭제할 수 없습니다. 사용 중지해 주세요' },
   'immutable-version': { status: 409, title: '승인된 버전은 수정할 수 없습니다' },
   'invalid-reference': { status: 409, title: '참조할 수 없는 대상입니다' },
   'phone-missing': { status: 409, title: '등록된 휴대폰 번호가 없습니다. 관리자에게 문의해 주세요' },

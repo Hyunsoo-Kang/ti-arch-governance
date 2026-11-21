@@ -36,7 +36,8 @@
     "internal": "일시적인 오류가 발생했습니다",
     "network": "서버에 연결할 수 없습니다",
     "phone-missing": "등록된 휴대폰 번호가 없습니다. 관리자에게 문의해 주세요",
-    "role-duplicate": "이미 같은 역할이 부여되어 있습니다"
+    "role-duplicate": "이미 같은 역할이 부여되어 있습니다",
+    "term-in-use": "산출물에 쓰인 분류는 삭제할 수 없습니다. 대신 사용 중지해 주세요"
   },
   "auth": {
     "signupTitle": "회원가입",
@@ -363,7 +364,7 @@
   },
   "taxonomy": {
     "title": "분류 관리",
-    "lead": "산출물을 함께 묶어 볼 기술 카테고리를 관리합니다. 쓰던 분류는 지우지 않고 사용 중지하며, 이미 붙은 산출물에는 그대로 남습니다.",
+    "lead": "산출물을 함께 묶어 볼 기술 카테고리를 관리합니다.",
     "forbidden": "분류 관리는 플랫폼 관리자만 할 수 있습니다.",
     "scheme": "분류 종류",
     "schemes": {
@@ -372,7 +373,7 @@
     },
     "code": "코드 (예: service-mesh)",
     "label": "이름",
-    "add": "추가",
+    "add": "카테고리 추가",
     "added": "추가됨",
     "save": "저장",
     "cancel": "취소",
@@ -390,7 +391,14 @@
     "codeHint": "영문 소문자로 시작, 소문자·숫자·- 2~40자. 만든 뒤에는 바꿀 수 없습니다",
     "usage": "산출물 {count}건",
     "activeSection": "사용 중",
-    "inactiveSection": "사용 중지됨"
+    "inactiveSection": "사용 중지됨",
+    "more": "{label} 더보기",
+    "renameItem": "이름 변경",
+    "delete": "삭제",
+    "deleteConfirm": "\"{label}\"을 삭제할까요?",
+    "deleteBlocked": "산출물에 쓰여 삭제할 수 없어요. 사용 중지만 가능합니다",
+    "deleteArea": "아키텍처 영역은 고정입니다",
+    "techNote": "산출물에 쓰인 카테고리는 삭제 대신 사용 중지하세요. 사용 중지해도 이미 붙은 산출물에는 그대로 남습니다."
   },
   "tagInput": {
     "label": "태그",
