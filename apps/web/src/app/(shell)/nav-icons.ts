@@ -1,4 +1,4 @@
-import { House, type LucideIcon, ScrollText, Tags, UsersRound } from 'lucide-react'
+import { BookOpenText, House, Landmark, type LucideIcon, ScrollText, Tags, UsersRound } from 'lucide-react'
 import type { NavIcon } from './nav-items'
 
 export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
@@ -6,4 +6,6 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   users: UsersRound,
   audit: ScrollText,
   taxonomy: Tags,
+  principles: Landmark,
+  catalog: BookOpenText,
 }

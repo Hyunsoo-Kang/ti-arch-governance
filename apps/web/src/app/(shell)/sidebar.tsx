@@ -29,7 +29,9 @@ export function NavList({
   const listRef = useRef<HTMLDivElement>(null)
   const [mark, setMark] = useState<{ top: number; height: number } | null>(null)
   const items = groups.flatMap((g) => g.items)
-  const active = items.find((item) => isActive(pathname, item))?.href
+  const active = items
+    .filter((item) => isActive(pathname, item))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href
 
   useLayoutEffect(() => {
     const el = listRef.current?.querySelector<HTMLElement>('[aria-current="page"]')

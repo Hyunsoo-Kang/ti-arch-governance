@@ -15,7 +15,8 @@ export function Breadcrumb({ groups }: { groups: NavGroup[] }) {
   const over = useOverHero()
   const found = groups
     .flatMap((group) => group.items.map((item) => ({ group, item })))
-    .find(({ item }) => (item.exact ? pathname === item.href : pathname.startsWith(item.href)))
+    .filter(({ item }) => (item.exact ? pathname === item.href : pathname.startsWith(item.href)))
+    .sort((a, b) => b.item.href.length - a.item.href.length)[0]
   if (!found) return null
   const Icon = NAV_ICONS[found.item.icon]
   const detail = !found.item.exact && pathname !== found.item.href

@@ -25,6 +25,13 @@ export default async function ShellLayout({ children }: { children: ReactNode })
   ]
   const groups: NavGroup[] = [
     { label: t('groupMenu'), items: [{ href: '/', label: t('home'), icon: 'home', exact: true }] },
+    {
+      label: t('groupPrinciples'),
+      items: [
+        { href: '/principles', label: t('principles'), icon: 'principles' },
+        { href: '/principles/catalog', label: t('catalog'), icon: 'catalog' },
+      ],
+    },
     ...(admin.length > 0 ? [{ label: t('groupAdmin'), items: admin }] : []),
   ]
 

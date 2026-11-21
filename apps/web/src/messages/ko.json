@@ -149,7 +149,10 @@
     "audit": "감사 이력",
     "allDivisions": "전체 부문",
     "division": "사업부문 보기",
-    "taxonomy": "분류 관리"
+    "taxonomy": "분류 관리",
+    "groupPrinciples": "원칙",
+    "principles": "원칙 목록",
+    "catalog": "원칙 카탈로그"
   },
   "area": {
     "AA": "애플리케이션(AA)",
@@ -418,5 +421,12 @@
     "create": "새 태그 \"{name}\" 만들기",
     "remove": "{name} 태그 빼기",
     "hint": "Enter로 추가 · 기존 태그를 먼저 고르세요"
+  },
+  "principles": {
+    "title": "원칙",
+    "catalogTitle": "원칙 카탈로그"
+  },
+  "comments": {
+    "title": "댓글"
   }
 }

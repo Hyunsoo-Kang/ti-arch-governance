@@ -39,15 +39,16 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
 
 **Purpose**: 의존성과 모듈 골격
 
-- [ ] T001 웹 의존성을 정확한 버전으로 추가한다: `apps/web/package.json`
+- [X] T001 웹 의존성을 정확한 버전으로 추가한다: `apps/web/package.json`
   - `react-markdown@10.1.0`, `remark-gfm@4.0.1`, `rehype-sanitize@6.0.0`, `diff@9.0.0`, `@dnd-kit/core@6.3.1`,
     `@dnd-kit/sortable@10.0.0`
-- [ ] T002 [P] 원칙 모듈 골격을 만든다: `apps/api/src/modules/principles/{domain,application,infrastructure,presentation}/`,
+- [X] T002 [P] 원칙 모듈 골격을 만든다: `apps/api/src/modules/principles/{domain,application,infrastructure,presentation}/`,
   `principles.module.ts`, `index.ts`. `apps/api/src/app.module.ts`에 등록한다
-- [ ] T003 [P] 웹 원칙 기능 폴더와 문구 네임스페이스를 만든다: `apps/web/src/features/principles/`,
+- [X] T003 [P] 웹 원칙 기능 폴더와 문구 네임스페이스를 만든다: `apps/web/src/features/principles/`,
   `apps/web/src/messages/ko.json`의 `principles`·`comments` 네임스페이스
-- [ ] T004 [P] 사이드바에 "원칙" 그룹(원칙 목록·카탈로그)과 "새로 만들기 → 원칙"을 더한다. 원칙 작성 권한이 있는
+- [X] T004 [P] 사이드바에 "원칙" 그룹(원칙 목록·카탈로그)과 "새로 만들기 → 원칙"을 더한다. 원칙 작성 권한이 있는
   사용자에게만 새로 만들기를 연다: `apps/web/src/app/(shell)/nav-items.ts`, `apps/web/src/app/(shell)/nav-icons.ts`
+  - 진행: 상단 바에 "새로 만들기" 메뉴가 아직 없어, 새 원칙 진입은 목록 화면의 버튼으로 한다(T037). 사이드바 활성 표시는 가장 긴 경로 일치로 바꿨다
 
 ---
 
