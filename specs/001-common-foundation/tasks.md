@@ -417,22 +417,22 @@ description: "공통 기반 구현 작업 목록"
 
 ### Tests for User Story 6
 
-- [ ] T121 [P] [US6] 분류 규칙 단위 테스트를 쓴다: `apps/api/src/modules/taxonomy/domain/taxonomy-term.spec.ts`(`TaxonomyTerm.code` 형식·불변, 사용 중지 후 신규 선택 불가·기존 유지)와 `apps/api/src/modules/taxonomy/domain/tag-name.spec.ts`(`Tag.name` 정규화)
-- [ ] T122 [P] [US6] 분류 통합 테스트를 쓴다: `apps/api/test/integration/taxonomy.int.spec.ts`(관리자만 추가·변경 403, 비활성 term 지정 거부, 메타데이터 변경 시 버전 유지·감사 전/후, 서로 다른 유형 산출물을 같은 분류로 함께 조회, 태그 제안 상위 10)
+- [X] T121 [P] [US6] 분류 규칙 단위 테스트를 쓴다: `apps/api/src/modules/taxonomy/domain/taxonomy-term.spec.ts`(`TaxonomyTerm.code` 형식·불변, 사용 중지 후 신규 선택 불가·기존 유지)와 `apps/api/src/modules/taxonomy/domain/tag-name.spec.ts`(`Tag.name` 정규화)
+- [X] T122 [P] [US6] 분류 통합 테스트를 쓴다: `apps/api/test/integration/taxonomy.int.spec.ts`(관리자만 추가·변경 403, 비활성 term 지정 거부, 메타데이터 변경 시 버전 유지·감사 전/후, 서로 다른 유형 산출물을 같은 분류로 함께 조회, 태그 제안 상위 10)
 
 ### Implementation for User Story 6
 
-- [ ] T123 [US6] 분류 스키마를 만든다: `apps/api/prisma/schema/taxonomy.prisma`
+- [X] T123 [US6] 분류 스키마를 만든다: `apps/api/prisma/schema/taxonomy.prisma`
   - data-model.md 기준 필드: `TaxonomyTerm.scheme`, `TaxonomyTerm.code`, `TaxonomyTerm.label`, `TaxonomyTerm.active`, `TaxonomyTerm.sortOrder`, `Tag.name`(고유), `ArtifactTerm`, `ArtifactTag`
-  - 마이그레이션 `apps/api/prisma/migrations/0004_taxonomy/migration.sql`(`Tag.name` trigram 인덱스)
+  - 마이그레이션 `apps/api/prisma/migrations/0008_taxonomy/migration.sql`(`Tag.name` trigram 인덱스, 분류 값 삭제 금지 트리거)
   - `apps/api/prisma/seed.ts`에 AA·TA·DA와 기본 기술 카테고리 추가
-- [ ] T124 [P] [US6] 분류 도메인을 만든다: `apps/api/src/modules/taxonomy/domain/taxonomy-term.ts`, `apps/api/src/modules/taxonomy/domain/tag-name.ts`
-- [ ] T125 [US6] 분류 서비스를 만든다: `apps/api/src/modules/taxonomy/application/taxonomy.service.ts`(term 추가·변경, 태그 제안, 산출물 메타데이터용 `resolveTerms`·`upsertTags`)와 `apps/api/src/modules/taxonomy/index.ts`
-- [ ] T126 [US6] 메타데이터 변경을 만든다: `apps/api/src/modules/artifacts/application/update-metadata.handler.ts`(`If-Match`를 `Artifact.version`과 비교, taxonomy 공개 서비스 사용, 산출물 버전 유지, 감사 전/후)와 `artifacts.controller.ts`의 `PATCH /artifacts/{code}/metadata`. `list-artifacts.query.ts`에 `termId`·`tag` 필터를 더한다(FR-027)
-- [ ] T127 [US6] 분류 API를 만든다: `apps/api/src/modules/taxonomy/presentation/taxonomy.controller.ts`(`/taxonomy/terms`, `/taxonomy/terms/{termId}`, `/tags/suggest`)
-- [ ] T128 [US6] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T129 [P] [US6] 분류 관리 화면을 만든다: `apps/web/src/app/(shell)/admin/taxonomy/page.tsx`, `apps/web/src/features/taxonomy/term-table.tsx`(추가·이름 변경·사용 중지)
-- [ ] T130 [P] [US6] 태그 입력 컴포넌트를 만든다: `apps/web/src/shared/ui/tag-input.tsx`(입력 중 `/tags/suggest` 제안을 먼저 보여 주고 새 태그는 확인 후 추가)
+- [X] T124 [P] [US6] 분류 도메인을 만든다: `apps/api/src/modules/taxonomy/domain/taxonomy-term.ts`, `apps/api/src/modules/taxonomy/domain/tag-name.ts`
+- [X] T125 [US6] 분류 서비스를 만든다: `apps/api/src/modules/taxonomy/application/taxonomy.service.ts`(term 추가·변경, 태그 제안, 산출물 메타데이터용 `resolveTerms`·`upsertTags`)와 `apps/api/src/modules/taxonomy/index.ts`
+- [X] T126 [US6] 메타데이터 변경을 만든다: `apps/api/src/modules/artifacts/application/update-metadata.handler.ts`(`If-Match`를 `Artifact.version`과 비교, taxonomy 공개 서비스 사용, 산출물 버전 유지, 감사 전/후)와 `artifacts.controller.ts`의 `PATCH /artifacts/{code}/metadata`. `list-artifacts.query.ts`에 `termId`·`tag` 필터를 더한다(FR-027)
+- [X] T127 [US6] 분류 API를 만든다: `apps/api/src/modules/taxonomy/presentation/taxonomy.controller.ts`(`/taxonomy/terms`, `/taxonomy/terms/{termId}`, `/tags/suggest`)
+- [X] T128 [US6] 명세와 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T129 [P] [US6] 분류 관리 화면을 만든다: `apps/web/src/app/(shell)/admin/taxonomy/page.tsx`, `apps/web/src/features/taxonomy/term-table.tsx`(추가·이름 변경·사용 중지)
+- [X] T130 [P] [US6] 태그 입력 컴포넌트를 만든다: `apps/web/src/shared/ui/tag-input.tsx`(입력 중 `/tags/suggest` 제안을 먼저 보여 주고 새 태그는 확인 후 추가)
 
 **Checkpoint**: 모든 스토리가 독립적으로 동작한다
 
