@@ -111,6 +111,7 @@ export function Brand({ collapsed = false }: { collapsed?: boolean }) {
 
 export function Sidebar({ groups, initialCollapsed }: { groups: NavGroup[]; initialCollapsed: boolean }) {
   const t = useTranslations('nav')
+  const tApp = useTranslations('app')
   const [collapsed, setCollapsed] = useState(initialCollapsed)
 
   function toggle() {
@@ -148,7 +149,7 @@ export function Sidebar({ groups, initialCollapsed }: { groups: NavGroup[]; init
         <NavList groups={groups} collapsed={collapsed} />
       </nav>
       <div className={cn('px-1.5 transition-opacity duration-200', collapsed && 'opacity-0')}>
-        <img src="/logo.svg" alt="ASIANA IDT" className="logo-light h-auto w-24" />
+        <img src="/logo.svg" alt={tApp('company')} className="logo-light h-auto w-24" />
         <img src="/logo-white.svg" alt="" aria-hidden className="logo-dark h-auto w-24" />
       </div>
     </aside>

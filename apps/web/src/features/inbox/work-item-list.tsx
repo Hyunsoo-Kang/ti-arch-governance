@@ -61,7 +61,7 @@ export function WorkItemList() {
       {items.map((item) => {
         const { icon: Icon, tone } = KINDS[item.kind] ?? {
           icon: CalendarClock,
-          tone: 'bg-surface-2 text-muted',
+          tone: cn('bg-surface-2 text-muted'),
         }
         const body = (
           <>
@@ -92,8 +92,9 @@ export function WorkItemList() {
             </span>
           </>
         )
-        const className =
-          'group flex items-center gap-3 rounded-2xl border bg-background p-3.5 transition-all hover:-translate-y-0.5 hover:shadow-card'
+        const className = cn(
+          'group flex items-center gap-3 rounded-2xl border bg-background p-3.5 transition-all hover:-translate-y-0.5 hover:shadow-card',
+        )
         return (
           <li key={item.id}>
             {item.link ? (

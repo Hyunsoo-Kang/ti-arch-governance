@@ -191,7 +191,7 @@ export function CommandPalette({ screens }: { screens: NavItem[] }) {
             over ? 'bg-white/15 text-white' : 'bg-surface-2 text-muted',
           )}
         >
-          ⌘K
+          {t('shortcut')}
         </kbd>
       </button>
       <MorphPanel
@@ -268,10 +268,10 @@ export function CommandPalette({ screens }: { screens: NavItem[] }) {
             <kbd className="font-sans font-bold">↑↓</kbd> {t('move')}
           </span>
           <span>
-            <kbd className="font-sans font-bold">Enter</kbd> {t('open')}
+            <kbd className="font-sans font-bold">{t('enterKey')}</kbd> {t('open')}
           </span>
           <span>
-            <kbd className="font-sans font-bold">Esc</kbd> {t('close')}
+            <kbd className="font-sans font-bold">{t('escKey')}</kbd> {t('close')}
           </span>
         </div>
       </MorphPanel>

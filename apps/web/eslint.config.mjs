@@ -1,4 +1,5 @@
 import boundaries from 'eslint-plugin-boundaries'
+import i18next from 'eslint-plugin-i18next'
 import { base } from '@tig/config/eslint'
 
 export default [
@@ -42,6 +43,21 @@ export default [
               message: 'shared는 app·features에 의존하지 않는다',
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/**/*.spec.tsx', 'src/**/*.test.tsx'],
+    plugins: { i18next },
+    rules: {
+      'i18next/no-literal-string': [
+        2,
+        {
+          mode: 'jsx-only',
+          'jsx-attributes': { include: ['alt', 'title', 'placeholder', 'label', 'eyebrow', 'aria-label'] },
+          callees: { exclude: ['cn', 'clsx'] },
         },
       ],
     },

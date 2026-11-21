@@ -13,7 +13,7 @@ export default async function LoginPage({
   const next = safeNext((await searchParams)['next'])
   return (
     <>
-      <AuthHeading eyebrow="SIGN IN" title={t('loginTitle')} lead={t('loginLead')} />
+      <AuthHeading eyebrow={t('loginEyebrow')} title={t('loginTitle')} lead={t('loginLead')} />
       <LoginForm next={next} />
       <p className="mt-8 border-t pt-6 text-center text-sm text-muted">
         {t('toSignupLead')}{' '}

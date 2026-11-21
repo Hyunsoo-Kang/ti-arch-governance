@@ -39,7 +39,7 @@ export function Breadcrumb({ groups }: { groups: NavGroup[] }) {
       <ol className="flex min-w-0 items-center gap-1.5 text-sm">
         {crumbs.map((crumb, i) => {
           const last = i === crumbs.length - 1
-          const tone = over ? 'text-white/75' : 'text-muted'
+          const tone = cn(over ? 'text-white/75' : 'text-muted')
           return (
             <li
               key={crumb.label}

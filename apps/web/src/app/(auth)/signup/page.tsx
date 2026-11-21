@@ -16,7 +16,7 @@ export default async function SignupPage({
   const org: OrgOption[] = data ?? []
   return (
     <>
-      <AuthHeading eyebrow="JOIN" title={t('signupTitle')} lead={t('signupLead')} />
+      <AuthHeading eyebrow={t('signupEyebrow')} title={t('signupTitle')} lead={t('signupLead')} />
       <SignupForm org={org} next={next} />
       <p className="mt-6 border-t pt-5 text-center text-sm text-muted">
         {t('toLoginLead')}{' '}

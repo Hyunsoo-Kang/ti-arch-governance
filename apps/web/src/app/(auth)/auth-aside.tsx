@@ -22,6 +22,7 @@ const STEPS = [
 
 export function AuthAside() {
   const t = useTranslations('landing')
+  const tApp = useTranslations('app')
   const signup = usePathname().startsWith('/signup')
   const prefix = signup ? 'signup.' : ''
   const rows = signup ? STEPS : AREAS
@@ -49,7 +50,7 @@ export function AuthAside() {
         ) : null}
         <img
           src="/logo-en-white.svg"
-          alt="ASIANA IDT"
+          alt={tApp('company')}
           className="m-6 h-auto w-36 drop-shadow lg:m-10 lg:w-44"
         />
       </div>
