@@ -17,6 +17,7 @@ export type { DivisionRefView, UserRefView } from './application/artifact-views.
 export { LinkDto, UserRefDto } from './presentation/dto/artifact.dto.js'
 export { GetVersionQuery } from './application/get-version.query.js'
 export { GetLinksQuery } from './application/get-links.query.js'
+export { GetArtifactQuery } from './application/get-artifact.query.js'
 export { UpdateMetadataHandler } from './application/update-metadata.handler.js'
 export { etagOf, type LinkView } from './application/artifact-views.js'
 export { normalizeDivisions } from './domain/artifact.js'

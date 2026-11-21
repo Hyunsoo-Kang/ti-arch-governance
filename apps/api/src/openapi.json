@@ -2498,6 +2498,137 @@
       }
     },
     "/api/v1/principles": {
+      "get": {
+        "operationId": "Principles_list",
+        "parameters": [
+          {
+            "name": "area",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ArchitectArea"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/VersionStatus"
+            }
+          },
+          {
+            "name": "division",
+            "required": false,
+            "in": "query",
+            "description": "이 부문이 범위에 든 원칙과 전사 공통",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
+            }
+          },
+          {
+            "name": "termId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "tag",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeDeprecated",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrinciplePageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "principles"
+        ]
+      },
       "post": {
         "operationId": "Principles_create",
         "parameters": [],
@@ -2543,6 +2674,57 @@
             }
           },
           "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "principles"
+        ]
+      }
+    },
+    "/api/v1/principles/{code}": {
+      "get": {
+        "operationId": "Principles_detail",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^PRN-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrincipleDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
             "description": "RFC 9457 Problem Details",
             "content": {
               "application/json": {
@@ -4204,6 +4386,68 @@
           "deprecated"
         ]
       },
+      "TaxonomyScheme": {
+        "type": "string",
+        "enum": [
+          "architect_area",
+          "tech_category"
+        ]
+      },
+      "TaxonomyTermDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheme": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaxonomyScheme"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "example": "cloud"
+          },
+          "label": {
+            "type": "string",
+            "example": "클라우드"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "usage": {
+            "type": "number",
+            "description": "이 분류가 붙은 산출물 수(목록 조회에서만)"
+          }
+        },
+        "required": [
+          "id",
+          "scheme",
+          "code",
+          "label",
+          "active"
+        ]
+      },
+      "TagDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "kafka"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "ArtifactSummaryDto": {
         "type": "object",
         "properties": {
@@ -4218,10 +4462,34 @@
               }
             ]
           },
+          "architectArea": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "AA",
+              "TA",
+              "DA",
+              null
+            ]
+          },
           "divisions": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DivisionDto"
+            }
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyTermDto"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagDto"
             }
           },
           "title": {
@@ -4255,7 +4523,10 @@
         "required": [
           "code",
           "type",
+          "architectArea",
           "divisions",
+          "terms",
+          "tags",
           "title",
           "status",
           "needsReview",
@@ -4339,68 +4610,6 @@
           "needsReview",
           "title",
           "approvedAt"
-        ]
-      },
-      "TaxonomyScheme": {
-        "type": "string",
-        "enum": [
-          "architect_area",
-          "tech_category"
-        ]
-      },
-      "TaxonomyTermDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "scheme": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TaxonomyScheme"
-              }
-            ]
-          },
-          "code": {
-            "type": "string",
-            "example": "cloud"
-          },
-          "label": {
-            "type": "string",
-            "example": "클라우드"
-          },
-          "active": {
-            "type": "boolean"
-          },
-          "usage": {
-            "type": "number",
-            "description": "이 분류가 붙은 산출물 수(목록 조회에서만)"
-          }
-        },
-        "required": [
-          "id",
-          "scheme",
-          "code",
-          "label",
-          "active"
-        ]
-      },
-      "TagDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "example": "kafka"
-          }
-        },
-        "required": [
-          "id",
-          "name"
         ]
       },
       "ArtifactDetailDto": {
@@ -4824,108 +5033,6 @@
           "href"
         ]
       },
-      "PrincipleScopeDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "common",
-              "divisions"
-            ]
-          },
-          "codes": {
-            "type": "array",
-            "description": "kind=divisions일 때 1개 이상",
-            "items": {
-              "type": "string",
-              "enum": [
-                "FIN",
-                "AIR",
-                "LOG",
-                "MOB"
-              ]
-            }
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "CreatePrincipleDto": {
-        "type": "object",
-        "properties": {
-          "statement": {
-            "type": "string",
-            "maxLength": 10000,
-            "description": "마크다운"
-          },
-          "rationale": {
-            "type": "string",
-            "maxLength": 10000
-          },
-          "implications": {
-            "type": "string",
-            "maxLength": 10000
-          },
-          "relatedCitations": {
-            "maxItems": 20,
-            "example": [
-              "PRN-AA-0001@v1"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "area": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ArchitectArea"
-              }
-            ]
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "scope": {
-            "$ref": "#/components/schemas/PrincipleScopeDto"
-          },
-          "termIds": {
-            "maxItems": 30,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "tags": {
-            "maxItems": 30,
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "area",
-          "name",
-          "scope"
-        ]
-      },
-      "CreatedPrincipleDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "example": "PRN-TA-0003"
-          }
-        },
-        "required": [
-          "code"
-        ]
-      },
       "PrincipleScopeViewDto": {
         "type": "object",
         "properties": {
@@ -4945,6 +5052,93 @@
         },
         "required": [
           "kind"
+        ]
+      },
+      "PrincipleSummaryDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VersionStatus"
+              }
+            ]
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "hasOpenDraft": {
+            "type": "boolean"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/PrincipleScopeViewDto"
+          },
+          "needsReview": {
+            "type": "boolean"
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyTermDto"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagDto"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "code",
+          "area",
+          "name",
+          "status",
+          "versionNo",
+          "hasOpenDraft",
+          "scope",
+          "needsReview",
+          "terms",
+          "tags",
+          "updatedAt"
+        ]
+      },
+      "PrinciplePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrincipleSummaryDto"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
         ]
       },
       "ReviewerDto": {
@@ -5079,6 +5273,10 @@
           "comment": {
             "type": "boolean"
           },
+          "metadata": {
+            "type": "boolean",
+            "description": "태그·기술 카테고리 변경"
+          },
           "export": {
             "type": "boolean"
           }
@@ -5091,6 +5289,7 @@
           "revise",
           "deprecate",
           "comment",
+          "metadata",
           "export"
         ]
       },
@@ -5214,6 +5413,247 @@
           "unresolvedComments",
           "etag",
           "permissions"
+        ]
+      },
+      "PrincipleHistoryDto": {
+        "type": "object",
+        "properties": {
+          "versionNo": {
+            "type": "number"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VersionStatus"
+              }
+            ]
+          },
+          "author": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "approvedBy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRefDto"
+            }
+          },
+          "approvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rejectionReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "versionNo",
+          "status",
+          "author",
+          "approvedBy",
+          "approvedAt",
+          "rejectionReasons",
+          "createdAt"
+        ]
+      },
+      "PrincipleDetailDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "owner": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "lifecycle": {
+            "type": "string",
+            "enum": [
+              "active",
+              "deprecated"
+            ]
+          },
+          "replacedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "current": {
+            "$ref": "#/components/schemas/PrincipleVersionDto"
+          },
+          "openDraftVersionNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrincipleHistoryDto"
+            }
+          },
+          "referencedBy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkDto"
+            }
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyTermDto"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagDto"
+            }
+          },
+          "catalogRank": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "etag": {
+            "type": "string",
+            "description": "메타데이터 락(PATCH /artifacts/{code}/metadata)"
+          }
+        },
+        "required": [
+          "code",
+          "area",
+          "owner",
+          "lifecycle",
+          "replacedBy",
+          "current",
+          "openDraftVersionNo",
+          "versions",
+          "referencedBy",
+          "terms",
+          "tags",
+          "catalogRank",
+          "etag"
+        ]
+      },
+      "PrincipleScopeDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "common",
+              "divisions"
+            ]
+          },
+          "codes": {
+            "type": "array",
+            "description": "kind=divisions일 때 1개 이상",
+            "items": {
+              "type": "string",
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "CreatePrincipleDto": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "마크다운"
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "implications": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "relatedCitations": {
+            "maxItems": 20,
+            "example": [
+              "PRN-AA-0001@v1"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "scope": {
+            "$ref": "#/components/schemas/PrincipleScopeDto"
+          },
+          "termIds": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "tags": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "area",
+          "name",
+          "scope"
+        ]
+      },
+      "CreatedPrincipleDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "PRN-TA-0003"
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "EditPrincipleDraftDto": {

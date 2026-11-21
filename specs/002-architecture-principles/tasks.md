@@ -294,38 +294,44 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
 
 ### Tests for User Story 3
 
-- [ ] T053 [P] [US3] 조회 통합 테스트를 쓴다: `apps/api/test/integration/principles.int.spec.ts`(조회 describe)
+- [X] T053 [P] [US3] 조회 통합 테스트를 쓴다: `apps/api/test/integration/principles.int.spec.ts`(조회 describe)
   - 영역·상태·부문·기술 카테고리·태그 AND 필터, 이름·본문 검색, 폐기 기본 제외
   - 영업은 승인본만, 다른 부문 원칙 미노출(목록·상세·⌘K·버전 주소 404)
   - 상세 버전 이력(승인자 목록·반려 사유), `referencedBy`는 볼 수 있는 것만
   - 이전 버전 주소에 `latestApprovedVersionNo`
-- [ ] T054 [P] [US3] 조회 E2E를 쓴다: `apps/web/e2e/principles.spec.ts`(조회 test)
+- [X] T054 [P] [US3] 조회 E2E를 쓴다: `apps/web/e2e/principles.spec.ts`(조회 test)
   - 필터 → 주소 유지 → 새로고침, 인용 복사(클립보드), 버전 비교 화면, axe 검사
 
 ### Implementation for User Story 3
 
-- [ ] T055 [US3] 목록 조회를 만든다: `apps/api/src/modules/principles/application/list-principles.query.ts`
+- [X] T055 [US3] 목록 조회를 만든다: `apps/api/src/modules/principles/application/list-principles.query.ts`
   - 커널 `list` + 원칙 필드, 커서 페이지
-- [ ] T056 [US3] 상세·버전 조회를 만든다
+- [X] T056 [US3] 상세·버전 조회를 만든다
   - 대상: `apps/api/src/modules/principles/application/get-principle.query.ts`, `get-principle-version.query.ts`
   - 버전 이력, 검토 요청, 편집자, 관련·참조(커널 `findReferencing`), `permissions`
-- [ ] T057 [US3] 조회 엔드포인트를 더하고 OpenAPI·클라이언트를 갱신한다: `GET /principles`, `GET /principles/{code}`
-- [ ] T058 [US3] ⌘K 검색 결과에 원칙 링크를 연결한다(`/principles/{code}`): `apps/api/src/modules/search/`,
+- [X] T057 [US3] 조회 엔드포인트를 더하고 OpenAPI·클라이언트를 갱신한다: `GET /principles`, `GET /principles/{code}`
+- [X] T058 [US3] ⌘K 검색 결과에 원칙 링크를 연결한다(`/principles/{code}`): `apps/api/src/modules/search/`,
   `apps/web/src/app/(shell)/command-palette.tsx`
-- [ ] T059 [P] [US3] 목록 화면을 만든다: `apps/web/src/app/(shell)/principles/page.tsx`, `apps/web/src/features/principles/principle-list.tsx`
+- [X] T059 [P] [US3] 목록 화면을 만든다: `apps/web/src/app/(shell)/principles/page.tsx`, `apps/web/src/features/principles/principle-list.tsx`
   - 필터 막대(영역 세그먼트, 상태, 부문, 기술 카테고리, 태그, 검색, 폐기 포함). 입력은 SpringyInput `size="sm"`
   - 필터는 주소 쿼리로 관리, 빈·로딩·오류 상태
-- [ ] T060 [US3] 상세 화면을 완성한다: `apps/web/src/app/(shell)/principles/[code]/page.tsx`, `apps/web/src/features/principles/principle-view.tsx`
+- [X] T060 [US3] 상세 화면을 완성한다: `apps/web/src/app/(shell)/principles/[code]/page.tsx`, `apps/web/src/features/principles/principle-view.tsx`
   - 네 항목 렌더(마크다운), 범위·분류·태그, 재검토 필요 표시, 버전 이력, 참조하는/참조되는 산출물, 인용 복사
   - 메타데이터 편집은 001 PATCH `/artifacts/{code}/metadata`를 쓴다
-- [ ] T061 [P] [US3] 버전 주소 화면을 만든다: `apps/web/src/app/(shell)/principles/[code]/v/[versionNo]/page.tsx`
+- [X] T061 [P] [US3] 버전 주소 화면을 만든다: `apps/web/src/app/(shell)/principles/[code]/v/[versionNo]/page.tsx`
   - "대체됨 · 최신은 vN" 안내
-- [ ] T062 [P] [US3] 버전 비교 화면을 만든다(P6): `apps/web/src/app/(shell)/principles/[code]/compare/page.tsx`,
+- [X] T062 [P] [US3] 버전 비교 화면을 만든다(P6): `apps/web/src/app/(shell)/principles/[code]/compare/page.tsx`,
   `apps/web/src/features/principles/version-diff.tsx`
   - 두 버전 선택, 항목별 `diffWords`, 범위 부문 추가·제거
   - 충돌 대화상자(T035)도 이 컴포넌트를 쓴다
 
 **Checkpoint**: P1 스토리 3개 완료. 원칙을 쓰고, 승인하고, 찾아 인용할 수 있다 → 배포 가능 MVP
+
+- 진행 메모
+  - 커널 목록 요약에 영역·기술 카테고리·태그를 더하고, 필터 `divisionAnyOf`를 더했다. ⌘K는 원칙을 `/principles/{code}`로 연다.
+  - 버전 주소 `/principles/{code}/v/{n}`은 상세 `?v=n`으로 넘긴다.
+  - 감사 화면의 `Segment`를 `shared/ui/segment.tsx`로 옮겨 함께 쓴다.
+  - E2E 로그인이 접속 주소당 시간 20회 발송 제한에 걸려, 로그인마다 사용한 e2e 코드를 지운다(`dev:reset-codes --consumed`).
 
 ---
 

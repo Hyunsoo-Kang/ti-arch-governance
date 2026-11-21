@@ -47,6 +47,7 @@ import { CommentsController } from './presentation/comments.controller.js'
     COMMENT_POLICIES,
     GetVersionQuery,
     GetLinksQuery,
+    GetArtifactQuery,
     ListArtifactsQuery,
     UpdateMetadataHandler,
   ],

@@ -7,6 +7,12 @@ export const summaryInclude = {
     select: { division: { select: { id: true, code: true, name: true, sortOrder: true } } },
     orderBy: { division: { sortOrder: 'asc' } },
   },
+  terms: {
+    select: {
+      term: { select: { id: true, scheme: true, code: true, label: true, active: true, sortOrder: true } },
+    },
+  },
+  tags: { select: { tag: { select: { id: true, name: true } } } },
   versions: {
     orderBy: { versionNo: 'asc' },
     select: {
@@ -41,6 +47,12 @@ export function summarizeArtifact(actor: Subject, row: SummaryRow): ArtifactSumm
   return {
     code: row.code,
     type: row.type,
+    architectArea: row.architectArea,
+    terms: row.terms
+      .map((t) => t.term)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(({ sortOrder: _s, ...term }) => term),
+    tags: row.tags.map((t) => t.tag).sort((a, b) => a.name.localeCompare(b.name)),
     divisions: row.divisions.map(({ division: d }) => ({
       id: d.id,
       code: d.code as DivisionCode,

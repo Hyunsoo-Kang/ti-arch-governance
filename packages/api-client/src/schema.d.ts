@@ -518,9 +518,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["Principles_list"];
         put?: never;
         post: operations["Principles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Principles_detail"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -882,11 +898,35 @@ export interface components {
         ArtifactType: "PRN" | "BSL" | "ADR" | "REV" | "CMP";
         /** @enum {string} */
         VersionStatus: "draft" | "in_review" | "approved" | "rejected" | "waived" | "superseded" | "deprecated";
+        /** @enum {string} */
+        TaxonomyScheme: "architect_area" | "tech_category";
+        TaxonomyTermDto: {
+            /** Format: uuid */
+            id: string;
+            scheme: components["schemas"]["TaxonomyScheme"];
+            /** @example cloud */
+            code: string;
+            /** @example 클라우드 */
+            label: string;
+            active: boolean;
+            /** @description 이 분류가 붙은 산출물 수(목록 조회에서만) */
+            usage?: number;
+        };
+        TagDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example kafka */
+            name: string;
+        };
         ArtifactSummaryDto: {
             /** @example PRN-AA-0007 */
             code: string;
             type: components["schemas"]["ArtifactType"];
+            /** @enum {string|null} */
+            architectArea: "AA" | "TA" | "DA" | null;
             divisions: components["schemas"]["DivisionDto"][];
+            terms: components["schemas"]["TaxonomyTermDto"][];
+            tags: components["schemas"]["TagDto"][];
             /** @description 볼 수 있는 가장 최신 버전의 제목 */
             title: string;
             status: components["schemas"]["VersionStatus"];
@@ -914,26 +954,6 @@ export interface components {
             title: string;
             /** Format: date-time */
             approvedAt: string | null;
-        };
-        /** @enum {string} */
-        TaxonomyScheme: "architect_area" | "tech_category";
-        TaxonomyTermDto: {
-            /** Format: uuid */
-            id: string;
-            scheme: components["schemas"]["TaxonomyScheme"];
-            /** @example cloud */
-            code: string;
-            /** @example 클라우드 */
-            label: string;
-            active: boolean;
-            /** @description 이 분류가 붙은 산출물 수(목록 조회에서만) */
-            usage?: number;
-        };
-        TagDto: {
-            /** Format: uuid */
-            id: string;
-            /** @example kafka */
-            name: string;
         };
         ArtifactDetailDto: {
             /** @example PRN-AA-0007 */
@@ -1032,37 +1052,28 @@ export interface components {
             /** @example /artifacts/PRN-AA-0007 */
             href: string;
         };
-        PrincipleScopeDto: {
-            /** @enum {string} */
-            kind: "common" | "divisions";
-            /** @description kind=divisions일 때 1개 이상 */
-            codes?: ("FIN" | "AIR" | "LOG" | "MOB")[];
-        };
-        CreatePrincipleDto: {
-            /** @description 마크다운 */
-            statement?: string;
-            rationale?: string;
-            implications?: string;
-            /**
-             * @example [
-             *       "PRN-AA-0001@v1"
-             *     ]
-             */
-            relatedCitations?: string[];
-            area: components["schemas"]["ArchitectArea"];
-            name: string;
-            scope: components["schemas"]["PrincipleScopeDto"];
-            termIds?: string[];
-            tags?: string[];
-        };
-        CreatedPrincipleDto: {
-            /** @example PRN-TA-0003 */
-            code: string;
-        };
         PrincipleScopeViewDto: {
             /** @enum {string} */
             kind: "common" | "divisions";
             codes?: string[];
+        };
+        PrincipleSummaryDto: {
+            code: string;
+            area: components["schemas"]["ArchitectArea"];
+            name: string;
+            status: components["schemas"]["VersionStatus"];
+            versionNo: number;
+            hasOpenDraft: boolean;
+            scope: components["schemas"]["PrincipleScopeViewDto"];
+            needsReview: boolean;
+            terms: components["schemas"]["TaxonomyTermDto"][];
+            tags: components["schemas"]["TagDto"][];
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PrinciplePageDto: {
+            items: components["schemas"]["PrincipleSummaryDto"][];
+            nextCursor: string | null;
         };
         ReviewerDto: {
             user: components["schemas"]["UserRefDto"];
@@ -1098,6 +1109,8 @@ export interface components {
             revise: boolean;
             deprecate: boolean;
             comment: boolean;
+            /** @description 태그·기술 카테고리 변경 */
+            metadata: boolean;
             export: boolean;
         };
         PrincipleVersionDto: {
@@ -1126,6 +1139,61 @@ export interface components {
             unresolvedComments: number;
             etag: string;
             permissions: components["schemas"]["PrinciplePermissionsDto"];
+        };
+        PrincipleHistoryDto: {
+            versionNo: number;
+            status: components["schemas"]["VersionStatus"];
+            author: components["schemas"]["UserRefDto"];
+            approvedBy: components["schemas"]["UserRefDto"][];
+            /** Format: date-time */
+            approvedAt: string | null;
+            rejectionReasons: string[];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PrincipleDetailDto: {
+            code: string;
+            area: components["schemas"]["ArchitectArea"];
+            owner: components["schemas"]["UserRefDto"];
+            /** @enum {string} */
+            lifecycle: "active" | "deprecated";
+            replacedBy: string | null;
+            current: components["schemas"]["PrincipleVersionDto"];
+            openDraftVersionNo: number | null;
+            versions: components["schemas"]["PrincipleHistoryDto"][];
+            referencedBy: components["schemas"]["LinkDto"][];
+            terms: components["schemas"]["TaxonomyTermDto"][];
+            tags: components["schemas"]["TagDto"][];
+            catalogRank: number | null;
+            /** @description 메타데이터 락(PATCH /artifacts/{code}/metadata) */
+            etag: string;
+        };
+        PrincipleScopeDto: {
+            /** @enum {string} */
+            kind: "common" | "divisions";
+            /** @description kind=divisions일 때 1개 이상 */
+            codes?: ("FIN" | "AIR" | "LOG" | "MOB")[];
+        };
+        CreatePrincipleDto: {
+            /** @description 마크다운 */
+            statement?: string;
+            rationale?: string;
+            implications?: string;
+            /**
+             * @example [
+             *       "PRN-AA-0001@v1"
+             *     ]
+             */
+            relatedCitations?: string[];
+            area: components["schemas"]["ArchitectArea"];
+            name: string;
+            scope: components["schemas"]["PrincipleScopeDto"];
+            termIds?: string[];
+            tags?: string[];
+        };
+        CreatedPrincipleDto: {
+            /** @example PRN-TA-0003 */
+            code: string;
         };
         EditPrincipleDraftDto: {
             /** @description 마크다운 */
@@ -3005,6 +3073,54 @@ export interface operations {
             };
         };
     };
+    Principles_list: {
+        parameters: {
+            query?: {
+                area?: components["schemas"]["ArchitectArea"];
+                status?: components["schemas"]["VersionStatus"];
+                /** @description 이 부문이 범위에 든 원칙과 전사 공통 */
+                division?: "FIN" | "AIR" | "LOG" | "MOB";
+                termId?: string[];
+                tag?: string[];
+                q?: string;
+                includeDeprecated?: boolean;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrinciplePageDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     Principles_create: {
         parameters: {
             query?: never;
@@ -3046,6 +3162,45 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrincipleDetailDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

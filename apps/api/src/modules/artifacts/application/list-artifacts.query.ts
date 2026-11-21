@@ -22,6 +22,7 @@ export interface ArtifactListFilter {
   q?: string | undefined
   includeDeprecated?: boolean | undefined
   divisionCode?: DivisionCode | undefined
+  divisionAnyOf?: DivisionCode[] | undefined
   status?: VersionStatus | undefined
   needsReview?: boolean | undefined
   termIds?: string[] | undefined
@@ -47,6 +48,8 @@ export class ListArtifactsQuery {
     if (filter.architectArea) where.push({ architectArea: filter.architectArea })
     if (filter.includeDeprecated === false) where.push({ lifecycle: 'active' })
     if (filter.divisionCode) where.push({ divisions: { some: { division: { code: filter.divisionCode } } } })
+    if (filter.divisionAnyOf)
+      where.push({ divisions: { some: { division: { code: { in: filter.divisionAnyOf } } } } })
     if (filter.status) where.push({ versions: { some: { status: filter.status } } })
     if (filter.needsReview) where.push({ versions: { some: { needsReviewSince: { not: null } } } })
     for (const termId of filter.termIds ?? []) where.push({ terms: { some: { termId } } })

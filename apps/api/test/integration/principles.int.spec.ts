@@ -178,7 +178,8 @@ describe('원칙 (002)', () => {
   })
 
   describe('검토·승인 (US2)', () => {
-    const ta = (division: 'FIN' | 'AIR' | 'LOG' = 'FIN') => createUser({ grants: [{ role: 'architect', area: 'TA', division }] })
+    const ta = (division: 'FIN' | 'AIR' | 'LOG' = 'FIN') =>
+      createUser({ grants: [{ role: 'architect', area: 'TA', division }] })
     const ready = async (author: TestUser, scope: object = { kind: 'divisions', codes: ['FIN'] }) =>
       (
         (await create(author, { area: 'TA', name: '검토 원칙', scope, ...fields }).expect(201)).body as {
@@ -394,6 +395,118 @@ describe('원칙 (002)', () => {
       await call('delete', `/users/${lee.id}/roles/${leeRole.id}`, admin).expect(204)
       expect((await version(kim, second)).status).toBe('in_review')
       expect(await openWork(kim, 'principle_reviewer_needed')).toBe(1)
+    })
+  })
+
+  describe('조회·인용 (US3)', () => {
+    const ta = (division: 'FIN' | 'AIR' = 'FIN') =>
+      createUser({ grants: [{ role: 'architect', area: 'TA', division }] })
+    const approved = async (
+      author: TestUser,
+      reviewer: TestUser,
+      input: { name: string; scope?: object; statement?: string; area?: string },
+    ) => {
+      const code = (
+        (
+          await create(author, {
+            area: input.area ?? 'TA',
+            name: input.name,
+            scope: input.scope ?? { kind: 'divisions', codes: ['FIN'] },
+            ...fields,
+            ...(input.statement ? { statement: input.statement } : {}),
+          }).expect(201)
+        ).body as { code: string }
+      ).code
+      await call('post', `/principles/${code}/versions/1/review-request`, author)
+        .send({ reviewerIds: [reviewer.id] })
+        .expect(201)
+      await call('post', `/principles/${code}/versions/1/decisions`, reviewer)
+        .send({ decision: 'approve' })
+        .expect(200)
+      return code
+    }
+    const codesOf = async (user: TestUser, query = '') =>
+      (
+        (await call('get', `/principles${query}`, user).expect(200)).body as { items: { code: string }[] }
+      ).items
+        .map((i) => i.code)
+        .sort()
+
+    it('영역·상태·부문·검색으로 거르고 권한 밖·초안은 영업에게 보이지 않는다', async () => {
+      const kim = await ta()
+      const lee = await ta()
+      const air = await ta('AIR')
+      const airPeer = await ta('AIR')
+      const finSales = await createUser({ grants: [{ role: 'sales', division: 'FIN' }] })
+      const logSales = await createUser({ grants: [{ role: 'sales', division: 'LOG' }] })
+      const fin = await approved(kim, lee, { name: '금융 원칙', statement: '이벤트 기반 연동을 쓴다' })
+      const airOnly = await approved(air, airPeer, {
+        name: '항공 원칙',
+        scope: { kind: 'divisions', codes: ['AIR'] },
+      })
+      const draft = (
+        (
+          await create(kim, {
+            area: 'TA',
+            name: '금융 초안',
+            scope: { kind: 'divisions', codes: ['FIN'] },
+          }).expect(201)
+        ).body as { code: string }
+      ).code
+
+      expect(await codesOf(finSales)).toEqual([fin])
+      expect(await codesOf(logSales)).toEqual([])
+      expect(await codesOf(kim)).toEqual([fin, draft].sort())
+      expect(await codesOf(kim, '?status=draft')).toEqual([draft])
+      expect(await codesOf(kim, '?q=이벤트')).toEqual([fin])
+      expect(await codesOf(air, '?division=AIR')).toEqual([airOnly])
+      expect(await codesOf(kim, '?area=AA')).toEqual([])
+      await call('get', `/principles/${draft}`, finSales).expect(404)
+      await call('get', `/principles/${airOnly}`, finSales).expect(404)
+      const hits = (await call('get', '/search?q=금융', kim).expect(200)).body as {
+        code: string
+        href: string
+      }[]
+      expect(hits.find((h) => h.code === fin)?.href).toBe(`/principles/${fin}`)
+      expect(
+        ((await call('get', '/search?q=금융 초안', finSales).expect(200)).body as unknown[]).length,
+      ).toBe(0)
+    })
+
+    it('상세는 버전 이력·승인자·참조를 주고, 이전 버전 주소는 최신 승인 버전을 알려 준다', async () => {
+      const kim = await ta()
+      const lee = await ta()
+      const base = await approved(kim, lee, { name: '기준 원칙' })
+      const child = (
+        (
+          await create(kim, {
+            area: 'TA',
+            name: '참조하는 원칙',
+            scope: { kind: 'divisions', codes: ['FIN'] },
+            ...fields,
+            relatedCitations: [`${base}@v1`],
+          }).expect(201)
+        ).body as { code: string }
+      ).code
+
+      const detail = (await call('get', `/principles/${base}`, kim).expect(200)).body as {
+        current: { versionNo: number; status: string }
+        versions: { versionNo: number; approvedBy: { id: string }[] }[]
+        referencedBy: { citation: string }[]
+        etag: string
+      }
+      expect(detail.current).toMatchObject({ versionNo: 1, status: 'approved' })
+      expect(detail.versions).toMatchObject([{ versionNo: 1, approvedBy: [{ id: lee.id }] }])
+      expect(detail.referencedBy.map((l) => l.citation)).toEqual([`${child}@v1`])
+
+      const finSales = await createUser({ grants: [{ role: 'sales', division: 'FIN' }] })
+      const salesView = (await call('get', `/principles/${base}`, finSales).expect(200)).body as {
+        referencedBy: { citation: string; accessible: boolean; title: string | null }[]
+      }
+      expect(salesView.referencedBy).toMatchObject([{ accessible: false, title: null }])
+      expect(
+        ((await version(kim, base)) as Version & { latestApprovedVersionNo: number }).latestApprovedVersionNo,
+      ).toBe(1)
     })
   })
 })

@@ -1,19 +1,23 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Type } from 'class-transformer'
+import { Transform, Type } from 'class-transformer'
 import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsBoolean,
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
+  Min,
   ValidateNested,
 } from 'class-validator'
 import { ARCHITECT_AREAS, DIVISION_CODES } from '../../../../shared/authz/index.js'
 import { LinkDto, UserRefDto } from '../../../artifacts/index.js'
+import { TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
 
 const SCOPE_DIVISIONS = DIVISION_CODES.filter((c) => c !== 'COMMON')
 const STATUSES = ['draft', 'in_review', 'approved', 'rejected', 'waived', 'superseded', 'deprecated'] as const
@@ -132,6 +136,7 @@ export class PrinciplePermissionsDto {
   @ApiProperty() revise: boolean
   @ApiProperty() deprecate: boolean
   @ApiProperty() comment: boolean
+  @ApiProperty({ description: '태그·기술 카테고리 변경' }) metadata: boolean
   @ApiProperty() export: boolean
 }
 
@@ -207,4 +212,108 @@ export class CandidateDto {
   @ApiProperty({ format: 'uuid' }) userId: string
   @ApiProperty() name: string
   @ApiProperty({ type: [String] }) divisionCodes: string[]
+}
+
+const toArray = ({ value }: { value: unknown }) =>
+  value === undefined ? undefined : Array.isArray(value) ? (value as unknown[]) : [value]
+
+export class ListPrinciplesQueryDto {
+  @ApiPropertyOptional({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' })
+  @IsOptional()
+  @IsIn(ARCHITECT_AREAS)
+  area?: (typeof ARCHITECT_AREAS)[number]
+
+  @ApiPropertyOptional({ enum: STATUSES, enumName: 'VersionStatus' })
+  @IsOptional()
+  @IsIn(STATUSES)
+  status?: (typeof STATUSES)[number]
+
+  @ApiPropertyOptional({ enum: SCOPE_DIVISIONS, description: '이 부문이 범위에 든 원칙과 전사 공통' })
+  @IsOptional()
+  @IsIn(SCOPE_DIVISIONS)
+  division?: (typeof SCOPE_DIVISIONS)[number]
+
+  @ApiPropertyOptional({ type: [String], format: 'uuid' })
+  @IsOptional()
+  @Transform(toArray)
+  @IsArray()
+  @IsUUID('all', { each: true })
+  termId?: string[]
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @Transform(toArray)
+  @IsArray()
+  @IsString({ each: true })
+  tag?: string[]
+
+  @ApiPropertyOptional({ maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (value === 'true' ? true : value === 'false' ? false : value))
+  @IsBoolean()
+  includeDeprecated?: boolean
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 30 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number
+}
+
+export class PrincipleSummaryDto {
+  @ApiProperty() code: string
+  @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' }) area: string
+  @ApiProperty() name: string
+  @ApiProperty({ enum: STATUSES, enumName: 'VersionStatus' }) status: string
+  @ApiProperty() versionNo: number
+  @ApiProperty() hasOpenDraft: boolean
+  @ApiProperty({ type: PrincipleScopeViewDto }) scope: PrincipleScopeViewDto
+  @ApiProperty() needsReview: boolean
+  @ApiProperty({ type: [TaxonomyTermDto] }) terms: TaxonomyTermDto[]
+  @ApiProperty({ type: [TagDto] }) tags: TagDto[]
+  @ApiProperty({ format: 'date-time' }) updatedAt: string
+}
+
+export class PrinciplePageDto {
+  @ApiProperty({ type: [PrincipleSummaryDto] }) items: PrincipleSummaryDto[]
+  @ApiProperty({ type: String, nullable: true }) nextCursor: string | null
+}
+
+export class PrincipleHistoryDto {
+  @ApiProperty() versionNo: number
+  @ApiProperty({ enum: STATUSES, enumName: 'VersionStatus' }) status: string
+  @ApiProperty({ type: UserRefDto }) author: UserRefDto
+  @ApiProperty({ type: [UserRefDto] }) approvedBy: UserRefDto[]
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) approvedAt: string | null
+  @ApiProperty({ type: [String] }) rejectionReasons: string[]
+  @ApiProperty({ format: 'date-time' }) createdAt: string
+}
+
+export class PrincipleDetailDto {
+  @ApiProperty() code: string
+  @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' }) area: string
+  @ApiProperty({ type: UserRefDto }) owner: UserRefDto
+  @ApiProperty({ enum: ['active', 'deprecated'] }) lifecycle: string
+  @ApiProperty({ type: String, nullable: true }) replacedBy: string | null
+  @ApiProperty({ type: PrincipleVersionDto }) current: PrincipleVersionDto
+  @ApiProperty({ type: Number, nullable: true }) openDraftVersionNo: number | null
+  @ApiProperty({ type: [PrincipleHistoryDto] }) versions: PrincipleHistoryDto[]
+  @ApiProperty({ type: [LinkDto] }) referencedBy: LinkDto[]
+  @ApiProperty({ type: [TaxonomyTermDto] }) terms: TaxonomyTermDto[]
+  @ApiProperty({ type: [TagDto] }) tags: TagDto[]
+  @ApiProperty({ type: Number, nullable: true }) catalogRank: number | null
+  @ApiProperty({ description: '메타데이터 락(PATCH /artifacts/{code}/metadata)' }) etag: string
 }

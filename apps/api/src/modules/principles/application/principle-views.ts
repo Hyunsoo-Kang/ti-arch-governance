@@ -80,6 +80,7 @@ export interface PrincipleVersionView {
     revise: boolean
     deprecate: boolean
     comment: boolean
+    metadata: boolean
     export: boolean
   }
 }
@@ -185,6 +186,7 @@ export class PrincipleViews {
           (commentPolicy
             ? await commentPolicy.canWrite(actor, { versionId: version.id, resource })
             : authorize(actor, 'artifact.write', resource)),
+        metadata: s.lifecycle === 'active' && authorize(actor, 'artifact.metadata', resource),
         export: Boolean(version.approvedAt) && authorize(actor, 'artifact.export', resource),
       },
     }

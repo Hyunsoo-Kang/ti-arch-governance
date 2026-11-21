@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { type Browser, expect, type Page, test } from '@playwright/test'
 import { createUser, expectNoA11yViolations, grantArchitect, login, uniqueEmail } from './support'
 
 function makeArchitect(name: string): { email: string; phone: string } {
@@ -23,6 +23,45 @@ async function draftWithContent(page: Page, name: string): Promise<string> {
   await page.getByLabel('시사점', { exact: true }).fill('예외는 ADR로 남긴다.')
   await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({ timeout: 10_000 })
   return /PRN-TA-\d{4}/.exec(page.url())?.[0] ?? ''
+}
+
+
+async function approvedPrinciple(
+  browser: Browser,
+  author: Page,
+  input: { name: string; statement: string },
+): Promise<string> {
+  const reviewerName = `승인자${Date.now().toString(36)}`
+  const reviewer = makeArchitect(reviewerName)
+  const created = await author.request.post('/api/v1/principles', {
+    data: {
+      area: 'TA',
+      name: input.name,
+      scope: { kind: 'divisions', codes: ['FIN'] },
+      statement: input.statement,
+      rationale: '근거',
+      implications: '시사점',
+    },
+  })
+  expect(created.status(), await created.text()).toBe(201)
+  const { code } = (await created.json()) as { code: string }
+  const candidates = (await (
+    await author.request.get(`/api/v1/principles/${code}/versions/1/reviewer-candidates`)
+  ).json()) as { userId: string; name: string }[]
+  const reviewerId = candidates.find((c) => c.name === reviewerName)?.userId
+  const requested = await author.request.post(`/api/v1/principles/${code}/versions/1/review-request`, {
+    data: { reviewerIds: [reviewerId] },
+  })
+  expect(requested.status(), await requested.text()).toBe(201)
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await login(page, reviewer.email, reviewer.phone)
+  const decided = await page.request.post(`/api/v1/principles/${code}/versions/1/decisions`, {
+    data: { decision: 'approve' },
+  })
+  expect(decided.status(), await decided.text()).toBe(200)
+  await context.close()
+  return code
 }
 
 test.describe('원칙 (002)', () => {
@@ -73,7 +112,7 @@ test.describe('원칙 (002)', () => {
   })
 
   test('검토자를 지정해 요청하고 검토자가 댓글을 남긴 뒤 승인하면 승인된다 (US2)', async ({ page, browser }) => {
-    const reviewerName = `검토자${Date.now().toString(36).slice(-4)}`
+    const reviewerName = `검토자${Date.now().toString(36)}`
     const reviewer = makeArchitect(reviewerName)
     await architect(page, '요청작성자')
     const code = await draftWithContent(page, `검토 ${Date.now().toString(36)}`)
@@ -103,5 +142,38 @@ test.describe('원칙 (002)', () => {
     await page.reload()
     await expect(page.getByText('승인됨').first()).toBeVisible()
     await expect(page.getByRole('button', { name: '검토 요청' })).toHaveCount(0)
+  })
+
+  test('목록을 거르고 주소로 공유하며 상세에서 인용을 복사하고 버전을 비교한다 (US3)', async ({ page, browser, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await architect(page, '조회자')
+    const tag = Date.now().toString(36)
+    const code = await approvedPrinciple(browser, page, {
+      name: `조회 원칙 ${tag}`,
+      statement: `고유어 ${tag} 를 포함한 서술`,
+    })
+
+    await page.goto('/principles')
+    await page.getByRole('radio', { name: 'TA' }).click()
+    await page.getByRole('radio', { name: '승인' }).click()
+    await page.getByLabel('이름·ID·본문 검색').fill(tag)
+    await page.getByRole('button', { name: '검색', exact: true }).click()
+    await expect(page.getByRole('link', { name: new RegExp(`조회 원칙 ${tag}`) })).toBeVisible()
+    await expect(page).toHaveURL(/area=TA/)
+    await expect(page).toHaveURL(/status=approved/)
+    await expectNoA11yViolations(page)
+    await page.reload()
+    await expect(page.getByRole('radio', { name: 'TA' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByRole('link', { name: new RegExp(`조회 원칙 ${tag}`) })).toBeVisible()
+
+    await page.getByRole('link', { name: new RegExp(`조회 원칙 ${tag}`) }).click()
+    await page.getByRole('button', { name: new RegExp(`${code}@v1`) }).click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${code}@v1 조회 원칙 ${tag}`)
+    await expectNoA11yViolations(page)
+
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.keyboard.type(code)
+    await expect(page.getByRole('dialog').getByRole('option', { name: new RegExp(code) })).toBeVisible()
+    await page.keyboard.press('Escape')
   })
 })

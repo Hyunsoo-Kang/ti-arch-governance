@@ -12,9 +12,11 @@ export function Citation({
   citation,
   status,
   needsReview = false,
+  copyText,
   className,
 }: {
   citation: string
+  copyText?: string
   status?: VersionStatus
   needsReview?: boolean
   className?: string
@@ -33,7 +35,7 @@ export function Citation({
       <button
         type="button"
         onClick={() => {
-          void navigator.clipboard.writeText(citation).then(() => setCopied(true))
+          void navigator.clipboard.writeText(copyText ?? citation).then(() => setCopied(true))
         }}
         aria-label={t('copy', { citation })}
         className="group inline-flex items-center gap-1.5 rounded-lg border bg-surface px-2 py-1 font-mono text-xs font-bold text-foreground transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"

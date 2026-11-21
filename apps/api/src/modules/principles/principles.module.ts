@@ -12,6 +12,7 @@ import {
 import { InboxModule } from '../inbox/index.js'
 import { UsersModule } from '../users/index.js'
 import { PRINCIPLE_REPOSITORY, type PrincipleRepository } from './application/principle.repository.js'
+import { PrincipleQueries } from './application/principle-queries.js'
 import { PrincipleReview } from './application/principle-review.js'
 import { PrincipleViews } from './application/principle-views.js'
 import { PrincipleWriter } from './application/principle-writer.js'
@@ -29,6 +30,7 @@ import { PrinciplesController } from './presentation/principles.controller.js'
     PrincipleWriter,
     PrincipleReview,
     PrincipleViews,
+    PrincipleQueries,
     { provide: PRINCIPLE_REPOSITORY, useClass: PrismaPrincipleRepository },
   ],
 })

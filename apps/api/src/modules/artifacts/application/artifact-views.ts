@@ -16,7 +16,10 @@ export interface DivisionRefView {
 export interface ArtifactSummaryView {
   code: string
   type: string
+  architectArea: string | null
   divisions: DivisionRefView[]
+  terms: { id: string; scheme: string; code: string; label: string; active: boolean }[]
+  tags: { id: string; name: string }[]
   title: string
   status: VersionStatus
   needsReview: boolean

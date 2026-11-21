@@ -23,8 +23,9 @@ import {
 import type { Response } from 'express'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
-import { ValidBody } from '../../../shared/http/valid-body.js'
+import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { normalizeTagName } from '../../taxonomy/index.js'
+import { PrincipleQueries } from '../application/principle-queries.js'
 import { PrincipleReview } from '../application/principle-review.js'
 import { PrincipleViews } from '../application/principle-views.js'
 import { PrincipleWriter } from '../application/principle-writer.js'
@@ -37,6 +38,9 @@ import {
   CreatedPrincipleDto,
   CreatePrincipleDto,
   EditPrincipleDraftDto,
+  ListPrinciplesQueryDto,
+  PrincipleDetailDto,
+  PrinciplePageDto,
   type PrincipleScopeDto,
   PrincipleVersionDto,
 } from './dto/principle.dto.js'
@@ -58,7 +62,42 @@ export class PrinciplesController {
     @Inject(PrincipleWriter) private readonly writer: PrincipleWriter,
     @Inject(PrincipleViews) private readonly views: PrincipleViews,
     @Inject(PrincipleReview) private readonly review: PrincipleReview,
+    @Inject(PrincipleQueries) private readonly queries: PrincipleQueries,
   ) {}
+
+  @Get()
+  @ApiOkResponse({ type: PrinciplePageDto })
+  @ApiProblems(400, 401)
+  list(
+    @CurrentSubject() subject: Subject,
+    @ValidQuery(ListPrinciplesQueryDto) query: ListPrinciplesQueryDto,
+  ): Promise<PrinciplePageDto> {
+    return this.queries.search(subject, {
+      area: query.area,
+      status: query.status,
+      division: query.division,
+      termIds: query.termId,
+      tags: query.tag?.map(normalizeTagName),
+      q: query.q,
+      includeDeprecated: query.includeDeprecated,
+      cursor: query.cursor,
+      limit: query.limit ?? 30,
+    })
+  }
+
+  @Get(':code')
+  @ApiParam(PRINCIPLE_CODE_PARAM)
+  @ApiOkResponse({ type: PrincipleDetailDto })
+  @ApiProblems(401, 404)
+  async detail(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<PrincipleDetailDto> {
+    const view = await this.queries.detail(subject, code)
+    res.setHeader('ETag', view.etag)
+    return view
+  }
 
   @Post()
   @ApiCreatedResponse({ type: CreatedPrincipleDto })

@@ -57,6 +57,7 @@ export async function login(page: Page, email: string, phone: string): Promise<v
   await page.getByRole('button', { name: '인증 코드 받기' }).click()
   await page.getByLabel('문자 인증 코드').fill(lastSmsCode(phone))
   await page.waitForURL((url) => url.pathname === '/')
+  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:reset-codes', 'e2e-', '--consumed'], { encoding: 'utf8' })
 }
 
 export function lastSmsCode(phone: string): string {

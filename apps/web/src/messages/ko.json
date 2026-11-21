@@ -431,7 +431,23 @@
       "title": "아키텍처 원칙",
       "lead": "영역별 아키텍처 원칙을 찾아보고 인용합니다",
       "new": "새 원칙",
-      "empty": "아직 볼 수 있는 원칙이 없습니다"
+      "empty": "조건에 맞는 원칙이 없습니다",
+      "eyebrow": "PRINCIPLES",
+      "catalog": "카탈로그",
+      "search": "이름·ID·본문 검색",
+      "searchSubmit": "검색",
+      "area": "아키텍처 영역",
+      "allAreas": "전체 영역",
+      "status": "상태",
+      "allStatuses": "전체 상태",
+      "division": "사업부문",
+      "allDivisions": "전체 부문",
+      "includeDeprecated": "폐기 포함",
+      "terms": "기술 카테고리",
+      "loading": "원칙을 불러오는 중…",
+      "common": "전사 공통",
+      "revising": "개정 중",
+      "more": "더 보기"
     },
     "new": {
       "title": "새 원칙",
@@ -446,7 +462,22 @@
     },
     "detail": {
       "edit": "초안 편집",
-      "emptyField": "아직 작성되지 않았습니다"
+      "emptyField": "아직 작성되지 않았습니다",
+      "superseded": "이 버전은 대체되었습니다.",
+      "latest": "최신 승인본 v{versionNo} 보기",
+      "deprecated": "폐기된 원칙입니다. 새 문서에서 참조할 수 없습니다.",
+      "replacedBy": "대체 원칙 {code} 보기",
+      "openDraft": "진행 중인 개정 초안 v{versionNo} 보기",
+      "compare": "버전 비교",
+      "links": "연결",
+      "related": "관련 원칙",
+      "referencedBy": "이 원칙을 참조하는 산출물",
+      "noLinks": "없음",
+      "hidden": "볼 권한이 없는 산출물",
+      "owner": "담당자",
+      "history": "버전 이력",
+      "approvedBy": "승인 {names}",
+      "versionLabel": "v{versionNo}"
     },
     "editor": {
       "name": "원칙 이름",
@@ -566,6 +597,23 @@
         "sent": "검토를 요청했어요",
         "added": "검토자를 추가했어요"
       }
+    },
+    "metadata": {
+      "title": "분류·태그",
+      "none": "분류·태그가 없습니다",
+      "edit": "분류·태그 편집",
+      "terms": "기술 카테고리",
+      "tags": "태그",
+      "save": "저장",
+      "cancel": "취소",
+      "hint": "분류·태그는 버전을 올리지 않고 바뀌며 이력에 남습니다"
+    },
+    "compare": {
+      "title": "v{a} ↔ v{b} 비교",
+      "a": "이전",
+      "b": "이후",
+      "legend": "초록은 이후 버전에 더해진 내용, 빨강은 빠진 내용입니다",
+      "same": "두 버전의 내용이 같습니다"
     }
   },
   "comments": {

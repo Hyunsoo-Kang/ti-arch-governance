@@ -32,7 +32,11 @@ export class UserRefDto {
 export class ArtifactSummaryDto {
   @ApiProperty({ example: 'PRN-AA-0007' }) code: string
   @ApiProperty({ enum: TYPES, enumName: 'ArtifactType' }) type: string
+  @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea', type: String, nullable: true })
+  architectArea: string | null
   @ApiProperty({ type: [DivisionDto] }) divisions: DivisionDto[]
+  @ApiProperty({ type: [TaxonomyTermDto] }) terms: TaxonomyTermDto[]
+  @ApiProperty({ type: [TagDto] }) tags: TagDto[]
   @ApiProperty({ description: '볼 수 있는 가장 최신 버전의 제목' }) title: string
   @ApiProperty({ enum: VERSION_STATUSES, enumName: 'VersionStatus' }) status: VersionStatus
   @ApiProperty() needsReview: boolean
