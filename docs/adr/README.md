@@ -22,5 +22,6 @@
 | [0016](0016-mvp-sms-bypass-email-login.md) | MVP 동안 문자는 모의 발송, 로그인 코드는 이메일(ADR-0015의 문자 결정 대체) | Accepted |
 | [0017](0017-fixed-code-service-admin.md) | 메일함이 없는 운영 관리자 계정은 고정 코드로 로그인한다 | Accepted |
 | [0018](0018-designbookmark-originals-out-of-repo.md) | 라이선스가 확인되지 않은 designbookmark 원본은 저장소에 두지 않는다 | Accepted |
+| [0019](0019-artifact-multiple-divisions.md) | 산출물은 사업부문을 하나 이상 가진다 | Proposed |
 
 새 ADR은 다음 번호로 만들고, 결정을 바꿀 때는 기존 ADR을 고치지 않고 새 ADR로 대체(Superseded)한다.
