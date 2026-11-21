@@ -139,7 +139,7 @@ export function HoldIconButton({
       title={hint}
       {...handlers}
       className={cn(
-        'group/hold relative grid size-9 shrink-0 touch-none place-items-center rounded-full text-muted transition-[color,background-color,transform] select-none hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-danger focus-visible:outline-none',
+        'group/hold relative grid size-9 shrink-0 touch-none place-items-center rounded-full text-inherit transition-[color,background-color,transform] select-none hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-danger focus-visible:outline-none',
         phase !== 'idle' && 'scale-110 bg-danger/10 text-danger',
         nudge && 'm-hold-nudge',
         className,

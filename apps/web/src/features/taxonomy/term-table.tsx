@@ -164,7 +164,7 @@ function TermRow({
   const { icon: Icon, tone } = termMeta(term.code)
   const usage = term.usage ?? 0
   const iconButton =
-    'grid size-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
+    'grid size-9 shrink-0 place-items-center rounded-full text-inherit transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
 
   return (
     <li
@@ -258,7 +258,7 @@ function TermRow({
           {editable ? (
             <Switch checked={term.active} label={t('toggle', { label: term.label })} onChange={onToggle} />
           ) : null}
-          <span className="flex items-center opacity-100 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100 md:opacity-0">
+          <span className="flex items-center text-muted/70 transition-colors duration-200 group-hover:text-muted">
             <button
               type="button"
               aria-label={t('rename', { label: term.label })}
