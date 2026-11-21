@@ -32,6 +32,9 @@ export class SearchQuery {
     const codeMatch = Prisma.sql`a.code LIKE ${prefix}`
     const draftTitle = Prisma.sql`a.search_title ILIKE ${contains}`
     const approvedTitle = Prisma.sql`a.approved_title ILIKE ${contains}`
+    const inDivisions = (codes: readonly string[]) => Prisma.sql`EXISTS (
+      SELECT 1 FROM artifact_division ad JOIN division d ON d.id = ad.division_id
+      WHERE ad.artifact_id = a.id AND d.code = ANY(${[...codes]}::text[]))`
 
     const visible =
       scope.kind === 'all'
@@ -39,19 +42,19 @@ export class SearchQuery {
         : Prisma.sql`(
             (
               (a.author_id = ${scope.userId}::uuid OR a.owner_id = ${scope.userId}::uuid
-                OR d.code = ANY(${scope.unapprovedIn}::text[])
+                OR ${inDivisions(scope.unapprovedIn)}
                 OR EXISTS (
                   SELECT 1 FROM artifact_participant p JOIN artifact_version v ON v.id = p.version_id
                   WHERE v.artifact_id = a.id AND p.user_id = ${scope.userId}::uuid))
               AND (${codeMatch} OR ${draftTitle})
             ) OR (
-              a.approved_version_no IS NOT NULL AND d.code = ANY(${scope.approvedIn}::text[])
+              a.approved_version_no IS NOT NULL AND ${inDivisions(scope.approvedIn)}
               AND (${codeMatch} OR ${approvedTitle})
             )
           )`
 
     const ids = await this.db.client.$queryRaw<{ id: string }[]>`
-      SELECT a.id FROM artifact a JOIN division d ON d.id = a.division_id
+      SELECT a.id FROM artifact a
       WHERE ${visible}
       ORDER BY (${codeMatch}) DESC, a.updated_at DESC
       LIMIT ${SEARCH_LIMIT}`

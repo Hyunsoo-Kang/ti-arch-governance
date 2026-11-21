@@ -12,8 +12,7 @@ function created() {
       code: 'PRN-AA-0001',
       type: 'PRN',
       architectArea: 'AA',
-      divisionId: 'd-common',
-      divisionCode: 'COMMON',
+      divisionCodes: ['COMMON'],
       authorId: 'author',
       ownerId: 'owner',
       ...content,
@@ -155,5 +154,29 @@ describe('산출물 Aggregate', () => {
     expect(
       codeOf(() => artifact.transition(1, 'draft', { actorId: 'a', references: [], guards: pass }, now)),
     ).toBe('conflict')
+  })
+
+  describe('사업부문 집합 (ADR-0019)', () => {
+    it('부문은 하나 이상이고 중복은 하나로 합친다', () => {
+      const artifact = created()
+      artifact.setDivisions(['FIN', 'AIR', 'FIN'])
+      expect(artifact.snapshot.divisionCodes).toEqual(['AIR', 'FIN'])
+      expect(codeOf(() => artifact.setDivisions([]))).toBe('validation')
+    })
+
+    it('전사 공통은 다른 부문과 함께 쓸 수 없다', () => {
+      const artifact = created()
+      expect(codeOf(() => artifact.setDivisions(['COMMON', 'FIN']))).toBe('validation')
+      artifact.setDivisions(['COMMON'])
+      expect(artifact.snapshot.divisionCodes).toEqual(['COMMON'])
+    })
+
+    it('부문이 바뀌었을 때만 저장 대상이 된다', () => {
+      const artifact = created()
+      artifact.setDivisions(['COMMON'])
+      expect(artifact.divisionsChanged).toBe(false)
+      artifact.setDivisions(['FIN'])
+      expect(artifact.divisionsChanged).toBe(true)
+    })
   })
 })

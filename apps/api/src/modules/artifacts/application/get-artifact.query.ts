@@ -16,9 +16,9 @@ export class GetArtifactQuery {
     const { artifact, versions } = await this.reader.visible(actor, code)
     const s = artifact.snapshot
     const latest = versions[versions.length - 1] ?? artifact.latest
-    const [users, division, terms, tags] = await Promise.all([
+    const [users, divisions, terms, tags] = await Promise.all([
       this.reader.users([s.authorId, s.ownerId]),
-      this.reader.division(s.divisionId),
+      this.reader.divisions(s.divisionCodes),
       this.db.client.artifactTerm.findMany({
         where: { artifactId: s.id },
         select: { term: { select: { id: true, scheme: true, code: true, label: true, active: true } } },
@@ -35,7 +35,7 @@ export class GetArtifactQuery {
       code: s.code,
       type: s.type,
       architectArea: s.architectArea,
-      division,
+      divisions,
       author: userRef(users, s.authorId),
       owner: userRef(users, s.ownerId),
       lifecycle: s.lifecycle,

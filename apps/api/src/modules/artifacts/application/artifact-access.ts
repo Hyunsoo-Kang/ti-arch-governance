@@ -15,7 +15,7 @@ export function resourceOf(
   return {
     type: artifact.type,
     architectArea: artifact.architectArea,
-    divisionCode: artifact.divisionCode,
+    divisionCodes: artifact.divisionCodes,
     authorId: artifact.authorId,
     ownerId: artifact.ownerId,
     participantIds: version?.participantIds ?? [],

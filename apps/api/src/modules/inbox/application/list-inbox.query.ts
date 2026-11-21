@@ -47,7 +47,7 @@ export class ListInboxQuery {
     let sourceIds: string[] | undefined
     if (filter.divisionCode) {
       const sources = await this.db.client.artifact.findMany({
-        where: { division: { code: filter.divisionCode } },
+        where: { divisions: { some: { division: { code: filter.divisionCode } } } },
         select: { id: true },
       })
       sourceIds = sources.map((s) => s.id)

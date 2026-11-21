@@ -60,12 +60,12 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
 
 ### Tests for Foundational
 
-- [ ] T005 [P] 부문 집합 정책 단위 테스트를 쓴다: `apps/api/src/shared/authz/policy.spec.ts`
+- [X] T005 [P] 부문 집합 정책 단위 테스트를 쓴다: `apps/api/src/shared/authz/policy.spec.ts`
   - 금융·항공 원칙을 금융 영업은 보고 물류 영업은 못 봄
   - 항공 TA는 검토 가능, 항공 AA는 불가
   - `COMMON` 단독, 반출은 부문 중 하나의 아키텍트
   - 기존 한 부문 케이스는 그대로 통과(contracts/kernel-changes.md 권한 정책 표)
-- [ ] T006 [P] 산출물 부문 집합 도메인 단위 테스트를 쓴다: `apps/api/src/modules/artifacts/domain/artifact.spec.ts`
+- [X] T006 [P] 산출물 부문 집합 도메인 단위 테스트를 쓴다: `apps/api/src/modules/artifacts/domain/artifact.spec.ts`
   - 빈 집합 거부, `COMMON`과 다른 부문 혼합 거부, 중복 제거(data-model.md `ArtifactDivision.divisionId`)
 - [ ] T007 [P] 댓글 규칙 단위 테스트를 쓴다: `apps/api/src/modules/artifacts/domain/comment.spec.ts`
   - 1~4,000자, 답글의 답글 불가, 최상위만 해결(data-model.md `ArtifactComment.parentId`, `ArtifactComment.body`,
@@ -78,20 +78,20 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
 
 ### Implementation for Foundational
 
-- [ ] T009 부문 집합 스키마와 마이그레이션을 만든다: `apps/api/prisma/schema/artifacts.prisma`,
+- [X] T009 부문 집합 스키마와 마이그레이션을 만든다: `apps/api/prisma/schema/artifacts.prisma`,
   `apps/api/prisma/migrations/0010_artifact_divisions/migration.sql`
   - `ArtifactDivision.artifactId`, `ArtifactDivision.divisionId` PK와 `(divisionId, artifactId)` 인덱스(data-model.md)
   - 기존 `artifact.division_id`를 한 행씩 옮긴 뒤 칸과 인덱스를 지운다
   - 1행 이상·`COMMON` 단독 제약 트리거(지연 제약)
   - 앱 역할(`app_rw`) 권한 부여
-- [ ] T010 정책을 부문 집합으로 바꾼다: `apps/api/src/shared/authz/policy.ts`, `apps/api/src/shared/authz/subject.ts`
+- [X] T010 정책을 부문 집합으로 바꾼다: `apps/api/src/shared/authz/policy.ts`, `apps/api/src/shared/authz/subject.ts`
   - `ArtifactResource.divisionCodes`, "부문 중 하나라도" 판정, `readScope` 그대로
-- [ ] T011 커널 도메인·저장소·조회를 부문 집합으로 바꾼다
+- [X] T011 커널 도메인·저장소·조회를 부문 집합으로 바꾼다
   - 대상: `apps/api/src/modules/artifacts/domain/artifact.ts`, `application/artifact-access.ts`, `application/list-artifacts.query.ts`,
     `application/artifact-summary.ts`, `infrastructure/prisma-artifact.repository.ts`, `presentation/dto/artifact.dto.ts`
   - `create` 입력 `divisionCodes`, 신규 `setDivisions`
   - 목록 조건은 `divisions.some`
-- [ ] T012 부문 집합 변경을 search·inbox·users(부문 이동 FR-011)·seed·테스트 헬퍼에 반영한다
+- [X] T012 부문 집합 변경을 search·inbox·users(부문 이동 FR-011)·seed·테스트 헬퍼에 반영한다
   - 대상: `apps/api/src/modules/search/`, `apps/api/prisma/seed.ts`, `apps/api/prisma/seed.dev.ts`, `apps/api/test/support/artifacts.ts`
   - 001 통합 테스트 전부(특히 isolation, search, division-transfer, artifacts)를 실행해 통과를 확인한다
 - [ ] T013 본문 평문 검색 칸을 더한다: `apps/api/prisma/schema/artifacts.prisma`,

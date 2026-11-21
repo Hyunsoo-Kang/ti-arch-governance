@@ -30,8 +30,7 @@ export interface ArtifactState {
   code: string
   type: ArtifactType
   architectArea: ArchitectArea | null
-  divisionId: string
-  divisionCode: DivisionCode
+  divisionCodes: DivisionCode[]
   authorId: string
   ownerId: string
   lifecycle: 'active' | 'deprecated'
@@ -73,8 +72,22 @@ function validateContent(content: Partial<DraftContent>): void {
   if (errors.length > 0) throw new DomainError('validation', '산출물 입력 오류', { errors })
 }
 
+export function normalizeDivisions(codes: readonly DivisionCode[]): DivisionCode[] {
+  const unique = [...new Set(codes)].sort()
+  if (unique.length === 0)
+    throw new DomainError('validation', '사업부문이 필요합니다', {
+      errors: [{ field: 'divisionCodes', message: '사업부문을 하나 이상 고르세요' }],
+    })
+  if (unique.includes('COMMON') && unique.length > 1)
+    throw new DomainError('validation', '전사 공통은 다른 부문과 함께 쓸 수 없습니다', {
+      errors: [{ field: 'divisionCodes', message: '전사 공통은 단독으로만 고를 수 있습니다' }],
+    })
+  return unique
+}
+
 export class Artifact {
   private readonly events: ArtifactEvent[] = []
+  private divisionsDirty = false
   private readonly changed = new Set<number>()
   private readonly added = new Set<number>()
 
@@ -90,8 +103,7 @@ export class Artifact {
       code: string
       type: ArtifactType
       architectArea: ArchitectArea | null
-      divisionId: string
-      divisionCode: DivisionCode
+      divisionCodes: readonly DivisionCode[]
       authorId: string
       ownerId: string
     } & DraftContent,
@@ -104,8 +116,7 @@ export class Artifact {
         code: input.code,
         type: input.type,
         architectArea: input.architectArea,
-        divisionId: input.divisionId,
-        divisionCode: input.divisionCode,
+        divisionCodes: normalizeDivisions(input.divisionCodes),
         authorId: input.authorId,
         ownerId: input.ownerId,
         lifecycle: 'active',
@@ -122,10 +133,21 @@ export class Artifact {
 
   static restore(state: ArtifactState, versions: VersionState[]): Artifact {
     return new Artifact(
-      { ...state },
+      { ...state, divisionCodes: [...state.divisionCodes] },
       versions.map((v) => ({ ...v, participantIds: [...v.participantIds] })),
       false,
     )
+  }
+
+  get divisionsChanged(): boolean {
+    return this.divisionsDirty
+  }
+
+  setDivisions(codes: readonly DivisionCode[]): void {
+    const next = normalizeDivisions(codes)
+    if (next.join() === this.state.divisionCodes.join()) return
+    this.state.divisionCodes = next
+    this.divisionsDirty = true
   }
 
   get snapshot(): Readonly<ArtifactState> {

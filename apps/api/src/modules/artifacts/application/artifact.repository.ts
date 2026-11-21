@@ -34,7 +34,7 @@ export interface Downstream {
 export interface ArtifactRepository {
   load(code: string): Promise<Artifact | null>
   save(artifact: Artifact): Promise<void>
-  divisionId(code: DivisionCode): Promise<string>
+  ensureDivisions(codes: readonly DivisionCode[]): Promise<void>
   referenceTargets(fromVersionId: string): Promise<ReferenceTarget[]>
   addReference(reference: NewReference): Promise<string>
   findReference(id: string): Promise<StoredReference | null>

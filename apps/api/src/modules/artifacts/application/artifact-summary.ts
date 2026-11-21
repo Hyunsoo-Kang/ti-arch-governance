@@ -3,7 +3,10 @@ import { authorize, type DivisionCode, type Subject } from '../../../shared/auth
 import type { ArtifactSummaryView } from './artifact-views.js'
 
 export const summaryInclude = {
-  division: { select: { id: true, code: true, name: true } },
+  divisions: {
+    select: { division: { select: { id: true, code: true, name: true, sortOrder: true } } },
+    orderBy: { division: { sortOrder: 'asc' } },
+  },
   versions: {
     orderBy: { versionNo: 'asc' },
     select: {
@@ -25,7 +28,7 @@ export function summarizeArtifact(actor: Subject, row: SummaryRow): ArtifactSumm
     authorize(actor, 'artifact.read', {
       type: row.type,
       architectArea: row.architectArea,
-      divisionCode: row.division.code as DivisionCode,
+      divisionCodes: row.divisions.map((d) => d.division.code as DivisionCode),
       authorId: row.authorId,
       ownerId: row.ownerId,
       participantIds: v.participants.map((p) => p.userId),
@@ -38,7 +41,7 @@ export function summarizeArtifact(actor: Subject, row: SummaryRow): ArtifactSumm
   return {
     code: row.code,
     type: row.type,
-    division: { id: row.division.id, code: row.division.code as DivisionCode, name: row.division.name },
+    divisions: row.divisions.map(({ division: d }) => ({ id: d.id, code: d.code as DivisionCode, name: d.name })),
     title: shown.title,
     status: shown.status,
     needsReview: shown.needsReviewSince !== null,

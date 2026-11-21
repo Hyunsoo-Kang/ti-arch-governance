@@ -11,7 +11,7 @@ import { EventBus } from '../../../shared/events/in-process-dispatcher.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { InboxService } from '../../inbox/index.js'
-import { Artifact, type DraftContent, type VersionState } from '../domain/artifact.js'
+import { Artifact, type DraftContent, normalizeDivisions, type VersionState } from '../domain/artifact.js'
 import { formatCitation, formatCode, parseCitation, requiresArea } from '../domain/artifact-code.js'
 import { ensureReferenceable, type ReferenceRelation } from '../domain/reference.js'
 import { TRANSITION_RULES, type TransitionRules } from '../domain/transition-rule.js'
@@ -41,7 +41,7 @@ export const NEEDS_REVIEW = 'needs_review'
 export interface CreateArtifactInput extends DraftContent {
   type: ArtifactType
   architectArea: ArchitectArea | null
-  divisionCode: DivisionCode
+  divisionCodes: readonly DivisionCode[]
   ownerId?: string
 }
 
@@ -68,25 +68,26 @@ export class ArtifactKernel {
     this.require(actor, 'artifact.write', {
       type: input.type,
       architectArea: input.architectArea,
-      divisionCode: input.divisionCode,
+      divisionCodes: normalizeDivisions(input.divisionCodes),
       authorId: actor.userId,
       ownerId,
       participantIds: [],
       approved: false,
     })
     return this.db.transaction(async () => {
-      const divisionId = await this.artifacts.divisionId(input.divisionCode)
+      await this.artifacts.ensureDivisions(input.divisionCodes)
       const code = formatCode(
         input.type,
         input.architectArea,
         await this.ids.next(input.type, input.architectArea),
       )
       const now = new Date()
-      const artifact = Artifact.create({ ...input, code, divisionId, authorId: actor.userId, ownerId }, now)
+      const artifact = Artifact.create({ ...input, code, authorId: actor.userId, ownerId }, now)
       await this.artifacts.save(artifact)
       await this.record('artifact.created', code, undefined, {
         citation: formatCitation(code, 1),
         title: input.title,
+        divisionCodes: artifact.snapshot.divisionCodes,
       })
       return { code, versionNo: 1 }
     })
@@ -287,6 +288,23 @@ export class ArtifactKernel {
         { lifecycle: 'deprecated', reason },
       )
       await this.dispatch(artifact)
+    })
+  }
+
+  async setDivisions(actor: Subject, code: string, divisionCodes: readonly DivisionCode[]): Promise<void> {
+    await this.db.transaction(async () => {
+      const artifact = await this.load(actor, code)
+      const before = artifact.snapshot.divisionCodes
+      await this.artifacts.ensureDivisions(divisionCodes)
+      artifact.setDivisions(divisionCodes)
+      if (!artifact.divisionsChanged) return
+      await this.artifacts.save(artifact)
+      await this.record(
+        'artifact.divisions_changed',
+        code,
+        { divisionCodes: before },
+        { divisionCodes: artifact.snapshot.divisionCodes },
+      )
     })
   }
 

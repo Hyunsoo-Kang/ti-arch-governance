@@ -31,7 +31,7 @@ model Division {
   sortOrder Int    @map("sort_order")
 
   assignments RoleAssignment[]
-  artifacts   Artifact[]
+  artifacts   ArtifactDivision[]
 
   @@map("division")
 }

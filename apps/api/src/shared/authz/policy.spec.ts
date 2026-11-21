@@ -21,7 +21,7 @@ const as = (
 const approved = (overrides: Partial<ArtifactResource> = {}): ArtifactResource => ({
   type: 'ADR',
   architectArea: 'TA',
-  divisionCode: 'FIN',
+  divisionCodes: ['FIN'],
   authorId: 'other',
   ownerId: 'other',
   participantIds: [],
@@ -42,7 +42,7 @@ describe('권한 정책 (contracts/kernel.md)', () => {
   describe('admin', () => {
     const s = subject([as('admin')])
     it('전체를 조회하고 사용자·분류를 관리한다', () => {
-      expect(authorize(s, 'artifact.read', draft({ divisionCode: 'AIR' }))).toBe(true)
+      expect(authorize(s, 'artifact.read', draft({ divisionCodes: ['AIR'] }))).toBe(true)
       expect(authorizeAdmin(s, 'users.manage')).toBe(true)
       expect(authorizeAdmin(s, 'taxonomy.manage')).toBe(true)
       expect(authorizeAdmin(s, 'audit.read')).toBe(true)
@@ -57,7 +57,7 @@ describe('권한 정책 (contracts/kernel.md)', () => {
   describe('auditor', () => {
     const s = subject([as('auditor')])
     it('전체 조회와 감사 이력만 가능하다', () => {
-      expect(authorize(s, 'artifact.read', draft({ divisionCode: 'MOB' }))).toBe(true)
+      expect(authorize(s, 'artifact.read', draft({ divisionCodes: ['MOB'] }))).toBe(true)
       expect(authorizeAdmin(s, 'audit.read')).toBe(true)
       expect(authorizeAdmin(s, 'users.manage')).toBe(false)
       expect(authorize(s, 'artifact.write', draft())).toBe(false)
@@ -68,22 +68,22 @@ describe('권한 정책 (contracts/kernel.md)', () => {
   describe('역할 미지정 (FR-010)', () => {
     const s = subject([])
     it('전사 공통 승인 버전만 조회한다', () => {
-      expect(authorize(s, 'artifact.read', approved({ divisionCode: 'COMMON' }))).toBe(true)
-      expect(authorize(s, 'artifact.read', draft({ divisionCode: 'COMMON' }))).toBe(false)
-      expect(authorize(s, 'artifact.read', approved({ divisionCode: 'FIN' }))).toBe(false)
-      expect(authorize(s, 'artifact.write', draft({ divisionCode: 'COMMON', authorId: 'me' }))).toBe(false)
+      expect(authorize(s, 'artifact.read', approved({ divisionCodes: ['COMMON'] }))).toBe(true)
+      expect(authorize(s, 'artifact.read', draft({ divisionCodes: ['COMMON'] }))).toBe(false)
+      expect(authorize(s, 'artifact.read', approved({ divisionCodes: ['FIN'] }))).toBe(false)
+      expect(authorize(s, 'artifact.write', draft({ divisionCodes: ['COMMON'], authorId: 'me' }))).toBe(false)
     })
   })
 
   describe('부문 역할 (FR-013, FR-014)', () => {
     it('부문 데이터는 그 부문 권한이 있어야 본다', () => {
       const s = subject([as('delivery', 'FIN')])
-      expect(authorize(s, 'artifact.read', approved({ divisionCode: 'FIN' }))).toBe(true)
-      expect(authorize(s, 'artifact.read', approved({ divisionCode: 'AIR' }))).toBe(false)
+      expect(authorize(s, 'artifact.read', approved({ divisionCodes: ['FIN'] }))).toBe(true)
+      expect(authorize(s, 'artifact.read', approved({ divisionCodes: ['AIR'] }))).toBe(false)
     })
     it('전사 공통 승인 산출물은 활성 사용자 누구나 본다', () => {
       expect(
-        authorize(subject([as('delivery', 'FIN')]), 'artifact.read', approved({ divisionCode: 'COMMON' })),
+        authorize(subject([as('delivery', 'FIN')]), 'artifact.read', approved({ divisionCodes: ['COMMON'] })),
       ).toBe(true)
     })
     it('아키텍트는 부문 안에서 모든 유형을 작성하고 초안을 본다', () => {
@@ -91,15 +91,15 @@ describe('권한 정책 (contracts/kernel.md)', () => {
       expect(authorize(s, 'artifact.write', draft({ type: 'PRN' }))).toBe(true)
       expect(authorize(s, 'artifact.read', draft())).toBe(true)
       expect(authorize(s, 'artifact.export', approved())).toBe(true)
-      expect(authorize(s, 'artifact.export', approved({ divisionCode: 'AIR' }))).toBe(false)
+      expect(authorize(s, 'artifact.export', approved({ divisionCodes: ['AIR'] }))).toBe(false)
     })
     it('공통개발은 기준선·ADR만 제안하고 전사 공통에서도 쓸 수 있다', () => {
       const s = subject([as('common_dev', 'LOG')])
-      expect(authorize(s, 'artifact.write', mine({ type: 'BSL', divisionCode: 'LOG' }))).toBe(true)
-      expect(authorize(s, 'artifact.write', mine({ type: 'ADR', divisionCode: 'COMMON' }))).toBe(true)
-      expect(authorize(s, 'artifact.write', mine({ type: 'PRN', divisionCode: 'LOG' }))).toBe(false)
-      expect(authorize(s, 'artifact.review', draft({ type: 'BSL', divisionCode: 'LOG' }))).toBe(false)
-      expect(authorize(s, 'artifact.export', approved({ divisionCode: 'LOG' }))).toBe(false)
+      expect(authorize(s, 'artifact.write', mine({ type: 'BSL', divisionCodes: ['LOG'] }))).toBe(true)
+      expect(authorize(s, 'artifact.write', mine({ type: 'ADR', divisionCodes: ['COMMON'] }))).toBe(true)
+      expect(authorize(s, 'artifact.write', mine({ type: 'PRN', divisionCodes: ['LOG'] }))).toBe(false)
+      expect(authorize(s, 'artifact.review', draft({ type: 'BSL', divisionCodes: ['LOG'] }))).toBe(false)
+      expect(authorize(s, 'artifact.export', approved({ divisionCodes: ['LOG'] }))).toBe(false)
     })
     it('수행팀은 리뷰 요청·체크리스트 응답만 작성한다', () => {
       const s = subject([as('delivery', 'FIN')])
@@ -118,16 +118,16 @@ describe('권한 정책 (contracts/kernel.md)', () => {
   describe('영업', () => {
     const s = subject([as('sales', 'AIR')])
     it('부문의 승인 버전만 보고 아무것도 작성하지 않는다', () => {
-      expect(authorize(s, 'artifact.read', approved({ divisionCode: 'AIR' }))).toBe(true)
-      expect(authorize(s, 'artifact.read', draft({ divisionCode: 'AIR' }))).toBe(false)
-      expect(authorize(s, 'artifact.write', draft({ divisionCode: 'AIR', type: 'REV' }))).toBe(false)
+      expect(authorize(s, 'artifact.read', approved({ divisionCodes: ['AIR'] }))).toBe(true)
+      expect(authorize(s, 'artifact.read', draft({ divisionCodes: ['AIR'] }))).toBe(false)
+      expect(authorize(s, 'artifact.write', draft({ divisionCodes: ['AIR'], type: 'REV' }))).toBe(false)
     })
   })
 
   describe('작성자 (FR-011)', () => {
     it('부문 권한이 없어져도 본인 작성 산출물은 읽기 전용으로 본다', () => {
       const s = subject([as('architect', 'LOG', 'TA')])
-      const mine = draft({ divisionCode: 'FIN', authorId: 'me', ownerId: 'me' })
+      const mine = draft({ divisionCodes: ['FIN'], authorId: 'me', ownerId: 'me' })
       expect(authorize(s, 'artifact.read', mine)).toBe(true)
       expect(authorize(s, 'artifact.write', mine)).toBe(false)
       expect(authorize(s, 'artifact.metadata', mine)).toBe(false)
@@ -137,9 +137,9 @@ describe('권한 정책 (contracts/kernel.md)', () => {
   describe('겸직', () => {
     it('자원의 부문에 해당하는 부여만 쓴다', () => {
       const s = subject([as('architect', 'FIN', 'TA'), as('delivery', 'AIR')])
-      expect(authorize(s, 'artifact.write', draft({ divisionCode: 'FIN', type: 'PRN' }))).toBe(true)
-      expect(authorize(s, 'artifact.write', draft({ divisionCode: 'AIR', type: 'PRN' }))).toBe(false)
-      expect(authorize(s, 'artifact.read', draft({ divisionCode: 'AIR' }))).toBe(false)
+      expect(authorize(s, 'artifact.write', draft({ divisionCodes: ['FIN'], type: 'PRN' }))).toBe(true)
+      expect(authorize(s, 'artifact.write', draft({ divisionCodes: ['AIR'], type: 'PRN' }))).toBe(false)
+      expect(authorize(s, 'artifact.read', draft({ divisionCodes: ['AIR'] }))).toBe(false)
     })
   })
 
@@ -149,13 +149,13 @@ describe('권한 정책 (contracts/kernel.md)', () => {
       expect(authorize(s, 'artifact.review', draft({ architectArea: 'TA' }))).toBe(true)
       expect(authorize(s, 'artifact.review', draft({ architectArea: 'AA' }))).toBe(false)
       expect(authorize(s, 'artifact.review', draft({ architectArea: null }))).toBe(true)
-      expect(authorize(s, 'artifact.review', draft({ divisionCode: 'AIR' }))).toBe(false)
+      expect(authorize(s, 'artifact.review', draft({ divisionCodes: ['AIR'] }))).toBe(false)
     })
   })
 
   describe('재검토 필요 표시', () => {
     it('승인 버전은 표시와 무관하게 영업·역할 미지정에게 계속 보인다', () => {
-      const flagged = approved({ divisionCode: 'COMMON' })
+      const flagged = approved({ divisionCodes: ['COMMON'] })
       expect(authorize(subject([]), 'artifact.read', flagged)).toBe(true)
       expect(authorize(subject([as('sales', 'FIN')]), 'artifact.read', flagged)).toBe(true)
     })
@@ -177,6 +177,38 @@ describe('권한 정책 (contracts/kernel.md)', () => {
         unapprovedIn: ['FIN'],
       })
       expect(readScope(subject([], { active: false }))).toEqual({ kind: 'none' })
+    })
+  })
+
+  describe('여러 부문 산출물 (ADR-0019)', () => {
+    const finAir = (overrides: Partial<ArtifactResource> = {}) =>
+      approved({ type: 'PRN', divisionCodes: ['FIN', 'AIR'], ...overrides })
+
+    it('부문 중 하나라도 권한이 있으면 승인본을 본다', () => {
+      expect(authorize(subject([as('sales', 'FIN')]), 'artifact.read', finAir())).toBe(true)
+      expect(authorize(subject([as('sales', 'AIR')]), 'artifact.read', finAir())).toBe(true)
+      expect(authorize(subject([as('sales', 'LOG')]), 'artifact.read', finAir())).toBe(false)
+    })
+
+    it('승인 전 버전은 부문 중 하나의 아키텍트가 본다', () => {
+      expect(authorize(subject([as('architect', 'AIR', 'DA')]), 'artifact.read', finAir({ approved: false }))).toBe(
+        true,
+      )
+      expect(authorize(subject([as('delivery', 'AIR')]), 'artifact.read', finAir({ approved: false }))).toBe(false)
+    })
+
+    it('검토는 부문 중 하나에서 같은 영역의 아키텍트만 한다', () => {
+      expect(authorize(subject([as('architect', 'AIR', 'TA')]), 'artifact.review', finAir())).toBe(true)
+      expect(authorize(subject([as('architect', 'AIR', 'AA')]), 'artifact.review', finAir())).toBe(false)
+      expect(authorize(subject([as('architect', 'LOG', 'TA')]), 'artifact.review', finAir())).toBe(false)
+    })
+
+    it('작성·메타데이터·반출도 부문 중 하나에서 판정한다', () => {
+      const airArchitect = subject([as('architect', 'AIR', 'TA')])
+      expect(authorize(airArchitect, 'artifact.write', finAir({ approved: false }))).toBe(true)
+      expect(authorize(airArchitect, 'artifact.metadata', finAir())).toBe(true)
+      expect(authorize(airArchitect, 'artifact.export', finAir())).toBe(true)
+      expect(authorize(subject([as('architect', 'LOG', 'TA')]), 'artifact.export', finAir())).toBe(false)
     })
   })
 })

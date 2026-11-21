@@ -201,7 +201,7 @@ describe('산출물 커널 (US3)', () => {
       code: prn.code,
       type: 'PRN',
       architectArea: 'AA',
-      division: { code: 'COMMON' },
+      divisions: [{ code: 'COMMON' }],
       author: { id: common.id, name: '공통아키', active: true },
       lifecycle: 'active',
       approvedVersionNo: 1,

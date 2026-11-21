@@ -16,7 +16,7 @@ export interface DivisionRefView {
 export interface ArtifactSummaryView {
   code: string
   type: string
-  division: DivisionRefView
+  divisions: DivisionRefView[]
   title: string
   status: VersionStatus
   needsReview: boolean
@@ -29,7 +29,7 @@ export interface ArtifactDetailView {
   code: string
   type: string
   architectArea: string | null
-  division: DivisionRefView
+  divisions: DivisionRefView[]
   author: UserRefView
   owner: UserRefView
   lifecycle: 'active' | 'deprecated'

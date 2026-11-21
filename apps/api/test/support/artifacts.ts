@@ -1,7 +1,7 @@
 import type { TestApp } from './app.js'
 import { ArtifactKernel, type CreateArtifactInput } from '../../src/modules/artifacts/index.js'
 import { SUBJECT_READER, type SubjectReader } from '../../src/modules/users/index.js'
-import type { Subject } from '../../src/shared/authz/index.js'
+import type { DivisionCode, Subject } from '../../src/shared/authz/index.js'
 
 export function kernelOf(t: TestApp): ArtifactKernel {
   return t.app.get(ArtifactKernel)
@@ -13,11 +13,13 @@ export async function subjectOf(t: TestApp, userId: string): Promise<Subject> {
   return subject
 }
 
-export function draft(
-  overrides: Partial<CreateArtifactInput> & Pick<CreateArtifactInput, 'type' | 'divisionCode'>,
-) {
+export function draft({
+  divisionCode,
+  ...overrides
+}: Partial<CreateArtifactInput> & Pick<CreateArtifactInput, 'type'> & { divisionCode: DivisionCode }) {
   return {
     architectArea: null,
+    divisionCodes: [divisionCode],
     title: '시험 산출물',
     summary: '요약',
     body: { text: '본문' },

@@ -12,7 +12,7 @@ import {
 export interface ArtifactResource {
   type: ArtifactType
   architectArea: ArchitectArea | null
-  divisionCode: DivisionCode
+  divisionCodes: readonly DivisionCode[]
   authorId: string
   ownerId: string
   participantIds: readonly string[]
@@ -50,21 +50,25 @@ function isInvolved(subject: Subject, resource: ArtifactResource): boolean {
   )
 }
 
-function isDivisionArchitect(subject: Subject, division: DivisionCode): boolean {
-  return rolesIn(subject, division).some((a) => a.role === 'architect')
+function rolesInAny(subject: Subject, divisions: readonly DivisionCode[]): Assignment[] {
+  return divisions.flatMap((division) => rolesIn(subject, division))
+}
+
+function isDivisionArchitect(subject: Subject, divisions: readonly DivisionCode[]): boolean {
+  return rolesInAny(subject, divisions).some((a) => a.role === 'architect')
 }
 
 function canRead(subject: Subject, resource: ArtifactResource): boolean {
   if (hasRole(subject, 'admin') || hasRole(subject, 'auditor')) return true
   if (resource.authorId === subject.userId) return true
   if (resource.approved) {
-    return resource.divisionCode === 'COMMON' || rolesIn(subject, resource.divisionCode).length > 0
+    return resource.divisionCodes.includes('COMMON') || rolesInAny(subject, resource.divisionCodes).length > 0
   }
-  return isInvolved(subject, resource) || isDivisionArchitect(subject, resource.divisionCode)
+  return isInvolved(subject, resource) || isDivisionArchitect(subject, resource.divisionCodes)
 }
 
 function canWrite(subject: Subject, resource: ArtifactResource): boolean {
-  const writers = rolesIn(subject, resource.divisionCode).filter((a) =>
+  const writers = rolesInAny(subject, resource.divisionCodes).filter((a) =>
     WRITABLE_TYPES[a.role]?.includes(resource.type),
   )
   if (writers.length === 0) return false
@@ -73,7 +77,7 @@ function canWrite(subject: Subject, resource: ArtifactResource): boolean {
 }
 
 function canReview(subject: Subject, resource: ArtifactResource): boolean {
-  return rolesIn(subject, resource.divisionCode).some(
+  return rolesInAny(subject, resource.divisionCodes).some(
     (a) =>
       a.role === 'architect' &&
       (resource.architectArea === null || a.architectArea === resource.architectArea),
@@ -90,9 +94,9 @@ export function authorize(subject: Subject, action: ArtifactAction, resource: Ar
     case 'artifact.review':
       return canReview(subject, resource)
     case 'artifact.metadata':
-      return canWrite(subject, resource) || isDivisionArchitect(subject, resource.divisionCode)
+      return canWrite(subject, resource) || isDivisionArchitect(subject, resource.divisionCodes)
     case 'artifact.export':
-      return hasRole(subject, 'admin') || isDivisionArchitect(subject, resource.divisionCode)
+      return hasRole(subject, 'admin') || isDivisionArchitect(subject, resource.divisionCodes)
   }
 }
 

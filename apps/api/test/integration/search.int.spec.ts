@@ -85,11 +85,14 @@ describe('전역 검색 (US5, R10)', () => {
     const common = await divisionId('COMMON')
     await ownerDb().$executeRaw`
       WITH a AS (
-        INSERT INTO artifact (id, code, type, division_id, author_id, owner_id, latest_version_no, approved_version_no, search_title, approved_title, updated_at)
-        SELECT gen_random_uuid(), 'ADR-' || lpad(g::text, 5, '0'), 'ADR', ${common}::uuid, ${author.id}::uuid, ${author.id}::uuid, 1, 1,
+        INSERT INTO artifact (id, code, type, author_id, owner_id, latest_version_no, approved_version_no, search_title, approved_title, updated_at)
+        SELECT gen_random_uuid(), 'ADR-' || lpad(g::text, 5, '0'), 'ADR', ${author.id}::uuid, ${author.id}::uuid, 1, 1,
                '시험 결정 ' || g, '시험 결정 ' || g, now()
         FROM generate_series(10000, 19999) g
         RETURNING id, approved_title
+      ),
+      d AS (
+        INSERT INTO artifact_division (artifact_id, division_id) SELECT a.id, ${common}::uuid FROM a
       )
       INSERT INTO artifact_version (id, artifact_id, version_no, status, title, summary, body, body_schema, approved_at, created_by, updated_at)
       SELECT gen_random_uuid(), a.id, 1, 'approved', a.approved_title, '', '{}'::jsonb, 'test@1', now(), ${author.id}::uuid, now() FROM a`

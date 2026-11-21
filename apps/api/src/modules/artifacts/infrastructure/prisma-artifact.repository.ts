@@ -41,7 +41,7 @@ export class PrismaArtifactRepository implements ArtifactRepository {
     const row = await this.db.client.artifact.findUnique({
       where: { code },
       include: {
-        division: { select: { code: true } },
+        divisions: { select: { division: { select: { code: true } } } },
         versions: { orderBy: { versionNo: 'asc' }, include: { participants: { select: { userId: true } } } },
       },
     })
@@ -52,8 +52,7 @@ export class PrismaArtifactRepository implements ArtifactRepository {
         code: row.code,
         type: row.type,
         architectArea: row.architectArea,
-        divisionId: row.divisionId,
-        divisionCode: row.division.code as DivisionCode,
+        divisionCodes: row.divisions.map((d) => d.division.code as DivisionCode).sort(),
         authorId: row.authorId,
         ownerId: row.ownerId,
         lifecycle: row.lifecycle,
@@ -99,17 +98,21 @@ export class PrismaArtifactRepository implements ArtifactRepository {
           code: s.code,
           type: s.type,
           architectArea: s.architectArea,
-          divisionId: s.divisionId,
           authorId: s.authorId,
           ...fields,
         },
       })
+      await this.writeDivisions(s.id, s.divisionCodes)
     } else {
       const updated = await db.artifact.updateMany({
         where: { id: s.id, version: s.lock },
         data: { ...fields, version: { increment: 1 } },
       })
       if (updated.count === 0) throw new DomainError('conflict', '산출물이 먼저 변경됨')
+      if (artifact.divisionsChanged) {
+        await db.artifactDivision.deleteMany({ where: { artifactId: s.id } })
+        await this.writeDivisions(s.id, s.divisionCodes)
+      }
     }
     for (const v of artifact.addedVersions) {
       await db.artifactVersion.create({ data: versionRow(s.id, v) })
@@ -136,13 +139,22 @@ export class PrismaArtifactRepository implements ArtifactRepository {
     }
   }
 
-  async divisionId(code: DivisionCode): Promise<string> {
-    const division = await this.db.client.division.findUnique({ where: { code }, select: { id: true } })
-    if (!division)
+  async ensureDivisions(codes: readonly DivisionCode[]): Promise<void> {
+    const found = await this.db.client.division.count({ where: { code: { in: [...codes] } } })
+    if (found !== new Set(codes).size)
       throw new DomainError('validation', '없는 사업부문', {
-        errors: [{ field: 'divisionCode', message: '없는 사업부문' }],
+        errors: [{ field: 'divisionCodes', message: '없는 사업부문' }],
       })
-    return division.id
+  }
+
+  private async writeDivisions(artifactId: string, codes: readonly DivisionCode[]): Promise<void> {
+    const divisions = await this.db.client.division.findMany({
+      where: { code: { in: [...codes] } },
+      select: { id: true },
+    })
+    await this.db.client.artifactDivision.createMany({
+      data: divisions.map((d) => ({ artifactId, divisionId: d.id })),
+    })
   }
 
   async referenceTargets(fromVersionId: string): Promise<ReferenceTarget[]> {

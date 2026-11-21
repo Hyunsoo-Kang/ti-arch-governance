@@ -48,7 +48,7 @@ describe('부문 이동 (FR-011)', () => {
     expect(mine.body).toMatchObject({
       readOnly: true,
       author: { id: mover.id, name: '이동자' },
-      division: { code: 'FIN' },
+      divisions: [{ code: 'FIN' }],
     })
     await get(`/artifacts/${others.code}`).expect(404)
     const moved = await subjectOf(t, mover.id)

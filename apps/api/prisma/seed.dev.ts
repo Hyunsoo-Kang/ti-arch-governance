@@ -58,7 +58,7 @@ async function main(): Promise<void> {
     const prn = await kernel.create(actor, {
       type: 'PRN',
       architectArea: 'AA',
-      divisionCode: 'COMMON',
+      divisionCodes: ['COMMON'],
       title: '클라우드 우선 원칙',
       summary: '새 시스템은 클라우드 관리형 서비스를 먼저 검토한다',
       body: { statement: '새 시스템은 클라우드 관리형 서비스를 먼저 검토한다', rationale: '운영 부담 감소' },
@@ -69,7 +69,7 @@ async function main(): Promise<void> {
     const adr = await kernel.create(actor, {
       type: 'ADR',
       architectArea: null,
-      divisionCode: 'FIN',
+      divisionCodes: ['FIN'],
       title: '계정계 메시지 브로커 선정',
       summary: '시험용 ADR 초안',
       body: { context: '시험', decision: '관리형 Kafka' },

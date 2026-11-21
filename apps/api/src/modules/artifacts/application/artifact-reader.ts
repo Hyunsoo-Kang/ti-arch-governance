@@ -48,12 +48,13 @@ export class ArtifactReader {
     return new Map(rows.map((u) => [u.id, { id: u.id, name: u.name, active: u.status === 'active' }]))
   }
 
-  async division(id: string): Promise<DivisionRefView> {
-    const row = await this.db.client.division.findUniqueOrThrow({
-      where: { id },
+  async divisions(codes: readonly DivisionCode[]): Promise<DivisionRefView[]> {
+    const rows = await this.db.client.division.findMany({
+      where: { code: { in: [...codes] } },
       select: { id: true, code: true, name: true },
+      orderBy: { sortOrder: 'asc' },
     })
-    return { id: row.id, code: row.code as DivisionCode, name: row.name }
+    return rows.map((row) => ({ id: row.id, code: row.code as DivisionCode, name: row.name }))
   }
 }
 

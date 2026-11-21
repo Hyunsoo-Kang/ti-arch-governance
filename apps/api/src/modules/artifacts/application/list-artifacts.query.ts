@@ -35,7 +35,7 @@ export class ListArtifactsQuery {
 
     const where: Prisma.ArtifactWhereInput[] = []
     if (filter.type) where.push({ type: filter.type })
-    if (filter.divisionCode) where.push({ division: { code: filter.divisionCode } })
+    if (filter.divisionCode) where.push({ divisions: { some: { division: { code: filter.divisionCode } } } })
     if (filter.status) where.push({ versions: { some: { status: filter.status } } })
     if (filter.needsReview) where.push({ versions: { some: { needsReviewSince: { not: null } } } })
     for (const termId of filter.termIds ?? []) where.push({ terms: { some: { termId } } })
@@ -43,10 +43,13 @@ export class ListArtifactsQuery {
     if (scope.kind === 'scoped') {
       where.push({
         OR: [
-          { division: { code: { in: scope.approvedIn } }, approvedVersionNo: { not: null } },
+          {
+            divisions: { some: { division: { code: { in: scope.approvedIn } } } },
+            approvedVersionNo: { not: null },
+          },
           { authorId: scope.userId },
           { ownerId: scope.userId },
-          { division: { code: { in: scope.unapprovedIn } } },
+          { divisions: { some: { division: { code: { in: scope.unapprovedIn } } } } },
           { versions: { some: { participants: { some: { userId: scope.userId } } } } },
         ],
       })
