@@ -424,7 +424,99 @@
   },
   "principles": {
     "title": "원칙",
-    "catalogTitle": "원칙 카탈로그"
+    "catalogTitle": "원칙 카탈로그",
+    "list": {
+      "title": "아키텍처 원칙",
+      "lead": "영역별 아키텍처 원칙을 찾아보고 인용합니다",
+      "new": "새 원칙",
+      "empty": "아직 볼 수 있는 원칙이 없습니다"
+    },
+    "new": {
+      "title": "새 원칙",
+      "lead": "영역과 적용 범위를 고르고 이름을 정하면 초안이 만들어집니다",
+      "area": "아키텍처 영역",
+      "name": "원칙 이름",
+      "nameHint": "예: 클라우드 관리형 서비스 우선. 내용은 다음 화면에서 씁니다",
+      "submit": "초안 만들기",
+      "created": "초안을 만들었어요",
+      "forbidden": "아키텍트 역할이 있어야 원칙을 만들 수 있습니다",
+      "eyebrow": "NEW PRINCIPLE"
+    },
+    "detail": {
+      "edit": "초안 편집",
+      "emptyField": "아직 작성되지 않았습니다"
+    },
+    "editor": {
+      "name": "원칙 이름",
+      "toDetail": "상세 보기",
+      "readOnly": "이 버전은 편집할 수 없습니다. 상세 화면에서 내용을 볼 수 있어요",
+      "lockedReview": "검토 중이라 본문을 고칠 수 없습니다. 검토 요청을 철회하면 다시 고칠 수 있어요",
+      "editors": "이 버전을 고친 사람",
+      "editorsHint": "이 버전을 고친 사람은 이 버전의 검토자가 될 수 없습니다",
+      "mode": "{label} 보기 방식",
+      "toolbar": "{label} 서식",
+      "write": "편집",
+      "preview": "미리보기",
+      "emptyPreview": "미리 볼 내용이 없습니다",
+      "count": "{count}/{max}",
+      "tool": {
+        "heading": "제목",
+        "bold": "굵게",
+        "list": "목록",
+        "ordered": "번호 목록",
+        "link": "링크",
+        "table": "표",
+        "code": "코드"
+      },
+      "sample": {
+        "bold": "강조",
+        "link": "링크",
+        "table": "| 항목 | 내용 |"
+      },
+      "field": {
+        "statement": {
+          "label": "원칙 서술",
+          "hint": "무엇을 해야 하는지 한두 문장으로 씁니다"
+        },
+        "rationale": {
+          "label": "근거",
+          "hint": "왜 이 원칙이 필요한지, 어떤 이점이 있는지 씁니다"
+        },
+        "implications": {
+          "label": "시사점",
+          "hint": "지키려면 무엇이 바뀌어야 하는지, 예외는 어떻게 다루는지 씁니다"
+        }
+      },
+      "scope": {
+        "label": "적용 범위",
+        "hint": "전사 공통이거나 사업부문을 하나 이상 고릅니다. 내가 아키텍트인 부문만 바꿀 수 있어요",
+        "common": "전사 공통",
+        "noPermission": "이 부문의 아키텍트만 바꿀 수 있습니다",
+        "empty": "부문을 하나 이상 고르세요"
+      },
+      "related": {
+        "label": "관련 원칙",
+        "none": "연결한 원칙이 없습니다",
+        "search": "승인된 원칙 검색",
+        "remove": "{citation} 연결 해제"
+      },
+      "save": {
+        "idle": "저장됨",
+        "saved": "저장됨",
+        "dirty": "저장 대기",
+        "saving": "저장 중…",
+        "error": "저장 실패 · 다시 시도합니다",
+        "conflict": "다른 변경과 충돌"
+      }
+    },
+    "conflict": {
+      "title": "다른 변경이 먼저 저장됐어요",
+      "lead": "같은 초안을 다른 사람이 먼저 저장했습니다. 차이를 보고 어느 쪽을 남길지 고르세요",
+      "legend": "초록은 내 변경에만 있는 내용, 빨강은 최신 저장본에만 있는 내용입니다",
+      "same": "내용 차이가 없습니다",
+      "useLatest": "최신 저장본 쓰기",
+      "keepMine": "내 변경으로 덮어쓰기"
+    }
   },
   "comments": {
     "title": "검토 댓글",

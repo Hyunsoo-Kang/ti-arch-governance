@@ -45,6 +45,12 @@ export function grantAdmin(email: string): void {
   execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:grant', email, 'admin'], { encoding: 'utf8' })
 }
 
+export function grantArchitect(email: string, area: 'AA' | 'TA' | 'DA', division: string): void {
+  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:grant', email, 'architect', area, division], {
+    encoding: 'utf8',
+  })
+}
+
 export async function login(page: Page, email: string, phone: string): Promise<void> {
   await page.goto('/login')
   await page.getByLabel('회사 이메일').fill(email)

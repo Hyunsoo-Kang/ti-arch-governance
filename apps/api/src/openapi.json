@@ -2496,6 +2496,232 @@
           "search"
         ]
       }
+    },
+    "/api/v1/principles": {
+      "post": {
+        "operationId": "Principles_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePrincipleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedPrincipleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "principles"
+        ]
+      }
+    },
+    "/api/v1/principles/{code}/versions/{versionNo}": {
+      "get": {
+        "operationId": "Principles_version",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^PRN-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrincipleVersionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "principles"
+        ]
+      },
+      "patch": {
+        "operationId": "Principles_saveDraft",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^PRN-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "버전 ETag",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditPrincipleDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrincipleVersionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "principles"
+        ]
+      }
     }
   },
   "info": {
@@ -4072,6 +4298,428 @@
           "needsReview",
           "href"
         ]
+      },
+      "PrincipleScopeDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "common",
+              "divisions"
+            ]
+          },
+          "codes": {
+            "type": "array",
+            "description": "kind=divisions일 때 1개 이상",
+            "items": {
+              "type": "string",
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "CreatePrincipleDto": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "마크다운"
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "implications": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "relatedCitations": {
+            "maxItems": 20,
+            "example": [
+              "PRN-AA-0001@v1"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "scope": {
+            "$ref": "#/components/schemas/PrincipleScopeDto"
+          },
+          "termIds": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "tags": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "area",
+          "name",
+          "scope"
+        ]
+      },
+      "CreatedPrincipleDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "PRN-TA-0003"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "PrincipleScopeViewDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "common",
+              "divisions"
+            ]
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "ReviewerDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "removed": {
+            "type": "boolean"
+          },
+          "divisionCodes": {
+            "description": "이 검토자가 덮는 부문",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "user",
+          "decision",
+          "comment",
+          "decidedAt",
+          "removed",
+          "divisionCodes"
+        ]
+      },
+      "ReviewRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "deprecate"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "approved",
+              "rejected",
+              "withdrawn"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "replacementCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requestedBy": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewerDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "reason",
+          "replacementCode",
+          "requestedBy",
+          "requestedAt",
+          "reviewers"
+        ]
+      },
+      "PrinciplePermissionsDto": {
+        "type": "object",
+        "properties": {
+          "edit": {
+            "type": "boolean"
+          },
+          "requestReview": {
+            "type": "boolean"
+          },
+          "decide": {
+            "type": "boolean"
+          },
+          "revise": {
+            "type": "boolean"
+          },
+          "deprecate": {
+            "type": "boolean"
+          },
+          "comment": {
+            "type": "boolean"
+          },
+          "export": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "edit",
+          "requestReview",
+          "decide",
+          "revise",
+          "deprecate",
+          "comment",
+          "export"
+        ]
+      },
+      "PrincipleVersionDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "PRN-TA-0003"
+          },
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "citation": {
+            "type": "string",
+            "example": "PRN-TA-0003@v2"
+          },
+          "name": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "implications": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/PrincipleScopeViewDto"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VersionStatus"
+              }
+            ]
+          },
+          "needsReview": {
+            "type": "boolean"
+          },
+          "latestApprovedVersionNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "author": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "editors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRefDto"
+            }
+          },
+          "approvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkDto"
+            }
+          },
+          "reviewRequest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewRequestDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unresolvedComments": {
+            "type": "number"
+          },
+          "etag": {
+            "type": "string"
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/PrinciplePermissionsDto"
+          }
+        },
+        "required": [
+          "code",
+          "area",
+          "versionNo",
+          "citation",
+          "name",
+          "statement",
+          "rationale",
+          "implications",
+          "scope",
+          "status",
+          "needsReview",
+          "latestApprovedVersionNo",
+          "author",
+          "editors",
+          "approvedAt",
+          "createdAt",
+          "related",
+          "reviewRequest",
+          "unresolvedComments",
+          "etag",
+          "permissions"
+        ]
+      },
+      "EditPrincipleDraftDto": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "마크다운"
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "implications": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "relatedCitations": {
+            "maxItems": 20,
+            "example": [
+              "PRN-AA-0001@v1"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "scope": {
+            "$ref": "#/components/schemas/PrincipleScopeDto"
+          }
+        }
       }
     }
   },

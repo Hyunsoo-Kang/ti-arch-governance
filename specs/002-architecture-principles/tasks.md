@@ -139,15 +139,15 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
 
 ### Tests for User Story 1
 
-- [ ] T022 [P] [US1] 원칙 본문 스키마 단위 테스트를 쓴다: `apps/api/src/modules/principles/domain/principle-body.spec.ts`
+- [X] T022 [P] [US1] 원칙 본문 스키마 단위 테스트를 쓴다: `apps/api/src/modules/principles/domain/principle-body.spec.ts`
   - data-model.md `principle@1`의 `statement`·`rationale`·`implications`·`scope` 제약
   - `ArtifactVersion.title` 120자
   - 임시 저장은 빈 항목 허용, 검토 요청 검사는 네 항목 필수(errors에 항목명)
   - `summary` 자동 생성(첫 문단 평문, 1000자)
-- [ ] T023 [P] [US1] 원칙 쓰기 권한 단위 테스트를 쓴다: `apps/api/src/modules/principles/domain/principle-access.spec.ts`
+- [X] T023 [P] [US1] 원칙 쓰기 권한 단위 테스트를 쓴다: `apps/api/src/modules/principles/domain/principle-access.spec.ts`
   - 같은 `architectArea` 아키텍트 + 범위 부문 하나 이상 → 편집 가능. 다른 영역·다른 역할 → 거부(FR-001, FR-001a)
   - 범위에 넣고 뺄 수 있는 부문은 본인이 그 영역 아키텍트인 부문뿐(FR-003a)
-- [ ] T024 [P] [US1] 작성 통합 테스트를 쓴다: `apps/api/test/integration/principles.int.spec.ts`(작성 describe)
+- [X] T024 [P] [US1] 작성 통합 테스트를 쓴다: `apps/api/test/integration/principles.int.spec.ts`(작성 describe)
   - `POST /principles` 201과 `PRN-TA-NNNN` v1 draft
   - TA가 AA 원칙 403, 공통개발·수행팀·영업 403
   - 초안은 FR-015a 대상만 조회(나머지 404)
@@ -155,49 +155,55 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
   - `If-Match` 불일치 409, 감사 `principle.created`와 버전·편집자별 첫 `principle.draft_edited`
   - 초안 범위를 금융 → 금융·항공으로 넓히면 항공 TA가 목록·⌘K에서 초안을 보고, 다시 금융으로 좁히면 못 봄
   - 승인본(금융)에 금융·항공 개정 초안이 있어도 항공 영업은 승인본을 못 봄
-- [ ] T025 [P] [US1] 작성 E2E를 쓴다: `apps/web/e2e/principles.spec.ts`(작성 test)
+- [X] T025 [P] [US1] 작성 E2E를 쓴다: `apps/web/e2e/principles.spec.ts`(작성 test)
   - 새로 만들기 → 네 항목 입력 → 새로고침 후 유지
   - 두 탭 충돌 대화상자, axe 검사
 
 ### Implementation for User Story 1
 
-- [ ] T026 [US1] 원칙 스키마와 마이그레이션을 만든다: `apps/api/prisma/schema/principles.prisma`,
+- [X] T026 [US1] 원칙 스키마와 마이그레이션을 만든다: `apps/api/prisma/schema/principles.prisma`,
   `apps/api/prisma/migrations/0013_principles/migration.sql`
   - `Principle.artifactId`, `Principle.catalogRank`, `Principle.replacedByArtifactId`
   - `PrincipleVersionEditor.versionId`, `PrincipleVersionEditor.userId`, `PrincipleVersionEditor.firstSavedAt`
   - `PrincipleReviewRequest.*`(`(versionId) WHERE status = 'open'` 부분 고유 인덱스)
   - `PrincipleReviewer.*`
   - 위 필드는 data-model.md 기준이며, 앱 역할 권한을 부여한다
-- [ ] T027 [P] [US1] `principle@1` zod 스키마, 요약·평문 추출을 만든다(P2): `apps/api/src/modules/principles/domain/principle-body.ts`
-- [ ] T028 [P] [US1] 원칙 쓰기·범위 권한 함수를 만든다(P4): `apps/api/src/modules/principles/domain/principle-access.ts`
-- [ ] T029 [US1] 원칙 저장소를 만든다: `apps/api/src/modules/principles/infrastructure/prisma-principle.repository.ts`
+- [X] T027 [P] [US1] `principle@1` zod 스키마, 요약·평문 추출을 만든다(P2): `apps/api/src/modules/principles/domain/principle-body.ts`
+- [X] T028 [P] [US1] 원칙 쓰기·범위 권한 함수를 만든다(P4): `apps/api/src/modules/principles/domain/principle-access.ts`
+- [X] T029 [US1] 원칙 저장소를 만든다: `apps/api/src/modules/principles/infrastructure/prisma-principle.repository.ts`
   - Principle, 편집자, 검토 요청·검토자
-- [ ] T030 [US1] 작성·초안 저장 명령을 만든다: `apps/api/src/modules/principles/application/create-principle.handler.ts`,
+- [X] T030 [US1] 작성·초안 저장 명령을 만든다: `apps/api/src/modules/principles/application/create-principle.handler.ts`,
   `application/edit-principle-draft.handler.ts`
   - 커널 `create`(부문 = 범위)·`editDraft` 호출, 관련 원칙 링크는 커널 `addReference`(`relates`, PRN만, 자기 자신 거부)
   - 같은 트랜잭션에서 편집자를 기록하고 첫 저장 감사를 남긴다
   - 범위가 바뀌면 커널 `setDivisions`로 `ArtifactDivision`을 "승인본 범위 ∪ 열린 초안 범위"로 다시 계산한다(P1,
     data-model.md `ArtifactDivision.divisionId`). 승인본만 보는 주체는 승인본 범위로 거른다
   - 반려 버전 저장은 커널 `transition(rejected→draft)` 뒤 `editDraft`(P4, FR-008)
-- [ ] T031 [US1] `PlainTextExtractor`(PRN)를 등록한다: `apps/api/src/modules/principles/principles.module.ts`
-- [ ] T032 [US1] 컨트롤러와 DTO를 만든다: `apps/api/src/modules/principles/presentation/principles.controller.ts`, `dto/`
+- [X] T031 [US1] `PlainTextExtractor`(PRN)를 등록한다: `apps/api/src/modules/principles/principles.module.ts`
+- [X] T032 [US1] 컨트롤러와 DTO를 만든다: `apps/api/src/modules/principles/presentation/principles.controller.ts`, `dto/`
   - contracts/openapi.yaml `POST /principles`, `GET|PATCH /principles/{code}/versions/{versionNo}`(ETag·If-Match)
   - 응답 `permissions`
-- [ ] T033 [US1] OpenAPI·클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/`
-- [ ] T034 [P] [US1] 마크다운 편집기를 만든다: `apps/web/src/features/principles/markdown-field.tsx`
+- [X] T033 [US1] OpenAPI·클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client/`
+- [X] T034 [P] [US1] 마크다운 편집기를 만든다: `apps/web/src/features/principles/markdown-field.tsx`
   - 편집·미리보기 탭, 서식 도구 막대(제목·굵게·목록·링크·표·코드), 글자 수, SpringyInput과 같은 높이 규칙
-- [ ] T035 [US1] 자동 저장 훅과 충돌 대화상자를 만든다(P11)
+- [X] T035 [US1] 자동 저장 훅과 충돌 대화상자를 만든다(P11)
   - 대상: `apps/web/src/features/principles/use-autosave.ts`, `conflict-dialog.tsx`
   - 1.5초 디바운스, 창 닫기 전 저장, 저장 상태 표시(저장 중·저장됨·실패)
   - 409면 멈추고 항목별 비교 후 다시 적용
-- [ ] T036 [US1] 원칙 편집 폼을 만든다: `apps/web/src/features/principles/principle-form.tsx`
+- [X] T036 [US1] 원칙 편집 폼을 만든다: `apps/web/src/features/principles/principle-form.tsx`
   - 이름, 네 항목, 영역(권한 있는 영역만), 범위(전사 공통/부문 다중 선택, 권한 있는 부문만), 기술 카테고리, 태그(001
     `tag-input`), 관련 원칙 선택(PRN 승인본 검색, `CODE@vN`)
-- [ ] T037 [US1] 새로 만들기·편집 화면을 만든다: `apps/web/src/app/(shell)/principles/new/page.tsx`,
+- [X] T037 [US1] 새로 만들기·편집 화면을 만든다: `apps/web/src/app/(shell)/principles/new/page.tsx`,
   `apps/web/src/app/(shell)/principles/[code]/edit/page.tsx`
   - 편집자 목록 표시
 
 **Checkpoint**: 아키텍트가 원칙 초안을 만들고 다른 TA가 이어서 고친다. T022~T025 통과
+
+- 진행 메모
+  - 새로 만들기는 영역·범위·이름만 받아 초안을 만들고 편집 화면으로 보낸다. 네 항목은 편집 화면에서 자동 저장한다.
+  - 기술 카테고리·태그는 상세 화면(T060)에서 001 메타데이터 API로 붙인다.
+  - 커널에 `editDraft(..., { quiet })`, `setReferences`, 버전별 링크 조회를 더했다. `/me` 권한에 `principle.create`를 더했다.
+  - `dev:grant`가 `architect <영역> <부문>`을 받는다(E2E용, production 거부).
 
 ---
 

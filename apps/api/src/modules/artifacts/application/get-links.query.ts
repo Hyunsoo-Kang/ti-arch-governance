@@ -15,9 +15,14 @@ export class GetLinksQuery {
     @Inject(Database) private readonly db: Database,
   ) {}
 
-  async execute(actor: Subject, code: string): Promise<{ upstream: LinkView[]; downstream: LinkView[] }> {
+  async execute(
+    actor: Subject,
+    code: string,
+    versionNo?: number,
+  ): Promise<{ upstream: LinkView[]; downstream: LinkView[] }> {
     const { artifact, versions } = await this.reader.visible(actor, code)
-    const latest = versions[versions.length - 1]
+    const latest =
+      versionNo === undefined ? versions[versions.length - 1] : versions.find((v) => v.versionNo === versionNo)
     const cache = new Map<string, Artifact | null>()
     const load = async (target: string) => {
       if (!cache.has(target)) cache.set(target, await this.artifacts.load(target))

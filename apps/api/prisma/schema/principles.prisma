@@ -1,0 +1,75 @@
+enum PrincipleRequestKind {
+  approve
+  deprecate
+}
+
+enum PrincipleRequestStatus {
+  open
+  approved
+  rejected
+  withdrawn
+}
+
+enum PrincipleDecision {
+  pending
+  approved
+  rejected
+}
+
+model Principle {
+  artifactId           String   @id @map("artifact_id") @db.Uuid
+  catalogRank          Decimal? @map("catalog_rank") @db.Decimal(30, 15)
+  replacedByArtifactId String?  @map("replaced_by_artifact_id") @db.Uuid
+
+  artifact   Artifact  @relation("principle", fields: [artifactId], references: [id])
+  replacedBy Artifact? @relation("principle_replacement", fields: [replacedByArtifactId], references: [id], onDelete: Restrict)
+
+  @@index([catalogRank], map: "principle_catalog_rank_idx")
+  @@map("principle")
+}
+
+model PrincipleVersionEditor {
+  versionId    String   @map("version_id") @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  firstSavedAt DateTime @default(now()) @map("first_saved_at") @db.Timestamptz
+
+  version ArtifactVersion @relation(fields: [versionId], references: [id])
+
+  @@id([versionId, userId])
+  @@map("principle_version_editor")
+}
+
+model PrincipleReviewRequest {
+  id                    String                 @id @default(uuid(7)) @db.Uuid
+  versionId             String                 @map("version_id") @db.Uuid
+  kind                  PrincipleRequestKind
+  status                PrincipleRequestStatus @default(open)
+  reason                String?                @db.VarChar(2000)
+  replacementArtifactId String?                @map("replacement_artifact_id") @db.Uuid
+  requestedBy           String                 @map("requested_by") @db.Uuid
+  requestedAt           DateTime               @default(now()) @map("requested_at") @db.Timestamptz
+  closedAt              DateTime?              @map("closed_at") @db.Timestamptz
+
+  version   ArtifactVersion     @relation(fields: [versionId], references: [id])
+  reviewers PrincipleReviewer[]
+
+  @@index([versionId, requestedAt], map: "principle_review_request_version_idx")
+  @@map("principle_review_request")
+}
+
+model PrincipleReviewer {
+  requestId String            @map("request_id") @db.Uuid
+  userId    String            @map("user_id") @db.Uuid
+  decision  PrincipleDecision @default(pending)
+  comment   String?           @db.VarChar(2000)
+  decidedAt DateTime?         @map("decided_at") @db.Timestamptz
+  addedBy   String            @map("added_by") @db.Uuid
+  addedAt   DateTime          @default(now()) @map("added_at") @db.Timestamptz
+  removedAt DateTime?         @map("removed_at") @db.Timestamptz
+
+  request PrincipleReviewRequest @relation(fields: [requestId], references: [id])
+
+  @@id([requestId, userId])
+  @@index([userId, decision], map: "principle_reviewer_user_idx")
+  @@map("principle_reviewer")
+}

@@ -48,6 +48,11 @@ export class ArtifactReader {
     return new Map(rows.map((u) => [u.id, { id: u.id, name: u.name, active: u.status === 'active' }]))
   }
 
+  async codeOf(artifactId: string): Promise<string | null> {
+    const row = await this.db.client.artifact.findUnique({ where: { id: artifactId }, select: { code: true } })
+    return row?.code ?? null
+  }
+
   async divisions(codes: readonly DivisionCode[]): Promise<DivisionRefView[]> {
     const rows = await this.db.client.division.findMany({
       where: { code: { in: [...codes] } },

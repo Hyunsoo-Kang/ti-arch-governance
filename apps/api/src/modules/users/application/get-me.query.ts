@@ -12,9 +12,11 @@ export interface MeView extends UserDetailView {
 }
 
 export function permissionsOf(subject: Subject): string[] {
-  return (['users.manage', 'taxonomy.manage', 'audit.read'] as const).filter((a) =>
+  const admin = (['users.manage', 'taxonomy.manage', 'audit.read'] as const).filter((a) =>
     authorizeAdmin(subject, a),
   )
+  const architect = subject.active && subject.assignments.some((a) => a.role === 'architect')
+  return architect ? [...admin, 'principle.create'] : admin
 }
 
 @Injectable()

@@ -99,6 +99,7 @@ export class ArtifactKernel {
     versionNo: number,
     lock: number,
     changes: Partial<DraftContent>,
+    options: { quiet?: boolean } = {},
   ): Promise<void> {
     await this.db.transaction(async () => {
       const artifact = await this.load(actor, code, versionNo)
@@ -107,6 +108,7 @@ export class ArtifactKernel {
       const snapshot = { title: before.title, summary: before.summary }
       artifact.editDraft(versionNo, lock, changes)
       await this.artifacts.save(artifact)
+      if (options.quiet) return
       await this.record('artifact.draft_edited', code, snapshot, {
         citation: formatCitation(code, versionNo),
         fields: Object.keys(changes),
@@ -255,6 +257,30 @@ export class ArtifactKernel {
           relation,
         })
       return id
+    })
+  }
+
+  async setReferences(
+    actor: Subject,
+    from: { code: string; versionNo: number },
+    relation: ReferenceRelation,
+    targets: readonly string[],
+  ): Promise<void> {
+    await this.db.transaction(async () => {
+      const source = await this.load(actor, from.code, from.versionNo)
+      const version = source.version(from.versionNo)
+      this.require(actor, 'artifact.metadata', resourceOf(source.snapshot, version))
+      const current = await this.db.client.artifactReference.findMany({
+        where: { fromVersionId: version.id, relation },
+        select: { id: true, toVersionNo: true, to: { select: { code: true } } },
+      })
+      const wanted = new Set(targets)
+      for (const ref of current) {
+        const citation = formatCitation(ref.to.code, ref.toVersionNo)
+        if (wanted.has(citation)) wanted.delete(citation)
+        else await this.removeReference(actor, ref.id)
+      }
+      for (const target of wanted) await this.addReference(actor, from, target, relation)
     })
   }
 

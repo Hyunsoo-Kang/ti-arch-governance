@@ -46,7 +46,9 @@ import { CommentsController } from './presentation/comments.controller.js'
     PLAIN_TEXT,
     COMMENT_POLICIES,
     GetVersionQuery,
+    GetLinksQuery,
     ListArtifactsQuery,
+    UpdateMetadataHandler,
   ],
 })
 export class ArtifactsModule {}
