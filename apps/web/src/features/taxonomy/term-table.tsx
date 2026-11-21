@@ -2,9 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { Check, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { DropdownMenu } from 'radix-ui'
 import { useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
@@ -12,7 +11,7 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
-import { HoldButton } from '@/shared/ui/motion/hold-button'
+import { HoldIconButton } from '@/shared/ui/motion/hold-button'
 import { MorphPanel } from '@/shared/ui/motion/morph-panel'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { termMeta } from './term-meta'
@@ -155,39 +154,47 @@ function TermRow({
   editable: boolean
   onRename: (label: string) => void
   onToggle: () => void
-  onDelete: () => void
+  onDelete: () => Promise<unknown>
 }) {
   const t = useTranslations('taxonomy')
-  const [mode, setMode] = useState<'view' | 'rename' | 'delete'>('view')
+  const [renaming, setRenaming] = useState(false)
+  const [arming, setArming] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const [draft, setDraft] = useState(term.label)
   const { icon: Icon, tone } = termMeta(term.code)
   const usage = term.usage ?? 0
-  const deletable = editable && usage === 0
+  const iconButton =
+    'grid size-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
 
   return (
     <li
       className={cn(
-        'flex min-h-[60px] items-center gap-3 px-4 py-2.5 transition-colors',
-        mode === 'delete' ? 'bg-danger/5' : 'hover:bg-surface-2/40',
+        'group flex min-h-[60px] items-center gap-3 px-4 py-2.5 transition-colors duration-300',
+        arming ? 'bg-danger/6' : 'hover:bg-surface-2/40',
+        leaving && 'm-row-delete pointer-events-none',
       )}
+      onAnimationEnd={(event) => {
+        if (event.target !== event.currentTarget || !leaving) return
+        onDelete().catch(() => setLeaving(false))
+      }}
     >
       <span
         className={cn(
-          'grid size-8 shrink-0 place-items-center rounded-lg',
-          tone,
-          !term.active && 'opacity-50 grayscale',
+          'grid size-8 shrink-0 place-items-center rounded-lg transition-all duration-300',
+          arming ? 'bg-danger/12 text-danger' : tone,
+          !term.active && !arming && 'opacity-50 grayscale',
         )}
       >
         <Icon aria-hidden className="size-4" />
       </span>
 
-      {mode === 'rename' ? (
+      {renaming ? (
         <form
           className="flex min-w-0 flex-1 items-center gap-1.5"
           onSubmit={(event) => {
             event.preventDefault()
             onRename(draft)
-            setMode('view')
+            setRenaming(false)
           }}
         >
           <SpringyInput
@@ -210,7 +217,7 @@ function TermRow({
             type="button"
             aria-label={t('cancel')}
             onClick={() => {
-              setMode('view')
+              setRenaming(false)
               setDraft(term.label)
             }}
             className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2"
@@ -218,39 +225,23 @@ function TermRow({
             <X aria-hidden className="size-4" />
           </button>
         </form>
-      ) : mode === 'delete' ? (
-        <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
-          <p className="truncate text-sm font-bold text-danger">
-            {t('deleteConfirm', { label: term.label })}
-          </p>
-          <span className="flex shrink-0 items-center gap-1.5">
-            <HoldButton
-              label={t('holdLabel', { label: term.label })}
-              doneLabel={t('deleted')}
-              onConfirm={onDelete}
-            >
-              <Trash2 aria-hidden className="size-3.5" />
-              {t('holdDelete')}
-            </HoldButton>
-            <button
-              type="button"
-              onClick={() => setMode('view')}
-              className="h-8 rounded-full px-3 text-xs font-bold text-muted hover:bg-surface-2"
-            >
-              {t('cancel')}
-            </button>
-          </span>
-        </div>
       ) : (
         <>
           <p className="flex min-w-0 flex-1 items-baseline gap-2">
             <span
-              className={cn('truncate text-sm font-bold', term.active ? 'text-foreground' : 'text-muted')}
+              className={cn(
+                'truncate text-sm font-bold transition-colors',
+                arming ? 'text-danger' : term.active ? 'text-foreground' : 'text-muted',
+              )}
             >
               {term.label}
             </span>
-            <span className="truncate font-mono text-xs text-muted">{term.code}</span>
-            {term.active ? null : (
+            <span
+              className={cn('truncate text-xs', arming ? 'font-bold text-danger/80' : 'font-mono text-muted')}
+            >
+              {arming ? t('holding') : term.code}
+            </span>
+            {term.active || arming ? null : (
               <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-muted">
                 {t('inactive')}
               </span>
@@ -267,44 +258,38 @@ function TermRow({
           {editable ? (
             <Switch checked={term.active} label={t('toggle', { label: term.label })} onChange={onToggle} />
           ) : null}
-          <DropdownMenu.Root modal={false}>
-            <DropdownMenu.Trigger
-              aria-label={t('more', { label: term.label })}
-              className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none data-[state=open]:bg-surface-2"
+          <span className="flex items-center opacity-100 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100 md:opacity-0">
+            <button
+              type="button"
+              aria-label={t('rename', { label: term.label })}
+              title={t('renameItem')}
+              onClick={() => setRenaming(true)}
+              className={iconButton}
             >
-              <MoreHorizontal aria-hidden className="size-4" />
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
-                align="end"
-                sideOffset={6}
-                className="m-pop-menu z-50 w-56 rounded-xl border bg-background p-1 shadow-card"
+              <Pencil aria-hidden className="size-4" />
+            </button>
+            {!editable ? null : usage === 0 ? (
+              <HoldIconButton
+                label={t('holdLabel', { label: term.label })}
+                hint={t('holdDelete')}
+                onHoldChange={setArming}
+                onConfirm={() => setLeaving(true)}
               >
-                <DropdownMenu.Item
-                  onSelect={() => setMode('rename')}
-                  className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-sm font-bold text-foreground outline-none data-[highlighted]:bg-surface-2"
-                >
-                  <Pencil aria-hidden className="size-3.5 text-muted" />
-                  {t('renameItem')}
-                </DropdownMenu.Item>
-                <DropdownMenu.Item
-                  disabled={!deletable}
-                  onSelect={() => setMode('delete')}
-                  className="flex cursor-pointer items-start gap-2 rounded-lg px-2.5 py-2 text-sm font-bold text-danger outline-none data-[disabled]:cursor-not-allowed data-[disabled]:text-muted data-[highlighted]:bg-danger/8"
-                >
-                  <Trash2 aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                  <span>
-                    {t('delete')}
-                    {deletable ? null : (
-                      <span className="mt-0.5 block text-[11px] font-medium">
-                        {editable ? t('deleteBlocked') : t('deleteArea')}
-                      </span>
-                    )}
-                  </span>
-                </DropdownMenu.Item>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
+                <Trash2 aria-hidden className="size-4" />
+              </HoldIconButton>
+            ) : (
+              <span
+                title={t('deleteBlocked')}
+                className={cn(
+                  iconButton,
+                  'cursor-not-allowed opacity-35 hover:bg-transparent hover:text-muted',
+                )}
+              >
+                <Trash2 aria-hidden className="size-4" />
+                <span className="sr-only">{t('deleteBlockedFor', { label: term.label })}</span>
+              </span>
+            )}
+          </span>
         </>
       )}
     </li>
@@ -338,11 +323,16 @@ export function TermTable() {
     },
     onError: fail,
   })
+  const [toast, setToast] = useState<{ key: number; label: string } | null>(null)
+  const toastTimer = useRef<number | undefined>(undefined)
   const remove = useMutation({
-    mutationFn: (id: string) =>
+    mutationFn: ({ id }: { id: string; label: string }) =>
       unwrap(api.DELETE('/api/v1/taxonomy/terms/{termId}', { params: { path: { termId: id } } })),
-    onSuccess: () => {
+    onSuccess: (_, { label }) => {
       setError(null)
+      setToast({ key: Date.now(), label })
+      window.clearTimeout(toastTimer.current)
+      toastTimer.current = window.setTimeout(() => setToast(null), 2600)
       return refresh()
     },
     onError: fail,
@@ -391,7 +381,7 @@ export function TermTable() {
                 editable={scheme === 'tech_category'}
                 onRename={(label) => update.mutate({ id: term.id, body: { label } })}
                 onToggle={() => update.mutate({ id: term.id, body: { active: !term.active } })}
-                onDelete={() => remove.mutate(term.id)}
+                onDelete={() => remove.mutateAsync({ id: term.id, label: term.label })}
               />
             ))}
           </ul>
@@ -406,6 +396,19 @@ export function TermTable() {
         )}
       </div>
       <p className="text-xs text-muted">{scheme === 'tech_category' ? t('techNote') : t('areaNote')}</p>
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center">
+        {toast ? (
+          <p
+            key={toast.key}
+            className="m-toast-in flex items-center gap-2 rounded-full bg-foreground px-4 py-2.5 text-sm font-bold text-background shadow-card"
+          >
+            <span className="grid size-5 place-items-center rounded-full bg-danger text-white">
+              <Trash2 aria-hidden className="size-3" />
+            </span>
+            {t('deletedToast', { label: toast.label })}
+          </p>
+        ) : null}
+      </div>
     </div>
   )
 }

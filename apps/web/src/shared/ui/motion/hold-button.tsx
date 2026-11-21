@@ -1,12 +1,62 @@
 'use client'
 
 import { Check } from 'lucide-react'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 
 const HOLD_MS = 1200
+const RING = 2 * Math.PI * 15
+const SPARKS = [0, 45, 90, 135, 180, 225, 270, 315]
 
 type Phase = 'idle' | 'holding' | 'done'
+
+function useHold(onConfirm: () => void, onHoldChange?: (holding: boolean) => void) {
+  const [phase, setPhase] = useState<Phase>('idle')
+  const [nudge, setNudge] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  function start() {
+    if (phase !== 'idle') return
+    setPhase('holding')
+    onHoldChange?.(true)
+    timer.current = window.setTimeout(() => {
+      setPhase('done')
+      onHoldChange?.(false)
+      onConfirm()
+    }, HOLD_MS)
+  }
+
+  function cancel() {
+    if (phase !== 'holding') return
+    window.clearTimeout(timer.current)
+    setPhase('idle')
+    setNudge(true)
+    onHoldChange?.(false)
+  }
+
+  const handlers = {
+    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
+      event.currentTarget.setPointerCapture(event.pointerId)
+      start()
+    },
+    onPointerUp: cancel,
+    onPointerCancel: cancel,
+    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
+      if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
+        event.preventDefault()
+        start()
+      }
+    },
+    onKeyUp: (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (event.key === ' ' || event.key === 'Enter') cancel()
+    },
+    onContextMenu: (event: { preventDefault: () => void }) => event.preventDefault(),
+    onAnimationEnd: () => setNudge(false),
+  }
+  return { phase, nudge, handlers }
+}
 
 export function HoldButton({
   children,
@@ -21,28 +71,7 @@ export function HoldButton({
   onConfirm: () => void
   className?: string
 }) {
-  const [phase, setPhase] = useState<Phase>('idle')
-  const [nudge, setNudge] = useState(false)
-  const timer = useRef<number | undefined>(undefined)
-
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-
-  function start() {
-    if (phase !== 'idle') return
-    setPhase('holding')
-    timer.current = window.setTimeout(() => {
-      setPhase('done')
-      onConfirm()
-    }, HOLD_MS)
-  }
-
-  function cancel() {
-    if (phase !== 'holding') return
-    window.clearTimeout(timer.current)
-    setPhase('idle')
-    setNudge(true)
-  }
-
+  const { phase, nudge, handlers } = useHold(onConfirm)
   const content = (
     <span className="flex items-center gap-1.5">
       {phase === 'done' ? (
@@ -60,23 +89,7 @@ export function HoldButton({
     <button
       type="button"
       aria-label={label}
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId)
-        start()
-      }}
-      onPointerUp={cancel}
-      onPointerCancel={cancel}
-      onKeyDown={(event) => {
-        if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
-          event.preventDefault()
-          start()
-        }
-      }}
-      onKeyUp={(event) => {
-        if (event.key === ' ' || event.key === 'Enter') cancel()
-      }}
-      onContextMenu={(event) => event.preventDefault()}
-      onAnimationEnd={() => setNudge(false)}
+      {...handlers}
       className={cn(
         'relative inline-flex h-8 touch-none items-center justify-center overflow-hidden rounded-full bg-danger/12 px-4 text-xs font-bold text-danger transition-transform select-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2 focus-visible:outline-none',
         phase === 'holding' && 'scale-[0.97]',
@@ -98,6 +111,77 @@ export function HoldButton({
       >
         {content}
       </span>
+    </button>
+  )
+}
+
+export function HoldIconButton({
+  children,
+  label,
+  hint,
+  onConfirm,
+  onHoldChange,
+  className,
+}: {
+  children: ReactNode
+  label: string
+  hint: string
+  onConfirm: () => void
+  onHoldChange?: (holding: boolean) => void
+  className?: string
+}) {
+  const { phase, nudge, handlers } = useHold(onConfirm, onHoldChange)
+
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={hint}
+      {...handlers}
+      className={cn(
+        'group/hold relative grid size-9 shrink-0 touch-none place-items-center rounded-full text-muted transition-[color,background-color,transform] select-none hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-danger focus-visible:outline-none',
+        phase !== 'idle' && 'scale-110 bg-danger/10 text-danger',
+        nudge && 'm-hold-nudge',
+        className,
+      )}
+    >
+      <svg
+        aria-hidden
+        viewBox="0 0 36 36"
+        className="pointer-events-none absolute inset-0 size-full -rotate-90"
+      >
+        <circle
+          cx="18"
+          cy="18"
+          r="15"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeDasharray={RING}
+          style={{
+            strokeDashoffset: phase === 'idle' ? RING : 0,
+            opacity: phase === 'idle' ? 0 : 1,
+            transition:
+              phase === 'holding'
+                ? `stroke-dashoffset ${HOLD_MS}ms linear, opacity 120ms ease`
+                : 'stroke-dashoffset 420ms cubic-bezier(0.34, 1.3, 0.64, 1), opacity 300ms ease',
+          }}
+        />
+      </svg>
+      <span className={cn(phase === 'holding' && 'm-hold-shake', phase === 'done' && 'm-lid-pop')}>
+        {children}
+      </span>
+      {phase === 'done'
+        ? SPARKS.map((deg) => (
+            <span
+              key={deg}
+              aria-hidden
+              className="m-spark pointer-events-none absolute top-1/2 left-1/2 size-1.5 rounded-full bg-danger"
+              style={{ ['--spark-angle' as string]: `${deg}deg` }}
+            />
+          ))
+        : null}
     </button>
   )
 }

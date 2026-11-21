@@ -21,8 +21,6 @@ test('관리자가 기술 카테고리를 추가·사용 중지·삭제한다 (U
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
 
-  await page.getByRole('button', { name: `${label} 더보기` }).click()
-  await page.getByRole('menuitem', { name: /삭제/ }).click()
   const hold = page.getByRole('button', { name: `${label} 길게 눌러 삭제` })
   await hold.hover()
   await page.mouse.down()

@@ -401,7 +401,10 @@
     "techNote": "산출물에 쓰인 카테고리는 삭제 대신 사용 중지하세요. 사용 중지해도 이미 붙은 산출물에는 그대로 남습니다.",
     "holdDelete": "길게 눌러 삭제",
     "holdLabel": "{label} 길게 눌러 삭제",
-    "deleted": "삭제됨"
+    "deleted": "삭제됨",
+    "holding": "끝까지 누르면 삭제돼요 · 놓으면 취소",
+    "deleteBlockedFor": "{label} 삭제 불가: 산출물에 쓰임",
+    "deletedToast": "\"{label}\" 카테고리를 삭제했어요"
   },
   "tagInput": {
     "label": "태그",

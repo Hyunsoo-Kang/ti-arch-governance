@@ -481,3 +481,102 @@
 .m-hold-nudge {
   animation: hold-nudge 0.3s ease;
 }
+
+@keyframes hold-shake {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}
+.m-hold-shake {
+  display: inline-block;
+  animation: hold-shake 0.18s ease-in-out infinite;
+}
+@keyframes lid-pop {
+  40% {
+    transform: translateY(-3px) scale(1.25);
+  }
+}
+.m-lid-pop {
+  display: inline-block;
+  animation: lid-pop 0.35s cubic-bezier(0.34, 1.6, 0.64, 1);
+}
+@keyframes spark {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--spark-angle)) translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--spark-angle)) translateY(-22px) scale(0.3);
+  }
+}
+.m-spark {
+  animation: spark 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes row-delete {
+  0% {
+    max-height: 80px;
+    background: rgb(220 38 38 / 0.1);
+  }
+  45% {
+    max-height: 80px;
+    opacity: 1;
+    transform: translateX(0);
+    filter: none;
+  }
+  70% {
+    max-height: 80px;
+    opacity: 0;
+    transform: translateX(48px);
+    filter: blur(6px);
+  }
+  100% {
+    max-height: 0;
+    padding-block: 0;
+    opacity: 0;
+    transform: translateX(48px);
+    border-width: 0;
+  }
+}
+.m-row-delete {
+  overflow: hidden;
+  animation: row-delete 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-hold-shake,
+  .m-lid-pop,
+  .m-spark {
+    animation: none;
+  }
+  .m-row-delete {
+    animation-duration: 0.01s;
+  }
+}
+@keyframes toast-in {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.9);
+  }
+  12% {
+    opacity: 1;
+    transform: none;
+  }
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+.m-toast-in {
+  animation: toast-in 2.6s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+}
