@@ -1,5 +1,5 @@
 import type { Server } from 'node:http'
-import type { INestApplication } from '@nestjs/common'
+import type { INestApplication, LoggerService } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import supertest from 'supertest'
 import { inject } from 'vitest'
@@ -32,10 +32,13 @@ export interface TestApp {
   close: () => Promise<void>
 }
 
-export async function createTestApp(overrides: Record<string, string> = {}): Promise<TestApp> {
+export async function createTestApp(
+  overrides: Record<string, string> = {},
+  logger: LoggerService | false = false,
+): Promise<TestApp> {
   Object.assign(process.env, testEnv(), overrides)
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile()
-  const app = moduleRef.createNestApplication({ logger: false })
+  const app = moduleRef.createNestApplication({ logger })
   configureApp(app)
   await app.init()
   return {

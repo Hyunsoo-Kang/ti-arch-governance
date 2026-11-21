@@ -1,5 +1,5 @@
 import type { LoggerService } from '@nestjs/common'
-import { pino, type Logger } from 'pino'
+import { type DestinationStream, pino, type Logger } from 'pino'
 import { requestContext } from '../request-context/request-context.js'
 
 export const REDACT_PATHS = [
@@ -17,15 +17,19 @@ export const REDACT_PATHS = [
   '*.to',
 ]
 
-export function createRootLogger(level = process.env['LOG_LEVEL'] ?? 'info'): Logger {
-  return pino({
+export function createRootLogger(
+  level = process.env['LOG_LEVEL'] ?? 'info',
+  destination?: DestinationStream,
+): Logger {
+  const options = {
     level,
     redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
     mixin: () => {
       const ctx = requestContext.get()
       return ctx ? { traceId: ctx.traceId } : {}
     },
-  })
+  }
+  return destination ? pino(options, destination) : pino(options)
 }
 
 export class PinoNestLogger implements LoggerService {
