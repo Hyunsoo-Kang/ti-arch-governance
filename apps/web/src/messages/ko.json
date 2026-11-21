@@ -144,7 +144,8 @@
     "roles": "역할",
     "audit": "감사 이력",
     "allDivisions": "전체 부문",
-    "division": "사업부문 보기"
+    "division": "사업부문 보기",
+    "taxonomy": "분류 관리"
   },
   "area": {
     "AA": "애플리케이션(AA)",
@@ -359,5 +360,33 @@
     "silenced": "알림을 잠시 멈췄습니다",
     "silencedHint": "집중 모드를 끄면 그동안 온 알림을 다시 보여 드립니다",
     "held": "보류된 알림 {count}개"
+  },
+  "taxonomy": {
+    "title": "분류 관리",
+    "lead": "산출물을 함께 묶어 볼 기술 카테고리를 관리합니다. 쓰던 분류는 지우지 않고 사용 중지하며, 이미 붙은 산출물에는 그대로 남습니다.",
+    "forbidden": "분류 관리는 플랫폼 관리자만 할 수 있습니다.",
+    "scheme": "분류 종류",
+    "schemes": {
+      "tech_category": "기술 카테고리",
+      "architect_area": "아키텍처 영역"
+    },
+    "code": "코드 (예: service-mesh)",
+    "label": "이름",
+    "add": "추가",
+    "added": "추가됨",
+    "save": "저장",
+    "cancel": "취소",
+    "rename": "{label} 이름 변경",
+    "toggle": "{label} 사용",
+    "active": "사용 중",
+    "inactive": "사용 중지",
+    "areaNote": "아키텍처 영역(AA·TA·DA)은 고정이며 이름만 바꿀 수 있습니다."
+  },
+  "tagInput": {
+    "label": "태그",
+    "suggestions": "태그 제안",
+    "create": "새 태그 \"{name}\" 만들기",
+    "remove": "{name} 태그 빼기",
+    "hint": "Enter로 추가 · 기존 태그를 먼저 고르세요"
   }
 }

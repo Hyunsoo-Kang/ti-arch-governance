@@ -16,6 +16,9 @@ export default async function ShellLayout({ children }: { children: ReactNode })
     ...(me.permissions.includes('users.manage')
       ? [{ href: '/admin/users', label: t('users'), icon: 'users' as const }]
       : []),
+    ...(me.permissions.includes('taxonomy.manage')
+      ? [{ href: '/admin/taxonomy', label: t('taxonomy'), icon: 'taxonomy' as const }]
+      : []),
     ...(me.permissions.includes('audit.read')
       ? [{ href: '/admin/audit', label: t('audit'), icon: 'audit' as const }]
       : []),
