@@ -30,7 +30,7 @@ function Segment<V extends string>({
           aria-checked={option === value}
           onClick={() => onChange(option)}
           className={cn(
-            'rounded-full border px-3.5 py-1.5 text-sm font-bold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+            'h-9 rounded-full border px-3.5 text-sm font-bold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
             option === value
               ? 'border-transparent bg-action text-white'
               : 'text-muted hover:border-muted hover:text-foreground',
@@ -64,7 +64,7 @@ export function AuditFilters({
     <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
       <form
         role="search"
-        className="flex w-full max-w-md items-start gap-2"
+        className="flex w-full max-w-md items-center gap-2"
         onSubmit={(event) => {
           event.preventDefault()
           onActor(draft.trim())
@@ -78,13 +78,14 @@ export function AuditFilters({
           value={draft}
           maxLength={100}
           autoComplete="off"
+          size="sm"
           className="min-w-0 flex-1"
           trailing={<Search aria-hidden className="size-4 text-muted" />}
           onChange={(event) => setDraft(event.target.value)}
         />
         <button
           type="submit"
-          className="h-14 shrink-0 rounded-lg bg-action px-6 text-sm font-bold text-white transition-colors hover:bg-action-hover"
+          className="h-9 shrink-0 rounded-full bg-action px-5 text-sm font-bold text-white transition-colors hover:bg-action-hover"
         >
           {t('search')}
         </button>

@@ -50,11 +50,12 @@ function diff(prev: string, next: string): { start: number; removed: number; ins
   return { start, removed: prev.length - start - tail, inserted: next.slice(start, next.length - tail) }
 }
 
-export type SpringyInputProps = Omit<ComponentProps<'input'>, 'ref'> & {
+export type SpringyInputProps = Omit<ComponentProps<'input'>, 'ref' | 'size'> & {
   label: string
   error?: string | undefined
   hint?: string | undefined
   trailing?: ReactNode
+  size?: 'md' | 'sm'
   ref?: Ref<HTMLInputElement>
 }
 
@@ -64,6 +65,7 @@ export function SpringyInput({
   hint,
   className,
   trailing,
+  size = 'md',
   ref,
   onChange,
   onFocus,
@@ -89,20 +91,26 @@ export function SpringyInput({
     () => ({ caret: spring(0, 700, 32), label: spring(0, 420, 26), scroll: spring(0, 600, 40) }),
     [],
   )
+  const compact = size === 'sm'
   const all = useMemo(() => [springs.caret, springs.label, springs.scroll], [springs])
 
   const render = useCallback(() => {
     const labelEl = labelRef.current
     if (labelEl) {
       const p = springs.label.x
-      labelEl.style.transform = `translateY(${(-11 * p).toFixed(2)}px) scale(${(1 - 0.22 * p).toFixed(4)})`
+      if (compact) {
+        labelEl.style.transform = `translateX(${(10 * p).toFixed(2)}px)`
+        labelEl.style.opacity = Math.min(Math.max(1 - p, 0), 1).toFixed(3)
+      } else {
+        labelEl.style.transform = `translateY(${(-11 * p).toFixed(2)}px) scale(${(1 - 0.22 * p).toFixed(4)})`
+      }
     }
     if (layerRef.current) layerRef.current.style.transform = `translateX(${(-springs.scroll.x).toFixed(2)}px)`
     if (caretRef.current) {
       const stretch = Math.min(Math.abs(springs.caret.v) / 900, 2.5)
       caretRef.current.style.transform = `translateX(${(springs.caret.x - springs.scroll.x).toFixed(2)}px) scaleX(${(1 + stretch * 4).toFixed(3)})`
     }
-  }, [springs])
+  }, [compact, springs])
   const kick = useSpringLoop(all, render)
 
   const moveCaret = useCallback(() => {
@@ -190,7 +198,8 @@ export function SpringyInput({
     return () => window.clearTimeout(timer)
   }, [idle, glyphs])
 
-  const floated = focused || glyphs.some((g) => g.state !== 'out')
+  const typed = glyphs.some((g) => g.state !== 'out')
+  const floated = compact ? typed : focused || typed
   useEffect(() => {
     springs.label.to(floated ? 1 : 0)
     kick()
@@ -203,7 +212,8 @@ export function SpringyInput({
     <div className={cn('grid gap-1.5', className)}>
       <div
         className={cn(
-          'relative h-14 rounded-lg border bg-background transition-[border-color,box-shadow] duration-200',
+          'relative border bg-background transition-[border-color,box-shadow] duration-200',
+          compact ? 'h-9 rounded-full' : 'h-14 rounded-lg',
           focused && 'border-primary ring-3 ring-primary/15',
           error && 'border-danger ring-danger/15',
         )}
@@ -212,8 +222,9 @@ export function SpringyInput({
           ref={labelRef}
           htmlFor={id}
           className={cn(
-            'pointer-events-none absolute top-4 left-4 origin-left text-[15px] font-medium text-muted transition-colors',
-            floated && 'font-bold',
+            'pointer-events-none absolute left-4 origin-left font-medium text-muted transition-colors',
+            compact ? 'top-[7px] text-sm' : 'top-4 text-[15px]',
+            floated && !compact && 'font-bold',
             focused && 'text-primary',
             error && 'text-danger',
           )}
@@ -223,7 +234,8 @@ export function SpringyInput({
         <div
           aria-hidden
           className={cn(
-            'pointer-events-none absolute top-[22px] left-4 h-7 overflow-hidden',
+            'pointer-events-none absolute left-4 h-7 overflow-hidden',
+            compact ? 'top-[3px]' : 'top-[22px]',
             trailing ? 'right-12' : 'right-4',
           )}
         >
@@ -263,7 +275,8 @@ export function SpringyInput({
           aria-invalid={Boolean(error)}
           aria-describedby={message ? messageId : undefined}
           className={cn(
-            'absolute inset-0 size-full rounded-lg bg-transparent pt-[22px] pb-[4px] pl-4 text-[15px] leading-7 text-transparent caret-transparent outline-none selection:bg-primary/20',
+            'absolute inset-0 size-full bg-transparent pl-4 text-[15px] leading-7 text-transparent caret-transparent outline-none selection:bg-primary/20',
+            compact ? 'rounded-full py-[3px]' : 'rounded-lg pt-[22px] pb-[4px]',
             trailing ? 'pr-12' : 'pr-4',
           )}
           onChange={(event) => {

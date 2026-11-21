@@ -82,7 +82,7 @@ export function UserBrowser({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <form
           role="search"
-          className="flex w-full max-w-lg items-start gap-2"
+          className="flex w-full max-w-md items-center gap-2"
           onSubmit={(event) => {
             event.preventDefault()
             setQ(draft.trim())
@@ -98,13 +98,14 @@ export function UserBrowser({
             value={draft}
             maxLength={100}
             autoComplete="off"
+            size="sm"
             className="min-w-0 flex-1"
             trailing={<Search aria-hidden className="size-4 text-muted" />}
             onChange={(event) => setDraft(event.target.value)}
           />
           <button
             type="submit"
-            className="h-14 shrink-0 rounded-lg bg-action px-6 text-sm font-bold text-white transition-colors hover:bg-action-hover"
+            className="h-9 shrink-0 rounded-full bg-action px-5 text-sm font-bold text-white transition-colors hover:bg-action-hover"
           >
             {t('searchSubmit')}
           </button>
@@ -120,7 +121,7 @@ export function UserBrowser({
                 setPage(1)
               }}
               className={cn(
-                'rounded-full border px-3.5 py-1.5 text-sm font-bold transition-colors',
+                'h-9 rounded-full border px-3.5 text-sm font-bold transition-colors',
                 option === filter
                   ? 'border-transparent bg-action text-white'
                   : 'text-muted hover:border-muted hover:text-foreground',
