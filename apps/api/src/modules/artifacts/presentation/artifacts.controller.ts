@@ -1,5 +1,5 @@
-import { Controller, Get, HttpCode, Inject, Param, ParseIntPipe, Post } from '@nestjs/common'
-import { ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger'
+import { Controller, Get, Headers, HttpCode, Inject, Param, ParseIntPipe, Patch, Post } from '@nestjs/common'
+import { ApiHeader, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
@@ -8,6 +8,8 @@ import { GetArtifactQuery } from '../application/get-artifact.query.js'
 import { GetLinksQuery } from '../application/get-links.query.js'
 import { GetVersionQuery } from '../application/get-version.query.js'
 import { ListArtifactsQuery } from '../application/list-artifacts.query.js'
+import { UpdateMetadataHandler } from '../application/update-metadata.handler.js'
+import { normalizeTagName } from '../../taxonomy/index.js'
 import {
   ArtifactDetailDto,
   ArtifactPageDto,
@@ -15,6 +17,7 @@ import {
   DeprecateDto,
   LinksDto,
   ListArtifactsQueryDto,
+  UpdateMetadataDto,
 } from './dto/artifact.dto.js'
 
 const CODE_PARAM = {
@@ -31,6 +34,7 @@ export class ArtifactsController {
     @Inject(GetVersionQuery) private readonly getVersion: GetVersionQuery,
     @Inject(GetLinksQuery) private readonly getLinks: GetLinksQuery,
     @Inject(ArtifactKernel) private readonly kernel: ArtifactKernel,
+    @Inject(UpdateMetadataHandler) private readonly updateMetadata: UpdateMetadataHandler,
   ) {}
 
   @Get()
@@ -42,6 +46,8 @@ export class ArtifactsController {
       divisionCode: query.divisionCode,
       status: query.status,
       needsReview: query.needsReview,
+      termIds: query.termId,
+      tags: query.tag?.map(normalizeTagName),
       cursor: query.cursor,
       limit: query.limit ?? 20,
     })
@@ -73,6 +79,24 @@ export class ArtifactsController {
   @ApiProblems(401, 404)
   links(@CurrentSubject() subject: Subject, @Param('code') code: string): Promise<LinksDto> {
     return this.getLinks.execute(subject, code)
+  }
+
+  @Patch(':code/metadata')
+  @ApiParam(CODE_PARAM)
+  @ApiHeader({ name: 'If-Match', required: true, description: '산출물 ETag' })
+  @ApiOkResponse({
+    type: ArtifactDetailDto,
+    description: '태그·분류 변경. 버전은 그대로이고 감사에 전·후가 남는다',
+  })
+  @ApiProblems(400, 401, 403, 404, 409)
+  async metadata(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Headers('if-match') ifMatch: string | undefined,
+    @ValidBody(UpdateMetadataDto) body: UpdateMetadataDto,
+  ): Promise<ArtifactDetailDto> {
+    await this.updateMetadata.execute(subject, code, ifMatch, body)
+    return this.getArtifact.execute(subject, code)
   }
 
   @Post(':code/deprecate')

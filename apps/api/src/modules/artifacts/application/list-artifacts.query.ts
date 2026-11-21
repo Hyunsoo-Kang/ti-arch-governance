@@ -15,6 +15,8 @@ export interface ArtifactListFilter {
   divisionCode?: DivisionCode | undefined
   status?: VersionStatus | undefined
   needsReview?: boolean | undefined
+  termIds?: string[] | undefined
+  tags?: string[] | undefined
   cursor?: string | undefined
   limit: number
 }
@@ -36,6 +38,8 @@ export class ListArtifactsQuery {
     if (filter.divisionCode) where.push({ division: { code: filter.divisionCode } })
     if (filter.status) where.push({ versions: { some: { status: filter.status } } })
     if (filter.needsReview) where.push({ versions: { some: { needsReviewSince: { not: null } } } })
+    for (const termId of filter.termIds ?? []) where.push({ terms: { some: { termId } } })
+    for (const name of filter.tags ?? []) where.push({ tags: { some: { tag: { name } } } })
     if (scope.kind === 'scoped') {
       where.push({
         OR: [

@@ -383,6 +383,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/artifacts/{code}/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Artifacts_metadata"];
+        trace?: never;
+    };
     "/api/v1/artifacts/{code}/deprecate": {
         parameters: {
             query?: never;
@@ -393,6 +409,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["Artifacts_deprecate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/taxonomy/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Taxonomy_terms"];
+        put?: never;
+        post: operations["Taxonomy_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/taxonomy/terms/{termId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Taxonomy_update"];
+        trace?: never;
+    };
+    "/api/v1/tags/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Taxonomy_suggest"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -707,6 +771,24 @@ export interface components {
             /** Format: date-time */
             approvedAt: string | null;
         };
+        /** @enum {string} */
+        TaxonomyScheme: "architect_area" | "tech_category";
+        TaxonomyTermDto: {
+            /** Format: uuid */
+            id: string;
+            scheme: components["schemas"]["TaxonomyScheme"];
+            /** @example cloud */
+            code: string;
+            /** @example 클라우드 */
+            label: string;
+            active: boolean;
+        };
+        TagDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example kafka */
+            name: string;
+        };
         ArtifactDetailDto: {
             /** @example PRN-AA-0007 */
             code: string;
@@ -721,10 +803,8 @@ export interface components {
             latestVersionNo: number;
             approvedVersionNo: number | null;
             versions: components["schemas"]["ArtifactVersionItemDto"][];
-            /** @description 분류(US6에서 채움) */
-            terms: Record<string, never>[];
-            /** @description 태그(US6에서 채움) */
-            tags: Record<string, never>[];
+            terms: components["schemas"]["TaxonomyTermDto"][];
+            tags: components["schemas"]["TagDto"][];
             /** @description 이전 부문 본인 작성 문서 등 수정할 수 없는 상태 */
             readOnly: boolean;
             etag: string;
@@ -763,8 +843,20 @@ export interface components {
             upstream: components["schemas"]["LinkDto"][];
             downstream: components["schemas"]["LinkDto"][];
         };
+        UpdateMetadataDto: {
+            termIds?: string[];
+            tags?: string[];
+        };
         DeprecateDto: {
             reason: string;
+        };
+        CreateTermDto: {
+            code: string;
+            label: string;
+        };
+        UpdateTermDto: {
+            label?: string;
+            active?: boolean;
         };
         SearchHitDto: {
             /** @example PRN-AA-0007 */
@@ -1781,6 +1873,10 @@ export interface operations {
                 divisionCode?: components["schemas"]["DivisionCode"];
                 status?: components["schemas"]["VersionStatus"];
                 needsReview?: boolean;
+                /** @description 모두 가진 산출물만 */
+                termId?: string[];
+                /** @description 모두 가진 산출물만 */
+                tag?: string[];
                 cursor?: string;
                 limit?: number;
             };
@@ -1937,6 +2033,80 @@ export interface operations {
             };
         };
     };
+    Artifacts_metadata: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 산출물 ETag */
+                "If-Match": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMetadataDto"];
+            };
+        };
+        responses: {
+            /** @description 태그·분류 변경. 버전은 그대로이고 감사에 전·후가 남는다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactDetailDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     Artifacts_deprecate: {
         parameters: {
             query?: never;
@@ -1998,6 +2168,199 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Taxonomy_terms: {
+        parameters: {
+            query: {
+                scheme: components["schemas"]["TaxonomyScheme"];
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxonomyTermDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Taxonomy_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTermDto"];
+            };
+        };
+        responses: {
+            /** @description 기술 카테고리 추가 (관리자) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxonomyTermDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Taxonomy_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                termId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTermDto"];
+            };
+        };
+        responses: {
+            /** @description 이름 변경·사용 중지 (관리자). 삭제는 없다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxonomyTermDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Taxonomy_suggest: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 최대 10개. 접두 일치를 먼저, 그다음 유사도 순 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

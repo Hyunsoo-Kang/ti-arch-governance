@@ -1,11 +1,27 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator'
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator'
 import { ARCHITECT_AREAS, DIVISION_CODES, type DivisionCode } from '../../../../shared/authz/index.js'
+import { TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
 import { DivisionDto } from '../../../users/index.js'
 import { VERSION_STATUSES, type VersionStatus } from '../../domain/version-status.js'
 
 const TYPES = ['PRN', 'BSL', 'ADR', 'REV', 'CMP'] as const
+const toArray = ({ value }: { value: unknown }) =>
+  value === undefined ? undefined : Array.isArray(value) ? value : [value]
 
 export class UserRefDto {
   @ApiProperty({ format: 'uuid' }) id: string
@@ -50,8 +66,8 @@ export class ArtifactDetailDto {
   @ApiProperty() latestVersionNo: number
   @ApiProperty({ type: Number, nullable: true }) approvedVersionNo: number | null
   @ApiProperty({ type: [ArtifactVersionItemDto] }) versions: ArtifactVersionItemDto[]
-  @ApiProperty({ type: [Object], description: '분류(US6에서 채움)' }) terms: never[]
-  @ApiProperty({ type: [Object], description: '태그(US6에서 채움)' }) tags: never[]
+  @ApiProperty({ type: [TaxonomyTermDto] }) terms: TaxonomyTermDto[]
+  @ApiProperty({ type: [TagDto] }) tags: TagDto[]
   @ApiProperty({ description: '이전 부문 본인 작성 문서 등 수정할 수 없는 상태' }) readOnly: boolean
   @ApiProperty() etag: string
 }
@@ -109,6 +125,23 @@ export class ListArtifactsQueryDto {
   @IsBoolean()
   needsReview?: boolean
 
+  @ApiPropertyOptional({ type: [String], format: 'uuid', maxItems: 10, description: '모두 가진 산출물만' })
+  @IsOptional()
+  @Transform(toArray)
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsUUID('all', { each: true })
+  termId?: string[]
+
+  @ApiPropertyOptional({ type: [String], maxItems: 10, description: '모두 가진 산출물만' })
+  @IsOptional()
+  @Transform(toArray)
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(50, { each: true })
+  tag?: string[]
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -128,4 +161,21 @@ export class DeprecateDto {
   @IsString()
   @Length(1, 500)
   reason: string
+}
+
+export class UpdateMetadataDto {
+  @ApiPropertyOptional({ type: [String], format: 'uuid', maxItems: 30 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsUUID('all', { each: true })
+  termIds?: string[]
+
+  @ApiPropertyOptional({ type: [String], maxItems: 30 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  @Length(1, 50, { each: true })
+  tags?: string[]
 }

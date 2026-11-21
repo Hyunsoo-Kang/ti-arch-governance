@@ -48,6 +48,8 @@ model Artifact {
   division   Division            @relation(fields: [divisionId], references: [id])
   versions   ArtifactVersion[]
   referredBy ArtifactReference[] @relation("target")
+  terms      ArtifactTerm[]
+  tags       ArtifactTag[]
 
   @@index([divisionId, type], map: "artifact_division_type_idx")
   @@index([searchTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_search_title_trgm")

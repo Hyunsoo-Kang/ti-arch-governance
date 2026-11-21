@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { createPrismaClient } from '../src/shared/prisma/prisma.service.js'
 import { DIVISIONS } from './divisions.js'
 import { ORG_UNITS } from './org.js'
+import { TAXONOMY_TERMS } from './taxonomy.js'
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
 
@@ -30,6 +31,13 @@ async function main(): Promise<void> {
           create: { code: team.code, name: team.name, orgUnitId: saved.id, sortOrder: teamOrder },
         })
       }
+    }
+    for (const term of TAXONOMY_TERMS) {
+      await prisma.taxonomyTerm.upsert({
+        where: { scheme_code: { scheme: term.scheme, code: term.code } },
+        update: {},
+        create: term,
+      })
     }
   } finally {
     await prisma.$disconnect()

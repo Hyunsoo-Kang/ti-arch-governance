@@ -1,0 +1,56 @@
+enum TaxonomyScheme {
+  architect_area
+  tech_category
+}
+
+model TaxonomyTerm {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  scheme    TaxonomyScheme
+  code      String
+  label     String         @db.VarChar(50)
+  active    Boolean        @default(true)
+  sortOrder Int            @default(0) @map("sort_order")
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  artifacts ArtifactTerm[]
+
+  @@unique([scheme, code], map: "taxonomy_term_scheme_code_key")
+  @@map("taxonomy_term")
+}
+
+model Tag {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @unique @db.VarChar(50)
+  createdBy String   @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  artifacts ArtifactTag[]
+
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "tag_name_trgm")
+  @@map("tag")
+}
+
+model ArtifactTerm {
+  artifactId String @map("artifact_id") @db.Uuid
+  termId     String @map("term_id") @db.Uuid
+
+  artifact Artifact     @relation(fields: [artifactId], references: [id])
+  term     TaxonomyTerm @relation(fields: [termId], references: [id])
+
+  @@id([artifactId, termId])
+  @@index([termId], map: "artifact_term_term_idx")
+  @@map("artifact_term")
+}
+
+model ArtifactTag {
+  artifactId String @map("artifact_id") @db.Uuid
+  tagId      String @map("tag_id") @db.Uuid
+
+  artifact Artifact @relation(fields: [artifactId], references: [id])
+  tag      Tag      @relation(fields: [tagId], references: [id])
+
+  @@id([artifactId, tagId])
+  @@index([tagId], map: "artifact_tag_tag_idx")
+  @@map("artifact_tag")
+}

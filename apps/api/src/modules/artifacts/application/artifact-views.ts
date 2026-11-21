@@ -42,8 +42,8 @@ export interface ArtifactDetailView {
     title: string
     approvedAt: string | null
   }[]
-  terms: never[]
-  tags: never[]
+  terms: { id: string; scheme: string; code: string; label: string; active: boolean }[]
+  tags: { id: string; name: string }[]
   readOnly: boolean
   etag: string
 }

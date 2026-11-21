@@ -17,7 +17,7 @@ export async function resetDatabase(): Promise<void> {
   const db = ownerDb()
   const tables = await db.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables
-    WHERE schemaname = 'public' AND tablename NOT IN ('division', 'org_unit', 'team', '_prisma_migrations')`
+    WHERE schemaname = 'public' AND tablename NOT IN ('division', 'org_unit', 'team', 'taxonomy_term', '_prisma_migrations')`
   if (tables.length === 0) return
   const list = tables.map((t) => `"${t.tablename}"`).join(', ')
   await db.$transaction([
