@@ -12,6 +12,7 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { HoldButton } from '@/shared/ui/motion/hold-button'
 import { MorphPanel } from '@/shared/ui/motion/morph-panel'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { termMeta } from './term-meta'
@@ -222,14 +223,15 @@ function TermRow({
           <p className="truncate text-sm font-bold text-danger">
             {t('deleteConfirm', { label: term.label })}
           </p>
-          <span className="flex shrink-0 gap-1.5">
-            <button
-              type="button"
-              onClick={onDelete}
-              className="h-8 rounded-full bg-danger px-3.5 text-xs font-bold text-white hover:bg-danger/90"
+          <span className="flex shrink-0 items-center gap-1.5">
+            <HoldButton
+              label={t('holdLabel', { label: term.label })}
+              doneLabel={t('deleted')}
+              onConfirm={onDelete}
             >
-              {t('delete')}
-            </button>
+              <Trash2 aria-hidden className="size-3.5" />
+              {t('holdDelete')}
+            </HoldButton>
             <button
               type="button"
               onClick={() => setMode('view')}
@@ -276,7 +278,7 @@ function TermRow({
               <DropdownMenu.Content
                 align="end"
                 sideOffset={6}
-                className="m-menu-in z-50 w-56 rounded-xl border bg-background p-1 shadow-card"
+                className="m-pop-menu z-50 w-56 rounded-xl border bg-background p-1 shadow-card"
               >
                 <DropdownMenu.Item
                   onSelect={() => setMode('rename')}
