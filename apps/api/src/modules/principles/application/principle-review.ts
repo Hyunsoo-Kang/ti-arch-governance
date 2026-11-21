@@ -118,6 +118,68 @@ export class PrincipleReview implements OnModuleInit {
     )
   }
 
+  async requestDeprecation(
+    actor: Subject,
+    code: string,
+    input: { reason: string; replacementCode?: string | undefined; reviewerIds?: string[] | undefined },
+  ): Promise<'requested' | 'deprecated'> {
+    return insidePrinciples(() =>
+      this.db.transaction(async () => {
+        const { artifact } = await this.reader.visible(actor, code)
+        if (artifact.snapshot.type !== 'PRN') throw new DomainError('not-found', '원칙 없음')
+        this.requireEditor(actor, artifact)
+        const reason = checkReason(input.reason)
+        let replacementId: string | null = null
+        if (input.replacementCode) {
+          if (input.replacementCode === code) throw this.replacementError()
+          const target = await this.reader.visible(actor, input.replacementCode).catch(() => null)
+          if (
+            !target ||
+            target.artifact.snapshot.type !== 'PRN' ||
+            target.artifact.snapshot.lifecycle !== 'active' ||
+            !target.artifact.approved
+          )
+            throw this.replacementError()
+          replacementId = target.artifact.snapshot.id
+        }
+        await this.audit.record({
+          action: 'principle.deprecation_requested',
+          targetType: 'artifact',
+          targetId: code,
+          after: { reason, replacementCode: input.replacementCode ?? null },
+        })
+        const approved = artifact.approved
+        if (!approved) {
+          await this.kernel.deprecate(actor, code, reason, input.replacementCode ?? null)
+          await this.principles.setReplacement(artifact.snapshot.id, replacementId)
+          return 'deprecated'
+        }
+        if (await this.principles.openRequest(approved.id))
+          throw new DomainError('conflict', '이미 폐기 검토 중')
+        const reviewers = await this.validReviewers(artifact, approved, input.reviewerIds ?? [], [
+          actor.userId,
+        ])
+        await this.principles.createRequest({
+          versionId: approved.id,
+          kind: 'deprecate',
+          requestedBy: actor.userId,
+          reason,
+          replacementArtifactId: replacementId,
+          reviewerIds: reviewers,
+        })
+        for (const userId of reviewers)
+          await this.assignReview(
+            userId,
+            code,
+            approved.versionNo,
+            artifact.snapshot.id,
+            PRINCIPLE_DEPRECATION_REVIEW,
+          )
+        return 'requested'
+      }),
+    )
+  }
+
   async withdraw(actor: Subject, code: string, versionNo: number): Promise<void> {
     await insidePrinciples(() =>
       this.db.transaction(async () => {
@@ -222,8 +284,13 @@ export class PrincipleReview implements OnModuleInit {
         const request = await this.openRequestOf(version)
         const me = request.reviewers.find((r) => r.userId === actor.userId && !r.removedAt)
         if (!me || me.decision !== 'pending') throw new DomainError('forbidden', '지정 검토자가 아님')
-        const editors = (await this.principles.editors([version.id])).get(version.id) ?? []
-        checkDecider(actor.userId, version.createdBy, editors)
+        if (request.kind === 'deprecate') {
+          if (actor.userId === request.requestedBy)
+            throw new DomainError('forbidden', '폐기 요청자는 결정할 수 없음')
+        } else {
+          const editors = (await this.principles.editors([version.id])).get(version.id) ?? []
+          checkDecider(actor.userId, version.createdBy, editors)
+        }
         const comment =
           input.decision === 'reject' ? checkReason(input.comment ?? '') : input.comment?.trim() || null
         if (input.decision === 'approve' && request.kind === 'approve' && !input.acknowledgeUnresolved) {
@@ -317,8 +384,30 @@ export class PrincipleReview implements OnModuleInit {
     return Promise.resolve()
   }
 
-  protected onDeprecationApproved(_actor: Subject, _code: string, _request: ReviewRequestRow): Promise<void> {
-    return Promise.resolve()
+  private async onDeprecationApproved(
+    actor: Subject,
+    code: string,
+    request: ReviewRequestRow,
+  ): Promise<void> {
+    const replacementCode = request.replacementArtifactId
+      ? await this.reader.codeOf(request.replacementArtifactId)
+      : null
+    await this.kernel.deprecate(actor, code, request.reason ?? '', replacementCode)
+    const { artifact } = await this.reader.unchecked(code)
+    await this.principles.setReplacement(artifact.snapshot.id, request.replacementArtifactId)
+    await this.principles.setCatalogRank(artifact.snapshot.id, null)
+    await this.inbox.notify({
+      recipientId: request.requestedBy,
+      kind: PRINCIPLE_APPROVED,
+      title: `${code} 원칙이 폐기되었습니다`,
+      link: link(code),
+    })
+  }
+
+  private replacementError(): DomainError {
+    return new DomainError('validation', '대체 원칙 오류', {
+      errors: [{ field: 'replacementCode', message: '승인된 다른 원칙만 대체 원칙으로 지정할 수 있습니다' }],
+    })
   }
 
   private async onReviewerLost(userId: string): Promise<void> {
@@ -400,11 +489,11 @@ export class PrincipleReview implements OnModuleInit {
     return request ? request.reviewers.filter((r) => !r.removedAt).map((r) => r.userId) : []
   }
 
-  private async candidatesFor(artifact: Loaded['artifact'], version: Version) {
+  private async candidatesFor(artifact: Loaded['artifact'], version: Version, exclude?: readonly string[]) {
     const area = artifact.snapshot.architectArea as ArchitectArea
     const scope = scopeDivisions(parseBody(version.body).scope)
     const editors = (await this.principles.editors([version.id])).get(version.id) ?? []
-    const excluded = new Set([version.createdBy, ...editors])
+    const excluded = new Set(exclude ?? [version.createdBy, ...editors])
     return (await this.architects.architects(area, scope)).filter((a) => !excluded.has(a.userId))
   }
 
@@ -420,8 +509,9 @@ export class PrincipleReview implements OnModuleInit {
     artifact: Loaded['artifact'],
     version: Version,
     reviewerIds: readonly string[],
+    exclude?: readonly string[],
   ): Promise<string[]> {
-    const candidates = await this.candidatesFor(artifact, version)
+    const candidates = await this.candidatesFor(artifact, version, exclude)
     if (candidates.length === 0) throw new DomainError('no-reviewer', '검토할 수 있는 아키텍트가 없음')
     const unique = [...new Set(reviewerIds)]
     if (unique.length === 0 || unique.some((id) => !candidates.some((c) => c.userId === id)))

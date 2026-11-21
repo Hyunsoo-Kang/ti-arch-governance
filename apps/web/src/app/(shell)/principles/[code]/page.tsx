@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { CommentThread } from '@/features/comments/comment-thread'
+import { DeprecateDialog, ReviseButton } from '@/features/principles/lifecycle-actions'
 import { MetadataEditor } from '@/features/principles/metadata-editor'
 import { RequestReviewButton } from '@/features/principles/request-review-button'
 import { ReviewPanel } from '@/features/principles/review-panel'
@@ -122,6 +123,10 @@ export default async function PrinciplePage({
               {version.permissions.requestReview ? (
                 <RequestReviewButton version={version} divisionNames={divisionNames} />
               ) : null}
+              {version.permissions.revise ? <ReviseButton code={code} /> : null}
+              {version.permissions.deprecate && version.versionNo === detail.current.versionNo ? (
+                <DeprecateDialog version={version} approved={version.status === 'approved'} />
+              ) : null}
               {detail.versions.length > 1 ? (
                 <Button asChild variant="ghost" size="sm">
                   <Link href={`/principles/${code}/compare`}>
@@ -211,7 +216,9 @@ export default async function PrinciplePage({
                       v.versionNo === version.versionNo && 'font-bold',
                     )}
                   >
-                    <span className="font-mono text-xs">{t('detail.versionLabel', { versionNo: v.versionNo })}</span>
+                    <span className="font-mono text-xs">
+                      {t('detail.versionLabel', { versionNo: v.versionNo })}
+                    </span>
                     <StatusBadge status={v.status} />
                     <span className="text-xs text-muted">{formatKstDate(v.approvedAt ?? v.createdAt)}</span>
                   </Link>

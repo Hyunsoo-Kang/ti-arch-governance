@@ -10,6 +10,7 @@ type Version = {
   statement: string
   scope: { kind: string; codes?: string[] }
   status: string
+  needsReview: boolean
   etag: string
   editors: { id: string }[]
   related: { citation: string; relation: string }[]
@@ -32,6 +33,10 @@ describe('원칙 (002)', () => {
     (await call('get', `/principles/${code}/versions/${versionNo}`, user).expect(200)).body as Version
   const save = (user: TestUser, code: string, etag: string, body: Record<string, unknown>, versionNo = 1) =>
     call('patch', `/principles/${code}/versions/${versionNo}`, user).set('If-Match', etag).send(body)
+  const codes = async (user: TestUser, query = '') =>
+    (
+      (await call('get', `/principles${query}`, user).expect(200)).body as { items: { code: string }[] }
+    ).items.map((i) => i.code)
   const listCodes = async (user: TestUser, query = '') =>
     (
       (await call('get', `/artifacts?type=PRN${query}`, user).expect(200)).body as {
@@ -507,6 +512,169 @@ describe('원칙 (002)', () => {
       expect(
         ((await version(kim, base)) as Version & { latestApprovedVersionNo: number }).latestApprovedVersionNo,
       ).toBe(1)
+    })
+  })
+
+  describe('개정·폐기·대체 (US4)', () => {
+    const ta = (division: 'FIN' | 'AIR' = 'FIN') =>
+      createUser({ grants: [{ role: 'architect', area: 'TA', division }] })
+    const approve = async (author: TestUser, reviewer: TestUser, code: string, versionNo = 1) => {
+      await call('post', `/principles/${code}/versions/${versionNo}/review-request`, author)
+        .send({ reviewerIds: [reviewer.id] })
+        .expect(201)
+      await call('post', `/principles/${code}/versions/${versionNo}/decisions`, reviewer)
+        .send({ decision: 'approve' })
+        .expect(200)
+    }
+    const approved = async (author: TestUser, reviewer: TestUser, name = '원칙') => {
+      const code = (
+        (
+          await create(author, {
+            area: 'TA',
+            name,
+            scope: { kind: 'divisions', codes: ['FIN'] },
+            ...fields,
+          }).expect(201)
+        ).body as { code: string }
+      ).code
+      await approve(author, reviewer, code)
+      return code
+    }
+
+    it('개정 초안은 하나뿐이고 승인되면 이전 버전은 대체되며 참조하던 산출물에 재검토가 붙는다', async () => {
+      const kim = await ta()
+      const lee = await ta()
+      const owner = await ta()
+      const code = await approved(kim, lee)
+      const ref = (
+        (
+          await create(owner, {
+            area: 'TA',
+            name: '참조 원칙',
+            scope: { kind: 'divisions', codes: ['FIN'] },
+            ...fields,
+            relatedCitations: [`${code}@v1`],
+          }).expect(201)
+        ).body as { code: string }
+      ).code
+      await approve(owner, lee, ref)
+
+      const first = await call('post', `/principles/${code}/revisions`, kim).expect(201)
+      expect(first.body).toMatchObject({ versionNo: 2, status: 'draft', statement: fields.statement })
+      const again = await call('post', `/principles/${code}/revisions`, lee).expect(200)
+      expect(again.body).toMatchObject({ versionNo: 2 })
+      expect((await version(kim, code, 1)).status).toBe('approved')
+
+      const v2 = await version(kim, code, 2)
+      await save(kim, code, v2.etag, { statement: '개정한 서술' }, 2).expect(200)
+      await approve(kim, lee, code, 2)
+      expect((await version(kim, code, 1)).status).toBe('superseded')
+      expect((await version(owner, ref, 1)).needsReview).toBe(true)
+      expect(
+        await ownerDb().workItem.count({
+          where: { assigneeId: owner.id, kind: 'needs_review', doneAt: null },
+        }),
+      ).toBe(1)
+      const refs = await ownerDb().artifactReference.findMany({ where: { to: { code } } })
+      expect(refs.map((r) => r.toVersionNo)).toEqual([1])
+    })
+
+    it('승인본 폐기는 전원 승인을 거치고 대체 원칙을 남기며, 새 참조를 막고 기존 참조에 재검토를 붙인다', async () => {
+      const kim = await ta()
+      const lee = await ta()
+      const park = await ta()
+      const code = await approved(kim, lee, '폐기할 원칙')
+      const replacement = await approved(kim, lee, '대체 원칙')
+      const ref = (
+        (
+          await create(park, {
+            area: 'TA',
+            name: '참조 원칙',
+            scope: { kind: 'divisions', codes: ['FIN'] },
+            ...fields,
+            relatedCitations: [`${code}@v1`],
+          }).expect(201)
+        ).body as { code: string }
+      ).code
+
+      const deprecate = (user: TestUser, body: Record<string, unknown>) =>
+        call('post', `/principles/${code}/deprecation-request`, user).send(body)
+      await deprecate(kim, { reason: '짧음', reviewerIds: [lee.id] }).expect(400)
+      await deprecate(kim, {
+        reason: '대체 원칙으로 통합합니다',
+        replacementCode: code,
+        reviewerIds: [lee.id],
+      }).expect(400)
+      await deprecate(kim, { reason: '대체 원칙으로 통합합니다', replacementCode: replacement }).expect(400)
+      await deprecate(kim, {
+        reason: '대체 원칙으로 통합합니다',
+        replacementCode: replacement,
+        reviewerIds: [lee.id],
+      }).expect(201)
+      await call('post', `/principles/${code}/versions/1/decisions`, kim)
+        .send({ decision: 'approve' })
+        .expect(403)
+      await call('post', `/principles/${code}/versions/1/decisions`, lee)
+        .send({ decision: 'approve' })
+        .expect(200)
+
+      const detail = (await call('get', `/principles/${code}`, kim).expect(200)).body as {
+        lifecycle: string
+        replacedBy: string
+        current: { status: string }
+      }
+      expect(detail).toMatchObject({
+        lifecycle: 'deprecated',
+        replacedBy: replacement,
+        current: { status: 'deprecated' },
+      })
+      await create(park, {
+        area: 'TA',
+        name: '새 참조 시도',
+        scope: { kind: 'divisions', codes: ['FIN'] },
+        relatedCitations: [`${code}@v1`],
+      }).expect(409)
+      expect(
+        (await ownerDb().artifactReference.findMany({ where: { to: { code } } })).map((r) => r.needsReview),
+      ).toEqual([true])
+      const v = await version(park, ref)
+      await call('post', `/principles/${ref}/versions/1/review-request`, park)
+        .set('If-Match', v.etag)
+        .send({ reviewerIds: [lee.id] })
+        .expect(201)
+      await call('post', `/principles/${ref}/versions/1/decisions`, lee)
+        .send({ decision: 'approve' })
+        .expect(409)
+      expect(await codes(kim)).not.toContain(code)
+      expect(await codes(kim, '?includeDeprecated=true')).toContain(code)
+      expect(
+        await ownerDb().auditEntry.findMany({
+          where: { action: 'principle.deprecation_requested', targetId: code },
+        }),
+      ).toMatchObject([{ after: { reason: '대체 원칙으로 통합합니다', replacementCode: replacement } }])
+    })
+
+    it('승인된 적 없는 초안은 검토 없이 바로 폐기한다', async () => {
+      const kim = await ta()
+      const sales = await createUser({ grants: [{ role: 'sales', division: 'FIN' }] })
+      const code = (
+        (
+          await create(kim, {
+            area: 'TA',
+            name: '버릴 초안',
+            scope: { kind: 'divisions', codes: ['FIN'] },
+          }).expect(201)
+        ).body as { code: string }
+      ).code
+      await call('post', `/principles/${code}/deprecation-request`, sales)
+        .send({ reason: '필요 없는 초안입니다' })
+        .expect(404)
+      await call('post', `/principles/${code}/deprecation-request`, kim)
+        .send({ reason: '필요 없는 초안입니다' })
+        .expect(204)
+      expect(
+        ((await call('get', `/principles/${code}`, kim).expect(200)).body as { lifecycle: string }).lifecycle,
+      ).toBe('deprecated')
     })
   })
 })

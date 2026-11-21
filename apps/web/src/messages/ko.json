@@ -614,6 +614,27 @@
       "b": "이후",
       "legend": "초록은 이후 버전에 더해진 내용, 빨강은 빠진 내용입니다",
       "same": "두 버전의 내용이 같습니다"
+    },
+    "lifecycle": {
+      "revise": "개정 초안 만들기",
+      "deprecateRequest": "폐기 요청",
+      "discard": "초안 폐기",
+      "deprecateTitle": "원칙 폐기 요청",
+      "deprecateLead": "폐기는 검토자 전원이 승인해야 확정됩니다. 확정되면 새 문서에서 참조할 수 없고, 참조하던 산출물에 재검토가 표시됩니다",
+      "discardTitle": "초안 폐기",
+      "discardLead": "한 번도 승인되지 않은 초안이라 검토 없이 바로 폐기합니다. 원칙은 지워지지 않고 폐기 상태로 남습니다",
+      "close": "닫기",
+      "reason": "사유",
+      "reasonHint": "{min}자 이상 적어 주세요",
+      "replacement": "대체 원칙(선택)",
+      "replacementSearch": "승인된 원칙 검색",
+      "clearReplacement": "대체 원칙 지우기",
+      "reviewers": "검토자",
+      "holdRequest": "길게 눌러 폐기 요청",
+      "holdDiscard": "길게 눌러 폐기",
+      "done": "완료",
+      "needMore": "사유와 검토자를 정하면 요청할 수 있어요",
+      "needReason": "사유를 적으면 폐기할 수 있어요"
     }
   },
   "comments": {

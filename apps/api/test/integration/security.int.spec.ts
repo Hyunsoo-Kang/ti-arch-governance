@@ -32,7 +32,9 @@ describe('보안 점검', () => {
   })
 
   it('정의되지 않은 필드는 400으로 거절한다', async () => {
-    const res = await post(t, '/auth/signup/email-code', { email: 'kim@example.com', role: 'admin' }).expect(400)
+    const res = await post(t, '/auth/signup/email-code', { email: 'kim@example.com', role: 'admin' }).expect(
+      400,
+    )
     expect(res.body).toMatchObject({ type: '/problems/validation', status: 400 })
   })
 

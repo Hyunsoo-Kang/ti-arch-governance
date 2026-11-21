@@ -176,4 +176,38 @@ test.describe('원칙 (002)', () => {
     await expect(page.getByRole('dialog').getByRole('option', { name: new RegExp(code) })).toBeVisible()
     await page.keyboard.press('Escape')
   })
+
+  test('승인된 원칙의 개정 초안을 승인하면 v2가 현재본이 되고 v1은 대체된다 (US4)', async ({ page, browser }) => {
+    await architect(page, '개정작성자')
+    const tag = Date.now().toString(36)
+    const code = await approvedPrinciple(browser, page, { name: `개정 원칙 ${tag}`, statement: '처음 서술' })
+    await page.goto(`/principles/${code}`)
+    await page.getByRole('button', { name: '개정 초안 만들기' }).click()
+    await page.waitForURL(new RegExp(`/principles/${code}/edit\\?v=2$`))
+    await page.getByLabel('원칙 서술', { exact: true }).fill('개정한 서술')
+    await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({ timeout: 10_000 })
+
+    const reviewerName = `개정검토${Date.now().toString(36)}`
+    const reviewer = makeArchitect(reviewerName)
+    await page.getByRole('button', { name: '검토 요청' }).click()
+    const dialog = page.getByRole('dialog', { name: '검토 요청' })
+    await dialog.getByRole('checkbox', { name: new RegExp(reviewerName) }).check()
+    await dialog.getByRole('button', { name: /1명에게 검토 요청/ }).click()
+    await page.waitForURL(new RegExp(`/principles/${code}\\?v=2$`))
+
+    const other = await (await browser.newContext()).newPage()
+    await login(other, reviewer.email, reviewer.phone)
+    const decided = await other.request.post(`/api/v1/principles/${code}/versions/2/decisions`, {
+      data: { decision: 'approve' },
+    })
+    expect(decided.status()).toBe(200)
+
+    await page.goto(`/principles/${code}`)
+    await expect(page.getByText('개정한 서술')).toBeVisible()
+    const history = page.getByRole('region', { name: '버전 이력' }).or(page.locator('section', { hasText: '버전 이력' }))
+    await expect(history.getByText('대체됨').first()).toBeVisible()
+    await page.goto(`/principles/${code}?v=1`)
+    await expect(page.getByText('이 버전은 대체되었습니다.')).toBeVisible()
+    await expectNoA11yViolations(page)
+  })
 })

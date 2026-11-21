@@ -317,3 +317,23 @@ export class PrincipleDetailDto {
   @ApiProperty({ type: Number, nullable: true }) catalogRank: number | null
   @ApiProperty({ description: '메타데이터 락(PATCH /artifacts/{code}/metadata)' }) etag: string
 }
+
+export class DeprecationRequestDto {
+  @ApiProperty({ minLength: 10, maxLength: 2000 })
+  @IsString()
+  @MaxLength(2000)
+  reason: string
+
+  @ApiPropertyOptional({ example: 'PRN-TA-0004', description: '대체 원칙(승인된 PRN)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  replacementCode?: string
+
+  @ApiPropertyOptional({ type: [String], format: 'uuid', maxItems: 10, description: '승인본이 있으면 필수' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsUUID('all', { each: true })
+  reviewerIds?: string[]
+}

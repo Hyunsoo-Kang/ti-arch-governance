@@ -33,6 +33,7 @@ import type { PrincipleScope } from '../domain/principle-body.js'
 import {
   AddReviewersDto,
   CandidateDto,
+  DeprecationRequestDto,
   DecideDto,
   RequestReviewDto,
   CreatedPrincipleDto,
@@ -243,5 +244,35 @@ export class PrinciplesController {
   ): Promise<PrincipleVersionDto> {
     await this.review.decide(subject, code, versionNo, body)
     return this.views.version(subject, code, versionNo)
+  }
+
+  @Post(':code/revisions')
+  @ApiParam(PRINCIPLE_CODE_PARAM)
+  @ApiCreatedResponse({ type: PrincipleVersionDto, description: '새 개정 초안' })
+  @ApiOkResponse({ type: PrincipleVersionDto, description: '이미 있는 개정 초안' })
+  @ApiProblems(401, 403, 404, 409)
+  async revise(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<PrincipleVersionDto> {
+    const { versionNo, created } = await this.writer.revise(subject, code)
+    res.status(created ? 201 : 200)
+    return this.views.version(subject, code, versionNo)
+  }
+
+  @Post(':code/deprecation-request')
+  @ApiParam(PRINCIPLE_CODE_PARAM)
+  @ApiCreatedResponse({ description: '폐기 검토 요청' })
+  @ApiNoContentResponse({ description: '승인된 적 없는 초안을 바로 폐기' })
+  @ApiProblems(400, 401, 403, 404, 409)
+  async deprecate(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @ValidBody(DeprecationRequestDto) body: DeprecationRequestDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    const result = await this.review.requestDeprecation(subject, code, body)
+    res.status(result === 'deprecated' ? 204 : 201)
   }
 }

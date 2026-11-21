@@ -343,26 +343,26 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
 
 ### Tests for User Story 4
 
-- [ ] T063 [P] [US4] 개정·폐기 통합 테스트를 쓴다: `apps/api/test/integration/principles.int.spec.ts`(개정·폐기 describe)
+- [X] T063 [P] [US4] 개정·폐기 통합 테스트를 쓴다: `apps/api/test/integration/principles.int.spec.ts`(개정·폐기 describe)
   - 개정 초안은 원칙당 1개(열린 초안 반환), v1 유효 유지
   - v2 승인 → v1 superseded, v1 참조 산출물 2건에 재검토 필요·담당자 할 일, 참조는 v1
   - 폐기 요청(사유 10자, 대체 원칙은 승인 PRN만, 자기 자신 거부) → 전원 승인 → deprecated, `replacedBy`, 새 참조 거부, 참조 산출물 재검토
   - 미승인 초안 즉시 폐기
   - 범위 축소 개정 후 빠진 부문 사용자에게 새 승인본 미노출
-- [ ] T064 [P] [US4] 개정 E2E를 쓴다: `apps/web/e2e/principles.spec.ts`(개정 test)
+- [X] T064 [P] [US4] 개정 E2E를 쓴다: `apps/web/e2e/principles.spec.ts`(개정 test)
   - 개정 초안 → 승인 → 상세에 v2, 이력에 v1 대체됨
 
 ### Implementation for User Story 4
 
-- [ ] T065 [US4] 개정 명령을 만든다: `apps/api/src/modules/principles/application/revise-principle.handler.ts`
+- [X] T065 [US4] 개정 명령을 만든다: `apps/api/src/modules/principles/application/revise-principle.handler.ts`
   - 커널 `revise`, 새 버전 편집자에 개정자 기록, `POST /principles/{code}/revisions`
-- [ ] T066 [US4] 폐기 요청 명령을 만든다: `apps/api/src/modules/principles/application/request-deprecation.handler.ts`
+- [X] T066 [US4] 폐기 요청 명령을 만든다: `apps/api/src/modules/principles/application/request-deprecation.handler.ts`
   - `kind = deprecate` 요청, 전원 승인 시 커널 `deprecate(replacementCode)`
   - `Principle.replacedByArtifactId`, `Principle.catalogRank = null`(data-model.md)
   - 미승인 초안은 즉시 폐기
   - 검토 결정 명령(T046)이 `deprecate` 종류를 처리하도록 확장한다
-- [ ] T067 [US4] 엔드포인트를 더하고 OpenAPI·클라이언트를 갱신한다: `revisions`, `deprecation-request`
-- [ ] T068 [P] [US4] 상세 화면에 개정 초안 만들기·진행 중 개정 안내·폐기 요청 대화상자를 더한다
+- [X] T067 [US4] 엔드포인트를 더하고 OpenAPI·클라이언트를 갱신한다: `revisions`, `deprecation-request`
+- [X] T068 [P] [US4] 상세 화면에 개정 초안 만들기·진행 중 개정 안내·폐기 요청 대화상자를 더한다
   - 대상: `apps/web/src/features/principles/deprecate-dialog.tsx`, `principle-view.tsx`
   - 대체 원칙 선택, 대체 원칙 링크 표시
   - 폐기 확정 버튼은 HoldButton으로 길게 눌러 확정한다

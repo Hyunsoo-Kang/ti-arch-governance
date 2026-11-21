@@ -178,6 +178,26 @@ export class PrincipleWriter {
     )
   }
 
+  async revise(actor: Subject, code: string): Promise<{ versionNo: number; created: boolean }> {
+    return insidePrinciples(() =>
+      this.db.transaction(async () => {
+        const { artifact } = await this.reader.visible(actor, code)
+        const area = artifact.snapshot.architectArea
+        if (artifact.snapshot.type !== 'PRN' || !area) throw new DomainError('not-found', '원칙 없음')
+        if (!canEditPrinciple(actor, area, artifact.snapshot.divisionCodes))
+          throw new DomainError('forbidden', '원칙 편집 권한 없음')
+        if (!artifact.approved) throw new DomainError('conflict', '승인된 버전이 있어야 개정할 수 있음')
+        const result = await this.kernel.revise(actor, code)
+        if (result.created) {
+          const { artifact: next } = await this.reader.visible(actor, code)
+          await this.principles.addEditor(next.latest.id, actor.userId)
+          await this.syncDivisions(actor, code)
+        }
+        return result
+      }),
+    )
+  }
+
   async syncDivisions(actor: Subject, code: string): Promise<void> {
     const { artifact } = await this.reader.visible(actor, code)
     const open = artifact.versions.filter((v) => !v.approvedAt && EDITABLE_OR_REVIEW.has(v.status))
