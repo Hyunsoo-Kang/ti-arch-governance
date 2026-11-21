@@ -1,7 +1,16 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { CalendarClock, CircleCheckBig, RefreshCcw, UserPlus } from 'lucide-react'
+import {
+  Archive,
+  CalendarClock,
+  CircleCheckBig,
+  ClipboardCheck,
+  RefreshCcw,
+  UserPlus,
+  Users,
+  XCircle,
+} from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -16,6 +25,10 @@ type Division = (typeof DIVISIONS)[number]
 const KINDS: Record<string, { icon: typeof RefreshCcw; tone: string }> = {
   needs_review: { icon: RefreshCcw, tone: 'bg-st-needs/12 text-st-needs' },
   role_request: { icon: UserPlus, tone: 'bg-violet-500/12 text-violet-500' },
+  principle_review: { icon: ClipboardCheck, tone: 'bg-st-review/12 text-st-review' },
+  principle_deprecation_review: { icon: Archive, tone: 'bg-st-deprecated/12 text-st-deprecated' },
+  principle_rejected: { icon: XCircle, tone: 'bg-st-rejected/12 text-st-rejected' },
+  principle_reviewer_needed: { icon: Users, tone: 'bg-st-needs/12 text-st-needs' },
 }
 
 export function WorkItemList() {

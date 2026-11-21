@@ -2,7 +2,19 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { Archive, Bell, CheckCheck, Moon, RefreshCcw, UserPlus } from 'lucide-react'
+import {
+  Archive,
+  Bell,
+  CheckCheck,
+  CheckCircle2,
+  ClipboardCheck,
+  MessageSquare,
+  Moon,
+  RefreshCcw,
+  UserPlus,
+  Users,
+  XCircle,
+} from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
@@ -26,6 +38,12 @@ const KINDS: Record<string, { icon: typeof Bell; tone: string }> = {
   role_request: { icon: UserPlus, tone: 'bg-violet-500/14 text-violet-500' },
   needs_review: { icon: RefreshCcw, tone: 'bg-amber-500/14 text-amber-500' },
   upstream_deprecated: { icon: Archive, tone: 'bg-slate-500/14 text-slate-500' },
+  principle_review: { icon: ClipboardCheck, tone: 'bg-st-review/14 text-st-review' },
+  principle_deprecation_review: { icon: Archive, tone: 'bg-st-deprecated/14 text-st-deprecated' },
+  principle_rejected: { icon: XCircle, tone: 'bg-st-rejected/14 text-st-rejected' },
+  principle_reviewer_needed: { icon: Users, tone: 'bg-st-needs/14 text-st-needs' },
+  principle_approved: { icon: CheckCircle2, tone: 'bg-st-accepted/14 text-st-accepted' },
+  comment_added: { icon: MessageSquare, tone: 'bg-st-review/14 text-st-review' },
 }
 
 function readFocus(): string | null {

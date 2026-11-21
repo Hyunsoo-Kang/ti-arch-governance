@@ -244,4 +244,40 @@ test.describe('원칙 (002)', () => {
     await expect(page.getByText(/내부용 · 반출자 카탈로그관리자/).first()).toBeVisible()
     await expect(page.getByRole('heading', { name: `카탈로그 첫째 ${tag}`, level: 1 })).toBeVisible()
   })
+
+  test('검토자는 내 할 일에서 원칙 검토 요청을 보고 승인하면 할 일이 사라진다 (US6)', async ({ page, browser }) => {
+    const reviewerName = `할일검토${Date.now().toString(36)}`
+    const reviewer = makeArchitect(reviewerName)
+    await architect(page, '할일작성자')
+    const tag = Date.now().toString(36)
+    const created = await page.request.post('/api/v1/principles', {
+      data: {
+        area: 'TA',
+        name: `할 일 원칙 ${tag}`,
+        scope: { kind: 'divisions', codes: ['FIN'] },
+        statement: '서술',
+        rationale: '근거',
+        implications: '시사점',
+      },
+    })
+    const { code } = (await created.json()) as { code: string }
+    const candidates = (await (
+      await page.request.get(`/api/v1/principles/${code}/versions/1/reviewer-candidates`)
+    ).json()) as { userId: string; name: string }[]
+    await page.request.post(`/api/v1/principles/${code}/versions/1/review-request`, {
+      data: { reviewerIds: [candidates.find((c) => c.name === reviewerName)?.userId] },
+    })
+
+    const other = await (await browser.newContext()).newPage()
+    await login(other, reviewer.email, reviewer.phone)
+    const work = other.getByRole('link', { name: new RegExp(`${code}@v1`) }).first()
+    await expect(work).toBeVisible()
+    await expect(other.getByText('원칙 검토 요청').first()).toBeVisible()
+    await work.click()
+    await other.waitForURL(new RegExp(`/principles/${code}`))
+    await other.getByRole('button', { name: '승인', exact: true }).click()
+    await expect(other.getByText('승인됨').first()).toBeVisible()
+    await other.goto('/')
+    await expect(other.getByRole('link', { name: new RegExp(`${code}@v1`) })).toHaveCount(0)
+  })
 })

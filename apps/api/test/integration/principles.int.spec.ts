@@ -768,4 +768,61 @@ describe('원칙 (002)', () => {
       ])
     })
   })
+
+  describe('할 일·알림 (US6)', () => {
+    const ta = () => createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+    const open = (user: TestUser, kind: string) =>
+      ownerDb().workItem.count({ where: { assigneeId: user.id, kind, doneAt: null } })
+    const notes = (user: TestUser, kind: string) =>
+      ownerDb().notification.count({ where: { recipientId: user.id, kind } })
+
+    it('검토 요청·반려·재요청과 댓글에 따라 할 일과 알림이 생기고 사라진다(research P12)', async () => {
+      const kim = await ta()
+      const lee = await ta()
+      const park = await ta()
+      const code = (
+        (
+          await create(kim, {
+            area: 'TA',
+            name: '할 일 원칙',
+            scope: { kind: 'divisions', codes: ['FIN'] },
+            ...fields,
+          }).expect(201)
+        ).body as { code: string }
+      ).code
+      await call('post', `/principles/${code}/versions/1/review-request`, kim)
+        .send({ reviewerIds: [lee.id, park.id] })
+        .expect(201)
+      expect([await open(lee, 'principle_review'), await open(park, 'principle_review')]).toEqual([1, 1])
+      const item = await ownerDb().notification.findFirstOrThrow({
+        where: { recipientId: lee.id, kind: 'principle_review' },
+      })
+      expect(item.link).toBe(`/principles/${code}`)
+
+      await call('post', `/artifacts/${code}/versions/1/comments`, lee)
+        .send({ body: '의견입니다' })
+        .expect(201)
+      expect([
+        await notes(kim, 'comment_added'),
+        await notes(park, 'comment_added'),
+        await notes(lee, 'comment_added'),
+      ]).toEqual([1, 1, 0])
+
+      await call('post', `/principles/${code}/versions/1/decisions`, lee)
+        .send({ decision: 'reject', comment: '근거를 더 보강해 주세요' })
+        .expect(200)
+      expect([await open(lee, 'principle_review'), await open(park, 'principle_review')]).toEqual([0, 0])
+      expect(await open(kim, 'principle_rejected')).toBe(1)
+
+      await call('post', `/principles/${code}/versions/1/review-request`, kim)
+        .send({ reviewerIds: [park.id] })
+        .expect(201)
+      expect(await open(kim, 'principle_rejected')).toBe(0)
+      await call('post', `/principles/${code}/versions/1/decisions`, park)
+        .send({ decision: 'approve', acknowledgeUnresolved: true })
+        .expect(200)
+      expect(await open(park, 'principle_review')).toBe(0)
+      expect(await notes(kim, 'principle_approved')).toBe(1)
+    })
+  })
 })

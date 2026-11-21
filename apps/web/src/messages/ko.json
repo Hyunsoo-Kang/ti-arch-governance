@@ -361,11 +361,17 @@
     "emptyNotifications": "새 알림이 없습니다",
     "myWork": "내 할 일",
     "emptyWork": "처리할 일이 없습니다",
-    "emptyWorkHint": "재검토나 역할 부여 요청이 생기면 여기에 나타납니다",
+    "emptyWorkHint": "검토 요청, 재검토, 역할 부여 요청이 생기면 여기에 나타납니다",
     "due": "{date} 마감",
     "kinds": {
       "needs_review": "재검토 필요",
-      "role_request": "역할 부여 요청"
+      "role_request": "역할 부여 요청",
+      "principle_review": "원칙 검토 요청",
+      "principle_deprecation_review": "원칙 폐기 검토",
+      "principle_rejected": "원칙 반려됨",
+      "principle_reviewer_needed": "검토자 다시 지정",
+      "principle_approved": "원칙 승인",
+      "comment_added": "새 댓글"
     },
     "focus": "집중 모드",
     "bellFocused": "알림 (집중 모드 켜짐)",

@@ -429,24 +429,26 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
 
 ### Tests for User Story 6
 
-- [ ] T079 [P] [US6] 할 일·알림 통합 테스트를 쓴다: `apps/api/test/integration/principles.int.spec.ts`(할 일 describe)
+- [X] T079 [P] [US6] 할 일·알림 통합 테스트를 쓴다: `apps/api/test/integration/principles.int.spec.ts`(할 일 describe)
   - research.md P12 표의 종류별 생성·완료 조건
   - 승인한 검토자 할 일만 완료, 반려 시 남은 검토자 전원 완료, 댓글 알림 대상(댓글 쓴 사람 제외)
-- [ ] T080 [P] [US6] 할 일 E2E를 쓴다: `apps/web/e2e/principles.spec.ts`(할 일 test)
+- [X] T080 [P] [US6] 할 일 E2E를 쓴다: `apps/web/e2e/principles.spec.ts`(할 일 test)
   - 검토자 홈의 할 일에서 원칙으로 이동, 승인 후 사라짐
 
 ### Implementation for User Story 6
 
-- [ ] T081 [US6] 원칙 할 일·알림 종류와 링크를 정리한다
+- [X] T081 [US6] 원칙 할 일·알림 종류와 링크를 정리한다
   - 대상: `apps/api/src/modules/principles/application/principle-inbox.ts`
   - `principle_review`, `principle_rejected`, `principle_reviewer_needed`
   - 링크 `/principles/{code}`, 앞선 명령들에서 이 헬퍼를 쓰게 한다
-- [ ] T082 [US6] 댓글 알림을 연결한다: `apps/api/src/modules/artifacts/application/comments.service.ts`
+- [X] T082 [US6] 댓글 알림을 연결한다: `apps/api/src/modules/artifacts/application/comments.service.ts`
   - 영역 등록 함수로 수신자를 얻는다(원칙: 편집자 + 지정 검토자)
-- [ ] T083 [P] [US6] 웹 할 일·알림 목록에 원칙 종류의 아이콘·문구를 더한다
+- [X] T083 [P] [US6] 웹 할 일·알림 목록에 원칙 종류의 아이콘·문구를 더한다
   - 대상: `apps/web/src/features/inbox/work-item-list.tsx`, `notification-popover.tsx`, `ko.json`
 
 **Checkpoint**: 원칙 업무를 할 일 화면만으로 이어갈 수 있다
+
+- 진행 메모: 할 일·알림 종류 상수는 `principle-review.ts`에 모았다(별도 `principle-inbox.ts` 대신). 댓글 알림은 US2에서 커널 `CommentPolicy.recipients`로 이미 연결했다.
 
 ---
 
