@@ -20,3 +20,6 @@ Thumbs.db
 apps/api/src/generated/
 apps/web/test-results/
 apps/web/playwright-report/
+docs/design/motion/*
+!docs/design/motion/index.html
+!docs/design/motion/ti-theme.css

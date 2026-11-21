@@ -170,7 +170,7 @@ plan의 Technical Context에서 정해야 할 항목을 정리한다. 버전은 
   세그먼트, 알림 목록이다.
 - Rationale: 앱 셸(US5)이 이 컴포넌트들을 필요로 한다. 라이선스가 확인되지 않은 HTML 컴포넌트는 원본 코드를
   복사하지 않는다.
-- Open: designbookmark 라이선스 확인. `docs/design/motion/vendor/`의 원본 53개는 원격 저장소에 올리기 전에 라이선스를
+- Resolved(ADR-0018): 라이선스를 확인하지 못해 원본을 저장소에서 뺐다. `docs/design/motion/vendor/`의 원본 53개는 원격 저장소에 올리기 전에 라이선스를
   확인하거나 저장소에서 뺀다.
 
 ## R16. 비상 코드
