@@ -210,4 +210,38 @@ test.describe('원칙 (002)', () => {
     await expect(page.getByText('이 버전은 대체되었습니다.')).toBeVisible()
     await expectNoA11yViolations(page)
   })
+
+  test('카탈로그에서 영역별 원칙을 읽고 키보드로 순서를 바꾸며 워터마크가 찍힌 인쇄본을 연다 (US5)', async ({ page, browser }) => {
+    await architect(page, '카탈로그관리자')
+    const tag = Date.now().toString(36)
+    const first = await approvedPrinciple(browser, page, { name: `카탈로그 첫째 ${tag}`, statement: '첫째 서술' })
+    const second = await approvedPrinciple(browser, page, { name: `카탈로그 둘째 ${tag}`, statement: '둘째 서술' })
+
+    await page.goto('/principles/catalog')
+    await expect(page.getByRole('heading', { name: '기술 아키텍처 (TA)' })).toBeVisible()
+    await expect(page.locator(`[id="${second}"]`)).toBeVisible()
+    await expectNoA11yViolations(page)
+
+    await page.getByRole('link', { name: '순서 편집' }).click()
+    await page.getByRole('radio', { name: '기술 아키텍처 (TA)' }).click()
+    const handle = page.getByRole('button', { name: `카탈로그 둘째 ${tag} 옮기기` })
+    await handle.focus()
+    const saved = page.waitForResponse((r) => r.url().includes('/principles/catalog/moves') && r.status() === 204)
+    await page.keyboard.press('Space')
+    await page.waitForTimeout(150)
+    await page.keyboard.press('ArrowUp')
+    await page.waitForTimeout(250)
+    await page.keyboard.press('Space')
+    await saved
+    await expectNoA11yViolations(page)
+    await page.reload()
+    await page.getByRole('radio', { name: '기술 아키텍처 (TA)' }).click()
+    const names = await page.getByRole('list', { name: /기술 아키텍처/ }).getByRole('listitem').allInnerTexts()
+    const pos = (name: string) => names.findIndex((n) => n.includes(name))
+    expect(pos(`카탈로그 둘째 ${tag}`)).toBeLessThan(pos(`카탈로그 첫째 ${tag}`))
+
+    await page.goto(`/principles/${first}/print`)
+    await expect(page.getByText(/내부용 · 반출자 카탈로그관리자/).first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: `카탈로그 첫째 ${tag}`, level: 1 })).toBeVisible()
+  })
 })

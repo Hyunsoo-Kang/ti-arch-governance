@@ -38,9 +38,7 @@ export default async function HomePage() {
           className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-background"
         />
         <div className="mx-auto max-w-6xl px-4 pt-32 pb-36 sm:px-6 lg:pt-40 lg:pb-44">
-          <p className="m-wipe-right text-xs font-bold tracking-[0.3em] text-cyan">
-            {t('landing.eyebrow')}
-          </p>
+          <p className="m-wipe-right text-xs font-bold tracking-[0.3em] text-cyan">{t('landing.eyebrow')}</p>
           <h1 className="mt-3 text-3xl leading-tight font-black drop-shadow-sm lg:text-5xl">
             <WordReveal text={t('home.welcome', { name: me.name })} delay={300} />
           </h1>

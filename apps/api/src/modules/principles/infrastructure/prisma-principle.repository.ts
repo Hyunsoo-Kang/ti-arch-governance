@@ -38,6 +38,32 @@ export class PrismaPrincipleRepository implements PrincipleRepository {
     await this.db.client.principle.update({ where: { artifactId }, data: { catalogRank: rank } })
   }
 
+  async ranked(area?: 'AA' | 'TA' | 'DA') {
+    const rows = await this.db.client.principle.findMany({
+      where: { catalogRank: { not: null }, ...(area ? { artifact: { architectArea: area } } : {}) },
+      select: {
+        artifactId: true,
+        catalogRank: true,
+        artifact: { select: { code: true, architectArea: true } },
+      },
+      orderBy: { catalogRank: 'asc' },
+    })
+    return rows.map((r) => ({
+      artifactId: r.artifactId,
+      code: r.artifact.code,
+      area: r.artifact.architectArea as 'AA' | 'TA' | 'DA',
+      rank: Number(r.catalogRank),
+    }))
+  }
+
+  async maxRank(area: 'AA' | 'TA' | 'DA'): Promise<number | null> {
+    const row = await this.db.client.principle.aggregate({
+      where: { artifact: { architectArea: area } },
+      _max: { catalogRank: true },
+    })
+    return row._max.catalogRank === null ? null : Number(row._max.catalogRank)
+  }
+
   async addEditor(versionId: string, userId: string): Promise<boolean> {
     const created = await this.db.client.principleVersionEditor.createMany({
       data: [{ versionId, userId }],

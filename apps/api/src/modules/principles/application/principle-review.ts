@@ -8,6 +8,7 @@ import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactKernel, ArtifactReader, CommentsService, formatCitation } from '../../artifacts/index.js'
 import { InboxService } from '../../inbox/index.js'
 import { ArchitectDirectory, SUBJECT_READER, type SubjectReader } from '../../users/index.js'
+import { firstRank } from '../domain/catalog-rank.js'
 import { canEditPrinciple } from '../domain/principle-access.js'
 import { parseBody, requireComplete, scopeDivisions } from '../domain/principle-body.js'
 import { insidePrinciples } from '../domain/principle-context.js'
@@ -354,7 +355,7 @@ export class PrincipleReview implements OnModuleInit {
       if (outcome === 'approved') {
         await this.kernel.transition(actor, code, versionNo, 'approved')
         await this.writer.syncDivisions(actor, code)
-        await this.onApproved(artifact.snapshot.id, code, versionNo)
+        await this.onApproved(artifact.snapshot.id, artifact.snapshot.architectArea as ArchitectArea)
         for (const userId of new Set([...editors, request.requestedBy]))
           await this.inbox.notify({
             recipientId: userId,
@@ -380,8 +381,10 @@ export class PrincipleReview implements OnModuleInit {
     })
   }
 
-  protected onApproved(_artifactId: string, _code: string, _versionNo: number): Promise<void> {
-    return Promise.resolve()
+  private async onApproved(artifactId: string, area: ArchitectArea): Promise<void> {
+    const principle = await this.principles.principle(artifactId)
+    if (principle && principle.catalogRank === null)
+      await this.principles.setCatalogRank(artifactId, firstRank(await this.principles.maxRank(area)))
   }
 
   private async onDeprecationApproved(

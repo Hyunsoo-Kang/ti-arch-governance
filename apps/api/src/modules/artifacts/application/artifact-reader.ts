@@ -48,6 +48,19 @@ export class ArtifactReader {
     return new Map(rows.map((u) => [u.id, { id: u.id, name: u.name, active: u.status === 'active' }]))
   }
 
+  async approvedVisible(
+    actor: Subject,
+    codes: readonly string[],
+  ): Promise<{ artifact: Artifact; approved: Readonly<VersionState> }[]> {
+    const loaded = await this.artifacts.loadMany(codes)
+    return loaded.flatMap((artifact) => {
+      const approved = artifact.approved
+      return approved && can(actor, 'artifact.read', resourceOf(artifact.snapshot, approved))
+        ? [{ artifact, approved }]
+        : []
+    })
+  }
+
   async unchecked(code: string): Promise<{ artifact: Artifact; versions: Readonly<VersionState>[] }> {
     const artifact = await this.artifacts.load(code)
     if (!artifact) throw new DomainError('not-found', '산출물 없음')

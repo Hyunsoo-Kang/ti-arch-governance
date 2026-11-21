@@ -34,6 +34,48 @@ function versionRow(artifactId: string, v: Readonly<VersionState>) {
   }
 }
 
+const LOAD_INCLUDE = {
+  divisions: { select: { division: { select: { code: true } } } },
+  versions: { orderBy: { versionNo: 'asc' }, include: { participants: { select: { userId: true } } } },
+} as const satisfies Prisma.ArtifactInclude
+
+type LoadedRow = Prisma.ArtifactGetPayload<{ include: typeof LOAD_INCLUDE }>
+
+function restoreRow(row: LoadedRow): Artifact {
+  return Artifact.restore(
+    {
+      id: row.id,
+      code: row.code,
+      type: row.type,
+      architectArea: row.architectArea,
+      divisionCodes: row.divisions.map((d) => d.division.code as DivisionCode).sort(),
+      authorId: row.authorId,
+      ownerId: row.ownerId,
+      lifecycle: row.lifecycle,
+      latestVersionNo: row.latestVersionNo,
+      approvedVersionNo: row.approvedVersionNo,
+      lock: row.version,
+    },
+    row.versions.map((v) => ({
+      id: v.id,
+      versionNo: v.versionNo,
+      status: v.status,
+      title: v.title,
+      summary: v.summary,
+      body: v.body,
+      bodySchema: v.bodySchema,
+      lock: v.version,
+      approvedBy: v.approvedBy,
+      approvedAt: v.approvedAt,
+      needsReviewSince: v.needsReviewSince,
+      supersedesVersionId: v.supersedesVersionId,
+      createdBy: v.createdBy,
+      createdAt: v.createdAt,
+      participantIds: v.participants.map((p) => p.userId),
+    })),
+  )
+}
+
 @Injectable()
 export class PrismaArtifactRepository implements ArtifactRepository {
   constructor(
@@ -42,46 +84,17 @@ export class PrismaArtifactRepository implements ArtifactRepository {
   ) {}
 
   async load(code: string): Promise<Artifact | null> {
-    const row = await this.db.client.artifact.findUnique({
-      where: { code },
-      include: {
-        divisions: { select: { division: { select: { code: true } } } },
-        versions: { orderBy: { versionNo: 'asc' }, include: { participants: { select: { userId: true } } } },
-      },
+    const row = await this.db.client.artifact.findUnique({ where: { code }, include: LOAD_INCLUDE })
+    return row ? restoreRow(row) : null
+  }
+
+  async loadMany(codes: readonly string[]): Promise<Artifact[]> {
+    if (codes.length === 0) return []
+    const rows = await this.db.client.artifact.findMany({
+      where: { code: { in: [...codes] } },
+      include: LOAD_INCLUDE,
     })
-    if (!row) return null
-    return Artifact.restore(
-      {
-        id: row.id,
-        code: row.code,
-        type: row.type,
-        architectArea: row.architectArea,
-        divisionCodes: row.divisions.map((d) => d.division.code as DivisionCode).sort(),
-        authorId: row.authorId,
-        ownerId: row.ownerId,
-        lifecycle: row.lifecycle,
-        latestVersionNo: row.latestVersionNo,
-        approvedVersionNo: row.approvedVersionNo,
-        lock: row.version,
-      },
-      row.versions.map((v) => ({
-        id: v.id,
-        versionNo: v.versionNo,
-        status: v.status,
-        title: v.title,
-        summary: v.summary,
-        body: v.body,
-        bodySchema: v.bodySchema,
-        lock: v.version,
-        approvedBy: v.approvedBy,
-        approvedAt: v.approvedAt,
-        needsReviewSince: v.needsReviewSince,
-        supersedesVersionId: v.supersedesVersionId,
-        createdBy: v.createdBy,
-        createdAt: v.createdAt,
-        participantIds: v.participants.map((p) => p.userId),
-      })),
-    )
+    return rows.map(restoreRow)
   }
 
   async save(artifact: Artifact): Promise<void> {

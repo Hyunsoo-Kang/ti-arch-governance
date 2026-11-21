@@ -2497,6 +2497,201 @@
         ]
       }
     },
+    "/api/v1/principles/catalog": {
+      "get": {
+        "operationId": "Catalog_read",
+        "parameters": [
+          {
+            "name": "division",
+            "required": false,
+            "in": "query",
+            "description": "이 부문과 전사 공통 원칙만",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "볼 수 있는 최신 승인본, 영역별 카탈로그 순서",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogAreaDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "principles"
+        ]
+      }
+    },
+    "/api/v1/principles/catalog/moves": {
+      "post": {
+        "operationId": "Catalog_move",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogMoveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "옮김"
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "principles"
+        ]
+      }
+    },
+    "/api/v1/principles/exports": {
+      "post": {
+        "operationId": "Catalog_export",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "반출 기록 후 워터마크 값과 내용",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "principles"
+        ]
+      }
+    },
     "/api/v1/principles": {
       "get": {
         "operationId": "Principles_list",
@@ -5220,6 +5415,137 @@
         },
         "required": [
           "kind"
+        ]
+      },
+      "CatalogEntryDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "citation": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/PrincipleScopeViewDto"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "implications": {
+            "type": "string"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "needsReview": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "citation",
+          "name",
+          "scope",
+          "statement",
+          "rationale",
+          "implications",
+          "approvedAt",
+          "needsReview"
+        ]
+      },
+      "CatalogAreaDto": {
+        "type": "object",
+        "properties": {
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "principles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogEntryDto"
+            }
+          }
+        },
+        "required": [
+          "area",
+          "principles"
+        ]
+      },
+      "CatalogMoveDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "PRN-TA-0003"
+          },
+          "after": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null이면 영역 맨 앞"
+          }
+        },
+        "required": [
+          "code",
+          "after"
+        ]
+      },
+      "ExportRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "원칙 하나만 반출. 없으면 카탈로그"
+          },
+          "division": {
+            "type": "string",
+            "enum": [
+              "FIN",
+              "AIR",
+              "LOG",
+              "MOB"
+            ]
+          }
+        }
+      },
+      "ExportResultDto": {
+        "type": "object",
+        "properties": {
+          "exportId": {
+            "type": "string"
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "exporter": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogEntryDto"
+            }
+          }
+        },
+        "required": [
+          "exportId",
+          "exportedAt",
+          "exporter",
+          "entries"
         ]
       },
       "PrincipleSummaryDto": {

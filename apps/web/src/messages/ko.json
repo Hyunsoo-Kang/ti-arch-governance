@@ -477,7 +477,8 @@
       "owner": "담당자",
       "history": "버전 이력",
       "approvedBy": "승인 {names}",
-      "versionLabel": "v{versionNo}"
+      "versionLabel": "v{versionNo}",
+      "print": "인쇄·PDF"
     },
     "editor": {
       "name": "원칙 이름",
@@ -635,6 +636,47 @@
       "done": "완료",
       "needMore": "사유와 검토자를 정하면 요청할 수 있어요",
       "needReason": "사유를 적으면 폐기할 수 있어요"
+    },
+    "catalog": {
+      "eyebrow": "PRINCIPLE CATALOG",
+      "title": "아키텍처 원칙 카탈로그",
+      "lead": "승인된 원칙을 영역별로 엮은 원칙집입니다",
+      "order": "순서 편집",
+      "print": "인쇄·PDF",
+      "toc": "목차",
+      "division": "사업부문",
+      "allDivisions": "전체 부문",
+      "empty": "볼 수 있는 승인 원칙이 없습니다",
+      "count": "{count}개",
+      "numbered": "{n}. {name}",
+      "area": {
+        "AA": "애플리케이션 아키텍처 (AA)",
+        "TA": "기술 아키텍처 (TA)",
+        "DA": "데이터 아키텍처 (DA)"
+      }
+    },
+    "order": {
+      "eyebrow": "CATALOG ORDER",
+      "title": "카탈로그 순서 편집",
+      "lead": "끌어서, 또는 손잡이에서 스페이스를 누른 뒤 화살표로 순서를 바꿉니다. 바꾸면 바로 저장됩니다",
+      "forbidden": "아키텍트만 카탈로그 순서를 바꿀 수 있습니다",
+      "area": "영역",
+      "hint": "바꾸면 바로 저장돼요",
+      "saving": "저장 중…",
+      "empty": "이 영역에는 승인된 원칙이 없습니다",
+      "list": "{area} 원칙 순서",
+      "handle": "{name} 옮기기",
+      "instructions": "스페이스나 엔터로 잡고 위·아래 화살표로 옮긴 뒤 다시 스페이스로 놓습니다. Esc로 취소합니다",
+      "picked": "{name}을(를) 잡았습니다. 현재 {position}번째",
+      "over": "{name}을(를) {position}번째 자리로 옮기는 중",
+      "dropped": "{name}을(를) {position}번째에 놓았습니다",
+      "cancelled": "{name} 옮기기를 취소했습니다"
+    },
+    "print": {
+      "eyebrow": "TI ARCHITECTURE PRINCIPLES · 내부용",
+      "preparing": "반출 기록을 남기고 인쇄본을 준비하는 중…",
+      "watermark": "내부용 · 반출자 {name} · {at} KST · 반출 번호 {id}",
+      "again": "인쇄"
     }
   },
   "comments": {

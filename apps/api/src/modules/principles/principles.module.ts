@@ -12,6 +12,7 @@ import {
 import { InboxModule } from '../inbox/index.js'
 import { UsersModule } from '../users/index.js'
 import { PRINCIPLE_REPOSITORY, type PrincipleRepository } from './application/principle.repository.js'
+import { PrincipleCatalog } from './application/principle-catalog.js'
 import { PrincipleQueries } from './application/principle-queries.js'
 import { PrincipleReview } from './application/principle-review.js'
 import { PrincipleViews } from './application/principle-views.js'
@@ -21,16 +22,18 @@ import { parseBody, plainTextOf } from './domain/principle-body.js'
 import { isInsidePrinciples } from './domain/principle-context.js'
 import { checkPrincipleTransition } from './domain/principle-rules.js'
 import { PrismaPrincipleRepository } from './infrastructure/prisma-principle.repository.js'
+import { CatalogController } from './presentation/catalog.controller.js'
 import { PrinciplesController } from './presentation/principles.controller.js'
 
 @Module({
   imports: [ArtifactsModule, UsersModule, InboxModule],
-  controllers: [PrinciplesController],
+  controllers: [CatalogController, PrinciplesController],
   providers: [
     PrincipleWriter,
     PrincipleReview,
     PrincipleViews,
     PrincipleQueries,
+    PrincipleCatalog,
     { provide: PRINCIPLE_REPOSITORY, useClass: PrismaPrincipleRepository },
   ],
 })

@@ -337,3 +337,60 @@ export class DeprecationRequestDto {
   @IsUUID('all', { each: true })
   reviewerIds?: string[]
 }
+
+export class CatalogQueryDto {
+  @ApiPropertyOptional({ enum: SCOPE_DIVISIONS, description: '이 부문과 전사 공통 원칙만' })
+  @IsOptional()
+  @IsIn(SCOPE_DIVISIONS)
+  division?: (typeof SCOPE_DIVISIONS)[number]
+}
+
+export class CatalogEntryDto {
+  @ApiProperty() code: string
+  @ApiProperty() citation: string
+  @ApiProperty() name: string
+  @ApiProperty({ type: PrincipleScopeViewDto }) scope: PrincipleScopeViewDto
+  @ApiProperty() statement: string
+  @ApiProperty() rationale: string
+  @ApiProperty() implications: string
+  @ApiProperty({ format: 'date-time' }) approvedAt: string
+  @ApiProperty() needsReview: boolean
+}
+
+export class CatalogAreaDto {
+  @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' }) area: string
+  @ApiProperty({ type: [CatalogEntryDto] }) principles: CatalogEntryDto[]
+}
+
+export class CatalogMoveDto {
+  @ApiProperty({ example: 'PRN-TA-0003' })
+  @IsString()
+  @MaxLength(20)
+  code: string
+
+  @ApiProperty({ type: String, nullable: true, description: 'null이면 영역 맨 앞' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  after: string | null
+}
+
+export class ExportRequestDto {
+  @ApiPropertyOptional({ description: '원칙 하나만 반출. 없으면 카탈로그' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  code?: string
+
+  @ApiPropertyOptional({ enum: SCOPE_DIVISIONS })
+  @IsOptional()
+  @IsIn(SCOPE_DIVISIONS)
+  division?: (typeof SCOPE_DIVISIONS)[number]
+}
+
+export class ExportResultDto {
+  @ApiProperty() exportId: string
+  @ApiProperty({ format: 'date-time' }) exportedAt: string
+  @ApiProperty({ type: UserRefDto }) exporter: UserRefDto
+  @ApiProperty({ type: [CatalogEntryDto] }) entries: CatalogEntryDto[]
+}

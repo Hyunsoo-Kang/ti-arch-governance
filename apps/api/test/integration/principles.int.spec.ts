@@ -677,4 +677,95 @@ describe('원칙 (002)', () => {
       ).toBe('deprecated')
     })
   })
+
+  describe('카탈로그·반출 (US5)', () => {
+    const architectOf = (area: 'AA' | 'TA' | 'DA', division: 'FIN' | 'AIR' | 'COMMON' = 'FIN') =>
+      createUser({ grants: [{ role: 'architect', area, division }] })
+    const approvedIn = async (
+      author: TestUser,
+      reviewer: TestUser,
+      area: string,
+      name: string,
+      scope: object = { kind: 'divisions', codes: ['FIN'] },
+    ) => {
+      const code = (
+        (await create(author, { area, name, scope, ...fields }).expect(201)).body as { code: string }
+      ).code
+      await call('post', `/principles/${code}/versions/1/review-request`, author)
+        .send({ reviewerIds: [reviewer.id] })
+        .expect(201)
+      await call('post', `/principles/${code}/versions/1/decisions`, reviewer)
+        .send({ decision: 'approve' })
+        .expect(200)
+      return code
+    }
+    const catalog = async (user: TestUser, query = '') =>
+      (
+        (await call('get', `/principles/catalog${query}`, user).expect(200)).body as {
+          area: string
+          principles: { code: string }[]
+        }[]
+      ).map((a) => [a.area, a.principles.map((p) => p.code)] as const)
+
+    it('영역별로 승인 순서대로 묶고 아키텍트가 순서를 바꾸며 이동은 감사에 남는다', async () => {
+      const ta1 = await architectOf('TA')
+      const ta2 = await architectOf('TA')
+      const aa1 = await architectOf('AA', 'COMMON')
+      const aa2 = await architectOf('AA', 'COMMON')
+      const t1 = await approvedIn(ta1, ta2, 'TA', '첫 TA')
+      const t2 = await approvedIn(ta1, ta2, 'TA', '둘째 TA')
+      const t3 = await approvedIn(ta1, ta2, 'TA', '셋째 TA')
+      const a1 = await approvedIn(aa1, aa2, 'AA', 'AA 원칙', { kind: 'common' })
+      expect(await catalog(ta1)).toEqual([
+        ['AA', [a1]],
+        ['TA', [t1, t2, t3]],
+        ['DA', []],
+      ])
+
+      await call('post', '/principles/catalog/moves', ta1).send({ code: t3, after: null }).expect(204)
+      await call('post', '/principles/catalog/moves', ta1).send({ code: t2, after: t3 }).expect(204)
+      expect((await catalog(ta1))[1]).toEqual(['TA', [t3, t2, t1]])
+      await call('post', '/principles/catalog/moves', aa1).send({ code: t2, after: null }).expect(403)
+      await call('post', '/principles/catalog/moves', ta1).send({ code: t2, after: a1 }).expect(400)
+      expect(
+        await ownerDb().auditEntry.findMany({ where: { action: 'principle.catalog_moved', targetId: t2 } }),
+      ).toMatchObject([{ before: { before: t1, after: null }, after: { before: t3, after: t1 } }])
+
+      const sales = await createUser({ grants: [{ role: 'sales', division: 'AIR' }] })
+      expect(await catalog(sales)).toEqual([
+        ['AA', [a1]],
+        ['TA', []],
+        ['DA', []],
+      ])
+      expect((await catalog(ta1, '?division=AIR'))[1]).toEqual(['TA', []])
+    })
+
+    it('반출은 아키텍트·관리자만 하고 반출자·범위가 감사에 남는다', async () => {
+      const ta1 = await architectOf('TA')
+      const ta2 = await architectOf('TA')
+      const admin = await createUser({ grants: [{ role: 'admin' }] })
+      const sales = await createUser({ grants: [{ role: 'sales', division: 'FIN' }] })
+      const delivery = await createUser({ grants: [{ role: 'delivery', division: 'FIN' }] })
+      const code = await approvedIn(ta1, ta2, 'TA', '반출 원칙')
+
+      const exported = (await call('post', '/principles/exports', ta1).send({}).expect(201)).body as {
+        exportId: string
+        exporter: { id: string }
+        entries: { citation: string }[]
+      }
+      expect(exported).toMatchObject({ exporter: { id: ta1.id }, entries: [{ citation: `${code}@v1` }] })
+      await call('post', '/principles/exports', admin).send({ code }).expect(201)
+      await call('post', '/principles/exports', sales).send({}).expect(403)
+      await call('post', '/principles/exports', delivery).send({ code }).expect(403)
+      expect(
+        await ownerDb().auditEntry.findMany({
+          where: { action: 'principle.exported' },
+          orderBy: { id: 'asc' },
+        }),
+      ).toMatchObject([
+        { actorId: ta1.id, targetId: exported.exportId, after: { citations: [`${code}@v1`] } },
+        { actorId: admin.id, after: { scope: { principleCode: code } } },
+      ])
+    })
+  })
 })

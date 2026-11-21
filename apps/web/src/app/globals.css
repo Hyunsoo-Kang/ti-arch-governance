@@ -210,3 +210,31 @@ body {
   background: var(--surface);
   font-weight: 700;
 }
+
+.print-mark {
+  position: fixed;
+  inset-inline: 0;
+  z-index: 10;
+  padding: 6px 24px;
+  font-size: 10px;
+  color: #476996;
+  text-align: center;
+  background: rgb(255 255 255 / 0.9);
+}
+.print-mark-top {
+  top: 0;
+}
+.print-mark-bottom {
+  bottom: 0;
+}
+@media print {
+  @page {
+    margin: 18mm 14mm;
+  }
+  .print-sheet {
+    color-scheme: light;
+  }
+  .print-mark {
+    background: none;
+  }
+}

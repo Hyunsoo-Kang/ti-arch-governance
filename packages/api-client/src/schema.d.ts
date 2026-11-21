@@ -511,6 +511,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/principles/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Catalog_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/catalog/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Catalog_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Catalog_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/principles": {
         parameters: {
             query?: never;
@@ -1088,6 +1136,41 @@ export interface components {
             /** @enum {string} */
             kind: "common" | "divisions";
             codes?: string[];
+        };
+        CatalogEntryDto: {
+            code: string;
+            citation: string;
+            name: string;
+            scope: components["schemas"]["PrincipleScopeViewDto"];
+            statement: string;
+            rationale: string;
+            implications: string;
+            /** Format: date-time */
+            approvedAt: string;
+            needsReview: boolean;
+        };
+        CatalogAreaDto: {
+            area: components["schemas"]["ArchitectArea"];
+            principles: components["schemas"]["CatalogEntryDto"][];
+        };
+        CatalogMoveDto: {
+            /** @example PRN-TA-0003 */
+            code: string;
+            /** @description null이면 영역 맨 앞 */
+            after: string | null;
+        };
+        ExportRequestDto: {
+            /** @description 원칙 하나만 반출. 없으면 카탈로그 */
+            code?: string;
+            /** @enum {string} */
+            division?: "FIN" | "AIR" | "LOG" | "MOB";
+        };
+        ExportResultDto: {
+            exportId: string;
+            /** Format: date-time */
+            exportedAt: string;
+            exporter: components["schemas"]["UserRefDto"];
+            entries: components["schemas"]["CatalogEntryDto"][];
         };
         PrincipleSummaryDto: {
             code: string;
@@ -3106,6 +3189,165 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Catalog_read: {
+        parameters: {
+            query?: {
+                /** @description 이 부문과 전사 공통 원칙만 */
+                division?: "FIN" | "AIR" | "LOG" | "MOB";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 볼 수 있는 최신 승인본, 영역별 카탈로그 순서 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogAreaDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Catalog_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogMoveDto"];
+            };
+        };
+        responses: {
+            /** @description 옮김 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Catalog_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequestDto"];
+            };
+        };
+        responses: {
+            /** @description 반출 기록 후 워터마크 값과 내용 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportResultDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

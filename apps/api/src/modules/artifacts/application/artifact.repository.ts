@@ -33,6 +33,7 @@ export interface Downstream {
 
 export interface ArtifactRepository {
   load(code: string): Promise<Artifact | null>
+  loadMany(codes: readonly string[]): Promise<Artifact[]>
   save(artifact: Artifact): Promise<void>
   ensureDivisions(codes: readonly DivisionCode[]): Promise<void>
   referenceTargets(fromVersionId: string): Promise<ReferenceTarget[]>

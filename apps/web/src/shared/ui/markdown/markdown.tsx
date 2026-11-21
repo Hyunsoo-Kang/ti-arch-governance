@@ -6,7 +6,6 @@ import { cn } from '@/shared/lib/cn'
 const SAFE_PROTOCOL = /^(https?:|mailto:|#|\/)/i
 const EXTERNAL = { target: '_blank', rel: 'noopener noreferrer' } as const
 
-
 function safeHref(href: string | undefined): string | undefined {
   return href && SAFE_PROTOCOL.test(href.trim()) ? href : undefined
 }
@@ -54,4 +53,3 @@ export function Markdown({ source, className }: { source: string; className?: st
     </div>
   )
 }
-

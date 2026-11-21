@@ -379,33 +379,33 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
 
 ### Tests for User Story 5
 
-- [ ] T069 [P] [US5] 카탈로그 순위 단위 테스트를 쓴다: `apps/api/src/modules/principles/domain/catalog-rank.spec.ts`
+- [X] T069 [P] [US5] 카탈로그 순위 단위 테스트를 쓴다: `apps/api/src/modules/principles/domain/catalog-rank.spec.ts`
   - 중간값, 맨 앞(`after = null`)·맨 뒤, 간격 1e-9 미만 재번호
   - 보이지 않는 원칙 상대 위치 유지, 첫 승인 = 최댓값 + 1(data-model.md `Principle.catalogRank`)
-- [ ] T070 [P] [US5] 카탈로그·반출 통합 테스트를 쓴다: `apps/api/test/integration/principles.int.spec.ts`(카탈로그 describe)
+- [X] T070 [P] [US5] 카탈로그·반출 통합 테스트를 쓴다: `apps/api/test/integration/principles.int.spec.ts`(카탈로그 describe)
   - AA → TA → DA 묶음과 순위 정렬, 부문 필터, 볼 수 있는 최신 승인본만
   - 다른 영역 아키텍트의 이동 403, 이동 감사(이전·다음 이웃)
   - 반출 권한(아키텍트·admin 201, 영업·수행팀 403), `principle.exported` 감사에 범위
-- [ ] T071 [P] [US5] 카탈로그 E2E를 쓴다: `apps/web/e2e/principles.spec.ts`(카탈로그 test)
+- [X] T071 [P] [US5] 카탈로그 E2E를 쓴다: `apps/web/e2e/principles.spec.ts`(카탈로그 test)
   - 목차 이동, 키보드 순서 변경(스페이스·화살표), 인쇄 화면 워터마크 텍스트
   - axe 검사(라이트·다크)
 
 ### Implementation for User Story 5
 
-- [ ] T072 [P] [US5] 순위 계산을 만든다(P8): `apps/api/src/modules/principles/domain/catalog-rank.ts`
-- [ ] T073 [US5] 첫 승인 시 순위 부여를 검토 결정 명령(T046)에 더한다. 개정 승인은 순위를 유지한다
-- [ ] T074 [US5] 카탈로그 조회·이동·반출 명령을 만든다
+- [X] T072 [P] [US5] 순위 계산을 만든다(P8): `apps/api/src/modules/principles/domain/catalog-rank.ts`
+- [X] T073 [US5] 첫 승인 시 순위 부여를 검토 결정 명령(T046)에 더한다. 개정 승인은 순위를 유지한다
+- [X] T074 [US5] 카탈로그 조회·이동·반출 명령을 만든다
   - 대상: `apps/api/src/modules/principles/application/get-catalog.query.ts`, `move-in-catalog.handler.ts`, `export-principles.handler.ts`
   - 반출 권한은 커널 `artifact.export`, 반출 번호를 발급한다
-- [ ] T075 [US5] 엔드포인트를 더하고 OpenAPI·클라이언트를 갱신한다: `GET /principles/catalog`, `POST /principles/catalog/moves`,
+- [X] T075 [US5] 엔드포인트를 더하고 OpenAPI·클라이언트를 갱신한다: `GET /principles/catalog`, `POST /principles/catalog/moves`,
   `POST /principles/exports`
-- [ ] T076 [P] [US5] 카탈로그 화면을 만든다: `apps/web/src/app/(shell)/principles/catalog/page.tsx`,
+- [X] T076 [P] [US5] 카탈로그 화면을 만든다: `apps/web/src/app/(shell)/principles/catalog/page.tsx`,
   `apps/web/src/features/principles/catalog.tsx`
   - 영역별 묶음, 목차(고정 사이드), 부문 필터, 원칙 카드(서술·근거·시사점), 반출 버튼(권한 있을 때)
-- [ ] T077 [P] [US5] 순서 편집 화면을 만든다: `apps/web/src/app/(shell)/principles/catalog/order/page.tsx`,
+- [X] T077 [P] [US5] 순서 편집 화면을 만든다: `apps/web/src/app/(shell)/principles/catalog/order/page.tsx`,
   `apps/web/src/features/principles/catalog-order.tsx`
   - `@dnd-kit/sortable` 끌기·키보드, 이동 즉시 저장, 실패 시 되돌림, 스크린 리더 안내 문구(`ko.json`)
-- [ ] T078 [US5] 인쇄 화면을 만든다(P9)
+- [X] T078 [US5] 인쇄 화면을 만든다(P9)
   - 대상: `apps/web/src/app/(shell)/principles/catalog/print/page.tsx`, `apps/web/src/app/(shell)/principles/[code]/print/page.tsx`,
     `apps/web/src/features/principles/print-layout.tsx`
   - 반출 API 응답을 받은 뒤에만 그린다
@@ -413,6 +413,11 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
   - 다 그리면 `window.print()`
 
 **Checkpoint**: 사업 담당자가 카탈로그를 읽고, 아키텍트가 순서를 정하고 PDF로 반출한다
+
+- 진행 메모
+  - 인쇄 화면은 앱 셸 없이 그리려고 `(print)` 라우트 그룹에 둔다(주소는 계약과 같다).
+  - 카탈로그는 커널 `loadMany`/`approvedVisible`로 한 번에 읽는다.
+  - 감사 기록기는 `code` 키를 비밀값으로 지우므로 반출 범위는 `principleCode`로 남긴다.
 
 ---
 

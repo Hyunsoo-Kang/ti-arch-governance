@@ -1,4 +1,4 @@
-import { GitCompare, History, Pencil } from 'lucide-react'
+import { GitCompare, History, Pencil, Printer } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -126,6 +126,14 @@ export default async function PrinciplePage({
               {version.permissions.revise ? <ReviseButton code={code} /> : null}
               {version.permissions.deprecate && version.versionNo === detail.current.versionNo ? (
                 <DeprecateDialog version={version} approved={version.status === 'approved'} />
+              ) : null}
+              {version.permissions.export && version.versionNo === detail.current.versionNo ? (
+                <Button asChild variant="ghost" size="sm">
+                  <Link href={`/principles/${code}/print`}>
+                    <Printer aria-hidden className="size-4" />
+                    {t('detail.print')}
+                  </Link>
+                </Button>
               ) : null}
               {detail.versions.length > 1 ? (
                 <Button asChild variant="ghost" size="sm">
