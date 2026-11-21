@@ -72,7 +72,10 @@
 
 - `ArtifactVersion.title`은 원칙 이름이며 1~120자다. 원칙 모듈이 커널의 200자 제한을 좁힌다.
 - `ArtifactVersion.summary`는 `statement` 첫 문단의 평문(최대 1000자)이며 저장 시 자동으로 채운다.
-- 승인되면 `ArtifactDivision`을 그 버전의 `scope`로 맞춘다. 초안의 노출 판정은 초안 범위 ∪ 승인본 범위다(P1).
+- `ArtifactDivision`은 항상 "현재 승인본 범위 ∪ 열린 초안 범위"로 유지한다. 원칙 모듈이 초안 범위 저장, 개정 초안
+  생성, 승인, 폐기 때마다 커널 `setDivisions`로 다시 계산한다. 그래서 목록·검색·⌘K·단건 판정이 별도 분기 없이 초안
+  범위까지 반영한다. 승인본만 보는 사용자는 승인본 범위로만 보도록 한 번 더 거른다(P1).
+  - 이 규칙이 없으면 초안에서 부문을 넓혀도 새 부문 아키텍트가 초안을 못 보고, 좁혀도 빠진 부문에 계속 보인다.
 - 관련 원칙 링크는 커널 `ArtifactReference`(`relation = relates`, 대상 type = PRN)다. 자기 자신은 거부한다.
 
 ### PrincipleVersionEditor (P4)
@@ -100,7 +103,7 @@
 | requestedAt, closedAt | timestamptz | |
 
 - 버전마다 `open` 요청은 1개다(부분 고유 인덱스 `(versionId) WHERE status = 'open'`).
-- `approve` 요청은 상태가 `draft`·`rejected`인 버전에만, `deprecate` 요청은 현재 승인 버전에만 만든다.
+- `approve` 요청은 상태가 `draft`·`rejected`인 버전에만(반려 버전을 고치면 먼저 `draft`로 돌아간다), `deprecate` 요청은 현재 승인 버전에만 만든다.
 
 ### PrincipleReviewer (P5)
 
@@ -117,16 +120,17 @@
 - 승인 조건은 `removedAt`이 없는 검토자가 1명 이상이고 모두 `approved`인 것이다.
 - 부문 덮개 조건: 범위가 부문들이면 각 부문마다 그 부문의 해당 영역 아키텍트인 검토자가 1명 이상 있어야 요청·추가 후
   상태가 유효하다. 자격 상실로 덮개가 깨지면 `principle_reviewer_needed` 할 일을 만든다.
-- 이미 승인한 검토자는 제거할 수 없다.
+- 아직 결정하지 않은(`pending`) 검토자는 요청자가 뺄 수 있다(행 삭제가 아니라 `removedAt` 기록, 감사
+  `principle.reviewer_removed`). 이미 승인한 검토자는 제거할 수 없다. 제거 후에도 덮개 조건을 만족해야 한다.
 
 ## 상태 전이 (PRN)
 
 ```text
 draft ──요청──▶ in_review ──전원 승인──▶ approved ──새 버전 승인──▶ superseded
-  ▲               │  │                     │
-  └────철회───────┘  └──1명 반려──▶ rejected   └──폐기 전원 승인──▶ deprecated
-                          │
-                          └──재요청──▶ in_review
+  ▲ ▲             │  │                     │
+  │ └────철회─────┘  └──1명 반려──▶ rejected   └──폐기 전원 승인──▶ deprecated
+  │                                   │  │
+  └──────────편집 시작────────────────┘  └──고치지 않고 재요청──▶ in_review
 ```
 
 - `waived`는 쓰지 않는다.

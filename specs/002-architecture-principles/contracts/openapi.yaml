@@ -90,7 +90,7 @@ paths:
               schema: { $ref: '#/components/schemas/PrincipleVersion' }
     patch:
       tags: [principles]
-      summary: 초안 저장 — 자동 저장 포함 (FR-005·FR-006·FR-001a)
+      summary: 초안 저장 — 자동 저장 포함. 반려 버전이면 작성 중으로 되돌린 뒤 저장 (FR-005·FR-006·FR-001a·FR-008)
       parameters:
         - { name: If-Match, in: header, required: true, schema: { type: string } }
       requestBody:
@@ -187,6 +187,18 @@ paths:
                 userIds: { type: array, items: { type: string, format: uuid }, minItems: 1, maxItems: 10 }
       responses:
         '200': { description: 갱신된 요청, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewRequest' } } } }
+
+  /principles/{code}/versions/{versionNo}/review-request/reviewers/{userId}:
+    parameters:
+      - { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/parameters/ArtifactCode' }
+      - { $ref: '#/components/parameters/VersionNo' }
+      - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [principles]
+      summary: 아직 결정하지 않은 검토자 빼기 (FR-009a)
+      responses:
+        '200': { description: 갱신된 요청, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewRequest' } } } }
+        '409': { description: 이미 승인한 검토자이거나 빼면 부문 덮개가 깨짐, $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
 
   /principles/{code}/versions/{versionNo}/decisions:
     parameters:

@@ -152,6 +152,8 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
   - 초안은 FR-015a 대상만 조회(나머지 404)
   - 다른 TA 아키텍트 편집 → 편집자 기록
   - `If-Match` 불일치 409, 감사 `principle.created`와 버전·편집자별 첫 `principle.draft_edited`
+  - 초안 범위를 금융 → 금융·항공으로 넓히면 항공 TA가 목록·⌘K에서 초안을 보고, 다시 금융으로 좁히면 못 봄
+  - 승인본(금융)에 금융·항공 개정 초안이 있어도 항공 영업은 승인본을 못 봄
 - [ ] T025 [P] [US1] 작성 E2E를 쓴다: `apps/web/e2e/principles.spec.ts`(작성 test)
   - 새로 만들기 → 네 항목 입력 → 새로고침 후 유지
   - 두 탭 충돌 대화상자, axe 검사
@@ -173,7 +175,9 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
   `application/edit-principle-draft.handler.ts`
   - 커널 `create`(부문 = 범위)·`editDraft` 호출, 관련 원칙 링크는 커널 `addReference`(`relates`, PRN만, 자기 자신 거부)
   - 같은 트랜잭션에서 편집자를 기록하고 첫 저장 감사를 남긴다
-  - 초안 노출 판정: 초안 범위 ∪ 승인본 범위(P1)
+  - 범위가 바뀌면 커널 `setDivisions`로 `ArtifactDivision`을 "승인본 범위 ∪ 열린 초안 범위"로 다시 계산한다(P1,
+    data-model.md `ArtifactDivision.divisionId`). 승인본만 보는 주체는 승인본 범위로 거른다
+  - 반려 버전 저장은 커널 `transition(rejected→draft)` 뒤 `editDraft`(P4, FR-008)
 - [ ] T031 [US1] `PlainTextExtractor`(PRN)를 등록한다: `apps/api/src/modules/principles/principles.module.ts`
 - [ ] T032 [US1] 컨트롤러와 DTO를 만든다: `apps/api/src/modules/principles/presentation/principles.controller.ts`, `dto/`
   - contracts/openapi.yaml `POST /principles`, `GET|PATCH /principles/{code}/versions/{versionNo}`(ETag·If-Match)
@@ -210,13 +214,16 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
   - 부문 덮개(한 사람이 여러 부문 덮기 포함, FR-009)
   - 반려 사유 10자(data-model.md `PrincipleReviewer.comment`)
 - [ ] T039 [P] [US2] 원칙 전이 규칙 단위 테스트를 쓴다: `apps/api/src/modules/principles/domain/principle-rules.spec.ts`
-  - 허용 전이(FR-008), 작성자·편집자 승인·반려 거부(FR-010)
+  - 허용 전이(FR-008: 철회 `in_review→draft`, 편집 시작 `rejected→draft` 포함), 작성자·편집자 승인·반려 거부(FR-010)
   - 원칙 모듈 표지 없는 커널 직접 전이 거부, `waived` 거부
 - [ ] T040 [P] [US2] 검토 통합 테스트를 쓴다: `apps/api/test/integration/principles.int.spec.ts`(검토 describe)
   - 필수 항목 누락 400, 자격자 없음 409(`/problems/no-reviewer`)
   - B·C 지정 → B 승인 시 in_review 유지 → C 승인 시 approved, 영업 조회 가능
   - 작성자·편집자 결정 403, 지정 외 아키텍트 403, 사유 없는 반려 400
   - 반려 → 재요청 시 승인 초기화, 철회 초기화
+  - 반려 버전 저장 시 `draft`로 돌아감, 고치지 않고 재요청도 가능
+  - 검토 중 본문·범위 PATCH 409, 메타데이터 PATCH 200(FR-012)
+  - 대기 중 검토자 빼기 200, 승인한 검토자 빼기·덮개가 깨지는 빼기 409
   - 검토 중 검토자 추가, 역할 회수로 자격 상실 → 자동 제외·남은 0명이면 `principle_reviewer_needed`
   - 해결 안 된 댓글 승인 409(`/problems/unresolved-comments`) → `acknowledgeUnresolved`로 승인
   - 폐기·대체 링크 승인 409(`/problems/stale-reference`)
@@ -235,24 +242,27 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
 - [ ] T044 [US2] 검토자 후보 조회를 만든다: `apps/api/src/modules/principles/application/reviewer-candidates.query.ts`
   - 범위 부문별 해당 영역 활성 아키텍트, 작성자·편집자 제외
 - [ ] T045 [US2] 검토 요청·철회·검토자 추가 명령을 만든다
-  - 대상: `apps/api/src/modules/principles/application/request-review.handler.ts`, `withdraw-review.handler.ts`, `add-reviewers.handler.ts`
+  - 대상: `apps/api/src/modules/principles/application/request-review.handler.ts`, `withdraw-review.handler.ts`,
+    `add-reviewers.handler.ts`, `remove-reviewer.handler.ts`(대기 중만, data-model.md `PrincipleReviewer.removedAt`)
   - 커널 `transition`·`setParticipants`, 검토자별 `principle_review` 할 일·알림, 본문 해시 감사
 - [ ] T046 [US2] 검토 결정 명령을 만든다: `apps/api/src/modules/principles/application/decide-review.handler.ts`
   - 결정 기록과 할 일 완료
   - 전원 승인 → 커널 승인, 승인 시 `ArtifactDivision`을 승인본 범위로 맞춤(`setDivisions`)
   - 1명 반려 → 커널 반려, 남은 할 일 완료, 작성자·편집자에게 `principle_rejected` 할 일
+  - 승인·폐기 뒤 `ArtifactDivision` 재계산(T030과 같은 함수)
   - 해결 안 된 댓글 확인, 승인 알림
 - [ ] T047 [US2] 자격 상실 구독자를 만든다: `apps/api/src/modules/principles/application/on-reviewer-lost.ts`
   - `user.role_revoked`·`user.deactivated` → 검토자 제외 → 재계산 또는 `principle_reviewer_needed`
 - [ ] T048 [US2] 검토 엔드포인트를 더한다: `apps/api/src/modules/principles/presentation/principles.controller.ts`
-  - contracts/openapi.yaml `reviewer-candidates`, `review-request`(POST·DELETE), `review-request/reviewers`, `decisions`
+  - contracts/openapi.yaml `reviewer-candidates`, `review-request`(POST·DELETE), `review-request/reviewers`(POST),
+    `review-request/reviewers/{userId}`(DELETE), `decisions`
   - Problem 코드 `no-reviewer`, `unresolved-comments`, `stale-reference`는 `domain-error.ts`, `problem.ts`, 웹
     `problem.ts`, `ko.json`에 추가
 - [ ] T049 [US2] OpenAPI·클라이언트를 갱신한다
 - [ ] T050 [P] [US2] 검토자 선택 대화상자를 만든다: `apps/web/src/features/principles/request-review-dialog.tsx`
   - 부문별 후보, 덮개 부족 부문 안내, 필수 항목 누락 시 해당 항목으로 이동
 - [ ] T051 [P] [US2] 검토 패널을 만든다: `apps/web/src/features/principles/review-panel.tsx`
-  - 검토자별 결정·"N/M 승인", 승인(의견)·반려(사유) 버튼, 해결 안 된 댓글 확인, 철회, 검토자 추가
+  - 검토자별 결정·"N/M 승인", 승인(의견)·반려(사유) 버튼, 해결 안 된 댓글 확인, 철회, 검토자 추가·대기 중 검토자 빼기
   - 반려 사유는 HoldButton이 아니라 일반 확인 버튼으로 받는다
 - [ ] T052 [US2] 상세 화면에 검토 패널·댓글 스레드·상태 배지를 붙인다: `apps/web/src/app/(shell)/principles/[code]/page.tsx`
   - 화면 골격은 US3과 같은 파일이며, 여기서 최소 상세를 먼저 만든다
@@ -417,7 +427,7 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
 ## Phase 9: Polish & Cross-Cutting Concerns
 
 - [ ] T084 [P] 개발 seed를 만든다: `apps/api/prisma/seed.dev.ts`
-  - quickstart.md 사용자 7명, `PRN-AA-0001@v1`(전사 공통 승인), 이를 참조하는 `BSL-TA-0001@v1`
+  - quickstart.md 사용자 9명, `PRN-AA-0001@v1`(전사 공통 승인), 이를 참조하는 `BSL-TA-0001@v1`
 - [ ] T085 [P] 성능 시험 seed를 만든다: `apps/api/scripts/seed-principles.ts`(`seed:principles <개수>`)
   - 시험 참조 스크립트도 만든다: `apps/api/scripts/seed-reference.ts`(`seed:reference <CODE@vN>`)
   - 두 명령을 `apps/api/package.json`에 등록한다

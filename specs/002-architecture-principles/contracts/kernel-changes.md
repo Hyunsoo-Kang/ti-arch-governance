@@ -8,9 +8,9 @@
 | 명령·조회 | 변경 |
 | --- | --- |
 | `create` | `divisionCode` → `divisionCodes: DivisionCode[]`(1개 이상, `COMMON`은 단독) |
-| `setDivisions` | 신규. code, 부문 목록. 영역 규칙(원칙은 승인 시점에만)에서 호출 |
+| `setDivisions` | 신규. code, 부문 목록. 영역 모듈이 범위가 바뀔 때 호출(원칙: 승인본 범위 ∪ 열린 초안 범위) |
 | `editDraft` | 저장 후 영역의 평문 변환 함수로 `searchText`를 갱신 |
-| `transition` | `approved` 시 `approvedText` 갱신. 요청 컨텍스트에 영역 모듈 표지가 없으면 영역 규칙이 거부할 수 있다 |
+| `transition` | `approved` 시 `approvedText` 갱신. `rejected→draft`·`in_review→draft`는 커널 불변 규칙에서 막지 않고 영역 규칙에 맡긴다(필요하면 허용으로 바꾼다). 요청 컨텍스트에 영역 모듈 표지가 없으면 영역 규칙이 거부할 수 있다 |
 | `deprecate` | 하위 참조 `needsReview` 표시와 담당자 할 일(001의 승인 전파와 같은 처리). `replacementCode` 선택 |
 | `addComment` | 신규. versionId, parentId?, body. 영역의 `CommentPolicy`로 쓰기 권한 판정 |
 | `setCommentResolved` | 신규. commentId, resolved. 최상위 댓글만 |
