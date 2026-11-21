@@ -16,6 +16,7 @@ export interface TermView {
   code: string
   label: string
   active: boolean
+  usage?: number
 }
 
 export interface TagView {
@@ -32,12 +33,13 @@ export class TaxonomyService {
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
   ) {}
 
-  list(scheme: TaxonomyScheme, includeInactive: boolean): Promise<TermView[]> {
-    return this.db.client.taxonomyTerm.findMany({
+  async list(scheme: TaxonomyScheme, includeInactive: boolean): Promise<Required<TermView>[]> {
+    const rows = await this.db.client.taxonomyTerm.findMany({
       where: { scheme, ...(includeInactive ? {} : { active: true }) },
       orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }],
-      select: termSelect,
+      select: { ...termSelect, _count: { select: { artifacts: true } } },
     })
+    return rows.map(({ _count, ...term }) => ({ ...term, usage: _count.artifacts }))
   }
 
   async create(actor: Subject, input: { code: string; label: string }): Promise<TermView> {

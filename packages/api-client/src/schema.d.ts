@@ -782,6 +782,8 @@ export interface components {
             /** @example 클라우드 */
             label: string;
             active: boolean;
+            /** @description 이 분류가 붙은 산출물 수(목록 조회에서만) */
+            usage?: number;
         };
         TagDto: {
             /** Format: uuid */

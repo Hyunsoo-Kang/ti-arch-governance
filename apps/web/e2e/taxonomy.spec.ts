@@ -11,9 +11,10 @@ test('관리자가 기술 카테고리를 추가하고 사용 중지한다 (US6)
   await expect(page.getByRole('heading', { name: '분류 관리' })).toBeVisible()
   const code = `e2e-${Date.now().toString(36)}`
   await page.getByLabel(/코드/).fill(code)
-  await page.getByLabel('이름', { exact: true }).fill('E2E 카테고리')
+  const label = `E2E ${code}`
+  await page.getByLabel('이름', { exact: true }).fill(label)
   await page.getByRole('button', { name: '추가' }).click()
-  const toggle = page.getByRole('switch', { name: 'E2E 카테고리 사용' })
+  const toggle = page.getByRole('switch', { name: `${label} 사용` })
   await expect(toggle).toHaveAttribute('aria-checked', 'true')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'false')

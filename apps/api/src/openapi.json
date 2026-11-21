@@ -3222,6 +3222,10 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "usage": {
+            "type": "number",
+            "description": "이 분류가 붙은 산출물 수(목록 조회에서만)"
           }
         },
         "required": [

@@ -380,7 +380,17 @@
     "toggle": "{label} 사용",
     "active": "사용 중",
     "inactive": "사용 중지",
-    "areaNote": "아키텍처 영역(AA·TA·DA)은 고정이며 이름만 바꿀 수 있습니다."
+    "areaNote": "아키텍처 영역(AA·TA·DA)은 고정이며 이름만 바꿀 수 있습니다.",
+    "schemeHints": {
+      "tech_category": "추가·이름 변경·사용 중지",
+      "architect_area": "AA·TA·DA 고정"
+    },
+    "newTitle": "새 기술 카테고리",
+    "previewLabel": "카테고리 이름",
+    "codeHint": "영문 소문자로 시작, 소문자·숫자·- 2~40자. 만든 뒤에는 바꿀 수 없습니다",
+    "usage": "산출물 {count}건",
+    "activeSection": "사용 중",
+    "inactiveSection": "사용 중지됨"
   },
   "tagInput": {
     "label": "태그",

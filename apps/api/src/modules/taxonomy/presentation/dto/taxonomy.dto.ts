@@ -12,6 +12,7 @@ export class TaxonomyTermDto {
   @ApiProperty({ example: 'cloud' }) code: string
   @ApiProperty({ example: '클라우드' }) label: string
   @ApiProperty() active: boolean
+  @ApiPropertyOptional({ description: '이 분류가 붙은 산출물 수(목록 조회에서만)' }) usage?: number
 }
 
 export class TagDto {

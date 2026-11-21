@@ -140,6 +140,9 @@ describe('공통 분류체계 (US6)', () => {
     await tag(bsl.code, [cloud.id], ['kubernetes', 'helm'])
     await tag(other.code, [], ['kafka'])
 
+    const withUsage = (await req('get', '/taxonomy/terms?scheme=tech_category', architect).expect(200))
+      .body as (Term & { usage: number })[]
+    expect(withUsage.find((x) => x.id === cloud.id)?.usage).toBe(2)
     const codes = async (query: string) =>
       (
         (await req('get', `/artifacts${query}`, architect).expect(200)).body as { items: { code: string }[] }
