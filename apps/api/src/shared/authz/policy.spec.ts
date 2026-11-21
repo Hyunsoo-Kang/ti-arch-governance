@@ -191,10 +191,12 @@ describe('권한 정책 (contracts/kernel.md)', () => {
     })
 
     it('승인 전 버전은 부문 중 하나의 아키텍트가 본다', () => {
-      expect(authorize(subject([as('architect', 'AIR', 'DA')]), 'artifact.read', finAir({ approved: false }))).toBe(
-        true,
+      expect(
+        authorize(subject([as('architect', 'AIR', 'DA')]), 'artifact.read', finAir({ approved: false })),
+      ).toBe(true)
+      expect(authorize(subject([as('delivery', 'AIR')]), 'artifact.read', finAir({ approved: false }))).toBe(
+        false,
       )
-      expect(authorize(subject([as('delivery', 'AIR')]), 'artifact.read', finAir({ approved: false }))).toBe(false)
     })
 
     it('검토는 부문 중 하나에서 같은 영역의 아키텍트만 한다', () => {

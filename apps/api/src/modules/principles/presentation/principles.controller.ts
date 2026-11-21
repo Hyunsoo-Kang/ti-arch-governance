@@ -1,14 +1,39 @@
-import { Controller, Get, Headers, Inject, Param, ParseIntPipe, Patch, Post, Res } from '@nestjs/common'
-import { ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger'
+import {
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  Inject,
+  Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Res,
+} from '@nestjs/common'
+import {
+  ApiCreatedResponse,
+  ApiHeader,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger'
 import type { Response } from 'express'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody } from '../../../shared/http/valid-body.js'
 import { normalizeTagName } from '../../taxonomy/index.js'
+import { PrincipleReview } from '../application/principle-review.js'
 import { PrincipleViews } from '../application/principle-views.js'
 import { PrincipleWriter } from '../application/principle-writer.js'
 import type { PrincipleScope } from '../domain/principle-body.js'
 import {
+  AddReviewersDto,
+  CandidateDto,
+  DecideDto,
+  RequestReviewDto,
   CreatedPrincipleDto,
   CreatePrincipleDto,
   EditPrincipleDraftDto,
@@ -32,6 +57,7 @@ export class PrinciplesController {
   constructor(
     @Inject(PrincipleWriter) private readonly writer: PrincipleWriter,
     @Inject(PrincipleViews) private readonly views: PrincipleViews,
+    @Inject(PrincipleReview) private readonly review: PrincipleReview,
   ) {}
 
   @Post()
@@ -93,5 +119,90 @@ export class PrinciplesController {
     const view = await this.views.version(subject, code, versionNo)
     res.setHeader('ETag', view.etag)
     return view
+  }
+
+  @Get(':code/versions/:versionNo/reviewer-candidates')
+  @ApiParam(PRINCIPLE_CODE_PARAM)
+  @ApiOkResponse({ type: [CandidateDto], description: '작성자·편집자 제외, 범위 부문의 같은 영역 아키텍트' })
+  @ApiProblems(401, 404)
+  candidates(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Param('versionNo', ParseIntPipe) versionNo: number,
+  ): Promise<CandidateDto[]> {
+    return this.review.candidates(subject, code, versionNo)
+  }
+
+  @Post(':code/versions/:versionNo/review-request')
+  @ApiParam(PRINCIPLE_CODE_PARAM)
+  @ApiHeader({ name: 'If-Match', required: false, description: '버전 ETag' })
+  @ApiCreatedResponse({ type: PrincipleVersionDto })
+  @ApiProblems(400, 401, 403, 404, 409)
+  async requestReview(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Param('versionNo', ParseIntPipe) versionNo: number,
+    @Headers('if-match') ifMatch: string | undefined,
+    @ValidBody(RequestReviewDto) body: RequestReviewDto,
+  ): Promise<PrincipleVersionDto> {
+    await this.review.request(subject, code, versionNo, ifMatch, body.reviewerIds)
+    return this.views.version(subject, code, versionNo)
+  }
+
+  @Delete(':code/versions/:versionNo/review-request')
+  @HttpCode(204)
+  @ApiParam(PRINCIPLE_CODE_PARAM)
+  @ApiNoContentResponse({ description: '작성 중으로 돌아감' })
+  @ApiProblems(401, 403, 404, 409)
+  async withdraw(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Param('versionNo', ParseIntPipe) versionNo: number,
+  ): Promise<void> {
+    await this.review.withdraw(subject, code, versionNo)
+  }
+
+  @Post(':code/versions/:versionNo/review-request/reviewers')
+  @HttpCode(200)
+  @ApiParam(PRINCIPLE_CODE_PARAM)
+  @ApiOkResponse({ type: PrincipleVersionDto })
+  @ApiProblems(400, 401, 403, 404, 409)
+  async addReviewers(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Param('versionNo', ParseIntPipe) versionNo: number,
+    @ValidBody(AddReviewersDto) body: AddReviewersDto,
+  ): Promise<PrincipleVersionDto> {
+    await this.review.addReviewers(subject, code, versionNo, body.userIds)
+    return this.views.version(subject, code, versionNo)
+  }
+
+  @Delete(':code/versions/:versionNo/review-request/reviewers/:userId')
+  @ApiParam(PRINCIPLE_CODE_PARAM)
+  @ApiOkResponse({ type: PrincipleVersionDto })
+  @ApiProblems(401, 403, 404, 409)
+  async removeReviewer(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Param('versionNo', ParseIntPipe) versionNo: number,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ): Promise<PrincipleVersionDto> {
+    await this.review.removeReviewer(subject, code, versionNo, userId)
+    return this.views.version(subject, code, versionNo)
+  }
+
+  @Post(':code/versions/:versionNo/decisions')
+  @HttpCode(200)
+  @ApiParam(PRINCIPLE_CODE_PARAM)
+  @ApiOkResponse({ type: PrincipleVersionDto, description: '전원 승인이면 status=approved' })
+  @ApiProblems(400, 401, 403, 404, 409)
+  async decide(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Param('versionNo', ParseIntPipe) versionNo: number,
+    @ValidBody(DecideDto) body: DecideDto,
+  ): Promise<PrincipleVersionDto> {
+    await this.review.decide(subject, code, versionNo, body)
+    return this.views.version(subject, code, versionNo)
   }
 }

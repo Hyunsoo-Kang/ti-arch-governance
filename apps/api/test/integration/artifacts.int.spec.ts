@@ -30,7 +30,7 @@ describe('산출물 커널 (US3)', () => {
       draft({ type: 'BSL', architectArea: 'TA', divisionCode: 'FIN' }),
     )
     expect(prn.code).toBe('BSL-TA-0001')
-    expect(await errorCode(kernelOf(t).create(actor, draft({ type: 'PRN', divisionCode: 'FIN' })))).toBe(
+    expect(await errorCode(kernelOf(t).create(actor, draft({ type: 'BSL', divisionCode: 'FIN' })))).toBe(
       'validation',
     )
   })
@@ -66,7 +66,7 @@ describe('산출물 커널 (US3)', () => {
 
     const prn = await kernel.create(
       commonActor,
-      draft({ type: 'PRN', architectArea: 'AA', divisionCode: 'COMMON' }),
+      draft({ type: 'BSL', architectArea: 'AA', divisionCode: 'COMMON' }),
     )
     await approve(t, commonActor, commonActor, prn.code, 1)
     const adr = await kernel.create(
@@ -120,7 +120,7 @@ describe('산출물 커널 (US3)', () => {
     const kernel = kernelOf(t)
     const prn = await kernel.create(
       actor,
-      draft({ type: 'PRN', architectArea: 'AA', divisionCode: 'COMMON' }),
+      draft({ type: 'BSL', architectArea: 'AA', divisionCode: 'COMMON' }),
     )
     await approve(t, actor, actor, prn.code, 1)
     const adr = await kernel.create(actor, draft({ type: 'ADR', divisionCode: 'COMMON' }))
@@ -187,7 +187,7 @@ describe('산출물 커널 (US3)', () => {
     const finActor = await subjectOf(t, fin.id)
     const prn = await kernel.create(
       commonActor,
-      draft({ type: 'PRN', architectArea: 'AA', divisionCode: 'COMMON', title: '클라우드 우선' }),
+      draft({ type: 'BSL', architectArea: 'AA', divisionCode: 'COMMON', title: '클라우드 우선' }),
     )
     await approve(t, commonActor, commonActor, prn.code, 1)
     const adr = await kernel.create(
@@ -199,7 +199,7 @@ describe('산출물 커널 (US3)', () => {
     const detail = await get(`/artifacts/${prn.code}`, sales).expect(200)
     expect(detail.body).toMatchObject({
       code: prn.code,
-      type: 'PRN',
+      type: 'BSL',
       architectArea: 'AA',
       divisions: [{ code: 'COMMON' }],
       author: { id: common.id, name: '공통아키', active: true },
@@ -241,7 +241,7 @@ describe('산출물 커널 (US3)', () => {
     const kernel = kernelOf(t)
     const prn = await kernel.create(
       actor,
-      draft({ type: 'PRN', architectArea: 'AA', divisionCode: 'COMMON' }),
+      draft({ type: 'BSL', architectArea: 'AA', divisionCode: 'COMMON' }),
     )
     await approve(t, actor, actor, prn.code, 1)
     const finActor = await subjectOf(t, fin.id)

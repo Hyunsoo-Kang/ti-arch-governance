@@ -215,15 +215,15 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
 
 ### Tests for User Story 2
 
-- [ ] T038 [P] [US2] 검토 규칙 단위 테스트를 쓴다: `apps/api/src/modules/principles/domain/review.spec.ts`
+- [X] T038 [P] [US2] 검토 규칙 단위 테스트를 쓴다: `apps/api/src/modules/principles/domain/review.spec.ts`
   - 전원 승인일 때만 완료, 1명 반려 즉시 반려
   - 이미 승인한 검토자 제거 불가, 자격 상실 검토자 제외 후 재계산, 남은 0명이면 미완료
   - 부문 덮개(한 사람이 여러 부문 덮기 포함, FR-009)
   - 반려 사유 10자(data-model.md `PrincipleReviewer.comment`)
-- [ ] T039 [P] [US2] 원칙 전이 규칙 단위 테스트를 쓴다: `apps/api/src/modules/principles/domain/principle-rules.spec.ts`
+- [X] T039 [P] [US2] 원칙 전이 규칙 단위 테스트를 쓴다: `apps/api/src/modules/principles/domain/principle-rules.spec.ts`
   - 허용 전이(FR-008: 철회 `in_review→draft`, 편집 시작 `rejected→draft` 포함), 작성자·편집자 승인·반려 거부(FR-010)
   - 원칙 모듈 표지 없는 커널 직접 전이 거부, `waived` 거부
-- [ ] T040 [P] [US2] 검토 통합 테스트를 쓴다: `apps/api/test/integration/principles.int.spec.ts`(검토 describe)
+- [X] T040 [P] [US2] 검토 통합 테스트를 쓴다: `apps/api/test/integration/principles.int.spec.ts`(검토 describe)
   - 필수 항목 누락 400, 자격자 없음 409(`/problems/no-reviewer`)
   - B·C 지정 → B 승인 시 in_review 유지 → C 승인 시 approved, 영업 조회 가능
   - 작성자·편집자 결정 403, 지정 외 아키텍트 403, 사유 없는 반려 400
@@ -236,45 +236,53 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
   - 폐기·대체 링크 승인 409(`/problems/stale-reference`)
   - `/artifacts/{code}/...` 커널 직접 전이 거부
   - 감사 행위(data-model.md 감사 표)
-- [ ] T041 [P] [US2] 검토 E2E를 쓴다: `apps/web/e2e/principles.spec.ts`(검토 test)
+- [X] T041 [P] [US2] 검토 E2E를 쓴다: `apps/web/e2e/principles.spec.ts`(검토 test)
   - 검토자 지정 → 다른 사용자로 댓글·승인 → 승인 배지, 반려 사유 입력, axe 검사
 
 ### Implementation for User Story 2
 
-- [ ] T042 [P] [US2] 검토 도메인을 만든다(P5): `apps/api/src/modules/principles/domain/review.ts`
+- [X] T042 [P] [US2] 검토 도메인을 만든다(P5): `apps/api/src/modules/principles/domain/review.ts`
   - 요청·검토자 상태, 결정, 추가, 자격 상실, 덮개 판정
-- [ ] T043 [P] [US2] 원칙 `TransitionRule`과 `CommentPolicy`를 만든다
+- [X] T043 [P] [US2] 원칙 `TransitionRule`과 `CommentPolicy`를 만든다
   - 대상: `apps/api/src/modules/principles/domain/principle-rules.ts`, `principles.module.ts`에 등록
   - 직접 전이 차단은 요청 컨텍스트 표지(`shared/request-context`)로 한다
-- [ ] T044 [US2] 검토자 후보 조회를 만든다: `apps/api/src/modules/principles/application/reviewer-candidates.query.ts`
+- [X] T044 [US2] 검토자 후보 조회를 만든다: `apps/api/src/modules/principles/application/reviewer-candidates.query.ts`
   - 범위 부문별 해당 영역 활성 아키텍트, 작성자·편집자 제외
-- [ ] T045 [US2] 검토 요청·철회·검토자 추가 명령을 만든다
+- [X] T045 [US2] 검토 요청·철회·검토자 추가 명령을 만든다
   - 대상: `apps/api/src/modules/principles/application/request-review.handler.ts`, `withdraw-review.handler.ts`,
     `add-reviewers.handler.ts`, `remove-reviewer.handler.ts`(대기 중만, data-model.md `PrincipleReviewer.removedAt`)
   - 커널 `transition`·`setParticipants`, 검토자별 `principle_review` 할 일·알림, 본문 해시 감사
-- [ ] T046 [US2] 검토 결정 명령을 만든다: `apps/api/src/modules/principles/application/decide-review.handler.ts`
+- [X] T046 [US2] 검토 결정 명령을 만든다: `apps/api/src/modules/principles/application/decide-review.handler.ts`
   - 결정 기록과 할 일 완료
   - 전원 승인 → 커널 승인, 승인 시 `ArtifactDivision`을 승인본 범위로 맞춤(`setDivisions`)
   - 1명 반려 → 커널 반려, 남은 할 일 완료, 작성자·편집자에게 `principle_rejected` 할 일
   - 승인·폐기 뒤 `ArtifactDivision` 재계산(T030과 같은 함수)
   - 해결 안 된 댓글 확인, 승인 알림
-- [ ] T047 [US2] 자격 상실 구독자를 만든다: `apps/api/src/modules/principles/application/on-reviewer-lost.ts`
+- [X] T047 [US2] 자격 상실 구독자를 만든다: `apps/api/src/modules/principles/application/on-reviewer-lost.ts`
   - `user.role_revoked`·`user.deactivated` → 검토자 제외 → 재계산 또는 `principle_reviewer_needed`
-- [ ] T048 [US2] 검토 엔드포인트를 더한다: `apps/api/src/modules/principles/presentation/principles.controller.ts`
+- [X] T048 [US2] 검토 엔드포인트를 더한다: `apps/api/src/modules/principles/presentation/principles.controller.ts`
   - contracts/openapi.yaml `reviewer-candidates`, `review-request`(POST·DELETE), `review-request/reviewers`(POST),
     `review-request/reviewers/{userId}`(DELETE), `decisions`
   - Problem 코드 `no-reviewer`, `unresolved-comments`, `stale-reference`는 `domain-error.ts`, `problem.ts`, 웹
     `problem.ts`, `ko.json`에 추가
-- [ ] T049 [US2] OpenAPI·클라이언트를 갱신한다
-- [ ] T050 [P] [US2] 검토자 선택 대화상자를 만든다: `apps/web/src/features/principles/request-review-dialog.tsx`
+- [X] T049 [US2] OpenAPI·클라이언트를 갱신한다
+- [X] T050 [P] [US2] 검토자 선택 대화상자를 만든다: `apps/web/src/features/principles/request-review-dialog.tsx`
   - 부문별 후보, 덮개 부족 부문 안내, 필수 항목 누락 시 해당 항목으로 이동
-- [ ] T051 [P] [US2] 검토 패널을 만든다: `apps/web/src/features/principles/review-panel.tsx`
+- [X] T051 [P] [US2] 검토 패널을 만든다: `apps/web/src/features/principles/review-panel.tsx`
   - 검토자별 결정·"N/M 승인", 승인(의견)·반려(사유) 버튼, 해결 안 된 댓글 확인, 철회, 검토자 추가·대기 중 검토자 빼기
   - 반려 사유는 HoldButton이 아니라 일반 확인 버튼으로 받는다
-- [ ] T052 [US2] 상세 화면에 검토 패널·댓글 스레드·상태 배지를 붙인다: `apps/web/src/app/(shell)/principles/[code]/page.tsx`
+- [X] T052 [US2] 상세 화면에 검토 패널·댓글 스레드·상태 배지를 붙인다: `apps/web/src/app/(shell)/principles/[code]/page.tsx`
   - 화면 골격은 US3과 같은 파일이며, 여기서 최소 상세를 먼저 만든다
 
 **Checkpoint**: 작성 → 요청 → 전원 승인 → 영업 조회까지 동작. T038~T041 통과
+
+- 진행 메모
+  - 폐기·대체 참조 승인 차단은 새 코드 대신 커널의 기존 `invalid-reference`(409)를 쓴다. 새 Problem 코드는 `no-reviewer`, `unresolved-comments` 두 개다.
+  - 커널 `deprecate`도 유형 규칙을 거치게 해, 원칙은 커널 API로 직접 폐기할 수 없다.
+  - 검토자 후보는 users 모듈의 새 공개 조회 `ArchitectDirectory`로 얻는다.
+  - 화면 권한에 `manageReview`(검토자 추가·빼기·철회)를 더했다.
+  - 001의 커널 일반 테스트 중 PRN을 쓰던 것은 BSL로 바꿨다(PRN은 이제 원칙 흐름만 허용).
+  - `seed.dev.ts`의 원칙 승인은 원칙 흐름으로 바꿔야 한다(T084).
 
 ---
 

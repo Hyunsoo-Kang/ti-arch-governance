@@ -22,7 +22,9 @@ export class GetLinksQuery {
   ): Promise<{ upstream: LinkView[]; downstream: LinkView[] }> {
     const { artifact, versions } = await this.reader.visible(actor, code)
     const latest =
-      versionNo === undefined ? versions[versions.length - 1] : versions.find((v) => v.versionNo === versionNo)
+      versionNo === undefined
+        ? versions[versions.length - 1]
+        : versions.find((v) => v.versionNo === versionNo)
     const cache = new Map<string, Artifact | null>()
     const load = async (target: string) => {
       if (!cache.has(target)) cache.set(target, await this.artifacts.load(target))

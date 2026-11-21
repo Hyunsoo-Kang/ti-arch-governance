@@ -1,5 +1,6 @@
 export { UsersModule } from './users.module.js'
 export { SUBJECT_READER, type SubjectReader } from './application/subject.reader.js'
+export { ArchitectDirectory, type ArchitectEntry } from './application/architect-directory.js'
 export { UserAccounts } from './application/user-accounts.service.js'
 export { GetMeQuery, type MeView } from './application/get-me.query.js'
 export { MeDto } from './presentation/dto/users.dto.js'

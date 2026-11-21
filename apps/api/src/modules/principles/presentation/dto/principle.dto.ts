@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsOptional,
   IsString,
@@ -126,6 +127,7 @@ export class ReviewRequestDto {
 export class PrinciplePermissionsDto {
   @ApiProperty() edit: boolean
   @ApiProperty() requestReview: boolean
+  @ApiProperty({ description: '검토자 추가·빼기·철회' }) manageReview: boolean
   @ApiProperty() decide: boolean
   @ApiProperty() revise: boolean
   @ApiProperty() deprecate: boolean
@@ -164,4 +166,45 @@ export class PrincipleVersionDto {
 
 export class CreatedPrincipleDto {
   @ApiProperty({ example: 'PRN-TA-0003' }) code: string
+}
+
+export class RequestReviewDto {
+  @ApiProperty({ type: [String], format: 'uuid', minItems: 1, maxItems: 10 })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(10)
+  @IsUUID('all', { each: true })
+  reviewerIds: string[]
+}
+
+export class AddReviewersDto {
+  @ApiProperty({ type: [String], format: 'uuid', minItems: 1, maxItems: 10 })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(10)
+  @IsUUID('all', { each: true })
+  userIds: string[]
+}
+
+export class DecideDto {
+  @ApiProperty({ enum: ['approve', 'reject'] })
+  @IsIn(['approve', 'reject'])
+  decision: 'approve' | 'reject'
+
+  @ApiPropertyOptional({ maxLength: 2000, description: 'reject면 10자 이상 필수' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  comment?: string
+
+  @ApiPropertyOptional({ description: '해결 안 된 댓글이 있어도 승인' })
+  @IsOptional()
+  @IsBoolean()
+  acknowledgeUnresolved?: boolean
+}
+
+export class CandidateDto {
+  @ApiProperty({ format: 'uuid' }) userId: string
+  @ApiProperty() name: string
+  @ApiProperty({ type: [String] }) divisionCodes: string[]
 }

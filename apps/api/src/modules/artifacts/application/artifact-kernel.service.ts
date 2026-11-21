@@ -309,7 +309,18 @@ export class ArtifactKernel {
     await this.db.transaction(async () => {
       const artifact = await this.load(actor, code)
       const version = artifact.approved ?? artifact.latest
-      this.require(actor, 'artifact.review', resourceOf(artifact.snapshot, version))
+      const resource = resourceOf(artifact.snapshot, version)
+      this.require(actor, 'artifact.review', resource)
+      this.rules.check({
+        type: artifact.snapshot.type,
+        code,
+        versionNo: version.versionNo,
+        from: version.status,
+        to: 'deprecated',
+        actor,
+        resource,
+        reason,
+      })
       artifact.deprecate(replacementCode)
       await this.artifacts.save(artifact)
       await this.record(

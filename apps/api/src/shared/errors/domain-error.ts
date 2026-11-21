@@ -21,6 +21,8 @@ export type ErrorCode =
   | 'immutable-version'
   | 'invalid-reference'
   | 'phone-missing'
+  | 'no-reviewer'
+  | 'unresolved-comments'
 
 export interface FieldError {
   field: string

@@ -176,4 +176,224 @@ describe('원칙 (002)', () => {
       expect(await listCodes(kim, '&q=이벤트')).toEqual([second])
     })
   })
+
+  describe('검토·승인 (US2)', () => {
+    const ta = (division: 'FIN' | 'AIR' | 'LOG' = 'FIN') => createUser({ grants: [{ role: 'architect', area: 'TA', division }] })
+    const ready = async (author: TestUser, scope: object = { kind: 'divisions', codes: ['FIN'] }) =>
+      (
+        (await create(author, { area: 'TA', name: '검토 원칙', scope, ...fields }).expect(201)).body as {
+          code: string
+        }
+      ).code
+    const request = (user: TestUser, code: string, reviewerIds: string[], versionNo = 1) =>
+      call('post', `/principles/${code}/versions/${versionNo}/review-request`, user).send({ reviewerIds })
+    const decide = (user: TestUser, code: string, body: Record<string, unknown>, versionNo = 1) =>
+      call('post', `/principles/${code}/versions/${versionNo}/decisions`, user).send(body)
+    const openWork = (user: TestUser, kind: string) =>
+      ownerDb().workItem.count({ where: { assigneeId: user.id, kind, doneAt: null } })
+
+    it('지정 검토자 전원이 승인해야 승인되고 그때 영업에게 보인다', async () => {
+      const kim = await ta()
+      const lee = await ta()
+      const park = await ta()
+      const sales = await createUser({ grants: [{ role: 'sales', division: 'FIN' }] })
+      const code = await ready(kim)
+
+      const candidates = (
+        await call('get', `/principles/${code}/versions/1/reviewer-candidates`, kim).expect(200)
+      ).body as { userId: string }[]
+      expect(candidates.map((c) => c.userId).sort()).toEqual([lee.id, park.id].sort())
+      const requested = (await request(kim, code, [lee.id, park.id]).expect(201)).body as Version
+      expect(requested.status).toBe('in_review')
+      expect(await openWork(lee, 'principle_review')).toBe(1)
+
+      await decide(kim, code, { decision: 'approve' }).expect(403)
+      const half = (await decide(lee, code, { decision: 'approve', comment: '좋습니다' }).expect(200))
+        .body as Version
+      expect(half.status).toBe('in_review')
+      expect(await openWork(lee, 'principle_review')).toBe(0)
+      await call('get', `/principles/${code}/versions/1`, sales).expect(404)
+
+      const done = (await decide(park, code, { decision: 'approve' }).expect(200)).body as Version
+      expect(done.status).toBe('approved')
+      expect((await version(sales, code)).status).toBe('approved')
+      expect(
+        await ownerDb().notification.count({ where: { recipientId: kim.id, kind: 'principle_approved' } }),
+      ).toBe(1)
+      const actions = (
+        await ownerDb().auditEntry.findMany({ where: { targetId: code }, orderBy: { id: 'asc' } })
+      ).map((a) => a.action)
+      expect(actions).toEqual(
+        expect.arrayContaining([
+          'principle.review_requested',
+          'principle.review_decided',
+          'artifact.transitioned',
+        ]),
+      )
+    })
+
+    it('필수 항목·자격자·부문 덮개를 검사하고 커널로 직접 바꾸는 것은 막는다', async () => {
+      const both = await createUser({
+        grants: [
+          { role: 'architect', area: 'TA', division: 'FIN' },
+          { role: 'architect', area: 'TA', division: 'AIR' },
+        ],
+      })
+      const lonely = await ta('LOG')
+      const empty = (
+        (
+          await create(lonely, {
+            area: 'TA',
+            name: '빈 원칙',
+            scope: { kind: 'divisions', codes: ['LOG'] },
+          }).expect(201)
+        ).body as { code: string }
+      ).code
+      const missing = await request(lonely, empty, [both.id]).expect(400)
+      expect((missing.body as { errors: { field: string }[] }).errors.map((e) => e.field)).toEqual([
+        'statement',
+        'rationale',
+        'implications',
+      ])
+      const solo = await ready(lonely, { kind: 'divisions', codes: ['LOG'] })
+      expect((await request(lonely, solo, [both.id]).expect(409)).body).toMatchObject({
+        type: '/problems/no-reviewer',
+      })
+
+      const finOnly = await ta('FIN')
+      const air = await ta('AIR')
+      const wide = await ready(both, { kind: 'divisions', codes: ['FIN', 'AIR'] })
+      await request(both, wide, [finOnly.id]).expect(400)
+      await request(both, wide, [lonely.id]).expect(400)
+      await request(both, wide, [finOnly.id, air.id]).expect(201)
+      await request(both, wide, [finOnly.id, air.id]).expect(409)
+
+      await call('post', `/artifacts/${wide}/deprecate`, both)
+        .send({ reason: '커널로 직접 폐기 시도' })
+        .expect(403)
+    })
+
+    it('1명 반려는 즉시 반려이고 고치면 작성 중으로 돌아가며 재요청은 승인을 초기화한다', async () => {
+      const kim = await ta()
+      const lee = await ta()
+      const park = await ta()
+      const code = await ready(kim)
+      await request(kim, code, [lee.id, park.id]).expect(201)
+      await decide(lee, code, { decision: 'approve' }).expect(200)
+      await decide(park, code, { decision: 'reject', comment: '짧음' }).expect(400)
+      const rejected = (
+        await decide(park, code, { decision: 'reject', comment: '근거 문단에 출처가 필요합니다' }).expect(200)
+      ).body as Version
+      expect(rejected.status).toBe('rejected')
+      expect(await openWork(kim, 'principle_rejected')).toBe(1)
+      await decide(lee, code, { decision: 'approve' }).expect(409)
+
+      let v = await version(kim, code)
+      await save(kim, code, v.etag, { rationale: '출처: 2026 운영 보고서' }).expect(200)
+      v = await version(kim, code)
+      expect(v.status).toBe('draft')
+      const again = (await request(kim, code, [lee.id, park.id]).expect(201)).body as {
+        reviewRequest: { reviewers: { decision: string }[] }
+      }
+      expect(again.reviewRequest.reviewers.map((r) => r.decision)).toEqual(['pending', 'pending'])
+      expect(await openWork(kim, 'principle_rejected')).toBe(0)
+    })
+
+    it('검토 중에는 본문을 못 고치고 철회하면 초기화되며, 검토자를 더하거나 대기 중인 사람만 뺀다', async () => {
+      const kim = await ta()
+      const lee = await ta()
+      const park = await ta()
+      const choi = await ta()
+      const code = await ready(kim)
+      await request(kim, code, [lee.id]).expect(201)
+      const v = await version(kim, code)
+      await save(kim, code, v.etag, { rationale: '검토 중 수정' }).expect(409)
+      const tagged = await t
+        .http()
+        .patch(`/api/v1/artifacts/${code}/metadata`)
+        .set('Origin', TEST_ORIGIN)
+        .set('Cookie', kim.cookie)
+        .set(
+          'If-Match',
+          ((await call('get', `/artifacts/${code}`, kim).expect(200)).body as { etag: string }).etag,
+        )
+        .send({ tags: ['cloud'] })
+      expect(tagged.status).toBe(200)
+
+      await call('post', `/principles/${code}/versions/1/review-request/reviewers`, kim)
+        .send({ userIds: [park.id] })
+        .expect(200)
+      await decide(lee, code, { decision: 'approve' }).expect(200)
+      await call('delete', `/principles/${code}/versions/1/review-request/reviewers/${lee.id}`, kim).expect(
+        409,
+      )
+      await call('post', `/principles/${code}/versions/1/review-request/reviewers`, kim)
+        .send({ userIds: [choi.id] })
+        .expect(200)
+      await call('delete', `/principles/${code}/versions/1/review-request/reviewers/${park.id}`, kim).expect(
+        200,
+      )
+      expect(await openWork(park, 'principle_review')).toBe(0)
+
+      await call('delete', `/principles/${code}/versions/1/review-request`, kim).expect(204)
+      expect((await version(kim, code)).status).toBe('draft')
+      expect(await openWork(choi, 'principle_review')).toBe(0)
+      const again = (await request(kim, code, [lee.id]).expect(201)).body as {
+        reviewRequest: { reviewers: { decision: string }[] }
+      }
+      expect(again.reviewRequest.reviewers).toMatchObject([{ decision: 'pending' }])
+    })
+
+    it('편집자는 검토자가 될 수 없고 해결 안 된 댓글은 확인을 받아 승인한다', async () => {
+      const kim = await ta()
+      const lee = await ta()
+      const park = await ta()
+      const code = await ready(kim)
+      const v = await version(lee, code)
+      await save(lee, code, v.etag, { rationale: '이선배 보강' }).expect(200)
+      const candidates = (
+        await call('get', `/principles/${code}/versions/1/reviewer-candidates`, kim).expect(200)
+      ).body as { userId: string }[]
+      expect(candidates.map((c) => c.userId)).toEqual([park.id])
+      await request(kim, code, [lee.id]).expect(400)
+      await request(kim, code, [park.id]).expect(201)
+
+      await call('post', `/artifacts/${code}/versions/1/comments`, park)
+        .send({ body: '시사점 예시를 더해 주세요' })
+        .expect(201)
+      const blocked = await decide(park, code, { decision: 'approve' }).expect(409)
+      expect(blocked.body).toMatchObject({ type: '/problems/unresolved-comments' })
+      const approved = (
+        await decide(park, code, { decision: 'approve', acknowledgeUnresolved: true }).expect(200)
+      ).body as Version
+      expect(approved.status).toBe('approved')
+      await call('post', `/artifacts/${code}/versions/1/comments`, park)
+        .send({ body: '승인 뒤 의견' })
+        .expect(409)
+    })
+
+    it('검토자가 자격을 잃으면 빠지고, 남은 사람이 모두 승인했으면 승인되며 없으면 요청자에게 할 일이 간다', async () => {
+      const admin = await createUser({ grants: [{ role: 'admin' }] })
+      const kim = await ta()
+      const lee = await ta()
+      const park = await ta()
+      const code = await ready(kim)
+      await request(kim, code, [lee.id, park.id]).expect(201)
+      await decide(lee, code, { decision: 'approve' }).expect(200)
+      const parkRole = await ownerDb().roleAssignment.findFirstOrThrow({
+        where: { userId: park.id, revokedAt: null },
+      })
+      await call('delete', `/users/${park.id}/roles/${parkRole.id}`, admin).expect(204)
+      expect((await version(kim, code)).status).toBe('approved')
+
+      const second = await ready(kim)
+      await request(kim, second, [lee.id]).expect(201)
+      const leeRole = await ownerDb().roleAssignment.findFirstOrThrow({
+        where: { userId: lee.id, revokedAt: null },
+      })
+      await call('delete', `/users/${lee.id}/roles/${leeRole.id}`, admin).expect(204)
+      expect((await version(kim, second)).status).toBe('in_review')
+      expect(await openWork(kim, 'principle_reviewer_needed')).toBe(1)
+    })
+  })
 })

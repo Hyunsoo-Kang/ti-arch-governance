@@ -135,12 +135,12 @@ describe('커널 확장 (002 Foundational)', () => {
     const kernel = kernelOf(t)
     const prn = await kernel.create(
       actor,
-      draft({ type: 'PRN', architectArea: 'AA', divisionCode: 'COMMON' }),
+      draft({ type: 'BSL', architectArea: 'AA', divisionCode: 'COMMON' }),
     )
     await approve(t, actor, actor, prn.code, 1)
     const replacement = await kernel.create(
       actor,
-      draft({ type: 'PRN', architectArea: 'AA', divisionCode: 'COMMON' }),
+      draft({ type: 'BSL', architectArea: 'AA', divisionCode: 'COMMON' }),
     )
     await approve(t, actor, actor, replacement.code, 1)
     const adr = await kernel.create(ownerActor, draft({ type: 'ADR', divisionCode: 'FIN' }))

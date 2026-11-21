@@ -29,15 +29,15 @@ describe('전역 검색 (US5, R10)', () => {
     const actor = await subjectOf(t, architect.id)
     const prn = await kernelOf(t).create(
       actor,
-      draft({ type: 'PRN', architectArea: 'AA', divisionCode: 'COMMON', title: '클라우드 우선 원칙' }),
+      draft({ type: 'BSL', architectArea: 'AA', divisionCode: 'COMMON', title: '클라우드 우선 원칙' }),
     )
     await kernelOf(t).create(
       actor,
       draft({ type: 'ADR', divisionCode: 'COMMON', title: '메시지 브로커 선정' }),
     )
 
-    expect((await search(architect, 'prn')).map((h) => h.code)).toEqual([prn.code])
-    expect((await search(architect, 'PRN-AA-00')).map((h) => h.code)).toEqual([prn.code])
+    expect((await search(architect, 'bsl')).map((h) => h.code)).toEqual([prn.code])
+    expect((await search(architect, 'BSL-AA-00')).map((h) => h.code)).toEqual([prn.code])
     expect(await search(architect, '클라')).toMatchObject([
       { code: prn.code, title: '클라우드 우선 원칙', href: `/artifacts/${prn.code}` },
     ])
@@ -56,7 +56,7 @@ describe('전역 검색 (US5, R10)', () => {
 
     const prn = await kernel.create(
       commonActor,
-      draft({ type: 'PRN', architectArea: 'AA', divisionCode: 'COMMON', title: '공개 원칙' }),
+      draft({ type: 'BSL', architectArea: 'AA', divisionCode: 'COMMON', title: '공개 원칙' }),
     )
     await approve(t, commonActor, commonActor, prn.code, 1)
     await kernel.revise(commonActor, prn.code)

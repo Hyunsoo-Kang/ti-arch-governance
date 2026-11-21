@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { AlertTriangle, Check, CloudUpload, Loader2, Search, X } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
@@ -16,6 +17,7 @@ import { StatusBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
 import { ConflictDialog } from './conflict-dialog'
 import { MarkdownField } from './markdown-field'
+import { RequestReviewButton } from './request-review-button'
 import { type SaveState, useAutosave } from './use-autosave'
 
 type Version = Schemas['PrincipleVersionDto']
@@ -245,6 +247,7 @@ export function PrincipleEditor({
   writable: { common: boolean; divisions: ScopeCode[] }
 }) {
   const t = useTranslations('principles.editor')
+  const router = useRouter()
   const [version, setVersion] = useState(initial)
   const [draft, setDraft] = useState<Draft>(() => draftOf(initial))
   const [conflict, setConflict] = useState<Version | null>(null)
@@ -303,7 +306,7 @@ export function PrincipleEditor({
   )
 
   const valid = draft.scope.kind === 'common' || draft.scope.codes.length > 0
-  const { state, markSaved } = useAutosave({
+  const { state, flush, markSaved } = useAutosave({
     value: draft,
     save,
     onBeforeUnload: beacon,
@@ -335,6 +338,14 @@ export function PrincipleEditor({
         <StatusBadge status={version.status} />
         <SaveIndicator state={state} />
         <span className="ml-auto flex items-center gap-2">
+          {version.permissions.requestReview ? (
+            <RequestReviewButton
+              version={version}
+              divisionNames={Object.fromEntries(divisions.map((d) => [d.code, d.name]))}
+              beforeOpen={flush}
+              onDone={() => router.push(`/principles/${version.code}?v=${version.versionNo}`)}
+            />
+          ) : null}
           <Button asChild variant="outline" size="sm">
             <Link href={`/principles/${version.code}`}>{t('toDetail')}</Link>
           </Button>

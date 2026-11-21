@@ -48,8 +48,25 @@ export class ArtifactReader {
     return new Map(rows.map((u) => [u.id, { id: u.id, name: u.name, active: u.status === 'active' }]))
   }
 
+  async unchecked(code: string): Promise<{ artifact: Artifact; versions: Readonly<VersionState>[] }> {
+    const artifact = await this.artifacts.load(code)
+    if (!artifact) throw new DomainError('not-found', '산출물 없음')
+    return { artifact, versions: [...artifact.versions] }
+  }
+
+  async locate(versionId: string): Promise<{ code: string; versionNo: number } | null> {
+    const row = await this.db.client.artifactVersion.findUnique({
+      where: { id: versionId },
+      select: { versionNo: true, artifact: { select: { code: true } } },
+    })
+    return row ? { code: row.artifact.code, versionNo: row.versionNo } : null
+  }
+
   async codeOf(artifactId: string): Promise<string | null> {
-    const row = await this.db.client.artifact.findUnique({ where: { id: artifactId }, select: { code: true } })
+    const row = await this.db.client.artifact.findUnique({
+      where: { id: artifactId },
+      select: { code: true },
+    })
     return row?.code ?? null
   }
 

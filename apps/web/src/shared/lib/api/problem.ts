@@ -28,6 +28,8 @@ export const PROBLEM_CODES = [
   'term-in-use',
   'immutable-version',
   'invalid-reference',
+  'no-reviewer',
+  'unresolved-comments',
   'phone-missing',
   'rate-limited',
   'internal',

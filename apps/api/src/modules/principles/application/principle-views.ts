@@ -75,6 +75,7 @@ export interface PrincipleVersionView {
   permissions: {
     edit: boolean
     requestReview: boolean
+    manageReview: boolean
     decide: boolean
     revise: boolean
     deprecate: boolean
@@ -172,6 +173,7 @@ export class PrincipleViews {
       permissions: {
         edit: canEdit && EDITABLE.has(version.status) && !version.approvedAt,
         requestReview: canEdit && EDITABLE.has(version.status) && !version.approvedAt && !open,
+        manageReview: canEdit && open !== null,
         decide: Boolean(
           open?.reviewers.some((r) => r.userId === actor.userId && r.decision === 'pending' && !r.removedAt),
         ),
