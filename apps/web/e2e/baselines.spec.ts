@@ -49,6 +49,64 @@ async function approvedPrinciple(author: Page, reviewer: Page, reviewerName: str
   return code
 }
 
+/** 승인된 기준선을 API로 만든다. */
+async function approvedBaseline(
+  author: Page,
+  reviewer: Page,
+  reviewerName: string,
+  input: {
+    name: string
+    scope: Record<string, unknown>
+    grounds: string[]
+    base?: string
+    items: { tech: string; level: string }[]
+  },
+): Promise<string> {
+  const created = await author.request.post('/api/v1/baselines', {
+    data: { area: 'TA', name: input.name, scope: input.scope },
+  })
+  expect(created.status(), await created.text()).toBe(201)
+  const { code } = (await created.json()) as { code: string }
+  const techs = (await (await author.request.get('/api/v1/technologies?limit=100')).json()) as {
+    items: { id: string; name: string; defaultCategory: { id: string } }[]
+  }
+  const pick = (name: string) => techs.items.find((t) => t.name === name)
+  const version = (await (await author.request.get(`/api/v1/baselines/${code}/versions/1`)).json()) as {
+    etag: string
+  }
+  const saved = await author.request.patch(`/api/v1/baselines/${code}/versions/1`, {
+    headers: { 'If-Match': version.etag },
+    data: {
+      name: input.name,
+      scope: input.scope,
+      overview: '',
+      grounds: input.grounds,
+      base: input.base ?? null,
+      items: input.items.map((i) => ({
+        technologyId: pick(i.tech)?.id,
+        categoryId: pick(i.tech)?.defaultCategory.id,
+        level: i.level,
+      })),
+    },
+  })
+  expect(saved.status(), await saved.text()).toBe(200)
+  const candidates = (await (
+    await author.request.get(`/api/v1/baselines/${code}/versions/1/reviewer-candidates`)
+  ).json()) as {
+    userId: string
+    name: string
+  }[]
+  const requested = await author.request.post(`/api/v1/baselines/${code}/versions/1/review-request`, {
+    data: { reviewerIds: [candidates.find((c) => c.name === reviewerName)?.userId] },
+  })
+  expect(requested.status(), await requested.text()).toBe(201)
+  const decided = await reviewer.request.post(`/api/v1/baselines/${code}/versions/1/decisions`, {
+    data: { decision: 'approve', acknowledgeUnresolved: true },
+  })
+  expect(decided.status(), await decided.text()).toBe(200)
+  return code
+}
+
 async function chooseTechnology(page: Page, row: number, name: string, create = false): Promise<void> {
   const box = page.getByRole('combobox', { name: '기술' }).nth(row)
   await box.fill(name)
@@ -117,5 +175,80 @@ test.describe('기준선 (003)', () => {
     await expect(sales.getByRole('heading', { name: `E2E 기준선 ${tag}` })).toBeVisible()
     await expect(sales.getByRole('button', { name: `항목 인용 복사 ${code}@v1 #1 PostgreSQL` })).toBeVisible()
     await expectNoA11yViolations(sales)
+  })
+
+  test('기술 기준표는 부문 재정의를 보여 주고, 개정 초안은 번호를 이어받는다 (US4·US5)', async ({
+    browser,
+  }) => {
+    const tag = Date.now().toString(36)
+    const commonName = `공통검토${tag}`
+    const finName = `금융검토${tag}`
+    const commonA = makeUser(`공통작성${tag}`, { area: 'TA', division: 'COMMON' })
+    const commonB = makeUser(commonName, { area: 'TA', division: 'COMMON' })
+    const finA = makeUser(`금융작성${tag}`, { area: 'TA', division: 'FIN' })
+    const finB = makeUser(finName, { area: 'TA', division: 'FIN' })
+    const salesUser = makeUser(`기준표영업${tag}`)
+    grantRole(salesUser.email, 'sales', 'FIN')
+    const [ca, cb, fa, fb] = await Promise.all([
+      as(browser, commonA),
+      as(browser, commonB),
+      as(browser, finA),
+      as(browser, finB),
+    ])
+    const prnCreated = await ca.request.post('/api/v1/principles', {
+      data: {
+        area: 'TA',
+        name: `공통 원칙 ${tag}`,
+        scope: { kind: 'common' },
+        statement: '서술',
+        rationale: '근거',
+        implications: '시사점',
+      },
+    })
+    const { code: prn } = (await prnCreated.json()) as { code: string }
+    const prnCandidates = (await (
+      await ca.request.get(`/api/v1/principles/${prn}/versions/1/reviewer-candidates`)
+    ).json()) as {
+      userId: string
+      name: string
+    }[]
+    await ca.request.post(`/api/v1/principles/${prn}/versions/1/review-request`, {
+      data: { reviewerIds: [prnCandidates.find((c) => c.name === commonName)?.userId] },
+    })
+    await cb.request.post(`/api/v1/principles/${prn}/versions/1/decisions`, { data: { decision: 'approve' } })
+
+    const base = await approvedBaseline(ca, cb, commonName, {
+      name: `공통 기준선 ${tag}`,
+      scope: { kind: 'common' },
+      grounds: [`${prn}@v1`],
+      items: [
+        { tech: 'Oracle Database', level: 'allowed' },
+        { tech: 'PostgreSQL', level: 'standard' },
+      ],
+    })
+    const fin = await approvedBaseline(fa, fb, finName, {
+      name: `금융 기준선 ${tag}`,
+      scope: { kind: 'divisions', codes: ['FIN'] },
+      grounds: [`${prn}@v1`],
+      base: `${base}@v1`,
+      items: [{ tech: 'Oracle Database', level: 'prohibited' }],
+    })
+
+    const sales = await as(browser, salesUser)
+    await sales.goto('/baselines/radar?division=FIN')
+    await expect(sales.getByRole('heading', { name: '기술 기준표' })).toBeVisible()
+    const oracle = sales.getByRole('button', { name: new RegExp(`Oracle Database.*${fin}`) })
+    await expect(oracle).toContainText('재정의 · 공통은 허용')
+    await oracle.click()
+    await expect(
+      sales.getByRole('complementary').getByRole('link', { name: new RegExp(`${fin}@v1 #1`) }),
+    ).toBeVisible()
+    await expectNoA11yViolations(sales)
+
+    await fa.goto(`/baselines/${fin}`)
+    await fa.getByRole('button', { name: '개정 초안 만들기' }).click()
+    await fa.waitForURL(new RegExp(`/baselines/${fin}/edit\\?v=2`))
+    await expect(fa.getByText('#1', { exact: true })).toBeVisible()
+    await expect(fa.getByText(`${prn}@v1`)).toBeVisible()
   })
 })

@@ -233,8 +233,8 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   - `reviewer-candidates`, `review-request`(POST·DELETE), `review-request/reviewers`, `decisions`
 - [X] T045 [US2] 기준선 댓글 정책(해당 영역 아키텍트 + 지정 검토자)을 커널에 등록한다:
   `apps/api/src/modules/baselines/domain/baseline-rules.ts`, `apps/api/src/modules/baselines/baselines.module.ts`
-- [ ] T046 [US2] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
-- [ ] T047 [US2] 항목 댓글 UI를 만든다(항목 행의 댓글 개수 배지, 항목 지정 댓글 쓰기, 스레드에 항목 표시):
+- [X] T046 [US2] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
+- [X] T047 [US2] 항목 댓글 UI를 만든다(항목 행의 댓글 개수 배지, 항목 지정 댓글 쓰기, 스레드에 항목 표시):
   `apps/web/src/features/comments/comment-thread.tsx`, `apps/web/src/features/baselines/item-comments.tsx`
 - [X] T048 [US2] 상세 최소 화면(유효 항목 표·검토 패널·댓글)을 만든다: `apps/web/src/app/(shell)/baselines/[code]/page.tsx`,
   `apps/web/src/features/baselines/effective-items-table.tsx`
@@ -276,7 +276,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   `apps/web/src/features/baselines/effective-items-table.tsx`
 - [X] T056 [P] [US3] 항목 단위 버전 비교 화면을 만든다(추가·삭제·수준·범위·설명 변경, 근거·기반 차이):
   `apps/web/src/app/(shell)/baselines/[code]/compare/page.tsx`, `apps/web/src/features/baselines/baseline-diff.tsx`
-- [ ] T057 [P] [US3] ⌘K 검색 결과에 기준선을 표시한다: `apps/web/src/app/(shell)/command-palette.tsx`
+- [X] T057 [P] [US3] ⌘K 검색 결과에 기준선을 표시한다: `apps/web/src/app/(shell)/command-palette.tsx`
 
 **Checkpoint**: MVP(US1~US3) 완료. 작성 → 검토 → 조회·인용 흐름 확인
 
@@ -295,7 +295,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
     같은 기준선 안 범위별 수준 차이는 충돌 아님, 병합된 기술 묶음, 칸 정렬(FR-024~FR-026a)
 - [X] T059 [P] [US4] 기준표·반출 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
   - 노출 범위(다른 부문 기준선 항목 미포함), 폐기 기준선 제외, 반출 권한 403·감사 범위, 5,000개 1초(SC-005, 성능 seed 사용)
-- [ ] T060 [P] [US4] 기준표 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`(test 추가)
+- [X] T060 [P] [US4] 기준표 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`(test 추가)
   - 부문 필터·검색 강조·충돌만 보기·항목 상세 패널·인쇄 워터마크 + axe
 
 ### Implementation for User Story 4
@@ -330,7 +330,7 @@ cron 호출 → 기한 경과 할 일(중복 없음)
 - [X] T067 [P] [US5] 개정·전파 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
   - 개정 초안이 번호·근거·기반 복사, 열린 개정 하나, 근거 원칙 개정·폐기 → 재검토 필요(원인 문구), 기반 개정·폐기 →
     재검토 필요, 재검토 완료(의견 10자) 해제·감사, 폐기 요청·대체 기준선, cron 비밀값 401·처리·멱등
-- [ ] T068 [P] [US5] 개정·재검토 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`(test 추가)
+- [X] T068 [P] [US5] 개정·재검토 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`(test 추가)
 
 ### Implementation for User Story 5
 

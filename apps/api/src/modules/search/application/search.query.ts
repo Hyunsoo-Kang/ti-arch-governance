@@ -77,7 +77,12 @@ export class SearchQuery {
                 type: view.type,
                 status: view.status,
                 needsReview: view.needsReview,
-                href: view.type === 'PRN' ? `/principles/${view.code}` : `/artifacts/${view.code}`,
+                href:
+                  view.type === 'PRN'
+                    ? `/principles/${view.code}`
+                    : view.type === 'BSL'
+                      ? `/baselines/${view.code}`
+                      : `/artifacts/${view.code}`,
               },
             ]
           : []

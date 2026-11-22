@@ -273,7 +273,14 @@ export default async function BaselinePage({
             ))}
           </section>
 
-          <CommentThread code={code} versionNo={version.versionNo} canWrite={version.permissions.comment} />
+          <CommentThread
+            code={code}
+            versionNo={version.versionNo}
+            canWrite={version.permissions.comment}
+            anchors={version.items
+              .filter((item) => item.origin !== 'inherited')
+              .map((item) => ({ value: `item:${item.no}`, label: `#${item.no} ${item.technology.name}` }))}
+          />
         </article>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">

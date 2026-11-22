@@ -13,6 +13,7 @@ import { formatRelative } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { Markdown } from '@/shared/ui/markdown/markdown'
+import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { UserRef } from '@/shared/ui/user-ref'
 
 type Comment = Schemas['CommentDto']
@@ -76,9 +77,11 @@ function CommentItem({
   canWrite,
   onReply,
   onResolve,
+  anchorLabel,
 }: {
   comment: Comment
   canWrite: boolean
+  anchorLabel: string | null
   onReply: (parentId: string, body: string) => Promise<unknown>
   onResolve: (id: string, resolved: boolean) => void
 }) {
@@ -90,6 +93,11 @@ function CommentItem({
       <div className="flex items-center gap-2 text-xs text-muted">
         <UserRef user={comment.author} className="text-sm" />
         <time dateTime={comment.createdAt}>{formatRelative(comment.createdAt)}</time>
+        {anchorLabel ? (
+          <span className="rounded-full bg-surface-2 px-2 py-0.5 font-medium text-foreground/80">
+            {anchorLabel}
+          </span>
+        ) : null}
         {resolved && comment.resolvedBy ? (
           <span className="ml-auto inline-flex items-center gap-1 font-bold text-st-accepted">
             <CheckCircle2 aria-hidden className="size-3.5" />
@@ -146,12 +154,18 @@ export function CommentThread({
   code,
   versionNo,
   canWrite,
+  anchors,
 }: {
   code: string
   versionNo: number
   canWrite: boolean
+  /** 댓글을 달 수 있는 위치(예: 기준선 항목). 주면 작성 시 대상을 고를 수 있다(B9) */
+  anchors?: { value: string; label: string }[]
 }) {
   const t = useTranslations('comments')
+  const [anchor, setAnchor] = useState('all')
+  const labelOf = (value: string | null) =>
+    value ? (anchors?.find((a) => a.value === value)?.label ?? value) : null
   const problem = useProblemMessage()
   const client = useQueryClient()
   const key = commentsKey(code, versionNo)
@@ -162,7 +176,7 @@ export function CommentThread({
   })
   const refresh = () => client.invalidateQueries({ queryKey: ['comments', code] })
   const add = useMutation({
-    mutationFn: (input: { body: string; parentId?: string }) =>
+    mutationFn: (input: { body: string; parentId?: string; anchor?: string }) =>
       unwrap(api.POST('/api/v1/artifacts/{code}/versions/{versionNo}/comments', { params, body: input })),
     onSuccess: refresh,
   })
@@ -206,16 +220,29 @@ export function CommentThread({
               canWrite={canWrite}
               onReply={(parentId, body) => add.mutateAsync({ body, parentId })}
               onResolve={(id, resolved) => resolve.mutate({ id, resolved })}
+              anchorLabel={labelOf(comment.anchor)}
             />
           ))}
         </ul>
       )}
+      {canWrite && anchors && anchors.length > 0 ? (
+        <div>
+          <SpringDropdown
+            size="sm"
+            label={t('anchor')}
+            placeholder=""
+            value={anchor}
+            options={[{ value: 'all', label: t('anchorAll') }, ...anchors]}
+            onChange={setAnchor}
+          />
+        </div>
+      ) : null}
       {canWrite ? (
         <Composer
           label={t('newLabel')}
           placeholder={t('newPlaceholder')}
           pending={add.isPending}
-          onSubmit={(body) => add.mutateAsync({ body })}
+          onSubmit={(body) => add.mutateAsync({ body, ...(anchor !== 'all' ? { anchor } : {}) })}
         />
       ) : (
         <p className="text-xs text-muted">{t('readOnly')}</p>

@@ -805,7 +805,9 @@
     "resolvedBy": "{name} 님이 해결",
     "submit": "남기기",
     "hint": "⌘ Enter로 남기기 · 남긴 댓글은 고칠 수 없어요",
-    "readOnly": "확정된 버전이라 댓글을 더 남길 수 없습니다"
+    "readOnly": "확정된 버전이라 댓글을 더 남길 수 없습니다",
+    "anchor": "댓글 대상",
+    "anchorAll": "기준선 전체"
   },
   "baselines": {
     "review": {
