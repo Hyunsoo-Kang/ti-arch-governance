@@ -247,12 +247,12 @@ test.describe('원칙 (002)', () => {
     })
 
     await page.goto('/principles/catalog')
-    await expect(page.getByRole('heading', { name: '기술 아키텍처 (TA)' })).toBeVisible()
-    await expect(page.locator(`[id="${second}"]`)).toBeVisible()
+    await expect(page.getByRole('heading', { name: '기술 아키텍처' })).toBeVisible()
+    await expect(page.locator(`[id="p-${second}"]`)).toBeVisible()
     await expectNoA11yViolations(page)
 
     await page.getByRole('link', { name: '순서 편집' }).click()
-    await page.getByRole('radio', { name: '기술 아키텍처 (TA)' }).click()
+    await page.getByRole('radio', { name: '기술 아키텍처' }).click()
     const handle = page.getByRole('button', { name: `카탈로그 둘째 ${tag} 옮기기` })
     await handle.focus()
     const saved = page.waitForResponse(
@@ -266,9 +266,9 @@ test.describe('원칙 (002)', () => {
     await saved
     await expectNoA11yViolations(page)
     await page.reload()
-    await page.getByRole('radio', { name: '기술 아키텍처 (TA)' }).click()
+    await page.getByRole('radio', { name: '기술 아키텍처' }).click()
     const names = await page
-      .getByRole('list', { name: /기술 아키텍처/ })
+      .getByRole('list', { name: /기술 아키텍처 원칙 순서/ })
       .getByRole('listitem')
       .allInnerTexts()
     const pos = (name: string) => names.findIndex((n) => n.includes(name))

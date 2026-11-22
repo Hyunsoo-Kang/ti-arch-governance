@@ -656,20 +656,28 @@
     },
     "catalog": {
       "eyebrow": "PRINCIPLE CATALOG",
-      "title": "아키텍처 원칙 카탈로그",
-      "lead": "승인된 원칙을 영역별로 엮은 원칙집입니다",
+      "title": "원칙 카탈로그",
+      "lead": "승인된 아키텍처 원칙을 영역별로 엮은 원칙집입니다",
       "order": "순서 편집",
       "print": "인쇄·PDF",
       "toc": "목차",
       "division": "사업부문",
-      "allDivisions": "전체 부문",
+      "allDivisions": "전체",
       "empty": "볼 수 있는 승인 원칙이 없습니다",
       "count": "{count}개",
       "numbered": "{n}. {name}",
       "area": {
-        "AA": "애플리케이션 아키텍처 (AA)",
-        "TA": "기술 아키텍처 (TA)",
-        "DA": "데이터 아키텍처 (DA)"
+        "AA": "애플리케이션 아키텍처",
+        "TA": "기술 아키텍처",
+        "DA": "데이터 아키텍처"
+      },
+      "total": "원칙 {count}개",
+      "approvedOn": "{date} 승인",
+      "open": "상세 보기",
+      "areaLead": {
+        "AA": "업무 기능과 애플리케이션 구조",
+        "TA": "인프라·플랫폼·기술 표준",
+        "DA": "데이터 구조·품질·관리"
       }
     },
     "order": {

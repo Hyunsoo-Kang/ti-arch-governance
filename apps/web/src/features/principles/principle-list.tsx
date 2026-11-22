@@ -5,7 +5,7 @@ import type { Schemas } from '@tig/api-client'
 import { Search } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
@@ -13,10 +13,10 @@ import { formatRelative } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { Pagination } from '@/shared/ui/pagination'
+import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { FilterSelect } from '@/shared/ui/filter-select'
 
 type Page = Schemas['PrinciplePageDto']
-const PAGE_SIZE = 20
 import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
 import { AREAS, type PrincipleFilters, type ScopeCode, STATUSES } from './principle-filters'
 
@@ -57,8 +57,12 @@ export function PrincipleList({
     queryFn: () =>
       unwrap(api.GET('/api/v1/taxonomy/terms', { params: { query: { scheme: 'tech_category' } } })),
   })
+  const boxRef = useRef<HTMLDivElement>(null)
+  const { limit, rowStyle } = useFitRows(boxRef)
+  const pageSize = limit ?? 10
   const page = useQuery({
-    queryKey: ['principles', filters],
+    queryKey: ['principles', filters, pageSize],
+    enabled: limit !== null,
     placeholderData: keepPreviousData,
     queryFn: (): Promise<Page> =>
       unwrap(
@@ -72,7 +76,7 @@ export function PrincipleList({
               ...(filters.q ? { q: filters.q } : {}),
               ...(filters.includeDeprecated ? { includeDeprecated: true } : {}),
               page: filters.page,
-              limit: PAGE_SIZE,
+              limit: pageSize,
             },
           },
         }),
@@ -81,8 +85,9 @@ export function PrincipleList({
   const items = page.data?.items ?? []
   const total = page.data?.total ?? 0
   const pageCount = page.data ? Math.max(1, Math.ceil(total / page.data.limit)) : 1
-  const from = total > 0 ? (filters.page - 1) * PAGE_SIZE + 1 : 0
-  const to = Math.min(total, filters.page * PAGE_SIZE)
+  const shownPage = page.data?.page ?? filters.page
+  const from = total > 0 ? (shownPage - 1) * pageSize + 1 : 0
+  const to = Math.min(total, shownPage * pageSize)
 
   const areaOptions = AREAS.map((v) => ({ value: v, label: v === 'all' ? t('all') : v }))
   const statusOptions = STATUSES.map((v) => ({ value: v, label: v === 'all' ? t('all') : ts(v) }))
@@ -96,7 +101,7 @@ export function PrincipleList({
   ]
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <form
           role="search"
@@ -154,11 +159,11 @@ export function PrincipleList({
       </div>
 
       {page.error ? <Alert tone="error">{problem(page.error)}</Alert> : null}
-      <div className="overflow-hidden rounded-xl border bg-background">
+      <div ref={boxRef} className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1">
         <table className="w-full table-fixed text-[13px]">
           <caption className="sr-only">{t('caption')}</caption>
           <thead className="border-b bg-surface text-left text-xs text-muted">
-            <tr>
+            <tr className="h-11">
               <th scope="col" className="hidden w-32 px-4 py-2.5 font-medium sm:table-cell">
                 {t('col.code')}
               </th>
@@ -178,9 +183,13 @@ export function PrincipleList({
           </thead>
           <tbody className="divide-y">
             {items.map((item) => (
-              <tr key={item.code} className="relative transition-colors hover:bg-surface">
+              <tr
+                key={item.code}
+                className="relative h-14 transition-colors hover:bg-surface"
+                style={rowStyle}
+              >
                 <td className="hidden px-4 py-3 font-mono text-xs text-muted sm:table-cell">{item.code}</td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-2">
                   <Link
                     href={`/principles/${item.code}`}
                     className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
@@ -201,7 +210,7 @@ export function PrincipleList({
                     ? t('common')
                     : (item.scope.codes ?? []).map((c) => divisionName[c] ?? c).join(', ')}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-2">
                   <span className="flex flex-wrap items-center gap-1.5">
                     <StatusBadge status={item.status} />
                     {item.needsReview ? <NeedsReviewBadge /> : null}
@@ -214,7 +223,7 @@ export function PrincipleList({
             ))}
           </tbody>
         </table>
-        {page.isPending ? (
+        {page.isPending || limit === null ? (
           <p className="px-4 py-10 text-center text-sm text-muted">{t('loading')}</p>
         ) : items.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
@@ -224,7 +233,7 @@ export function PrincipleList({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-[13px] text-muted tabular-nums">{t('range', { from, to, total })}</p>
           <Pagination
-            page={filters.page}
+            page={shownPage}
             pageCount={pageCount}
             onChange={(p) => setFilters((f) => ({ ...f, page: p }))}
           />

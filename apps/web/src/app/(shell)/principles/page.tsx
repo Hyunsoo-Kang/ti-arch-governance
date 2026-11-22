@@ -18,7 +18,7 @@ export default async function PrinciplesPage({
     getTranslations('principles.list'),
   ])
   return (
-    <main>
+    <main className="flex flex-col lg:h-[calc(100%-4rem)]">
       <PageHeader
         title={t('title')}
         description={t('lead')}
@@ -41,7 +41,7 @@ export default async function PrinciplesPage({
           </>
         }
       />
-      <div className="px-4 pb-10 sm:px-6 lg:px-8">
+      <div className="flex min-h-0 flex-1 flex-col px-4 pb-6 sm:px-6 lg:px-8">
         <PrincipleList initial={filtersFrom(query)} divisions={divisions} />
       </div>
     </main>

@@ -15,7 +15,7 @@ const SHELL = [
   { path: '/admin/audit', heading: '감사 이력' },
   { path: '/admin/taxonomy', heading: '분류 관리' },
   { path: '/principles', heading: '아키텍처 원칙' },
-  { path: '/principles/catalog', heading: '아키텍처 원칙 카탈로그' },
+  { path: '/principles/catalog', heading: '원칙 카탈로그' },
 ]
 
 test.describe('접근성', () => {
