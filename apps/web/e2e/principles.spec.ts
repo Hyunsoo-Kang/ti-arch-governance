@@ -135,9 +135,10 @@ test.describe('원칙 (002)', () => {
     await other.getByRole('button', { name: '승인', exact: true }).click()
     await expect(other.getByText(/해결되지 않은 댓글이 1개/)).toBeVisible()
     await expectNoA11yViolations(other)
+    const decided = other.waitForResponse((r) => r.url().includes('/decisions') && r.status() === 200)
     await other.getByRole('button', { name: '그래도 승인' }).click()
-    await expect(other.getByText('1/1 승인')).toHaveCount(0)
-    await expect(other.getByText('승인', { exact: true }).first()).toBeVisible()
+    await decided
+    await expect(other.getByText('승인됨').first()).toBeVisible()
 
     await page.reload()
     await expect(page.getByText('승인됨').first()).toBeVisible()
