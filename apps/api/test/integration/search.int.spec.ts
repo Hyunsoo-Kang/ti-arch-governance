@@ -39,7 +39,7 @@ describe('전역 검색 (US5, R10)', () => {
     expect((await search(architect, 'bsl')).map((h) => h.code)).toEqual([prn.code])
     expect((await search(architect, 'BSL-AA-00')).map((h) => h.code)).toEqual([prn.code])
     expect(await search(architect, '클라')).toMatchObject([
-      { code: prn.code, title: '클라우드 우선 원칙', href: `/artifacts/${prn.code}` },
+      { code: prn.code, title: '클라우드 우선 원칙', href: `/baselines/${prn.code}` },
     ])
     expect((await search(architect, '브로커')).map((h) => h.code)).toEqual(['ADR-0001'])
     expect(await search(architect, '없는말')).toEqual([])
