@@ -1,0 +1,550 @@
+openapi: 3.1.0
+info:
+  title: TI Architecture Governance API - 아키텍처 기준선
+  version: 0.3.0
+  description: |
+    설계 단계 계약이다. 001·002 contracts/openapi.yaml에 더해지는 경로만 적는다.
+    공통 응답(Problem, ArtifactCode, UserRef, TaxonomyTerm, Tag, Link, VersionStatus)은 001 정의를,
+    검토 요청·댓글 모양(ReviewRequest, Comment)은 002 정의를 쓴다.
+    검토 경로(reviewer-candidates, review-request, reviewers, decisions, deprecation-request)는 002 /principles 경로와
+    요청·응답이 같고 접두어만 /baselines이다. 내부 처리는 공통 검토 모듈(reviews)이 한다.
+    댓글은 002의 /artifacts/{code}/versions/{versionNo}/comments에 anchor가 더해진다.
+    구현 후에는 @nestjs/swagger가 생성한 apps/api/src/openapi.json이 기준이다.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+tags:
+  - name: baselines
+  - name: technologies
+  - name: comments
+
+paths:
+  /baselines:
+    get:
+      tags: [baselines]
+      summary: 기준선 목록 (FR-017·FR-018)
+      parameters:
+        - { name: area, in: query, schema: { $ref: '../../002-architecture-principles/contracts/openapi.yaml#/components/schemas/ArchitectArea' } }
+        - { name: status, in: query, schema: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/VersionStatus' } }
+        - { name: division, in: query, schema: { type: string }, description: 이 부문이 범위에 든 기준선 + 전사 공통 }
+        - { name: termId, in: query, schema: { type: array, items: { type: string, format: uuid } }, style: form, explode: true, description: 기준선에 붙은 카테고리 또는 항목 카테고리 }
+        - { name: tag, in: query, schema: { type: array, items: { type: string } }, style: form, explode: true }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: ID·이름·개요·항목 기술 이름(별칭 포함) 검색 }
+        - { name: includeDeprecated, in: query, schema: { type: boolean, default: false } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 권한 범위 안의 기준선(번호 페이지)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, limit]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/BaselineSummary' } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
+    post:
+      tags: [baselines]
+      summary: 기준선 초안 만들기 (FR-001·FR-002·FR-010)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateBaseline' }
+      responses:
+        '201': { description: v1 draft, content: { application/json: { schema: { $ref: '#/components/schemas/BaselineVersion' } } } }
+        '403': { description: 영역·부문 권한 없음, $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
+
+  /baselines/{code}:
+    parameters:
+      - { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/parameters/ArtifactCode' }
+    get:
+      tags: [baselines]
+      summary: 기준선 상세 — 현재 승인본(없으면 최신), 버전 이력, 참조 양방향 (FR-019)
+      responses:
+        '200': { description: 상세, content: { application/json: { schema: { $ref: '#/components/schemas/BaselineDetail' } } } }
+        '404': { description: 없거나 볼 수 없음, $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
+
+  /baselines/{code}/versions/{versionNo}:
+    parameters:
+      - { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/parameters/ArtifactCode' }
+      - { $ref: '../../002-architecture-principles/contracts/openapi.yaml#/components/parameters/VersionNo' }
+    get:
+      tags: [baselines]
+      summary: 특정 버전 — 유효 항목(상속·재정의·추가 표시) 포함 (FR-010b·FR-020)
+      responses:
+        '200':
+          description: 버전
+          headers:
+            ETag: { schema: { type: string }, description: 버전 락 }
+          content: { application/json: { schema: { $ref: '#/components/schemas/BaselineVersion' } } }
+    patch:
+      tags: [baselines]
+      summary: 초안 저장(자동 저장 포함) — 항목 번호 발급, 반려 버전은 작성 중으로 (FR-001~FR-009)
+      parameters:
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EditBaselineDraft' }
+      responses:
+        '200': { description: 저장됨(번호가 매겨진 항목과 검사 결과 포함), content: { application/json: { schema: { $ref: '#/components/schemas/BaselineVersion' } } } }
+        '409': { description: 다른 변경이 먼저 저장됨(최신 버전 포함), $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
+        '422': { description: 형식 오류(범위 역전, 기한 있는 비-퇴출 항목, 잘못된 대체 항목, 기반 대상 오류), $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
+
+  /baselines/{code}/revisions:
+    parameters:
+      - { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/parameters/ArtifactCode' }
+    post:
+      tags: [baselines]
+      summary: 개정 초안 — 직전 승인본 본문·근거·기반·항목 번호 복사 (FR-014)
+      responses:
+        '201': { description: 새 초안, content: { application/json: { schema: { $ref: '#/components/schemas/BaselineVersion' } } } }
+        '200': { description: 기존 열린 초안, content: { application/json: { schema: { $ref: '#/components/schemas/BaselineVersion' } } } }
+
+  /baselines/{code}/versions/{versionNo}/grounds-candidates:
+    parameters:
+      - { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/parameters/ArtifactCode' }
+      - { $ref: '../../002-architecture-principles/contracts/openapi.yaml#/components/parameters/VersionNo' }
+    get:
+      tags: [baselines]
+      summary: 근거 원칙 후보 — 승인되고 기준선 범위를 덮는 원칙 (FR-008)
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200':
+          description: 후보(최대 20)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PrincipleRef' }
+
+  /baselines/{code}/versions/{versionNo}/base-candidates:
+    parameters:
+      - { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/parameters/ArtifactCode' }
+      - { $ref: '../../002-architecture-principles/contracts/openapi.yaml#/components/parameters/VersionNo' }
+    get:
+      tags: [baselines]
+      summary: 기반 기준선 후보 — 같은 영역 전사 공통 승인 기준선 (FR-010a)
+      responses:
+        '200':
+          description: 후보
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BaselineRef' }
+
+  /baselines/{code}/versions/{versionNo}/review-request:
+    parameters:
+      - { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/parameters/ArtifactCode' }
+      - { $ref: '../../002-architecture-principles/contracts/openapi.yaml#/components/parameters/VersionNo' }
+    post:
+      tags: [baselines]
+      summary: 검토 요청 — 002와 같은 본문. 기준선 사전 검사 실패 시 422 (FR-002·FR-006a·FR-008·FR-009·FR-010b·FR-011)
+      parameters:
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reviewerIds]
+              properties:
+                reviewerIds: { type: array, items: { type: string, format: uuid }, minItems: 1, maxItems: 10, uniqueItems: true }
+      responses:
+        '201': { description: 검토 중, content: { application/json: { schema: { $ref: '../../002-architecture-principles/contracts/openapi.yaml#/components/schemas/ReviewRequest' } } } }
+        '422':
+          description: 사전 검사 실패. type은 /problems/incomplete · grounds-scope · item-overlap · sunset-date · override-overlap, problems에 항목 번호
+          $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem'
+    delete:
+      tags: [baselines]
+      summary: 철회 (002와 같음)
+      responses:
+        '204': { description: 작성 중으로 돌아감 }
+
+  /baselines/{code}/versions/{versionNo}/needs-review:
+    parameters:
+      - { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/parameters/ArtifactCode' }
+      - { $ref: '../../002-architecture-principles/contracts/openapi.yaml#/components/parameters/VersionNo' }
+    delete:
+      tags: [baselines]
+      summary: 재검토 완료 — 의견 필수 (FR-016, 001 재검토 해제)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 10, maxLength: 2000 }
+      responses:
+        '204': { description: 표시·할 일 해제 }
+
+  /baselines/radar:
+    get:
+      tags: [baselines]
+      summary: 기술 기준표 — 카테고리 × 채택 수준, 재정의·충돌 표시 (FR-024~FR-026a)
+      parameters:
+        - { name: area, in: query, schema: { $ref: '../../002-architecture-principles/contracts/openapi.yaml#/components/schemas/ArchitectArea' } }
+        - { name: division, in: query, schema: { type: string }, description: 고르면 전사 공통 + 그 부문, 부문 재정의 적용 }
+      responses:
+        '200': { description: 기준표, content: { application/json: { schema: { $ref: '#/components/schemas/Radar' } } } }
+
+  /baselines/exports:
+    post:
+      tags: [baselines]
+      summary: 반출 시작 — 권한 확인·감사 후 워터마크 값 (FR-027)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [kind]
+                  properties:
+                    kind: { const: radar }
+                    area: { $ref: '../../002-architecture-principles/contracts/openapi.yaml#/components/schemas/ArchitectArea' }
+                    division: { type: string }
+                - type: object
+                  additionalProperties: false
+                  required: [kind, baselineCode, versionNo]
+                  properties:
+                    kind: { const: baseline }
+                    baselineCode: { type: string }
+                    versionNo: { type: integer, minimum: 1 }
+      responses:
+        '201':
+          description: 반출 번호·반출자·시각
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [exportId, exportedBy, exportedAt]
+                properties:
+                  exportId: { type: string }
+                  exportedBy: { type: string }
+                  exportedAt: { type: string, format: date-time }
+        '403': { description: 반출 권한 없음, $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
+
+  /technologies:
+    get:
+      tags: [technologies]
+      summary: 기술 검색 — 이름·별칭, 병합 해석 (FR-003a)
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 60 } }
+        - { name: includeInactive, in: query, schema: { type: boolean, default: false }, description: 관리 화면용 }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 기술 목록
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, limit]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Technology' } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
+    post:
+      tags: [technologies]
+      summary: 기술 등록 — 아키텍트·관리자 (FR-003a)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, defaultCategoryId]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+                aliases: { type: array, items: { type: string, maxLength: 60 }, maxItems: 10 }
+                defaultCategoryId: { type: string, format: uuid }
+      responses:
+        '201': { description: 등록됨, content: { application/json: { schema: { $ref: '#/components/schemas/Technology' } } } }
+        '409': { description: 이름·별칭이 기존 기술과 겹침(type=/problems/technology-exists, existing에 그 기술), $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
+
+  /technologies/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [technologies]
+      summary: 이름·별칭·기본 카테고리·사용 여부 수정 — 관리자 (FR-003b)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+                aliases: { type: array, items: { type: string, maxLength: 60 }, maxItems: 10 }
+                defaultCategoryId: { type: string, format: uuid }
+                active: { type: boolean }
+      responses:
+        '200': { description: 수정됨, content: { application/json: { schema: { $ref: '#/components/schemas/Technology' } } } }
+
+  /technologies/{id}/merge:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [technologies]
+      summary: 이 기술을 다른 기술로 병합 — 관리자 (FR-003b)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [intoId]
+              properties:
+                intoId: { type: string, format: uuid }
+      responses:
+        '200': { description: 남는 기술, content: { application/json: { schema: { $ref: '#/components/schemas/Technology' } } } }
+        '409': { description: 자기 자신·이미 병합된 기술로 병합, $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
+
+  /internal/cron/baseline-sunsets:
+    post:
+      tags: [baselines]
+      summary: 퇴출 기한 경과 검사 — Vercel Cron 전용(CRON_SECRET) (FR-006b)
+      security: []
+      parameters:
+        - { name: Authorization, in: header, required: true, schema: { type: string }, description: 'Bearer {CRON_SECRET}' }
+      responses:
+        '200':
+          description: 처리 결과
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [flagged]
+                properties:
+                  flagged: { type: integer, description: 새로 재검토 필요가 붙은 기준선 수 }
+        '401': { description: 비밀값 불일치 }
+
+components:
+  schemas:
+    Level:
+      type: string
+      enum: [standard, allowed, assess, sunset, prohibited]
+      description: 표준·허용·검토 중·퇴출 예정·금지
+
+    VersionString:
+      type: string
+      pattern: '^\d+(\.\d+){0,3}$'
+      maxLength: 20
+
+    Technology:
+      type: object
+      required: [id, name, aliases, defaultCategory, active]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        aliases: { type: array, items: { type: string } }
+        defaultCategory: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/TaxonomyTerm' }
+        active: { type: boolean }
+        mergedInto: { type: [object, 'null'], properties: { id: { type: string, format: uuid }, name: { type: string } } }
+        usageCount: { type: integer, description: 이 기술을 쓰는 항목이 있는 기준선 수(관리 화면) }
+
+    ItemInput:
+      type: object
+      additionalProperties: false
+      required: [technologyId, categoryId, level]
+      properties:
+        no: { type: integer, minimum: 1, description: 기존 항목이면 번호, 새 항목이면 생략(서버 발급) }
+        technologyId: { type: string, format: uuid }
+        categoryId: { type: string, format: uuid }
+        minVersion: { $ref: '#/components/schemas/VersionString' }
+        maxVersion: { $ref: '#/components/schemas/VersionString' }
+        level: { $ref: '#/components/schemas/Level' }
+        sunsetOn: { type: string, format: date, description: level=sunset일 때만 }
+        description: { type: string, maxLength: 2000 }
+        replacementNo: { type: integer, minimum: 1 }
+
+    Item:
+      type: object
+      required: [no, technology, category, level, versionLabel, description]
+      properties:
+        no: { type: integer }
+        technology: { type: object, required: [id, name], properties: { id: { type: string, format: uuid }, name: { type: string } } }
+        category: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/TaxonomyTerm' }
+        minVersion: { type: [string, 'null'] }
+        maxVersion: { type: [string, 'null'] }
+        versionLabel: { type: string, description: '"17 이상", "3.2 ~ 3.9", "모든 버전"' }
+        level: { $ref: '#/components/schemas/Level' }
+        sunsetOn: { type: [string, 'null'], format: date }
+        sunsetPassed: { type: boolean }
+        description: { type: string }
+        replacementNo: { type: [integer, 'null'] }
+        citation: { type: string, description: '"BSL-TA-0003@v2 #7 PostgreSQL" (상속 항목은 기반 기준선 인용)' }
+        origin: { type: string, enum: [own, inherited, overridden, added], description: 기반이 없으면 own }
+        overrides: { type: [object, 'null'], description: 재정의한 기반 항목, properties: { citation: { type: string }, level: { $ref: '#/components/schemas/Level' }, versionLabel: { type: string } } }
+        commentCount: { type: integer, description: 해결 안 된 항목 댓글 수 }
+
+    Problem:
+      type: object
+      required: [type, message]
+      properties:
+        type: { type: string, enum: [incomplete, grounds-scope, item-overlap, sunset-date, override-overlap, missing-replacement] }
+        message: { type: string }
+        itemNos: { type: array, items: { type: integer } }
+        blocking: { type: boolean, description: false면 경고(missing-replacement) }
+
+    BaselineScope:
+      $ref: '../../002-architecture-principles/contracts/openapi.yaml#/components/schemas/PrincipleScope'
+
+    PrincipleRef:
+      type: object
+      required: [code, versionNo, name, citation]
+      properties:
+        code: { type: string }
+        versionNo: { type: integer }
+        name: { type: string }
+        citation: { type: string }
+        latestVersionNo: { type: integer, description: 최신 승인 버전(더 새로우면 안내) }
+        state: { type: string, enum: [current, superseded, deprecated] }
+
+    BaselineRef:
+      type: object
+      required: [code, versionNo, name, citation]
+      properties:
+        code: { type: string }
+        versionNo: { type: integer }
+        name: { type: string }
+        citation: { type: string }
+        latestVersionNo: { type: integer }
+        state: { type: string, enum: [current, superseded, deprecated] }
+
+    CreateBaseline:
+      type: object
+      additionalProperties: false
+      required: [area, name, scope]
+      properties:
+        area: { $ref: '../../002-architecture-principles/contracts/openapi.yaml#/components/schemas/ArchitectArea' }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        scope: { $ref: '#/components/schemas/BaselineScope' }
+        overview: { type: string, maxLength: 10000 }
+
+    EditBaselineDraft:
+      type: object
+      additionalProperties: false
+      required: [name, scope, overview, items, grounds]
+      properties:
+        name: { type: string, maxLength: 120 }
+        scope: { $ref: '#/components/schemas/BaselineScope' }
+        overview: { type: string, maxLength: 10000 }
+        items: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/ItemInput' } }
+        grounds: { type: array, maxItems: 20, items: { type: string, description: 'PRN 인용 "PRN-TA-0002@v3"' } }
+        base: { type: [string, 'null'], description: '기반 기준선 인용 "BSL-TA-0001@v3". 부문 범위에서만' }
+
+    BaselineSummary:
+      type: object
+      required: [code, name, area, status, scope, itemCount, updatedAt]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        area: { type: string }
+        status: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/VersionStatus' }
+        scope: { $ref: '#/components/schemas/BaselineScope' }
+        itemCount: { type: integer }
+        base: { type: [string, 'null'], description: 기반 기준선 code }
+        needsReview: { type: boolean }
+        updatedAt: { type: string, format: date-time }
+
+    BaselineVersion:
+      type: object
+      required: [code, versionNo, citation, status, name, overview, scope, area, items, grounds, problems, editors, permissions]
+      properties:
+        code: { type: string }
+        versionNo: { type: integer }
+        citation: { type: string }
+        status: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/VersionStatus' }
+        name: { type: string }
+        overview: { type: string }
+        scope: { $ref: '#/components/schemas/BaselineScope' }
+        area: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/Item' }, description: 유효 항목 순서(기반이 있으면 상속 포함) }
+        grounds: { type: array, items: { $ref: '#/components/schemas/PrincipleRef' } }
+        base: { oneOf: [{ $ref: '#/components/schemas/BaselineRef' }, { type: 'null' }] }
+        problems: { type: array, items: { $ref: '#/components/schemas/Problem' }, description: 초안일 때 검토 요청 사전 검사 결과 }
+        needsReview: { type: boolean }
+        needsReviewCauses: { type: array, items: { type: string } }
+        editors: { type: array, items: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/UserRef' } }
+        review: { oneOf: [{ $ref: '../../002-architecture-principles/contracts/openapi.yaml#/components/schemas/ReviewRequest' }, { type: 'null' }] }
+        permissions:
+          type: object
+          required: [edit, requestReview, revise, deprecate, export, clearNeedsReview, metadata]
+          properties:
+            edit: { type: boolean }
+            requestReview: { type: boolean }
+            revise: { type: boolean }
+            deprecate: { type: boolean }
+            export: { type: boolean }
+            clearNeedsReview: { type: boolean }
+            metadata: { type: boolean }
+
+    BaselineDetail:
+      type: object
+      required: [current, versions, referencedBy]
+      properties:
+        current: { $ref: '#/components/schemas/BaselineVersion' }
+        versions:
+          type: array
+          items:
+            type: object
+            required: [versionNo, status]
+            properties:
+              versionNo: { type: integer }
+              status: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/VersionStatus' }
+              author: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/UserRef' }
+              approvedAt: { type: [string, 'null'], format: date-time }
+        referencedBy: { type: array, items: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/Link' }, description: 이 기준선을 근거·기반으로 참조하는 산출물(볼 수 있는 것만) }
+        replacedBy: { type: [string, 'null'] }
+
+    RadarEntry:
+      type: object
+      required: [technology, level, versionLabel, source, conflict]
+      properties:
+        technology: { type: object, required: [id, name], properties: { id: { type: string, format: uuid }, name: { type: string }, aliases: { type: array, items: { type: string } } } }
+        level: { $ref: '#/components/schemas/Level' }
+        versionLabel: { type: string }
+        sunsetOn: { type: [string, 'null'], format: date }
+        sunsetPassed: { type: boolean }
+        source: { type: object, required: [code, versionNo, itemNo, name, scope], properties: { code: { type: string }, versionNo: { type: integer }, itemNo: { type: integer }, name: { type: string }, scope: { $ref: '#/components/schemas/BaselineScope' }, needsReview: { type: boolean } } }
+        overrides: { type: [object, 'null'], description: 부문 재정의면 기반 값, properties: { level: { $ref: '#/components/schemas/Level' }, citation: { type: string } } }
+        conflict: { type: boolean, description: 상속 관계 없는 기준선끼리 다른 수준 }
+        conflictWith: { type: array, items: { type: string }, description: 충돌 상대 인용 }
+
+    Radar:
+      type: object
+      required: [categories]
+      properties:
+        categories:
+          type: array
+          items:
+            type: object
+            required: [category, cells]
+            properties:
+              category: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/TaxonomyTerm' }
+              cells:
+                type: object
+                description: 수준별 항목(기술 이름 가나다순)
+                additionalProperties: { type: array, items: { $ref: '#/components/schemas/RadarEntry' } }
