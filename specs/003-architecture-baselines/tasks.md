@@ -42,7 +42,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 
 - [ ] T001 [P] 기준선 모듈 골격을 만든다: `apps/api/src/modules/baselines/{domain,application,infrastructure,presentation}/`,
   `baselines.module.ts`, `index.ts`. `apps/api/src/app.module.ts`에 등록한다
-- [ ] T002 [P] 검토 공통 모듈 골격을 만든다: `apps/api/src/modules/reviews/{domain,application,infrastructure}/`,
+- [X] T002 [P] 검토 공통 모듈 골격을 만든다: `apps/api/src/modules/reviews/{domain,application,infrastructure}/`,
   `reviews.module.ts`, `index.ts`(ADR-0020). `apps/api/src/app.module.ts`에 등록한다
 - [ ] T003 [P] 웹 기준선 기능 폴더와 문구 네임스페이스를 만든다: `apps/web/src/features/baselines/`,
   `apps/web/src/messages/ko.json`의 `baselines`·`technologies` 네임스페이스(채택 수준 5종 이름·설명 포함)
@@ -60,7 +60,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 
 ### Tests for Foundational
 
-- [ ] T005 [P] 검토 도메인 단위 테스트를 공통 모듈로 옮기고 프로필 경계 케이스를 더한다:
+- [X] T005 [P] 검토 도메인 단위 테스트를 공통 모듈로 옮기고 프로필 경계 케이스를 더한다:
   `apps/api/src/modules/reviews/domain/review.spec.ts`(002 `principles/domain/review.spec.ts` 이동, 내용 유지)
 - [ ] T006 [P] 기술 이름 정규화·중복 판정 단위 테스트를 쓴다: `apps/api/src/modules/taxonomy/domain/technology.spec.ts`
   - data-model.md `Technology.normalizedName`(소문자·공백·하이픈·점 제거), `Technology.normalizedAliases`(다른 기술 이름·별칭과
@@ -75,17 +75,17 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 
 ### Implementation for Foundational
 
-- [ ] T009 검토 테이블 이름 변경 마이그레이션을 만든다: `apps/api/prisma/migrations/0014_review_workflow/migration.sql`,
+- [X] T009 검토 테이블 이름 변경 마이그레이션을 만든다: `apps/api/prisma/migrations/0014_review_workflow/migration.sql`,
   `apps/api/prisma/schema/reviews.prisma`(신규), `apps/api/prisma/schema/principles.prisma`(Principle만 남김)
   - data-model.md "검토 공통 모듈" 표대로 `ALTER TABLE … RENAME`, enum 이름 변경, 부분 고유 인덱스·FK·인덱스 이름 정리
   - 데이터 손실 없음을 마이그레이션 후 행 수 비교로 확인한다
-- [ ] T010 검토 도메인과 응용 서비스를 공통 모듈로 옮긴다: `apps/api/src/modules/reviews/domain/review.ts`,
+- [X] T010 검토 도메인과 응용 서비스를 공통 모듈로 옮긴다: `apps/api/src/modules/reviews/domain/review.ts`,
   `apps/api/src/modules/reviews/application/review-workflow.ts`, `apps/api/src/modules/reviews/application/review-profile.ts`,
   `apps/api/src/modules/reviews/application/area-context.ts`(002 `insidePrinciples` → `insideArea(type)`),
   `apps/api/src/modules/reviews/application/on-reviewer-lost.ts`(자격 상실 구독 한 번),
   `apps/api/src/modules/reviews/infrastructure/prisma-review.repository.ts`
   - contracts/kernel-changes.md `ReviewWorkflow` 명령·`ReviewProfile` 항목을 그대로 구현한다(B1)
-- [ ] T011 원칙 모듈을 공통 검토 모듈 호출로 바꾸고 `PrincipleReviewProfile`을 등록한다:
+- [X] T011 원칙 모듈을 공통 검토 모듈 호출로 바꾸고 `PrincipleReviewProfile`을 등록한다:
   `apps/api/src/modules/principles/application/principle-review.ts`, `apps/api/src/modules/principles/application/principle-writer.ts`,
   `apps/api/src/modules/principles/domain/principle-rules.ts`, `apps/api/src/modules/principles/domain/principle-context.ts`(삭제),
   `apps/api/src/modules/principles/infrastructure/prisma-principle.repository.ts`

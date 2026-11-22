@@ -10,8 +10,9 @@ import {
   type TransitionRules,
 } from '../artifacts/index.js'
 import { InboxModule } from '../inbox/index.js'
+import { isInsideArea, REVIEW_REPOSITORY, type ReviewRepository, ReviewsModule } from '../reviews/index.js'
 import { UsersModule } from '../users/index.js'
-import { PRINCIPLE_REPOSITORY, type PrincipleRepository } from './application/principle.repository.js'
+import { PRINCIPLE_REPOSITORY } from './application/principle.repository.js'
 import { PrincipleCatalog } from './application/principle-catalog.js'
 import { PrincipleQueries } from './application/principle-queries.js'
 import { PrincipleReview } from './application/principle-review.js'
@@ -19,14 +20,13 @@ import { PrincipleViews } from './application/principle-views.js'
 import { PrincipleWriter } from './application/principle-writer.js'
 import { canEditPrinciple } from './domain/principle-access.js'
 import { parseBody, plainTextOf } from './domain/principle-body.js'
-import { isInsidePrinciples } from './domain/principle-context.js'
 import { checkPrincipleTransition } from './domain/principle-rules.js'
 import { PrismaPrincipleRepository } from './infrastructure/prisma-principle.repository.js'
 import { CatalogController } from './presentation/catalog.controller.js'
 import { PrinciplesController } from './presentation/principles.controller.js'
 
 @Module({
-  imports: [ArtifactsModule, UsersModule, InboxModule],
+  imports: [ArtifactsModule, UsersModule, InboxModule, ReviewsModule],
   controllers: [CatalogController, PrinciplesController],
   providers: [
     PrincipleWriter,
@@ -42,7 +42,7 @@ export class PrinciplesModule implements OnModuleInit {
     @Inject(PLAIN_TEXT) private readonly text: PlainTextExtractors,
     @Inject(TRANSITION_RULES) private readonly rules: TransitionRules,
     @Inject(COMMENT_POLICIES) private readonly comments: CommentPolicies,
-    @Inject(PRINCIPLE_REPOSITORY) private readonly principles: PrincipleRepository,
+    @Inject(REVIEW_REPOSITORY) private readonly reviews: ReviewRepository,
   ) {}
 
   onModuleInit(): void {
@@ -53,14 +53,14 @@ export class PrinciplesModule implements OnModuleInit {
         return ''
       }
     })
-    this.rules.register('PRN', (ctx) => checkPrincipleTransition(ctx.from, ctx.to, isInsidePrinciples()))
+    this.rules.register('PRN', (ctx) => checkPrincipleTransition(ctx.from, ctx.to, isInsideArea('PRN')))
     this.comments.register('PRN', {
       canWrite: (subject, { resource }) =>
         resource.participantIds.includes(subject.userId) ||
         canEditPrinciple(subject, resource.architectArea as ArchitectArea, resource.divisionCodes),
       recipients: async ({ versionId }) => {
-        const editors = (await this.principles.editors([versionId])).get(versionId) ?? []
-        const request = await this.principles.openRequest(versionId)
+        const editors = (await this.reviews.editors([versionId])).get(versionId) ?? []
+        const request = await this.reviews.openRequest(versionId)
         const reviewers = request?.reviewers.filter((r) => !r.removedAt).map((r) => r.userId) ?? []
         return [...editors, ...reviewers]
       },

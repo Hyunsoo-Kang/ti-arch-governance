@@ -1,0 +1,63 @@
+enum ReviewRequestKind {
+  approve
+  deprecate
+}
+
+enum ReviewRequestStatus {
+  open
+  approved
+  rejected
+  withdrawn
+}
+
+enum ReviewerDecision {
+  pending
+  approved
+  rejected
+}
+
+model ArtifactVersionEditor {
+  versionId    String   @map("version_id") @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  firstSavedAt DateTime @default(now()) @map("first_saved_at") @db.Timestamptz
+
+  version ArtifactVersion @relation(fields: [versionId], references: [id])
+
+  @@id([versionId, userId])
+  @@map("artifact_version_editor")
+}
+
+model ArtifactReviewRequest {
+  id                    String              @id @default(uuid(7)) @db.Uuid
+  versionId             String              @map("version_id") @db.Uuid
+  kind                  ReviewRequestKind
+  status                ReviewRequestStatus @default(open)
+  reason                String?             @db.VarChar(2000)
+  replacementArtifactId String?             @map("replacement_artifact_id") @db.Uuid
+  requestedBy           String              @map("requested_by") @db.Uuid
+  requestedAt           DateTime            @default(now()) @map("requested_at") @db.Timestamptz
+  closedAt              DateTime?           @map("closed_at") @db.Timestamptz
+
+  version   ArtifactVersion    @relation(fields: [versionId], references: [id])
+  reviewers ArtifactReviewer[]
+
+  @@index([versionId, requestedAt], map: "artifact_review_request_version_idx")
+  @@map("artifact_review_request")
+}
+
+model ArtifactReviewer {
+  requestId String           @map("request_id") @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  decision  ReviewerDecision @default(pending)
+  comment   String?          @db.VarChar(2000)
+  decidedAt DateTime?        @map("decided_at") @db.Timestamptz
+  addedBy   String           @map("added_by") @db.Uuid
+  addedAt   DateTime         @default(now()) @map("added_at") @db.Timestamptz
+  removedAt DateTime?        @map("removed_at") @db.Timestamptz
+
+  request ArtifactReviewRequest @relation(fields: [requestId], references: [id])
+
+  @@id([requestId, userId])
+  @@index([userId, decision], map: "artifact_reviewer_user_idx")
+  @@map("artifact_reviewer")
+}

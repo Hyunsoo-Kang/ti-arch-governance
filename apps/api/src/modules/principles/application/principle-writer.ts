@@ -21,7 +21,7 @@ import {
   scopeDivisions,
   summaryOf,
 } from '../domain/principle-body.js'
-import { insidePrinciples } from '../domain/principle-context.js'
+import { insideArea, REVIEW_REPOSITORY, type ReviewRepository } from '../../reviews/index.js'
 import { PRINCIPLE_REPOSITORY, type PrincipleRepository } from './principle.repository.js'
 
 export interface CreatePrincipleInput {
@@ -63,6 +63,7 @@ export class PrincipleWriter {
     @Inject(ArtifactReader) private readonly reader: ArtifactReader,
     @Inject(UpdateMetadataHandler) private readonly metadata: UpdateMetadataHandler,
     @Inject(PRINCIPLE_REPOSITORY) private readonly principles: PrincipleRepository,
+    @Inject(REVIEW_REPOSITORY) private readonly reviews: ReviewRepository,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
   ) {}
@@ -80,7 +81,7 @@ export class PrincipleWriter {
     if (forbiddenScopeChanges(actor, input.area, [], divisions).length > 0)
       throw new DomainError('forbidden', '권한 없는 사업부문')
     const name = checkName(input.name)
-    return insidePrinciples(() =>
+    return insideArea('PRN', () =>
       this.db.transaction(async () => {
         const { code } = await this.kernel.create(actor, {
           type: 'PRN',
@@ -93,7 +94,7 @@ export class PrincipleWriter {
         })
         const { artifact } = await this.reader.visible(actor, code)
         await this.principles.createPrinciple(artifact.snapshot.id)
-        await this.principles.addEditor(artifact.latest.id, actor.userId)
+        await this.reviews.addEditor(artifact.latest.id, actor.userId)
         await this.syncRelated(actor, code, 1, input.relatedCitations)
         if (input.termIds !== undefined || input.tags !== undefined)
           await this.metadata.execute(actor, code, etagOf(artifact.snapshot.lock), {
@@ -123,7 +124,7 @@ export class PrincipleWriter {
       throw new DomainError('validation', 'If-Match 헤더가 필요합니다', {
         errors: [{ field: 'If-Match', message: '필요합니다' }],
       })
-    await insidePrinciples(() =>
+    await insideArea('PRN', () =>
       this.db.transaction(async () => {
         const { artifact, versions } = await this.reader.visible(actor, code)
         const version = versions.find((v) => v.versionNo === versionNo)
@@ -166,7 +167,7 @@ export class PrincipleWriter {
         )
         if (change.relatedCitations !== undefined)
           await this.syncRelated(actor, code, versionNo, change.relatedCitations)
-        if (await this.principles.addEditor(version.id, actor.userId))
+        if (await this.reviews.addEditor(version.id, actor.userId))
           await this.audit.record({
             action: 'principle.draft_edited',
             targetType: 'artifact',
@@ -179,7 +180,7 @@ export class PrincipleWriter {
   }
 
   async revise(actor: Subject, code: string): Promise<{ versionNo: number; created: boolean }> {
-    return insidePrinciples(() =>
+    return insideArea('PRN', () =>
       this.db.transaction(async () => {
         const { artifact } = await this.reader.visible(actor, code)
         const area = artifact.snapshot.architectArea
@@ -190,7 +191,7 @@ export class PrincipleWriter {
         const result = await this.kernel.revise(actor, code)
         if (result.created) {
           const { artifact: next } = await this.reader.visible(actor, code)
-          await this.principles.addEditor(next.latest.id, actor.userId)
+          await this.reviews.addEditor(next.latest.id, actor.userId)
           await this.syncDivisions(actor, code)
         }
         return result

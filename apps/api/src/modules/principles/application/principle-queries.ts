@@ -11,6 +11,7 @@ import {
   type VersionStatus,
 } from '../../artifacts/index.js'
 import { scopeFrom, type PrincipleScope } from '../domain/principle-body.js'
+import { REVIEW_REPOSITORY, type ReviewRepository } from '../../reviews/index.js'
 import { PRINCIPLE_REPOSITORY, type PrincipleRepository } from './principle.repository.js'
 import { PrincipleViews, type PrincipleVersionView } from './principle-views.js'
 
@@ -78,6 +79,7 @@ export class PrincipleQueries {
     @Inject(ArtifactReader) private readonly reader: ArtifactReader,
     @Inject(PrincipleViews) private readonly views: PrincipleViews,
     @Inject(PRINCIPLE_REPOSITORY) private readonly principles: PrincipleRepository,
+    @Inject(REVIEW_REPOSITORY) private readonly reviews: ReviewRepository,
   ) {}
 
   async search(
@@ -133,7 +135,7 @@ export class PrincipleQueries {
     const current = approvedVisible ?? versions[versions.length - 1] ?? artifact.latest
     const [view, requests, links, principle] = await Promise.all([
       this.views.build(actor, artifact, current),
-      this.principles.requests(versions.map((v) => v.id)),
+      this.reviews.requests(versions.map((v) => v.id)),
       this.links.execute(actor, code),
       this.principles.principle(s.id),
     ])

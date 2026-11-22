@@ -92,12 +92,12 @@ model ArtifactVersion {
   createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
-  artifact     Artifact                 @relation(fields: [artifactId], references: [id])
-  references   ArtifactReference[]      @relation("from")
+  artifact     Artifact                @relation(fields: [artifactId], references: [id])
+  references   ArtifactReference[]     @relation("from")
   participants ArtifactParticipant[]
   comments     ArtifactComment[]
-  editors      PrincipleVersionEditor[]
-  reviews      PrincipleReviewRequest[]
+  editors      ArtifactVersionEditor[]
+  reviews      ArtifactReviewRequest[]
 
   @@unique([artifactId, versionNo])
   @@map("artifact_version")

@@ -22,11 +22,7 @@ import {
 import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import { canEditPrinciple } from '../domain/principle-access.js'
 import { parseBody, type PrincipleScope } from '../domain/principle-body.js'
-import {
-  PRINCIPLE_REPOSITORY,
-  type PrincipleRepository,
-  type ReviewRequestRow,
-} from './principle.repository.js'
+import { REVIEW_REPOSITORY, type ReviewRepository, type ReviewRequestRow } from '../../reviews/index.js'
 
 type Artifact = Awaited<ReturnType<ArtifactReader['visible']>>['artifact']
 type Version = Artifact['versions'][number]
@@ -101,7 +97,7 @@ export class PrincipleViews {
     @Inject(GetLinksQuery) private readonly links: GetLinksQuery,
     @Inject(CommentsService) private readonly comments: CommentsService,
     @Inject(COMMENT_POLICIES) private readonly commentPolicies: CommentPolicies,
-    @Inject(PRINCIPLE_REPOSITORY) private readonly principles: PrincipleRepository,
+    @Inject(REVIEW_REPOSITORY) private readonly reviews: ReviewRepository,
     @Inject(SUBJECT_READER) private readonly subjects: SubjectReader,
   ) {}
 
@@ -123,8 +119,8 @@ export class PrincipleViews {
     const area = s.architectArea as ArchitectArea
     const body = parseBody(version.body)
     const [editorMap, requests, related, unresolved] = await Promise.all([
-      this.principles.editors([version.id]),
-      this.principles.requests([version.id]),
+      this.reviews.editors([version.id]),
+      this.reviews.requests([version.id]),
       this.links.execute(actor, s.code, version.versionNo),
       this.comments.unresolvedCount(version.id),
     ])
