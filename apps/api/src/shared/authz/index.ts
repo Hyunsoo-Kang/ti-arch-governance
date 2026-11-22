@@ -21,3 +21,4 @@ export {
 } from './subject.js'
 export { CurrentSubject } from './current-subject.decorator.js'
 export { IS_PUBLIC, Public } from './public.decorator.js'
+export { areasOf, canEditAreaDocument, forbiddenScopeChanges, writableScopes } from './architect-scope.js'

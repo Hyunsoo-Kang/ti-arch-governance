@@ -134,17 +134,17 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 
 ### Tests for User Story 1
 
-- [ ] T019 [P] [US1] 버전 범위 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/version-range.spec.ts`
+- [X] T019 [P] [US1] 버전 범위 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/version-range.spec.ts`
   - data-model.md `Item.minVersion`·`Item.maxVersion`(형식, 최소 ≤ 최대), `BaselineItem.minKey`·`BaselineItem.maxKey` 계산
   - 표시 문자열("17 이상", "8 이하", "3.2 ~ 3.9", "모든 버전"), "3.x" → 최대 3 변환, 구간 겹침(B5)
-- [ ] T020 [P] [US1] 본문 스키마 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/baseline-body.spec.ts`
+- [X] T020 [P] [US1] 본문 스키마 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/baseline-body.spec.ts`
   - data-model.md `baseline@1.overview`(10,000자), `baseline@1.scope`, `baseline@1.items`(200개), `Item.level`(5종),
     `Item.sunsetOn`(sunset일 때만), `Item.description`(2,000자), `Item.replacementNo`(같은 버전·대상 수준 제한)
-- [ ] T021 [P] [US1] 항목 번호 발급 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/item-numbering.spec.ts`
+- [X] T021 [P] [US1] 항목 번호 발급 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/item-numbering.spec.ts`
   - 새 항목만 번호 발급, 기존 번호 유지, 지운 번호 재사용 금지(data-model.md `Item.no`, `Baseline.nextItemNo`, FR-005)
-- [ ] T022 [P] [US1] 유효 항목 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/effective-items.spec.ts`
+- [X] T022 [P] [US1] 유효 항목 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/effective-items.spec.ts`
   - 상속·재정의·추가 판정(같은 기술 + 범위 겹침), 범위 안 겹치면 추가, 기반 항목 중복 재정의 검출(B7, FR-010b)
-- [ ] T023 [P] [US1] 사전 검사 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/readiness.spec.ts`
+- [X] T023 [P] [US1] 사전 검사 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/readiness.spec.ts`
   - data-model.md "검증 규칙 요약"의 `incomplete`·`grounds-scope`·`item-overlap`·`sunset-date`·`override-overlap`·
     `missing-replacement`(경고) 각 케이스와 항목 번호 반환
 - [ ] T024 [P] [US1] 작성 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`
@@ -164,12 +164,12 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
     `BaselineItem.sunsetOn`·`BaselineItem.replacementNo`·`BaselineItem.position`과 인덱스
     `BaselineSunsetNotice.versionId`·`BaselineSunsetNotice.itemNo`·`BaselineSunsetNotice.notifiedAt`, enum `BaselineLevel`
   - 기존 BSL 버전 본문 변환과 `baseline` 행 생성(B14)
-- [ ] T027 [P] [US1] 버전 범위 도메인을 만든다: `apps/api/src/modules/baselines/domain/version-range.ts`
-- [ ] T028 [P] [US1] 본문 스키마(zod)와 평문 추출기를 만든다: `apps/api/src/modules/baselines/domain/baseline-body.ts`
+- [X] T027 [P] [US1] 버전 범위 도메인을 만든다: `apps/api/src/modules/baselines/domain/version-range.ts`
+- [X] T028 [P] [US1] 본문 스키마(zod)와 평문 추출기를 만든다: `apps/api/src/modules/baselines/domain/baseline-body.ts`
   - data-model.md `baseline@1.overview`·`baseline@1.scope`·`baseline@1.items`, `Item.no`·`Item.technologyId`·`Item.categoryId`·
     `Item.minVersion`·`Item.maxVersion`·`Item.level`·`Item.sunsetOn`·`Item.description`·`Item.replacementNo`, `title`·`summary` 규칙
   - 평문에는 개요 + 항목 기술 이름·별칭을 넣는다
-- [ ] T029 [P] [US1] 항목 번호·유효 항목·사전 검사 도메인을 만든다: `apps/api/src/modules/baselines/domain/item-numbering.ts`,
+- [X] T029 [P] [US1] 항목 번호·유효 항목·사전 검사 도메인을 만든다: `apps/api/src/modules/baselines/domain/item-numbering.ts`,
   `apps/api/src/modules/baselines/domain/effective-items.ts`, `apps/api/src/modules/baselines/domain/readiness.ts`
 - [ ] T030 [P] [US1] 기준선 접근 판정을 만든다(원칙과 같은 영역·범위 규칙, 유형 BSL):
   `apps/api/src/modules/baselines/domain/baseline-access.ts`

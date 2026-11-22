@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { DIVISION_CODES, type DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
+import { stripMarkdown } from '../../../shared/text/markdown.js'
+
+export { stripMarkdown }
 
 export const PRINCIPLE_SCHEMA = 'principle@1'
 export const NAME_MAX = 120
@@ -72,19 +75,6 @@ export function scopeFrom(codes: readonly DivisionCode[]): PrincipleScope {
   return codes.includes('COMMON')
     ? { kind: 'common' }
     : { kind: 'divisions', codes: [...new Set(codes)].sort() }
-}
-
-export function stripMarkdown(markdown: string): string {
-  return markdown
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
-    .replace(/^\|?[\s:-]*\|[\s|:-]*$/gm, ' ')
-    .replace(/[*_~`|]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
 }
 
 export function summaryOf(statement: string): string {
