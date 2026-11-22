@@ -13,10 +13,10 @@ import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
-import { ConflictDialog } from './conflict-dialog'
-import { MarkdownField } from './markdown-field'
-import { RequestReviewButton } from './request-review-button'
-import { type SaveState, useAutosave } from './use-autosave'
+import { ConflictDialog } from '@/shared/review/conflict-dialog'
+import { MarkdownField } from '@/shared/review/markdown-field'
+import { RequestReviewButton } from '@/shared/review/request-review-button'
+import { type SaveState, useAutosave } from '@/shared/review/use-autosave'
 
 type Version = Schemas['PrincipleVersionDto']
 export type ScopeCode = NonNullable<Schemas['PrincipleScopeDto']['codes']>[number]

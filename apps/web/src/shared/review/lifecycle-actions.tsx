@@ -1,26 +1,32 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import type { Schemas } from '@tig/api-client'
 import { Archive, FilePlus2, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
 import { useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { HoldButton } from '@/shared/ui/motion/hold-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { reviewApi, type ReviewArea, type ReviewableVersion } from './review-area'
 
-type Version = Schemas['PrincipleVersionDto']
+type Version = Pick<ReviewableVersion, 'code' | 'versionNo'>
 const REASON_MIN = 10
 
-export function ReviseButton({ code, className }: { code: string; className?: string }) {
-  const t = useTranslations('principles.lifecycle')
+export function ReviseButton({
+  area = 'principles',
+  code,
+  className,
+}: {
+  area?: ReviewArea
+  code: string
+  className?: string
+}) {
+  const t = useTranslations(`${area}.lifecycle`)
   const problem = useProblemMessage()
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
@@ -35,8 +41,9 @@ export function ReviseButton({ code, className }: { code: string; className?: st
         disabled={busy}
         onClick={() => {
           setBusy(true)
-          void unwrap(api.POST('/api/v1/principles/{code}/revisions', { params: { path: { code } } }))
-            .then((draft) => router.push(`/principles/${code}/edit?v=${draft.versionNo}`))
+          void reviewApi
+            .revise(area, code)
+            .then((draft) => router.push(`/${area}/${code}/edit?v=${draft.versionNo}`))
             .catch((cause: unknown) => {
               setError(problem(cause))
               setBusy(false)
@@ -51,8 +58,16 @@ export function ReviseButton({ code, className }: { code: string; className?: st
   )
 }
 
-export function DeprecateDialog({ version, approved }: { version: Version; approved: boolean }) {
-  const t = useTranslations('principles.lifecycle')
+export function DeprecateDialog({
+  area = 'principles',
+  version,
+  approved,
+}: {
+  area?: ReviewArea
+  version: Version
+  approved: boolean
+}) {
+  const t = useTranslations(`${area}.lifecycle`)
   const problem = useProblemMessage()
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -64,34 +79,25 @@ export function DeprecateDialog({ version, approved }: { version: Version; appro
   const term = q.trim()
   const path = { code: version.code, versionNo: version.versionNo }
   const options = useQuery({
-    queryKey: ['deprecate-replacement', term],
+    queryKey: ['deprecate-replacement', area, term],
     enabled: open && term.length > 0,
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/principles', { params: { query: { q: term, status: 'approved', limit: 8 } } })),
+    queryFn: () => reviewApi.searchApproved(area, term),
   })
   const candidates = useQuery({
-    queryKey: ['reviewer-candidates', version.code, version.versionNo],
+    queryKey: ['reviewer-candidates', area, version.code, version.versionNo],
     enabled: open && approved,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/principles/{code}/versions/{versionNo}/reviewer-candidates', { params: { path } }),
-      ),
+    queryFn: () => reviewApi.candidates(area, path),
   })
   const ready = reason.trim().length >= REASON_MIN && (!approved || reviewers.length > 0)
 
   async function submit() {
     setError(null)
     try {
-      await unwrap(
-        api.POST('/api/v1/principles/{code}/deprecation-request', {
-          params: { path: { code: version.code } },
-          body: {
-            reason: reason.trim(),
-            ...(replacement ? { replacementCode: replacement } : {}),
-            ...(approved ? { reviewerIds: reviewers } : {}),
-          },
-        }),
-      )
+      await reviewApi.deprecate(area, version.code, {
+        reason: reason.trim(),
+        ...(replacement ? { replacementCode: replacement } : {}),
+        ...(approved ? { reviewerIds: reviewers } : {}),
+      })
       setOpen(false)
       router.refresh()
     } catch (cause) {
@@ -161,7 +167,7 @@ export function DeprecateDialog({ version, approved }: { version: Version; appro
                       onChange={(e) => setQ(e.target.value)}
                     />
                     <ul className="flex flex-col">
-                      {(options.data?.items ?? [])
+                      {(options.data ?? [])
                         .filter((item) => item.code !== version.code)
                         .map((item) => (
                           <li key={item.code}>

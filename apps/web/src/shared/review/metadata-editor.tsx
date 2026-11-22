@@ -13,7 +13,7 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { TagInput } from '@/shared/ui/tag-input'
 
-type Detail = Schemas['PrincipleDetailDto']
+type Detail = Pick<Schemas['PrincipleDetailDto'], 'code' | 'etag' | 'terms' | 'tags'>
 
 export function MetadataEditor({ detail, editable }: { detail: Detail; editable: boolean }) {
   const t = useTranslations('principles.metadata')

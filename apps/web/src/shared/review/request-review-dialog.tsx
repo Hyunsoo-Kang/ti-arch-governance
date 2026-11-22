@@ -1,27 +1,26 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import type { Schemas } from '@tig/api-client'
 import { Check, Send, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
 import { useState } from 'react'
-import { api } from '@/shared/lib/api/client'
 import { ApiError } from '@/shared/lib/api/problem'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { reviewApi, type ReviewArea, type ReviewableVersion } from './review-area'
 
-type Version = Schemas['PrincipleVersionDto']
+type Version = ReviewableVersion
 
 export function scopeCodes(version: Pick<Version, 'scope'>): string[] {
   return version.scope.kind === 'common' ? ['COMMON'] : (version.scope.codes ?? [])
 }
 
-export function ReviewerPicker({
+export function ReviewerPicker<V extends Version>({
+  area = 'principles',
   version,
   divisionNames,
   mode,
@@ -30,16 +29,17 @@ export function ReviewerPicker({
   trigger,
   beforeOpen,
 }: {
-  version: Version
+  area?: ReviewArea
+  version: V
   divisionNames: Record<string, string>
   mode: 'request' | 'add'
   exclude?: string[]
-  onDone: (next: Version) => void
+  onDone: (next: V) => void
   trigger: React.ReactNode
   beforeOpen?: () => Promise<unknown>
 }) {
-  const t = useTranslations('principles.review.request')
-  const tf = useTranslations('principles.editor.field')
+  const t = useTranslations(`${area}.review.request`)
+  const tf = useTranslations(`${area}.editor.field`)
   const problem = useProblemMessage()
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
@@ -47,12 +47,9 @@ export function ReviewerPicker({
   const [error, setError] = useState<string | null>(null)
   const path = { code: version.code, versionNo: version.versionNo }
   const candidates = useQuery({
-    queryKey: ['reviewer-candidates', version.code, version.versionNo],
+    queryKey: ['reviewer-candidates', area, version.code, version.versionNo],
     enabled: open,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/principles/{code}/versions/{versionNo}/reviewer-candidates', { params: { path } }),
-      ),
+    queryFn: () => reviewApi.candidates(area, path),
   })
   const list = (candidates.data ?? []).filter((c) => !exclude.includes(c.userId))
   const scope = scopeCodes(version)
@@ -68,20 +65,11 @@ export function ReviewerPicker({
     setState('loading')
     setError(null)
     try {
-      const next =
+      const next = (
         mode === 'request'
-          ? await unwrap(
-              api.POST('/api/v1/principles/{code}/versions/{versionNo}/review-request', {
-                params: { path },
-                body: { reviewerIds: picked },
-              }),
-            )
-          : await unwrap(
-              api.POST('/api/v1/principles/{code}/versions/{versionNo}/review-request/reviewers', {
-                params: { path },
-                body: { userIds: picked },
-              }),
-            )
+          ? await reviewApi.request(area, path, picked)
+          : await reviewApi.addReviewers(area, path, picked)
+      ) as V
       setState('success')
       onDone(next)
       window.setTimeout(() => {

@@ -1,29 +1,32 @@
 'use client'
 
-import type { Schemas } from '@tig/api-client'
 import { Send } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/shared/ui/button'
 import { ReviewerPicker } from './request-review-dialog'
+import type { ReviewArea, ReviewableVersion } from './review-area'
 
-export function RequestReviewButton({
+export function RequestReviewButton<V extends ReviewableVersion>({
+  area = 'principles',
   version,
   divisionNames,
   beforeOpen,
   onDone,
   className,
 }: {
-  version: Schemas['PrincipleVersionDto']
+  area?: ReviewArea
+  version: V
   divisionNames: Record<string, string>
   beforeOpen?: () => Promise<unknown>
-  onDone?: (next: Schemas['PrincipleVersionDto']) => void
+  onDone?: (next: V) => void
   className?: string
 }) {
-  const t = useTranslations('principles.review.request')
+  const t = useTranslations(`${area}.review.request`)
   const router = useRouter()
   return (
     <ReviewerPicker
+      area={area}
       version={version}
       divisionNames={divisionNames}
       mode="request"

@@ -5,9 +5,7 @@ import { CheckCircle2, Circle, Clock, RotateCcw, UserMinus, UserPlus, XCircle } 
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { api } from '@/shared/lib/api/client'
 import { ApiError } from '@/shared/lib/api/problem'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { formatRelative } from '@/shared/lib/datetime'
@@ -15,8 +13,9 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { UserRef } from '@/shared/ui/user-ref'
 import { ReviewerPicker } from './request-review-dialog'
+import { reviewApi, type ReviewArea, type ReviewableVersion } from './review-area'
 
-type Version = Schemas['PrincipleVersionDto']
+type Version = ReviewableVersion
 type Reviewer = Schemas['ReviewerDto']
 const REASON_MIN = 10
 
@@ -81,13 +80,15 @@ function ReviewerRow({
 }
 
 export function ReviewPanel({
+  area = 'principles',
   version,
   divisionNames,
 }: {
+  area?: ReviewArea
   version: Version
   divisionNames: Record<string, string>
 }) {
-  const t = useTranslations('principles.review')
+  const t = useTranslations(`${area}.review`)
   const problem = useProblemMessage()
   const router = useRouter()
   const [comment, setComment] = useState('')
@@ -118,12 +119,11 @@ export function ReviewPanel({
 
   const decide = (decision: 'approve' | 'reject', acknowledgeUnresolved = false) =>
     run(() =>
-      unwrap(
-        api.POST('/api/v1/principles/{code}/versions/{versionNo}/decisions', {
-          params: { path },
-          body: { decision, ...(comment.trim() ? { comment: comment.trim() } : {}), acknowledgeUnresolved },
-        }),
-      ),
+      reviewApi.decide(area, path, {
+        decision,
+        ...(comment.trim() ? { comment: comment.trim() } : {}),
+        acknowledgeUnresolved,
+      }),
     )
 
   return (
@@ -152,18 +152,7 @@ export function ReviewPanel({
                 reviewer={r}
                 divisionNames={divisionNames}
                 removable={Boolean(open) && canManage && !r.removed && r.decision === 'pending'}
-                onRemove={() =>
-                  void run(() =>
-                    unwrap(
-                      api.DELETE(
-                        '/api/v1/principles/{code}/versions/{versionNo}/review-request/reviewers/{userId}',
-                        {
-                          params: { path: { ...path, userId: r.user.id } },
-                        },
-                      ),
-                    ),
-                  )
-                }
+                onRemove={() => void run(() => reviewApi.removeReviewer(area, path, r.user.id))}
               />
             ))}
           </ul>
@@ -227,6 +216,7 @@ export function ReviewPanel({
       {open && canManage ? (
         <div className="flex flex-wrap gap-2 border-t pt-4">
           <ReviewerPicker
+            area={area}
             version={version}
             divisionNames={divisionNames}
             mode="add"
@@ -244,15 +234,7 @@ export function ReviewPanel({
             variant="ghost"
             size="sm"
             disabled={busy}
-            onClick={() =>
-              void run(() =>
-                unwrap(
-                  api.DELETE('/api/v1/principles/{code}/versions/{versionNo}/review-request', {
-                    params: { path },
-                  }),
-                ),
-              )
-            }
+            onClick={() => void run(() => reviewApi.withdraw(area, path))}
           >
             <RotateCcw aria-hidden className="size-4" />
             {t('withdraw')}
