@@ -290,22 +290,22 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 
 ### Tests for User Story 4
 
-- [ ] T058 [P] [US4] 기준표 계산 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/radar.spec.ts`
+- [X] T058 [P] [US4] 기준표 계산 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/radar.spec.ts`
   - 부문 필터 시 재정의된 기반 항목 제외, 전체 보기 시 재정의 부문 표시, 상속 관계 없는 기준선끼리 다른 수준 = 충돌,
     같은 기준선 안 범위별 수준 차이는 충돌 아님, 병합된 기술 묶음, 칸 정렬(FR-024~FR-026a)
-- [ ] T059 [P] [US4] 기준표·반출 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
+- [X] T059 [P] [US4] 기준표·반출 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
   - 노출 범위(다른 부문 기준선 항목 미포함), 폐기 기준선 제외, 반출 권한 403·감사 범위, 5,000개 1초(SC-005, 성능 seed 사용)
 - [ ] T060 [P] [US4] 기준표 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`(test 추가)
   - 부문 필터·검색 강조·충돌만 보기·항목 상세 패널·인쇄 워터마크 + axe
 
 ### Implementation for User Story 4
 
-- [ ] T061 [US4] 기준표 도메인과 조회를 만든다: `apps/api/src/modules/baselines/domain/radar.ts`,
+- [X] T061 [US4] 기준표 도메인과 조회를 만든다: `apps/api/src/modules/baselines/domain/radar.ts`,
   `apps/api/src/modules/baselines/application/radar-query.ts`(B8)
-- [ ] T062 [US4] 기준표·반출 경로를 더한다: `apps/api/src/modules/baselines/presentation/radar.controller.ts`,
+- [X] T062 [US4] 기준표·반출 경로를 더한다: `apps/api/src/modules/baselines/presentation/radar.controller.ts`,
   `apps/api/src/modules/baselines/application/baseline-exports.ts`
   - contracts/openapi.yaml `GET /baselines/radar`, `POST /baselines/exports`, 감사 `baseline.exported`(범위 필드는 `baselineCode` 등 `code` 이외 이름)
-- [ ] T063 [US4] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
+- [X] T063 [US4] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
 - [ ] T064 [US4] 기준표 화면을 만든다(이미지 헤더, 영역·부문 `FilterSelect`, 검색, 충돌만 보기, 카테고리 × 수준 칸, 항목 상세
   패널, 기한 D-N·기한 지남, 재정의 안내): `apps/web/src/app/(shell)/baselines/radar/page.tsx`,
   `apps/web/src/features/baselines/radar-board.tsx`, `apps/web/src/features/baselines/radar-entry-panel.tsx`

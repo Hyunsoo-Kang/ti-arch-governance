@@ -767,6 +767,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/baselines/radar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Radar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/baselines/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Radar_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/baselines": {
         parameters: {
             query?: never;
@@ -1657,6 +1689,70 @@ export interface components {
             /** @description 승인본이 있으면 필수 */
             reviewerIds?: string[];
         };
+        TechnologyBriefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            aliases: string[];
+        };
+        /** @enum {string} */
+        BaselineLevel: "standard" | "allowed" | "assess" | "sunset" | "prohibited";
+        RadarSourceDto: {
+            code: string;
+            versionNo: number;
+            itemNo: number;
+            name: string;
+            scope: string[];
+            needsReview: boolean;
+        };
+        RadarOverrideDto: {
+            level: components["schemas"]["BaselineLevel"];
+            citation: string;
+        };
+        RadarEntryDto: {
+            technology: components["schemas"]["TechnologyBriefDto"];
+            level: components["schemas"]["BaselineLevel"];
+            versionLabel: string;
+            /** Format: date */
+            sunsetOn: string | null;
+            sunsetPassed: boolean;
+            source: components["schemas"]["RadarSourceDto"];
+            /** @description 부문 재정의면 기반 값 */
+            overrides: components["schemas"]["RadarOverrideDto"] | null;
+            /** @description 상속 관계 없는 기준선끼리 다른 수준 */
+            conflict: boolean;
+            conflictWith: string[];
+        };
+        RadarCellsDto: {
+            standard: components["schemas"]["RadarEntryDto"][];
+            allowed: components["schemas"]["RadarEntryDto"][];
+            assess: components["schemas"]["RadarEntryDto"][];
+            sunset: components["schemas"]["RadarEntryDto"][];
+            prohibited: components["schemas"]["RadarEntryDto"][];
+        };
+        RadarCategoryDto: {
+            category: components["schemas"]["TaxonomyTermDto"];
+            cells: components["schemas"]["RadarCellsDto"];
+        };
+        RadarDto: {
+            categories: components["schemas"]["RadarCategoryDto"][];
+        };
+        BaselineExportDto: {
+            /** @enum {string} */
+            kind: "radar" | "baseline";
+            area?: components["schemas"]["ArchitectArea"];
+            /** @enum {string} */
+            division?: "FIN" | "AIR" | "LOG" | "MOB";
+            /** @description kind=baseline일 때 */
+            baselineCode?: string;
+            versionNo?: number;
+        };
+        BaselineExportResultDto: {
+            exportId: string;
+            /** Format: date-time */
+            exportedAt: string;
+            exporter: components["schemas"]["UserRefDto"];
+        };
         ScopeViewDto: {
             /** @enum {string} */
             kind: "common" | "divisions";
@@ -1683,14 +1779,6 @@ export interface components {
             page: number;
             limit: number;
         };
-        TechnologyBriefDto: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            aliases: string[];
-        };
-        /** @enum {string} */
-        BaselineLevel: "standard" | "allowed" | "assess" | "sunset" | "prohibited";
         ItemOverrideDto: {
             citation: string;
             level: components["schemas"]["BaselineLevel"];
@@ -1727,6 +1815,14 @@ export interface components {
             /** @enum {string} */
             state: "current" | "superseded" | "deprecated";
         };
+        ReadinessProblemDto: {
+            /** @enum {string} */
+            type: "incomplete" | "grounds-scope" | "item-overlap" | "sunset-date" | "override-overlap" | "missing-replacement";
+            message: string;
+            itemNos: number[];
+            /** @description false면 경고 */
+            blocking: boolean;
+        };
         BaselinePermissionsDto: {
             edit: boolean;
             requestReview: boolean;
@@ -1755,7 +1851,7 @@ export interface components {
             grounds: components["schemas"]["ReferenceDto"][];
             base: components["schemas"]["ReferenceDto"] | null;
             /** @description 작성 중·반려일 때 검토 요청 사전 검사 */
-            problems: components["schemas"]["ProblemDto"][];
+            problems: components["schemas"]["ReadinessProblemDto"][];
             needsReview: boolean;
             needsReviewCauses: string[];
             latestApprovedVersionNo: number | null;
@@ -4868,6 +4964,108 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Radar_get: {
+        parameters: {
+            query?: {
+                area?: components["schemas"]["ArchitectArea"];
+                /** @description 고르면 전사 공통 + 그 부문, 부문 재정의 적용 */
+                division?: "FIN" | "AIR" | "LOG" | "MOB";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 기술 기준표 — 카테고리 × 채택 수준, 재정의·충돌 표시 (FR-024~FR-026a) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadarDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Radar_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BaselineExportDto"];
+            };
+        };
+        responses: {
+            /** @description 반출 시작 — 권한 확인·감사 후 워터마크 값 (FR-027) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaselineExportResultDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

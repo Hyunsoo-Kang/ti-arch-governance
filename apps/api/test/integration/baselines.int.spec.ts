@@ -425,8 +425,101 @@ describe('기준선 (003)', () => {
         referencedBy: { citation: string; relation: string }[]
       }
       expect(principle.referencedBy).toMatchObject([{ citation: `${fin.code}@v1`, relation: 'grounds' }])
-      const hits = (await call('get', `/search?q=${fin.code}`, finSales).expect(200)).body as { code: string }[]
+      const hits = (await call('get', `/search?q=${fin.code}`, finSales).expect(200)).body as {
+        code: string
+      }[]
       expect(hits.map((h) => h.code)).toContain(fin.code)
+    })
+  })
+
+  describe('기술 기준표 (US4)', () => {
+    it('부문별로 재정의·충돌을 계산하고, 볼 수 없는 기준선은 빠지며 반출은 권한·감사를 거친다', async () => {
+      const commonTa = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'COMMON' }] })
+      const commonTa2 = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'COMMON' }] })
+      const finTa = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const finTa2 = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const airTa = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'AIR' }] })
+      const airTa2 = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'AIR' }] })
+      const finSales = await createUser({ grants: [{ role: 'sales', division: 'FIN' }] })
+      const commonPrn = await approvedPrinciple(commonTa, commonTa2, { kind: 'common' })
+      const oracle = await tech(commonTa, 'Oracle Database')
+      const pg = await tech(commonTa, 'PostgreSQL')
+
+      const base = await draft(
+        commonTa,
+        { kind: 'common' },
+        {
+          grounds: [commonPrn],
+          items: [item(oracle, { level: 'allowed' }), item(pg)],
+        },
+      )
+      await approve(base.code, commonTa, [commonTa2])
+      const fin = await draft(
+        finTa,
+        { kind: 'divisions', codes: ['FIN'] },
+        {
+          grounds: [commonPrn],
+          base: `${base.code}@v1`,
+          items: [item(oracle, { level: 'prohibited' })],
+        },
+      )
+      await approve(fin.code, finTa, [finTa2])
+      const air = await draft(
+        airTa,
+        { kind: 'divisions', codes: ['AIR'] },
+        {
+          grounds: [commonPrn],
+          items: [item(oracle, { level: 'assess' })],
+        },
+      )
+      await approve(air.code, airTa, [airTa2])
+
+      type Entry = {
+        technology: { name: string }
+        level: string
+        source: { code: string }
+        conflict: boolean
+        overrides: { level: string } | null
+      }
+      type Radar = { categories: { cells: Record<string, Entry[]> }[] }
+      const entries = (radar: Radar) =>
+        radar.categories
+          .flatMap((c) => Object.values(c.cells).flat())
+          .map((e) => [e.source.code, e.technology.name, e.level, e.conflict, e.overrides?.level ?? null])
+          .sort()
+
+      const finView = (await call('get', '/baselines/radar?division=FIN', finSales).expect(200)).body as Radar
+      expect(entries(finView)).toEqual(
+        [
+          [base.code, 'PostgreSQL', 'standard', false, null],
+          [fin.code, 'Oracle Database', 'prohibited', false, 'allowed'],
+        ].sort(),
+      )
+      const airView = (await call('get', '/baselines/radar?division=AIR', airTa).expect(200)).body as Radar
+      expect(entries(airView).filter((e) => e[1] === 'Oracle Database')).toEqual(
+        [
+          [base.code, 'Oracle Database', 'allowed', true, null],
+          [air.code, 'Oracle Database', 'assess', true, null],
+        ].sort(),
+      )
+      const salesAll = (await call('get', '/baselines/radar', finSales).expect(200)).body as Radar
+      expect(entries(salesAll).some((e) => e[0] === air.code)).toBe(false)
+
+      await call('post', '/baselines/exports', finSales).send({ kind: 'radar', division: 'FIN' }).expect(403)
+      const exported = (
+        await call('post', '/baselines/exports', finTa).send({ kind: 'radar', division: 'FIN' }).expect(201)
+      ).body as { exportId: string }
+      expect(
+        await ownerDb().auditEntry.findMany({
+          where: { action: 'baseline.exported', targetId: exported.exportId },
+        }),
+      ).toMatchObject([{ after: { kind: 'radar', scope: { division: 'FIN' } } }])
+      await call('post', '/baselines/exports', finTa)
+        .send({ kind: 'baseline', baselineCode: fin.code, versionNo: 1 })
+        .expect(201)
+      await call('post', '/baselines/exports', finSales)
+        .send({ kind: 'baseline', baselineCode: fin.code, versionNo: 1 })
+        .expect(403)
     })
   })
 })

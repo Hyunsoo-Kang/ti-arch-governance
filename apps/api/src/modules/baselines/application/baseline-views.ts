@@ -38,6 +38,7 @@ import { effectiveItems, type Origin } from '../domain/effective-items.js'
 import { kstToday } from '../domain/kst-date.js'
 import { readiness, type ReadinessProblem } from '../domain/readiness.js'
 import { rangeLabel } from '../domain/version-range.js'
+import { canExport } from './radar-query.js'
 
 type Loaded = Awaited<ReturnType<ArtifactReader['visible']>>
 type Artifact = Loaded['artifact']
@@ -305,7 +306,7 @@ export class BaselineViews {
             ? await policy.canWrite(actor, { versionId: version.id, resource })
             : authorize(actor, 'artifact.write', resource)),
         metadata: s.lifecycle === 'active' && authorize(actor, 'artifact.metadata', resource),
-        export: Boolean(version.approvedAt) && authorize(actor, 'artifact.export', resource),
+        export: Boolean(version.approvedAt) && canExport(actor),
         clearNeedsReview: canEdit && needsReview,
       },
     }

@@ -4115,6 +4115,142 @@
         ]
       }
     },
+    "/api/v1/baselines/radar": {
+      "get": {
+        "operationId": "Radar_get",
+        "parameters": [
+          {
+            "name": "area",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ArchitectArea"
+            }
+          },
+          {
+            "name": "division",
+            "required": false,
+            "in": "query",
+            "description": "고르면 전사 공통 + 그 부문, 부문 재정의 적용",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "기술 기준표 — 카테고리 × 채택 수준, 재정의·충돌 표시 (FR-024~FR-026a)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadarDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/exports": {
+      "post": {
+        "operationId": "Radar_export",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BaselineExportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "반출 시작 — 권한 확인·감사 후 워터마크 값 (FR-027)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineExportResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
     "/api/v1/baselines": {
       "get": {
         "operationId": "Baselines_list",
@@ -8100,6 +8236,285 @@
           "reason"
         ]
       },
+      "TechnologyBriefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "aliases"
+        ]
+      },
+      "BaselineLevel": {
+        "type": "string",
+        "enum": [
+          "standard",
+          "allowed",
+          "assess",
+          "sunset",
+          "prohibited"
+        ]
+      },
+      "RadarSourceDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "itemNo": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "needsReview": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "versionNo",
+          "itemNo",
+          "name",
+          "scope",
+          "needsReview"
+        ]
+      },
+      "RadarOverrideDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BaselineLevel"
+              }
+            ]
+          },
+          "citation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "citation"
+        ]
+      },
+      "RadarEntryDto": {
+        "type": "object",
+        "properties": {
+          "technology": {
+            "$ref": "#/components/schemas/TechnologyBriefDto"
+          },
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BaselineLevel"
+              }
+            ]
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "sunsetOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "sunsetPassed": {
+            "type": "boolean"
+          },
+          "source": {
+            "$ref": "#/components/schemas/RadarSourceDto"
+          },
+          "overrides": {
+            "description": "부문 재정의면 기반 값",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RadarOverrideDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conflict": {
+            "type": "boolean",
+            "description": "상속 관계 없는 기준선끼리 다른 수준"
+          },
+          "conflictWith": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "technology",
+          "level",
+          "versionLabel",
+          "sunsetOn",
+          "sunsetPassed",
+          "source",
+          "overrides",
+          "conflict",
+          "conflictWith"
+        ]
+      },
+      "RadarCellsDto": {
+        "type": "object",
+        "properties": {
+          "standard": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RadarEntryDto"
+            }
+          },
+          "allowed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RadarEntryDto"
+            }
+          },
+          "assess": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RadarEntryDto"
+            }
+          },
+          "sunset": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RadarEntryDto"
+            }
+          },
+          "prohibited": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RadarEntryDto"
+            }
+          }
+        },
+        "required": [
+          "standard",
+          "allowed",
+          "assess",
+          "sunset",
+          "prohibited"
+        ]
+      },
+      "RadarCategoryDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/TaxonomyTermDto"
+          },
+          "cells": {
+            "$ref": "#/components/schemas/RadarCellsDto"
+          }
+        },
+        "required": [
+          "category",
+          "cells"
+        ]
+      },
+      "RadarDto": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RadarCategoryDto"
+            }
+          }
+        },
+        "required": [
+          "categories"
+        ]
+      },
+      "BaselineExportDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "radar",
+              "baseline"
+            ]
+          },
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "division": {
+            "type": "string",
+            "enum": [
+              "FIN",
+              "AIR",
+              "LOG",
+              "MOB"
+            ]
+          },
+          "baselineCode": {
+            "type": "string",
+            "description": "kind=baseline일 때"
+          },
+          "versionNo": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "BaselineExportResultDto": {
+        "type": "object",
+        "properties": {
+          "exportId": {
+            "type": "string"
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "exporter": {
+            "$ref": "#/components/schemas/UserRefDto"
+          }
+        },
+        "required": [
+          "exportId",
+          "exportedAt",
+          "exporter"
+        ]
+      },
       "ScopeViewDto": {
         "type": "object",
         "properties": {
@@ -8215,39 +8630,6 @@
           "total",
           "page",
           "limit"
-        ]
-      },
-      "TechnologyBriefDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "aliases": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "aliases"
-        ]
-      },
-      "BaselineLevel": {
-        "type": "string",
-        "enum": [
-          "standard",
-          "allowed",
-          "assess",
-          "sunset",
-          "prohibited"
         ]
       },
       "ItemOverrideDto": {

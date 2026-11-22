@@ -1,0 +1,152 @@
+import { randomUUID } from 'node:crypto'
+import { Inject, Injectable } from '@nestjs/common'
+import { type ArchitectArea, type DivisionCode, hasRole, type Subject } from '../../../shared/authz/index.js'
+import { DomainError } from '../../../shared/errors/domain-error.js'
+import { Database } from '../../../shared/prisma/transaction.js'
+import { AuditRecorder } from '../../audit/index.js'
+import { ArtifactReader, formatCitation, userRef, type UserRefView } from '../../artifacts/index.js'
+import { TechnologyService } from '../../taxonomy/index.js'
+import { LEVELS, type Level, parseBody, scopeDivisions } from '../domain/baseline-body.js'
+import { kstToday } from '../domain/kst-date.js'
+import { buildRadar, type RadarEntry, type RadarSource } from '../domain/radar.js'
+
+export interface RadarEntryView extends Omit<RadarEntry, 'technologyId' | 'categoryId'> {
+  technology: { id: string; name: string; aliases: string[] }
+}
+
+export interface RadarView {
+  categories: {
+    category: { id: string; scheme: string; code: string; label: string; active: boolean }
+    cells: Record<Level, RadarEntryView[]>
+  }[]
+}
+
+export interface RadarFilter {
+  area?: ArchitectArea | undefined
+  division?: DivisionCode | undefined
+}
+
+/** 기술 기준표(US4, B8)와 반출(FR-027). 노출 범위는 서버에서 계산한다. */
+@Injectable()
+export class RadarQuery {
+  constructor(
+    @Inject(ArtifactReader) private readonly reader: ArtifactReader,
+    @Inject(TechnologyService) private readonly technologies: TechnologyService,
+    @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(Database) private readonly db: Database,
+  ) {}
+
+  async radar(actor: Subject, filter: RadarFilter): Promise<RadarView> {
+    const sources = await this.sources(actor, filter)
+    const items = sources.flatMap((s) => s.source.items)
+    const techs = await this.technologies.resolve(items.map((i) => i.technologyId))
+    const entries = buildRadar(
+      sources.map((s) => s.source),
+      { division: filter.division ?? null, resolve: (id) => techs.get(id)?.id ?? id, today: kstToday() },
+    )
+    const terms = await this.db.client.taxonomyTerm.findMany({
+      where: { id: { in: [...new Set(entries.map((e) => e.categoryId))] } },
+      select: { id: true, scheme: true, code: true, label: true, active: true, sortOrder: true },
+      orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }],
+    })
+    return {
+      categories: terms.map(({ sortOrder: _order, ...category }) => {
+        const cells = Object.fromEntries(LEVELS.map((level) => [level, [] as RadarEntryView[]])) as Record<
+          Level,
+          RadarEntryView[]
+        >
+        for (const { technologyId, categoryId, ...entry } of entries) {
+          if (categoryId !== category.id) continue
+          const tech = techs.get(technologyId)
+          cells[entry.level].push({
+            ...entry,
+            technology: { id: technologyId, name: tech?.name ?? '', aliases: tech?.aliases ?? [] },
+          })
+        }
+        for (const level of LEVELS)
+          cells[level].sort((a, b) => a.technology.name.localeCompare(b.technology.name, 'ko'))
+        return { category, cells }
+      }),
+    }
+  }
+
+  async export(
+    actor: Subject,
+    input:
+      | { kind: 'radar'; area?: ArchitectArea; division?: DivisionCode }
+      | { kind: 'baseline'; baselineCode: string; versionNo: number },
+  ): Promise<{ exportId: string; exportedAt: string; exporter: UserRefView }> {
+    // 반출 권한(FR-027): 아키텍트·플랫폼 관리자가 볼 수 있는 범위를 반출한다
+    if (!canExport(actor)) throw new DomainError('forbidden', '반출 권한 없음')
+    let citations: string[]
+    if (input.kind === 'radar') {
+      const sources = await this.sources(actor, { area: input.area, division: input.division })
+      citations = sources.map((s) => formatCitation(s.source.code, s.source.versionNo))
+    } else {
+      const { artifact, versions } = await this.reader.visible(actor, input.baselineCode)
+      const version = versions.find((v) => v.versionNo === input.versionNo)
+      if (artifact.snapshot.type !== 'BSL' || !version?.approvedAt)
+        throw new DomainError('not-found', '기준선 없음')
+      citations = [formatCitation(input.baselineCode, input.versionNo)]
+    }
+    const exportId = randomUUID()
+    const exportedAt = new Date()
+    await this.audit.record({
+      action: 'baseline.exported',
+      targetType: 'export',
+      targetId: exportId,
+      after: {
+        exportId,
+        kind: input.kind,
+        scope:
+          input.kind === 'radar'
+            ? { area: input.area ?? null, division: input.division ?? null }
+            : { baselineCode: input.baselineCode, versionNo: input.versionNo },
+        citations,
+      },
+    })
+    const users = await this.reader.users([actor.userId])
+    return { exportId, exportedAt: exportedAt.toISOString(), exporter: userRef(users, actor.userId) }
+  }
+
+  /** 볼 수 있는 승인·활성 기준선의 최신 승인본(부문을 고르면 전사 공통 + 그 부문). */
+  private async sources(actor: Subject, filter: RadarFilter) {
+    const rows = await this.db.client.artifact.findMany({
+      where: {
+        type: 'BSL',
+        lifecycle: 'active',
+        approvedVersionNo: { not: null },
+        ...(filter.area ? { architectArea: filter.area } : {}),
+      },
+      select: { code: true },
+    })
+    const visible = await this.reader.approvedVisible(
+      actor,
+      rows.map((r) => r.code),
+    )
+    const bases = await this.db.client.artifactReference.findMany({
+      where: { relation: 'extends', fromVersionId: { in: visible.map((v) => v.approved.id) } },
+      select: { fromVersionId: true, to: { select: { code: true } } },
+    })
+    const baseOf = new Map(bases.map((b) => [b.fromVersionId, b.to.code]))
+    return visible.flatMap(({ artifact, approved }) => {
+      const body = parseBody(approved.body)
+      const scope = scopeDivisions(body.scope)
+      if (filter.division && !scope.includes('COMMON') && !scope.includes(filter.division)) return []
+      const source: RadarSource = {
+        code: artifact.snapshot.code,
+        versionNo: approved.versionNo,
+        name: approved.title,
+        scope,
+        needsReview: approved.needsReviewSince !== null,
+        baseCode: baseOf.get(approved.id) ?? null,
+        items: body.items,
+      }
+      return [{ source }]
+    })
+  }
+}
+
+export function canExport(actor: Subject): boolean {
+  return actor.active && (hasRole(actor, 'admin') || hasRole(actor, 'architect'))
+}
