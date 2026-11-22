@@ -13,6 +13,7 @@ export interface PrincipleFilters {
   termId: string | null
   q: string
   includeDeprecated: boolean
+  page: number
 }
 
 export function filtersFrom(search: Record<string, string | string[] | undefined>): PrincipleFilters {
@@ -29,5 +30,6 @@ export function filtersFrom(search: Record<string, string | string[] | undefined
     termId: one('termId') ?? null,
     q: one('q') ?? '',
     includeDeprecated: one('includeDeprecated') === 'true',
+    page: Math.max(1, Number(one('page')) || 1),
   }
 }

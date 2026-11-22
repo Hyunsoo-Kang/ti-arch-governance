@@ -37,7 +37,15 @@ export default async function ShellLayout({ children }: { children: ReactNode })
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background">
-      <Sidebar groups={groups} initialCollapsed={jar.get('tig_sidebar')?.value === 'collapsed'} />
+      <Sidebar
+        groups={groups}
+        initialCollapsed={jar.get('tig_sidebar')?.value === 'collapsed'}
+        action={
+          me.permissions.includes('principle.create')
+            ? { href: '/principles/new', label: t('newPrinciple') }
+            : null
+        }
+      />
       <div className="flex min-w-0 flex-1 flex-col">
         <div
           role="region"

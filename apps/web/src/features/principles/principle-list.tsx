@@ -1,6 +1,6 @@
 'use client'
 
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { ChevronRight, Search } from 'lucide-react'
 import Link from 'next/link'
@@ -11,12 +11,13 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { formatRelative } from '@/shared/lib/datetime'
-import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { Pagination } from '@/shared/ui/pagination'
 import { Segment } from '@/shared/ui/segment'
 
 type Page = Schemas['PrinciplePageDto']
+const PAGE_SIZE = 20
 import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
 import { AREAS, type PrincipleFilters, type ScopeCode, STATUSES } from './principle-filters'
 
@@ -28,6 +29,7 @@ function urlOf(filters: PrincipleFilters): string {
   if (filters.termId) search.set('termId', filters.termId)
   if (filters.q) search.set('q', filters.q)
   if (filters.includeDeprecated) search.set('includeDeprecated', 'true')
+  if (filters.page > 1) search.set('page', String(filters.page))
   const query = search.toString()
   return query ? `/principles?${query}` : '/principles'
 }
@@ -44,7 +46,7 @@ export function PrincipleList({
   const problem = useProblemMessage()
   const [filters, setFilters] = useState(initial)
   const [draft, setDraft] = useState(initial.q)
-  const set = (patch: Partial<PrincipleFilters>) => setFilters((f) => ({ ...f, ...patch }))
+  const set = (patch: Partial<PrincipleFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
   const divisionName = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
 
   useEffect(() => {
@@ -56,11 +58,10 @@ export function PrincipleList({
     queryFn: () =>
       unwrap(api.GET('/api/v1/taxonomy/terms', { params: { query: { scheme: 'tech_category' } } })),
   })
-  const page = useInfiniteQuery({
+  const page = useQuery({
     queryKey: ['principles', filters],
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last: Page) => last.nextCursor ?? undefined,
-    queryFn: ({ pageParam }): Promise<Page> =>
+    placeholderData: keepPreviousData,
+    queryFn: (): Promise<Page> =>
       unwrap(
         api.GET('/api/v1/principles', {
           params: {
@@ -71,14 +72,18 @@ export function PrincipleList({
               ...(filters.termId ? { termId: [filters.termId] } : {}),
               ...(filters.q ? { q: filters.q } : {}),
               ...(filters.includeDeprecated ? { includeDeprecated: true } : {}),
-              ...(pageParam ? { cursor: pageParam } : {}),
-              limit: 30,
+              page: filters.page,
+              limit: PAGE_SIZE,
             },
           },
         }),
       ),
   })
-  const items = page.data?.pages.flatMap((p) => p.items) ?? []
+  const items = page.data?.items ?? []
+  const total = page.data?.total ?? 0
+  const pageCount = page.data ? Math.max(1, Math.ceil(total / page.data.limit)) : 1
+  const from = total > 0 ? (filters.page - 1) * PAGE_SIZE + 1 : 0
+  const to = Math.min(total, filters.page * PAGE_SIZE)
 
   return (
     <div className="flex flex-col gap-5">
@@ -210,16 +215,15 @@ export function PrincipleList({
           ))}
         </ul>
       )}
-      {page.hasNextPage ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="self-center rounded-full"
-          disabled={page.isFetchingNextPage}
-          onClick={() => void page.fetchNextPage()}
-        >
-          {t('more')}
-        </Button>
+      {total > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted tabular-nums">{t('range', { from, to, total })}</p>
+          <Pagination
+            page={filters.page}
+            pageCount={pageCount}
+            onChange={(p) => setFilters((f) => ({ ...f, page: p }))}
+          />
+        </div>
       ) : null}
     </div>
   )

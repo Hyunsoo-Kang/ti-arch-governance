@@ -14,6 +14,9 @@ import { scopeFrom, type PrincipleScope } from '../domain/principle-body.js'
 import { PRINCIPLE_REPOSITORY, type PrincipleRepository } from './principle.repository.js'
 import { PrincipleViews, type PrincipleVersionView } from './principle-views.js'
 
+const BATCH = 100
+const MAX_ROUNDS = 50
+
 export interface PrincipleListFilter {
   area?: ArchitectArea | undefined
   status?: VersionStatus | undefined
@@ -22,7 +25,7 @@ export interface PrincipleListFilter {
   tags?: string[] | undefined
   q?: string | undefined
   includeDeprecated?: boolean | undefined
-  cursor?: string | undefined
+  page: number
   limit: number
 }
 
@@ -80,22 +83,33 @@ export class PrincipleQueries {
   async search(
     actor: Subject,
     filter: PrincipleListFilter,
-  ): Promise<{ items: PrincipleSummaryView[]; nextCursor: string | null }> {
-    const page = await this.list.execute(actor, {
-      type: 'PRN',
-      architectArea: filter.area,
-      status: filter.status,
-      divisionAnyOf: filter.division ? [filter.division, 'COMMON'] : undefined,
-      termIds: filter.termIds,
-      tags: filter.tags,
-      q: filter.q,
-      includeDeprecated: filter.includeDeprecated ?? false,
-      cursor: filter.cursor,
-      limit: filter.limit,
-    })
+  ): Promise<{ items: PrincipleSummaryView[]; total: number; page: number; limit: number }> {
+    const all: Awaited<ReturnType<ListArtifactsQuery['execute']>>['items'] = []
+    let cursor: string | undefined
+    for (let round = 0; round < MAX_ROUNDS; round++) {
+      const batch = await this.list.execute(actor, {
+        type: 'PRN',
+        architectArea: filter.area,
+        status: filter.status,
+        divisionAnyOf: filter.division ? [filter.division, 'COMMON'] : undefined,
+        termIds: filter.termIds,
+        tags: filter.tags,
+        q: filter.q,
+        includeDeprecated: filter.includeDeprecated ?? false,
+        cursor,
+        limit: BATCH,
+      })
+      all.push(...batch.items)
+      if (!batch.nextCursor) break
+      cursor = batch.nextCursor
+    }
+    const pageCount = Math.max(1, Math.ceil(all.length / filter.limit))
+    const page = Math.min(Math.max(1, filter.page), pageCount)
     return {
-      nextCursor: page.nextCursor,
-      items: page.items.map((item) => ({
+      total: all.length,
+      page,
+      limit: filter.limit,
+      items: all.slice((page - 1) * filter.limit, page * filter.limit).map((item) => ({
         code: item.code,
         area: item.architectArea as ArchitectArea,
         name: item.title,

@@ -1188,7 +1188,9 @@ export interface components {
         };
         PrinciplePageDto: {
             items: components["schemas"]["PrincipleSummaryDto"][];
-            nextCursor: string | null;
+            total: number;
+            page: number;
+            limit: number;
         };
         ReviewerDto: {
             user: components["schemas"]["UserRefDto"];
@@ -3368,7 +3370,7 @@ export interface operations {
                 tag?: string[];
                 q?: string;
                 includeDeprecated?: boolean;
-                cursor?: string;
+                page?: number;
                 limit?: number;
             };
             header?: never;

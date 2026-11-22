@@ -259,12 +259,14 @@ export class ListPrinciplesQueryDto {
   @IsBoolean()
   includeDeprecated?: boolean
 
-  @ApiPropertyOptional({ format: 'uuid' })
+  @ApiPropertyOptional({ minimum: 1, default: 1 })
   @IsOptional()
-  @IsUUID()
-  cursor?: string
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 30 })
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -289,7 +291,9 @@ export class PrincipleSummaryDto {
 
 export class PrinciplePageDto {
   @ApiProperty({ type: [PrincipleSummaryDto] }) items: PrincipleSummaryDto[]
-  @ApiProperty({ type: String, nullable: true }) nextCursor: string | null
+  @ApiProperty() total: number
+  @ApiProperty() page: number
+  @ApiProperty() limit: number
 }
 
 export class PrincipleHistoryDto {

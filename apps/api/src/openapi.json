@@ -2768,12 +2768,13 @@
             }
           },
           {
-            "name": "cursor",
+            "name": "page",
             "required": false,
             "in": "query",
             "schema": {
-              "format": "uuid",
-              "type": "string"
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
             }
           },
           {
@@ -2783,7 +2784,7 @@
             "schema": {
               "minimum": 1,
               "maximum": 100,
-              "default": 30,
+              "default": 20,
               "type": "number"
             }
           }
@@ -5623,16 +5624,21 @@
               "$ref": "#/components/schemas/PrincipleSummaryDto"
             }
           },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
           }
         },
         "required": [
           "items",
-          "nextCursor"
+          "total",
+          "page",
+          "limit"
         ]
       },
       "ReviewerDto": {

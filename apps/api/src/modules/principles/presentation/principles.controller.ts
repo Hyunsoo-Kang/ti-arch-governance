@@ -81,8 +81,8 @@ export class PrinciplesController {
       tags: query.tag?.map(normalizeTagName),
       q: query.q,
       includeDeprecated: query.includeDeprecated,
-      cursor: query.cursor,
-      limit: query.limit ?? 30,
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
     })
   }
 

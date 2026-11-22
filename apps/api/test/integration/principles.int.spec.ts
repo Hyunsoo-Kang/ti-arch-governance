@@ -825,4 +825,28 @@ describe('원칙 (002)', () => {
       expect(await notes(kim, 'principle_approved')).toBe(1)
     })
   })
+
+  describe('목록 페이지 (페이지네이션)', () => {
+    it('번호 페이지로 나누고 전체 건수를 주며 범위 밖 페이지는 마지막 페이지로 맞춘다', async () => {
+      const kim = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      for (const name of ['하나', '둘', '셋'])
+        await create(kim, { area: 'TA', name, scope: { kind: 'divisions', codes: ['FIN'] } }).expect(201)
+      const page = async (query: string) =>
+        (await call('get', `/principles${query}`, kim).expect(200)).body as {
+          items: { name: string }[]
+          total: number
+          page: number
+          limit: number
+        }
+      expect(await page('?limit=2')).toMatchObject({
+        total: 3,
+        page: 1,
+        limit: 2,
+        items: [{ name: '셋' }, { name: '둘' }],
+      })
+      expect(await page('?limit=2&page=2')).toMatchObject({ page: 2, items: [{ name: '하나' }] })
+      expect(await page('?limit=2&page=99')).toMatchObject({ page: 2, items: [{ name: '하나' }] })
+      await call('get', '/principles?page=0', kim).expect(400)
+    })
+  })
 })

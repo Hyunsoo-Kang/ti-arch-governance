@@ -2,7 +2,8 @@
   "app": {
     "name": "TI 거버넌스",
     "title": "TI 아키텍처 거버넌스",
-    "company": "ASIANA IDT"
+    "company": "ASIANA IDT",
+    "team": "TI팀"
   },
   "status": {
     "draft": "작성 중",
@@ -154,7 +155,8 @@
     "taxonomy": "분류 관리",
     "groupPrinciples": "원칙",
     "principles": "원칙 목록",
-    "catalog": "원칙 카탈로그"
+    "catalog": "원칙 카탈로그",
+    "newPrinciple": "새 원칙"
   },
   "area": {
     "AA": "애플리케이션(AA)",
@@ -453,7 +455,7 @@
       "loading": "원칙을 불러오는 중…",
       "common": "전사 공통",
       "revising": "개정 중",
-      "more": "더 보기"
+      "range": "{total}개 중 {from}–{to}"
     },
     "new": {
       "title": "새 원칙",

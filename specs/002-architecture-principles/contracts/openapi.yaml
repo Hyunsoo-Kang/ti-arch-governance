@@ -28,19 +28,21 @@ paths:
         - { name: tag, in: query, schema: { type: array, items: { type: string } }, style: form, explode: true }
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: ID·이름·본문 검색 }
         - { name: includeDeprecated, in: query, schema: { type: boolean, default: false } }
-        - { name: cursor, in: query, schema: { type: string } }
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 }, description: 범위 밖이면 마지막 페이지 }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
       responses:
         '200':
-          description: 권한 범위 안의 원칙
+          description: 권한 범위 안의 원칙(번호 페이지)
           content:
             application/json:
               schema:
                 type: object
-                required: [items, nextCursor]
+                required: [items, total, page, limit]
                 properties:
                   items: { type: array, items: { $ref: '#/components/schemas/PrincipleSummary' } }
-                  nextCursor: { type: [string, 'null'] }
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
     post:
       tags: [principles]
       summary: 원칙 초안 만들기 (FR-001~FR-004)
