@@ -27,15 +27,27 @@ export function NavList({
 }) {
   const pathname = usePathname()
   const listRef = useRef<HTMLDivElement>(null)
-  const [mark, setMark] = useState<{ top: number; height: number } | null>(null)
+  const [mark, setMark] = useState<{ top: number; height: number; left: number; width: number } | null>(null)
   const items = groups.flatMap((g) => g.items)
   const active = items
     .filter((item) => isActive(pathname, item))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href
 
   useLayoutEffect(() => {
-    const el = listRef.current?.querySelector<HTMLElement>('[aria-current="page"]')
-    setMark(el ? { top: el.offsetTop, height: el.offsetHeight } : null)
+    const list = listRef.current
+    if (!list) return
+    const measure = () => {
+      const el = list.querySelector<HTMLElement>('[aria-current="page"]')
+      setMark(
+        el
+          ? { top: el.offsetTop, height: el.offsetHeight, left: el.offsetLeft, width: el.offsetWidth }
+          : null,
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(list)
+    return () => observer.disconnect()
   }, [active, collapsed])
 
   return (
@@ -43,21 +55,30 @@ export function NavList({
       {mark ? (
         <span
           aria-hidden
-          className="absolute inset-x-0 rounded-lg bg-surface-2 transition-[transform,height] duration-300 ease-out"
-          style={{ transform: `translateY(${mark.top}px)`, height: mark.height }}
+          className="absolute top-0 left-0 rounded-lg bg-surface-2 transition-[transform,height,width] duration-300 ease-out"
+          style={{
+            transform: `translate(${mark.left}px, ${mark.top}px)`,
+            height: mark.height,
+            width: mark.width,
+          }}
         />
       ) : null}
       {groups.map((group, index) => (
         <div key={group.label} className="flex flex-col gap-px">
-          <p
-            className={cn(
-              'flex h-7 items-end px-2.5 pb-1 text-[11px] font-medium whitespace-nowrap text-muted transition-opacity',
-              index > 0 && 'mt-4',
-              collapsed && 'opacity-0',
-            )}
-          >
-            {group.label}
-          </p>
+          {collapsed ? (
+            index > 0 ? (
+              <span aria-hidden className="mx-auto my-2.5 h-px w-5 bg-border" />
+            ) : null
+          ) : (
+            <p
+              className={cn(
+                'flex h-7 items-end px-2.5 pb-1 text-[11px] font-medium whitespace-nowrap text-muted',
+                index > 0 && 'mt-4',
+              )}
+            >
+              {group.label}
+            </p>
+          )}
           {group.items.map((item) => {
             const Icon = ICONS[item.icon]
             const current = item.href === active
@@ -69,7 +90,8 @@ export function NavList({
                 aria-current={current ? 'page' : undefined}
                 aria-label={collapsed ? item.label : undefined}
                 className={cn(
-                  'group/item relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+                  'group/item relative flex h-9 items-center gap-2.5 rounded-lg text-[13px] whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+                  collapsed ? 'mx-auto w-9 justify-center px-0' : 'px-2.5',
                   current
                     ? 'font-semibold text-foreground'
                     : 'font-medium text-muted hover:bg-surface-2/60 hover:text-foreground',
@@ -83,9 +105,7 @@ export function NavList({
                     current ? 'text-foreground' : 'text-muted group-hover/item:text-foreground',
                   )}
                 />
-                <span className={cn('transition-opacity duration-200', collapsed && 'opacity-0')}>
-                  {item.label}
-                </span>
+                {collapsed ? null : <span>{item.label}</span>}
                 {collapsed ? (
                   <span
                     aria-hidden
@@ -151,7 +171,7 @@ export function Sidebar({
     <aside
       aria-label={t('main')}
       className={cn(
-        'group/aside relative hidden shrink-0 flex-col border-r bg-surface px-2.5 pt-3.5 pb-3 transition-[width] duration-300 ease-out lg:flex',
+        'group/aside relative z-40 hidden shrink-0 flex-col border-r bg-surface px-2.5 pt-3.5 pb-3 transition-[width] duration-300 ease-out lg:flex',
         collapsed ? 'w-16' : 'w-60',
       )}
     >

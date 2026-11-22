@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import { filtersFrom } from '@/features/principles/principle-filters'
 import { PrincipleList } from '@/features/principles/principle-list'
 import { Button } from '@/shared/ui/button'
-import { PageHeader } from '@/shared/ui/page-header'
+import { AdminHeading } from '../admin/admin-heading'
 import { principleOptions } from './principle-options'
 
 export default async function PrinciplesPage({
@@ -19,26 +19,32 @@ export default async function PrinciplesPage({
   ])
   return (
     <main className="flex flex-col lg:h-[calc(100%-4rem)]">
-      <PageHeader
+      <AdminHeading
+        eyebrow={t('eyebrow')}
+        image="/images/kv-data.jpg"
         title={t('title')}
-        description={t('lead')}
-        actions={
-          <>
-            <Button asChild variant="outline" size="toolbar" className="rounded-full">
+        lead={t('lead')}
+        action={
+          <div className="flex gap-2">
+            <Button
+              asChild
+              variant="outline"
+              className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
+            >
               <Link href="/principles/catalog">
                 <BookOpenText aria-hidden strokeWidth={1.75} className="size-4" />
                 {t('catalog')}
               </Link>
             </Button>
             {me.permissions.includes('principle.create') ? (
-              <Button asChild size="toolbar" className="rounded-full">
+              <Button asChild className="rounded-full">
                 <Link href="/principles/new">
                   <Plus aria-hidden strokeWidth={2} className="size-4" />
                   {t('new')}
                 </Link>
               </Button>
             ) : null}
-          </>
+          </div>
         }
       />
       <div className="flex min-h-0 flex-1 flex-col px-4 pb-6 sm:px-6 lg:px-8">

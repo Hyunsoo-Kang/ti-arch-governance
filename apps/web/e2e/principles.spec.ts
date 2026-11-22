@@ -247,8 +247,10 @@ test.describe('원칙 (002)', () => {
     })
 
     await page.goto('/principles/catalog')
-    await expect(page.getByRole('heading', { name: '기술 아키텍처' })).toBeVisible()
-    await expect(page.locator(`[id="p-${second}"]`)).toBeVisible()
+    await page.getByRole('radio', { name: /^TA/ }).click()
+    await page.getByRole('button', { name: new RegExp(`카탈로그 둘째 ${tag}`) }).click()
+    await expect(page.getByRole('heading', { name: `카탈로그 둘째 ${tag}`, level: 2 })).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`p=${second}`))
     await expectNoA11yViolations(page)
 
     await page.getByRole('link', { name: '순서 편집' }).click()

@@ -678,7 +678,15 @@
         "AA": "업무 기능과 애플리케이션 구조",
         "TA": "인프라·플랫폼·기술 표준",
         "DA": "데이터 구조·품질·관리"
-      }
+      },
+      "areaTabs": "아키텍처 영역",
+      "listLabel": "{area} 원칙",
+      "prev": "이전",
+      "next": "다음",
+      "position": "{current} / {total}",
+      "areaTab": "{area} · {count}",
+      "search": "원칙 검색 (이름·내용·ID)",
+      "noMatch": "\"{q}\"에 맞는 원칙이 없습니다"
     },
     "order": {
       "eyebrow": "CATALOG ORDER",

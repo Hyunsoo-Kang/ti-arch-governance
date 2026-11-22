@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import { CatalogReader } from '@/features/principles/catalog-reader'
 import { serverApi } from '@/shared/lib/api/server'
 import { Button } from '@/shared/ui/button'
-import { PageHeader } from '@/shared/ui/page-header'
+import { AdminHeading } from '../../admin/admin-heading'
 import { principleOptions } from '../principle-options'
 
 export default async function CatalogPage({
@@ -18,21 +18,31 @@ export default async function CatalogPage({
     getTranslations('principles.catalog'),
     serverApi(),
   ])
-  const raw = query['division']
-  const division = divisions.find((d) => d.code === (Array.isArray(raw) ? raw[0] : raw))?.code
+  const one = (key: string) => {
+    const value = query[key]
+    return Array.isArray(value) ? value[0] : value
+  }
+  const division = divisions.find((d) => d.code === one('division'))?.code
+  const code = one('p') ?? null
   const { data: areas } = await api.GET('/api/v1/principles/catalog', {
     params: { query: division ? { division } : {} },
   })
   const canExport = me.permissions.includes('principle.create') || me.permissions.includes('users.manage')
   return (
-    <main>
-      <PageHeader
+    <main className="flex flex-col lg:h-[calc(100%-4rem)]">
+      <AdminHeading
+        eyebrow={t('eyebrow')}
+        image="/images/kv-city.jpg"
         title={t('title')}
-        description={t('lead')}
-        actions={
-          <>
+        lead={t('lead')}
+        action={
+          <div className="flex gap-2">
             {writable.size > 0 ? (
-              <Button asChild variant="outline" size="toolbar" className="rounded-full">
+              <Button
+                asChild
+                variant="outline"
+                className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
+              >
                 <Link href="/principles/catalog/order">
                   <ListOrdered aria-hidden strokeWidth={1.75} className="size-4" />
                   {t('order')}
@@ -40,18 +50,27 @@ export default async function CatalogPage({
               </Button>
             ) : null}
             {canExport ? (
-              <Button asChild variant="outline" size="toolbar" className="rounded-full">
+              <Button
+                asChild
+                variant="outline"
+                className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
+              >
                 <Link href={`/principles/catalog/print${division ? `?division=${division}` : ''}`}>
                   <Printer aria-hidden strokeWidth={1.75} className="size-4" />
                   {t('print')}
                 </Link>
               </Button>
             ) : null}
-          </>
+          </div>
         }
       />
-      <div className="px-4 pb-16 sm:px-6 lg:px-8">
-        <CatalogReader initial={areas ?? []} initialDivision={division ?? 'all'} divisions={divisions} />
+      <div className="flex min-h-0 flex-1 flex-col px-4 pb-6 sm:px-6 lg:px-8">
+        <CatalogReader
+          initial={areas ?? []}
+          initialDivision={division ?? 'all'}
+          initialCode={code}
+          divisions={divisions}
+        />
       </div>
     </main>
   )
