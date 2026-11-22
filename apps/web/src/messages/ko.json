@@ -1042,6 +1042,44 @@
         "items": "항목"
       },
       "radar": "기술 기준표"
+    },
+    "radar": {
+      "title": "기술 기준표",
+      "eyebrow": "TECH STANDARDS",
+      "lead": "승인된 기준선의 항목을 기술 카테고리와 채택 수준으로 모아 봅니다. 부문을 고르면 그 부문에 적용되는 기준만 남습니다",
+      "search": "기술 검색",
+      "area": "아키텍처 영역",
+      "division": "사업부문",
+      "all": "전체",
+      "conflictsOnly": "충돌만 보기",
+      "print": "인쇄·PDF",
+      "category": "기술 카테고리",
+      "count": "{count}개",
+      "empty": "승인된 기준선 항목이 없습니다",
+      "conflict": "충돌",
+      "override": "재정의 · 공통은 {level}",
+      "sunsetPassed": "기한 지남",
+      "sunsetIn": "D-{days}",
+      "needsReview": "재검토 필요",
+      "panel": {
+        "close": "닫기",
+        "source": "출처",
+        "version": "버전 범위",
+        "level": "채택 수준",
+        "sunset": "퇴출 기한",
+        "overrides": "재정의한 기반 항목",
+        "conflicts": "충돌하는 항목",
+        "scope": "적용 범위",
+        "open": "기준선 열기"
+      }
+    },
+    "print": {
+      "eyebrow": "TI ARCHITECTURE BASELINES · 내부용",
+      "preparing": "반출 기록을 남기고 인쇄본을 준비하는 중…",
+      "watermark": "내부용 · 반출자 {name} · {at} KST · 반출 번호 {id}",
+      "again": "인쇄",
+      "filters": "영역 {area} · 사업부문 {division}",
+      "grounds": "근거 원칙"
     }
   }
 }

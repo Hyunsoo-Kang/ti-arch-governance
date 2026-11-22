@@ -306,10 +306,10 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   `apps/api/src/modules/baselines/application/baseline-exports.ts`
   - contracts/openapi.yaml `GET /baselines/radar`, `POST /baselines/exports`, 감사 `baseline.exported`(범위 필드는 `baselineCode` 등 `code` 이외 이름)
 - [X] T063 [US4] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
-- [ ] T064 [US4] 기준표 화면을 만든다(이미지 헤더, 영역·부문 `FilterSelect`, 검색, 충돌만 보기, 카테고리 × 수준 칸, 항목 상세
+- [X] T064 [US4] 기준표 화면을 만든다(이미지 헤더, 영역·부문 `FilterSelect`, 검색, 충돌만 보기, 카테고리 × 수준 칸, 항목 상세
   패널, 기한 D-N·기한 지남, 재정의 안내): `apps/web/src/app/(shell)/baselines/radar/page.tsx`,
   `apps/web/src/features/baselines/radar-board.tsx`, `apps/web/src/features/baselines/radar-entry-panel.tsx`
-- [ ] T065 [P] [US4] 인쇄 화면 2종을 만든다(002 print-layout 재사용, 워터마크): `apps/web/src/app/(print)/baselines/radar/print/page.tsx`,
+- [X] T065 [P] [US4] 인쇄 화면 2종을 만든다(002 print-layout 재사용, 워터마크): `apps/web/src/app/(print)/baselines/radar/print/page.tsx`,
   `apps/web/src/app/(print)/baselines/[code]/print/page.tsx`
 
 **Checkpoint**: US4 테스트 통과
@@ -372,8 +372,8 @@ cron 호출 → 기한 경과 할 일(중복 없음)
 - [ ] T077 [P] 분류 관리에 "기술" 탭을 더한다(검색, 등록, 이름·별칭·기본 카테고리 수정, 사용 중지, 병합 대화상자, 사용 수):
   `apps/web/src/app/(shell)/admin/taxonomy/page.tsx`, `apps/web/src/features/taxonomy/technology-table.tsx`,
   `apps/web/src/features/taxonomy/merge-technology-dialog.tsx`
-- [ ] T078 [P] dev seed에 quickstart 시험 데이터를 더한다(PRN-TA-0001, BSL-TA-0001~0003): `apps/api/prisma/seed.dev.ts`
-- [ ] T079 [P] 성능 seed 스크립트를 만든다(기준선 N개 × 항목 M개): `apps/api/scripts/seed-baselines.ts`
+- [X] T078 [P] dev seed에 quickstart 시험 데이터를 더한다(PRN-TA-0001, BSL-TA-0001~0003): `apps/api/prisma/seed.dev.ts`
+- [X] T079 [P] 성능 seed 스크립트를 만든다(기준선 N개 × 항목 M개): `apps/api/scripts/seed-baselines.ts`
 - [ ] T080 [P] 감사 이력 화면에 기준선·기술 행위 이름과 색을 더한다: `apps/web/src/messages/ko.json`(`audit.actions`),
   `apps/web/src/features/audit/audit-table.tsx`
 - [ ] T081 [P] 접근성 E2E 셸 목록에 기준선 화면을 더한다: `apps/web/e2e/a11y.spec.ts`(`/baselines`, `/baselines/radar`)

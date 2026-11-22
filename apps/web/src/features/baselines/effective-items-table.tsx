@@ -104,10 +104,12 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
                         {t(`origin.${item.origin}`)}
                       </span>
                     ) : null}
-                    {item.replacementNo ? (
+                    {item.replacementNo && own ? (
                       <a href={`#item-${item.replacementNo}`} className="text-xs text-link hover:underline">
                         {t('replacement', { no: item.replacementNo })}
                       </a>
+                    ) : item.replacementNo ? (
+                      <span className="text-xs text-muted">{t('replacement', { no: item.replacementNo })}</span>
                     ) : null}
                     <span className="ml-auto flex items-center gap-1">
                       {item.commentCount > 0 ? (
