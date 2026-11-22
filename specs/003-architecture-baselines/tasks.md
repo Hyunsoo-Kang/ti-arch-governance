@@ -151,7 +151,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   - 금융 TA 초안 생성(`BSL-TA-NNNN`, v1 draft), 다른 영역·영업 403, 저장 시 번호 발급·`baseline_item` 행 재작성
   - `If-Match` 충돌 409, 근거 후보는 범위를 덮는 승인 원칙만, 기반 후보는 같은 영역 전사 공통 승인 기준선만
   - 기반 지정 후 응답 항목에 상속 표시, 전사 공통 기준선에 기반 지정 422, 편집자 기록
-- [ ] T025 [P] [US1] 작성 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`
+- [X] T025 [P] [US1] 작성 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`
   - 새 기준선 → 근거 선택 → 항목 추가(기술 즉시 등록 포함) → 새로고침 후 유지 → 검토 요청 시 겹침 안내 + axe
 
 ### Implementation for User Story 1
@@ -220,7 +220,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   - 사전 검사 422 각 type, 부분 승인 → 전원 승인, 즉시 반려, 철회·재요청 초기화, 자기 승인 403, 부문 덮개
   - 항목 댓글(`anchor = item:{no}`) 알림, 승인 후 영업 노출, 근거 원칙 폐기 후 승인 409
   - 감사: 생성·첫 저장·요청 지문·검토자별 결정·전이가 감사 이력에 남음(FR-029)
-- [ ] T042 [P] [US2] 검토 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`(test 추가)
+- [X] T042 [P] [US2] 검토 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`(test 추가)
   - 검토 요청 → 항목 댓글 → 검토자 둘 승인 → 영업 사용자 조회 + axe
 
 ### Implementation for User Story 2
@@ -236,7 +236,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 - [ ] T046 [US2] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
 - [ ] T047 [US2] 항목 댓글 UI를 만든다(항목 행의 댓글 개수 배지, 항목 지정 댓글 쓰기, 스레드에 항목 표시):
   `apps/web/src/features/comments/comment-thread.tsx`, `apps/web/src/features/baselines/item-comments.tsx`
-- [ ] T048 [US2] 상세 최소 화면(유효 항목 표·검토 패널·댓글)을 만든다: `apps/web/src/app/(shell)/baselines/[code]/page.tsx`,
+- [X] T048 [US2] 상세 최소 화면(유효 항목 표·검토 패널·댓글)을 만든다: `apps/web/src/app/(shell)/baselines/[code]/page.tsx`,
   `apps/web/src/features/baselines/effective-items-table.tsx`
 
 **Checkpoint**: US2 테스트 통과. 002 원칙 검토 회귀 없음
@@ -254,7 +254,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 - [X] T049 [P] [US3] 조회 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
   - 영업은 승인만, 다른 부문 404, 항목 카테고리 필터·기술 이름·별칭 검색, 번호 페이지, 폐기 기본 제외
   - 상세 근거의 최신 버전 안내, 원칙 상세 "참조하는 산출물"에 기준선 노출, 버전 주소, ⌘K 검색
-- [ ] T050 [P] [US3] 조회 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`(test 추가)
+- [X] T050 [P] [US3] 조회 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`(test 추가)
   - 목록 필터(표준 드롭다운)·주소 공유, 항목 인용 복사, 인용 주소 강조, 버전 비교 + axe
 
 ### Implementation for User Story 3
@@ -270,7 +270,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 - [X] T054 [P] [US3] 목록 화면을 만든다(이미지 헤더, 한 줄 툴바, `FilterSelect`, 화면 맞춤 번호 페이지, 투명 표):
   `apps/web/src/app/(shell)/baselines/page.tsx`, `apps/web/src/features/baselines/baseline-list.tsx`,
   `apps/web/src/features/baselines/baseline-filters.ts`
-- [ ] T055 [US3] 상세 화면을 완성한다(이미지 헤더, 근거·기반 카드, 버전 이력, 참조 양방향, 항목 인용 복사, `#item-N` 강조,
+- [X] T055 [US3] 상세 화면을 완성한다(이미지 헤더, 근거·기반 카드, 버전 이력, 참조 양방향, 항목 인용 복사, `#item-N` 강조,
   태그·기술 카테고리 편집 — 002 `metadata-editor.tsx`를 `apps/web/src/features/review-editor/`로 옮겨 함께 씀, FR-002):
   `apps/web/src/app/(shell)/baselines/[code]/page.tsx`, `apps/web/src/app/(shell)/baselines/[code]/v/[versionNo]/page.tsx`,
   `apps/web/src/features/baselines/effective-items-table.tsx`

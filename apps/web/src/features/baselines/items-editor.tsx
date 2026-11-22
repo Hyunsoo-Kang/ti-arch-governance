@@ -350,7 +350,7 @@ export function ItemsEditor({
           ))}
         </ul>
       ) : null}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext id="baseline-items" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={items.map((i) => i.key)} strategy={verticalListSortingStrategy}>
           <ul className="flex flex-col gap-2">
             {items.map((item, index) => (
