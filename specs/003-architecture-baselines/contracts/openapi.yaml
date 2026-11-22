@@ -322,7 +322,7 @@ paths:
         '409': { description: 자기 자신·이미 병합된 기술로 병합, $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
 
   /internal/cron/baseline-sunsets:
-    post:
+    get:
       tags: [baselines]
       summary: 퇴출 기한 경과 검사 — Vercel Cron 전용(CRON_SECRET) (FR-006b)
       security: []

@@ -10,18 +10,19 @@
 pnpm install
 pnpm --filter api exec prisma migrate deploy   # 0014~: 검토 테이블 이름 변경 · extends·댓글 anchor · 기술 목록 · 기준선
 pnpm --filter api seed                         # 부문·조직·분류 기본값 + 기술 목록 약 60건
-pnpm --filter api seed:dev                     # 002 시험 사용자 9명 + 시험 원칙·기준선
+pnpm --filter api seed:dev                     # 002 시험 사용자 9명 + 시험 원칙
+pnpm --filter api seed:baselines demo         # 아래 시험 기준선(근거 원칙 포함)
 pnpm dev
 ```
 
 seed 사용자는 002와 같다(김TA·이TA·박TA·서TA·오TA·최AA·윤AA·정영업·한수행, 모두 `capture` 메일·문자).
 
-seed:dev가 추가로 만드는 데이터:
+seed:baselines demo가 만드는 데이터(번호는 DB 상태에 따라 달라진다):
 
 | 데이터 | 내용 |
 | --- | --- |
 | `PRN-TA-0001@v1` | 전사 공통 TA 원칙(승인) — 근거용 |
-| `BSL-TA-0001@v1` | 전사 공통 TA "클라우드·데이터 기준선"(승인): PostgreSQL 14 이상 표준, Oracle 허용, Java 17 이상 표준, Java 8 이하 금지, CentOS 퇴출 예정(기한 지난 날짜 1건) |
+| `BSL-TA-0001@v1` | 전사 공통 TA "클라우드·데이터 기준선"(승인): PostgreSQL 14 이상 표준, Oracle 허용, Java 17 이상 표준, Java 8 이하 금지, CentOS 퇴출 예정(2027-06-30) |
 | `BSL-TA-0002@v1` | 금융 TA 기준선(승인), 기반 `BSL-TA-0001@v1`: Oracle 금지(재정의), Kafka 표준(추가) |
 | `BSL-TA-0003@v1` | 항공 TA 기준선(승인), 기반 없음: Oracle 검토 중(충돌 시험) |
 
@@ -55,14 +56,14 @@ seed:dev가 추가로 만드는 데이터:
    정영업은 반출 버튼 없음.
 7. **변경 전파(US5)**: 김TA가 `PRN-TA-0001` 개정 초안을 만들고 서TA·오TA가 승인 → `BSL-TA-0001` 담당자 할 일 "PRN-TA-0001@v2 승인으로 재검토
    필요" → `BSL-TA-0001` 개정 승인 → `BSL-TA-0002`에 재검토 필요(기반 개정) → 재검토 완료로 해제.
-8. **기한 경과(FR-006b)**: `curl -X POST -H "Authorization: Bearer $CRON_SECRET" localhost:4000/api/v1/internal/cron/baseline-sunsets`
+8. **기한 경과(FR-006b)**: `curl -H "Authorization: Bearer $CRON_SECRET" localhost:4000/api/v1/internal/cron/baseline-sunsets` (Vercel Cron과 같이 GET)
    → `BSL-TA-0001`에 재검토 필요와 "항목 #5 CentOS 퇴출 기한 지남" 할 일, 다시 호출해도 중복 없음.
 9. **기술 관리**: 관리자로 분류 관리 → 기술 탭 → "Postgres"를 "PostgreSQL"로 병합 → 기준표에서 한 기술로 묶이는지.
 
 ## 성능 확인 (SC-005)
 
 ```bash
-pnpm --filter api exec node --import @swc-node/register/esm-register scripts/seed-baselines.ts 100 50   # 기준선 100개 × 항목 50
+pnpm --filter api seed:baselines perf 100 50   # 기준선 100개 × 항목 50
 ```
 
 목록 필터·검색과 `GET /baselines/radar`가 1초 안에 응답하는지 확인한다.

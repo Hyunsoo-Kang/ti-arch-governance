@@ -9,6 +9,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { TechnologyTable } from './technology-table'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { HoldIconButton } from '@/shared/ui/motion/hold-button'
@@ -18,7 +19,8 @@ import { termMeta } from './term-meta'
 
 type Term = Schemas['TaxonomyTermDto']
 type Scheme = 'tech_category' | 'architect_area'
-const SCHEMES: readonly Scheme[] = ['tech_category', 'architect_area']
+type Tab = Scheme | 'technology'
+const TABS: readonly Tab[] = ['tech_category', 'architect_area', 'technology']
 const SUCCESS_HOLD = 900
 const CODE = /^[a-z][a-z0-9-]{1,39}$/
 
@@ -300,7 +302,8 @@ export function TermTable() {
   const t = useTranslations('taxonomy')
   const client = useQueryClient()
   const message = useProblemMessage()
-  const [scheme, setScheme] = useState<Scheme>('tech_category')
+  const [tab, setTab] = useState<Tab>('tech_category')
+  const scheme: Scheme = tab === 'architect_area' ? 'architect_area' : 'tech_category'
   const [error, setError] = useState<string | null>(null)
   const query = (s: Scheme) => ({
     queryKey: ['terms', s] as const,
@@ -344,58 +347,68 @@ export function TermTable() {
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="radiogroup" aria-label={t('scheme')} className="flex rounded-full border bg-surface p-1">
-          {SCHEMES.map((value) => (
+          {TABS.map((value) => (
             <button
               key={value}
               type="button"
               role="radio"
-              aria-checked={scheme === value}
+              aria-checked={tab === value}
               onClick={() => {
-                setScheme(value)
+                setTab(value)
                 setError(null)
               }}
               className={cn(
                 'flex h-8 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
-                scheme === value ? 'bg-action text-white' : 'text-muted hover:text-foreground',
+                tab === value ? 'bg-action text-white' : 'text-muted hover:text-foreground',
               )}
             >
               {t(`schemes.${value}`)}
-              <span className={cn('text-xs tabular-nums', scheme === value ? 'text-white/75' : 'text-muted')}>
-                {count(value) ?? ''}
-              </span>
+              {value === 'technology' ? null : (
+                <span className={cn('text-xs tabular-nums', tab === value ? 'text-white/75' : 'text-muted')}>
+                  {count(value) ?? ''}
+                </span>
+              )}
             </button>
           ))}
         </div>
-        {scheme === 'tech_category' ? <AddTerm onAdded={refresh} onError={fail} /> : null}
+        {tab === 'tech_category' ? <AddTerm onAdded={refresh} onError={fail} /> : null}
       </div>
 
-      {error ? <Alert tone="error">{error}</Alert> : null}
+      {tab === 'technology' ? (
+        <TechnologyTable
+          categories={(tech.data ?? []).filter((c) => c.active).map((c) => ({ id: c.id, label: c.label }))}
+        />
+      ) : (
+        <>
+          {error ? <Alert tone="error">{error}</Alert> : null}
 
-      <div className="overflow-hidden rounded-xl border bg-background">
-        {current.data ? (
-          <ul className="divide-y">
-            {terms.map((term) => (
-              <TermRow
-                key={term.id}
-                term={term}
-                editable={scheme === 'tech_category'}
-                onRename={(label) => update.mutate({ id: term.id, body: { label } })}
-                onToggle={() => update.mutate({ id: term.id, body: { active: !term.active } })}
-                onDelete={() => remove.mutateAsync({ id: term.id, label: term.label })}
-              />
-            ))}
-          </ul>
-        ) : (
-          <div className="grid divide-y">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex h-[60px] items-center px-4">
-                <span className="h-3 w-1/3 animate-pulse rounded-full bg-surface-2" />
+          <div className="overflow-hidden rounded-xl border bg-background">
+            {current.data ? (
+              <ul className="divide-y">
+                {terms.map((term) => (
+                  <TermRow
+                    key={term.id}
+                    term={term}
+                    editable={scheme === 'tech_category'}
+                    onRename={(label) => update.mutate({ id: term.id, body: { label } })}
+                    onToggle={() => update.mutate({ id: term.id, body: { active: !term.active } })}
+                    onDelete={() => remove.mutateAsync({ id: term.id, label: term.label })}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <div className="grid divide-y">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="flex h-[60px] items-center px-4">
+                    <span className="h-3 w-1/3 animate-pulse rounded-full bg-surface-2" />
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
-        )}
-      </div>
-      <p className="text-xs text-muted">{scheme === 'tech_category' ? t('techNote') : t('areaNote')}</p>
+          <p className="text-xs text-muted">{scheme === 'tech_category' ? t('techNote') : t('areaNote')}</p>
+        </>
+      )}
       <div role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center">
         {toast ? (
           <p

@@ -369,7 +369,7 @@ cron 호출 → 기한 경과 할 일(중복 없음)
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T077 [P] 분류 관리에 "기술" 탭을 더한다(검색, 등록, 이름·별칭·기본 카테고리 수정, 사용 중지, 병합 대화상자, 사용 수):
+- [X] T077 [P] 분류 관리에 "기술" 탭을 더한다(검색, 등록, 이름·별칭·기본 카테고리 수정, 사용 중지, 병합 대화상자, 사용 수):
   `apps/web/src/app/(shell)/admin/taxonomy/page.tsx`, `apps/web/src/features/taxonomy/technology-table.tsx`,
   `apps/web/src/features/taxonomy/merge-technology-dialog.tsx`
 - [X] T078 [P] dev seed에 quickstart 시험 데이터를 더한다(PRN-TA-0001, BSL-TA-0001~0003): `apps/api/prisma/seed.dev.ts`
@@ -377,9 +377,9 @@ cron 호출 → 기한 경과 할 일(중복 없음)
 - [X] T080 [P] 감사 이력 화면에 기준선·기술 행위 이름과 색을 더한다: `apps/web/src/messages/ko.json`(`audit.actions`),
   `apps/web/src/features/audit/audit-table.tsx`
 - [X] T081 [P] 접근성 E2E 셸 목록에 기준선 화면을 더한다: `apps/web/e2e/a11y.spec.ts`(`/baselines`, `/baselines/radar`)
-- [ ] T082 홈 화면에 기준선 진입(최근 승인 기준선·기술 기준표 바로가기)을 더한다: `apps/web/src/app/(shell)/page.tsx`
-- [ ] T083 ADR-0020을 Accepted로 바꾸고 색인을 갱신한다: `docs/adr/0020-shared-review-workflow.md`, `docs/adr/README.md`
-- [ ] T084 전체 회귀를 돌린다: `pnpm --filter api test`, `pnpm --filter api test:int`, `pnpm --filter web test`,
+- [X] T082 홈 화면에 기준선 진입(최근 승인 기준선·기술 기준표 바로가기)을 더한다: `apps/web/src/app/(shell)/page.tsx`
+- [X] T083 ADR-0020을 Accepted로 바꾸고 색인을 갱신한다: `docs/adr/0020-shared-review-workflow.md`, `docs/adr/README.md`
+- [X] T084 전체 회귀를 돌린다: `pnpm --filter api test`, `pnpm --filter api test:int`, `pnpm --filter web test`,
   `pnpm --filter web exec playwright test`(capture API로만), lint·typecheck
 - [ ] T085 운영 DB에 기존 BSL이 있는지 읽기 전용 쿼리로 확인하고 결과를 기록한다(B14): `specs/003-architecture-baselines/quickstart.md`
 - [ ] T086 사용자에게 운영 마이그레이션 0014~0017 적용과 Vercel API 프로젝트 `CRON_SECRET` 추가를 요청한다(사용자 작업)

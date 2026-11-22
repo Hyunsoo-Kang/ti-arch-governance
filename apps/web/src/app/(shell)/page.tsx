@@ -1,17 +1,18 @@
 import { getTranslations } from 'next-intl/server'
+import Link from 'next/link'
 import { Suspense } from 'react'
 import { WorkItemList } from '@/features/inbox/work-item-list'
 import { FlapText } from '@/shared/ui/flap'
 import { WordReveal } from '@/shared/ui/motion/word-reveal'
 import { getMe } from './me'
 
-const AREAS = [
-  { code: 'PRN', key: 'principles' },
-  { code: 'BSL', key: 'baseline' },
+const AREAS: readonly { code: string; key: string; href?: string }[] = [
+  { code: 'PRN', key: 'principles', href: '/principles' },
+  { code: 'BSL', key: 'baseline', href: '/baselines' },
   { code: 'ADR', key: 'adr' },
   { code: 'REV', key: 'review' },
   { code: 'CMP', key: 'compliance' },
-] as const
+]
 
 export default async function HomePage() {
   const me = await getMe()
@@ -69,12 +70,26 @@ export default async function HomePage() {
             </div>
             <ul className="divide-y divide-white/10">
               {AREAS.map((area, i) => (
-                <li key={area.code} className="flex items-center gap-5 px-6 py-4">
+                <li key={area.code} className="relative flex items-center gap-5 px-6 py-4">
                   <FlapText text={area.code} delay={700 + i * 160} />
-                  <span className="flex-1 text-[15px] font-bold text-[#E3EFFD]">
-                    {t(`landing.areas.${area.key}`)}
-                  </span>
-                  <FlapText text="TBA" tone="dim" size="sm" delay={900 + i * 160} />
+                  {area.href ? (
+                    <Link
+                      href={area.href}
+                      className="flex-1 text-[15px] font-bold text-[#E3EFFD] after:absolute after:inset-0 hover:text-white focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-cyan"
+                    >
+                      {t(`landing.areas.${area.key}`)}
+                    </Link>
+                  ) : (
+                    <span className="flex-1 text-[15px] font-bold text-[#E3EFFD]">
+                      {t(`landing.areas.${area.key}`)}
+                    </span>
+                  )}
+                  <FlapText
+                    text={area.href ? 'OPEN' : 'TBA'}
+                    tone={area.href ? undefined : 'dim'}
+                    size="sm"
+                    delay={900 + i * 160}
+                  />
                 </li>
               ))}
             </ul>
