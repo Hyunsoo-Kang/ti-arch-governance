@@ -371,7 +371,7 @@ export function TermTable() {
 
       {error ? <Alert tone="error">{error}</Alert> : null}
 
-      <div className="overflow-hidden rounded-2xl border bg-surface">
+      <div className="overflow-hidden rounded-xl border bg-background">
         {current.data ? (
           <ul className="divide-y">
             {terms.map((term) => (

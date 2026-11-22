@@ -151,24 +151,24 @@ export function AuditTable({
 
       <div
         ref={boxRef}
-        className="relative overflow-x-auto rounded-2xl border bg-surface shadow-card lg:min-h-0 lg:flex-1 lg:overflow-hidden"
+        className="relative overflow-x-auto rounded-xl border bg-background lg:min-h-0 lg:flex-1 lg:overflow-hidden"
       >
         {query.isFetching && data ? (
           <span aria-hidden className="m-progress absolute inset-x-0 top-0 z-10 h-0.5 bg-primary" />
         ) : null}
         <table className="w-full min-w-[760px] table-fixed text-left text-sm" aria-busy={query.isFetching}>
-          <thead className="border-b bg-surface-2 text-xs text-muted">
+          <thead className="border-b bg-surface text-xs text-muted">
             <tr className="h-11">
-              <th scope="col" className="w-44 px-5 font-bold">
+              <th scope="col" className="w-44 px-5 font-medium">
                 {t('columns.time')}
               </th>
-              <th scope="col" className="w-[26%] px-5 font-bold">
+              <th scope="col" className="w-[26%] px-5 font-medium">
                 {t('columns.actor')}
               </th>
-              <th scope="col" className="w-[24%] px-5 font-bold">
+              <th scope="col" className="w-[24%] px-5 font-medium">
                 {t('columns.action')}
               </th>
-              <th scope="col" className="px-5 font-bold">
+              <th scope="col" className="px-5 font-medium">
                 {t('columns.target')}
               </th>
               <th scope="col" className="w-10">
@@ -195,7 +195,7 @@ export function AuditTable({
               data.items.map((entry) => (
                 <tr
                   key={entry.id}
-                  className="group relative h-14 transition-colors hover:bg-sky/60"
+                  className="group relative h-14 transition-colors hover:bg-surface"
                   style={rowStyle}
                 >
                   <td className="px-5 font-mono text-xs text-muted tabular-nums">

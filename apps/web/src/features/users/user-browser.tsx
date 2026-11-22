@@ -117,24 +117,24 @@ export function UserBrowser({
 
       <div
         ref={boxRef}
-        className="relative overflow-x-auto rounded-2xl border bg-surface shadow-card lg:min-h-0 lg:flex-1 lg:overflow-hidden"
+        className="relative overflow-x-auto rounded-xl border bg-background lg:min-h-0 lg:flex-1 lg:overflow-hidden"
       >
         {query.isFetching && data ? (
           <span aria-hidden className="m-progress absolute inset-x-0 top-0 z-10 h-0.5 bg-primary" />
         ) : null}
         <table className="w-full min-w-[720px] table-fixed text-left text-sm" aria-busy={query.isFetching}>
-          <thead className="border-b bg-surface-2 text-xs text-muted">
+          <thead className="border-b bg-surface text-xs text-muted">
             <tr className="h-11">
-              <th scope="col" className="w-[34%] px-5 font-bold">
+              <th scope="col" className="w-[34%] px-5 font-medium">
                 {t('columns.name')}
               </th>
-              <th scope="col" className="w-[24%] px-5 font-bold">
+              <th scope="col" className="w-[24%] px-5 font-medium">
                 {t('columns.team')}
               </th>
-              <th scope="col" className="px-5 font-bold">
+              <th scope="col" className="px-5 font-medium">
                 {t('columns.roles')}
               </th>
-              <th scope="col" className="w-28 px-5 font-bold">
+              <th scope="col" className="w-28 px-5 font-medium">
                 {t('columns.status')}
               </th>
               <th scope="col" className="w-10">
@@ -161,7 +161,7 @@ export function UserBrowser({
               data.items.map((user) => (
                 <tr
                   key={user.id}
-                  className="group relative h-14 transition-colors hover:bg-sky/60"
+                  className="group relative h-14 transition-colors hover:bg-surface"
                   style={rowStyle}
                 >
                   <td className="px-5">
