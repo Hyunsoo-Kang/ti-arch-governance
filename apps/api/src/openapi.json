@@ -2442,6 +2442,327 @@
         ]
       }
     },
+    "/api/v1/technologies": {
+      "get": {
+        "operationId": "Technology_search",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeInactive",
+            "required": false,
+            "in": "query",
+            "description": "사용 중지·병합된 기술 포함(관리 화면)",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "기술 검색 — 이름·별칭 (FR-003a)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnologyPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "technologies"
+        ]
+      },
+      "post": {
+        "operationId": "Technology_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTechnologyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "기술 등록 — 아키텍트·관리자. 겹치면 409(technology-exists, existing)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnologyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "technologies"
+        ]
+      }
+    },
+    "/api/v1/technologies/{id}": {
+      "patch": {
+        "operationId": "Technology_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTechnologyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "이름·별칭·기본 카테고리·사용 여부 (관리자)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnologyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "technologies"
+        ]
+      }
+    },
+    "/api/v1/technologies/{id}/merge": {
+      "post": {
+        "operationId": "Technology_merge",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeTechnologyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "이 기술을 다른 기술로 병합 (관리자). 남는 기술을 돌려준다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnologyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "technologies"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "operationId": "Search_find",
@@ -3791,6 +4112,1325 @@
         },
         "tags": [
           "principles"
+        ]
+      }
+    },
+    "/api/v1/baselines": {
+      "get": {
+        "operationId": "Baselines_list",
+        "parameters": [
+          {
+            "name": "area",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ArchitectArea"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/VersionStatus"
+            }
+          },
+          {
+            "name": "division",
+            "required": false,
+            "in": "query",
+            "description": "이 부문이 범위에 든 기준선과 전사 공통",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
+            }
+          },
+          {
+            "name": "termId",
+            "required": false,
+            "in": "query",
+            "description": "기준선 분류 또는 항목 카테고리",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "tag",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "ID·이름·개요·항목 기술 이름(별칭 포함)",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeDeprecated",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "기준선 목록 (FR-017·FR-018)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselinePageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      },
+      "post": {
+        "operationId": "Baselines_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBaselineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "기준선 초안 만들기 (FR-001·FR-002·FR-010)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedBaselineDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}": {
+      "get": {
+        "operationId": "Baselines_detail",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "현재 승인본(없으면 최신), 버전 이력, 참조 양방향 (FR-019)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}/versions/{versionNo}": {
+      "get": {
+        "operationId": "Baselines_version",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "유효 항목(상속·재정의·추가)과 사전 검사 포함",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineVersionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      },
+      "patch": {
+        "operationId": "Baselines_saveDraft",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "버전 ETag",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditBaselineDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "초안 저장(자동 저장 포함). 새 항목에 번호가 매겨진다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineVersionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}/versions/{versionNo}/grounds-candidates": {
+      "get": {
+        "operationId": "Baselines_groundsCandidates",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "승인되고 기준선 범위를 덮는 원칙 (FR-008)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReferenceCandidateDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}/versions/{versionNo}/base-candidates": {
+      "get": {
+        "operationId": "Baselines_baseCandidates",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "같은 영역 전사 공통 승인 기준선 (FR-010a)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReferenceCandidateDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}/versions/{versionNo}/reviewer-candidates": {
+      "get": {
+        "operationId": "Baselines_reviewerCandidates",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "작성자·편집자 제외, 범위 부문의 같은 영역 아키텍트",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CandidateDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}/versions/{versionNo}/review-request": {
+      "post": {
+        "operationId": "Baselines_requestReview",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "버전 ETag",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineVersionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      },
+      "delete": {
+        "operationId": "Baselines_withdraw",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "작성 중으로 돌아감"
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}/versions/{versionNo}/review-request/reviewers": {
+      "post": {
+        "operationId": "Baselines_addReviewers",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddReviewersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineVersionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}/versions/{versionNo}/review-request/reviewers/{userId}": {
+      "delete": {
+        "operationId": "Baselines_removeReviewer",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineVersionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}/versions/{versionNo}/decisions": {
+      "post": {
+        "operationId": "Baselines_decide",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "전원 승인이면 status=approved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineVersionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}/revisions": {
+      "post": {
+        "operationId": "Baselines_revise",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "이미 있는 개정 초안",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineVersionDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "새 개정 초안(번호·근거·기반 복사)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineVersionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}/deprecation-request": {
+      "post": {
+        "operationId": "Baselines_deprecate",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BaselineDeprecationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "폐기 검토 요청"
+          },
+          "204": {
+            "description": "승인된 적 없는 초안을 바로 폐기"
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}/versions/{versionNo}/needs-review": {
+      "delete": {
+        "operationId": "Baselines_clearNeedsReview",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearNeedsReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "재검토 완료 — 의견 필수 (FR-016)"
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
         ]
       }
     }
@@ -5173,7 +6813,8 @@
               "grounds",
               "applies",
               "supersedes",
-              "relates"
+              "relates",
+              "extends"
             ]
           },
           "needsReview": {
@@ -5270,6 +6911,13 @@
             "type": "string",
             "description": "마크다운"
           },
+          "anchor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "댓글 대상 위치(예: item:7)"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -5302,6 +6950,7 @@
           "id",
           "author",
           "body",
+          "anchor",
           "createdAt",
           "resolvedBy",
           "resolvedAt",
@@ -5319,6 +6968,11 @@
           "parentId": {
             "type": "string",
             "format": "uuid"
+          },
+          "anchor": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "댓글 대상 위치(예: item:7). 답글은 상위 댓글 위치를 따른다"
           }
         },
         "required": [
@@ -5355,6 +7009,153 @@
             "type": "boolean"
           }
         }
+      },
+      "TechnologyRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "TechnologyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "PostgreSQL"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "defaultCategory": {
+            "$ref": "#/components/schemas/TaxonomyTermDto"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "mergedInto": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TechnologyRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "aliases",
+          "defaultCategory",
+          "active",
+          "mergedInto"
+        ]
+      },
+      "TechnologyPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TechnologyDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
+      },
+      "CreateTechnologyDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "aliases": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "defaultCategoryId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "name",
+          "defaultCategoryId"
+        ]
+      },
+      "UpdateTechnologyDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "aliases": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "defaultCategoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MergeTechnologyDto": {
+        "type": "object",
+        "properties": {
+          "intoId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "남는 기술"
+          }
+        },
+        "required": [
+          "intoId"
+        ]
       },
       "SearchHitDto": {
         "type": "object",
@@ -6293,6 +8094,894 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ScopeViewDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "common",
+              "divisions"
+            ]
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "BaselineSummaryDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VersionStatus"
+              }
+            ]
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "hasOpenDraft": {
+            "type": "boolean"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeViewDto"
+          },
+          "itemCount": {
+            "type": "number"
+          },
+          "needsReview": {
+            "type": "boolean"
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyTermDto"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagDto"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "code",
+          "area",
+          "name",
+          "status",
+          "versionNo",
+          "hasOpenDraft",
+          "scope",
+          "itemCount",
+          "needsReview",
+          "terms",
+          "tags",
+          "updatedAt"
+        ]
+      },
+      "BaselinePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BaselineSummaryDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
+      },
+      "TechnologyBriefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "aliases"
+        ]
+      },
+      "BaselineLevel": {
+        "type": "string",
+        "enum": [
+          "standard",
+          "allowed",
+          "assess",
+          "sunset",
+          "prohibited"
+        ]
+      },
+      "ItemOverrideDto": {
+        "type": "object",
+        "properties": {
+          "citation": {
+            "type": "string"
+          },
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BaselineLevel"
+              }
+            ]
+          },
+          "versionLabel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "citation",
+          "level",
+          "versionLabel"
+        ]
+      },
+      "ItemDto": {
+        "type": "object",
+        "properties": {
+          "no": {
+            "type": "number"
+          },
+          "technology": {
+            "$ref": "#/components/schemas/TechnologyBriefDto"
+          },
+          "category": {
+            "$ref": "#/components/schemas/TaxonomyTermDto"
+          },
+          "minVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maxVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "versionLabel": {
+            "type": "string",
+            "example": "17 이상"
+          },
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BaselineLevel"
+              }
+            ]
+          },
+          "sunsetOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "sunsetPassed": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "replacementNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "citation": {
+            "type": "string",
+            "example": "BSL-TA-0003@v2 #7 PostgreSQL"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "own",
+              "inherited",
+              "overridden",
+              "added"
+            ]
+          },
+          "overrides": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemOverrideDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "commentCount": {
+            "type": "number",
+            "description": "해결 안 된 항목 댓글 수"
+          }
+        },
+        "required": [
+          "no",
+          "technology",
+          "category",
+          "minVersion",
+          "maxVersion",
+          "versionLabel",
+          "level",
+          "sunsetOn",
+          "sunsetPassed",
+          "description",
+          "replacementNo",
+          "citation",
+          "origin",
+          "overrides",
+          "commentCount"
+        ]
+      },
+      "ReferenceDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "citation": {
+            "type": "string"
+          },
+          "latestVersionNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "current",
+              "superseded",
+              "deprecated"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "versionNo",
+          "name",
+          "citation",
+          "latestVersionNo",
+          "state"
+        ]
+      },
+      "BaselinePermissionsDto": {
+        "type": "object",
+        "properties": {
+          "edit": {
+            "type": "boolean"
+          },
+          "requestReview": {
+            "type": "boolean"
+          },
+          "manageReview": {
+            "type": "boolean"
+          },
+          "decide": {
+            "type": "boolean"
+          },
+          "revise": {
+            "type": "boolean"
+          },
+          "deprecate": {
+            "type": "boolean"
+          },
+          "comment": {
+            "type": "boolean"
+          },
+          "metadata": {
+            "type": "boolean"
+          },
+          "export": {
+            "type": "boolean"
+          },
+          "clearNeedsReview": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "edit",
+          "requestReview",
+          "manageReview",
+          "decide",
+          "revise",
+          "deprecate",
+          "comment",
+          "metadata",
+          "export",
+          "clearNeedsReview"
+        ]
+      },
+      "BaselineVersionDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "BSL-TA-0003"
+          },
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "citation": {
+            "type": "string",
+            "example": "BSL-TA-0003@v2"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VersionStatus"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "overview": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeViewDto"
+          },
+          "items": {
+            "description": "유효 항목(기반이 있으면 상속 포함)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDto"
+            }
+          },
+          "grounds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenceDto"
+            }
+          },
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "problems": {
+            "description": "작성 중·반려일 때 검토 요청 사전 검사",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProblemDto"
+            }
+          },
+          "needsReview": {
+            "type": "boolean"
+          },
+          "needsReviewCauses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "latestApprovedVersionNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "author": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "editors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRefDto"
+            }
+          },
+          "approvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewRequest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewRequestDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unresolvedComments": {
+            "type": "number"
+          },
+          "etag": {
+            "type": "string"
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/BaselinePermissionsDto"
+          }
+        },
+        "required": [
+          "code",
+          "area",
+          "versionNo",
+          "citation",
+          "status",
+          "name",
+          "overview",
+          "scope",
+          "items",
+          "grounds",
+          "base",
+          "problems",
+          "needsReview",
+          "needsReviewCauses",
+          "latestApprovedVersionNo",
+          "author",
+          "editors",
+          "approvedAt",
+          "createdAt",
+          "reviewRequest",
+          "unresolvedComments",
+          "etag",
+          "permissions"
+        ]
+      },
+      "BaselineHistoryDto": {
+        "type": "object",
+        "properties": {
+          "versionNo": {
+            "type": "number"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VersionStatus"
+              }
+            ]
+          },
+          "author": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "approvedBy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRefDto"
+            }
+          },
+          "approvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rejectionReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "versionNo",
+          "status",
+          "author",
+          "approvedBy",
+          "approvedAt",
+          "rejectionReasons",
+          "createdAt"
+        ]
+      },
+      "BaselineDetailDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "owner": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "lifecycle": {
+            "type": "string",
+            "enum": [
+              "active",
+              "deprecated"
+            ]
+          },
+          "replacedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "current": {
+            "$ref": "#/components/schemas/BaselineVersionDto"
+          },
+          "openDraftVersionNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BaselineHistoryDto"
+            }
+          },
+          "referencedBy": {
+            "description": "이 기준선을 참조하는 산출물(볼 수 있는 것만)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkDto"
+            }
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyTermDto"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagDto"
+            }
+          },
+          "etag": {
+            "type": "string",
+            "description": "메타데이터 락(PATCH /artifacts/{code}/metadata)"
+          }
+        },
+        "required": [
+          "code",
+          "area",
+          "owner",
+          "lifecycle",
+          "replacedBy",
+          "current",
+          "openDraftVersionNo",
+          "versions",
+          "referencedBy",
+          "terms",
+          "tags",
+          "etag"
+        ]
+      },
+      "BaselineScopeDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "common",
+              "divisions"
+            ]
+          },
+          "codes": {
+            "type": "array",
+            "description": "kind=divisions일 때 1개 이상",
+            "items": {
+              "type": "string",
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "CreateBaselineDto": {
+        "type": "object",
+        "properties": {
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "scope": {
+            "$ref": "#/components/schemas/BaselineScopeDto"
+          },
+          "overview": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "마크다운"
+          }
+        },
+        "required": [
+          "area",
+          "name",
+          "scope"
+        ]
+      },
+      "CreatedBaselineDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "BSL-TA-0003"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ItemInputDto": {
+        "type": "object",
+        "properties": {
+          "no": {
+            "type": "number",
+            "minimum": 1,
+            "description": "기존 항목 번호. 새 항목은 생략(서버 발급)"
+          },
+          "technologyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 20,
+            "example": "17"
+          },
+          "maxVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 20
+          },
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BaselineLevel"
+              }
+            ]
+          },
+          "sunsetOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "level=sunset일 때만"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "마크다운"
+          },
+          "replacementNo": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 1
+          }
+        },
+        "required": [
+          "technologyId",
+          "categoryId",
+          "level"
+        ]
+      },
+      "EditBaselineDraftDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "scope": {
+            "$ref": "#/components/schemas/BaselineScopeDto"
+          },
+          "overview": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "items": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemInputDto"
+            }
+          },
+          "grounds": {
+            "maxItems": 20,
+            "example": [
+              "PRN-TA-0001@v1"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "base": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "BSL-TA-0001@v3"
+          }
+        },
+        "required": [
+          "name",
+          "scope",
+          "overview",
+          "items",
+          "grounds"
+        ]
+      },
+      "ReferenceCandidateDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "citation": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeViewDto"
+          }
+        },
+        "required": [
+          "code",
+          "versionNo",
+          "name",
+          "citation",
+          "scope"
+        ]
+      },
+      "BaselineDeprecationDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000
+          },
+          "replacementCode": {
+            "type": "string",
+            "example": "BSL-TA-0004",
+            "description": "대체 기준선(승인된 BSL)"
+          },
+          "reviewerIds": {
+            "maxItems": 10,
+            "description": "승인본이 있으면 필수",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ClearNeedsReviewDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000
           }
         },
         "required": [
