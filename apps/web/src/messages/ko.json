@@ -1080,6 +1080,26 @@
       "again": "인쇄",
       "filters": "영역 {area} · 사업부문 {division}",
       "grounds": "근거 원칙"
+    },
+    "compare": {
+      "title": "v{a} ↔ v{b} 비교",
+      "a": "이전",
+      "b": "이후",
+      "legend": "초록은 이후 버전에 더해진 내용, 빨강은 빠진 내용입니다",
+      "same": "두 버전의 내용이 같습니다",
+      "items": "기준 항목",
+      "added": "추가",
+      "removed": "삭제",
+      "changed": "변경",
+      "level": "채택 수준",
+      "range": "버전 범위",
+      "sunset": "퇴출 기한",
+      "description": "설명",
+      "category": "카테고리",
+      "technology": "기술",
+      "noItemChanges": "항목 변경이 없습니다",
+      "grounds": "근거 원칙",
+      "base": "기반 기준선"
     }
   }
 }

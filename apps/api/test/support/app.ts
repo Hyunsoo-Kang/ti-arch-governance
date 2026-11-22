@@ -7,6 +7,7 @@ import { AppModule } from '../../src/app.module.js'
 import { configureApp } from '../../src/app.factory.js'
 
 export const TEST_ORIGIN = 'http://localhost:3000'
+export const TEST_CRON_SECRET = 'cron-secret-for-tests-only'
 export const TEST_PROXY_SECRET = 'test-proxy-secret-0001'
 export const TEST_PII_KEY = 'test-pii-key-0123456789abcdef01234567'
 
@@ -14,6 +15,7 @@ export const testEnv = (): Record<string, string> => ({
   NODE_ENV: 'test',
   DATABASE_URL: inject('appUrl'),
   INTERNAL_PROXY_SECRET: TEST_PROXY_SECRET,
+  CRON_SECRET: TEST_CRON_SECRET,
   ALLOWED_EMAIL_DOMAINS: 'example.com',
   BOOTSTRAP_ADMIN_EMAILS: 'boot@example.com',
   AUTH_CODE_PEPPER: 'test-pepper-0123456789abcdef0123456789',

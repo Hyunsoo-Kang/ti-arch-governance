@@ -274,7 +274,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   태그·기술 카테고리 편집 — 002 `metadata-editor.tsx`를 `apps/web/src/features/review-editor/`로 옮겨 함께 씀, FR-002):
   `apps/web/src/app/(shell)/baselines/[code]/page.tsx`, `apps/web/src/app/(shell)/baselines/[code]/v/[versionNo]/page.tsx`,
   `apps/web/src/features/baselines/effective-items-table.tsx`
-- [ ] T056 [P] [US3] 항목 단위 버전 비교 화면을 만든다(추가·삭제·수준·범위·설명 변경, 근거·기반 차이):
+- [X] T056 [P] [US3] 항목 단위 버전 비교 화면을 만든다(추가·삭제·수준·범위·설명 변경, 근거·기반 차이):
   `apps/web/src/app/(shell)/baselines/[code]/compare/page.tsx`, `apps/web/src/features/baselines/baseline-diff.tsx`
 - [ ] T057 [P] [US3] ⌘K 검색 결과에 기준선을 표시한다: `apps/web/src/app/(shell)/command-palette.tsx`
 
@@ -325,27 +325,27 @@ cron 호출 → 기한 경과 할 일(중복 없음)
 
 ### Tests for User Story 5
 
-- [ ] T066 [P] [US5] 기한 경과 판정 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/sunset.spec.ts`
+- [X] T066 [P] [US5] 기한 경과 판정 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/sunset.spec.ts`
   - KST 날짜 경계, 이미 알린 항목 제외(data-model.md `BaselineSunsetNotice.versionId`·`BaselineSunsetNotice.itemNo`), 최신 승인본만
-- [ ] T067 [P] [US5] 개정·전파 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
+- [X] T067 [P] [US5] 개정·전파 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
   - 개정 초안이 번호·근거·기반 복사, 열린 개정 하나, 근거 원칙 개정·폐기 → 재검토 필요(원인 문구), 기반 개정·폐기 →
     재검토 필요, 재검토 완료(의견 10자) 해제·감사, 폐기 요청·대체 기준선, cron 비밀값 401·처리·멱등
 - [ ] T068 [P] [US5] 개정·재검토 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`(test 추가)
 
 ### Implementation for User Story 5
 
-- [ ] T069 [US5] 개정·폐기·재검토 완료 경로를 더한다: `apps/api/src/modules/baselines/application/baseline-writer.ts`,
+- [X] T069 [US5] 개정·폐기·재검토 완료 경로를 더한다: `apps/api/src/modules/baselines/application/baseline-writer.ts`,
   `apps/api/src/modules/baselines/presentation/baselines.controller.ts`
   - contracts/openapi.yaml `POST /baselines/{code}/revisions`, `deprecation-request`, `DELETE …/needs-review`,
     data-model.md `Baseline.replacedByArtifactId`(승인된 다른 BSL만)
-- [ ] T070 [US5] 퇴출 기한 Cron을 만든다: `apps/api/src/modules/baselines/domain/sunset.ts`,
+- [X] T070 [US5] 퇴출 기한 Cron을 만든다: `apps/api/src/modules/baselines/domain/sunset.ts`,
   `apps/api/src/modules/baselines/application/sunset-check.ts`, `apps/api/src/modules/baselines/presentation/cron.controller.ts`,
   `apps/api/vercel.json`(crons, 매일 15:10 UTC = 00:10 KST), `apps/api/.env.example`(`CRON_SECRET` 이름만)
   - 커널 `flagNeedsReview` + 할 일 `baseline_sunset_passed`, data-model.md `BaselineSunsetNotice.notifiedAt` 기록(B10)
-- [ ] T071 [US5] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
-- [ ] T072 [US5] 상세 화면에 개정·폐기(HoldButton)·재검토 완료(원인 목록 + 의견)·"B로 대체됨"을 더한다:
+- [X] T071 [US5] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
+- [X] T072 [US5] 상세 화면에 개정·폐기(HoldButton)·재검토 완료(원인 목록 + 의견)·"B로 대체됨"을 더한다:
   `apps/web/src/app/(shell)/baselines/[code]/page.tsx`, `apps/web/src/features/baselines/needs-review-panel.tsx`
-- [ ] T073 [P] [US5] 편집기에 기반 버전 올리기와 "새 기반에서 사라진 항목 → 추가 항목" 안내를 더한다:
+- [X] T073 [P] [US5] 편집기에 기반 버전 올리기와 "새 기반에서 사라진 항목 → 추가 항목" 안내를 더한다:
   `apps/web/src/features/baselines/base-picker.tsx`, `apps/web/src/features/baselines/items-editor.tsx`
 
 **Checkpoint**: US5 테스트 통과

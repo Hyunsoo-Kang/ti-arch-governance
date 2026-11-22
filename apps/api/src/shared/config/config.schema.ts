@@ -13,6 +13,8 @@ export const configSchema = z
     PORT: z.coerce.number().int().positive().default(4000),
     DATABASE_URL: z.url(),
     INTERNAL_PROXY_SECRET: z.string().min(16),
+    /** Vercel Cron 요청 인증(Authorization: Bearer). 없으면 cron 엔드포인트는 모두 401 */
+    CRON_SECRET: z.string().min(16).optional(),
     ALLOWED_EMAIL_DOMAINS: csv.pipe(z.array(z.string()).min(1)),
     BOOTSTRAP_ADMIN_EMAILS: csv.default([]),
     FIXED_CODE_EMAILS: csv.default([]),

@@ -109,7 +109,9 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
                         {t('replacement', { no: item.replacementNo })}
                       </a>
                     ) : item.replacementNo ? (
-                      <span className="text-xs text-muted">{t('replacement', { no: item.replacementNo })}</span>
+                      <span className="text-xs text-muted">
+                        {t('replacement', { no: item.replacementNo })}
+                      </span>
                     ) : null}
                     <span className="ml-auto flex items-center gap-1">
                       {item.commentCount > 0 ? (

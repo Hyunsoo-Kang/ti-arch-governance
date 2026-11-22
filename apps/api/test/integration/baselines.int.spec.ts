@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
+import { SunsetCheck } from '../../src/modules/baselines/application/sunset-check.js'
+import { createTestApp, TEST_CRON_SECRET, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import { ownerDb, resetDatabase } from '../support/db.js'
 import { createUser, type TestUser } from '../support/session.js'
 
@@ -520,6 +521,173 @@ describe('기준선 (003)', () => {
       await call('post', '/baselines/exports', finSales)
         .send({ kind: 'baseline', baselineCode: fin.code, versionNo: 1 })
         .expect(403)
+    })
+  })
+
+  describe('개정·전파·기한 경과 (US5)', () => {
+    it('개정은 번호·근거·기반을 이어받고, 근거 원칙·기반 기준선이 개정되면 재검토 필요와 원인이 생기며 재검토 완료로 푼다', async () => {
+      const commonTa = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'COMMON' }] })
+      const commonTa2 = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'COMMON' }] })
+      const finTa = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const finTa2 = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const prn = await approvedPrinciple(commonTa, commonTa2, { kind: 'common' })
+      const pg = await tech(commonTa, 'PostgreSQL')
+      const kafka = await tech(commonTa, 'Apache Kafka')
+      const base = await draft(commonTa, { kind: 'common' }, { grounds: [prn], items: [item(pg)] })
+      await approve(base.code, commonTa, [commonTa2])
+      const fin = await draft(
+        finTa,
+        { kind: 'divisions', codes: ['FIN'] },
+        {
+          grounds: [prn],
+          base: `${base.code}@v1`,
+          items: [item(kafka), item(pg, { level: 'allowed' })],
+        },
+      )
+      await approve(fin.code, finTa, [finTa2])
+
+      const revised = (await call('post', `/baselines/${fin.code}/revisions`, finTa).expect(201))
+        .body as Version
+      expect(revised.versionNo).toBe(2)
+      expect(
+        revised.items
+          .filter((i) => i.origin !== 'inherited')
+          .map((i) => i.no)
+          .sort(),
+      ).toEqual([1, 2])
+      expect(revised.grounds.map((g) => g.citation)).toEqual([prn])
+      expect(revised.base?.citation).toBe(`${base.code}@v1`)
+      expect((await call('post', `/baselines/${fin.code}/revisions`, finTa).expect(200)).body).toMatchObject({
+        versionNo: 2,
+      })
+      expect(
+        await ownerDb().baselineItem.count({
+          where: { version: { artifact: { code: fin.code }, versionNo: 2 } },
+        }),
+      ).toBe(2)
+
+      const prnCode = prn.split('@')[0] ?? ''
+      await call('post', `/principles/${prnCode}/revisions`, commonTa).expect(201)
+      await call('post', `/principles/${prnCode}/versions/2/review-request`, commonTa)
+        .send({ reviewerIds: [commonTa2.id] })
+        .expect(201)
+      await call('post', `/principles/${prnCode}/versions/2/decisions`, commonTa2)
+        .send({ decision: 'approve' })
+        .expect(200)
+
+      const flagged = await version(finTa, fin.code)
+      expect(flagged.needsReview).toBe(true)
+      expect(flagged.needsReviewCauses).toEqual([`근거 원칙 ${prnCode}이 v2로 개정됨`])
+      expect(
+        await ownerDb().workItem.findMany({
+          where: { assigneeId: finTa.id, kind: 'needs_review', doneAt: null },
+        }),
+      ).toHaveLength(1)
+
+      await call('delete', `/baselines/${fin.code}/versions/1/needs-review`, finTa)
+        .send({ reason: '짧음' })
+        .expect(400)
+      await call('delete', `/baselines/${fin.code}/versions/1/needs-review`, finTa)
+        .send({ reason: '원칙 개정 내용이 기준선에 영향 없음' })
+        .expect(204)
+      expect((await version(finTa, fin.code)).needsReview).toBe(false)
+      expect(
+        await ownerDb().auditEntry.findMany({
+          where: { action: 'artifact.review_cleared', targetId: fin.code },
+        }),
+      ).toHaveLength(1)
+
+      await call('post', `/baselines/${base.code}/revisions`, commonTa).expect(201)
+      const v2 = await version(commonTa, base.code, 2)
+      await save(
+        commonTa,
+        base.code,
+        v2.etag,
+        {
+          name: '기준선',
+          scope: { kind: 'common' },
+          overview: '',
+          grounds: [prn.replace('@v1', '@v2')],
+          items: [item(pg, { no: 1, minVersion: '15' })],
+        },
+        2,
+      ).expect(200)
+      await approve(base.code, commonTa, [commonTa2], 2)
+      expect((await version(finTa, fin.code)).needsReviewCauses).toEqual([
+        `기반 기준선 ${base.code}이 v2로 개정됨`,
+      ])
+    })
+
+    it('폐기 요청이 전원 승인되면 폐기되고 대체 기준선이 남는다', async () => {
+      const finTa = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const finTa2 = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const finTa3 = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const prn = await approvedPrinciple(finTa2, finTa3, { kind: 'divisions', codes: ['FIN'] })
+      const pg = await tech(finTa, 'PostgreSQL')
+      const scope = { kind: 'divisions', codes: ['FIN'] }
+      const old = await draft(finTa, scope, { grounds: [prn], items: [item(pg)] })
+      await approve(old.code, finTa, [finTa2])
+      const next = await draft(finTa, scope, { grounds: [prn], items: [item(pg, { minVersion: '15' })] })
+      await approve(next.code, finTa, [finTa2])
+
+      await call('post', `/baselines/${old.code}/deprecation-request`, finTa)
+        .send({ reason: '새 기준선으로 통합합니다', replacementCode: next.code, reviewerIds: [finTa2.id] })
+        .expect(201)
+      await call('post', `/baselines/${old.code}/versions/1/decisions`, finTa2)
+        .send({ decision: 'approve' })
+        .expect(200)
+      const detail = (await call('get', `/baselines/${old.code}`, finTa).expect(200)).body as {
+        lifecycle: string
+        replacedBy: string
+      }
+      expect(detail).toMatchObject({ lifecycle: 'deprecated', replacedBy: next.code })
+      const list = (await call('get', '/baselines', finTa).expect(200)).body as { items: { code: string }[] }
+      expect(list.items.map((i) => i.code)).not.toContain(old.code)
+    })
+
+    it('퇴출 기한이 지나면 cron이 재검토 필요·할 일을 한 번만 만들고, 비밀값이 없으면 거부한다', async () => {
+      const finTa = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const finTa2 = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const prn = await approvedPrinciple(finTa2, finTa, { kind: 'divisions', codes: ['FIN'] })
+      const centos = await tech(finTa, 'CentOS')
+      const rocky = await tech(finTa, 'Rocky Linux')
+      const { code } = await draft(
+        finTa,
+        { kind: 'divisions', codes: ['FIN'] },
+        {
+          grounds: [prn],
+          items: [item(rocky), item(centos, { level: 'sunset', sunsetOn: '2030-06-30', replacementNo: 1 })],
+        },
+      )
+      await approve(code, finTa, [finTa2])
+
+      await t.http().get('/api/v1/internal/cron/baseline-sunsets').expect(401)
+      await t
+        .http()
+        .get('/api/v1/internal/cron/baseline-sunsets')
+        .set('Authorization', 'Bearer wrong-secret-0000000')
+        .expect(401)
+      expect(
+        (
+          await t
+            .http()
+            .get('/api/v1/internal/cron/baseline-sunsets')
+            .set('Authorization', `Bearer ${TEST_CRON_SECRET}`)
+            .expect(200)
+        ).body,
+      ).toEqual({ flagged: 0 })
+
+      const sunset = t.app.get(SunsetCheck)
+      expect(await sunset.run(new Date('2030-07-01T00:00:00Z'))).toEqual({ flagged: 1 })
+      expect(await sunset.run(new Date('2030-07-02T00:00:00Z'))).toEqual({ flagged: 0 })
+      const v = await version(finTa, code)
+      expect(v.needsReview).toBe(true)
+      expect(v.needsReviewCauses).toEqual(['항목 #2 CentOS 퇴출 기한(2030-06-30) 지남'])
+      expect(
+        await ownerDb().workItem.findMany({
+          where: { assigneeId: finTa.id, kind: 'baseline_sunset_passed', doneAt: null },
+        }),
+      ).toHaveLength(1)
     })
   })
 })

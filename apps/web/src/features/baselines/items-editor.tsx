@@ -58,6 +58,7 @@ function Row({
   disabled,
   flagged,
   overrides,
+  origin,
   onChange,
   onRemove,
 }: {
@@ -67,6 +68,7 @@ function Row({
   disabled: boolean
   flagged: boolean
   overrides: ItemView['overrides']
+  origin: ItemView['origin'] | null
   onChange: (next: DraftItem) => void
   onRemove: () => void
 }) {
@@ -217,6 +219,11 @@ function Row({
           />
           {item.open ? t('hideDescription') : t('showDescription')}
         </button>
+        {origin === 'added' ? (
+          <span className="ml-auto rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted">
+            {t('added')}
+          </span>
+        ) : null}
         {overrides ? (
           <span className="ml-auto inline-flex items-center gap-2 text-xs text-muted">
             {t('overridden')}
@@ -367,6 +374,11 @@ export function ItemsEditor({
                 disabled={disabled}
                 flagged={item.no !== undefined && flaggedNos.has(item.no)}
                 overrides={overridesOf(item.no)}
+                origin={
+                  item.no === undefined
+                    ? null
+                    : (views.find((v) => v.no === item.no && v.origin !== 'inherited')?.origin ?? null)
+                }
                 onChange={(next) => onChange(items.map((current, i) => (i === index ? next : current)))}
                 onRemove={() => onChange(items.filter((_, i) => i !== index))}
               />

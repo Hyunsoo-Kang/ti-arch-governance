@@ -25,21 +25,24 @@ import { BaselineReview } from './application/baseline-review.js'
 import { BaselineViews } from './application/baseline-views.js'
 import { BaselineWriter } from './application/baseline-writer.js'
 import { RadarQuery } from './application/radar-query.js'
+import { SunsetCheck } from './application/sunset-check.js'
 import { BASELINE_SCHEMA, parseBody } from './domain/baseline-body.js'
 import { PrismaBaselineRepository } from './infrastructure/prisma-baseline.repository.js'
 import { BaselinesController } from './presentation/baselines.controller.js'
+import { CronController } from './presentation/cron.controller.js'
 import { RadarController } from './presentation/radar.controller.js'
 import { stripMarkdown } from '../../shared/text/markdown.js'
 
 @Module({
   imports: [ArtifactsModule, UsersModule, InboxModule, ReviewsModule, TaxonomyModule],
-  controllers: [RadarController, BaselinesController],
+  controllers: [RadarController, CronController, BaselinesController],
   providers: [
     BaselineWriter,
     BaselineReview,
     BaselineViews,
     BaselineQueries,
     RadarQuery,
+    SunsetCheck,
     { provide: BASELINE_REPOSITORY, useClass: PrismaBaselineRepository },
   ],
 })
