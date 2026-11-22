@@ -1,6 +1,5 @@
 import { NestFactory } from '@nestjs/core'
 import { AppModule } from '../src/app.module.js'
-import { ArtifactKernel } from '../src/modules/artifacts/index.js'
 import { PrincipleReview } from '../src/modules/principles/application/principle-review.js'
 import { PrincipleWriter } from '../src/modules/principles/application/principle-writer.js'
 import { SUBJECT_READER, type SubjectReader } from '../src/modules/users/index.js'
@@ -98,21 +97,7 @@ async function main(): Promise<void> {
     await review.request(choi, prn, 1, undefined, [ids.get('yoon-aa') ?? ''])
     await review.decide(await subject('yoon-aa'), prn, 1, { decision: 'approve', comment: '시험 승인' })
 
-    const kernel = app.get(ArtifactKernel, { strict: false })
-    const kim = await subject('kim-ta')
-    const bsl = await kernel.create(kim, {
-      type: 'BSL',
-      architectArea: 'TA',
-      divisionCodes: ['FIN'],
-      title: '금융 클라우드 기준선',
-      summary: '시험용 기준선',
-      body: { text: '관리형 Kubernetes를 기본으로 한다' },
-      bodySchema: 'baseline@1',
-    })
-    await kernel.addReference(kim, { code: bsl.code, versionNo: 1 }, `${prn}@v1`, 'grounds')
-    await kernel.transition(kim, bsl.code, 1, 'in_review')
-    await kernel.transition(await subject('seo-ta'), bsl.code, 1, 'approved')
-    process.stdout.write(`${prn}@v1(승인), ${bsl.code}@v1(승인, ${prn}@v1 참조), 사용자 ${USERS.length}명\n`)
+    process.stdout.write(`${prn}@v1(승인), 사용자 ${USERS.length}명\n`)
   } finally {
     await app.close()
   }

@@ -40,7 +40,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 
 **Purpose**: 모듈 골격과 진입점
 
-- [ ] T001 [P] 기준선 모듈 골격을 만든다: `apps/api/src/modules/baselines/{domain,application,infrastructure,presentation}/`,
+- [X] T001 [P] 기준선 모듈 골격을 만든다: `apps/api/src/modules/baselines/{domain,application,infrastructure,presentation}/`,
   `baselines.module.ts`, `index.ts`. `apps/api/src/app.module.ts`에 등록한다
 - [X] T002 [P] 검토 공통 모듈 골격을 만든다: `apps/api/src/modules/reviews/{domain,application,infrastructure}/`,
   `reviews.module.ts`, `index.ts`(ADR-0020). `apps/api/src/app.module.ts`에 등록한다
@@ -95,7 +95,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   `apps/api/src/modules/artifacts/application/artifact-kernel.service.ts`, `apps/api/src/modules/artifacts/application/comments.service.ts`,
   `apps/api/src/modules/artifacts/domain/comment.ts`, `apps/api/src/modules/artifacts/presentation/dto/comment.dto.ts`
   - data-model.md `ReferenceRelation`(`extends` 추가), `ArtifactComment.anchor`, 커널 명령 `flagNeedsReview`
-- [ ] T013 커널 일반 생성·전이 API에서 BSL을 막는다(PRN과 같음): `apps/api/src/modules/artifacts/presentation/artifacts.controller.ts`,
+- [X] T013 커널 일반 생성·전이 API에서 BSL을 막는다(PRN과 같음): `apps/api/src/modules/artifacts/presentation/artifacts.controller.ts`,
   `apps/api/src/modules/artifacts/application/artifact-kernel.service.ts`(B14)
   - 같은 작업에서 BSL을 커널로 직접 만들던 곳의 시험 유형을 ADR로 바꾼다: `apps/api/test/integration/artifacts.int.spec.ts`,
     `apps/api/test/integration/artifacts-kernel-ext.int.spec.ts`, `apps/api/test/integration/search.int.spec.ts`,
@@ -147,7 +147,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 - [X] T023 [P] [US1] 사전 검사 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/readiness.spec.ts`
   - data-model.md "검증 규칙 요약"의 `incomplete`·`grounds-scope`·`item-overlap`·`sunset-date`·`override-overlap`·
     `missing-replacement`(경고) 각 케이스와 항목 번호 반환
-- [ ] T024 [P] [US1] 작성 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`
+- [X] T024 [P] [US1] 작성 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`
   - 금융 TA 초안 생성(`BSL-TA-NNNN`, v1 draft), 다른 영역·영업 403, 저장 시 번호 발급·`baseline_item` 행 재작성
   - `If-Match` 충돌 409, 근거 후보는 범위를 덮는 승인 원칙만, 기반 후보는 같은 영역 전사 공통 승인 기준선만
   - 기반 지정 후 응답 항목에 상속 표시, 전사 공통 기준선에 기반 지정 422, 편집자 기록
@@ -156,7 +156,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 
 ### Implementation for User Story 1
 
-- [ ] T026 [US1] 기준선 스키마 마이그레이션을 만든다: `apps/api/prisma/migrations/0017_baselines/migration.sql`,
+- [X] T026 [US1] 기준선 스키마 마이그레이션을 만든다: `apps/api/prisma/migrations/0017_baselines/migration.sql`,
   `apps/api/prisma/schema/baselines.prisma`
   - data-model.md `Baseline.artifactId`·`Baseline.nextItemNo`·`Baseline.replacedByArtifactId`
   - data-model.md `BaselineItem.versionId`·`BaselineItem.itemNo`·`BaselineItem.technologyId`·`BaselineItem.categoryId`·
@@ -171,19 +171,19 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   - 평문에는 개요 + 항목 기술 이름·별칭을 넣는다
 - [X] T029 [P] [US1] 항목 번호·유효 항목·사전 검사 도메인을 만든다: `apps/api/src/modules/baselines/domain/item-numbering.ts`,
   `apps/api/src/modules/baselines/domain/effective-items.ts`, `apps/api/src/modules/baselines/domain/readiness.ts`
-- [ ] T030 [P] [US1] 기준선 접근 판정을 만든다(원칙과 같은 영역·범위 규칙, 유형 BSL):
+- [X] T030 [P] [US1] 기준선 접근 판정을 만든다(원칙과 같은 영역·범위 규칙, 유형 BSL):
   `apps/api/src/modules/baselines/domain/baseline-access.ts`
-- [ ] T031 [US1] 저장소를 만든다(본문 저장과 같은 트랜잭션에서 `baseline_item` 재작성, 번호 증가. data-model.md
+- [X] T031 [US1] 저장소를 만든다(본문 저장과 같은 트랜잭션에서 `baseline_item` 재작성, 번호 증가. data-model.md
   `BaselineItem.minKey`·`BaselineItem.maxKey`는 T027 함수로 계산, `BaselineItem.position`은 본문 배열 순서):
   `apps/api/src/modules/baselines/application/baseline.repository.ts`,
   `apps/api/src/modules/baselines/infrastructure/prisma-baseline.repository.ts`
-- [ ] T032 [US1] 작성 명령을 만든다: `apps/api/src/modules/baselines/application/baseline-writer.ts`
+- [X] T032 [US1] 작성 명령을 만든다: `apps/api/src/modules/baselines/application/baseline-writer.ts`
   - 생성, 초안 저장(반려 → 작성 중, 번호 발급, 근거 `setReferences(grounds)`, 기반 `setReferences(extends)`, 범위 `setDivisions`,
     편집자 기록), 근거·기반 후보 조회(FR-008·FR-010a)
   - data-model.md `Item.technologyId`는 저장 시 `resolve` 결과로 정리하고 사용 중지 기술은 새 항목에서 거부한다.
     `Item.categoryId`는 기존 항목이 쓰던 사용 중지 카테고리만 유지하고 새로 고를 때는 사용 중인 카테고리만 허용한다
   - 감사: `baseline.created`, 버전·편집자별 첫 저장 `baseline.draft_edited`, 검토 요청 시점 본문 지문(FR-029, 002와 같은 방식)
-- [ ] T033 [US1] 컨트롤러와 DTO를 만든다: `apps/api/src/modules/baselines/presentation/baselines.controller.ts`,
+- [X] T033 [US1] 컨트롤러와 DTO를 만든다: `apps/api/src/modules/baselines/presentation/baselines.controller.ts`,
   `apps/api/src/modules/baselines/presentation/dto/baseline.dto.ts`
   - contracts/openapi.yaml `POST /baselines`, `GET·PATCH /baselines/{code}/versions/{versionNo}`(ETag·If-Match),
     `grounds-candidates`, `base-candidates`. 응답에 `problems`(사전 검사) 포함
@@ -214,9 +214,9 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 
 ### Tests for User Story 2
 
-- [ ] T040 [P] [US2] 기준선 전이 규칙 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/baseline-rules.spec.ts`
+- [X] T040 [P] [US2] 기준선 전이 규칙 단위 테스트를 쓴다: `apps/api/src/modules/baselines/domain/baseline-rules.spec.ts`
   - 직접 커널 전이 거부, 승인 시 근거·기반 낡음 거부, 사전 검사 재확인
-- [ ] T041 [P] [US2] 검토 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
+- [X] T041 [P] [US2] 검토 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
   - 사전 검사 422 각 type, 부분 승인 → 전원 승인, 즉시 반려, 철회·재요청 초기화, 자기 승인 403, 부문 덮개
   - 항목 댓글(`anchor = item:{no}`) 알림, 승인 후 영업 노출, 근거 원칙 폐기 후 승인 409
   - 감사: 생성·첫 저장·요청 지문·검토자별 결정·전이가 감사 이력에 남음(FR-029)
@@ -225,13 +225,13 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 
 ### Implementation for User Story 2
 
-- [ ] T043 [US2] 기준선 전이 규칙과 검토 프로필을 만든다: `apps/api/src/modules/baselines/domain/baseline-rules.ts`,
+- [X] T043 [US2] 기준선 전이 규칙과 검토 프로필을 만든다: `apps/api/src/modules/baselines/domain/baseline-rules.ts`,
   `apps/api/src/modules/baselines/application/baseline-review-profile.ts`
   - contracts/kernel-changes.md `ReviewProfile` 기준선 열(`checkReady`·`onApproved`·`onDeprecated`·`inbox`·`link`)
-- [ ] T044 [US2] 검토 경로를 컨트롤러에 더한다(002와 같은 요청·응답, 공통 모듈 호출):
+- [X] T044 [US2] 검토 경로를 컨트롤러에 더한다(002와 같은 요청·응답, 공통 모듈 호출):
   `apps/api/src/modules/baselines/presentation/baselines.controller.ts`
   - `reviewer-candidates`, `review-request`(POST·DELETE), `review-request/reviewers`, `decisions`
-- [ ] T045 [US2] 기준선 댓글 정책(해당 영역 아키텍트 + 지정 검토자)을 커널에 등록한다:
+- [X] T045 [US2] 기준선 댓글 정책(해당 영역 아키텍트 + 지정 검토자)을 커널에 등록한다:
   `apps/api/src/modules/baselines/domain/baseline-rules.ts`, `apps/api/src/modules/baselines/baselines.module.ts`
 - [ ] T046 [US2] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
 - [ ] T047 [US2] 항목 댓글 UI를 만든다(항목 행의 댓글 개수 배지, 항목 지정 댓글 쓰기, 스레드에 항목 표시):

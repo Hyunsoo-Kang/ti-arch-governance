@@ -17,7 +17,17 @@ import {
 } from 'class-validator'
 import { ARCHITECT_AREAS, DIVISION_CODES } from '../../../../shared/authz/index.js'
 import { LinkDto, UserRefDto } from '../../../artifacts/index.js'
+import { ReviewRequestDto } from '../../../reviews/index.js'
 import { TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
+
+export {
+  AddReviewersDto,
+  CandidateDto,
+  DecideDto,
+  RequestReviewDto,
+  ReviewerDto,
+  ReviewRequestDto,
+} from '../../../reviews/index.js'
 
 const SCOPE_DIVISIONS = DIVISION_CODES.filter((c) => c !== 'COMMON')
 const STATUSES = ['draft', 'in_review', 'approved', 'rejected', 'waived', 'superseded', 'deprecated'] as const
@@ -108,26 +118,6 @@ export class EditPrincipleDraftDto extends PrincipleFieldsDto {
   scope?: PrincipleScopeDto
 }
 
-export class ReviewerDto {
-  @ApiProperty({ type: UserRefDto }) user: UserRefDto
-  @ApiProperty({ enum: ['pending', 'approved', 'rejected'] }) decision: string
-  @ApiProperty({ type: String, nullable: true }) comment: string | null
-  @ApiProperty({ type: String, format: 'date-time', nullable: true }) decidedAt: string | null
-  @ApiProperty() removed: boolean
-  @ApiProperty({ type: [String], description: '이 검토자가 덮는 부문' }) divisionCodes: string[]
-}
-
-export class ReviewRequestDto {
-  @ApiProperty({ format: 'uuid' }) id: string
-  @ApiProperty({ enum: ['approve', 'deprecate'] }) kind: string
-  @ApiProperty({ enum: ['open', 'approved', 'rejected', 'withdrawn'] }) status: string
-  @ApiProperty({ type: String, nullable: true }) reason: string | null
-  @ApiProperty({ type: String, nullable: true }) replacementCode: string | null
-  @ApiProperty({ type: UserRefDto }) requestedBy: UserRefDto
-  @ApiProperty({ format: 'date-time' }) requestedAt: string
-  @ApiProperty({ type: [ReviewerDto] }) reviewers: ReviewerDto[]
-}
-
 export class PrinciplePermissionsDto {
   @ApiProperty() edit: boolean
   @ApiProperty() requestReview: boolean
@@ -171,47 +161,6 @@ export class PrincipleVersionDto {
 
 export class CreatedPrincipleDto {
   @ApiProperty({ example: 'PRN-TA-0003' }) code: string
-}
-
-export class RequestReviewDto {
-  @ApiProperty({ type: [String], format: 'uuid', minItems: 1, maxItems: 10 })
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(10)
-  @IsUUID('all', { each: true })
-  reviewerIds: string[]
-}
-
-export class AddReviewersDto {
-  @ApiProperty({ type: [String], format: 'uuid', minItems: 1, maxItems: 10 })
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(10)
-  @IsUUID('all', { each: true })
-  userIds: string[]
-}
-
-export class DecideDto {
-  @ApiProperty({ enum: ['approve', 'reject'] })
-  @IsIn(['approve', 'reject'])
-  decision: 'approve' | 'reject'
-
-  @ApiPropertyOptional({ maxLength: 2000, description: 'reject면 10자 이상 필수' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(2000)
-  comment?: string
-
-  @ApiPropertyOptional({ description: '해결 안 된 댓글이 있어도 승인' })
-  @IsOptional()
-  @IsBoolean()
-  acknowledgeUnresolved?: boolean
-}
-
-export class CandidateDto {
-  @ApiProperty({ format: 'uuid' }) userId: string
-  @ApiProperty() name: string
-  @ApiProperty({ type: [String] }) divisionCodes: string[]
 }
 
 const toArray = ({ value }: { value: unknown }) =>

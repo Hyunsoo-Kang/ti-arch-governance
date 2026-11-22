@@ -47,13 +47,15 @@ model Artifact {
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 
-  divisions  ArtifactDivision[]
-  principle  Principle?          @relation("principle")
-  replacing  Principle[]         @relation("principle_replacement")
-  versions   ArtifactVersion[]
-  referredBy ArtifactReference[] @relation("target")
-  terms      ArtifactTerm[]
-  tags       ArtifactTag[]
+  divisions          ArtifactDivision[]
+  principle          Principle?          @relation("principle")
+  baseline           Baseline?           @relation("baseline")
+  replacingBaselines Baseline[]          @relation("baseline_replacement")
+  replacing          Principle[]         @relation("principle_replacement")
+  versions           ArtifactVersion[]
+  referredBy         ArtifactReference[] @relation("target")
+  terms              ArtifactTerm[]
+  tags               ArtifactTag[]
 
   @@index([type], map: "artifact_type_idx")
   @@index([searchTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_search_title_trgm")
@@ -93,12 +95,13 @@ model ArtifactVersion {
   createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
-  artifact     Artifact                @relation(fields: [artifactId], references: [id])
-  references   ArtifactReference[]     @relation("from")
-  participants ArtifactParticipant[]
-  comments     ArtifactComment[]
-  editors      ArtifactVersionEditor[]
-  reviews      ArtifactReviewRequest[]
+  artifact      Artifact                @relation(fields: [artifactId], references: [id])
+  references    ArtifactReference[]     @relation("from")
+  participants  ArtifactParticipant[]
+  comments      ArtifactComment[]
+  editors       ArtifactVersionEditor[]
+  reviews       ArtifactReviewRequest[]
+  baselineItems BaselineItem[]
 
   @@unique([artifactId, versionNo])
   @@map("artifact_version")

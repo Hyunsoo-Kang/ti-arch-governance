@@ -1,0 +1,52 @@
+enum BaselineLevel {
+  standard
+  allowed
+  assess
+  sunset
+  prohibited
+}
+
+model Baseline {
+  artifactId           String  @id @map("artifact_id") @db.Uuid
+  nextItemNo           Int     @default(1) @map("next_item_no")
+  replacedByArtifactId String? @map("replaced_by_artifact_id") @db.Uuid
+
+  artifact   Artifact  @relation("baseline", fields: [artifactId], references: [id])
+  replacedBy Artifact? @relation("baseline_replacement", fields: [replacedByArtifactId], references: [id], onDelete: Restrict)
+
+  @@map("baseline")
+}
+
+model BaselineItem {
+  versionId     String        @map("version_id") @db.Uuid
+  itemNo        Int           @map("item_no")
+  technologyId  String        @map("technology_id") @db.Uuid
+  categoryId    String        @map("category_id") @db.Uuid
+  minVersion    String?       @map("min_version") @db.VarChar(20)
+  maxVersion    String?       @map("max_version") @db.VarChar(20)
+  minKey        Int[]         @default([]) @map("min_key")
+  maxKey        Int[]         @default([]) @map("max_key")
+  level         BaselineLevel
+  sunsetOn      DateTime?     @map("sunset_on") @db.Date
+  replacementNo Int?          @map("replacement_no")
+  position      Int
+
+  version    ArtifactVersion @relation(fields: [versionId], references: [id])
+  technology Technology      @relation(fields: [technologyId], references: [id], onDelete: Restrict)
+  category   TaxonomyTerm    @relation("baseline_item_category", fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([versionId, itemNo])
+  @@index([technologyId], map: "baseline_item_technology_idx")
+  @@index([categoryId, level], map: "baseline_item_category_level_idx")
+  @@index([level, sunsetOn], map: "baseline_item_level_sunset_idx")
+  @@map("baseline_item")
+}
+
+model BaselineSunsetNotice {
+  versionId  String   @map("version_id") @db.Uuid
+  itemNo     Int      @map("item_no")
+  notifiedAt DateTime @default(now()) @map("notified_at") @db.Timestamptz
+
+  @@id([versionId, itemNo])
+  @@map("baseline_sunset_notice")
+}

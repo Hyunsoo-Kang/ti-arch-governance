@@ -13,8 +13,9 @@ model TaxonomyTerm {
   createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
-  artifacts    ArtifactTerm[]
-  technologies Technology[]   @relation("technology_default_category")
+  artifacts     ArtifactTerm[]
+  technologies  Technology[]   @relation("technology_default_category")
+  baselineItems BaselineItem[] @relation("baseline_item_category")
 
   @@unique([scheme, code], map: "taxonomy_term_scheme_code_key")
   @@map("taxonomy_term")
@@ -69,9 +70,10 @@ model Technology {
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  defaultCategory TaxonomyTerm @relation("technology_default_category", fields: [defaultCategoryId], references: [id], onDelete: Restrict)
-  mergedInto      Technology?  @relation("technology_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
-  mergedFrom      Technology[] @relation("technology_merge")
+  defaultCategory TaxonomyTerm   @relation("technology_default_category", fields: [defaultCategoryId], references: [id], onDelete: Restrict)
+  mergedInto      Technology?    @relation("technology_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedFrom      Technology[]   @relation("technology_merge")
+  baselineItems   BaselineItem[]
 
   @@index([normalizedAliases], type: Gin, map: "technology_normalized_aliases_idx")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "technology_name_trgm")

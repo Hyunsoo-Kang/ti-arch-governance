@@ -1,0 +1,290 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { Type } from 'class-transformer'
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator'
+import { ARCHITECT_AREAS, DIVISION_CODES } from '../../../../shared/authz/index.js'
+import { UserRefDto } from '../../../artifacts/index.js'
+import { ReviewRequestDto } from '../../../reviews/index.js'
+import { TaxonomyTermDto } from '../../../taxonomy/index.js'
+import { LEVELS } from '../../domain/baseline-body.js'
+
+const SCOPE_DIVISIONS = DIVISION_CODES.filter((c) => c !== 'COMMON')
+const STATUSES = ['draft', 'in_review', 'approved', 'rejected', 'waived', 'superseded', 'deprecated'] as const
+const PROBLEM_TYPES = [
+  'incomplete',
+  'grounds-scope',
+  'item-overlap',
+  'sunset-date',
+  'override-overlap',
+  'missing-replacement',
+] as const
+
+export class BaselineScopeDto {
+  @ApiProperty({ enum: ['common', 'divisions'] })
+  @IsIn(['common', 'divisions'])
+  kind: 'common' | 'divisions'
+
+  @ApiPropertyOptional({ enum: SCOPE_DIVISIONS, isArray: true, description: 'kind=divisions일 때 1개 이상' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsIn(SCOPE_DIVISIONS, { each: true })
+  codes?: string[]
+}
+
+export class CreateBaselineDto {
+  @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' })
+  @IsIn(ARCHITECT_AREAS)
+  area: (typeof ARCHITECT_AREAS)[number]
+
+  @ApiProperty({ maxLength: 120 })
+  @IsString()
+  @MaxLength(120)
+  name: string
+
+  @ApiProperty({ type: BaselineScopeDto })
+  @ValidateNested()
+  @Type(() => BaselineScopeDto)
+  scope: BaselineScopeDto
+
+  @ApiPropertyOptional({ maxLength: 10_000, description: '마크다운' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(10_000)
+  overview?: string
+}
+
+export class ItemInputDto {
+  @ApiPropertyOptional({ minimum: 1, description: '기존 항목 번호. 새 항목은 생략(서버 발급)' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  no?: number
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  technologyId: string
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  categoryId: string
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 20, example: '17' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  minVersion?: string | null
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 20 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  maxVersion?: string | null
+
+  @ApiProperty({ enum: LEVELS, enumName: 'BaselineLevel' })
+  @IsIn(LEVELS)
+  level: (typeof LEVELS)[number]
+
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'date', description: 'level=sunset일 때만' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  sunsetOn?: string | null
+
+  @ApiPropertyOptional({ maxLength: 2000, description: '마크다운' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string
+
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  replacementNo?: number | null
+}
+
+export class EditBaselineDraftDto {
+  @ApiProperty({ maxLength: 120 })
+  @IsString()
+  @MaxLength(120)
+  name: string
+
+  @ApiProperty({ type: BaselineScopeDto })
+  @ValidateNested()
+  @Type(() => BaselineScopeDto)
+  scope: BaselineScopeDto
+
+  @ApiProperty({ maxLength: 10_000 })
+  @IsString()
+  @MaxLength(10_000)
+  overview: string
+
+  @ApiProperty({ type: [ItemInputDto], maxItems: 200 })
+  @IsArray()
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => ItemInputDto)
+  items: ItemInputDto[]
+
+  @ApiProperty({ type: [String], maxItems: 20, example: ['PRN-TA-0001@v1'] })
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  grounds: string[]
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'BSL-TA-0001@v3' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  base?: string | null
+}
+
+export class ScopeViewDto {
+  @ApiProperty({ enum: ['common', 'divisions'] }) kind: string
+  @ApiPropertyOptional({ type: [String] }) codes?: string[]
+}
+
+export class TechnologyBriefDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty() name: string
+  @ApiProperty({ type: [String] }) aliases: string[]
+}
+
+export class ItemOverrideDto {
+  @ApiProperty() citation: string
+  @ApiProperty({ enum: LEVELS, enumName: 'BaselineLevel' }) level: string
+  @ApiProperty() versionLabel: string
+}
+
+export class ItemDto {
+  @ApiProperty() no: number
+  @ApiProperty({ type: TechnologyBriefDto }) technology: TechnologyBriefDto
+  @ApiProperty({ type: TaxonomyTermDto }) category: TaxonomyTermDto
+  @ApiProperty({ type: String, nullable: true }) minVersion: string | null
+  @ApiProperty({ type: String, nullable: true }) maxVersion: string | null
+  @ApiProperty({ example: '17 이상' }) versionLabel: string
+  @ApiProperty({ enum: LEVELS, enumName: 'BaselineLevel' }) level: string
+  @ApiProperty({ type: String, nullable: true, format: 'date' }) sunsetOn: string | null
+  @ApiProperty() sunsetPassed: boolean
+  @ApiProperty() description: string
+  @ApiProperty({ type: Number, nullable: true }) replacementNo: number | null
+  @ApiProperty({ example: 'BSL-TA-0003@v2 #7 PostgreSQL' }) citation: string
+  @ApiProperty({ enum: ['own', 'inherited', 'overridden', 'added'] }) origin: string
+  @ApiProperty({ type: ItemOverrideDto, nullable: true }) overrides: ItemOverrideDto | null
+  @ApiProperty({ description: '해결 안 된 항목 댓글 수' }) commentCount: number
+}
+
+export class ReferenceDto {
+  @ApiProperty() code: string
+  @ApiProperty() versionNo: number
+  @ApiProperty() name: string
+  @ApiProperty() citation: string
+  @ApiProperty({ type: Number, nullable: true }) latestVersionNo: number | null
+  @ApiProperty({ enum: ['current', 'superseded', 'deprecated'] }) state: string
+}
+
+export class ProblemDto {
+  @ApiProperty({ enum: PROBLEM_TYPES }) type: string
+  @ApiProperty() message: string
+  @ApiProperty({ type: [Number] }) itemNos: number[]
+  @ApiProperty({ description: 'false면 경고' }) blocking: boolean
+}
+
+export class BaselinePermissionsDto {
+  @ApiProperty() edit: boolean
+  @ApiProperty() requestReview: boolean
+  @ApiProperty() manageReview: boolean
+  @ApiProperty() decide: boolean
+  @ApiProperty() revise: boolean
+  @ApiProperty() deprecate: boolean
+  @ApiProperty() comment: boolean
+  @ApiProperty() metadata: boolean
+  @ApiProperty() export: boolean
+  @ApiProperty() clearNeedsReview: boolean
+}
+
+export class BaselineVersionDto {
+  @ApiProperty({ example: 'BSL-TA-0003' }) code: string
+  @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' }) area: string
+  @ApiProperty() versionNo: number
+  @ApiProperty({ example: 'BSL-TA-0003@v2' }) citation: string
+  @ApiProperty({ enum: STATUSES, enumName: 'VersionStatus' }) status: string
+  @ApiProperty() name: string
+  @ApiProperty() overview: string
+  @ApiProperty({ type: ScopeViewDto }) scope: ScopeViewDto
+  @ApiProperty({ type: [ItemDto], description: '유효 항목(기반이 있으면 상속 포함)' }) items: ItemDto[]
+  @ApiProperty({ type: [ReferenceDto] }) grounds: ReferenceDto[]
+  @ApiProperty({ type: ReferenceDto, nullable: true }) base: ReferenceDto | null
+  @ApiProperty({ type: [ProblemDto], description: '작성 중·반려일 때 검토 요청 사전 검사' })
+  problems: ProblemDto[]
+  @ApiProperty() needsReview: boolean
+  @ApiProperty({ type: [String] }) needsReviewCauses: string[]
+  @ApiProperty({ type: Number, nullable: true }) latestApprovedVersionNo: number | null
+  @ApiProperty({ type: UserRefDto }) author: UserRefDto
+  @ApiProperty({ type: [UserRefDto] }) editors: UserRefDto[]
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) approvedAt: string | null
+  @ApiProperty({ format: 'date-time' }) createdAt: string
+  @ApiProperty({ type: ReviewRequestDto, nullable: true }) reviewRequest: ReviewRequestDto | null
+  @ApiProperty() unresolvedComments: number
+  @ApiProperty() etag: string
+  @ApiProperty({ type: BaselinePermissionsDto }) permissions: BaselinePermissionsDto
+}
+
+export class CreatedBaselineDto {
+  @ApiProperty({ example: 'BSL-TA-0003' }) code: string
+}
+
+export class CandidatesQueryDto {
+  @ApiPropertyOptional({ maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string
+}
+
+export class ReferenceCandidateDto {
+  @ApiProperty() code: string
+  @ApiProperty() versionNo: number
+  @ApiProperty() name: string
+  @ApiProperty() citation: string
+  @ApiProperty({ type: ScopeViewDto }) scope: ScopeViewDto
+}
+
+export class BaselineDeprecationDto {
+  @ApiProperty({ minLength: 10, maxLength: 2000 })
+  @IsString()
+  @MaxLength(2000)
+  reason: string
+
+  @ApiPropertyOptional({ example: 'BSL-TA-0004', description: '대체 기준선(승인된 BSL)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  replacementCode?: string
+
+  @ApiPropertyOptional({ type: [String], format: 'uuid', maxItems: 10, description: '승인본이 있으면 필수' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsUUID('all', { each: true })
+  reviewerIds?: string[]
+}
+
+export class ClearNeedsReviewDto {
+  @ApiProperty({ minLength: 10, maxLength: 2000 })
+  @IsString()
+  @MaxLength(2000)
+  reason: string
+}

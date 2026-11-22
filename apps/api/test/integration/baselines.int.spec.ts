@@ -1,0 +1,369 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
+import { ownerDb, resetDatabase } from '../support/db.js'
+import { createUser, type TestUser } from '../support/session.js'
+
+type Item = {
+  no: number
+  technology: { id: string; name: string }
+  level: string
+  versionLabel: string
+  origin: string
+  citation: string
+  overrides: { level: string } | null
+  commentCount: number
+}
+type Version = {
+  code: string
+  versionNo: number
+  status: string
+  name: string
+  items: Item[]
+  grounds: { citation: string; state: string }[]
+  base: { citation: string } | null
+  problems: { type: string; itemNos: number[]; blocking: boolean }[]
+  needsReview: boolean
+  needsReviewCauses: string[]
+  etag: string
+  editors: { id: string }[]
+  permissions: Record<string, boolean>
+}
+type Candidate = { citation: string }
+
+const principleFields = {
+  statement: '관리형 서비스를 먼저 검토한다.',
+  rationale: '운영 부담을 줄인다.',
+  implications: '예외는 ADR로 남긴다.',
+}
+
+describe('기준선 (003)', () => {
+  let t: TestApp
+  let category: string
+  const call = (method: 'get' | 'post' | 'patch' | 'delete', path: string, user: TestUser) =>
+    t.http()[method](`/api/v1${path}`).set('Origin', TEST_ORIGIN).set('Cookie', user.cookie)
+  const version = async (user: TestUser, code: string, versionNo = 1) =>
+    (await call('get', `/baselines/${code}/versions/${versionNo}`, user).expect(200)).body as Version
+  const save = (user: TestUser, code: string, etag: string, body: Record<string, unknown>, versionNo = 1) =>
+    call('patch', `/baselines/${code}/versions/${versionNo}`, user).set('If-Match', etag).send(body)
+  const tech = async (user: TestUser, name: string) =>
+    (
+      (await call('post', '/technologies', user).send({ name, defaultCategoryId: category }).expect(201))
+        .body as {
+        id: string
+      }
+    ).id
+  const item = (technologyId: string, extra: Record<string, unknown> = {}) => ({
+    technologyId,
+    categoryId: category,
+    level: 'standard',
+    ...extra,
+  })
+
+  /** 승인된 원칙 하나를 만든다(작성자 author, 검토자 reviewer). */
+  async function approvedPrinciple(author: TestUser, reviewer: TestUser, scope: Record<string, unknown>) {
+    const { code } = (
+      await call('post', '/principles', author)
+        .send({ area: 'TA', name: `근거 원칙 ${Date.now()}`, scope, ...principleFields })
+        .expect(201)
+    ).body as { code: string }
+    await call('post', `/principles/${code}/versions/1/review-request`, author)
+      .send({ reviewerIds: [reviewer.id] })
+      .expect(201)
+    await call('post', `/principles/${code}/versions/1/decisions`, reviewer)
+      .send({ decision: 'approve' })
+      .expect(200)
+    return `${code}@v1`
+  }
+
+  /** 초안을 만들고 내용을 저장한다. */
+  async function draft(author: TestUser, scope: Record<string, unknown>, body: Record<string, unknown>) {
+    const { code } = (
+      await call('post', '/baselines', author).send({ area: 'TA', name: '기준선', scope }).expect(201)
+    ).body as { code: string }
+    const v = await version(author, code)
+    const saved = (
+      await save(author, code, v.etag, {
+        name: '기준선',
+        scope,
+        overview: '',
+        grounds: [],
+        items: [],
+        ...body,
+      }).expect(200)
+    ).body as Version
+    return { code, version: saved }
+  }
+
+  async function approve(code: string, author: TestUser, reviewers: TestUser[], versionNo = 1) {
+    await call('post', `/baselines/${code}/versions/${versionNo}/review-request`, author)
+      .send({ reviewerIds: reviewers.map((r) => r.id) })
+      .expect(201)
+    for (const reviewer of reviewers)
+      await call('post', `/baselines/${code}/versions/${versionNo}/decisions`, reviewer)
+        .send({ decision: 'approve', acknowledgeUnresolved: true })
+        .expect(200)
+  }
+
+  beforeAll(async () => {
+    t = await createTestApp()
+  })
+  afterAll(() => t.close())
+  beforeEach(async () => {
+    await resetDatabase()
+    category = (
+      await ownerDb().taxonomyTerm.findFirstOrThrow({ where: { scheme: 'tech_category', active: true } })
+    ).id
+  })
+
+  describe('작성 (US1)', () => {
+    it('영역·부문 권한 안에서만 만들고, 저장하면 새 항목에 번호를 매기며 지운 번호는 다시 쓰지 않는다', async () => {
+      const finTa = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const finAa = await createUser({ grants: [{ role: 'architect', area: 'AA', division: 'FIN' }] })
+      const sales = await createUser({ grants: [{ role: 'sales', division: 'FIN' }] })
+      const scope = { kind: 'divisions', codes: ['FIN'] }
+
+      await call('post', '/baselines', finAa).send({ area: 'TA', name: 'x', scope }).expect(403)
+      await call('post', '/baselines', sales).send({ area: 'TA', name: 'x', scope }).expect(403)
+      await call('post', '/baselines', finTa)
+        .send({ area: 'TA', name: 'x', scope: { kind: 'common' } })
+        .expect(403)
+
+      const pg = await tech(finTa, 'PostgreSQL')
+      const oracle = await tech(finTa, 'Oracle Database')
+      const kafka = await tech(finTa, 'Apache Kafka')
+      const { code, version: v1 } = await draft(finTa, scope, {
+        items: [item(pg, { minVersion: '14' }), item(oracle, { level: 'allowed' }), item(kafka)],
+      })
+      expect(code).toMatch(/^BSL-TA-\d{4}$/)
+      expect(v1.items.map((i) => [i.no, i.technology.name, i.versionLabel, i.origin])).toEqual([
+        [1, 'PostgreSQL', '14 이상', 'own'],
+        [2, 'Oracle Database', '모든 버전', 'own'],
+        [3, 'Apache Kafka', '모든 버전', 'own'],
+      ])
+      expect(v1.editors).toEqual([expect.objectContaining({ id: finTa.id })])
+      expect(await ownerDb().baselineItem.count()).toBe(3)
+
+      const kept = v1.items.filter((i) => i.no !== 2).map((i) => item(i.technology.id, { no: i.no }))
+      const v2 = (
+        await save(finTa, code, v1.etag, {
+          name: '기준선',
+          scope,
+          overview: '',
+          grounds: [],
+          items: [...kept, item(oracle, { level: 'prohibited' })],
+        }).expect(200)
+      ).body as Version
+      expect(v2.items.map((i) => i.no)).toEqual([1, 3, 4])
+      await save(finTa, code, v1.etag, {
+        name: '기준선',
+        scope,
+        overview: '',
+        grounds: [],
+        items: [],
+      }).expect(409)
+      await save(finTa, code, v2.etag, {
+        name: '기준선',
+        scope,
+        overview: '',
+        grounds: [],
+        items: [item(pg, { no: 2 })],
+      }).expect(400)
+      await save(finTa, code, v2.etag, {
+        name: '기준선',
+        scope,
+        overview: '',
+        grounds: [],
+        items: [item(pg, { sunsetOn: '2030-01-01' })],
+      }).expect(400)
+      await call('get', `/baselines/${code}/versions/1`, sales).expect(404)
+    })
+
+    it('근거 후보는 범위를 덮는 승인 원칙만, 기반 후보는 같은 영역 전사 공통 승인 기준선만이다', async () => {
+      const commonTa = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'COMMON' }] })
+      const commonTa2 = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'COMMON' }] })
+      const finTa = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const finTa2 = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const airTa = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'AIR' }] })
+      const airTa2 = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'AIR' }] })
+      const commonPrn = await approvedPrinciple(commonTa, commonTa2, { kind: 'common' })
+      const finPrn = await approvedPrinciple(finTa, finTa2, { kind: 'divisions', codes: ['FIN'] })
+      await approvedPrinciple(airTa, airTa2, { kind: 'divisions', codes: ['AIR'] })
+
+      const pg = await tech(commonTa, 'PostgreSQL')
+      const oracle = await tech(commonTa, 'Oracle Database')
+      const base = await draft(
+        commonTa,
+        { kind: 'common' },
+        { grounds: [commonPrn], items: [item(pg), item(oracle, { level: 'allowed' })] },
+      )
+      await approve(base.code, commonTa, [commonTa2])
+
+      const scope = { kind: 'divisions', codes: ['FIN'] }
+      const { code, version: v } = await draft(finTa, scope, {})
+      const grounds = (
+        await call('get', `/baselines/${code}/versions/1/grounds-candidates`, finTa).expect(200)
+      ).body as Candidate[]
+      expect(grounds.map((g) => g.citation).sort()).toEqual([commonPrn, finPrn].sort())
+      const bases = (await call('get', `/baselines/${code}/versions/1/base-candidates`, finTa).expect(200))
+        .body as Candidate[]
+      expect(bases.map((b) => b.citation)).toEqual([`${base.code}@v1`])
+
+      const saved = (
+        await save(finTa, code, v.etag, {
+          name: '금융 기준선',
+          scope,
+          overview: '',
+          grounds: [finPrn],
+          base: `${base.code}@v1`,
+          items: [item(oracle, { level: 'prohibited' })],
+        }).expect(200)
+      ).body as Version
+      expect(saved.base?.citation).toBe(`${base.code}@v1`)
+      expect(saved.items.map((i) => [i.technology.name, i.origin, i.level])).toEqual([
+        ['PostgreSQL', 'inherited', 'standard'],
+        ['Oracle Database', 'overridden', 'prohibited'],
+      ])
+      expect(saved.items[0]?.citation).toBe(`${base.code}@v1 #1 PostgreSQL`)
+      expect(saved.items[1]?.overrides?.level).toBe('allowed')
+
+      const air = await draft(airTa, { kind: 'divisions', codes: ['AIR'] }, {})
+      await save(airTa, air.code, air.version.etag, {
+        name: '항공',
+        scope: { kind: 'divisions', codes: ['AIR'] },
+        overview: '',
+        grounds: [finPrn],
+        items: [],
+      }).expect(400)
+      await save(commonTa, base.code, (await version(commonTa, base.code)).etag, {
+        name: 'x',
+        scope: { kind: 'common' },
+        overview: '',
+        grounds: [],
+        items: [],
+      }).expect(409)
+    })
+  })
+
+  describe('검토 (US2)', () => {
+    it('사전 검사를 통과해야 요청되고, 지정 검토자 전원이 승인해야 승인되며 영업에게 보인다', async () => {
+      const author = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const b = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const c = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const sales = await createUser({ grants: [{ role: 'sales', division: 'FIN' }] })
+      const prn = await approvedPrinciple(b, c, { kind: 'divisions', codes: ['FIN'] })
+      const java = await tech(author, 'Java')
+      const centos = await tech(author, 'CentOS')
+      const scope = { kind: 'divisions', codes: ['FIN'] }
+
+      const empty = await draft(author, scope, {})
+      const incomplete = await call('post', `/baselines/${empty.code}/versions/1/review-request`, author)
+        .send({ reviewerIds: [b.id] })
+        .expect(422)
+      expect(incomplete.body).toMatchObject({ type: '/problems/incomplete' })
+
+      const { code, version: v } = await draft(author, scope, {
+        grounds: [prn],
+        items: [
+          item(java, { minVersion: '17' }),
+          item(java, { minVersion: '21' }),
+          item(centos, { level: 'sunset' }),
+        ],
+      })
+      expect(v.problems.map((p) => [p.type, p.itemNos, p.blocking])).toEqual([
+        ['item-overlap', [1, 2], true],
+        ['sunset-date', [3], true],
+        ['missing-replacement', [3], false],
+      ])
+      const overlap = await call('post', `/baselines/${code}/versions/1/review-request`, author)
+        .send({ reviewerIds: [b.id] })
+        .expect(422)
+      expect(overlap.body).toMatchObject({ type: '/problems/item-overlap', itemNos: [1, 2] })
+
+      const fixed = (
+        await save(author, code, v.etag, {
+          name: '자바 기준선',
+          scope,
+          overview: '',
+          grounds: [prn],
+          items: [
+            item(java, { no: 1, minVersion: '17' }),
+            item(java, { no: 2, maxVersion: '8', level: 'prohibited', replacementNo: 1 }),
+            item(centos, { no: 3, level: 'sunset', sunsetOn: '2099-12-31' }),
+          ],
+        }).expect(200)
+      ).body as Version
+      expect(fixed.problems.map((p) => p.type)).toEqual(['missing-replacement'])
+
+      await call('post', `/baselines/${code}/versions/1/review-request`, author)
+        .send({ reviewerIds: [author.id] })
+        .expect(400)
+      await call('post', `/baselines/${code}/versions/1/review-request`, author)
+        .send({ reviewerIds: [b.id, c.id] })
+        .expect(201)
+      await call('post', `/artifacts/${code}/versions/1/comments`, b)
+        .send({ body: 'CentOS 대체 항목을 지정해 주세요', anchor: 'item:3' })
+        .expect(201)
+      expect(
+        await ownerDb().notification.findMany({ where: { recipientId: author.id, kind: 'comment_added' } }),
+      ).toHaveLength(1)
+      expect((await version(author, code)).items.find((i) => i.no === 3)?.commentCount).toBe(1)
+
+      await call('post', `/baselines/${code}/versions/1/decisions`, b)
+        .send({ decision: 'approve', acknowledgeUnresolved: true })
+        .expect(200)
+      expect((await version(author, code)).status).toBe('in_review')
+      await call('get', `/baselines/${code}/versions/1`, sales).expect(404)
+      await call('post', `/baselines/${code}/versions/1/decisions`, c)
+        .send({ decision: 'approve', acknowledgeUnresolved: true })
+        .expect(200)
+      expect((await version(sales, code)).status).toBe('approved')
+      await call('patch', `/baselines/${code}/versions/1`, author).set('If-Match', '"0"').send({}).expect(400)
+      expect(
+        await ownerDb().auditEntry.findMany({
+          where: {
+            targetId: code,
+            action: { in: ['baseline.created', 'baseline.draft_edited', 'baseline.review_requested'] },
+          },
+          select: { action: true },
+          orderBy: { occurredAt: 'asc' },
+        }),
+      ).toEqual([
+        { action: 'baseline.created' },
+        { action: 'baseline.review_requested' },
+      ])
+    })
+
+    it('근거 원칙이 그 사이 폐기되면 승인이 막히고, 커널로 직접 전이할 수 없다', async () => {
+      const author = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const b = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const c = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const prn = await approvedPrinciple(b, c, { kind: 'divisions', codes: ['FIN'] })
+      const pg = await tech(author, 'PostgreSQL')
+      const { code } = await draft(
+        author,
+        { kind: 'divisions', codes: ['FIN'] },
+        { grounds: [prn], items: [item(pg)] },
+      )
+      await call('post', `/baselines/${code}/versions/1/review-request`, author)
+        .send({ reviewerIds: [b.id] })
+        .expect(201)
+      await call('post', `/artifacts/${code}/versions/1/transition`, b)
+        .send({ to: 'approved' })
+        .expect((res) => {
+          expect([403, 404]).toContain(res.status)
+        })
+
+      const prnCode = prn.split('@')[0] ?? ''
+      await call('post', `/principles/${prnCode}/deprecation-request`, b)
+        .send({ reason: '더 이상 쓰지 않는 원칙', reviewerIds: [c.id] })
+        .expect(201)
+      await call('post', `/principles/${prnCode}/versions/1/decisions`, c)
+        .send({ decision: 'approve' })
+        .expect(200)
+      const blocked = await call('post', `/baselines/${code}/versions/1/decisions`, b)
+        .send({ decision: 'approve' })
+        .expect(409)
+      expect(blocked.body).toMatchObject({ type: '/problems/invalid-reference' })
+    })
+  })
+})
