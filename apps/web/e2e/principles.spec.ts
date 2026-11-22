@@ -25,7 +25,6 @@ async function draftWithContent(page: Page, name: string): Promise<string> {
   return /PRN-TA-\d{4}/.exec(page.url())?.[0] ?? ''
 }
 
-
 async function approvedPrinciple(
   browser: Browser,
   author: Page,
@@ -111,7 +110,10 @@ test.describe('원칙 (002)', () => {
     await expect(page.getByLabel('근거', { exact: true })).toHaveValue('둘째 탭의 근거')
   })
 
-  test('검토자를 지정해 요청하고 검토자가 댓글을 남긴 뒤 승인하면 승인된다 (US2)', async ({ page, browser }) => {
+  test('검토자를 지정해 요청하고 검토자가 댓글을 남긴 뒤 승인하면 승인된다 (US2)', async ({
+    page,
+    browser,
+  }) => {
     const reviewerName = `검토자${Date.now().toString(36)}`
     const reviewer = makeArchitect(reviewerName)
     await architect(page, '요청작성자')
@@ -145,7 +147,11 @@ test.describe('원칙 (002)', () => {
     await expect(page.getByRole('button', { name: '검토 요청' })).toHaveCount(0)
   })
 
-  test('목록을 거르고 주소로 공유하며 상세에서 인용을 복사하고 버전을 비교한다 (US3)', async ({ page, browser, context }) => {
+  test('목록을 거르고 주소로 공유하며 상세에서 인용을 복사하고 버전을 비교한다 (US3)', async ({
+    page,
+    browser,
+    context,
+  }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await architect(page, '조회자')
     const tag = Date.now().toString(36)
@@ -155,16 +161,18 @@ test.describe('원칙 (002)', () => {
     })
 
     await page.goto('/principles')
-    await page.getByRole('radio', { name: 'TA' }).click()
-    await page.getByRole('radio', { name: '승인' }).click()
+    await page.getByRole('button', { name: /^아키텍처 영역/ }).click()
+    await page.getByRole('menuitemradio', { name: 'TA' }).click()
+    await page.getByRole('button', { name: /^상태/ }).click()
+    await page.getByRole('menuitemradio', { name: '승인' }).click()
     await page.getByLabel('이름·ID·본문 검색').fill(tag)
-    await page.getByRole('button', { name: '검색', exact: true }).click()
+    await page.getByLabel('이름·ID·본문 검색').press('Enter')
     await expect(page.getByRole('link', { name: new RegExp(`조회 원칙 ${tag}`) })).toBeVisible()
     await expect(page).toHaveURL(/area=TA/)
     await expect(page).toHaveURL(/status=approved/)
     await expectNoA11yViolations(page)
     await page.reload()
-    await expect(page.getByRole('radio', { name: 'TA' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByRole('button', { name: '아키텍처 영역 TA' })).toBeVisible()
     await expect(page.getByRole('link', { name: new RegExp(`조회 원칙 ${tag}`) })).toBeVisible()
 
     await page.getByRole('link', { name: new RegExp(`조회 원칙 ${tag}`) }).click()
@@ -184,7 +192,10 @@ test.describe('원칙 (002)', () => {
     await page.keyboard.press('Escape')
   })
 
-  test('승인된 원칙의 개정 초안을 승인하면 v2가 현재본이 되고 v1은 대체된다 (US4)', async ({ page, browser }) => {
+  test('승인된 원칙의 개정 초안을 승인하면 v2가 현재본이 되고 v1은 대체된다 (US4)', async ({
+    page,
+    browser,
+  }) => {
     await architect(page, '개정작성자')
     const tag = Date.now().toString(36)
     const code = await approvedPrinciple(browser, page, { name: `개정 원칙 ${tag}`, statement: '처음 서술' })
@@ -211,18 +222,29 @@ test.describe('원칙 (002)', () => {
 
     await page.goto(`/principles/${code}`)
     await expect(page.getByText('개정한 서술')).toBeVisible()
-    const history = page.getByRole('region', { name: '버전 이력' }).or(page.locator('section', { hasText: '버전 이력' }))
+    const history = page
+      .getByRole('region', { name: '버전 이력' })
+      .or(page.locator('section', { hasText: '버전 이력' }))
     await expect(history.getByText('대체됨').first()).toBeVisible()
     await page.goto(`/principles/${code}?v=1`)
     await expect(page.getByText('이 버전은 대체되었습니다.')).toBeVisible()
     await expectNoA11yViolations(page)
   })
 
-  test('카탈로그에서 영역별 원칙을 읽고 키보드로 순서를 바꾸며 워터마크가 찍힌 인쇄본을 연다 (US5)', async ({ page, browser }) => {
+  test('카탈로그에서 영역별 원칙을 읽고 키보드로 순서를 바꾸며 워터마크가 찍힌 인쇄본을 연다 (US5)', async ({
+    page,
+    browser,
+  }) => {
     await architect(page, '카탈로그관리자')
     const tag = Date.now().toString(36)
-    const first = await approvedPrinciple(browser, page, { name: `카탈로그 첫째 ${tag}`, statement: '첫째 서술' })
-    const second = await approvedPrinciple(browser, page, { name: `카탈로그 둘째 ${tag}`, statement: '둘째 서술' })
+    const first = await approvedPrinciple(browser, page, {
+      name: `카탈로그 첫째 ${tag}`,
+      statement: '첫째 서술',
+    })
+    const second = await approvedPrinciple(browser, page, {
+      name: `카탈로그 둘째 ${tag}`,
+      statement: '둘째 서술',
+    })
 
     await page.goto('/principles/catalog')
     await expect(page.getByRole('heading', { name: '기술 아키텍처 (TA)' })).toBeVisible()
@@ -233,7 +255,9 @@ test.describe('원칙 (002)', () => {
     await page.getByRole('radio', { name: '기술 아키텍처 (TA)' }).click()
     const handle = page.getByRole('button', { name: `카탈로그 둘째 ${tag} 옮기기` })
     await handle.focus()
-    const saved = page.waitForResponse((r) => r.url().includes('/principles/catalog/moves') && r.status() === 204)
+    const saved = page.waitForResponse(
+      (r) => r.url().includes('/principles/catalog/moves') && r.status() === 204,
+    )
     await page.keyboard.press('Space')
     await page.waitForTimeout(150)
     await page.keyboard.press('ArrowUp')
@@ -243,7 +267,10 @@ test.describe('원칙 (002)', () => {
     await expectNoA11yViolations(page)
     await page.reload()
     await page.getByRole('radio', { name: '기술 아키텍처 (TA)' }).click()
-    const names = await page.getByRole('list', { name: /기술 아키텍처/ }).getByRole('listitem').allInnerTexts()
+    const names = await page
+      .getByRole('list', { name: /기술 아키텍처/ })
+      .getByRole('listitem')
+      .allInnerTexts()
     const pos = (name: string) => names.findIndex((n) => n.includes(name))
     expect(pos(`카탈로그 둘째 ${tag}`)).toBeLessThan(pos(`카탈로그 첫째 ${tag}`))
 
@@ -252,7 +279,10 @@ test.describe('원칙 (002)', () => {
     await expect(page.getByRole('heading', { name: `카탈로그 첫째 ${tag}`, level: 1 })).toBeVisible()
   })
 
-  test('검토자는 내 할 일에서 원칙 검토 요청을 보고 승인하면 할 일이 사라진다 (US6)', async ({ page, browser }) => {
+  test('검토자는 내 할 일에서 원칙 검토 요청을 보고 승인하면 할 일이 사라진다 (US6)', async ({
+    page,
+    browser,
+  }) => {
     const reviewerName = `할일검토${Date.now().toString(36)}`
     const reviewer = makeArchitect(reviewerName)
     await architect(page, '할일작성자')

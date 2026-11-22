@@ -2,19 +2,18 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { ChevronRight, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
-import { cn } from '@/shared/lib/cn'
 import { formatRelative } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { Pagination } from '@/shared/ui/pagination'
-import { Segment } from '@/shared/ui/segment'
+import { FilterSelect } from '@/shared/ui/filter-select'
 
 type Page = Schemas['PrinciplePageDto']
 const PAGE_SIZE = 20
@@ -85,12 +84,23 @@ export function PrincipleList({
   const from = total > 0 ? (filters.page - 1) * PAGE_SIZE + 1 : 0
   const to = Math.min(total, filters.page * PAGE_SIZE)
 
+  const areaOptions = AREAS.map((v) => ({ value: v, label: v === 'all' ? t('all') : v }))
+  const statusOptions = STATUSES.map((v) => ({ value: v, label: v === 'all' ? t('all') : ts(v) }))
+  const divisionOptions = [
+    { value: 'all' as const, label: t('all') },
+    ...divisions.map((d) => ({ value: d.code, label: d.name })),
+  ]
+  const termOptions = [
+    { value: 'all', label: t('all') },
+    ...(terms.data ?? []).map((term) => ({ value: term.id, label: term.label })),
+  ]
+
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3 rounded-2xl border bg-surface p-4">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
         <form
           role="search"
-          className="flex w-full max-w-xl items-center gap-2"
+          className="w-full sm:w-72"
           onSubmit={(event) => {
             event.preventDefault()
             set({ q: draft.trim() })
@@ -104,120 +114,115 @@ export function PrincipleList({
             size="sm"
             maxLength={100}
             value={draft}
-            className="min-w-0 flex-1"
-            trailing={<Search aria-hidden className="size-4 text-muted" />}
+            trailing={<Search aria-hidden strokeWidth={1.75} className="size-4 text-muted" />}
             onChange={(event) => setDraft(event.target.value)}
           />
-          <button
-            type="submit"
-            className="h-9 shrink-0 rounded-full bg-action px-5 text-sm font-bold text-white transition-colors hover:bg-action-hover"
-          >
-            {t('searchSubmit')}
-          </button>
         </form>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Segment
-            label={t('area')}
-            options={AREAS}
-            value={filters.area}
-            onChange={(area) => set({ area })}
-            text={(v) => (v === 'all' ? t('allAreas') : v)}
+        <FilterSelect
+          label={t('area')}
+          value={filters.area}
+          options={areaOptions}
+          onChange={(area) => set({ area })}
+        />
+        <FilterSelect
+          label={t('status')}
+          value={filters.status}
+          options={statusOptions}
+          onChange={(status) => set({ status })}
+        />
+        <FilterSelect
+          label={t('division')}
+          value={filters.division}
+          options={divisionOptions}
+          onChange={(division) => set({ division })}
+        />
+        <FilterSelect
+          label={t('terms')}
+          value={filters.termId ?? 'all'}
+          options={termOptions}
+          onChange={(termId) => set({ termId: termId === 'all' ? null : termId })}
+        />
+        <label className="ml-1 inline-flex h-9 items-center gap-2 text-[13px] text-muted">
+          <input
+            type="checkbox"
+            className="size-4 accent-[var(--primary)]"
+            checked={filters.includeDeprecated}
+            onChange={(event) => set({ includeDeprecated: event.target.checked })}
           />
-          <span aria-hidden className="hidden h-6 w-px bg-border md:block" />
-          <Segment
-            label={t('status')}
-            options={STATUSES}
-            value={filters.status}
-            onChange={(status) => set({ status })}
-            text={(v) => (v === 'all' ? t('allStatuses') : ts(v))}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Segment
-            label={t('division')}
-            options={['all', ...divisions.map((d) => d.code)] as const}
-            value={filters.division}
-            onChange={(division) => set({ division })}
-            text={(v) => (v === 'all' ? t('allDivisions') : (divisionName[v] ?? v))}
-          />
-          <label className="inline-flex items-center gap-2 text-sm text-muted">
-            <input
-              type="checkbox"
-              className="size-4 accent-[var(--primary)]"
-              checked={filters.includeDeprecated}
-              onChange={(event) => set({ includeDeprecated: event.target.checked })}
-            />
-            {t('includeDeprecated')}
-          </label>
-        </div>
-        {(terms.data ?? []).length > 0 ? (
-          <div role="group" aria-label={t('terms')} className="flex flex-wrap gap-1.5">
-            {(terms.data ?? []).map((term) => {
-              const on = filters.termId === term.id
-              return (
-                <button
-                  key={term.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => set({ termId: on ? null : term.id })}
-                  className={cn(
-                    'h-8 rounded-full border px-3 text-xs font-bold transition-colors',
-                    on ? 'border-primary bg-primary/10 text-primary' : 'text-muted hover:text-foreground',
-                  )}
-                >
-                  {term.label}
-                </button>
-              )
-            })}
-          </div>
-        ) : null}
+          {t('includeDeprecated')}
+        </label>
       </div>
 
       {page.error ? <Alert tone="error">{problem(page.error)}</Alert> : null}
-      {page.isPending ? (
-        <p className="py-10 text-center text-sm text-muted">{t('loading')}</p>
-      ) : items.length === 0 ? (
-        <p className="rounded-2xl border bg-surface p-10 text-center text-sm text-muted">{t('empty')}</p>
-      ) : (
-        <ul className="divide-y overflow-hidden rounded-2xl border bg-surface">
-          {items.map((item) => (
-            <li key={item.code}>
-              <Link
-                href={`/principles/${item.code}`}
-                className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-2"
-              >
-                <span className="w-28 shrink-0 font-mono text-xs font-bold text-muted">{item.code}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold">{item.name}</span>
-                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
-                    <span>
-                      {item.scope.kind === 'common'
-                        ? t('common')
-                        : (item.scope.codes ?? []).map((c) => divisionName[c] ?? c).join(' · ')}
+      <div className="overflow-hidden rounded-xl border bg-background">
+        <table className="w-full table-fixed text-[13px]">
+          <caption className="sr-only">{t('caption')}</caption>
+          <thead className="border-b bg-surface text-left text-xs text-muted">
+            <tr>
+              <th scope="col" className="hidden w-32 px-4 py-2.5 font-medium sm:table-cell">
+                {t('col.code')}
+              </th>
+              <th scope="col" className="px-4 py-2.5 font-medium">
+                {t('col.name')}
+              </th>
+              <th scope="col" className="hidden w-40 px-4 py-2.5 font-medium md:table-cell">
+                {t('col.scope')}
+              </th>
+              <th scope="col" className="w-28 px-4 py-2.5 font-medium sm:w-36">
+                {t('col.status')}
+              </th>
+              <th scope="col" className="hidden w-28 px-4 py-2.5 text-right font-medium lg:table-cell">
+                {t('col.updated')}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {items.map((item) => (
+              <tr key={item.code} className="relative transition-colors hover:bg-surface">
+                <td className="hidden px-4 py-3 font-mono text-xs text-muted sm:table-cell">{item.code}</td>
+                <td className="px-4 py-3">
+                  <Link
+                    href={`/principles/${item.code}`}
+                    className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
+                  >
+                    {item.name}
+                  </Link>
+                  <span className="mt-0.5 block font-mono text-[11px] text-muted sm:hidden">{item.code}</span>
+                  {item.terms.length > 0 || item.hasOpenDraft ? (
+                    <span className="mt-0.5 hidden truncate text-xs text-muted sm:block">
+                      {[item.hasOpenDraft ? t('revising') : null, ...item.terms.map((term) => term.label)]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </span>
-                    {item.terms.map((term) => (
-                      <span key={term.id}>#{term.label}</span>
-                    ))}
-                    <span>{formatRelative(item.updatedAt)}</span>
+                  ) : null}
+                </td>
+                <td className="hidden truncate px-4 py-3 text-muted md:table-cell">
+                  {item.scope.kind === 'common'
+                    ? t('common')
+                    : (item.scope.codes ?? []).map((c) => divisionName[c] ?? c).join(', ')}
+                </td>
+                <td className="px-4 py-3">
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <StatusBadge status={item.status} />
+                    {item.needsReview ? <NeedsReviewBadge /> : null}
                   </span>
-                </span>
-                {item.needsReview ? <NeedsReviewBadge /> : null}
-                {item.hasOpenDraft ? (
-                  <span className="text-xs font-bold text-st-review">{t('revising')}</span>
-                ) : null}
-                <StatusBadge status={item.status} />
-                <ChevronRight
-                  aria-hidden
-                  className="size-4 text-muted transition-transform group-hover:translate-x-0.5"
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+                </td>
+                <td className="hidden px-4 py-3 text-right text-xs text-muted tabular-nums lg:table-cell">
+                  {formatRelative(item.updatedAt)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {page.isPending ? (
+          <p className="px-4 py-10 text-center text-sm text-muted">{t('loading')}</p>
+        ) : items.length === 0 ? (
+          <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
+        ) : null}
+      </div>
       {total > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted tabular-nums">{t('range', { from, to, total })}</p>
+          <p className="text-[13px] text-muted tabular-nums">{t('range', { from, to, total })}</p>
           <Pagination
             page={filters.page}
             pageCount={pageCount}

@@ -1,6 +1,6 @@
 'use client'
 
-import { Compass, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react'
+import { ChevronsLeft, ChevronsRight, Compass, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -163,16 +163,14 @@ export function Sidebar({
           aria-expanded={!collapsed}
           aria-label={collapsed ? t('expand') : t('collapse')}
           className={cn(
-            'grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
-            collapsed
-              ? 'absolute top-[18px] -right-3.5 z-10 border bg-background opacity-0 group-hover/aside:opacity-100 focus-visible:opacity-100'
-              : 'ml-auto',
+            'grid size-6 shrink-0 place-items-center text-muted/70 opacity-0 transition-[opacity,color] group-hover/aside:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded',
+            collapsed ? 'absolute top-5 -right-3 z-10 rounded-full border bg-background' : 'ml-auto',
           )}
         >
           {collapsed ? (
-            <PanelLeftOpen aria-hidden strokeWidth={1.75} className="size-4" />
+            <ChevronsRight aria-hidden strokeWidth={1.75} className="size-3.5" />
           ) : (
-            <PanelLeftClose aria-hidden strokeWidth={1.75} className="size-4" />
+            <ChevronsLeft aria-hidden strokeWidth={1.75} className="size-4" />
           )}
         </button>
       </div>

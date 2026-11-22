@@ -19,7 +19,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <section className="relative isolate -mt-16 overflow-hidden text-white">
+      <section data-page-hero className="relative isolate -mt-16 overflow-hidden text-white">
         <img
           src="/images/kv-sky.jpg"
           alt=""

@@ -61,7 +61,9 @@ export async function login(page: Page, email: string, phone: string): Promise<v
 }
 
 function releaseCodes(): void {
-  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:reset-codes', 'e2e-', '--consumed'], { encoding: 'utf8' })
+  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:reset-codes', 'e2e-', '--consumed'], {
+    encoding: 'utf8',
+  })
 }
 
 export function lastSmsCode(phone: string): string {

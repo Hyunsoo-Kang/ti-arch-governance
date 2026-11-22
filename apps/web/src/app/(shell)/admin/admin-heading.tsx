@@ -18,7 +18,10 @@ export function AdminHeading({
   image?: string
 }) {
   return (
-    <section className="relative isolate -mt-16 h-[264px] shrink-0 overflow-hidden text-white lg:h-60">
+    <section
+      data-page-hero
+      className="relative isolate -mt-16 h-[264px] shrink-0 overflow-hidden text-white lg:h-60"
+    >
       <img
         src={image}
         alt=""

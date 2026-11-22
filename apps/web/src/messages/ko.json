@@ -455,7 +455,16 @@
       "loading": "원칙을 불러오는 중…",
       "common": "전사 공통",
       "revising": "개정 중",
-      "range": "{total}개 중 {from}–{to}"
+      "range": "{total}개 중 {from}–{to}",
+      "all": "전체",
+      "caption": "원칙 목록",
+      "col": {
+        "code": "ID",
+        "name": "이름",
+        "scope": "적용 범위",
+        "status": "상태",
+        "updated": "수정"
+      }
     },
     "new": {
       "title": "새 원칙",
