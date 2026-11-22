@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
+import { FilterSelect } from '@/shared/ui/filter-select'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { Pagination } from '@/shared/ui/pagination'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
@@ -79,10 +80,10 @@ export function UserBrowser({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-wrap items-center gap-2">
         <form
           role="search"
-          className="flex w-full max-w-md items-center gap-2"
+          className="w-full sm:w-80"
           onSubmit={(event) => {
             event.preventDefault()
             setQ(draft.trim())
@@ -99,38 +100,19 @@ export function UserBrowser({
             maxLength={100}
             autoComplete="off"
             size="sm"
-            className="min-w-0 flex-1"
-            trailing={<Search aria-hidden className="size-4 text-muted" />}
+            trailing={<Search aria-hidden strokeWidth={1.75} className="size-4 text-muted" />}
             onChange={(event) => setDraft(event.target.value)}
           />
-          <button
-            type="submit"
-            className="h-9 shrink-0 rounded-full bg-action px-5 text-sm font-bold text-white transition-colors hover:bg-action-hover"
-          >
-            {t('searchSubmit')}
-          </button>
         </form>
-        <div role="group" aria-label={t('filterLabel')} className="flex flex-wrap gap-1.5">
-          {USER_FILTERS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={option === filter}
-              onClick={() => {
-                setFilter(option)
-                setPage(1)
-              }}
-              className={cn(
-                'h-9 rounded-full border px-3.5 text-sm font-bold transition-colors',
-                option === filter
-                  ? 'border-transparent bg-action text-white'
-                  : 'text-muted hover:border-muted hover:text-foreground',
-              )}
-            >
-              {t(`filter.${option}`)}
-            </button>
-          ))}
-        </div>
+        <FilterSelect
+          label={t('filterLabel')}
+          value={filter}
+          options={USER_FILTERS.map((option) => ({ value: option, label: t(`filter.${option}`) }))}
+          onChange={(next) => {
+            setFilter(next)
+            setPage(1)
+          }}
+        />
       </div>
 
       <div

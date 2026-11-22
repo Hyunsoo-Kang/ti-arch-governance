@@ -4,7 +4,7 @@ import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
-import { Segment } from '@/shared/ui/segment'
+import { FilterSelect } from '@/shared/ui/filter-select'
 import { KINDS, type Kind, PERIODS, type Period } from './audit-period'
 
 export function AuditFilters({
@@ -25,10 +25,10 @@ export function AuditFilters({
   const t = useTranslations('audit')
   const [draft, setDraft] = useState(actor)
   return (
-    <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+    <div className="flex flex-wrap items-center gap-2">
       <form
         role="search"
-        className="flex w-full max-w-md items-center gap-2"
+        className="w-full sm:w-80"
         onSubmit={(event) => {
           event.preventDefault()
           onActor(draft.trim())
@@ -43,34 +43,22 @@ export function AuditFilters({
           maxLength={100}
           autoComplete="off"
           size="sm"
-          className="min-w-0 flex-1"
-          trailing={<Search aria-hidden className="size-4 text-muted" />}
+          trailing={<Search aria-hidden strokeWidth={1.75} className="size-4 text-muted" />}
           onChange={(event) => setDraft(event.target.value)}
         />
-        <button
-          type="submit"
-          className="h-9 shrink-0 rounded-full bg-action px-5 text-sm font-bold text-white transition-colors hover:bg-action-hover"
-        >
-          {t('search')}
-        </button>
       </form>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <Segment
-          label={t('period')}
-          options={PERIODS}
-          value={period}
-          onChange={onPeriod}
-          text={(v) => t(`periods.${v}`)}
-        />
-        <span aria-hidden className="hidden h-6 w-px bg-border xl:block" />
-        <Segment
-          label={t('kind')}
-          options={KINDS}
-          value={kind}
-          onChange={onKind}
-          text={(v) => t(`kinds.${v}`)}
-        />
-      </div>
+      <FilterSelect
+        label={t('period')}
+        value={period}
+        options={PERIODS.map((v) => ({ value: v, label: t(`periods.${v}`) }))}
+        onChange={onPeriod}
+      />
+      <FilterSelect
+        label={t('kind')}
+        value={kind}
+        options={KINDS.map((v) => ({ value: v, label: t(`kinds.${v}`) }))}
+        onChange={onKind}
+      />
     </div>
   )
 }

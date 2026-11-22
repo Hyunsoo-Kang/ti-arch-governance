@@ -2,6 +2,7 @@ import { GitCompare, History, Pencil, Printer } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
+import { AdminHeading } from '../../admin/admin-heading'
 import { CommentThread } from '@/features/comments/comment-thread'
 import { DeprecateDialog, ReviseButton } from '@/features/principles/lifecycle-actions'
 import { MetadataEditor } from '@/features/principles/metadata-editor'
@@ -57,20 +58,61 @@ export default async function PrinciplePage({
   const stale =
     latestApproved !== null && version.versionNo !== latestApproved && version.status === 'superseded'
 
+  const heroButton = 'rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20'
   return (
-    <main className="px-4 pt-8 pb-16 sm:px-6 lg:px-8">
-      <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <main>
+      <AdminHeading
+        eyebrow={version.citation}
+        image="/images/kv-data.jpg"
+        title={version.name}
+        lead={`${version.area} · ${scopeLabel}`}
+        action={
+          <div className="flex flex-wrap gap-2">
+            {detail.versions.length > 1 ? (
+              <Button asChild variant="outline" className={heroButton}>
+                <Link href={`/principles/${code}/compare`}>
+                  <GitCompare aria-hidden strokeWidth={1.75} className="size-4" />
+                  {t('detail.compare')}
+                </Link>
+              </Button>
+            ) : null}
+            {version.permissions.export && version.versionNo === detail.current.versionNo ? (
+              <Button asChild variant="outline" className={heroButton}>
+                <Link href={`/principles/${code}/print`}>
+                  <Printer aria-hidden strokeWidth={1.75} className="size-4" />
+                  {t('detail.print')}
+                </Link>
+              </Button>
+            ) : null}
+            {version.permissions.revise ? (
+              <ReviseButton code={code} className={`h-10 ${heroButton}`} />
+            ) : null}
+            {version.permissions.edit ? (
+              <Button asChild className="rounded-full">
+                <Link href={`/principles/${code}/edit?v=${version.versionNo}`}>
+                  <Pencil aria-hidden strokeWidth={1.75} className="size-4" />
+                  {t('detail.edit')}
+                </Link>
+              </Button>
+            ) : null}
+            {version.permissions.requestReview ? (
+              <RequestReviewButton
+                version={version}
+                divisionNames={divisionNames}
+                className="h-10 rounded-full"
+              />
+            ) : null}
+          </div>
+        }
+      />
+      <div className="grid gap-8 px-4 pt-2 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-8">
         <article className="flex min-w-0 flex-col gap-8">
-          <header className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <Citation citation={version.citation} copyText={`${version.citation} ${version.name}`} />
               <StatusBadge status={version.status} />
               {version.needsReview ? <NeedsReviewBadge /> : null}
-              <span className="text-xs text-muted">
-                {version.area} · {scopeLabel}
-              </span>
             </div>
-            <h1 className="text-3xl font-black text-brand">{version.name}</h1>
             {stale ? (
               <p
                 role="status"
@@ -111,40 +153,7 @@ export default async function PrinciplePage({
                 </Link>
               </p>
             ) : null}
-            <div className="flex flex-wrap gap-2">
-              {version.permissions.edit ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={`/principles/${code}/edit?v=${version.versionNo}`}>
-                    <Pencil aria-hidden className="size-4" />
-                    {t('detail.edit')}
-                  </Link>
-                </Button>
-              ) : null}
-              {version.permissions.requestReview ? (
-                <RequestReviewButton version={version} divisionNames={divisionNames} />
-              ) : null}
-              {version.permissions.revise ? <ReviseButton code={code} /> : null}
-              {version.permissions.deprecate && version.versionNo === detail.current.versionNo ? (
-                <DeprecateDialog version={version} approved={version.status === 'approved'} />
-              ) : null}
-              {version.permissions.export && version.versionNo === detail.current.versionNo ? (
-                <Button asChild variant="ghost" size="sm">
-                  <Link href={`/principles/${code}/print`}>
-                    <Printer aria-hidden className="size-4" />
-                    {t('detail.print')}
-                  </Link>
-                </Button>
-              ) : null}
-              {detail.versions.length > 1 ? (
-                <Button asChild variant="ghost" size="sm">
-                  <Link href={`/principles/${code}/compare`}>
-                    <GitCompare aria-hidden className="size-4" />
-                    {t('detail.compare')}
-                  </Link>
-                </Button>
-              ) : null}
-            </div>
-          </header>
+          </div>
 
           {FIELDS.map((field) => (
             <section key={field} aria-labelledby={`${field}-title`}>
@@ -201,6 +210,11 @@ export default async function PrinciplePage({
               {t('metadata.title')}
             </h2>
             <MetadataEditor detail={detail} editable={version.permissions.metadata} />
+            {version.permissions.deprecate && version.versionNo === detail.current.versionNo ? (
+              <div className="border-t pt-3">
+                <DeprecateDialog version={version} approved={version.status === 'approved'} />
+              </div>
+            ) : null}
             <p className="text-xs text-muted">
               {t('detail.owner')} <UserRef user={detail.owner} />
             </p>

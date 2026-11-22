@@ -22,6 +22,8 @@ const TONES: Record<string, string> = {
   role: 'bg-st-superseded/12 text-st-superseded',
   user: 'bg-st-accepted/12 text-st-accepted',
   artifact: 'bg-st-needs/14 text-st-needs',
+  principle: 'bg-st-waiver/12 text-st-waiver',
+  taxonomy: 'bg-st-draft/12 text-st-draft',
 }
 
 function urlOf(period: Period, kind: Kind, actor: string): string {

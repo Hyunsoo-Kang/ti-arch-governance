@@ -3,7 +3,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { AlertTriangle, Check, CloudUpload, Loader2, Search, X } from 'lucide-react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useCallback, useMemo, useRef, useState } from 'react'
@@ -11,7 +10,6 @@ import { api } from '@/shared/lib/api/client'
 import { ApiError } from '@/shared/lib/api/problem'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
-import { Button } from '@/shared/ui/button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
@@ -332,8 +330,8 @@ export function PrincipleEditor({
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8">
-      <div className="sticky top-16 z-10 -mx-4 flex flex-wrap items-center gap-3 border-b bg-background/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+    <div className="flex max-w-4xl flex-col gap-8">
+      <div className="sticky top-16 z-10 flex flex-wrap items-center gap-3 border-b bg-background/90 py-3 backdrop-blur">
         <span className="font-mono text-sm font-bold text-brand">{version.citation}</span>
         <StatusBadge status={version.status} />
         <SaveIndicator state={state} />
@@ -346,9 +344,6 @@ export function PrincipleEditor({
               onDone={() => router.push(`/principles/${version.code}?v=${version.versionNo}`)}
             />
           ) : null}
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/principles/${version.code}`}>{t('toDetail')}</Link>
-          </Button>
         </span>
       </div>
 

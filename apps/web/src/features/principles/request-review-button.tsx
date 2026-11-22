@@ -12,11 +12,13 @@ export function RequestReviewButton({
   divisionNames,
   beforeOpen,
   onDone,
+  className,
 }: {
   version: Schemas['PrincipleVersionDto']
   divisionNames: Record<string, string>
   beforeOpen?: () => Promise<unknown>
   onDone?: (next: Schemas['PrincipleVersionDto']) => void
+  className?: string
 }) {
   const t = useTranslations('principles.review.request')
   const router = useRouter()
@@ -28,7 +30,7 @@ export function RequestReviewButton({
       beforeOpen={beforeOpen}
       onDone={(next) => (onDone ? onDone(next) : router.refresh())}
       trigger={
-        <Button type="button" size="sm">
+        <Button type="button" size="sm" className={className}>
           <Send aria-hidden className="size-4" />
           {t('open')}
         </Button>

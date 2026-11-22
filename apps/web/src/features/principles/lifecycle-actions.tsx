@@ -19,7 +19,7 @@ import { SpringyInput } from '@/shared/ui/motion/springy-input'
 type Version = Schemas['PrincipleVersionDto']
 const REASON_MIN = 10
 
-export function ReviseButton({ code }: { code: string }) {
+export function ReviseButton({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('principles.lifecycle')
   const problem = useProblemMessage()
   const router = useRouter()
@@ -31,6 +31,7 @@ export function ReviseButton({ code }: { code: string }) {
         type="button"
         variant="outline"
         size="sm"
+        className={className}
         disabled={busy}
         onClick={() => {
           setBusy(true)

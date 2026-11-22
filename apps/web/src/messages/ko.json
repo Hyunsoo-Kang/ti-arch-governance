@@ -174,7 +174,7 @@
       "active": "활성",
       "inactive": "비활성"
     },
-    "filterLabel": "필터",
+    "filterLabel": "상태",
     "columns": {
       "name": "이름",
       "email": "이메일",
@@ -334,7 +334,25 @@
       "artifact_review_cleared": "재검토 완료",
       "artifact_participants_set": "참여자 지정",
       "artifact_reference_added": "참조 추가",
-      "artifact_reference_removed": "참조 삭제"
+      "artifact_reference_removed": "참조 삭제",
+      "principle_created": "원칙 생성",
+      "principle_draft_edited": "원칙 초안 편집",
+      "principle_review_requested": "원칙 검토 요청",
+      "principle_review_withdrawn": "원칙 검토 철회",
+      "principle_review_decided": "원칙 검토 결정",
+      "principle_reviewer_added": "원칙 검토자 추가",
+      "principle_reviewer_removed": "원칙 검토자 제외",
+      "principle_deprecation_requested": "원칙 폐기 요청",
+      "principle_catalog_moved": "카탈로그 순서 변경",
+      "principle_exported": "원칙 반출",
+      "artifact_comment_added": "댓글 작성",
+      "artifact_comment_resolved": "댓글 해결",
+      "artifact_comment_reopened": "댓글 다시 열기",
+      "artifact_divisions_changed": "사업부문 변경",
+      "artifact_metadata_changed": "분류·태그 변경",
+      "taxonomy_term_created": "분류 추가",
+      "taxonomy_term_updated": "분류 변경",
+      "taxonomy_term_deleted": "분류 삭제"
     }
   },
   "palette": {
@@ -558,7 +576,9 @@
         "saving": "저장 중…",
         "error": "저장 실패 · 다시 시도합니다",
         "conflict": "다른 변경과 충돌"
-      }
+      },
+      "untitled": "이름 없는 원칙",
+      "pageLead": "입력하면 자동으로 저장됩니다. 네 항목을 채우고 검토를 요청하세요"
     },
     "conflict": {
       "title": "다른 변경이 먼저 저장됐어요",
