@@ -170,6 +170,12 @@ test.describe('원칙 (002)', () => {
     await page.getByRole('button', { name: new RegExp(`${code}@v1`) }).click()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${code}@v1 조회 원칙 ${tag}`)
     await expectNoA11yViolations(page)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.reload()
+    await expectNoA11yViolations(page)
+    await page.goto(`/principles/${code}/compare`)
+    await expectNoA11yViolations(page)
+    await page.emulateMedia({ colorScheme: 'light' })
 
     await page.keyboard.press('ControlOrMeta+k')
     await page.keyboard.type(code)

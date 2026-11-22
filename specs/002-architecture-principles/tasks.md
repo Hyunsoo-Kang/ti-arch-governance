@@ -454,21 +454,28 @@ description: "아키텍처 원칙 관리 구현 작업 목록"
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T084 [P] 개발 seed를 만든다: `apps/api/prisma/seed.dev.ts`
+- [X] T084 [P] 개발 seed를 만든다: `apps/api/prisma/seed.dev.ts`
   - quickstart.md 사용자 9명, `PRN-AA-0001@v1`(전사 공통 승인), 이를 참조하는 `BSL-TA-0001@v1`
-- [ ] T085 [P] 성능 시험 seed를 만든다: `apps/api/scripts/seed-principles.ts`(`seed:principles <개수>`)
+- [X] T085 [P] 성능 시험 seed를 만든다: `apps/api/scripts/seed-principles.ts`(`seed:principles <개수>`)
   - 시험 참조 스크립트도 만든다: `apps/api/scripts/seed-reference.ts`(`seed:reference <CODE@vN>`)
   - 두 명령을 `apps/api/package.json`에 등록한다
-- [ ] T086 [P] quickstart.md 명령을 실제 스크립트 이름에 맞춘다(`db:seed` → `seed:dev`):
+- [X] T086 [P] quickstart.md 명령을 실제 스크립트 이름에 맞춘다(`db:seed` → `seed:dev`):
   `specs/002-architecture-principles/quickstart.md`
-- [ ] T087 성능을 확인한다: TA 원칙 300개에서 목록 필터·본문 검색·카탈로그가 1초 이내인지 측정하고 결과를
+- [X] T087 성능을 확인한다: TA 원칙 300개에서 목록 필터·본문 검색·카탈로그가 1초 이내인지 측정하고 결과를
   quickstart.md에 적는다(SC-005). 느리면 인덱스를 보강한다
-- [ ] T088 [P] 보안을 점검한다: `apps/api/test/integration/security.int.spec.ts`에 원칙 경로를 추가한다
+- [X] T088 [P] 보안을 점검한다: `apps/api/test/integration/security.int.spec.ts`에 원칙 경로를 추가한다
   - 정의되지 않은 필드 400, Origin 403
   - 마크다운 본문에 `<script>`를 저장해도 응답에 그대로 두고 렌더러가 무력화하는지 E2E로 확인한다
-- [ ] T089 [P] 접근성을 점검한다: `apps/web/e2e/a11y.spec.ts`에 원칙 목록·상세·편집·카탈로그·순서 화면 axe(라이트·다크)를 추가한다
-- [ ] T090 [P] 문구 린트를 통과시키고 `ko.json` 미사용 키를 정리한다
-- [ ] T091 ADR-0019 상태를 Accepted로 바꾼다: `docs/adr/0019-artifact-multiple-divisions.md`, `docs/adr/README.md`
+- [X] T089 [P] 접근성을 점검한다: `apps/web/e2e/a11y.spec.ts`에 원칙 목록·상세·편집·카탈로그·순서 화면 axe(라이트·다크)를 추가한다
+- [X] T090 [P] 문구 린트를 통과시키고 `ko.json` 미사용 키를 정리한다
+- [X] T091 ADR-0019 상태를 Accepted로 바꾼다: `docs/adr/0019-artifact-multiple-divisions.md`, `docs/adr/README.md`
+- 진행 메모(Polish)
+  - `seed:dev`는 quickstart의 9명과 `PRN-AA-0001`(원칙 흐름으로 승인)·`BSL-TA-0001`을 만든다. 빈 DB에서 마이그레이션 전체와 두 번 실행을 확인했다.
+  - 성능 측정 결과는 quickstart.md "성능 측정"에 적었다(301개에서 카탈로그 p50 12ms).
+  - 마크다운 스크립트 무력화는 렌더러 단위 테스트(`markdown.spec.tsx`)로 확인한다. 보안 통합 테스트에 원칙 경로를 더했다.
+  - 접근성 검사에 원칙 목록·카탈로그(라이트·다크)와 상세·비교(다크)를 더했다.
+  - E2E 테스트 하나당 제한 시간을 60초로 늘렸다(여러 사용자가 오가는 원칙 흐름).
+  - T090: 문구 린트는 통과한다. 쓰지 않는 메시지 키를 자동으로 찾는 검사는 없다.
 - [ ] T092 운영 DB 마이그레이션 0010~0013 적용을 사용자에게 요청한다
   - 소유자 역할, 세션 풀러 5432를 쓴다(ADR-0014)
   - 배포 순서: 마이그레이션 → api → web

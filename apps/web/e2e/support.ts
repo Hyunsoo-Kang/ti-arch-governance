@@ -57,6 +57,10 @@ export async function login(page: Page, email: string, phone: string): Promise<v
   await page.getByRole('button', { name: '인증 코드 받기' }).click()
   await page.getByLabel('문자 인증 코드').fill(lastSmsCode(phone))
   await page.waitForURL((url) => url.pathname === '/')
+  releaseCodes()
+}
+
+function releaseCodes(): void {
   execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:reset-codes', 'e2e-', '--consumed'], { encoding: 'utf8' })
 }
 
@@ -113,4 +117,5 @@ export async function signup(
   await page.getByLabel('직무 (선택)').fill('수행 PM')
   await page.getByRole('button', { name: '가입하기' }).click()
   await expect(page.getByRole('heading', { name: `${name}님, 환영합니다` })).toBeVisible()
+  releaseCodes()
 }

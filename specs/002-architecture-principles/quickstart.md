@@ -7,8 +7,9 @@
 
 ```bash
 pnpm install
-pnpm --filter api prisma migrate dev      # 0010 이후 원칙·부문 집합·댓글 마이그레이션
-pnpm --filter api db:seed                 # 원칙 시험 데이터 포함
+pnpm --filter api exec prisma migrate deploy   # 0010~0013: 부문 집합·본문 검색·댓글·원칙
+pnpm --filter api seed                         # 부문·조직·분류 기본값
+pnpm --filter api seed:dev                     # 아래 시험 사용자 9명과 시험 원칙·기준선
 pnpm dev
 ```
 
@@ -59,3 +60,19 @@ seed 원칙은 `PRN-AA-0001@v1`(전사 공통, 승인)이고, 이를 참조하�
 | 13 | 정영업이 다른 부문 초안 주소 직접 입력, ⌘K로 초안 이름 검색 | 404, 검색 결과 없음 | SC-004 |
 | 14 | 서술에 `<script>`와 외부 이미지 마크다운 입력 후 미리보기·인쇄 | 스크립트 실행 없음, 이미지 대신 링크 | FR-007 |
 | 15 | TA 원칙 300개 seed(`pnpm --filter api seed:principles 300`) 후 목록 필터·검색·카탈로그 | 1초 안에 표시 | SC-005 |
+
+## 성능 측정 (T087, 2026-11-21)
+
+로컬 PostgreSQL에 `seed:dev` 후 `seed:principles 300`으로 승인된 TA 원칙 301개를 만들고, 응용 계층을 직접 10회씩 호출했다.
+
+| 조회 | 결과 수 | p50 | 최대 |
+| --- | --- | --- | --- |
+| 목록 TA·승인 30개(아키텍트) | 30 | 6ms | 8ms |
+| 본문 검색 "복원력"(아키텍트) | 30 | 7ms | 8ms |
+| 본문 검색 "복원력"(영업) | 30 | 6ms | 8ms |
+| 카탈로그 전체(아키텍트) | 301 | 12ms | 14ms |
+| 카탈로그 금융(영업) | 301 | 12ms | 14ms |
+
+- SC-005(1초 이내)를 여유 있게 만족한다. 운영(Supabase 도쿄)에서는 쿼리당 네트워크 지연이 더해지며, 카탈로그는 쿼리 3번이다.
+- 빈 DB에서 마이그레이션 0001~0013 전체 적용과 `seed`·`seed:dev`(두 번 실행해도 안전)를 확인했다.
+

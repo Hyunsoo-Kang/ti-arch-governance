@@ -4,6 +4,7 @@ import { createRootLogger, PinoNestLogger } from '../../src/shared/logging/logge
 import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import { post, signupAndLogin, signupCodes } from '../support/auth-flow.js'
 import { resetDatabase } from '../support/db.js'
+import { createUser } from '../support/session.js'
 
 describe('보안 점검', () => {
   let t: TestApp
@@ -36,6 +37,33 @@ describe('보안 점검', () => {
       400,
     )
     expect(res.body).toMatchObject({ type: '/problems/validation', status: 400 })
+  })
+
+  it('원칙 경로도 Origin 검사와 정의되지 않은 필드 거절을 따른다', async () => {
+    const architect = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+    const body = { area: 'TA', name: '보안 원칙', scope: { kind: 'divisions', codes: ['FIN'] } }
+    await t
+      .http()
+      .post('/api/v1/principles')
+      .set('Origin', 'https://evil.example.net')
+      .set('Cookie', architect.cookie)
+      .send(body)
+      .expect(403)
+    const extra = await t
+      .http()
+      .post('/api/v1/principles')
+      .set('Origin', TEST_ORIGIN)
+      .set('Cookie', architect.cookie)
+      .send({ ...body, status: 'approved' })
+      .expect(400)
+    expect(extra.body).toMatchObject({ type: '/problems/validation' })
+    await t
+      .http()
+      .post('/api/v1/principles')
+      .set('Origin', TEST_ORIGIN)
+      .set('Cookie', architect.cookie)
+      .send({ ...body, scope: { kind: 'divisions', codes: ['FIN'], extra: true } })
+      .expect(400)
   })
 
   it('Problem 응답에 스택·내부 메시지를 싣지 않는다', async () => {
