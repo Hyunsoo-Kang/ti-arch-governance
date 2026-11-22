@@ -24,6 +24,8 @@ const TONES: Record<string, string> = {
   artifact: 'bg-st-needs/14 text-st-needs',
   principle: 'bg-st-waiver/12 text-st-waiver',
   taxonomy: 'bg-st-draft/12 text-st-draft',
+  baseline: 'bg-st-accepted/12 text-st-accepted',
+  technology: 'bg-st-draft/12 text-st-draft',
 }
 
 function urlOf(period: Period, kind: Kind, actor: string): string {

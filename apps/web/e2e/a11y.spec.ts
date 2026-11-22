@@ -16,6 +16,8 @@ const SHELL = [
   { path: '/admin/taxonomy', heading: '분류 관리' },
   { path: '/principles', heading: '아키텍처 원칙' },
   { path: '/principles/catalog', heading: '원칙 카탈로그' },
+  { path: '/baselines', heading: '아키텍처 기준선' },
+  { path: '/baselines/radar', heading: '기술 기준표' },
 ]
 
 test.describe('접근성', () => {

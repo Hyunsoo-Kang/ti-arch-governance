@@ -362,7 +362,19 @@
       "artifact_metadata_changed": "분류·태그 변경",
       "taxonomy_term_created": "분류 추가",
       "taxonomy_term_updated": "분류 변경",
-      "taxonomy_term_deleted": "분류 삭제"
+      "taxonomy_term_deleted": "분류 삭제",
+      "baseline_created": "기준선 생성",
+      "baseline_draft_edited": "기준선 초안 편집",
+      "baseline_review_requested": "기준선 검토 요청",
+      "baseline_review_withdrawn": "기준선 검토 철회",
+      "baseline_review_decided": "기준선 검토 결정",
+      "baseline_reviewer_added": "기준선 검토자 추가",
+      "baseline_reviewer_removed": "기준선 검토자 제외",
+      "baseline_deprecation_requested": "기준선 폐기 요청",
+      "baseline_exported": "기준선 반출",
+      "technology_created": "기술 등록",
+      "technology_updated": "기술 변경",
+      "technology_merged": "기술 병합"
     }
   },
   "palette": {
@@ -401,7 +413,13 @@
       "principle_rejected": "원칙 반려됨",
       "principle_reviewer_needed": "검토자 다시 지정",
       "principle_approved": "원칙 승인",
-      "comment_added": "새 댓글"
+      "comment_added": "새 댓글",
+      "baseline_review": "기준선 검토 요청",
+      "baseline_deprecation_review": "기준선 폐기 검토",
+      "baseline_rejected": "기준선 반려됨",
+      "baseline_reviewer_needed": "검토자 다시 지정",
+      "baseline_approved": "기준선 승인",
+      "baseline_sunset_passed": "퇴출 기한 지남"
     },
     "focus": "집중 모드",
     "bellFocused": "알림 (집중 모드 켜짐)",

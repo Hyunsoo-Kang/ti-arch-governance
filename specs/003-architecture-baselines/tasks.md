@@ -358,11 +358,11 @@ cron 호출 → 기한 경과 할 일(중복 없음)
 
 **Independent Test**: 검토 요청·반려·승인·검토자 필요·기한 경과·근거 변경 각 이벤트 뒤 할 일·알림이 생기고 처리하면 사라짐
 
-- [ ] T074 [P] [US6] 할 일·알림 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
+- [X] T074 [P] [US6] 할 일·알림 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
   - research.md B13 표의 각 종류 생성·완료 조건
-- [ ] T075 [US6] 할 일·알림 종류의 화면 문구·아이콘·링크를 더한다: `apps/web/src/messages/ko.json`(`inbox.kinds.baseline_*`),
+- [X] T075 [US6] 할 일·알림 종류의 화면 문구·아이콘·링크를 더한다: `apps/web/src/messages/ko.json`(`inbox.kinds.baseline_*`),
   `apps/web/src/app/(shell)/notification-bell.tsx`, `apps/web/src/features/inbox/`
-- [ ] T076 [US6] 할 일 화면에서 기준선 항목 정보(이름·ID·항목 수·원인)를 보여 준다: `apps/api/src/modules/baselines/application/baseline-review-profile.ts`,
+- [X] T076 [US6] 할 일 화면에서 기준선 항목 정보(이름·ID·항목 수·원인)를 보여 준다: `apps/api/src/modules/baselines/application/baseline-review-profile.ts`,
   `apps/web/src/features/inbox/`
 
 ---
@@ -374,9 +374,9 @@ cron 호출 → 기한 경과 할 일(중복 없음)
   `apps/web/src/features/taxonomy/merge-technology-dialog.tsx`
 - [X] T078 [P] dev seed에 quickstart 시험 데이터를 더한다(PRN-TA-0001, BSL-TA-0001~0003): `apps/api/prisma/seed.dev.ts`
 - [X] T079 [P] 성능 seed 스크립트를 만든다(기준선 N개 × 항목 M개): `apps/api/scripts/seed-baselines.ts`
-- [ ] T080 [P] 감사 이력 화면에 기준선·기술 행위 이름과 색을 더한다: `apps/web/src/messages/ko.json`(`audit.actions`),
+- [X] T080 [P] 감사 이력 화면에 기준선·기술 행위 이름과 색을 더한다: `apps/web/src/messages/ko.json`(`audit.actions`),
   `apps/web/src/features/audit/audit-table.tsx`
-- [ ] T081 [P] 접근성 E2E 셸 목록에 기준선 화면을 더한다: `apps/web/e2e/a11y.spec.ts`(`/baselines`, `/baselines/radar`)
+- [X] T081 [P] 접근성 E2E 셸 목록에 기준선 화면을 더한다: `apps/web/e2e/a11y.spec.ts`(`/baselines`, `/baselines/radar`)
 - [ ] T082 홈 화면에 기준선 진입(최근 승인 기준선·기술 기준표 바로가기)을 더한다: `apps/web/src/app/(shell)/page.tsx`
 - [ ] T083 ADR-0020을 Accepted로 바꾸고 색인을 갱신한다: `docs/adr/0020-shared-review-workflow.md`, `docs/adr/README.md`
 - [ ] T084 전체 회귀를 돌린다: `pnpm --filter api test`, `pnpm --filter api test:int`, `pnpm --filter web test`,

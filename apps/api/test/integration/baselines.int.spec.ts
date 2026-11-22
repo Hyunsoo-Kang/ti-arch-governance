@@ -690,4 +690,44 @@ describe('기준선 (003)', () => {
       ).toHaveLength(1)
     })
   })
+
+  describe('할 일·알림 (US6)', () => {
+    it('검토 요청·반려·재요청·승인마다 기준선 할 일과 알림이 생기고 처리하면 사라진다', async () => {
+      const author = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const b = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const c = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const prn = await approvedPrinciple(b, c, { kind: 'divisions', codes: ['FIN'] })
+      const pg = await tech(author, 'PostgreSQL')
+      const { code } = await draft(
+        author,
+        { kind: 'divisions', codes: ['FIN'] },
+        { grounds: [prn], items: [item(pg)] },
+      )
+      const open = (userId: string, kind: string) =>
+        ownerDb().workItem.count({ where: { assigneeId: userId, kind, doneAt: null } })
+
+      await call('post', `/baselines/${code}/versions/1/review-request`, author)
+        .send({ reviewerIds: [b.id, c.id] })
+        .expect(201)
+      expect([await open(b.id, 'baseline_review'), await open(c.id, 'baseline_review')]).toEqual([1, 1])
+
+      await call('post', `/baselines/${code}/versions/1/decisions`, b)
+        .send({ decision: 'reject', comment: '항목 설명을 보강해 주세요' })
+        .expect(200)
+      expect([await open(b.id, 'baseline_review'), await open(c.id, 'baseline_review')]).toEqual([0, 0])
+      expect(await open(author.id, 'baseline_rejected')).toBe(1)
+
+      await call('post', `/baselines/${code}/versions/1/review-request`, author)
+        .send({ reviewerIds: [c.id] })
+        .expect(201)
+      expect(await open(author.id, 'baseline_rejected')).toBe(0)
+      await call('post', `/baselines/${code}/versions/1/decisions`, c)
+        .send({ decision: 'approve' })
+        .expect(200)
+      expect(await open(c.id, 'baseline_review')).toBe(0)
+      expect(
+        await ownerDb().notification.count({ where: { recipientId: author.id, kind: 'baseline_approved' } }),
+      ).toBe(1)
+    })
+  })
 })

@@ -46,7 +46,9 @@ export function grantAdmin(email: string): void {
 }
 
 export function grantRole(email: string, role: 'sales' | 'delivery' | 'common_dev', division: string): void {
-  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:grant', email, role, division], { encoding: 'utf8' })
+  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:grant', email, role, division], {
+    encoding: 'utf8',
+  })
 }
 
 export function grantArchitect(email: string, area: 'AA' | 'TA' | 'DA', division: string): void {

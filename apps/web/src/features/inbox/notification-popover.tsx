@@ -42,6 +42,12 @@ const KINDS: Record<string, { icon: typeof Bell; tone: string }> = {
   principle_deprecation_review: { icon: Archive, tone: 'bg-st-deprecated/14 text-st-deprecated' },
   principle_rejected: { icon: XCircle, tone: 'bg-st-rejected/14 text-st-rejected' },
   principle_reviewer_needed: { icon: Users, tone: 'bg-st-needs/14 text-st-needs' },
+  baseline_review: { icon: ClipboardCheck, tone: 'bg-st-review/14 text-st-review' },
+  baseline_deprecation_review: { icon: Archive, tone: 'bg-st-deprecated/14 text-st-deprecated' },
+  baseline_rejected: { icon: XCircle, tone: 'bg-st-rejected/14 text-st-rejected' },
+  baseline_reviewer_needed: { icon: Users, tone: 'bg-st-needs/14 text-st-needs' },
+  baseline_sunset_passed: { icon: RefreshCcw, tone: 'bg-st-needs/14 text-st-needs' },
+  baseline_approved: { icon: CheckCircle2, tone: 'bg-st-accepted/14 text-st-accepted' },
   principle_approved: { icon: CheckCircle2, tone: 'bg-st-accepted/14 text-st-accepted' },
   comment_added: { icon: MessageSquare, tone: 'bg-st-review/14 text-st-review' },
 }
