@@ -155,6 +155,84 @@ describe('커널 확장 (002 Foundational)', () => {
       await ownerDb().workItem.findMany({ where: { assigneeId: owner.id, doneAt: null } }),
     ).toMatchObject([{ kind: 'needs_review', reason: expect.stringContaining(replacement.code) as string }])
   })
+
+  describe('003 확장', () => {
+    it('기반 관계(extends)도 상류 개정 승인 시 하위에 재검토 필요와 할 일을 만든다', async () => {
+      const architect = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'COMMON' }] })
+      const owner = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const actor = await subjectOf(t, architect.id)
+      const ownerActor = await subjectOf(t, owner.id)
+      const kernel = kernelOf(t)
+      const base = await kernel.create(
+        actor,
+        draft({ type: 'BSL', architectArea: 'TA', divisionCode: 'COMMON' }),
+      )
+      await approve(t, actor, actor, base.code, 1)
+      const child = await kernel.create(
+        ownerActor,
+        draft({ type: 'BSL', architectArea: 'TA', divisionCode: 'FIN' }),
+      )
+      await kernel.addReference(ownerActor, { code: child.code, versionNo: 1 }, `${base.code}@v1`, 'extends')
+      await approve(t, ownerActor, ownerActor, child.code, 1)
+
+      await kernel.revise(actor, base.code)
+      await approve(t, actor, actor, base.code, 2)
+
+      expect(await ownerDb().artifactReference.findFirst({ where: { relation: 'extends' } })).toMatchObject({
+        toVersionNo: 1,
+        needsReview: true,
+      })
+      expect(
+        await ownerDb().workItem.findMany({ where: { assigneeId: owner.id, doneAt: null } }),
+      ).toMatchObject([
+        { kind: 'needs_review', reason: expect.stringContaining(`${base.code}@v2`) as string },
+      ])
+    })
+
+    it('댓글은 위치(anchor)를 가질 수 있고 답글은 상위 위치를 따른다', async () => {
+      const author = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const actor = await subjectOf(t, author.id)
+      const { code } = await kernelOf(t).create(actor, draft({ type: 'ADR', divisionCode: 'FIN' }))
+      const path = `/artifacts/${code}/versions/1/comments`
+
+      const top = (await post(path, author).send({ body: '항목 의견', anchor: 'item:3' }).expect(201))
+        .body as {
+        id: string
+        anchor: string
+      }
+      expect(top.anchor).toBe('item:3')
+      await post(path, author).send({ body: '답글', parentId: top.id, anchor: 'item:9' }).expect(201)
+      await post(path, author).send({ body: '전체 의견' }).expect(201)
+      await post(path, author)
+        .send({ body: '긴 위치', anchor: 'x'.repeat(41) })
+        .expect(400)
+      expect((await get(path, author).expect(200)).body).toMatchObject([
+        { body: '항목 의견', anchor: 'item:3', replies: [{ body: '답글', anchor: 'item:3' }] },
+        { body: '전체 의견', anchor: null },
+      ])
+    })
+
+    it('flagNeedsReview는 승인 버전에 한 번만 재검토 필요를 붙이고 감사에 남긴다', async () => {
+      const architect = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const actor = await subjectOf(t, architect.id)
+      const kernel = kernelOf(t)
+      const { code } = await kernel.create(actor, draft({ type: 'ADR', divisionCode: 'FIN' }))
+      await approve(t, actor, actor, code, 1)
+      const version = await ownerDb().artifactVersion.findFirstOrThrow({ where: { artifact: { code } } })
+      const target = { code, versionNo: 1, versionId: version.id }
+
+      expect(await kernel.flagNeedsReview(target, '퇴출 기한 지남')).toBe(true)
+      expect(await kernel.flagNeedsReview(target, '퇴출 기한 지남')).toBe(false)
+      expect(await ownerDb().artifactVersion.findUniqueOrThrow({ where: { id: version.id } })).toMatchObject({
+        needsReviewSince: expect.any(Date) as Date,
+      })
+      expect(
+        await ownerDb().auditEntry.findMany({
+          where: { action: 'artifact.needs_review_flagged', targetId: code },
+        }),
+      ).toHaveLength(1)
+    })
+  })
 })
 
 async function errorCode(promise: Promise<unknown>): Promise<string | null> {

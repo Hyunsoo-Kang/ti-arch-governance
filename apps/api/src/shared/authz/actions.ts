@@ -7,7 +7,13 @@ export const ARTIFACT_ACTIONS = [
 ] as const
 export type ArtifactAction = (typeof ARTIFACT_ACTIONS)[number]
 
-export const ADMIN_ACTIONS = ['users.manage', 'taxonomy.manage', 'audit.read'] as const
+export const ADMIN_ACTIONS = [
+  'users.manage',
+  'taxonomy.manage',
+  'audit.read',
+  'technology.create',
+  'technology.manage',
+] as const
 export type AdminAction = (typeof ADMIN_ACTIONS)[number]
 
 export type ArtifactType = 'PRN' | 'BSL' | 'ADR' | 'REV' | 'CMP'

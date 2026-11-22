@@ -2,6 +2,7 @@ import { DomainError } from '../../../shared/errors/domain-error.js'
 import type { VersionStatus } from './version-status.js'
 
 const BODY_MAX = 4000
+const ANCHOR_MAX = 40
 const CLOSED: readonly VersionStatus[] = ['superseded', 'deprecated']
 
 export function checkCommentBody(body: string): string {
@@ -9,6 +10,17 @@ export function checkCommentBody(body: string): string {
   if (trimmed.length < 1 || trimmed.length > BODY_MAX)
     throw new DomainError('validation', '댓글 길이 오류', {
       errors: [{ field: 'body', message: `댓글은 1~${BODY_MAX}자` }],
+    })
+  return trimmed
+}
+
+/** 댓글 대상 위치(예: 기준선 항목 `item:7`). 커널은 형식을 해석하지 않고 길이만 확인한다. */
+export function checkAnchor(anchor: string | undefined): string | null {
+  const trimmed = anchor?.trim() ?? ''
+  if (trimmed.length === 0) return null
+  if (trimmed.length > ANCHOR_MAX)
+    throw new DomainError('validation', '댓글 위치 오류', {
+      errors: [{ field: 'anchor', message: `위치는 ${ANCHOR_MAX}자 이하` }],
     })
   return trimmed
 }

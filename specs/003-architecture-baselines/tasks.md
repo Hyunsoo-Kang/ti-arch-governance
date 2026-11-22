@@ -62,14 +62,14 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 
 - [X] T005 [P] 검토 도메인 단위 테스트를 공통 모듈로 옮기고 프로필 경계 케이스를 더한다:
   `apps/api/src/modules/reviews/domain/review.spec.ts`(002 `principles/domain/review.spec.ts` 이동, 내용 유지)
-- [ ] T006 [P] 기술 이름 정규화·중복 판정 단위 테스트를 쓴다: `apps/api/src/modules/taxonomy/domain/technology.spec.ts`
+- [X] T006 [P] 기술 이름 정규화·중복 판정 단위 테스트를 쓴다: `apps/api/src/modules/taxonomy/domain/technology.spec.ts`
   - data-model.md `Technology.normalizedName`(소문자·공백·하이픈·점 제거), `Technology.normalizedAliases`(다른 기술 이름·별칭과
     겹침 금지), `Technology.aliases`(최대 10개·각 60자), `Technology.mergedIntoId`(체인 없음, 자기 자신 금지)
-- [ ] T007 [P] 커널 확장 통합 테스트를 쓴다: `apps/api/test/integration/artifacts-kernel-ext.int.spec.ts`(describe 추가)
+- [X] T007 [P] 커널 확장 통합 테스트를 쓴다: `apps/api/test/integration/artifacts-kernel-ext.int.spec.ts`(describe 추가)
   - 관계 `extends` 참조 저장과 상류 개정 승인 시 하위 `needsReview` 전파
   - 댓글 `anchor` 저장·조회, 답글이 상위 `anchor`를 따름(data-model.md `ArtifactComment.anchor`)
   - `flagNeedsReview` 멱등, 일반 `POST /artifacts`로 BSL 생성 거부
-- [ ] T008 [P] 기술 목록 통합 테스트를 쓴다: `apps/api/test/integration/technologies.int.spec.ts`
+- [X] T008 [P] 기술 목록 통합 테스트를 쓴다: `apps/api/test/integration/technologies.int.spec.ts`
   - 아키텍트 등록 성공, 영업 403, 이름·별칭 중복 409(`existing` 포함)
   - 관리자만 수정·사용 중지·병합(아키텍트 403), 병합 후 검색이 남는 기술을 돌려줌, 병합 감사 기록
 
@@ -90,7 +90,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   `apps/api/src/modules/principles/domain/principle-rules.ts`, `apps/api/src/modules/principles/domain/principle-context.ts`(삭제),
   `apps/api/src/modules/principles/infrastructure/prisma-principle.repository.ts`
   - 원칙 API·응답·할 일 종류 문자열(`principle_review` 등)은 그대로 둔다. `pnpm --filter api test`·`test:int`의 원칙 테스트 통과 확인
-- [ ] T012 커널에 `extends`·댓글 `anchor`·`flagNeedsReview`를 더한다:
+- [X] T012 커널에 `extends`·댓글 `anchor`·`flagNeedsReview`를 더한다:
   `apps/api/prisma/migrations/0015_kernel_extends_anchor/migration.sql`, `apps/api/prisma/schema/artifacts.prisma`,
   `apps/api/src/modules/artifacts/application/artifact-kernel.service.ts`, `apps/api/src/modules/artifacts/application/comments.service.ts`,
   `apps/api/src/modules/artifacts/domain/comment.ts`, `apps/api/src/modules/artifacts/presentation/dto/comment.dto.ts`
@@ -103,16 +103,18 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
     (`apps/api/src/shared/authz/policy.spec.ts`)의 BSL 판정 케이스는 권한 규칙이라 그대로 둔다
   - `apps/api/prisma/seed.dev.ts`의 BSL 생성은 임시로 제거하고 T078에서 기준선 모듈로 다시 만든다. 커널 통합 테스트·seed:dev가
     이 작업 직후에도 통과해야 한다
-- [ ] T014 [P] 기술 목록 스키마와 도메인을 만든다: `apps/api/prisma/migrations/0016_technology/migration.sql`(trigram 인덱스 포함),
+  - 진행: 일반 HTTP API에는 산출물 생성 경로가 없어 막을 것이 없다. 대신 BSL 전이 규칙이 `bodySchema = baseline@1`인 실제 기준선에만
+    적용되도록 커널 `TransitionContext`에 `bodySchema`를 더했다. 그래서 BSL을 일반 시험 유형으로 쓰는 커널 통합 테스트는 바꾸지 않는다
+- [X] T014 [P] 기술 목록 스키마와 도메인을 만든다: `apps/api/prisma/migrations/0016_technology/migration.sql`(trigram 인덱스 포함),
   `apps/api/prisma/schema/taxonomy.prisma`, `apps/api/src/modules/taxonomy/domain/technology.ts`
   - data-model.md `Technology.name`, `Technology.normalizedName`, `Technology.aliases`, `Technology.normalizedAliases`,
     `Technology.defaultCategoryId`(기술 카테고리 용어만), `Technology.active`, `Technology.mergedIntoId`
-- [ ] T015 기술 목록 서비스·컨트롤러를 만든다: `apps/api/src/modules/taxonomy/application/technology.service.ts`,
+- [X] T015 기술 목록 서비스·컨트롤러를 만든다: `apps/api/src/modules/taxonomy/application/technology.service.ts`,
   `apps/api/src/modules/taxonomy/presentation/technology.controller.ts`, `apps/api/src/modules/taxonomy/presentation/dto/technology.dto.ts`,
   `apps/api/src/shared/authz/actions.ts`, `apps/api/src/shared/authz/policy.ts`
   - contracts/openapi.yaml `/technologies`·`/technologies/{id}`·`/technologies/{id}/merge`, 권한 `technology.create`·`technology.manage`
   - `resolve(id)` 공개 함수(B4), 감사 `technology.created`·`technology.updated`·`technology.merged`
-- [ ] T016 [P] 기술 seed 약 60건(카테고리별)을 더한다: `apps/api/prisma/seed.ts`, `apps/api/prisma/seed-data/technologies.ts`
+- [X] T016 [P] 기술 seed 약 60건(카테고리별)을 더한다: `apps/api/prisma/seed.ts`, `apps/api/prisma/seed-data/technologies.ts`
 - [ ] T017 웹 편집·검토 공용 컴포넌트를 옮긴다: `apps/web/src/features/review-editor/`(use-autosave, conflict-dialog,
   markdown-field, request-review-dialog, request-review-button, review-panel, lifecycle-actions)를 원칙 전용 타입 대신
   `{ type, code, versionNo }`로 일반화하고 `apps/web/src/features/principles/`가 쓰게 바꾼다. 원칙 E2E 통과 확인

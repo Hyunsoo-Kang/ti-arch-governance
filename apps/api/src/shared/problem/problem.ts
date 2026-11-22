@@ -7,6 +7,7 @@ export interface Problem {
   detail?: string
   traceId: string
   errors?: FieldError[]
+  [key: string]: unknown
 }
 
 const catalog: Record<ErrorCode | 'internal', { status: number; title: string }> = {
@@ -33,6 +34,12 @@ const catalog: Record<ErrorCode | 'internal', { status: number; title: string }>
   'phone-missing': { status: 409, title: '등록된 휴대폰 번호가 없습니다. 관리자에게 문의해 주세요' },
   'no-reviewer': { status: 409, title: '검토할 수 있는 아키텍트가 없습니다' },
   'unresolved-comments': { status: 409, title: '해결되지 않은 댓글이 있습니다. 확인 후 승인해 주세요' },
+  'technology-exists': { status: 409, title: '같은 이름의 기술이 이미 있습니다' },
+  incomplete: { status: 422, title: '검토를 요청하려면 필요한 내용을 채워 주세요' },
+  'grounds-scope': { status: 422, title: '근거 원칙의 적용 범위가 기준선 범위를 덮지 않습니다' },
+  'item-overlap': { status: 422, title: '같은 기술의 버전 범위가 겹치는 항목이 있습니다' },
+  'sunset-date': { status: 422, title: '퇴출 예정 항목의 퇴출 기한을 확인해 주세요' },
+  'override-overlap': { status: 422, title: '기반 항목 하나를 여러 항목이 재정의하고 있습니다' },
   'rate-limited': { status: 429, title: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요' },
   internal: { status: 500, title: '일시적인 오류가 발생했습니다' },
 }
@@ -40,7 +47,7 @@ const catalog: Record<ErrorCode | 'internal', { status: number; title: string }>
 export function toProblem(
   code: ErrorCode | 'internal',
   traceId: string,
-  extra: { detail?: string; errors?: FieldError[] } = {},
+  extra: { detail?: string; errors?: FieldError[]; data?: Record<string, unknown> } = {},
 ): Problem {
   const entry = catalog[code]
   return {
@@ -50,5 +57,6 @@ export function toProblem(
     traceId,
     ...(extra.detail ? { detail: extra.detail } : {}),
     ...(extra.errors ? { errors: extra.errors } : {}),
+    ...(extra.data ?? {}),
   }
 }

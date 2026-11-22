@@ -26,6 +26,7 @@ enum ReferenceRelation {
   applies
   supersedes
   relates
+  extends
 }
 
 model Artifact {
@@ -148,6 +149,7 @@ model ArtifactComment {
   parentId   String?   @map("parent_id") @db.Uuid
   authorId   String    @map("author_id") @db.Uuid
   body       String    @db.VarChar(4000)
+  anchor     String?   @db.VarChar(40)
   resolvedBy String?   @map("resolved_by") @db.Uuid
   resolvedAt DateTime? @map("resolved_at") @db.Timestamptz
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz

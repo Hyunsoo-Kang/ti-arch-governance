@@ -23,6 +23,12 @@ export type ErrorCode =
   | 'phone-missing'
   | 'no-reviewer'
   | 'unresolved-comments'
+  | 'technology-exists'
+  | 'incomplete'
+  | 'grounds-scope'
+  | 'item-overlap'
+  | 'sunset-date'
+  | 'override-overlap'
 
 export interface FieldError {
   field: string
@@ -33,7 +39,12 @@ export class DomainError extends Error {
   constructor(
     readonly code: ErrorCode,
     message: string,
-    readonly details: { errors?: FieldError[]; retryAfterSeconds?: number } = {},
+    readonly details: {
+      errors?: FieldError[]
+      retryAfterSeconds?: number
+      /** 문제 응답에 그대로 더하는 값(예: 겹치는 기존 기술, 문제 항목 번호) */
+      data?: Record<string, unknown>
+    } = {},
   ) {
     super(message)
     this.name = 'DomainError'

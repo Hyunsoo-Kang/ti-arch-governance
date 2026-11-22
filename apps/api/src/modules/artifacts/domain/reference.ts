@@ -1,7 +1,7 @@
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import type { VersionStatus } from './version-status.js'
 
-export const REFERENCE_RELATIONS = ['grounds', 'applies', 'supersedes', 'relates'] as const
+export const REFERENCE_RELATIONS = ['grounds', 'applies', 'supersedes', 'relates', 'extends'] as const
 export type ReferenceRelation = (typeof REFERENCE_RELATIONS)[number]
 
 export interface ReferenceTarget {

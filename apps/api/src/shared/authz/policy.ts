@@ -34,6 +34,8 @@ const ADMIN_ACTION_ROLES: Record<AdminAction, readonly Role[]> = {
   'users.manage': ['admin'],
   'taxonomy.manage': ['admin'],
   'audit.read': ['admin', 'auditor'],
+  'technology.create': ['admin', 'architect'],
+  'technology.manage': ['admin'],
 }
 
 function rolesIn(subject: Subject, division: DivisionCode): Assignment[] {

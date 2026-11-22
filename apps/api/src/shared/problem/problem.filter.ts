@@ -29,11 +29,10 @@ export class ProblemFilter implements ExceptionFilter {
 
   private toProblem(exception: unknown, traceId: string): Problem {
     if (exception instanceof DomainError) {
-      return toProblem(
-        exception.code,
-        traceId,
-        exception.details.errors ? { errors: exception.details.errors } : {},
-      )
+      return toProblem(exception.code, traceId, {
+        ...(exception.details.errors ? { errors: exception.details.errors } : {}),
+        ...(exception.details.data ? { data: exception.details.data } : {}),
+      })
     }
     if (exception instanceof HttpException) {
       const code = httpStatusCodes[exception.getStatus()]

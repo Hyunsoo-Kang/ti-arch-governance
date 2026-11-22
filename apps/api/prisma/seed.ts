@@ -3,6 +3,11 @@ import { createPrismaClient } from '../src/shared/prisma/prisma.service.js'
 import { DIVISIONS } from './divisions.js'
 import { ORG_UNITS } from './org.js'
 import { TAXONOMY_TERMS } from './taxonomy.js'
+import { TECHNOLOGIES } from './technologies.js'
+
+/** 사람이 아닌 초기값 등록자 */
+const SYSTEM_USER = '00000000-0000-0000-0000-000000000000'
+const normalize = (name: string) => name.toLowerCase().replace(/[\s.-]+/g, '')
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
 
@@ -37,6 +42,26 @@ async function main(): Promise<void> {
         where: { scheme_code: { scheme: term.scheme, code: term.code } },
         update: {},
         create: term,
+      })
+    }
+    const categories = new Map(
+      (await prisma.taxonomyTerm.findMany({ where: { scheme: 'tech_category' } })).map((t) => [t.code, t.id]),
+    )
+    for (const tech of TECHNOLOGIES) {
+      const categoryId = categories.get(tech.category)
+      if (!categoryId) continue
+      const aliases = [...(tech.aliases ?? [])]
+      await prisma.technology.upsert({
+        where: { normalizedName: normalize(tech.name) },
+        update: {},
+        create: {
+          name: tech.name,
+          normalizedName: normalize(tech.name),
+          aliases,
+          normalizedAliases: aliases.map(normalize),
+          defaultCategoryId: categoryId,
+          createdBy: SYSTEM_USER,
+        },
       })
     }
   } finally {

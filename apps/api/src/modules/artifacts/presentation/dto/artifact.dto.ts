@@ -95,7 +95,7 @@ export class ArtifactVersionDto {
 export class LinkDto {
   @ApiProperty({ example: 'PRN-AA-0007@v2' }) citation: string
   @ApiProperty({ type: String, nullable: true }) title: string | null
-  @ApiProperty({ enum: ['grounds', 'applies', 'supersedes', 'relates'] }) relation: string
+  @ApiProperty({ enum: ['grounds', 'applies', 'supersedes', 'relates', 'extends'] }) relation: string
   @ApiProperty() needsReview: boolean
   @ApiProperty() accessible: boolean
   @ApiProperty({ enum: VERSION_STATUSES, enumName: 'VersionStatus', nullable: true })

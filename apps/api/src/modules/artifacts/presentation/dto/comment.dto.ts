@@ -6,6 +6,8 @@ export class CommentDto {
   @ApiProperty({ format: 'uuid' }) id: string
   @ApiProperty({ type: UserRefDto }) author: UserRefDto
   @ApiProperty({ description: '마크다운' }) body: string
+  @ApiProperty({ type: String, nullable: true, description: '댓글 대상 위치(예: item:7)' }) anchor:
+    string | null
   @ApiProperty({ format: 'date-time' }) createdAt: string
   @ApiProperty({ type: UserRefDto, nullable: true }) resolvedBy: UserRefDto | null
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) resolvedAt: string | null
@@ -23,4 +25,13 @@ export class AddCommentDto {
   @IsOptional()
   @IsUUID()
   parentId?: string
+
+  @ApiPropertyOptional({
+    maxLength: 40,
+    description: '댓글 대상 위치(예: item:7). 답글은 상위 댓글 위치를 따른다',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  anchor?: string
 }

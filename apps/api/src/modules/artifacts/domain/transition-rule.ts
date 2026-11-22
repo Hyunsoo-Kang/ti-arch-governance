@@ -10,6 +10,8 @@ export interface TransitionContext {
   actor: Subject
   resource: ArtifactResource
   reason: string | null
+  /** 버전 본문 스키마. 영역 규칙이 자기 영역 문서인지 가린다 */
+  bodySchema: string
 }
 
 export type TransitionRule = (context: TransitionContext) => void

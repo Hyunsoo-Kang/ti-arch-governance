@@ -5,7 +5,13 @@ import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { InboxService } from '../../inbox/index.js'
 import { formatCitation } from '../domain/artifact-code.js'
-import { checkCommentable, checkCommentBody, checkReplyTarget, checkResolvable } from '../domain/comment.js'
+import {
+  checkAnchor,
+  checkCommentable,
+  checkCommentBody,
+  checkReplyTarget,
+  checkResolvable,
+} from '../domain/comment.js'
 import { COMMENT_POLICIES, type CommentContext, type CommentPolicies } from '../domain/comment-policy.js'
 import { resourceOf } from './artifact-access.js'
 import { ArtifactReader, userRef } from './artifact-reader.js'
@@ -15,6 +21,7 @@ export interface CommentView {
   id: string
   author: UserRefView
   body: string
+  anchor: string | null
   createdAt: string
   resolvedBy: UserRefView | null
   resolvedAt: string | null
@@ -42,6 +49,7 @@ export class CommentsService {
       id: r.id,
       author: userRef(users, r.authorId),
       body: r.body,
+      anchor: r.anchor,
       createdAt: r.createdAt.toISOString(),
       resolvedBy: r.resolvedBy ? userRef(users, r.resolvedBy) : null,
       resolvedAt: r.resolvedAt?.toISOString() ?? null,
@@ -58,20 +66,28 @@ export class CommentsService {
     actor: Subject,
     code: string,
     versionNo: number,
-    input: { body: string; parentId?: string | undefined },
+    input: { body: string; parentId?: string | undefined; anchor?: string | undefined },
   ): Promise<CommentView> {
     return this.db.transaction(async () => {
       const { version, context } = await this.context(actor, code, versionNo)
       checkCommentable(version)
       await this.requireWrite(actor, code, context)
       const body = checkCommentBody(input.body)
+      let anchor = checkAnchor(input.anchor)
       if (input.parentId) {
         const parent = await this.db.client.artifactComment.findUnique({ where: { id: input.parentId } })
         if (!parent) throw new DomainError('not-found', '댓글 없음')
         checkReplyTarget(parent, version.id)
+        anchor = parent.anchor
       }
       const row = await this.db.client.artifactComment.create({
-        data: { versionId: version.id, parentId: input.parentId ?? null, authorId: actor.userId, body },
+        data: {
+          versionId: version.id,
+          parentId: input.parentId ?? null,
+          authorId: actor.userId,
+          body,
+          anchor,
+        },
       })
       await this.audit.record({
         action: 'artifact.comment_added',
@@ -94,6 +110,7 @@ export class CommentsService {
         id: row.id,
         author: userRef(users, actor.userId),
         body: row.body,
+        anchor: row.anchor,
         createdAt: row.createdAt.toISOString(),
         resolvedBy: null,
         resolvedAt: null,
@@ -151,6 +168,8 @@ export class CommentsService {
   }
 
   private linkOf(code: string, type: string): string {
-    return type === 'PRN' ? `/principles/${code}` : `/artifacts/${code}`
+    if (type === 'PRN') return `/principles/${code}`
+    if (type === 'BSL') return `/baselines/${code}`
+    return `/artifacts/${code}`
   }
 }

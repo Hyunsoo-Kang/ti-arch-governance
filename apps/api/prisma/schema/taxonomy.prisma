@@ -13,7 +13,8 @@ model TaxonomyTerm {
   createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
-  artifacts ArtifactTerm[]
+  artifacts    ArtifactTerm[]
+  technologies Technology[]   @relation("technology_default_category")
 
   @@unique([scheme, code], map: "taxonomy_term_scheme_code_key")
   @@map("taxonomy_term")
@@ -53,4 +54,26 @@ model ArtifactTag {
   @@id([artifactId, tagId])
   @@index([tagId], map: "artifact_tag_tag_idx")
   @@map("artifact_tag")
+}
+
+model Technology {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  name              String   @db.VarChar(120)
+  normalizedName    String   @unique(map: "technology_normalized_name_key") @map("normalized_name") @db.VarChar(120)
+  aliases           String[] @default([])
+  normalizedAliases String[] @default([]) @map("normalized_aliases")
+  defaultCategoryId String   @map("default_category_id") @db.Uuid
+  active            Boolean  @default(true)
+  mergedIntoId      String?  @map("merged_into_id") @db.Uuid
+  createdBy         String   @map("created_by") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  defaultCategory TaxonomyTerm @relation("technology_default_category", fields: [defaultCategoryId], references: [id], onDelete: Restrict)
+  mergedInto      Technology?  @relation("technology_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedFrom      Technology[] @relation("technology_merge")
+
+  @@index([normalizedAliases], type: Gin, map: "technology_normalized_aliases_idx")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "technology_name_trgm")
+  @@map("technology")
 }

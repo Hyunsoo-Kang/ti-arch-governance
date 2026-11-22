@@ -165,6 +165,7 @@ export class ArtifactKernel {
                 actor,
                 resource,
                 reason,
+                bodySchema: version.bodySchema,
               }),
           },
         },
@@ -197,6 +198,22 @@ export class ArtifactKernel {
         citation: formatCitation(code, versionNo),
         reason,
       })
+    })
+  }
+
+  /** 승인 버전에 재검토 필요를 붙인다(영역 사유: 퇴출 기한 경과 등). 할 일은 호출 모듈이 만든다. */
+  async flagNeedsReview(
+    target: { code: string; versionNo: number; versionId: string },
+    reason: string,
+  ): Promise<boolean> {
+    return this.db.transaction(async () => {
+      const flagged = await this.artifacts.flagVersionsNeedingReview([target.versionId], new Date())
+      if (flagged.length === 0) return false
+      await this.record('artifact.needs_review_flagged', target.code, undefined, {
+        citation: formatCitation(target.code, target.versionNo),
+        reason,
+      })
+      return true
     })
   }
 
@@ -320,6 +337,7 @@ export class ArtifactKernel {
         actor,
         resource,
         reason,
+        bodySchema: version.bodySchema,
       })
       artifact.deprecate(replacementCode)
       await this.artifacts.save(artifact)
