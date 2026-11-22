@@ -41,7 +41,13 @@
     "role-duplicate": "이미 같은 역할이 부여되어 있습니다",
     "term-in-use": "산출물에 쓰인 분류는 삭제할 수 없습니다. 대신 사용 중지해 주세요",
     "no-reviewer": "검토할 수 있는 아키텍트가 없습니다. 관리자에게 역할 부여를 요청해 주세요",
-    "unresolved-comments": "해결되지 않은 댓글이 있습니다. 확인 후 승인해 주세요"
+    "unresolved-comments": "해결되지 않은 댓글이 있습니다. 확인 후 승인해 주세요",
+    "technology-exists": "같은 이름의 기술이 이미 있습니다",
+    "incomplete": "검토를 요청하려면 근거 원칙과 기준 항목을 채워 주세요",
+    "grounds-scope": "근거 원칙의 적용 범위가 기준선 범위를 덮지 않습니다",
+    "item-overlap": "같은 기술의 버전 범위가 겹치는 항목이 있습니다",
+    "sunset-date": "퇴출 예정 항목에 오늘 이후의 퇴출 기한을 넣어 주세요",
+    "override-overlap": "기반 항목 하나를 여러 항목이 재정의하고 있습니다"
   },
   "auth": {
     "signupTitle": "회원가입",
@@ -156,7 +162,11 @@
     "groupPrinciples": "원칙",
     "principles": "원칙 목록",
     "catalog": "원칙 카탈로그",
-    "newPrinciple": "새 원칙"
+    "newPrinciple": "새 원칙",
+    "baselines": "기준선 목록",
+    "radar": "기술 기준표",
+    "baselineGroup": "기준선",
+    "newBaseline": "새 기준선"
   },
   "area": {
     "AA": "애플리케이션(AA)",
@@ -749,5 +759,289 @@
     "submit": "남기기",
     "hint": "⌘ Enter로 남기기 · 남긴 댓글은 고칠 수 없어요",
     "readOnly": "확정된 버전이라 댓글을 더 남길 수 없습니다"
+  },
+  "baselines": {
+    "review": {
+      "title": "검토",
+      "progress": "{approved}/{total} 승인",
+      "none": "아직 검토 요청이 없습니다",
+      "common": "전사 공통",
+      "removed": "자격 상실로 빠짐",
+      "decision": {
+        "pending": "대기",
+        "approved": "승인",
+        "rejected": "반려"
+      },
+      "status": {
+        "open": "진행 중",
+        "approved": "승인됨",
+        "rejected": "반려됨",
+        "withdrawn": "철회됨"
+      },
+      "requestedBy": "{name} 님이 {when} 요청",
+      "remove": "{name} 검토자에서 빼기",
+      "commentLabel": "의견",
+      "commentPlaceholder": "승인 의견(선택) 또는 반려 사유를 적어 주세요",
+      "rejectHint": "반려하려면 사유를 {min}자 이상 적어 주세요. 한 명이라도 반려하면 바로 반려됩니다",
+      "approve": "승인",
+      "reject": "반려",
+      "unresolved": "해결되지 않은 댓글이 {count}개 있어요. 그래도 승인할까요?",
+      "approveAnyway": "그래도 승인",
+      "cancel": "취소",
+      "add": "검토자 추가",
+      "withdraw": "검토 요청 철회",
+      "request": {
+        "open": "검토 요청",
+        "title": "검토 요청",
+        "addTitle": "검토자 추가",
+        "lead": "같은 영역의 아키텍트 중 검토자를 고르세요. 이 버전을 고친 사람은 고를 수 없고, 고른 사람 모두가 승인해야 승인됩니다",
+        "close": "닫기",
+        "coverage": "부문별 검토자",
+        "common": "전사 공통",
+        "loading": "검토자 후보를 불러오는 중…",
+        "none": "검토할 수 있는 아키텍트가 없습니다. 관리자에게 역할 부여를 요청해 주세요",
+        "missing": "{divisions} 부문의 검토자가 더 필요합니다",
+        "incomplete": "검토 요청 전에 {fields}을(를) 채워 주세요",
+        "nameField": "기준선 이름",
+        "submit": "{count}명에게 검토 요청",
+        "addSubmit": "{count}명 추가",
+        "sent": "검토를 요청했어요",
+        "added": "검토자를 추가했어요"
+      }
+    },
+    "lifecycle": {
+      "revise": "개정 초안 만들기",
+      "deprecateRequest": "폐기 요청",
+      "discard": "초안 폐기",
+      "deprecateTitle": "기준선 폐기 요청",
+      "deprecateLead": "폐기는 검토자 전원이 승인해야 확정됩니다. 확정되면 새 문서에서 참조할 수 없고, 참조하던 산출물에 재검토가 표시됩니다",
+      "discardTitle": "초안 폐기",
+      "discardLead": "한 번도 승인되지 않은 초안이라 검토 없이 바로 폐기합니다. 기준선은 지워지지 않고 폐기 상태로 남습니다",
+      "close": "닫기",
+      "reason": "사유",
+      "reasonHint": "{min}자 이상 적어 주세요",
+      "replacement": "대체 기준선(선택)",
+      "replacementSearch": "승인된 기준선 검색",
+      "clearReplacement": "대체 기준선 지우기",
+      "reviewers": "검토자",
+      "holdRequest": "길게 눌러 폐기 요청",
+      "holdDiscard": "길게 눌러 폐기",
+      "done": "완료",
+      "needMore": "사유와 검토자를 정하면 요청할 수 있어요",
+      "needReason": "사유를 적으면 폐기할 수 있어요"
+    },
+    "editor": {
+      "field": {
+        "name": {
+          "label": "기준선 이름"
+        },
+        "overview": {
+          "label": "개요",
+          "hint": "이 기준선이 다루는 범위와 목적을 씁니다"
+        },
+        "grounds": {
+          "label": "근거 원칙"
+        },
+        "items": {
+          "label": "기준 항목"
+        }
+      },
+      "name": "기준선 이름",
+      "untitled": "이름 없는 기준선",
+      "pageLead": "입력하면 자동으로 저장됩니다. 근거 원칙과 기준 항목을 채우고 검토를 요청하세요",
+      "toDetail": "상세 보기",
+      "lockedReview": "검토 중이라 고칠 수 없습니다",
+      "readOnly": "이 버전은 편집할 수 없습니다. 상세 화면에서 내용을 볼 수 있어요",
+      "editors": "이 버전을 고친 사람",
+      "editorsHint": "이 버전을 고친 사람은 검토자가 될 수 없습니다",
+      "grounds": {
+        "label": "근거 원칙",
+        "hint": "승인된 원칙 중 기준선 적용 범위를 모두 덮는 원칙만 고를 수 있습니다",
+        "search": "원칙 검색",
+        "none": "근거 원칙이 없습니다",
+        "remove": "{citation} 빼기",
+        "stale": "대체·폐기됨",
+        "latest": "최신 v{version}"
+      },
+      "base": {
+        "label": "기반 기준선",
+        "hint": "같은 영역 전사 공통 기준선을 기반으로 삼으면 달라지는 항목만 적으면 됩니다",
+        "none": "기반 없음",
+        "select": "선택",
+        "commonOnly": "전사 공통 기준선은 기반을 가질 수 없습니다"
+      },
+      "items": {
+        "label": "기준 항목",
+        "hint": "이 영역에서 쓰는 기술을 채택 수준과 함께 적습니다. 끌거나 키보드로 순서를 바꿀 수 있어요",
+        "add": "항목 추가",
+        "empty": "아직 항목이 없습니다",
+        "technology": "기술",
+        "category": "카테고리",
+        "minVersion": "최소 버전",
+        "maxVersion": "최대 버전",
+        "level": "채택 수준",
+        "sunsetOn": "퇴출 기한",
+        "replacement": "대체 항목",
+        "replacementNone": "없음",
+        "description": "설명",
+        "showDescription": "설명 쓰기",
+        "hideDescription": "설명 접기",
+        "remove": "항목 #{no} 지우기",
+        "removeNew": "새 항목 지우기",
+        "drag": "항목 #{no} 순서 바꾸기",
+        "newItem": "새 항목",
+        "inherited": "상속",
+        "overridden": "재정의",
+        "added": "추가",
+        "override": "재정의",
+        "inheritedHint": "기반 기준선에서 물려받은 항목입니다. 다르게 정하려면 재정의하세요",
+        "overrides": "원래 {level} · {range}",
+        "versionPlaceholder": "예: 17"
+      },
+      "problems": {
+        "title": "검토 요청 전에 확인할 것",
+        "warning": "경고"
+      },
+      "scope": {
+        "label": "적용 범위",
+        "hint": "전사 공통이거나 사업부문을 하나 이상 고릅니다. 내가 아키텍트인 부문만 바꿀 수 있어요",
+        "common": "전사 공통",
+        "noPermission": "이 부문의 아키텍트만 바꿀 수 있습니다",
+        "empty": "부문을 하나 이상 고르세요"
+      },
+      "save": {
+        "idle": "저장됨",
+        "saved": "저장됨",
+        "dirty": "저장 대기",
+        "saving": "저장 중…",
+        "error": "저장 실패 · 다시 시도합니다",
+        "conflict": "다른 변경과 충돌"
+      }
+    },
+    "technology": {
+      "placeholder": "기술 검색",
+      "none": "맞는 기술이 없습니다",
+      "create": "새 기술로 등록: {name}",
+      "createTitle": "새 기술 등록",
+      "category": "기본 카테고리",
+      "submit": "등록",
+      "cancel": "취소",
+      "exists": "이미 있는 기술 \"{name}\"을 골랐습니다",
+      "inactive": "사용 중지"
+    },
+    "levels": {
+      "standard": "표준",
+      "allowed": "허용",
+      "assess": "검토 중",
+      "sunset": "퇴출 예정",
+      "prohibited": "금지"
+    },
+    "levelHints": {
+      "standard": "새로 만들 때 기본으로 씁니다",
+      "allowed": "필요하면 써도 됩니다",
+      "assess": "시범 적용·평가 중입니다",
+      "sunset": "새로 쓰지 말고 기한까지 바꿉니다",
+      "prohibited": "쓰면 안 됩니다"
+    },
+    "new": {
+      "title": "새 기준선",
+      "eyebrow": "NEW BASELINE",
+      "lead": "영역과 적용 범위를 고르고 이름을 정하면 초안이 만들어집니다",
+      "area": "아키텍처 영역",
+      "submit": "초안 만들기",
+      "noArea": "기준선을 만들 수 있는 영역 권한이 없습니다",
+      "name": "기준선 이름",
+      "nameHint": "예: 금융 클라우드·데이터 기준선. 항목은 다음 화면에서 씁니다",
+      "created": "초안을 만들었어요",
+      "forbidden": "아키텍트 역할이 있어야 기준선을 만들 수 있습니다"
+    },
+    "detail": {
+      "edit": "초안 편집",
+      "emptyField": "아직 작성되지 않았습니다",
+      "superseded": "이 버전은 대체되었습니다.",
+      "latest": "최신 승인본 v{versionNo} 보기",
+      "deprecated": "폐기된 기준선입니다. 새 문서에서 참조할 수 없습니다.",
+      "replacedBy": "대체 기준선 {code} 보기",
+      "openDraft": "진행 중인 개정 초안 v{versionNo} 보기",
+      "compare": "버전 비교",
+      "links": "연결",
+      "related": "관련 기준선",
+      "referencedBy": "이 기준선을 참조하는 산출물",
+      "noLinks": "없음",
+      "hidden": "볼 권한이 없는 산출물",
+      "owner": "담당자",
+      "history": "버전 이력",
+      "approvedBy": "승인 {names}",
+      "versionLabel": "v{versionNo}",
+      "print": "인쇄·PDF",
+      "overview": "개요",
+      "grounds": "근거 원칙",
+      "base": "기반 기준선",
+      "noBase": "기반 없음",
+      "noGrounds": "근거 원칙이 없습니다",
+      "items": "기준 항목",
+      "itemCount": "항목 {count}개",
+      "copyItem": "항목 인용 복사",
+      "copied": "복사했어요",
+      "comments": "댓글 {count}",
+      "sunsetPassed": "기한 지남",
+      "sunsetIn": "D-{days}",
+      "origin": {
+        "own": "",
+        "inherited": "상속",
+        "overridden": "재정의",
+        "added": "추가"
+      },
+      "overrides": "원래 {level} · {range}",
+      "replacement": "대체: #{no}",
+      "emptyItems": "항목이 없습니다",
+      "refState": {
+        "current": "",
+        "superseded": "대체됨",
+        "deprecated": "폐기됨"
+      },
+      "latestRef": "최신 v{version}",
+      "needsReview": {
+        "title": "재검토 필요",
+        "lead": "아래 이유로 이 기준선을 다시 확인해야 합니다. 근거를 바꾸려면 개정본을 내고, 그대로 유효하면 재검토 완료를 남기세요",
+        "reason": "판단 의견",
+        "reasonHint": "10자 이상",
+        "submit": "재검토 완료",
+        "done": "재검토 완료를 남겼어요"
+      }
+    },
+    "list": {
+      "title": "아키텍처 기준선",
+      "lead": "영역·부문별로 표준으로 쓰는 기술의 목록입니다. 근거 원칙과 채택 수준을 함께 봅니다",
+      "new": "새 기준선",
+      "empty": "조건에 맞는 기준선이 없습니다",
+      "eyebrow": "BASELINES",
+      "catalog": "카탈로그",
+      "search": "이름·ID·개요·기술 검색",
+      "searchSubmit": "검색",
+      "area": "아키텍처 영역",
+      "allAreas": "전체 영역",
+      "status": "상태",
+      "allStatuses": "전체 상태",
+      "division": "사업부문",
+      "allDivisions": "전체 부문",
+      "includeDeprecated": "폐기 포함",
+      "terms": "기술 카테고리",
+      "loading": "기준선을 불러오는 중…",
+      "common": "전사 공통",
+      "revising": "개정 중",
+      "range": "{total}개 중 {from}–{to}",
+      "all": "전체",
+      "caption": "기준선 목록",
+      "col": {
+        "code": "ID",
+        "name": "이름",
+        "scope": "적용 범위",
+        "status": "상태",
+        "updated": "수정",
+        "items": "항목"
+      },
+      "radar": "기술 기준표"
+    }
   }
 }

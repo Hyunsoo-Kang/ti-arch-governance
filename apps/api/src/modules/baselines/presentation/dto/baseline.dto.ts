@@ -197,7 +197,7 @@ export class ReferenceDto {
   @ApiProperty({ enum: ['current', 'superseded', 'deprecated'] }) state: string
 }
 
-export class ProblemDto {
+export class ReadinessProblemDto {
   @ApiProperty({ enum: PROBLEM_TYPES }) type: string
   @ApiProperty() message: string
   @ApiProperty({ type: [Number] }) itemNos: number[]
@@ -229,8 +229,8 @@ export class BaselineVersionDto {
   @ApiProperty({ type: [ItemDto], description: '유효 항목(기반이 있으면 상속 포함)' }) items: ItemDto[]
   @ApiProperty({ type: [ReferenceDto] }) grounds: ReferenceDto[]
   @ApiProperty({ type: ReferenceDto, nullable: true }) base: ReferenceDto | null
-  @ApiProperty({ type: [ProblemDto], description: '작성 중·반려일 때 검토 요청 사전 검사' })
-  problems: ProblemDto[]
+  @ApiProperty({ type: [ReadinessProblemDto], description: '작성 중·반려일 때 검토 요청 사전 검사' })
+  problems: ReadinessProblemDto[]
   @ApiProperty() needsReview: boolean
   @ApiProperty({ type: [String] }) needsReviewCauses: string[]
   @ApiProperty({ type: Number, nullable: true }) latestApprovedVersionNo: number | null

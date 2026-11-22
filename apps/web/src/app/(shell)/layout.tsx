@@ -32,6 +32,13 @@ export default async function ShellLayout({ children }: { children: ReactNode })
         { href: '/principles/catalog', label: t('catalog'), icon: 'catalog' },
       ],
     },
+    {
+      label: t('baselineGroup'),
+      items: [
+        { href: '/baselines', label: t('baselines'), icon: 'baselines' },
+        { href: '/baselines/radar', label: t('radar'), icon: 'radar' },
+      ],
+    },
     ...(admin.length > 0 ? [{ label: t('groupAdmin'), items: admin }] : []),
   ]
 

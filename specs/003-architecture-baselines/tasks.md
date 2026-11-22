@@ -44,9 +44,9 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   `baselines.module.ts`, `index.ts`. `apps/api/src/app.module.ts`에 등록한다
 - [X] T002 [P] 검토 공통 모듈 골격을 만든다: `apps/api/src/modules/reviews/{domain,application,infrastructure}/`,
   `reviews.module.ts`, `index.ts`(ADR-0020). `apps/api/src/app.module.ts`에 등록한다
-- [ ] T003 [P] 웹 기준선 기능 폴더와 문구 네임스페이스를 만든다: `apps/web/src/features/baselines/`,
+- [X] T003 [P] 웹 기준선 기능 폴더와 문구 네임스페이스를 만든다: `apps/web/src/features/baselines/`,
   `apps/web/src/messages/ko.json`의 `baselines`·`technologies` 네임스페이스(채택 수준 5종 이름·설명 포함)
-- [ ] T004 [P] 사이드바에 "기준선" 그룹(기준선 목록·기술 기준표)을 더하고, 기준선 작성 권한이 있으면 사이드바 동작 버튼에
+- [X] T004 [P] 사이드바에 "기준선" 그룹(기준선 목록·기술 기준표)을 더하고, 기준선 작성 권한이 있으면 사이드바 동작 버튼에
   "새 기준선"을 연다: `apps/web/src/app/(shell)/nav-items.ts`, `apps/web/src/app/(shell)/nav-icons.ts`,
   `apps/web/src/app/(shell)/layout.tsx`
 
@@ -115,10 +115,10 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   - contracts/openapi.yaml `/technologies`·`/technologies/{id}`·`/technologies/{id}/merge`, 권한 `technology.create`·`technology.manage`
   - `resolve(id)` 공개 함수(B4), 감사 `technology.created`·`technology.updated`·`technology.merged`
 - [X] T016 [P] 기술 seed 약 60건(카테고리별)을 더한다: `apps/api/prisma/seed.ts`, `apps/api/prisma/seed-data/technologies.ts`
-- [ ] T017 웹 편집·검토 공용 컴포넌트를 옮긴다: `apps/web/src/features/review-editor/`(use-autosave, conflict-dialog,
+- [X] T017 웹 편집·검토 공용 컴포넌트를 옮긴다: `apps/web/src/features/review-editor/`(use-autosave, conflict-dialog,
   markdown-field, request-review-dialog, request-review-button, review-panel, lifecycle-actions)를 원칙 전용 타입 대신
   `{ type, code, versionNo }`로 일반화하고 `apps/web/src/features/principles/`가 쓰게 바꾼다. 원칙 E2E 통과 확인
-- [ ] T018 OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`(`pnpm --filter api openapi`),
+- [X] T018 OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`(`pnpm --filter api openapi`),
   `packages/api-client`(`pnpm --filter @tig/api-client generate`)
 
 **Checkpoint**: 002 원칙 단위·통합·E2E 전부 통과, 기술 목록 API 동작
@@ -187,19 +187,19 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   `apps/api/src/modules/baselines/presentation/dto/baseline.dto.ts`
   - contracts/openapi.yaml `POST /baselines`, `GET·PATCH /baselines/{code}/versions/{versionNo}`(ETag·If-Match),
     `grounds-candidates`, `base-candidates`. 응답에 `problems`(사전 검사) 포함
-- [ ] T034 [US1] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
-- [ ] T035 [P] [US1] 기술 콤보박스(검색 + 즉시 등록, 중복이면 기존 기술 제안)를 만든다:
+- [X] T034 [US1] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
+- [X] T035 [P] [US1] 기술 콤보박스(검색 + 즉시 등록, 중복이면 기존 기술 제안)를 만든다:
   `apps/web/src/features/baselines/technology-combobox.tsx`
-- [ ] T036 [P] [US1] 근거 원칙·기반 기준선 선택기를 만든다: `apps/web/src/features/baselines/grounds-picker.tsx`,
+- [X] T036 [P] [US1] 근거 원칙·기반 기준선 선택기를 만든다: `apps/web/src/features/baselines/grounds-picker.tsx`,
   `apps/web/src/features/baselines/base-picker.tsx`
-- [ ] T037 [US1] 항목 표 편집기를 만든다: `apps/web/src/features/baselines/items-editor.tsx`,
+- [X] T037 [US1] 항목 표 편집기를 만든다: `apps/web/src/features/baselines/items-editor.tsx`,
   `apps/web/src/features/baselines/level-badge.tsx`
   - 카테고리·채택 수준은 표준 `SpringDropdown`, 최소·최대 버전 입력, 퇴출 예정일 때만 기한, 설명 펼침, 대체 항목 선택
   - 행 추가·삭제·끌기·키보드 이동(`@dnd-kit/sortable`), 상속 항목은 흐리게 + "재정의" 버튼, 항목 옆 검사 결과
   - 채택 수준은 색 + 아이콘 + 글자(FR-004)
-- [ ] T038 [US1] 기준선 편집기(이름·개요·범위·기반·근거·항목, 자동 저장·충돌은 review-editor 공용)를 만든다:
+- [X] T038 [US1] 기준선 편집기(이름·개요·범위·기반·근거·항목, 자동 저장·충돌은 review-editor 공용)를 만든다:
   `apps/web/src/features/baselines/baseline-editor.tsx`
-- [ ] T039 [US1] 새로 만들기·편집 화면을 만든다(이미지 헤더 AdminHeading): `apps/web/src/app/(shell)/baselines/new/page.tsx`,
+- [X] T039 [US1] 새로 만들기·편집 화면을 만든다(이미지 헤더 AdminHeading): `apps/web/src/app/(shell)/baselines/new/page.tsx`,
   `apps/web/src/app/(shell)/baselines/[code]/edit/page.tsx`, `apps/web/src/app/(shell)/baselines/baseline-options.ts`
 
 **Checkpoint**: US1 테스트 통과. 초안 작성·자동 저장·번호·상속 표시 동작
@@ -266,8 +266,8 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   - 재검토 필요 원인 `needsReviewCauses`는 research.md B15대로 계산한다
 - [X] T052 [US3] 목록·상세 경로를 더한다: `apps/api/src/modules/baselines/presentation/baselines.controller.ts`
   - contracts/openapi.yaml `GET /baselines`, `GET /baselines/{code}`
-- [ ] T053 [US3] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
-- [ ] T054 [P] [US3] 목록 화면을 만든다(이미지 헤더, 한 줄 툴바, `FilterSelect`, 화면 맞춤 번호 페이지, 투명 표):
+- [X] T053 [US3] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
+- [X] T054 [P] [US3] 목록 화면을 만든다(이미지 헤더, 한 줄 툴바, `FilterSelect`, 화면 맞춤 번호 페이지, 투명 표):
   `apps/web/src/app/(shell)/baselines/page.tsx`, `apps/web/src/features/baselines/baseline-list.tsx`,
   `apps/web/src/features/baselines/baseline-filters.ts`
 - [ ] T055 [US3] 상세 화면을 완성한다(이미지 헤더, 근거·기반 카드, 버전 이력, 참조 양방향, 항목 인용 복사, `#item-N` 강조,

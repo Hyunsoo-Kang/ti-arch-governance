@@ -16,7 +16,7 @@ export function permissionsOf(subject: Subject): string[] {
     authorizeAdmin(subject, a),
   )
   const architect = subject.active && subject.assignments.some((a) => a.role === 'architect')
-  return architect ? [...admin, 'principle.create'] : admin
+  return architect ? [...admin, 'principle.create', 'baseline.create'] : admin
 }
 
 @Injectable()

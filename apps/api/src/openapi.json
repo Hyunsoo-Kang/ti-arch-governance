@@ -8412,6 +8412,41 @@
           "state"
         ]
       },
+      "ReadinessProblemDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "incomplete",
+              "grounds-scope",
+              "item-overlap",
+              "sunset-date",
+              "override-overlap",
+              "missing-replacement"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "itemNos": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "blocking": {
+            "type": "boolean",
+            "description": "false면 경고"
+          }
+        },
+        "required": [
+          "type",
+          "message",
+          "itemNos",
+          "blocking"
+        ]
+      },
       "BaselinePermissionsDto": {
         "type": "object",
         "properties": {
@@ -8523,7 +8558,7 @@
             "description": "작성 중·반려일 때 검토 요청 사전 검사",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ProblemDto"
+              "$ref": "#/components/schemas/ReadinessProblemDto"
             }
           },
           "needsReview": {

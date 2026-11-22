@@ -5,6 +5,7 @@ export interface Problem {
   detail?: string
   traceId?: string
   errors?: { field: string; message: string }[]
+  [key: string]: unknown
 }
 
 export const PROBLEM_CODES = [
@@ -30,6 +31,12 @@ export const PROBLEM_CODES = [
   'invalid-reference',
   'no-reviewer',
   'unresolved-comments',
+  'technology-exists',
+  'incomplete',
+  'grounds-scope',
+  'item-overlap',
+  'sunset-date',
+  'override-overlap',
   'phone-missing',
   'rate-limited',
   'internal',
