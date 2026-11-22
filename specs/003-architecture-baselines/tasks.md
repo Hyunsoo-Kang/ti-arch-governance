@@ -97,6 +97,12 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   - data-model.md `ReferenceRelation`(`extends` 추가), `ArtifactComment.anchor`, 커널 명령 `flagNeedsReview`
 - [ ] T013 커널 일반 생성·전이 API에서 BSL을 막는다(PRN과 같음): `apps/api/src/modules/artifacts/presentation/artifacts.controller.ts`,
   `apps/api/src/modules/artifacts/application/artifact-kernel.service.ts`(B14)
+  - 같은 작업에서 BSL을 커널로 직접 만들던 곳의 시험 유형을 ADR로 바꾼다: `apps/api/test/integration/artifacts.int.spec.ts`,
+    `apps/api/test/integration/artifacts-kernel-ext.int.spec.ts`, `apps/api/test/integration/search.int.spec.ts`,
+    `apps/api/test/integration/taxonomy.int.spec.ts`, `apps/api/scripts/seed-reference.ts`. 정책 단위 테스트
+    (`apps/api/src/shared/authz/policy.spec.ts`)의 BSL 판정 케이스는 권한 규칙이라 그대로 둔다
+  - `apps/api/prisma/seed.dev.ts`의 BSL 생성은 임시로 제거하고 T078에서 기준선 모듈로 다시 만든다. 커널 통합 테스트·seed:dev가
+    이 작업 직후에도 통과해야 한다
 - [ ] T014 [P] 기술 목록 스키마와 도메인을 만든다: `apps/api/prisma/migrations/0016_technology/migration.sql`(trigram 인덱스 포함),
   `apps/api/prisma/schema/taxonomy.prisma`, `apps/api/src/modules/taxonomy/domain/technology.ts`
   - data-model.md `Technology.name`, `Technology.normalizedName`, `Technology.aliases`, `Technology.normalizedAliases`,
@@ -150,22 +156,31 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 
 - [ ] T026 [US1] 기준선 스키마 마이그레이션을 만든다: `apps/api/prisma/migrations/0017_baselines/migration.sql`,
   `apps/api/prisma/schema/baselines.prisma`
-  - data-model.md `Baseline.artifactId`·`Baseline.nextItemNo`·`Baseline.replacedByArtifactId`, `BaselineItem` 전 칸과 인덱스,
+  - data-model.md `Baseline.artifactId`·`Baseline.nextItemNo`·`Baseline.replacedByArtifactId`
+  - data-model.md `BaselineItem.versionId`·`BaselineItem.itemNo`·`BaselineItem.technologyId`·`BaselineItem.categoryId`·
+    `BaselineItem.minVersion`·`BaselineItem.maxVersion`·`BaselineItem.minKey`·`BaselineItem.maxKey`·`BaselineItem.level`·
+    `BaselineItem.sunsetOn`·`BaselineItem.replacementNo`·`BaselineItem.position`과 인덱스
     `BaselineSunsetNotice.versionId`·`BaselineSunsetNotice.itemNo`·`BaselineSunsetNotice.notifiedAt`, enum `BaselineLevel`
   - 기존 BSL 버전 본문 변환과 `baseline` 행 생성(B14)
 - [ ] T027 [P] [US1] 버전 범위 도메인을 만든다: `apps/api/src/modules/baselines/domain/version-range.ts`
 - [ ] T028 [P] [US1] 본문 스키마(zod)와 평문 추출기를 만든다: `apps/api/src/modules/baselines/domain/baseline-body.ts`
-  - data-model.md `baseline@1` 표와 Item 표, `title`·`summary` 규칙. 평문에는 개요 + 항목 기술 이름·별칭을 넣는다
+  - data-model.md `baseline@1.overview`·`baseline@1.scope`·`baseline@1.items`, `Item.no`·`Item.technologyId`·`Item.categoryId`·
+    `Item.minVersion`·`Item.maxVersion`·`Item.level`·`Item.sunsetOn`·`Item.description`·`Item.replacementNo`, `title`·`summary` 규칙
+  - 평문에는 개요 + 항목 기술 이름·별칭을 넣는다
 - [ ] T029 [P] [US1] 항목 번호·유효 항목·사전 검사 도메인을 만든다: `apps/api/src/modules/baselines/domain/item-numbering.ts`,
   `apps/api/src/modules/baselines/domain/effective-items.ts`, `apps/api/src/modules/baselines/domain/readiness.ts`
 - [ ] T030 [P] [US1] 기준선 접근 판정을 만든다(원칙과 같은 영역·범위 규칙, 유형 BSL):
   `apps/api/src/modules/baselines/domain/baseline-access.ts`
-- [ ] T031 [US1] 저장소를 만든다(본문 저장과 같은 트랜잭션에서 `baseline_item` 재작성, 번호 증가):
+- [ ] T031 [US1] 저장소를 만든다(본문 저장과 같은 트랜잭션에서 `baseline_item` 재작성, 번호 증가. data-model.md
+  `BaselineItem.minKey`·`BaselineItem.maxKey`는 T027 함수로 계산, `BaselineItem.position`은 본문 배열 순서):
   `apps/api/src/modules/baselines/application/baseline.repository.ts`,
   `apps/api/src/modules/baselines/infrastructure/prisma-baseline.repository.ts`
 - [ ] T032 [US1] 작성 명령을 만든다: `apps/api/src/modules/baselines/application/baseline-writer.ts`
-  - 생성, 초안 저장(반려 → 작성 중, 번호 발급, 기술 `resolve` 정리, 근거 `setReferences(grounds)`, 기반 `setReferences(extends)`,
-    범위 `setDivisions`, 편집자 기록), 근거·기반 후보 조회(FR-008·FR-010a)
+  - 생성, 초안 저장(반려 → 작성 중, 번호 발급, 근거 `setReferences(grounds)`, 기반 `setReferences(extends)`, 범위 `setDivisions`,
+    편집자 기록), 근거·기반 후보 조회(FR-008·FR-010a)
+  - data-model.md `Item.technologyId`는 저장 시 `resolve` 결과로 정리하고 사용 중지 기술은 새 항목에서 거부한다.
+    `Item.categoryId`는 기존 항목이 쓰던 사용 중지 카테고리만 유지하고 새로 고를 때는 사용 중인 카테고리만 허용한다
+  - 감사: `baseline.created`, 버전·편집자별 첫 저장 `baseline.draft_edited`, 검토 요청 시점 본문 지문(FR-029, 002와 같은 방식)
 - [ ] T033 [US1] 컨트롤러와 DTO를 만든다: `apps/api/src/modules/baselines/presentation/baselines.controller.ts`,
   `apps/api/src/modules/baselines/presentation/dto/baseline.dto.ts`
   - contracts/openapi.yaml `POST /baselines`, `GET·PATCH /baselines/{code}/versions/{versionNo}`(ETag·If-Match),
@@ -202,6 +217,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 - [ ] T041 [P] [US2] 검토 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
   - 사전 검사 422 각 type, 부분 승인 → 전원 승인, 즉시 반려, 철회·재요청 초기화, 자기 승인 403, 부문 덮개
   - 항목 댓글(`anchor = item:{no}`) 알림, 승인 후 영업 노출, 근거 원칙 폐기 후 승인 409
+  - 감사: 생성·첫 저장·요청 지문·검토자별 결정·전이가 감사 이력에 남음(FR-029)
 - [ ] T042 [P] [US2] 검토 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`(test 추가)
   - 검토 요청 → 항목 댓글 → 검토자 둘 승인 → 영업 사용자 조회 + axe
 
@@ -245,13 +261,15 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
   `apps/api/src/modules/baselines/application/baseline-views.ts`
   - 목록은 커널 목록 + `baseline_item` 카테고리·기술 조건(B3), 번호 페이지 `{items,total,page,limit}`
   - 상세는 유효 항목, 근거·기반 `PrincipleRef`·`BaselineRef`(최신 버전·상태), 참조되는 산출물, 버전 이력
+  - 재검토 필요 원인 `needsReviewCauses`는 research.md B15대로 계산한다
 - [ ] T052 [US3] 목록·상세 경로를 더한다: `apps/api/src/modules/baselines/presentation/baselines.controller.ts`
   - contracts/openapi.yaml `GET /baselines`, `GET /baselines/{code}`
 - [ ] T053 [US3] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
 - [ ] T054 [P] [US3] 목록 화면을 만든다(이미지 헤더, 한 줄 툴바, `FilterSelect`, 화면 맞춤 번호 페이지, 투명 표):
   `apps/web/src/app/(shell)/baselines/page.tsx`, `apps/web/src/features/baselines/baseline-list.tsx`,
   `apps/web/src/features/baselines/baseline-filters.ts`
-- [ ] T055 [US3] 상세 화면을 완성한다(이미지 헤더, 근거·기반 카드, 버전 이력, 참조 양방향, 항목 인용 복사, `#item-N` 강조):
+- [ ] T055 [US3] 상세 화면을 완성한다(이미지 헤더, 근거·기반 카드, 버전 이력, 참조 양방향, 항목 인용 복사, `#item-N` 강조,
+  태그·기술 카테고리 편집 — 002 `metadata-editor.tsx`를 `apps/web/src/features/review-editor/`로 옮겨 함께 씀, FR-002):
   `apps/web/src/app/(shell)/baselines/[code]/page.tsx`, `apps/web/src/app/(shell)/baselines/[code]/v/[versionNo]/page.tsx`,
   `apps/web/src/features/baselines/effective-items-table.tsx`
 - [ ] T056 [P] [US3] 항목 단위 버전 비교 화면을 만든다(추가·삭제·수준·범위·설명 변경, 근거·기반 차이):
