@@ -25,6 +25,7 @@ import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { AddReviewersDto, CandidateDto, DecideDto, RequestReviewDto } from '../../reviews/index.js'
+import { normalizeTagName } from '../../taxonomy/index.js'
 import { BaselineQueries } from '../application/baseline-queries.js'
 import { BaselineReview } from '../application/baseline-review.js'
 import { BaselineViews } from '../application/baseline-views.js'
@@ -32,6 +33,9 @@ import { BaselineWriter } from '../application/baseline-writer.js'
 import type { BaselineScope } from '../domain/baseline-body.js'
 import {
   BaselineDeprecationDto,
+  BaselineDetailDto,
+  BaselinePageDto,
+  ListBaselinesQueryDto,
   type BaselineScopeDto,
   BaselineVersionDto,
   CandidatesQueryDto,
@@ -61,6 +65,40 @@ export class BaselinesController {
     @Inject(BaselineViews) private readonly views: BaselineViews,
     @Inject(BaselineQueries) private readonly queries: BaselineQueries,
   ) {}
+
+  @Get()
+  @ApiOkResponse({ type: BaselinePageDto, description: '기준선 목록 (FR-017·FR-018)' })
+  @ApiProblems(400, 401)
+  list(@CurrentSubject() subject: Subject, @ValidQuery(ListBaselinesQueryDto) query: ListBaselinesQueryDto) {
+    return this.queries.search(subject, {
+      area: query.area,
+      status: query.status,
+      division: query.division,
+      termIds: query.termId,
+      tags: query.tag?.map(normalizeTagName),
+      q: query.q,
+      includeDeprecated: query.includeDeprecated,
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
+    })
+  }
+
+  @Get(':code')
+  @ApiParam(BASELINE_CODE_PARAM)
+  @ApiOkResponse({
+    type: BaselineDetailDto,
+    description: '현재 승인본(없으면 최신), 버전 이력, 참조 양방향 (FR-019)',
+  })
+  @ApiProblems(401, 404)
+  async detail(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<BaselineDetailDto> {
+    const view = await this.queries.detail(subject, code)
+    res.setHeader('ETag', view.etag)
+    return view
+  }
 
   @Post()
   @ApiCreatedResponse({ type: CreatedBaselineDto, description: '기준선 초안 만들기 (FR-001·FR-002·FR-010)' })

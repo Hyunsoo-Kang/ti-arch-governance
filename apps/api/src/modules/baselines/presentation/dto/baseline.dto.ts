@@ -1,23 +1,25 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Type } from 'class-transformer'
+import { Transform, Type } from 'class-transformer'
 import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator'
 import { ARCHITECT_AREAS, DIVISION_CODES } from '../../../../shared/authz/index.js'
-import { UserRefDto } from '../../../artifacts/index.js'
+import { LinkDto, UserRefDto } from '../../../artifacts/index.js'
 import { ReviewRequestDto } from '../../../reviews/index.js'
-import { TaxonomyTermDto } from '../../../taxonomy/index.js'
+import { TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
 import { LEVELS } from '../../domain/baseline-body.js'
 
 const SCOPE_DIVISIONS = DIVISION_CODES.filter((c) => c !== 'COMMON')
@@ -287,4 +289,113 @@ export class ClearNeedsReviewDto {
   @IsString()
   @MaxLength(2000)
   reason: string
+}
+
+const toArray = ({ value }: { value: unknown }) =>
+  value === undefined ? undefined : Array.isArray(value) ? (value as unknown[]) : [value]
+
+export class ListBaselinesQueryDto {
+  @ApiPropertyOptional({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' })
+  @IsOptional()
+  @IsIn(ARCHITECT_AREAS)
+  area?: (typeof ARCHITECT_AREAS)[number]
+
+  @ApiPropertyOptional({ enum: STATUSES, enumName: 'VersionStatus' })
+  @IsOptional()
+  @IsIn(STATUSES)
+  status?: (typeof STATUSES)[number]
+
+  @ApiPropertyOptional({ enum: SCOPE_DIVISIONS, description: '이 부문이 범위에 든 기준선과 전사 공통' })
+  @IsOptional()
+  @IsIn(SCOPE_DIVISIONS)
+  division?: (typeof SCOPE_DIVISIONS)[number]
+
+  @ApiPropertyOptional({ type: [String], format: 'uuid', description: '기준선 분류 또는 항목 카테고리' })
+  @IsOptional()
+  @Transform(toArray)
+  @IsArray()
+  @IsUUID('all', { each: true })
+  termId?: string[]
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @Transform(toArray)
+  @IsArray()
+  @IsString({ each: true })
+  tag?: string[]
+
+  @ApiPropertyOptional({ maxLength: 100, description: 'ID·이름·개요·항목 기술 이름(별칭 포함)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (value === 'true' ? true : value === 'false' ? false : value))
+  @IsBoolean()
+  includeDeprecated?: boolean
+
+  @ApiPropertyOptional({ minimum: 1, default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number
+}
+
+export class BaselineSummaryDto {
+  @ApiProperty() code: string
+  @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' }) area: string
+  @ApiProperty() name: string
+  @ApiProperty({ enum: STATUSES, enumName: 'VersionStatus' }) status: string
+  @ApiProperty() versionNo: number
+  @ApiProperty() hasOpenDraft: boolean
+  @ApiProperty({ type: ScopeViewDto }) scope: ScopeViewDto
+  @ApiProperty() itemCount: number
+  @ApiProperty() needsReview: boolean
+  @ApiProperty({ type: [TaxonomyTermDto] }) terms: TaxonomyTermDto[]
+  @ApiProperty({ type: [TagDto] }) tags: TagDto[]
+  @ApiProperty({ format: 'date-time' }) updatedAt: string
+}
+
+export class BaselinePageDto {
+  @ApiProperty({ type: [BaselineSummaryDto] }) items: BaselineSummaryDto[]
+  @ApiProperty() total: number
+  @ApiProperty() page: number
+  @ApiProperty() limit: number
+}
+
+export class BaselineHistoryDto {
+  @ApiProperty() versionNo: number
+  @ApiProperty({ enum: STATUSES, enumName: 'VersionStatus' }) status: string
+  @ApiProperty({ type: UserRefDto }) author: UserRefDto
+  @ApiProperty({ type: [UserRefDto] }) approvedBy: UserRefDto[]
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) approvedAt: string | null
+  @ApiProperty({ type: [String] }) rejectionReasons: string[]
+  @ApiProperty({ format: 'date-time' }) createdAt: string
+}
+
+export class BaselineDetailDto {
+  @ApiProperty() code: string
+  @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' }) area: string
+  @ApiProperty({ type: UserRefDto }) owner: UserRefDto
+  @ApiProperty({ enum: ['active', 'deprecated'] }) lifecycle: string
+  @ApiProperty({ type: String, nullable: true }) replacedBy: string | null
+  @ApiProperty({ type: BaselineVersionDto }) current: BaselineVersionDto
+  @ApiProperty({ type: Number, nullable: true }) openDraftVersionNo: number | null
+  @ApiProperty({ type: [BaselineHistoryDto] }) versions: BaselineHistoryDto[]
+  @ApiProperty({ type: [LinkDto], description: '이 기준선을 참조하는 산출물(볼 수 있는 것만)' })
+  referencedBy: LinkDto[]
+  @ApiProperty({ type: [TaxonomyTermDto] }) terms: TaxonomyTermDto[]
+  @ApiProperty({ type: [TagDto] }) tags: TagDto[]
+  @ApiProperty({ description: '메타데이터 락(PATCH /artifacts/{code}/metadata)' }) etag: string
 }

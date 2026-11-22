@@ -327,10 +327,7 @@ describe('기준선 (003)', () => {
           select: { action: true },
           orderBy: { occurredAt: 'asc' },
         }),
-      ).toEqual([
-        { action: 'baseline.created' },
-        { action: 'baseline.review_requested' },
-      ])
+      ).toEqual([{ action: 'baseline.created' }, { action: 'baseline.review_requested' }])
     })
 
     it('근거 원칙이 그 사이 폐기되면 승인이 막히고, 커널로 직접 전이할 수 없다', async () => {
@@ -364,6 +361,72 @@ describe('기준선 (003)', () => {
         .send({ decision: 'approve' })
         .expect(409)
       expect(blocked.body).toMatchObject({ type: '/problems/invalid-reference' })
+    })
+  })
+
+  describe('조회 (US3)', () => {
+    it('목록은 권한 범위만 보이고 항목 기술·카테고리로 거르며, 원칙 쪽에서 참조가 보인다', async () => {
+      const author = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const b = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const air = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'AIR' }] })
+      const air2 = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'AIR' }] })
+      const finSales = await createUser({ grants: [{ role: 'sales', division: 'FIN' }] })
+      const airSales = await createUser({ grants: [{ role: 'sales', division: 'AIR' }] })
+      const prn = await approvedPrinciple(author, b, { kind: 'divisions', codes: ['FIN'] })
+      const airPrn = await approvedPrinciple(air, air2, { kind: 'divisions', codes: ['AIR'] })
+      const kafka = await tech(author, 'Apache Kafka')
+      const pg = await tech(author, 'PostgreSQL')
+      const other = (
+        await ownerDb().taxonomyTerm.findFirstOrThrow({
+          where: { scheme: 'tech_category', id: { not: category } },
+        })
+      ).id
+
+      const fin = await draft(
+        author,
+        { kind: 'divisions', codes: ['FIN'] },
+        { grounds: [prn], items: [item(kafka)] },
+      )
+      await approve(fin.code, author, [b])
+      const airBsl = await draft(
+        air,
+        { kind: 'divisions', codes: ['AIR'] },
+        {
+          grounds: [airPrn],
+          items: [{ technologyId: pg, categoryId: other, level: 'allowed' }],
+        },
+      )
+      await approve(airBsl.code, air, [air2])
+      const draftOnly = await draft(author, { kind: 'divisions', codes: ['FIN'] }, { items: [item(pg)] })
+
+      const codes = async (user: TestUser, query = '') =>
+        (
+          (await call('get', `/baselines${query}`, user).expect(200)).body as {
+            items: { code: string; itemCount: number }[]
+          }
+        ).items.map((i) => i.code)
+      expect(await codes(finSales)).toEqual([fin.code])
+      expect((await codes(author)).sort()).toEqual([fin.code, draftOnly.code].sort())
+      expect(await codes(airSales)).toEqual([airBsl.code])
+      expect(await codes(author, '?q=kafka')).toEqual([fin.code])
+      expect(await codes(author, '?q=postgres')).toEqual([])
+      expect(await codes(air, `?termId=${other}`)).toEqual([airBsl.code])
+      await call('get', `/baselines/${fin.code}`, airSales).expect(404)
+
+      const detail = (await call('get', `/baselines/${fin.code}`, finSales).expect(200)).body as {
+        current: Version
+        versions: { versionNo: number; approvedBy: { id: string }[] }[]
+      }
+      expect(detail.current.grounds).toMatchObject([{ citation: prn, state: 'current' }])
+      expect(detail.versions).toMatchObject([{ versionNo: 1, approvedBy: [{ id: b.id }] }])
+
+      const prnCode = prn.split('@')[0] ?? ''
+      const principle = (await call('get', `/principles/${prnCode}`, finSales).expect(200)).body as {
+        referencedBy: { citation: string; relation: string }[]
+      }
+      expect(principle.referencedBy).toMatchObject([{ citation: `${fin.code}@v1`, relation: 'grounds' }])
+      const hits = (await call('get', `/search?q=${fin.code}`, finSales).expect(200)).body as { code: string }[]
+      expect(hits.map((h) => h.code)).toContain(fin.code)
     })
   })
 })

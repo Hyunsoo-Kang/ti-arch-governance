@@ -251,7 +251,7 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 
 ### Tests for User Story 3
 
-- [ ] T049 [P] [US3] 조회 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
+- [X] T049 [P] [US3] 조회 통합 테스트를 쓴다: `apps/api/test/integration/baselines.int.spec.ts`(describe 추가)
   - 영업은 승인만, 다른 부문 404, 항목 카테고리 필터·기술 이름·별칭 검색, 번호 페이지, 폐기 기본 제외
   - 상세 근거의 최신 버전 안내, 원칙 상세 "참조하는 산출물"에 기준선 노출, 버전 주소, ⌘K 검색
 - [ ] T050 [P] [US3] 조회 E2E를 쓴다: `apps/web/e2e/baselines.spec.ts`(test 추가)
@@ -259,12 +259,12 @@ description: "아키텍처 기준선 관리 구현 작업 목록"
 
 ### Implementation for User Story 3
 
-- [ ] T051 [US3] 목록·상세 조회를 만든다: `apps/api/src/modules/baselines/application/baseline-queries.ts`,
+- [X] T051 [US3] 목록·상세 조회를 만든다: `apps/api/src/modules/baselines/application/baseline-queries.ts`,
   `apps/api/src/modules/baselines/application/baseline-views.ts`
   - 목록은 커널 목록 + `baseline_item` 카테고리·기술 조건(B3), 번호 페이지 `{items,total,page,limit}`
   - 상세는 유효 항목, 근거·기반 `PrincipleRef`·`BaselineRef`(최신 버전·상태), 참조되는 산출물, 버전 이력
   - 재검토 필요 원인 `needsReviewCauses`는 research.md B15대로 계산한다
-- [ ] T052 [US3] 목록·상세 경로를 더한다: `apps/api/src/modules/baselines/presentation/baselines.controller.ts`
+- [X] T052 [US3] 목록·상세 경로를 더한다: `apps/api/src/modules/baselines/presentation/baselines.controller.ts`
   - contracts/openapi.yaml `GET /baselines`, `GET /baselines/{code}`
 - [ ] T053 [US3] OpenAPI 명세와 생성 클라이언트를 갱신한다: `apps/api/src/openapi.json`, `packages/api-client`
 - [ ] T054 [P] [US3] 목록 화면을 만든다(이미지 헤더, 한 줄 툴바, `FilterSelect`, 화면 맞춤 번호 페이지, 투명 표):
