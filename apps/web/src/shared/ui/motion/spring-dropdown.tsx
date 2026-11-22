@@ -20,7 +20,7 @@ export interface DropdownOption<V extends string> {
   adornment?: ReactNode
 }
 
-const ROW = 48
+const ROWS = { md: 48, sm: 36 } as const
 const PAD = 6
 const MIN_HIGHLIGHT = 16
 
@@ -34,6 +34,7 @@ export function SpringDropdown<V extends string>({
   onChange,
   onBlur,
   disabled = false,
+  size = 'md',
 }: {
   label: string
   options: readonly DropdownOption<V>[]
@@ -44,7 +45,10 @@ export function SpringDropdown<V extends string>({
   onChange: (value: V) => void
   onBlur?: () => void
   disabled?: boolean
+  size?: 'md' | 'sm'
 }) {
+  const ROW = ROWS[size]
+  const compact = size === 'sm'
   const id = useId()
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -68,11 +72,11 @@ export function SpringDropdown<V extends string>({
       chevron: spring(0, 300, 18),
       press: spring(1, 500, 18),
       top: spring(PAD, 620, 36),
-      bottom: spring(PAD + ROW, 620, 36),
+      bottom: spring(PAD + ROWS[size], 620, 36),
       glow: spring(0, 400, 32),
       rows: Array.from({ length: optionCount }, () => spring(0, 300, 24)),
     }),
-    [optionCount],
+    [optionCount, size],
   )
   const all = useMemo(() => [s.height, s.chevron, s.press, s.top, s.bottom, s.glow, ...s.rows], [s])
 
@@ -123,7 +127,7 @@ export function SpringDropdown<V extends string>({
       rowRefs.current[index]?.scrollIntoView({ block: 'nearest' })
       kick()
     },
-    [active, kick, options.length, s],
+    [ROW, active, kick, options.length, s],
   )
 
   const setMenu = useCallback(
@@ -224,21 +228,26 @@ export function SpringDropdown<V extends string>({
   }
 
   const labelId = `${id}-label`
+  const valueId = `${id}-value`
   const listId = `${id}-list`
   const messageId = `${id}-msg`
 
+  const labelText = compact ? null : (
+    <span id={labelId} className="text-sm font-bold text-foreground">
+      {label}
+    </span>
+  )
+
   return (
-    <div className="grid gap-1.5">
-      <span id={labelId} className="text-sm font-bold text-foreground">
-        {label}
-      </span>
+    <div className={compact ? 'inline-grid' : 'grid gap-1.5'}>
+      {labelText}
       <div ref={rootRef} className="relative">
         <button
           ref={triggerRef}
           type="button"
           role="combobox"
           name={name}
-          aria-labelledby={labelId}
+          aria-labelledby={compact ? `${labelId} ${valueId}` : labelId}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={listId}
@@ -253,16 +262,31 @@ export function SpringDropdown<V extends string>({
           disabled={disabled}
           onBlur={onBlur}
           className={cn(
-            'flex h-12 w-full items-center gap-3 overflow-hidden rounded-lg border bg-background px-4 text-left text-[15px] transition-[border-color,box-shadow] disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-60',
+            'flex items-center overflow-hidden border bg-background text-left transition-[border-color,box-shadow] disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-60',
+            compact
+              ? 'h-9 gap-1.5 rounded-full px-3.5 text-[13px] whitespace-nowrap hover:border-muted/60'
+              : 'h-12 w-full gap-3 rounded-lg px-4 text-[15px]',
             open && 'border-primary ring-3 ring-primary/15',
             error && 'border-danger',
           )}
         >
-          <span className="relative flex min-w-0 flex-1 items-center gap-2.5">
+          {compact ? (
+            <span id={labelId} className="text-muted">
+              {label}
+            </span>
+          ) : null}
+          <span
+            id={valueId}
+            className={cn('relative flex min-w-0 items-center gap-2.5', !compact && 'flex-1')}
+          >
             {selected ? (
               <span
                 key={rolled}
-                className={cn('flex items-center gap-2.5 font-bold', rolled > 0 && 'm-value-roll')}
+                className={cn(
+                  'flex items-center gap-2.5',
+                  compact ? 'font-semibold text-foreground' : 'font-bold',
+                  rolled > 0 && 'm-value-roll',
+                )}
               >
                 {selected.adornment}
                 {selected.label}
@@ -271,7 +295,12 @@ export function SpringDropdown<V extends string>({
               <span className="text-muted">{placeholder}</span>
             )}
           </span>
-          <ChevronDown ref={chevronRef} aria-hidden className="size-5 shrink-0 text-muted" />
+          <ChevronDown
+            ref={chevronRef}
+            aria-hidden
+            strokeWidth={compact ? 1.75 : 2}
+            className={cn('shrink-0 text-muted', compact ? 'size-3.5' : 'size-5')}
+          />
         </button>
         <ul
           ref={menuRef}
@@ -281,8 +310,24 @@ export function SpringDropdown<V extends string>({
           tabIndex={-1}
           onPointerDown={(event) => event.preventDefault()}
           style={{ height: 0, visibility: 'hidden', pointerEvents: open ? 'auto' : 'none' }}
-          className="absolute inset-x-0 top-[calc(100%+8px)] z-30 origin-top overflow-hidden rounded-xl border bg-background shadow-[0_12px_40px_rgb(5_20_105/0.18)]"
+          className={cn(
+            'absolute top-[calc(100%+8px)] z-30 origin-top overflow-hidden rounded-xl border bg-background shadow-[0_12px_40px_rgb(5_20_105/0.18)]',
+            compact ? 'left-0 w-max min-w-44' : 'inset-x-0',
+          )}
         >
+          {compact ? (
+            <div aria-hidden className="invisible h-0 overflow-hidden">
+              {options.map((option) => (
+                <div
+                  key={option.value}
+                  className="flex gap-3 pr-[46px] pl-[18px] text-[13px] whitespace-nowrap"
+                >
+                  {option.adornment}
+                  {option.label}
+                </div>
+              ))}
+            </div>
+          ) : null}
           <span
             ref={highlightRef}
             aria-hidden
@@ -305,7 +350,10 @@ export function SpringDropdown<V extends string>({
                 }}
                 onClick={() => choose(i)}
                 style={{ top: PAD + i * ROW, height: ROW, opacity: 0 }}
-                className="absolute inset-x-1.5 flex cursor-pointer items-center gap-3 rounded-lg px-3 text-[15px] font-medium"
+                className={cn(
+                  'absolute inset-x-1.5 flex cursor-pointer items-center gap-3 rounded-lg px-3 whitespace-nowrap',
+                  compact ? 'text-[13px]' : 'text-[15px] font-medium',
+                )}
               >
                 {option.adornment}
                 <span className="flex-1">{option.label}</span>

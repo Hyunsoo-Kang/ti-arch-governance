@@ -20,8 +20,8 @@ test.describe('사용자 관리 (US2)', () => {
     await expect(admin.getByRole('heading', { name: '사용자 관리' })).toBeVisible()
     await expectNoA11yViolations(admin)
 
-    await admin.getByRole('button', { name: /^상태/ }).click()
-    await admin.getByRole('menuitemradio', { name: '역할 미지정' }).click()
+    await admin.getByRole('combobox', { name: /^상태/ }).click()
+    await admin.getByRole('option', { name: '역할 미지정' }).click()
     await expect(admin).toHaveURL(/filter=unassigned/)
     await admin.getByLabel('이름·이메일 검색').fill(memberEmail)
     await admin.getByLabel('이름·이메일 검색').press('Enter')

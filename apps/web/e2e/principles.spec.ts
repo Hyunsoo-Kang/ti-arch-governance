@@ -161,10 +161,10 @@ test.describe('원칙 (002)', () => {
     })
 
     await page.goto('/principles')
-    await page.getByRole('button', { name: /^아키텍처 영역/ }).click()
-    await page.getByRole('menuitemradio', { name: 'TA' }).click()
-    await page.getByRole('button', { name: /^상태/ }).click()
-    await page.getByRole('menuitemradio', { name: '승인' }).click()
+    await page.getByRole('combobox', { name: /^아키텍처 영역/ }).click()
+    await page.getByRole('option', { name: 'TA' }).click()
+    await page.getByRole('combobox', { name: /^상태/ }).click()
+    await page.getByRole('option', { name: '승인' }).click()
     await page.getByLabel('이름·ID·본문 검색').fill(tag)
     await page.getByLabel('이름·ID·본문 검색').press('Enter')
     await expect(page.getByRole('link', { name: new RegExp(`조회 원칙 ${tag}`) })).toBeVisible()
@@ -172,7 +172,7 @@ test.describe('원칙 (002)', () => {
     await expect(page).toHaveURL(/status=approved/)
     await expectNoA11yViolations(page)
     await page.reload()
-    await expect(page.getByRole('button', { name: '아키텍처 영역 TA' })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: '아키텍처 영역 TA' })).toBeVisible()
     await expect(page.getByRole('link', { name: new RegExp(`조회 원칙 ${tag}`) })).toBeVisible()
 
     await page.getByRole('link', { name: new RegExp(`조회 원칙 ${tag}`) }).click()

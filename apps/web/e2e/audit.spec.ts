@@ -19,9 +19,9 @@ test.describe('감사 이력 (US4)', () => {
 
     await page.getByRole('link', { name: '감사 이력' }).click()
     await expect(page.getByRole('heading', { name: '감사 이력' })).toBeVisible()
-    await expect(page.getByRole('button', { name: /최근 7일/ })).toBeVisible()
-    await page.getByRole('button', { name: /^행위 유형/ }).click()
-    await page.getByRole('menuitemradio', { name: '권한 변경' }).click()
+    await expect(page.getByRole('combobox', { name: /최근 7일/ })).toBeVisible()
+    await page.getByRole('combobox', { name: /^행위 유형/ }).click()
+    await page.getByRole('option', { name: '권한 변경' }).click()
     await page.getByLabel('행위자 이름·이메일').fill(adminEmail)
     await page.getByLabel('행위자 이름·이메일').press('Enter')
     await expect(page).toHaveURL(/kind=role/)
