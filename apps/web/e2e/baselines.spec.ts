@@ -136,7 +136,7 @@ test.describe('기준선 (003)', () => {
     const prn = await approvedPrinciple(reviewer, author, `기준선작성${tag}`)
 
     await author.getByRole('link', { name: '기준선 목록' }).click()
-    await author.getByRole('link', { name: '새 기준선' }).click()
+    await author.getByRole('main').getByRole('link', { name: '새 기준선' }).click()
     await author.getByLabel('기준선 이름').fill(`E2E 기준선 ${tag}`)
     await author.getByRole('button', { name: '초안 만들기' }).click()
     await author.waitForURL(/\/baselines\/BSL-TA-\d{4}\/edit$/)

@@ -144,17 +144,25 @@ export function Brand({ collapsed = false }: { collapsed?: boolean }) {
 export interface SidebarAction {
   href: string
   label: string
+  /** 이 경로 아래에서 우선 보이는 동작(없으면 기본) */
+  prefix?: string
 }
 
 export function Sidebar({
   groups,
   initialCollapsed,
-  action,
+  actions,
 }: {
   groups: NavGroup[]
   initialCollapsed: boolean
-  action?: SidebarAction | null
+  actions: SidebarAction[]
 }) {
+  const pathname = usePathname()
+  const action =
+    actions.find((a) => a.prefix && (pathname === a.prefix || pathname.startsWith(`${a.prefix}/`))) ??
+    actions.find((a) => !a.prefix) ??
+    actions[0] ??
+    null
   const t = useTranslations('nav')
   const tApp = useTranslations('app')
   const [collapsed, setCollapsed] = useState(initialCollapsed)

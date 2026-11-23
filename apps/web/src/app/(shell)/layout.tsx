@@ -47,11 +47,14 @@ export default async function ShellLayout({ children }: { children: ReactNode })
       <Sidebar
         groups={groups}
         initialCollapsed={jar.get('tig_sidebar')?.value === 'collapsed'}
-        action={
-          me.permissions.includes('principle.create')
-            ? { href: '/principles/new', label: t('newPrinciple') }
-            : null
-        }
+        actions={[
+          ...(me.permissions.includes('principle.create')
+            ? [{ href: '/principles/new', label: t('newPrinciple') }]
+            : []),
+          ...(me.permissions.includes('baseline.create')
+            ? [{ href: '/baselines/new', label: t('newBaseline'), prefix: '/baselines' }]
+            : []),
+        ]}
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <div
