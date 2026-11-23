@@ -1,0 +1,50 @@
+# 브라우저 E2E(약 15분): 수동 실행 또는 매일 밤. 빠른 검사는 ci.yml
+name: e2e
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 18 * * *' # 매일 03:00 KST
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://app_rw:app_rw@localhost:5432/tig
+      MIGRATION_DATABASE_URL: postgresql://owner:owner@localhost:5432/tig
+      ALLOWED_EMAIL_DOMAINS: example.com
+      BOOTSTRAP_ADMIN_EMAILS: admin@example.com
+      AUTH_CODE_PEPPER: ci-only-pepper-0123456789abcdef0123456789
+      PII_ENCRYPTION_KEY: ci-only-pii-key-0123456789abcdef012345678
+      INTERNAL_PROXY_SECRET: ci-only-proxy-secret-0001
+      ALLOWED_ORIGINS: http://localhost:3000
+      MAIL_DRIVER: capture
+      SMS_DRIVER: capture
+      MAIL_FROM: TI 거버넌스 <no-reply@example.com>
+      API_ORIGIN: http://localhost:4000
+      E2E_EMAIL_DOMAIN: example.com
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: owner
+          POSTGRES_PASSWORD: owner
+          POSTGRES_DB: tig
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U owner" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: psql postgresql://owner:owner@localhost:5432/tig -f apps/api/prisma/local-init.sql
+      - name: migrate and seed
+        run: |
+          pnpm --filter api prisma migrate deploy
+          pnpm --filter api prisma db seed
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

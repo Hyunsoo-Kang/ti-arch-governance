@@ -1,3 +1,4 @@
+# 빠른 검사(약 3분): push·PR마다. 브라우저 E2E는 e2e.yml(수동·매일 밤)
 name: ci
 
 on:
@@ -53,5 +54,3 @@ jobs:
           pnpm --filter api prisma db seed
           pnpm --filter api prisma migrate diff --from-config-datasource --to-schema prisma/schema --exit-code
       - run: pnpm test:int
-      - run: pnpm --filter web exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
