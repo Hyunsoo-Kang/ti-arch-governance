@@ -4,14 +4,46 @@ import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { checkAliases, checkMerge, checkTechName, normalizeTechName } from '../domain/technology.js'
+import {
+  checkRelation,
+  normalizeVersionNote,
+  type RelationKind,
+  remapOnMerge,
+} from '../domain/technology-relation.js'
+
+/** 병합을 해석한 최종 기술 */
+export interface ResolvedTechnology {
+  id: string
+  name: string
+  aliases: string[]
+  active: boolean
+  defaultCategoryId: string
+}
+
+/** 기술 관계 한 건을 한 기술 쪽에서 본 모습(나가는 관계 out, 들어오는 관계 in) */
+export interface RelationView {
+  id: string
+  kind: RelationKind
+  direction: 'out' | 'in'
+  technology: { id: string; name: string }
+  versionNote: string | null
+}
 
 export interface TechnologyView {
   id: string
   name: string
   aliases: string[]
-  defaultCategory: { id: string; code: string; label: string; active: boolean; scheme: string }
+  defaultCategory: {
+    id: string
+    code: string
+    label: string
+    active: boolean
+    scheme: string
+    parentId: string | null
+  }
   active: boolean
   mergedInto: { id: string; name: string } | null
+  relations: RelationView[]
 }
 
 export interface TechnologyPage {
@@ -27,7 +59,9 @@ const select = {
   aliases: true,
   active: true,
   mergedIntoId: true,
-  defaultCategory: { select: { id: true, code: true, label: true, active: true, scheme: true } },
+  defaultCategory: {
+    select: { id: true, code: true, label: true, active: true, scheme: true, parentId: true },
+  },
   mergedInto: { select: { id: true, name: true } },
 } as const
 
@@ -40,14 +74,25 @@ type Row = {
   mergedInto: { id: string; name: string } | null
 }
 
-const view = (row: Row): TechnologyView => ({
+const view = (row: Row, relations: RelationView[] = []): TechnologyView => ({
   id: row.id,
   name: row.name,
   aliases: row.aliases,
   defaultCategory: row.defaultCategory,
   active: row.active,
   mergedInto: row.mergedInto,
+  relations,
 })
+
+const relationSelect = {
+  id: true,
+  kind: true,
+  versionNote: true,
+  fromId: true,
+  toId: true,
+  from: { select: { id: true, name: true } },
+  to: { select: { id: true, name: true } },
+} as const
 
 /** 공유 기술 목록(B4). 기준선 항목의 대상은 여기서 고른다. */
 @Injectable()
@@ -87,7 +132,13 @@ export class TechnologyService {
         take: input.limit,
       }),
     ])
-    return { items: rows.map(view), total, page: input.page, limit: input.limit }
+    const relations = await this.relationsOf(rows.map((r) => r.id))
+    return {
+      items: rows.map((r) => view(r, relations.get(r.id) ?? [])),
+      total,
+      page: input.page,
+      limit: input.limit,
+    }
   }
 
   async create(
@@ -164,7 +215,7 @@ export class TechnologyService {
           active: row.active,
         },
       })
-      return view(row)
+      return view(row, (await this.relationsOf([id])).get(id) ?? [])
     })
   }
 
@@ -186,6 +237,18 @@ export class TechnologyService {
         where: { id: fromId },
         data: { mergedIntoId: intoId, active: false },
       })
+      const touched = await this.db.client.technologyRelation.findMany({
+        where: { OR: [{ fromId }, { toId: fromId }, { fromId: intoId }, { toId: intoId }] },
+        select: { id: true, fromId: true, toId: true, kind: true },
+      })
+      const remap = remapOnMerge(touched, fromId, intoId)
+      if (remap.remove.length > 0)
+        await this.db.client.technologyRelation.deleteMany({ where: { id: { in: remap.remove } } })
+      for (const r of remap.update)
+        await this.db.client.technologyRelation.update({
+          where: { id: r.id },
+          data: { fromId: r.fromId, toId: r.toId },
+        })
       await this.audit.record({
         action: 'technology.merged',
         targetType: 'technology',
@@ -193,39 +256,121 @@ export class TechnologyService {
         before: { name: from.name },
         after: { intoId, intoName: into.name },
       })
-      return view(await this.db.client.technology.findUniqueOrThrow({ where: { id: intoId }, select }))
+      return this.get(intoId)
+    })
+  }
+
+  async get(id: string): Promise<TechnologyView> {
+    const row = await this.db.client.technology.findUnique({ where: { id }, select })
+    if (!row) throw new DomainError('not-found', '기술 없음')
+    return view(row, (await this.relationsOf([id])).get(id) ?? [])
+  }
+
+  /** 기술마다 나가는·들어오는 관계(FR-034). */
+  async relationsOf(ids: readonly string[]): Promise<Map<string, RelationView[]>> {
+    const unique = [...new Set(ids)]
+    const result = new Map<string, RelationView[]>()
+    if (unique.length === 0) return result
+    const rows = await this.db.client.technologyRelation.findMany({
+      where: { OR: [{ fromId: { in: unique } }, { toId: { in: unique } }] },
+      select: relationSelect,
+      orderBy: [{ kind: 'asc' }, { createdAt: 'asc' }],
+    })
+    const push = (id: string, r: RelationView) => result.set(id, [...(result.get(id) ?? []), r])
+    for (const r of rows) {
+      if (unique.includes(r.fromId))
+        push(r.fromId, {
+          id: r.id,
+          kind: r.kind,
+          direction: 'out',
+          technology: r.to,
+          versionNote: r.versionNote,
+        })
+      if (unique.includes(r.toId))
+        push(r.toId, {
+          id: r.id,
+          kind: r.kind,
+          direction: 'in',
+          technology: r.from,
+          versionNote: r.versionNote,
+        })
+    }
+    return result
+  }
+
+  /** 관계 추가 — 아키텍트·관리자(FR-034). */
+  async addRelation(
+    actor: Subject,
+    fromId: string,
+    input: { toId: string; kind: RelationKind; versionNote?: string | null | undefined },
+  ): Promise<TechnologyView> {
+    requireAdmin(actor, 'technology.create')
+    const versionNote = normalizeVersionNote(input.versionNote)
+    return this.db.transaction(async () => {
+      const [from, to] = await Promise.all([
+        this.db.client.technology.findUnique({ where: { id: fromId } }),
+        this.db.client.technology.findUnique({ where: { id: input.toId } }),
+      ])
+      if (!from) throw new DomainError('not-found', '기술 없음')
+      if (!to || to.mergedIntoId || !to.active || from.mergedIntoId || !from.active)
+        throw new DomainError('technology-relation-invalid', '사용 중인 기술끼리만 관계를 둘 수 있습니다')
+      const existing = await this.db.client.technologyRelation.findMany({
+        where: { kind: input.kind },
+        select: { fromId: true, toId: true, kind: true },
+      })
+      checkRelation({ fromId, toId: input.toId, kind: input.kind }, existing)
+      const row = await this.db.client.technologyRelation.create({
+        data: { fromId, toId: input.toId, kind: input.kind, versionNote, createdBy: actor.userId },
+      })
+      await this.audit.record({
+        action: 'technology.relation_added',
+        targetType: 'technology',
+        targetId: fromId,
+        after: { relationId: row.id, kind: input.kind, toId: input.toId, toName: to.name, versionNote },
+      })
+      return this.get(fromId)
+    })
+  }
+
+  /** 관계 삭제 — 아키텍트·관리자. 관계의 어느 쪽 기술로도 지울 수 있다. */
+  async removeRelation(actor: Subject, technologyId: string, relationId: string): Promise<void> {
+    requireAdmin(actor, 'technology.create')
+    await this.db.transaction(async () => {
+      const row = await this.db.client.technologyRelation.findUnique({ where: { id: relationId } })
+      if (!row || (row.fromId !== technologyId && row.toId !== technologyId))
+        throw new DomainError('not-found', '관계 없음')
+      await this.db.client.technologyRelation.delete({ where: { id: relationId } })
+      await this.audit.record({
+        action: 'technology.relation_removed',
+        targetType: 'technology',
+        targetId: row.fromId,
+        before: { relationId, kind: row.kind, toId: row.toId, versionNote: row.versionNote },
+      })
     })
   }
 
   /** 기술 id들을 최종(병합 해석) 기술로 바꾼다. 모르는 id는 그대로 둔다. */
-  async resolve(
-    ids: readonly string[],
-  ): Promise<Map<string, { id: string; name: string; aliases: string[]; active: boolean }>> {
+  async resolve(ids: readonly string[]): Promise<Map<string, ResolvedTechnology>> {
     const unique = [...new Set(ids)]
     if (unique.length === 0) return new Map()
+    const fields = { id: true, name: true, aliases: true, active: true, defaultCategoryId: true } as const
     const rows = await this.db.client.technology.findMany({
       where: { id: { in: unique } },
-      select: {
-        id: true,
-        name: true,
-        aliases: true,
-        active: true,
-        mergedInto: { select: { id: true, name: true, aliases: true, active: true } },
-      },
+      select: { ...fields, mergedInto: { select: fields } },
     })
     return new Map(
-      rows.map((r) => [
-        r.id,
-        r.mergedInto ?? { id: r.id, name: r.name, aliases: r.aliases, active: r.active },
-      ]),
+      rows.map((r) => {
+        const { mergedInto, ...own } = r
+        return [r.id, mergedInto ?? own]
+      }),
     )
   }
 
   private async requireCategory(id: string): Promise<void> {
     const term = await this.db.client.taxonomyTerm.findUnique({ where: { id } })
-    if (!term || term.scheme !== 'tech_category' || !term.active)
+    if (!term || term.scheme !== 'tech_category' || !term.active || term.parentId === null)
       throw new DomainError('validation', '기술 카테고리 오류', {
-        errors: [{ field: 'defaultCategoryId', message: '사용 중인 기술 카테고리를 골라 주세요' }],
+        errors: [{ field: 'defaultCategoryId', message: '사용 중인 기술 소분류를 골라 주세요' }],
       })
   }
 

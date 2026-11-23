@@ -3,7 +3,7 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 import type { TestProject } from 'vitest/node'
 import { createPrismaClient } from '../../src/shared/prisma/prisma.service.js'
 import { DIVISIONS } from '../../prisma/divisions.js'
-import { TAXONOMY_TERMS } from '../../prisma/taxonomy.js'
+import { seedTechCategories, TAXONOMY_TERMS } from '../../prisma/taxonomy.js'
 
 declare module 'vitest' {
   export interface ProvidedContext {
@@ -27,6 +27,7 @@ export async function setup(project: TestProject): Promise<void> {
   })
   for (const division of DIVISIONS) await owner.division.create({ data: division })
   for (const term of TAXONOMY_TERMS) await owner.taxonomyTerm.create({ data: term })
+  await seedTechCategories(owner)
   await owner.$disconnect()
 
   project.provide('ownerUrl', ownerUrl)

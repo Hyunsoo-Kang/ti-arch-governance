@@ -234,12 +234,14 @@ export class BaselineQueries {
     return new Set(rows.map((r) => r.code))
   }
 
+  /** 항목 카테고리로 거른다. 대분류를 고르면 그 아래 소분류를 모두 포함한다(FR-031). */
   private async codesWithCategory(termIds: readonly string[]): Promise<Set<string>> {
     const rows = await this.db.client.$queryRaw<{ code: string }[]>`
       SELECT DISTINCT a.code FROM baseline_item bi
       JOIN artifact_version v ON v.id = bi.version_id
       JOIN artifact a ON a.id = v.artifact_id AND v.version_no = COALESCE(a.approved_version_no, a.latest_version_no)
-      WHERE bi.category_id = ANY(${[...termIds]}::uuid[])`
+      WHERE bi.category_id = ANY(${[...termIds]}::uuid[])
+         OR bi.category_id IN (SELECT id FROM taxonomy_term WHERE parent_id = ANY(${[...termIds]}::uuid[]))`
     return new Set(rows.map((r) => r.code))
   }
 

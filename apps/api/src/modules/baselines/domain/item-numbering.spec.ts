@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { assignNumbers } from './item-numbering.js'
-import type { ItemInput } from './baseline-body.js'
+import type { CheckedItem } from './baseline-body.js'
 import { item, ORACLE, PG } from './test-items.js'
 
-const unnumbered = (technologyId: string): ItemInput => ({ ...item(0, technologyId), no: undefined })
+const unnumbered = (technologyId: string): CheckedItem => ({ ...item(0, technologyId), no: undefined })
 
 describe('항목 번호 (data-model Item.no, Baseline.nextItemNo, FR-005)', () => {
   it('새 항목에만 다음 번호를 주고 기존 번호는 유지한다', () => {

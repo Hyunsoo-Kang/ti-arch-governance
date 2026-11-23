@@ -518,7 +518,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["Technology_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -538,6 +538,38 @@ export interface paths {
         put?: never;
         post: operations["Technology_merge"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/technologies/{id}/relations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Technology_addRelation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/technologies/{id}/relations/{relationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["Technology_removeRelation"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1406,18 +1438,84 @@ export interface components {
             /** @description 댓글 대상 위치(예: item:7). 답글은 상위 댓글 위치를 따른다 */
             anchor?: string;
         };
+        /** @enum {string} */
+        SpecType: "text" | "number" | "select" | "boolean" | "date";
+        /** @enum {string} */
+        SpecBound: "min" | "max";
+        SpecFieldDto: {
+            key: string;
+            label: string;
+            type: components["schemas"]["SpecType"];
+            unit: string | null;
+            bound: components["schemas"]["SpecBound"] | null;
+            options: string[];
+        };
+        TaxonomyTermDetailDto: {
+            /** Format: uuid */
+            id: string;
+            scheme: components["schemas"]["TaxonomyScheme"];
+            /** @example cloud */
+            code: string;
+            /** @example 클라우드 */
+            label: string;
+            active: boolean;
+            /** @description 이 분류가 붙은 산출물 수(목록 조회에서만) */
+            usage?: number;
+            /**
+             * Format: uuid
+             * @description 기술 카테고리 대분류 id(소분류만)
+             */
+            parentId: string | null;
+            /** @description 소분류 스펙 틀(대분류·영역은 빈 배열) */
+            specTemplate: components["schemas"]["SpecFieldDto"][];
+        };
         CreateTermDto: {
             code: string;
             label: string;
+            /**
+             * Format: uuid
+             * @description 대분류 id. 주면 소분류로 만든다
+             */
+            parentId?: string;
+            /** @description 소분류 스펙 틀(최대 12칸) */
+            specTemplate?: components["schemas"]["SpecFieldDto"][];
         };
         UpdateTermDto: {
             label?: string;
             active?: boolean;
+            /** @description 소분류 스펙 틀 교체(최대 12칸) */
+            specTemplate?: components["schemas"]["SpecFieldDto"][];
+            /** @description 같은 상위 안의 표시 순서 */
+            sortOrder?: number;
+        };
+        TechnologyCategoryDto: {
+            /** Format: uuid */
+            id: string;
+            scheme: components["schemas"]["TaxonomyScheme"];
+            code: string;
+            label: string;
+            active: boolean;
+            /** Format: uuid */
+            parentId: string | null;
         };
         TechnologyRefDto: {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        /** @enum {string} */
+        TechnologyRelationKind: "runs_on" | "provided_by" | "implements" | "succeeds";
+        TechnologyRelationDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["TechnologyRelationKind"];
+            /**
+             * @description out = 이 기술 → 상대, in = 상대 → 이 기술
+             * @enum {string}
+             */
+            direction: "out" | "in";
+            technology: components["schemas"]["TechnologyRefDto"];
+            versionNote: string | null;
         };
         TechnologyDto: {
             /** Format: uuid */
@@ -1425,9 +1523,10 @@ export interface components {
             /** @example PostgreSQL */
             name: string;
             aliases: string[];
-            defaultCategory: components["schemas"]["TaxonomyTermDto"];
+            defaultCategory: components["schemas"]["TechnologyCategoryDto"];
             active: boolean;
             mergedInto: components["schemas"]["TechnologyRefDto"] | null;
+            relations: components["schemas"]["TechnologyRelationDto"][];
         };
         TechnologyPageDto: {
             items: components["schemas"]["TechnologyDto"][];
@@ -1454,6 +1553,16 @@ export interface components {
              * @description 남는 기술
              */
             intoId: string;
+        };
+        CreateRelationDto: {
+            /**
+             * Format: uuid
+             * @description 도착 기술
+             */
+            toId: string;
+            kind: components["schemas"]["TechnologyRelationKind"];
+            /** @example 3.x는 Java 17 이상 */
+            versionNote?: string | null;
         };
         SearchHitDto: {
             /** @example PRN-AA-0007 */
@@ -1689,14 +1798,42 @@ export interface components {
             /** @description 승인본이 있으면 필수 */
             reviewerIds?: string[];
         };
+        CategoryParentDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            label: string;
+        };
+        ItemCategoryDto: {
+            /** Format: uuid */
+            id: string;
+            scheme: string;
+            code: string;
+            label: string;
+            active: boolean;
+            parent: components["schemas"]["CategoryParentDto"] | null;
+        };
         TechnologyBriefDto: {
             /** Format: uuid */
             id: string;
             name: string;
             aliases: string[];
+            /** @description 기술 간 관계(FR-034) */
+            relations: components["schemas"]["TechnologyRelationDto"][];
         };
         /** @enum {string} */
         BaselineLevel: "standard" | "allowed" | "assess" | "sunset" | "prohibited";
+        SpecDto: {
+            /** @description 틀 칸 키. null = 자유 칸 */
+            key: string | null;
+            label: string;
+            type: components["schemas"]["SpecType"];
+            unit: string | null;
+            bound: components["schemas"]["SpecBound"] | null;
+            value: string;
+            /** @example vCPU ≥ 4 */
+            display: string;
+        };
         RadarSourceDto: {
             code: string;
             versionNo: number;
@@ -1716,6 +1853,7 @@ export interface components {
             /** Format: date */
             sunsetOn: string | null;
             sunsetPassed: boolean;
+            specs: components["schemas"]["SpecDto"][];
             source: components["schemas"]["RadarSourceDto"];
             /** @description 부문 재정의면 기반 값 */
             overrides: components["schemas"]["RadarOverrideDto"] | null;
@@ -1731,7 +1869,8 @@ export interface components {
             prohibited: components["schemas"]["RadarEntryDto"][];
         };
         RadarCategoryDto: {
-            category: components["schemas"]["TaxonomyTermDto"];
+            /** @description 소분류(대분류는 parent) */
+            category: components["schemas"]["ItemCategoryDto"];
             cells: components["schemas"]["RadarCellsDto"];
         };
         RadarDto: {
@@ -1787,7 +1926,8 @@ export interface components {
         ItemDto: {
             no: number;
             technology: components["schemas"]["TechnologyBriefDto"];
-            category: components["schemas"]["TaxonomyTermDto"];
+            category: components["schemas"]["ItemCategoryDto"];
+            specs: components["schemas"]["SpecDto"][];
             minVersion: string | null;
             maxVersion: string | null;
             /** @example 17 이상 */
@@ -1817,7 +1957,7 @@ export interface components {
         };
         ReadinessProblemDto: {
             /** @enum {string} */
-            type: "incomplete" | "grounds-scope" | "item-overlap" | "sunset-date" | "override-overlap" | "missing-replacement";
+            type: "relation-conflict" | "incomplete" | "grounds-scope" | "item-overlap" | "sunset-date" | "override-overlap" | "missing-replacement";
             message: string;
             itemNos: number[];
             /** @description false면 경고 */
@@ -1911,6 +2051,14 @@ export interface components {
             /** @example BSL-TA-0003 */
             code: string;
         };
+        SpecInputDto: {
+            /** @description 스펙 틀 칸 키. null = 자유 칸 */
+            key: string | null;
+            /** @description 자유 칸 이름(틀 칸이면 무시) */
+            label?: string | null;
+            /** @description 빈 값은 저장하지 않는다 */
+            value: string;
+        };
         ItemInputDto: {
             /** @description 기존 항목 번호. 새 항목은 생략(서버 발급) */
             no?: number;
@@ -1930,6 +2078,8 @@ export interface components {
             /** @description 마크다운 */
             description?: string;
             replacementNo?: number | null;
+            /** @description 스펙 값(FR-033) */
+            specs?: components["schemas"]["SpecInputDto"][];
         };
         EditBaselineDraftDto: {
             name: string;
@@ -3537,7 +3687,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TaxonomyTermDto"][];
+                    "application/json": components["schemas"]["TaxonomyTermDetailDto"][];
                 };
             };
             /** @description RFC 9457 Problem Details */
@@ -3579,7 +3729,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TaxonomyTermDto"];
+                    "application/json": components["schemas"]["TaxonomyTermDetailDto"];
                 };
             };
             /** @description RFC 9457 Problem Details */
@@ -3688,7 +3838,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TaxonomyTermDto"];
+                    "application/json": components["schemas"]["TaxonomyTermDetailDto"];
                 };
             };
             /** @description RFC 9457 Problem Details */
@@ -3873,6 +4023,46 @@ export interface operations {
             };
         };
     };
+    Technology_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 기술 하나와 관계 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechnologyDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     Technology_update: {
         parameters: {
             query?: never;
@@ -3997,6 +4187,125 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Technology_addRelation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRelationDto"];
+            };
+        };
+        responses: {
+            /** @description 관계 추가 — 아키텍트·관리자. 자기·중복·순환은 409(technology-relation-invalid) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechnologyDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Technology_removeRelation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                relationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 관계 삭제 — 아키텍트·관리자 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

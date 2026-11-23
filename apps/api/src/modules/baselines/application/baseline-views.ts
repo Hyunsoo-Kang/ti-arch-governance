@@ -24,7 +24,7 @@ import {
   type ReviewRequestView,
   ReviewViews,
 } from '../../reviews/index.js'
-import { TechnologyService } from '../../taxonomy/index.js'
+import { type RelationView, TechnologyService } from '../../taxonomy/index.js'
 import {
   type BaselineItem,
   type BaselineScope,
@@ -36,26 +36,22 @@ import {
 } from '../domain/baseline-body.js'
 import { effectiveItems, type Origin } from '../domain/effective-items.js'
 import { kstToday } from '../domain/kst-date.js'
-import { readiness, type ReadinessProblem } from '../domain/readiness.js'
+import { type DependencyEdge, readiness, type ReadinessProblem } from '../domain/readiness.js'
 import { rangeLabel } from '../domain/version-range.js'
+import { CategoryCatalog, type CategoryRef, type SpecView, specViews } from './category-catalog.js'
 import { canExport } from './radar-query.js'
 
 type Loaded = Awaited<ReturnType<ArtifactReader['visible']>>
 type Artifact = Loaded['artifact']
 type Version = Loaded['versions'][number]
 
-export interface TermRef {
-  id: string
-  scheme: string
-  code: string
-  label: string
-  active: boolean
-}
+export type TermRef = CategoryRef
 
 export interface ItemView {
   no: number
-  technology: { id: string; name: string; aliases: string[] }
+  technology: { id: string; name: string; aliases: string[]; relations: RelationView[] }
   category: TermRef
+  specs: SpecView[]
   minVersion: string | null
   maxVersion: string | null
   versionLabel: string
@@ -137,6 +133,7 @@ export class BaselineViews {
     @Inject(ReviewViews) private readonly reviewViews: ReviewViews,
     @Inject(COMMENT_POLICIES) private readonly commentPolicies: CommentPolicies,
     @Inject(Database) private readonly db: Database,
+    @Inject(CategoryCatalog) private readonly catalog: CategoryCatalog,
   ) {}
 
   async load(actor: Subject, code: string) {
@@ -177,7 +174,10 @@ export class BaselineViews {
       [...body.items, ...(baseItems ?? [])].map((i) => i.technologyId),
     )
     const resolve = (id: string) => techs.get(id)?.id ?? id
-    const categories = await this.categories([...body.items, ...(baseItems ?? [])].map((i) => i.categoryId))
+    const [catalog, relations] = await Promise.all([
+      this.catalog.load(),
+      this.technologies.relationsOf([...new Set([...techs.values()].map((t) => t.id))]),
+    ])
     const commentCounts = new Map<string, number>()
     for (const c of comments)
       if (c.anchor) commentCounts.set(c.anchor, (commentCounts.get(c.anchor) ?? 0) + 1)
@@ -194,14 +194,10 @@ export class BaselineViews {
             id: tech?.id ?? item.technologyId,
             name: tech?.name ?? '알 수 없는 기술',
             aliases: tech?.aliases ?? [],
+            relations: (tech && relations.get(tech.id)) || [],
           },
-          category: categories.get(item.categoryId) ?? {
-            id: item.categoryId,
-            scheme: 'tech_category',
-            code: '',
-            label: '',
-            active: false,
-          },
+          category: catalog.resolve(item.categoryId, tech?.defaultCategoryId),
+          specs: specViews(item.specs),
           minVersion: item.minVersion,
           maxVersion: item.maxVersion,
           versionLabel: rangeLabel({ min: item.minVersion, max: item.maxVersion }),
@@ -238,6 +234,8 @@ export class BaselineViews {
           baseItems,
           today,
           resolve,
+          relations: dependencyEdges(relations),
+          nameOf: (id) => techs.get(id)?.name ?? id,
         })
       : []
 
@@ -324,7 +322,10 @@ export class BaselineViews {
       [...body.items, ...(baseItems ?? [])].map((i) => i.technologyId),
     )
     const scope = scopeDivisions(body.scope)
+    const relations = await this.technologies.relationsOf([...new Set([...techs.values()].map((t) => t.id))])
     return readiness({
+      relations: dependencyEdges(relations),
+      nameOf: (id) => techs.get(id)?.name ?? id,
       name: version.title,
       body,
       grounds: grounds.map((g) => ({
@@ -398,14 +399,15 @@ export class BaselineViews {
     })
     return [...fromRefs, ...fromSunset]
   }
+}
 
-  private async categories(ids: readonly string[]): Promise<Map<string, TermRef>> {
-    const rows = await this.db.client.taxonomyTerm.findMany({
-      where: { id: { in: [...new Set(ids)] } },
-      select: { id: true, scheme: true, code: true, label: true, active: true },
-    })
-    return new Map(rows.map((r) => [r.id, r]))
-  }
+/** 기술별 관계 목록을 사전 검사용 간선(나가는 관계)으로 바꾼다. */
+function dependencyEdges(relations: Map<string, RelationView[]>): DependencyEdge[] {
+  return [...relations.entries()].flatMap(([fromId, list]) =>
+    list
+      .filter((r) => r.direction === 'out')
+      .map((r) => ({ fromId, toId: r.technology.id, kind: r.kind, versionNote: r.versionNote })),
+  )
 }
 
 function toView(ref: PinnedRef): ReferenceView {

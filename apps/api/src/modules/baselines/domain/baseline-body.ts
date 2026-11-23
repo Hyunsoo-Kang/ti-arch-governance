@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { DIVISION_CODES, type DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError, type FieldError } from '../../../shared/errors/domain-error.js'
+import { SPECS_MAX, type SpecInput, specValueSchema } from '../../../shared/spec/spec-field.js'
 import { stripMarkdown } from '../../../shared/text/markdown.js'
 import { checkRange, type VersionRange } from './version-range.js'
 
@@ -37,6 +38,8 @@ const itemSchema = z
     sunsetOn: z.string().regex(DATE).nullable(),
     description: z.string().max(DESCRIPTION_MAX),
     replacementNo: z.number().int().positive().nullable(),
+    /** US7: 없던 본문은 빈 배열로 읽는다(형식 이름 baseline@1 유지) */
+    specs: z.array(specValueSchema).max(SPECS_MAX).default([]),
   })
   .strict()
 
@@ -51,8 +54,13 @@ const bodySchema = z
 export type BaselineScope = z.infer<typeof scopeSchema>
 export type BaselineItem = z.infer<typeof itemSchema>
 export type BaselineBody = z.infer<typeof bodySchema>
-/** 편집기에서 받는 항목. 새 항목은 번호가 없다 */
-export type ItemInput = Omit<BaselineItem, 'no'> & { no?: number | undefined }
+/** 편집기에서 받는 항목. 새 항목은 번호가 없고, 스펙은 틀 칸 키 또는 자유 칸 이름으로 받는다 */
+export type ItemInput = Omit<BaselineItem, 'no' | 'specs'> & {
+  no?: number | undefined
+  specs?: readonly SpecInput[] | undefined
+}
+/** 형식·대상·스펙 확인을 마친 항목(번호 발급 전) */
+export type CheckedItem = Omit<BaselineItem, 'no'> & { no?: number | undefined }
 
 export function emptyBody(scope: BaselineScope): BaselineBody {
   return { overview: '', scope, items: [] }

@@ -58,3 +58,47 @@ describe('검토 요청 사전 검사 (data-model 검증 규칙 요약)', () => 
     ])
   })
 })
+
+describe('관계 경고 (FR-035)', () => {
+  const BOOT = '00000000-0000-4000-8000-000000000004'
+  const names: Record<string, string> = { [BOOT]: 'Spring Boot', [JAVA]: 'Java' }
+  const relations = [
+    { fromId: BOOT, toId: JAVA, kind: 'runs_on' as const, versionNote: '3.x는 Java 17 이상' },
+  ]
+  const withRelations = (items: BaselineItem[], extra: Partial<ReadinessInput> = {}) =>
+    readiness(input(items, { relations, nameOf: (id) => names[id] ?? id, ...extra })).filter(
+      (p) => p.type === 'relation-conflict',
+    )
+
+  it('쓰는 기술의 동작 기반 항목이 모두 금지·퇴출 예정이면 막지 않는 경고를 낸다', () => {
+    const problems = withRelations([
+      item(1, BOOT),
+      item(2, JAVA, { level: 'prohibited', maxVersion: '8' }),
+      item(3, JAVA, { level: 'sunset', minVersion: '11', maxVersion: '11', sunsetOn: '2027-01-01' }),
+    ])
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toMatchObject({ blocking: false, itemNos: [1, 2, 3] })
+    expect(problems[0]?.message).toContain('Spring Boot의 동작 기반 Java (조건: 3.x는 Java 17 이상)')
+  })
+
+  it('대상에 쓸 수 있는 항목이 하나라도 있거나, 대상이 없거나, 쓰는 기술이 금지면 경고하지 않는다', () => {
+    expect(
+      withRelations([
+        item(1, BOOT),
+        item(2, JAVA, { level: 'prohibited', maxVersion: '8' }),
+        item(3, JAVA, { minVersion: '17' }),
+      ]),
+    ).toEqual([])
+    expect(withRelations([item(1, BOOT)])).toEqual([])
+    expect(
+      withRelations([item(1, BOOT, { level: 'prohibited' }), item(2, JAVA, { level: 'prohibited' })]),
+    ).toEqual([])
+  })
+
+  it('기반에서 상속한 대상도 본다(상속 항목 번호는 빼고 자기 항목만 표시)', () => {
+    const problems = withRelations([item(5, BOOT)], {
+      baseItems: [item(1, JAVA, { level: 'prohibited' })],
+    })
+    expect(problems[0]?.itemNos).toEqual([5])
+  })
+})

@@ -17,6 +17,7 @@ export function item(no: number, technologyId: string, overrides: Partial<Baseli
     sunsetOn: null,
     description: '',
     replacementNo: null,
+    specs: [],
     ...overrides,
   }
 }

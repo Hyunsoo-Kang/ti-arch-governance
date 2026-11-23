@@ -25,7 +25,10 @@ describe('공유 기술 목록 (003 FR-003a·FR-003b)', () => {
   beforeEach(async () => {
     await resetDatabase()
     category = (
-      await ownerDb().taxonomyTerm.findFirstOrThrow({ where: { scheme: 'tech_category', active: true } })
+      await ownerDb().taxonomyTerm.findFirstOrThrow({
+        where: { scheme: 'tech_category', active: true, parentId: { not: null } },
+        orderBy: { code: 'asc' },
+      })
     ).id
   })
 

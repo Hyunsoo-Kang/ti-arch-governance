@@ -112,7 +112,10 @@ describe('기준선 (003)', () => {
   beforeEach(async () => {
     await resetDatabase()
     category = (
-      await ownerDb().taxonomyTerm.findFirstOrThrow({ where: { scheme: 'tech_category', active: true } })
+      await ownerDb().taxonomyTerm.findFirstOrThrow({
+        where: { scheme: 'tech_category', active: true, parentId: { not: null } },
+        orderBy: { code: 'asc' },
+      })
     ).id
   })
 
@@ -379,7 +382,7 @@ describe('기준선 (003)', () => {
       const pg = await tech(author, 'PostgreSQL')
       const other = (
         await ownerDb().taxonomyTerm.findFirstOrThrow({
-          where: { scheme: 'tech_category', id: { not: category } },
+          where: { scheme: 'tech_category', id: { not: category }, parentId: { not: null } },
         })
       ).id
 

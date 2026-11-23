@@ -5,6 +5,7 @@ import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { normalizeTagNames } from '../domain/tag-name.js'
+import { checkTemplate, readTemplate, type SpecField } from '../../../shared/spec/spec-field.js'
 import { ensureSelectable, normalizeLabel, validateTermCode } from '../domain/taxonomy-term.js'
 
 export type TaxonomyScheme = 'architect_area' | 'tech_category'
@@ -16,6 +17,8 @@ export interface TermView {
   code: string
   label: string
   active: boolean
+  parentId: string | null
+  specTemplate: SpecField[]
   usage?: number
 }
 
@@ -24,7 +27,27 @@ export interface TagView {
   name: string
 }
 
-const termSelect = { id: true, scheme: true, code: true, label: true, active: true } as const
+const termSelect = {
+  id: true,
+  scheme: true,
+  code: true,
+  label: true,
+  active: true,
+  parentId: true,
+  specTemplate: true,
+} as const
+
+type TermRow = {
+  id: string
+  scheme: TaxonomyScheme
+  code: string
+  label: string
+  active: boolean
+  parentId: string | null
+  specTemplate: unknown
+}
+
+const termView = (row: TermRow): TermView => ({ ...row, specTemplate: readTemplate(row.specTemplate) })
 
 @Injectable()
 export class TaxonomyService {
@@ -39,30 +62,53 @@ export class TaxonomyService {
       orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }],
       select: { ...termSelect, _count: { select: { artifacts: true } } },
     })
-    return rows.map(({ _count, ...term }) => ({ ...term, usage: _count.artifacts }))
+    return rows.map(({ _count, ...term }) => ({ ...termView(term), usage: _count.artifacts }))
   }
 
-  async create(actor: Subject, input: { code: string; label: string }): Promise<TermView> {
+  /** 대분류는 상위 없이, 소분류는 대분류 아래에 만든다(FR-031). 스펙 틀은 소분류만(FR-032). */
+  async create(
+    actor: Subject,
+    input: {
+      code: string
+      label: string
+      parentId?: string | undefined
+      specTemplate?: unknown[] | undefined
+    },
+  ): Promise<TermView> {
     requireAdmin(actor, 'taxonomy.manage')
     const code = validateTermCode(input.code)
     const label = normalizeLabel(input.label)
+    const parentId = input.parentId ?? null
+    if (!parentId && input.specTemplate && input.specTemplate.length > 0)
+      throw new DomainError('validation', '스펙 틀 오류', {
+        errors: [{ field: 'specTemplate', message: '스펙 틀은 소분류에만 둘 수 있습니다' }],
+      })
+    const template = input.specTemplate ? checkTemplate(input.specTemplate) : []
     return this.db.transaction(async () => {
+      if (parentId) await this.requireTopCategory(parentId)
       const last = await this.db.client.taxonomyTerm.aggregate({
-        where: { scheme: 'tech_category' },
+        where: { scheme: 'tech_category', parentId },
         _max: { sortOrder: true },
       })
       try {
         const term = await this.db.client.taxonomyTerm.create({
-          data: { scheme: 'tech_category', code, label, sortOrder: (last._max.sortOrder ?? -1) + 1 },
+          data: {
+            scheme: 'tech_category',
+            code,
+            label,
+            parentId,
+            ...(parentId ? { specTemplate: template } : {}),
+            sortOrder: (last._max.sortOrder ?? -1) + 1,
+          },
           select: termSelect,
         })
         await this.audit.record({
           action: 'taxonomy.term_created',
           targetType: 'taxonomy_term',
           targetId: term.id,
-          after: { code, label },
+          after: { code, label, parentId, specTemplate: parentId ? template : null },
         })
-        return term
+        return termView(term)
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
           throw new DomainError('validation', '이미 있는 코드', {
@@ -76,18 +122,30 @@ export class TaxonomyService {
   async update(
     actor: Subject,
     id: string,
-    input: { label?: string | undefined; active?: boolean | undefined },
+    input: {
+      label?: string | undefined
+      active?: boolean | undefined
+      specTemplate?: unknown[] | undefined
+      sortOrder?: number | undefined
+    },
   ): Promise<TermView> {
     requireAdmin(actor, 'taxonomy.manage')
+    const template = input.specTemplate === undefined ? undefined : checkTemplate(input.specTemplate)
     return this.db.transaction(async () => {
       const before = await this.db.client.taxonomyTerm.findUnique({ where: { id }, select: termSelect })
       if (!before) throw new DomainError('not-found', '분류 없음')
+      if (template !== undefined && (before.scheme !== 'tech_category' || before.parentId === null))
+        throw new DomainError('validation', '스펙 틀 오류', {
+          errors: [{ field: 'specTemplate', message: '스펙 틀은 소분류에만 둘 수 있습니다' }],
+        })
       const label = input.label === undefined ? undefined : normalizeLabel(input.label)
       const after = await this.db.client.taxonomyTerm.update({
         where: { id },
         data: {
           ...(label !== undefined ? { label } : {}),
           ...(input.active !== undefined ? { active: input.active } : {}),
+          ...(template !== undefined ? { specTemplate: template } : {}),
+          ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
         },
         select: termSelect,
       })
@@ -95,10 +153,18 @@ export class TaxonomyService {
         action: 'taxonomy.term_updated',
         targetType: 'taxonomy_term',
         targetId: id,
-        before: { label: before.label, active: before.active },
-        after: { label: after.label, active: after.active },
+        before: {
+          label: before.label,
+          active: before.active,
+          ...(template !== undefined ? { specTemplate: readTemplate(before.specTemplate) } : {}),
+        },
+        after: {
+          label: after.label,
+          active: after.active,
+          ...(template !== undefined ? { specTemplate: template } : {}),
+        },
       })
-      return after
+      return termView(after)
     })
   }
 
@@ -110,7 +176,12 @@ export class TaxonomyService {
         select: { ...termSelect, _count: { select: { artifacts: true } } },
       })
       if (!term) throw new DomainError('not-found', '분류 없음')
-      if (term.scheme !== 'tech_category' || term._count.artifacts > 0)
+      const [children, technologies, items] = await Promise.all([
+        this.db.client.taxonomyTerm.count({ where: { parentId: id } }),
+        this.db.client.technology.count({ where: { defaultCategoryId: id } }),
+        this.db.client.baselineItem.count({ where: { categoryId: id } }),
+      ])
+      if (term.scheme !== 'tech_category' || term._count.artifacts + children + technologies + items > 0)
         throw new DomainError('term-in-use', '삭제할 수 없는 분류')
       await this.db.client.taxonomyTerm.delete({ where: { id } })
       await this.audit.record({
@@ -140,7 +211,15 @@ export class TaxonomyService {
       select: termSelect,
     })
     ensureSelectable(terms, unique, current)
-    return terms
+    return terms.map(termView)
+  }
+
+  private async requireTopCategory(id: string): Promise<void> {
+    const parent = await this.db.client.taxonomyTerm.findUnique({ where: { id } })
+    if (!parent || parent.scheme !== 'tech_category' || parent.parentId !== null)
+      throw new DomainError('validation', '상위 분류 오류', {
+        errors: [{ field: 'parentId', message: '대분류만 상위로 고를 수 있습니다' }],
+      })
   }
 
   async upsertTags(names: readonly string[], actorId: string): Promise<TagView[]> {

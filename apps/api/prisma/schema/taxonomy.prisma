@@ -4,20 +4,27 @@ enum TaxonomyScheme {
 }
 
 model TaxonomyTerm {
-  id        String         @id @default(uuid(7)) @db.Uuid
-  scheme    TaxonomyScheme
-  code      String
-  label     String         @db.VarChar(50)
-  active    Boolean        @default(true)
-  sortOrder Int            @default(0) @map("sort_order")
-  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  id           String         @id @default(uuid(7)) @db.Uuid
+  scheme       TaxonomyScheme
+  code         String
+  label        String         @db.VarChar(50)
+  active       Boolean        @default(true)
+  sortOrder    Int            @default(0) @map("sort_order")
+  /// 기술 카테고리 2단계: null = 대분류, 값 = 소분류(US7)
+  parentId     String?        @map("parent_id") @db.Uuid
+  /// 소분류 스펙 틀 SpecField[] (data-model TaxonomyTerm.specTemplate)
+  specTemplate Json?          @map("spec_template")
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
+  parent        TaxonomyTerm?  @relation("taxonomy_term_parent", fields: [parentId], references: [id], onDelete: Restrict)
+  children      TaxonomyTerm[] @relation("taxonomy_term_parent")
   artifacts     ArtifactTerm[]
   technologies  Technology[]   @relation("technology_default_category")
   baselineItems BaselineItem[] @relation("baseline_item_category")
 
   @@unique([scheme, code], map: "taxonomy_term_scheme_code_key")
+  @@index([parentId], map: "taxonomy_term_parent_idx")
   @@map("taxonomy_term")
 }
 
@@ -70,12 +77,39 @@ model Technology {
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  defaultCategory TaxonomyTerm   @relation("technology_default_category", fields: [defaultCategoryId], references: [id], onDelete: Restrict)
-  mergedInto      Technology?    @relation("technology_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
-  mergedFrom      Technology[]   @relation("technology_merge")
+  defaultCategory TaxonomyTerm         @relation("technology_default_category", fields: [defaultCategoryId], references: [id], onDelete: Restrict)
+  mergedInto      Technology?          @relation("technology_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedFrom      Technology[]         @relation("technology_merge")
   baselineItems   BaselineItem[]
+  relationsFrom   TechnologyRelation[] @relation("technology_relation_from")
+  relationsTo     TechnologyRelation[] @relation("technology_relation_to")
 
   @@index([normalizedAliases], type: Gin, map: "technology_normalized_aliases_idx")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "technology_name_trgm")
   @@map("technology")
+}
+
+enum TechnologyRelationKind {
+  runs_on
+  provided_by
+  implements
+  succeeds
+}
+
+/// 기술 간 관계(US7, data-model TechnologyRelation)
+model TechnologyRelation {
+  id          String                 @id @default(uuid(7)) @db.Uuid
+  fromId      String                 @map("from_id") @db.Uuid
+  toId        String                 @map("to_id") @db.Uuid
+  kind        TechnologyRelationKind
+  versionNote String?                @map("version_note") @db.VarChar(100)
+  createdBy   String                 @map("created_by") @db.Uuid
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz
+
+  from Technology @relation("technology_relation_from", fields: [fromId], references: [id], onDelete: Restrict)
+  to   Technology @relation("technology_relation_to", fields: [toId], references: [id], onDelete: Restrict)
+
+  @@unique([fromId, toId, kind], map: "technology_relation_from_to_kind_key")
+  @@index([toId], map: "technology_relation_to_idx")
+  @@map("technology_relation")
 }

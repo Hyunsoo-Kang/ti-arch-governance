@@ -18,6 +18,7 @@ import {
   type BaselineBody,
   type BaselineScope,
   checkItemShape,
+  type CheckedItem,
   checkName,
   checkOverview,
   checkReplacements,
@@ -31,6 +32,7 @@ import {
   summaryOf,
 } from '../domain/baseline-body.js'
 import { assignNumbers } from '../domain/item-numbering.js'
+import { normalizeSpecs, readTemplate } from '../../../shared/spec/spec-field.js'
 import { BASELINE_REPOSITORY, type BaselineRepository } from './baseline.repository.js'
 
 export interface CreateBaselineInput {
@@ -223,7 +225,7 @@ export class BaselineWriter {
    * 항목 형식과 대상 확인(data-model Item.technologyId·Item.categoryId).
    * 기술은 병합을 해석한 최종 기술로 정리하고, 새로 쓰는 사용 중지 기술·카테고리는 거부한다.
    */
-  private async checkItems(items: readonly ItemInput[], current: BaselineBody): Promise<ItemInput[]> {
+  private async checkItems(items: readonly ItemInput[], current: BaselineBody): Promise<CheckedItem[]> {
     const shaped = items.map((item, index) => checkItemShape(item, index))
     const resolved = await this.technologies.resolve(shaped.map((i) => i.technologyId))
     const previous = new Map(current.items.map((i) => [i.no, i]))
@@ -231,9 +233,9 @@ export class BaselineWriter {
       (
         await this.db.client.taxonomyTerm.findMany({
           where: { id: { in: [...new Set(shaped.map((i) => i.categoryId))] }, scheme: 'tech_category' },
-          select: { id: true, active: true },
+          select: { id: true, active: true, parentId: true, specTemplate: true },
         })
-      ).map((t) => [t.id, t.active]),
+      ).map((t) => [t.id, t]),
     )
     return shaped.map((item, index) => {
       const tech = resolved.get(item.technologyId)
@@ -241,11 +243,17 @@ export class BaselineWriter {
       if (!tech) throw invalid(`items.${index}.technologyId`, '기술 목록에 없는 기술입니다')
       if (!tech.active && before?.technologyId !== item.technologyId && before?.technologyId !== tech.id)
         throw invalid(`items.${index}.technologyId`, '사용 중지된 기술은 새로 고를 수 없습니다')
-      const active = categories.get(item.categoryId)
-      if (active === undefined) throw invalid(`items.${index}.categoryId`, '기술 카테고리가 아닙니다')
-      if (!active && before?.categoryId !== item.categoryId)
+      const category = categories.get(item.categoryId)
+      if (!category) throw invalid(`items.${index}.categoryId`, '기술 카테고리가 아닙니다')
+      const unchanged = before?.categoryId === item.categoryId
+      if (!category.active && !unchanged)
         throw invalid(`items.${index}.categoryId`, '사용 중지된 카테고리는 새로 고를 수 없습니다')
-      return { ...item, technologyId: tech.id }
+      // FR-031: 항목은 소분류만 가리킨다(예전 한 단계 카테고리는 그대로 둘 때만 허용)
+      if (category.parentId === null && !unchanged)
+        throw invalid(`items.${index}.categoryId`, '대분류가 아니라 소분류를 골라 주세요')
+      const { specs: specInputs, ...rest } = item
+      const specs = normalizeSpecs(specInputs ?? [], readTemplate(category.specTemplate), `items.${index}`)
+      return { ...rest, technologyId: tech.id, specs }
     })
   }
 

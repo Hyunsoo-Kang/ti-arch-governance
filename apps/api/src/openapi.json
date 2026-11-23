@@ -2155,7 +2155,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/TaxonomyTermDto"
+                    "$ref": "#/components/schemas/TaxonomyTermDetailDto"
                   }
                 }
               }
@@ -2205,7 +2205,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TaxonomyTermDto"
+                  "$ref": "#/components/schemas/TaxonomyTermDetailDto"
                 }
               }
             }
@@ -2275,7 +2275,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TaxonomyTermDto"
+                  "$ref": "#/components/schemas/TaxonomyTermDetailDto"
                 }
               }
             }
@@ -2681,6 +2681,54 @@
         "tags": [
           "technologies"
         ]
+      },
+      "get": {
+        "operationId": "Technology_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "기술 하나와 관계",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnologyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "technologies"
+        ]
       }
     },
     "/api/v1/technologies/{id}/merge": {
@@ -2748,6 +2796,157 @@
             }
           },
           "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "technologies"
+        ]
+      }
+    },
+    "/api/v1/technologies/{id}/relations": {
+      "post": {
+        "operationId": "Technology_addRelation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRelationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "관계 추가 — 아키텍트·관리자. 자기·중복·순환은 409(technology-relation-invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnologyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "technologies"
+        ]
+      }
+    },
+    "/api/v1/technologies/{id}/relations/{relationId}": {
+      "delete": {
+        "operationId": "Technology_removeRelation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "relationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "관계 삭제 — 아키텍트·관리자"
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
             "description": "RFC 9457 Problem Details",
             "content": {
               "application/json": {
@@ -7115,6 +7314,129 @@
           "body"
         ]
       },
+      "SpecType": {
+        "type": "string",
+        "enum": [
+          "text",
+          "number",
+          "select",
+          "boolean",
+          "date"
+        ]
+      },
+      "SpecBound": {
+        "type": "string",
+        "enum": [
+          "min",
+          "max"
+        ]
+      },
+      "SpecFieldDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,29}$"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SpecType"
+              }
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 10
+          },
+          "bound": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpecBound"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "type",
+          "unit",
+          "bound",
+          "options"
+        ]
+      },
+      "TaxonomyTermDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheme": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaxonomyScheme"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "example": "cloud"
+          },
+          "label": {
+            "type": "string",
+            "example": "클라우드"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "usage": {
+            "type": "number",
+            "description": "이 분류가 붙은 산출물 수(목록 조회에서만)"
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "기술 카테고리 대분류 id(소분류만)"
+          },
+          "specTemplate": {
+            "description": "소분류 스펙 틀(대분류·영역은 빈 배열)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecFieldDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "scheme",
+          "code",
+          "label",
+          "active",
+          "parentId",
+          "specTemplate"
+        ]
+      },
       "CreateTermDto": {
         "type": "object",
         "properties": {
@@ -7126,6 +7448,18 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 50
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "대분류 id. 주면 소분류로 만든다"
+          },
+          "specTemplate": {
+            "description": "소분류 스펙 틀(최대 12칸)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecFieldDto"
+            }
           }
         },
         "required": [
@@ -7143,8 +7477,60 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "specTemplate": {
+            "description": "소분류 스펙 틀 교체(최대 12칸)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecFieldDto"
+            }
+          },
+          "sortOrder": {
+            "type": "number",
+            "minimum": 0,
+            "description": "같은 상위 안의 표시 순서"
           }
         }
+      },
+      "TechnologyCategoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheme": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaxonomyScheme"
+              }
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "scheme",
+          "code",
+          "label",
+          "active",
+          "parentId"
+        ]
       },
       "TechnologyRefDto": {
         "type": "object",
@@ -7160,6 +7546,56 @@
         "required": [
           "id",
           "name"
+        ]
+      },
+      "TechnologyRelationKind": {
+        "type": "string",
+        "enum": [
+          "runs_on",
+          "provided_by",
+          "implements",
+          "succeeds"
+        ]
+      },
+      "TechnologyRelationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TechnologyRelationKind"
+              }
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "out",
+              "in"
+            ],
+            "description": "out = 이 기술 → 상대, in = 상대 → 이 기술"
+          },
+          "technology": {
+            "$ref": "#/components/schemas/TechnologyRefDto"
+          },
+          "versionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "direction",
+          "technology",
+          "versionNote"
         ]
       },
       "TechnologyDto": {
@@ -7180,7 +7616,7 @@
             }
           },
           "defaultCategory": {
-            "$ref": "#/components/schemas/TaxonomyTermDto"
+            "$ref": "#/components/schemas/TechnologyCategoryDto"
           },
           "active": {
             "type": "boolean"
@@ -7194,6 +7630,12 @@
                 "type": "null"
               }
             ]
+          },
+          "relations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TechnologyRelationDto"
+            }
           }
         },
         "required": [
@@ -7202,7 +7644,8 @@
           "aliases",
           "defaultCategory",
           "active",
-          "mergedInto"
+          "mergedInto",
+          "relations"
         ]
       },
       "TechnologyPageDto": {
@@ -7291,6 +7734,35 @@
         },
         "required": [
           "intoId"
+        ]
+      },
+      "CreateRelationDto": {
+        "type": "object",
+        "properties": {
+          "toId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "도착 기술"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TechnologyRelationKind"
+              }
+            ]
+          },
+          "versionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100,
+            "example": "3.x는 Java 17 이상"
+          }
+        },
+        "required": [
+          "toId",
+          "kind"
         ]
       },
       "SearchHitDto": {
@@ -8236,6 +8708,65 @@
           "reason"
         ]
       },
+      "CategoryParentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "label"
+        ]
+      },
+      "ItemCategoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheme": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryParentDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "scheme",
+          "code",
+          "label",
+          "active",
+          "parent"
+        ]
+      },
       "TechnologyBriefDto": {
         "type": "object",
         "properties": {
@@ -8251,12 +8782,20 @@
             "items": {
               "type": "string"
             }
+          },
+          "relations": {
+            "description": "기술 간 관계(FR-034)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TechnologyRelationDto"
+            }
           }
         },
         "required": [
           "id",
           "name",
-          "aliases"
+          "aliases",
+          "relations"
         ]
       },
       "BaselineLevel": {
@@ -8267,6 +8806,60 @@
           "assess",
           "sunset",
           "prohibited"
+        ]
+      },
+      "SpecDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "틀 칸 키. null = 자유 칸"
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SpecType"
+              }
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bound": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpecBound"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value": {
+            "type": "string"
+          },
+          "display": {
+            "type": "string",
+            "example": "vCPU ≥ 4"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "type",
+          "unit",
+          "bound",
+          "value",
+          "display"
         ]
       },
       "RadarSourceDto": {
@@ -8348,6 +8941,12 @@
           "sunsetPassed": {
             "type": "boolean"
           },
+          "specs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecDto"
+            }
+          },
           "source": {
             "$ref": "#/components/schemas/RadarSourceDto"
           },
@@ -8379,6 +8978,7 @@
           "versionLabel",
           "sunsetOn",
           "sunsetPassed",
+          "specs",
           "source",
           "overrides",
           "conflict",
@@ -8431,7 +9031,12 @@
         "type": "object",
         "properties": {
           "category": {
-            "$ref": "#/components/schemas/TaxonomyTermDto"
+            "description": "소분류(대분류는 parent)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ItemCategoryDto"
+              }
+            ]
           },
           "cells": {
             "$ref": "#/components/schemas/RadarCellsDto"
@@ -8665,7 +9270,13 @@
             "$ref": "#/components/schemas/TechnologyBriefDto"
           },
           "category": {
-            "$ref": "#/components/schemas/TaxonomyTermDto"
+            "$ref": "#/components/schemas/ItemCategoryDto"
+          },
+          "specs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecDto"
+            }
           },
           "minVersion": {
             "type": [
@@ -8741,6 +9352,7 @@
           "no",
           "technology",
           "category",
+          "specs",
           "minVersion",
           "maxVersion",
           "versionLabel",
@@ -8800,6 +9412,7 @@
           "type": {
             "type": "string",
             "enum": [
+              "relation-conflict",
               "incomplete",
               "grounds-scope",
               "item-overlap",
@@ -9226,6 +9839,35 @@
           "code"
         ]
       },
+      "SpecInputDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "스펙 틀 칸 키. null = 자유 칸"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40,
+            "description": "자유 칸 이름(틀 칸이면 무시)"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "빈 값은 저장하지 않는다"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ]
+      },
       "ItemInputDto": {
         "type": "object",
         "properties": {
@@ -9283,6 +9925,14 @@
               "null"
             ],
             "minimum": 1
+          },
+          "specs": {
+            "maxItems": 20,
+            "description": "스펙 값(FR-033)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecInputDto"
+            }
           }
         },
         "required": [

@@ -24,6 +24,7 @@ export type ErrorCode =
   | 'no-reviewer'
   | 'unresolved-comments'
   | 'technology-exists'
+  | 'technology-relation-invalid'
   | 'incomplete'
   | 'grounds-scope'
   | 'item-overlap'

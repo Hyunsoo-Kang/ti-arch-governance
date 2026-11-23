@@ -9,7 +9,7 @@ import {
   CreateTermDto,
   SuggestQueryDto,
   TagDto,
-  TaxonomyTermDto,
+  TaxonomyTermDetailDto,
   TermsQueryDto,
   UpdateTermDto,
 } from './dto/taxonomy.dto.js'
@@ -20,32 +20,37 @@ export class TaxonomyController {
   constructor(@Inject(TaxonomyService) private readonly taxonomy: TaxonomyService) {}
 
   @Get('taxonomy/terms')
-  @ApiOkResponse({ type: [TaxonomyTermDto] })
+  @ApiOkResponse({ type: [TaxonomyTermDetailDto] })
   @ApiProblems(400, 401)
-  terms(@ValidQuery(TermsQueryDto) query: TermsQueryDto): Promise<TaxonomyTermDto[]> {
+  terms(@ValidQuery(TermsQueryDto) query: TermsQueryDto): Promise<TaxonomyTermDetailDto[]> {
     return this.taxonomy.list(query.scheme, query.includeInactive ?? false)
   }
 
   @Post('taxonomy/terms')
-  @ApiCreatedResponse({ type: TaxonomyTermDto, description: '기술 카테고리 추가 (관리자)' })
+  @ApiCreatedResponse({ type: TaxonomyTermDetailDto, description: '기술 카테고리 추가 (관리자)' })
   @ApiProblems(400, 401, 403)
   create(
     @CurrentSubject() subject: Subject,
     @ValidBody(CreateTermDto) body: CreateTermDto,
-  ): Promise<TaxonomyTermDto> {
+  ): Promise<TaxonomyTermDetailDto> {
     return this.taxonomy.create(subject, body)
   }
 
   @Patch('taxonomy/terms/:termId')
-  @ApiOkResponse({ type: TaxonomyTermDto, description: '이름 변경·사용 중지 (관리자). 삭제는 없다' })
+  @ApiOkResponse({ type: TaxonomyTermDetailDto, description: '이름 변경·사용 중지 (관리자). 삭제는 없다' })
   @ApiProblems(400, 401, 403, 404)
   update(
     @CurrentSubject() subject: Subject,
     @Param('termId', new ParseUUIDPipe({ exceptionFactory: () => new DomainError('not-found', '분류 없음') }))
     termId: string,
     @ValidBody(UpdateTermDto) body: UpdateTermDto,
-  ): Promise<TaxonomyTermDto> {
-    if (body.label === undefined && body.active === undefined)
+  ): Promise<TaxonomyTermDetailDto> {
+    if (
+      body.label === undefined &&
+      body.active === undefined &&
+      body.specTemplate === undefined &&
+      body.sortOrder === undefined
+    )
       throw new DomainError('validation', '변경할 값이 없습니다', {
         errors: [{ field: 'label', message: '변경할 값이 없습니다' }],
       })

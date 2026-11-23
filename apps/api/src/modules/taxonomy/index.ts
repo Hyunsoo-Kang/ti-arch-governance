@@ -7,5 +7,16 @@ export {
 } from './application/taxonomy.service.js'
 export { TagDto, TaxonomyTermDto } from './presentation/dto/taxonomy.dto.js'
 export { normalizeTagName } from './domain/tag-name.js'
-export { TechnologyService, type TechnologyView } from './application/technology.service.js'
+export {
+  type RelationView,
+  type ResolvedTechnology,
+  TechnologyService,
+  type TechnologyView,
+} from './application/technology.service.js'
+export { RELATION_KINDS, type RelationKind } from './domain/technology-relation.js'
+export {
+  TaxonomyTermDetailDto,
+  TechnologyRelationDto,
+  SpecFieldDto,
+} from './presentation/dto/taxonomy.dto.js'
 export { normalizeTechName } from './domain/technology.js'

@@ -53,7 +53,7 @@ export class BaselineReview implements OnModuleInit {
         const first = blocking[0]
         if (first)
           throw new DomainError(
-            first.type as Exclude<typeof first.type, 'missing-replacement'>,
+            first.type as Exclude<typeof first.type, 'missing-replacement' | 'relation-conflict'>,
             first.message,
             {
               data: { itemNos: first.itemNos, problems: blocking },

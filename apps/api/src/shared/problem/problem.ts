@@ -35,6 +35,7 @@ const catalog: Record<ErrorCode | 'internal', { status: number; title: string }>
   'no-reviewer': { status: 409, title: '검토할 수 있는 아키텍트가 없습니다' },
   'unresolved-comments': { status: 409, title: '해결되지 않은 댓글이 있습니다. 확인 후 승인해 주세요' },
   'technology-exists': { status: 409, title: '같은 이름의 기술이 이미 있습니다' },
+  'technology-relation-invalid': { status: 409, title: '둘 수 없는 기술 관계입니다' },
   incomplete: { status: 422, title: '검토를 요청하려면 필요한 내용을 채워 주세요' },
   'grounds-scope': { status: 422, title: '근거 원칙의 적용 범위가 기준선 범위를 덮지 않습니다' },
   'item-overlap': { status: 422, title: '같은 기술의 버전 범위가 겹치는 항목이 있습니다' },

@@ -24,6 +24,7 @@ import { BaselineQueries } from './application/baseline-queries.js'
 import { BaselineReview } from './application/baseline-review.js'
 import { BaselineViews } from './application/baseline-views.js'
 import { BaselineWriter } from './application/baseline-writer.js'
+import { CategoryCatalog } from './application/category-catalog.js'
 import { RadarQuery } from './application/radar-query.js'
 import { SunsetCheck } from './application/sunset-check.js'
 import { BASELINE_SCHEMA, parseBody } from './domain/baseline-body.js'
@@ -40,6 +41,7 @@ import { stripMarkdown } from '../../shared/text/markdown.js'
     BaselineWriter,
     BaselineReview,
     BaselineViews,
+    CategoryCatalog,
     BaselineQueries,
     RadarQuery,
     SunsetCheck,

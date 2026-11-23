@@ -1,11 +1,12 @@
-import { Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common'
-import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
+import { Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common'
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { TechnologyService } from '../application/technology.service.js'
 import {
+  CreateRelationDto,
   CreateTechnologyDto,
   MergeTechnologyDto,
   TechnologyDto,
@@ -70,5 +71,38 @@ export class TechnologyController {
     @ValidBody(MergeTechnologyDto) body: MergeTechnologyDto,
   ): Promise<TechnologyDto> {
     return this.technologies.merge(subject, id, body.intoId)
+  }
+
+  @Get(':id')
+  @ApiOkResponse({ type: TechnologyDto, description: '기술 하나와 관계' })
+  @ApiProblems(401, 404)
+  get(@Param('id', techId) id: string): Promise<TechnologyDto> {
+    return this.technologies.get(id)
+  }
+
+  @Post(':id/relations')
+  @ApiCreatedResponse({
+    type: TechnologyDto,
+    description: '관계 추가 — 아키텍트·관리자. 자기·중복·순환은 409(technology-relation-invalid)',
+  })
+  @ApiProblems(400, 401, 403, 404, 409)
+  addRelation(
+    @CurrentSubject() subject: Subject,
+    @Param('id', techId) id: string,
+    @ValidBody(CreateRelationDto) body: CreateRelationDto,
+  ): Promise<TechnologyDto> {
+    return this.technologies.addRelation(subject, id, body)
+  }
+
+  @Delete(':id/relations/:relationId')
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: '관계 삭제 — 아키텍트·관리자' })
+  @ApiProblems(401, 403, 404)
+  async removeRelation(
+    @CurrentSubject() subject: Subject,
+    @Param('id', techId) id: string,
+    @Param('relationId', techId) relationId: string,
+  ): Promise<void> {
+    await this.technologies.removeRelation(subject, id, relationId)
   }
 }

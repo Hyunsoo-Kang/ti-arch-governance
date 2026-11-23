@@ -20,6 +20,7 @@ export interface RadarEntry {
   versionLabel: string
   sunsetOn: string | null
   sunsetPassed: boolean
+  specs: BaselineItem['specs']
   source: {
     code: string
     versionNo: number
@@ -83,6 +84,7 @@ export function buildRadar(
         versionLabel: rangeLabel({ min: item.minVersion, max: item.maxVersion }),
         sunsetOn: item.sunsetOn,
         sunsetPassed: item.level === 'sunset' && item.sunsetOn !== null && item.sunsetOn < today,
+        specs: item.specs,
         source: {
           code: source.code,
           versionNo: source.versionNo,

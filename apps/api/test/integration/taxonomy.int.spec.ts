@@ -107,8 +107,8 @@ describe('공통 분류체계 (US6)', () => {
     const terms = (await req('get', '/taxonomy/terms?scheme=tech_category', architect).expect(200))
       .body as Term[]
     const cloud = terms.find((x) => x.code === 'cloud')
-    const messaging = terms.find((x) => x.code === 'messaging')
-    if (!cloud || !messaging) throw new Error('기본 분류 없음')
+    const integration = terms.find((x) => x.code === 'integration')
+    if (!cloud || !integration) throw new Error('기본 분류 없음')
 
     const before = (await req('get', `/artifacts/${code}`, architect).expect(200)).body as Detail
     await req('patch', `/artifacts/${code}/metadata`, architect)
@@ -116,10 +116,10 @@ describe('공통 분류체계 (US6)', () => {
       .expect(400)
     const changed = await req('patch', `/artifacts/${code}/metadata`, architect)
       .set('If-Match', before.etag)
-      .send({ termIds: [cloud.id, messaging.id], tags: ['Kafka', '#kafka', 'MSA'] })
+      .send({ termIds: [cloud.id, integration.id], tags: ['Kafka', '#kafka', 'MSA'] })
       .expect(200)
     const after = changed.body as Detail
-    expect(after.terms.map((x) => x.code).sort()).toEqual(['cloud', 'messaging'])
+    expect(after.terms.map((x) => x.code).sort()).toEqual(['cloud', 'integration'])
     expect(after.tags.map((x) => x.name)).toEqual(['kafka', 'msa'])
     expect(after.latestVersionNo).toBe(1)
     expect(after.etag).not.toBe(before.etag)
@@ -144,7 +144,7 @@ describe('공통 분류체계 (US6)', () => {
       {
         targetId: code,
         before: { terms: [], tags: [] },
-        after: { terms: ['cloud', 'messaging'], tags: ['kafka', 'msa'] },
+        after: { terms: ['cloud', 'integration'], tags: ['kafka', 'msa'] },
       },
     ])
     const delivery = await createUser({ grants: [{ role: 'delivery', division: 'FIN' }] })

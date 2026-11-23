@@ -159,6 +159,11 @@ export class BaselinesController {
         sunsetOn: item.sunsetOn ?? null,
         description: item.description ?? '',
         replacementNo: item.replacementNo ?? null,
+        specs: (item.specs ?? []).map((spec) => ({
+          key: spec.key ?? null,
+          label: spec.label ?? null,
+          value: spec.value,
+        })),
       })),
     })
     const view = await this.views.version(subject, code, versionNo)

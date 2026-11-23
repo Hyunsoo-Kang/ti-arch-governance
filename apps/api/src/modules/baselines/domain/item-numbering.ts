@@ -1,12 +1,12 @@
 import { DomainError } from '../../../shared/errors/domain-error.js'
-import type { BaselineItem, ItemInput } from './baseline-body.js'
+import type { BaselineItem, CheckedItem } from './baseline-body.js'
 
 /**
  * 새 항목에만 번호를 매긴다(FR-005, data-model Item.no·Baseline.nextItemNo).
  * 기존 번호는 그대로 두고, 지운 번호는 다시 쓰지 않는다. 모르는 번호·중복 번호는 거부한다.
  */
 export function assignNumbers(
-  items: readonly ItemInput[],
+  items: readonly CheckedItem[],
   known: ReadonlySet<number>,
   nextNo: number,
 ): { items: BaselineItem[]; nextNo: number } {

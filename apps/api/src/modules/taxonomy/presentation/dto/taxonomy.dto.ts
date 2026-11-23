@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
+import { SPEC_BOUNDS, SPEC_TYPES } from '../../../../shared/spec/spec-field.js'
+import { RELATION_KINDS } from '../../domain/technology-relation.js'
 import {
   ArrayMaxSize,
   IsArray,
@@ -19,6 +21,15 @@ export const SCHEMES = ['architect_area', 'tech_category'] as const
 const toBool = ({ value }: { value: unknown }) =>
   value === 'true' ? true : value === 'false' ? false : value
 
+export class SpecFieldDto {
+  @ApiProperty({ pattern: '^[a-z][a-z0-9_]{0,29}$' }) key: string
+  @ApiProperty({ maxLength: 40 }) label: string
+  @ApiProperty({ enum: SPEC_TYPES, enumName: 'SpecType' }) type: string
+  @ApiProperty({ type: String, nullable: true, maxLength: 10 }) unit: string | null
+  @ApiProperty({ enum: SPEC_BOUNDS, enumName: 'SpecBound', nullable: true }) bound: string | null
+  @ApiProperty({ type: [String] }) options: string[]
+}
+
 export class TaxonomyTermDto {
   @ApiProperty({ format: 'uuid' }) id: string
   @ApiProperty({ enum: SCHEMES, enumName: 'TaxonomyScheme' }) scheme: string
@@ -26,6 +37,19 @@ export class TaxonomyTermDto {
   @ApiProperty({ example: '클라우드' }) label: string
   @ApiProperty() active: boolean
   @ApiPropertyOptional({ description: '이 분류가 붙은 산출물 수(목록 조회에서만)' }) usage?: number
+}
+
+/** 분류 관리·선택용: 2단계 구조와 스펙 틀까지 */
+export class TaxonomyTermDetailDto extends TaxonomyTermDto {
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: '기술 카테고리 대분류 id(소분류만)',
+  })
+  parentId: string | null
+  @ApiProperty({ type: [SpecFieldDto], description: '소분류 스펙 틀(대분류·영역은 빈 배열)' })
+  specTemplate: SpecFieldDto[]
 }
 
 export class TagDto {
@@ -54,6 +78,16 @@ export class CreateTermDto {
   @IsString()
   @Length(1, 50)
   label: string
+
+  @ApiPropertyOptional({ format: 'uuid', description: '대분류 id. 주면 소분류로 만든다' })
+  @IsOptional()
+  @IsUUID()
+  parentId?: string
+
+  @ApiPropertyOptional({ type: [SpecFieldDto], description: '소분류 스펙 틀(최대 12칸)' })
+  @IsOptional()
+  @IsArray()
+  specTemplate?: unknown[]
 }
 
 export class UpdateTermDto {
@@ -67,6 +101,17 @@ export class UpdateTermDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean
+
+  @ApiPropertyOptional({ type: [SpecFieldDto], description: '소분류 스펙 틀 교체(최대 12칸)' })
+  @IsOptional()
+  @IsArray()
+  specTemplate?: unknown[]
+
+  @ApiPropertyOptional({ minimum: 0, description: '같은 상위 안의 표시 순서' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  sortOrder?: number
 }
 
 export class SuggestQueryDto {
@@ -81,13 +126,48 @@ export class TechnologyRefDto {
   @ApiProperty() name: string
 }
 
+export class TechnologyCategoryDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty({ enum: SCHEMES, enumName: 'TaxonomyScheme' }) scheme: string
+  @ApiProperty() code: string
+  @ApiProperty() label: string
+  @ApiProperty() active: boolean
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) parentId: string | null
+}
+
+export class TechnologyRelationDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty({ enum: RELATION_KINDS, enumName: 'TechnologyRelationKind' }) kind: string
+  @ApiProperty({ enum: ['out', 'in'], description: 'out = 이 기술 → 상대, in = 상대 → 이 기술' })
+  direction: 'out' | 'in'
+  @ApiProperty({ type: TechnologyRefDto }) technology: TechnologyRefDto
+  @ApiProperty({ type: String, nullable: true, maxLength: 100 }) versionNote: string | null
+}
+
 export class TechnologyDto {
   @ApiProperty({ format: 'uuid' }) id: string
   @ApiProperty({ example: 'PostgreSQL' }) name: string
   @ApiProperty({ type: [String] }) aliases: string[]
-  @ApiProperty({ type: TaxonomyTermDto }) defaultCategory: TaxonomyTermDto
+  @ApiProperty({ type: TechnologyCategoryDto }) defaultCategory: TechnologyCategoryDto
   @ApiProperty() active: boolean
   @ApiProperty({ type: TechnologyRefDto, nullable: true }) mergedInto: TechnologyRefDto | null
+  @ApiProperty({ type: [TechnologyRelationDto] }) relations: TechnologyRelationDto[]
+}
+
+export class CreateRelationDto {
+  @ApiProperty({ format: 'uuid', description: '도착 기술' })
+  @IsUUID()
+  toId: string
+
+  @ApiProperty({ enum: RELATION_KINDS, enumName: 'TechnologyRelationKind' })
+  @IsIn(RELATION_KINDS)
+  kind: (typeof RELATION_KINDS)[number]
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 100, example: '3.x는 Java 17 이상' })
+  @IsOptional()
+  @IsString()
+  @Length(0, 100)
+  versionNote?: string | null
 }
 
 export class TechnologyPageDto {

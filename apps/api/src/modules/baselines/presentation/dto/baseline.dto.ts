@@ -19,12 +19,13 @@ import {
 import { ARCHITECT_AREAS, DIVISION_CODES } from '../../../../shared/authz/index.js'
 import { LinkDto, UserRefDto } from '../../../artifacts/index.js'
 import { ReviewRequestDto } from '../../../reviews/index.js'
-import { TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
+import { TagDto, TaxonomyTermDto, TechnologyRelationDto } from '../../../taxonomy/index.js'
 import { LEVELS } from '../../domain/baseline-body.js'
 
 const SCOPE_DIVISIONS = DIVISION_CODES.filter((c) => c !== 'COMMON')
 const STATUSES = ['draft', 'in_review', 'approved', 'rejected', 'waived', 'superseded', 'deprecated'] as const
 const PROBLEM_TYPES = [
+  'relation-conflict',
   'incomplete',
   'grounds-scope',
   'item-overlap',
@@ -66,6 +67,30 @@ export class CreateBaselineDto {
   @IsString()
   @MaxLength(10_000)
   overview?: string
+}
+
+export class SpecInputDto {
+  @ApiProperty({ type: String, nullable: true, description: '스펙 틀 칸 키. null = 자유 칸' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  key: string | null
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: 40,
+    description: '자유 칸 이름(틀 칸이면 무시)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  label?: string | null
+
+  @ApiProperty({ maxLength: 200, description: '빈 값은 저장하지 않는다' })
+  @IsString()
+  @MaxLength(200)
+  value: string
 }
 
 export class ItemInputDto {
@@ -115,6 +140,14 @@ export class ItemInputDto {
   @IsInt()
   @Min(1)
   replacementNo?: number | null
+
+  @ApiPropertyOptional({ type: [SpecInputDto], maxItems: 20, description: '스펙 값(FR-033)' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => SpecInputDto)
+  specs?: SpecInputDto[]
 }
 
 export class EditBaselineDraftDto {
@@ -162,6 +195,35 @@ export class TechnologyBriefDto {
   @ApiProperty({ format: 'uuid' }) id: string
   @ApiProperty() name: string
   @ApiProperty({ type: [String] }) aliases: string[]
+  @ApiProperty({ type: [TechnologyRelationDto], description: '기술 간 관계(FR-034)' })
+  relations: TechnologyRelationDto[]
+}
+
+export class CategoryParentDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty() code: string
+  @ApiProperty() label: string
+}
+
+/** 항목의 소분류와 대분류(FR-031) */
+export class ItemCategoryDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty() scheme: string
+  @ApiProperty() code: string
+  @ApiProperty() label: string
+  @ApiProperty() active: boolean
+  @ApiProperty({ type: CategoryParentDto, nullable: true }) parent: CategoryParentDto | null
+}
+
+/** 항목 스펙 값(FR-033) */
+export class SpecDto {
+  @ApiProperty({ type: String, nullable: true, description: '틀 칸 키. null = 자유 칸' }) key: string | null
+  @ApiProperty() label: string
+  @ApiProperty({ enum: ['text', 'number', 'select', 'boolean', 'date'], enumName: 'SpecType' }) type: string
+  @ApiProperty({ type: String, nullable: true }) unit: string | null
+  @ApiProperty({ enum: ['min', 'max'], enumName: 'SpecBound', nullable: true }) bound: string | null
+  @ApiProperty() value: string
+  @ApiProperty({ example: 'vCPU ≥ 4' }) display: string
 }
 
 export class ItemOverrideDto {
@@ -173,7 +235,8 @@ export class ItemOverrideDto {
 export class ItemDto {
   @ApiProperty() no: number
   @ApiProperty({ type: TechnologyBriefDto }) technology: TechnologyBriefDto
-  @ApiProperty({ type: TaxonomyTermDto }) category: TaxonomyTermDto
+  @ApiProperty({ type: ItemCategoryDto }) category: ItemCategoryDto
+  @ApiProperty({ type: [SpecDto] }) specs: SpecDto[]
   @ApiProperty({ type: String, nullable: true }) minVersion: string | null
   @ApiProperty({ type: String, nullable: true }) maxVersion: string | null
   @ApiProperty({ example: '17 이상' }) versionLabel: string
@@ -432,6 +495,7 @@ export class RadarEntryDto {
   @ApiProperty() versionLabel: string
   @ApiProperty({ type: String, nullable: true, format: 'date' }) sunsetOn: string | null
   @ApiProperty() sunsetPassed: boolean
+  @ApiProperty({ type: [SpecDto] }) specs: SpecDto[]
   @ApiProperty({ type: RadarSourceDto }) source: RadarSourceDto
   @ApiProperty({ type: RadarOverrideDto, nullable: true, description: '부문 재정의면 기반 값' })
   overrides: RadarOverrideDto | null
@@ -448,7 +512,7 @@ export class RadarCellsDto {
 }
 
 export class RadarCategoryDto {
-  @ApiProperty({ type: TaxonomyTermDto }) category: TaxonomyTermDto
+  @ApiProperty({ type: ItemCategoryDto, description: '소분류(대분류는 parent)' }) category: ItemCategoryDto
   @ApiProperty({ type: RadarCellsDto }) cells: RadarCellsDto
 }
 

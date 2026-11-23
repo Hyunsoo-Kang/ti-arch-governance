@@ -1,8 +1,25 @@
-import { type BaselineBody, type BaselineItem, RETIRING_LEVELS } from './baseline-body.js'
-import { overlappingItems, overrideConflicts } from './effective-items.js'
+import { type BaselineBody, type BaselineItem, type Level, RETIRING_LEVELS } from './baseline-body.js'
+import { effectiveItems, overlappingItems, overrideConflicts } from './effective-items.js'
 
 export type ProblemType =
-  'incomplete' | 'grounds-scope' | 'item-overlap' | 'sunset-date' | 'override-overlap' | 'missing-replacement'
+  | 'incomplete'
+  | 'grounds-scope'
+  | 'item-overlap'
+  | 'sunset-date'
+  | 'override-overlap'
+  | 'missing-replacement'
+  | 'relation-conflict'
+
+/** 사전 검사가 보는 기술 관계(동작 기반·제공만 의존으로 본다) */
+export interface DependencyEdge {
+  fromId: string
+  toId: string
+  kind: 'runs_on' | 'provided_by' | 'implements' | 'succeeds'
+  versionNote: string | null
+}
+
+const USING: readonly Level[] = ['standard', 'allowed', 'assess']
+const KIND_LABEL = { runs_on: '동작 기반', provided_by: '제공' } as const
 
 export interface ReadinessProblem {
   type: ProblemType
@@ -20,6 +37,10 @@ export interface ReadinessInput {
   /** 오늘 날짜(KST, YYYY-MM-DD) */
   today: string
   resolve: (technologyId: string) => string
+  /** 기술 간 관계(없으면 관계 검사 생략) */
+  relations?: readonly DependencyEdge[]
+  /** 기술 이름(관계 경고 문구용) */
+  nameOf?: (technologyId: string) => string
 }
 
 /** 검토 요청 사전 검사(data-model "검증 규칙 요약"). 편집 화면에도 같은 결과를 보여 준다. */
@@ -85,5 +106,48 @@ export function readiness(input: ReadinessInput): ReadinessProblem[] {
       itemNos: noReplacement.map((i) => i.no),
       blocking: false,
     })
+
+  const conflict = relationConflicts(input)
+  if (conflict) problems.push(conflict)
   return problems
+}
+
+/**
+ * 관계 경고(FR-035): 유효 항목 중 쓰는 기술 A(표준·허용·검토 중)의 동작 기반·제공 대상 B가 같은 기준선에 있고,
+ * B의 항목이 모두 금지·퇴출 예정이면 경고한다. B가 아예 없으면 편집기 제안으로만 다룬다.
+ */
+function relationConflicts(input: ReadinessInput): ReadinessProblem | null {
+  const edges = (input.relations ?? []).filter((e) => e.kind === 'runs_on' || e.kind === 'provided_by')
+  if (edges.length === 0) return null
+  const name = input.nameOf ?? ((id: string) => id)
+  const effective = effectiveItems(input.baseItems, input.body.items, input.resolve)
+  const byTech = new Map<string, { item: BaselineItem; own: boolean }[]>()
+  for (const e of effective) {
+    const id = input.resolve(e.item.technologyId)
+    byTech.set(id, [...(byTech.get(id) ?? []), { item: e.item, own: e.origin !== 'inherited' }])
+  }
+  const messages: string[] = []
+  const nos = new Set<number>()
+  for (const [techId, entries] of byTech) {
+    const using = entries.filter((e) => USING.includes(e.item.level))
+    if (using.length === 0) continue
+    for (const edge of edges) {
+      if (input.resolve(edge.fromId) !== techId) continue
+      const targetId = input.resolve(edge.toId)
+      const targets = byTech.get(targetId) ?? []
+      if (targets.length === 0 || !targets.every((t) => RETIRING_LEVELS.includes(t.item.level))) continue
+      for (const e of [...using, ...targets]) if (e.own) nos.add(e.item.no)
+      const note = edge.versionNote ? ` (조건: ${edge.versionNote})` : ''
+      messages.push(
+        `${name(techId)}의 ${KIND_LABEL[edge.kind as keyof typeof KIND_LABEL]} ${name(targetId)}${note}`,
+      )
+    }
+  }
+  if (messages.length === 0) return null
+  return {
+    type: 'relation-conflict',
+    message: `쓰는 기술이 기대는 기술의 항목이 모두 금지·퇴출 예정입니다: ${messages.join(', ')}`,
+    itemNos: [...nos].sort((a, b) => a - b),
+    blocking: false,
+  }
 }

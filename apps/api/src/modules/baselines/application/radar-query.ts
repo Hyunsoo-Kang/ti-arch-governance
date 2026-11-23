@@ -5,18 +5,21 @@ import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactReader, formatCitation, userRef, type UserRefView } from '../../artifacts/index.js'
-import { TechnologyService } from '../../taxonomy/index.js'
+import { type RelationView, TechnologyService } from '../../taxonomy/index.js'
 import { LEVELS, type Level, parseBody, scopeDivisions } from '../domain/baseline-body.js'
 import { kstToday } from '../domain/kst-date.js'
 import { buildRadar, type RadarEntry, type RadarSource } from '../domain/radar.js'
+import { CategoryCatalog, type CategoryRef, type SpecView, specViews } from './category-catalog.js'
 
-export interface RadarEntryView extends Omit<RadarEntry, 'technologyId' | 'categoryId'> {
-  technology: { id: string; name: string; aliases: string[] }
+export interface RadarEntryView extends Omit<RadarEntry, 'technologyId' | 'categoryId' | 'specs'> {
+  technology: { id: string; name: string; aliases: string[]; relations: RelationView[] }
+  specs: SpecView[]
 }
 
 export interface RadarView {
+  /** 소분류 행. 대분류(`category.parent`) 순서 → 소분류 순서로 정렬된다 */
   categories: {
-    category: { id: string; scheme: string; code: string; label: string; active: boolean }
+    category: CategoryRef
     cells: Record<Level, RadarEntryView[]>
   }[]
 }
@@ -34,6 +37,7 @@ export class RadarQuery {
     @Inject(TechnologyService) private readonly technologies: TechnologyService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
+    @Inject(CategoryCatalog) private readonly catalog: CategoryCatalog,
   ) {}
 
   async radar(actor: Subject, filter: RadarFilter): Promise<RadarView> {
@@ -44,30 +48,42 @@ export class RadarQuery {
       sources.map((s) => s.source),
       { division: filter.division ?? null, resolve: (id) => techs.get(id)?.id ?? id, today: kstToday() },
     )
-    const terms = await this.db.client.taxonomyTerm.findMany({
-      where: { id: { in: [...new Set(entries.map((e) => e.categoryId))] } },
-      select: { id: true, scheme: true, code: true, label: true, active: true, sortOrder: true },
-      orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }],
-    })
-    return {
-      categories: terms.map(({ sortOrder: _order, ...category }) => {
-        const cells = Object.fromEntries(LEVELS.map((level) => [level, [] as RadarEntryView[]])) as Record<
+    const [catalog, relations] = await Promise.all([
+      this.catalog.load(),
+      this.technologies.relationsOf([...new Set(entries.map((e) => e.technologyId))]),
+    ])
+    const rows = new Map<string, { category: CategoryRef; cells: Record<Level, RadarEntryView[]> }>()
+    for (const { technologyId, categoryId, specs, ...entry } of entries) {
+      const tech = techs.get(technologyId)
+      const category = catalog.resolve(categoryId, tech?.defaultCategoryId)
+      const row = rows.get(category.id) ?? {
+        category,
+        cells: Object.fromEntries(LEVELS.map((level) => [level, [] as RadarEntryView[]])) as Record<
           Level,
           RadarEntryView[]
-        >
-        for (const { technologyId, categoryId, ...entry } of entries) {
-          if (categoryId !== category.id) continue
-          const tech = techs.get(technologyId)
-          cells[entry.level].push({
-            ...entry,
-            technology: { id: technologyId, name: tech?.name ?? '', aliases: tech?.aliases ?? [] },
-          })
-        }
-        for (const level of LEVELS)
-          cells[level].sort((a, b) => a.technology.name.localeCompare(b.technology.name, 'ko'))
-        return { category, cells }
-      }),
+        >,
+      }
+      row.cells[entry.level].push({
+        ...entry,
+        specs: specViews(specs),
+        technology: {
+          id: technologyId,
+          name: tech?.name ?? '',
+          aliases: tech?.aliases ?? [],
+          relations: relations.get(technologyId) ?? [],
+        },
+      })
+      rows.set(category.id, row)
     }
+    const sorted = [...rows.values()].sort((a, b) => {
+      const [ap, ac] = catalog.order(a.category.id)
+      const [bp, bc] = catalog.order(b.category.id)
+      return ap - bp || ac - bc || a.category.label.localeCompare(b.category.label, 'ko')
+    })
+    for (const row of sorted)
+      for (const level of LEVELS)
+        row.cells[level].sort((x, y) => x.technology.name.localeCompare(y.technology.name, 'ko'))
+    return { categories: sorted }
   }
 
   async export(
