@@ -61,6 +61,16 @@ export class ArtifactReader {
     })
   }
 
+  /** 권한과 무관하게 승인본을 읽는다(시스템 판정용: 기준선 대비 검사 등). 결과 내용은 호출 쪽이 권한에 맞게 가린다 */
+  async approvedUnchecked(
+    codes: readonly string[],
+  ): Promise<{ artifact: Artifact; approved: Readonly<VersionState> }[]> {
+    const loaded = await this.artifacts.loadMany(codes)
+    return loaded.flatMap((artifact) =>
+      artifact.approved ? [{ artifact, approved: artifact.approved }] : [],
+    )
+  }
+
   async unchecked(code: string): Promise<{ artifact: Artifact; versions: Readonly<VersionState>[] }> {
     const artifact = await this.artifacts.load(code)
     if (!artifact) throw new DomainError('not-found', '산출물 없음')

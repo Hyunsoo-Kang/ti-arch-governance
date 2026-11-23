@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import type { ArchitectArea, ArtifactType, DivisionCode, Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
+import type { ReviewerRequirement } from '../domain/reviewer-requirements.js'
 
 export interface ReviewKinds {
   review: string
@@ -30,6 +31,17 @@ export interface ReviewProfile {
   afterApproved(actor: Subject, code: string, artifactId: string, area: ArchitectArea): Promise<void>
   /** 폐기 승인(또는 미승인 초안 즉시 폐기) 뒤 */
   afterDeprecated(artifactId: string, replacementArtifactId: string | null): Promise<void>
+  /**
+   * 커널이 영역을 갖지 않는 유형(ADR)의 검토 영역. 없으면 커널 산출물의 영역을 쓴다.
+   */
+  areaOf?(artifactId: string): Promise<ArchitectArea>
+  /**
+   * 검토자 구성에 더하는 요건(ADR-0021). 검토 요청·검토자 제외·승인 직전에 확인한다.
+   */
+  reviewerRequirements?(
+    version: { id: string; title: string; body: unknown; versionNo: number },
+    code: string,
+  ): Promise<ReviewerRequirement[]>
 }
 
 @Injectable()

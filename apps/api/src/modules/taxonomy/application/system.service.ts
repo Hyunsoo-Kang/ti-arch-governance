@@ -1,0 +1,256 @@
+import { Inject, Injectable } from '@nestjs/common'
+import {
+  authorize,
+  type DivisionCode,
+  hasRole,
+  requireAdmin,
+  type Subject,
+} from '../../../shared/authz/index.js'
+import { DomainError } from '../../../shared/errors/domain-error.js'
+import { Database } from '../../../shared/prisma/transaction.js'
+import { AuditRecorder } from '../../audit/index.js'
+import {
+  checkSystemAliases,
+  checkSystemMerge,
+  checkSystemName,
+  normalizeSystemName,
+} from '../domain/system.js'
+
+export interface SystemView {
+  id: string
+  name: string
+  aliases: string[]
+  division: { code: string; name: string }
+  active: boolean
+  mergedInto: { id: string; name: string } | null
+}
+
+export interface SystemPage {
+  items: SystemView[]
+  total: number
+  page: number
+  limit: number
+}
+
+const select = {
+  id: true,
+  name: true,
+  aliases: true,
+  active: true,
+  division: { select: { code: true, name: true } },
+  mergedInto: { select: { id: true, name: true } },
+} as const
+
+type Row = {
+  id: string
+  name: string
+  aliases: string[]
+  active: boolean
+  division: { code: string; name: string }
+  mergedInto: { id: string; name: string } | null
+}
+
+const view = (row: Row): SystemView => ({
+  id: row.id,
+  name: row.name,
+  aliases: row.aliases,
+  division: row.division,
+  active: row.active,
+  mergedInto: row.mergedInto,
+})
+
+/** 대상 시스템 공유 목록(004 FR-005, research D10). 기술 목록과 같은 정규화·병합 규칙을 쓴다. */
+@Injectable()
+export class SystemService {
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+  ) {}
+
+  async search(input: {
+    q?: string
+    includeInactive?: boolean
+    page: number
+    limit: number
+  }): Promise<SystemPage> {
+    const raw = input.q?.trim() ?? ''
+    const key = raw ? normalizeSystemName(raw) : ''
+    const ids = key
+      ? (
+          await this.db.client.$queryRaw<{ id: string }[]>`
+            SELECT id FROM system
+            WHERE normalized_name LIKE ${`%${key}%`}
+               OR array_to_string(normalized_aliases, ' ') LIKE ${`%${key}%`}
+               OR name ILIKE ${`%${raw}%`}`
+        ).map((r) => r.id)
+      : null
+    const where = {
+      ...(ids ? { id: { in: ids } } : {}),
+      ...(input.includeInactive ? {} : { active: true, mergedIntoId: null }),
+    }
+    const [total, rows] = await Promise.all([
+      this.db.client.system.count({ where }),
+      this.db.client.system.findMany({
+        where,
+        select,
+        orderBy: { name: 'asc' },
+        skip: (input.page - 1) * input.limit,
+        take: input.limit,
+      }),
+    ])
+    return { items: rows.map(view), total, page: input.page, limit: input.limit }
+  }
+
+  /** ADR을 만들 수 있는 사용자가 자기 권한 범위의 부문으로 등록한다. 관리자는 어느 부문이든 */
+  async create(
+    actor: Subject,
+    input: { name: string; aliases?: string[] | undefined; divisionCode: DivisionCode },
+  ): Promise<SystemView> {
+    requireAdmin(actor, 'system.create')
+    const allowed =
+      hasRole(actor, 'admin') ||
+      authorize(actor, 'artifact.write', {
+        type: 'ADR',
+        architectArea: null,
+        divisionCodes: [input.divisionCode],
+        authorId: actor.userId,
+        ownerId: actor.userId,
+        participantIds: [],
+        approved: false,
+      })
+    if (!allowed) throw new DomainError('forbidden', '이 부문의 시스템을 등록할 권한 없음')
+    const { name, normalized } = checkSystemName(input.name)
+    const aliases = checkSystemAliases(input.aliases ?? [], normalized)
+    return this.db.transaction(async () => {
+      const division = await this.division(input.divisionCode)
+      await this.requireUnique([normalized, ...aliases.normalized])
+      const row = await this.db.client.system.create({
+        data: {
+          name,
+          normalizedName: normalized,
+          aliases: aliases.aliases,
+          normalizedAliases: aliases.normalized,
+          divisionId: division,
+          createdBy: actor.userId,
+        },
+        select,
+      })
+      await this.audit.record({
+        action: 'system.created',
+        targetType: 'system',
+        targetId: row.id,
+        after: { name, aliases: aliases.aliases, divisionCode: input.divisionCode },
+      })
+      return view(row)
+    })
+  }
+
+  async update(
+    actor: Subject,
+    id: string,
+    input: { name?: string; aliases?: string[]; divisionCode?: DivisionCode; active?: boolean },
+  ): Promise<SystemView> {
+    requireAdmin(actor, 'system.manage')
+    return this.db.transaction(async () => {
+      const current = await this.db.client.system.findUnique({
+        where: { id },
+        select: { ...select, normalizedName: true },
+      })
+      if (!current) throw new DomainError('not-found', '시스템 없음')
+      if (current.mergedInto) throw new DomainError('conflict', '병합된 시스템은 고칠 수 없음')
+      const named = input.name !== undefined ? checkSystemName(input.name) : null
+      const normalized = named?.normalized ?? current.normalizedName
+      const aliases = checkSystemAliases(input.aliases ?? current.aliases, normalized)
+      const divisionId = input.divisionCode ? await this.division(input.divisionCode) : undefined
+      await this.requireUnique([normalized, ...aliases.normalized], id)
+      const row = await this.db.client.system.update({
+        where: { id },
+        data: {
+          ...(named ? { name: named.name, normalizedName: named.normalized } : {}),
+          aliases: aliases.aliases,
+          normalizedAliases: aliases.normalized,
+          ...(divisionId ? { divisionId } : {}),
+          ...(input.active !== undefined ? { active: input.active } : {}),
+        },
+        select,
+      })
+      await this.audit.record({
+        action: 'system.updated',
+        targetType: 'system',
+        targetId: id,
+        before: {
+          name: current.name,
+          aliases: current.aliases,
+          division: current.division.code,
+          active: current.active,
+        },
+        after: { name: row.name, aliases: row.aliases, division: row.division.code, active: row.active },
+      })
+      return view(row)
+    })
+  }
+
+  /** from을 into로 병합한다. ADR이 가리키는 값은 그대로 두고 조회에서 남는 시스템으로 해석한다. */
+  async merge(actor: Subject, fromId: string, intoId: string): Promise<SystemView> {
+    requireAdmin(actor, 'system.manage')
+    return this.db.transaction(async () => {
+      const [from, into] = await Promise.all([
+        this.db.client.system.findUnique({ where: { id: fromId } }),
+        this.db.client.system.findUnique({ where: { id: intoId } }),
+      ])
+      if (!from || !into) throw new DomainError('not-found', '시스템 없음')
+      checkSystemMerge(from, into)
+      await this.db.client.system.updateMany({
+        where: { mergedIntoId: fromId },
+        data: { mergedIntoId: intoId },
+      })
+      await this.db.client.system.update({
+        where: { id: fromId },
+        data: { mergedIntoId: intoId, active: false },
+      })
+      await this.audit.record({
+        action: 'system.merged',
+        targetType: 'system',
+        targetId: fromId,
+        before: { name: from.name },
+        after: { intoId, intoName: into.name },
+      })
+      return view(await this.db.client.system.findUniqueOrThrow({ where: { id: intoId }, select }))
+    })
+  }
+
+  /** 시스템 id들을 최종(병합 해석) 시스템으로 바꾼다. 모르는 id는 빠진다. */
+  async resolve(ids: readonly string[]): Promise<Map<string, { id: string; name: string; active: boolean }>> {
+    const unique = [...new Set(ids)]
+    if (unique.length === 0) return new Map()
+    const fields = { id: true, name: true, active: true } as const
+    const rows = await this.db.client.system.findMany({
+      where: { id: { in: unique } },
+      select: { ...fields, mergedInto: { select: fields } },
+    })
+    return new Map(rows.map(({ mergedInto, ...own }) => [own.id, mergedInto ?? own]))
+  }
+
+  private async division(code: DivisionCode): Promise<string> {
+    const row = await this.db.client.division.findUnique({ where: { code } })
+    if (!row)
+      throw new DomainError('validation', '부문 오류', {
+        errors: [{ field: 'divisionCode', message: '없는 부문입니다' }],
+      })
+    return row.id
+  }
+
+  private async requireUnique(keys: readonly string[], exceptId?: string): Promise<void> {
+    const existing = await this.db.client.system.findFirst({
+      where: {
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+        OR: [{ normalizedName: { in: [...keys] } }, { normalizedAliases: { hasSome: [...keys] } }],
+      },
+      select,
+    })
+    if (existing)
+      throw new DomainError('system-exists', `이미 있는 시스템: ${existing.name}`, {
+        data: { existing: view(existing) },
+      })
+  }
+}

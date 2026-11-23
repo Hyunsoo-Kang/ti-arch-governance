@@ -16,6 +16,7 @@ import {
   outcomeOf,
   type ReviewerState,
 } from '../domain/review.js'
+import { type ReviewerRequirement, unmetRequirements } from '../domain/reviewer-requirements.js'
 import { insideArea } from './area-context.js'
 import { REVIEW_REPOSITORY, type ReviewRepository, type ReviewRequestRow } from './review.repository.js'
 import { type ReviewProfile, ReviewProfiles } from './review-profile.js'
@@ -71,7 +72,7 @@ export class ReviewWorkflow implements OnModuleInit {
     await insideArea(type, () =>
       this.db.transaction(async () => {
         const { artifact, version } = await this.load(profile, actor, code, versionNo)
-        this.requireEditor(profile, actor, artifact)
+        await this.requireEditor(profile, actor, artifact)
         if (!['draft', 'rejected'].includes(version.status) || version.approvedAt)
           throw new DomainError('conflict', '작성 중·반려 버전만 검토를 요청할 수 있음')
         if (ifMatch !== undefined && ifMatch !== `"${version.lock}"`)
@@ -79,6 +80,7 @@ export class ReviewWorkflow implements OnModuleInit {
         if (await this.reviews.openRequest(version.id)) throw new DomainError('conflict', '이미 검토 중')
         await profile.checkReady(version, code)
         const reviewers = await this.validReviewers(profile, artifact, version, reviewerIds)
+        await this.requireRequirements(profile, version, code, reviewers)
 
         await this.reviews.createRequest({
           versionId: version.id,
@@ -125,7 +127,7 @@ export class ReviewWorkflow implements OnModuleInit {
       this.db.transaction(async () => {
         const { artifact } = await this.reader.visible(actor, code)
         if (artifact.snapshot.type !== type) throw new DomainError('not-found', `${profile.noun} 없음`)
-        this.requireEditor(profile, actor, artifact)
+        await this.requireEditor(profile, actor, artifact)
         const reason = checkReason(input.reason)
         let replacementId: string | null = null
         if (input.replacementCode) {
@@ -177,7 +179,7 @@ export class ReviewWorkflow implements OnModuleInit {
     await insideArea(type, () =>
       this.db.transaction(async () => {
         const { artifact, version } = await this.load(profile, actor, code, versionNo)
-        this.requireEditor(profile, actor, artifact)
+        await this.requireEditor(profile, actor, artifact)
         const request = await this.openRequestOf(version)
         if (request.kind !== 'approve') throw new DomainError('conflict', '승인 검토 요청이 아님')
         await this.reviews.closeRequest(request.id, 'withdrawn', new Date())
@@ -207,7 +209,7 @@ export class ReviewWorkflow implements OnModuleInit {
     await insideArea(type, () =>
       this.db.transaction(async () => {
         const { artifact, version } = await this.load(profile, actor, code, versionNo)
-        this.requireEditor(profile, actor, artifact)
+        await this.requireEditor(profile, actor, artifact)
         const request = await this.openRequestOf(version)
         const fresh = userIds.filter((id) => !request.reviewers.some((r) => r.userId === id && !r.removedAt))
         await this.validReviewers(profile, artifact, version, [
@@ -251,7 +253,7 @@ export class ReviewWorkflow implements OnModuleInit {
     await insideArea(type, () =>
       this.db.transaction(async () => {
         const { artifact, version } = await this.load(profile, actor, code, versionNo)
-        this.requireEditor(profile, actor, artifact)
+        await this.requireEditor(profile, actor, artifact)
         const request = await this.openRequestOf(version)
         const reviewer = stateOf(request).find((r) => r.userId === userId && !r.removed)
         if (!reviewer) throw new DomainError('not-found', '검토자 없음')
@@ -261,12 +263,20 @@ export class ReviewWorkflow implements OnModuleInit {
           profile.scopeOf(version.body),
           remaining,
           await this.divisionsOf(
+            profile,
             artifact,
             remaining.map((r) => r.userId),
           ),
         )
         if (missing.length > 0 || remaining.length === 0)
           throw new DomainError('conflict', `빼면 ${missing.join(', ') || '검토자'} 부문 검토자가 없어짐`)
+        if (request.kind === 'approve')
+          await this.requireRequirements(
+            profile,
+            version,
+            code,
+            remaining.map((r) => r.userId),
+          )
         await this.reviews.removeReviewer(request.id, userId, new Date())
         await this.inbox.completeWorkItems({
           kind: this.reviewKind(profile, request),
@@ -375,13 +385,14 @@ export class ReviewWorkflow implements OnModuleInit {
         return
       }
       if (outcome === 'approved') {
-        await this.kernel.transition(actor, code, versionNo, 'approved')
-        await profile.afterApproved(
-          actor,
+        await this.requireRequirements(
+          profile,
+          version,
           code,
-          artifact.snapshot.id,
-          artifact.snapshot.architectArea as ArchitectArea,
+          request.reviewers.filter((r) => !r.removedAt).map((r) => r.userId),
         )
+        await this.kernel.transition(actor, code, versionNo, 'approved')
+        await profile.afterApproved(actor, code, artifact.snapshot.id, await this.areaOf(profile, artifact))
         for (const userId of new Set([...editors, request.requestedBy]))
           await this.inbox.notify({
             recipientId: userId,
@@ -447,10 +458,13 @@ export class ReviewWorkflow implements OnModuleInit {
       const version = versions.find((v) => v.versionNo === versionNo)
       if (!version) continue
       const profile = this.profiles.get(artifact.snapshot.type)
-      const area = artifact.snapshot.architectArea as ArchitectArea
+      const area = await this.areaOf(profile, artifact)
       const scope = profile.scopeOf(version.body)
       const still = await this.architects.architects(area, scope)
-      if (still.some((a) => a.userId === userId)) continue
+      const requirements = (await profile.reviewerRequirements?.(version, code)) ?? []
+      const members = await this.requirementMembers(requirements)
+      const keeps = [...members.values()].some((set) => set.has(userId))
+      if (still.some((a) => a.userId === userId) || keeps) continue
       await insideArea(profile.type, async () => {
         await this.reviews.removeReviewer(request.id, userId, new Date())
         await this.inbox.completeWorkItems({
@@ -467,7 +481,12 @@ export class ReviewWorkflow implements OnModuleInit {
         const refreshed = await this.reviews.openRequest(request.versionId)
         const remaining = refreshed ? stateOf(refreshed).filter((r) => !r.removed) : []
         const map = new Map(still.map((a) => [a.userId, a.divisionCodes]))
-        if (remaining.length === 0 || missingCoverage(scope, remaining, map).length > 0) {
+        const unmet = unmetRequirements(
+          requirements,
+          remaining.map((r) => r.userId),
+          members,
+        )
+        if (remaining.length === 0 || missingCoverage(scope, remaining, map).length > 0 || unmet.length > 0) {
           await this.inbox.assign({
             assigneeId: request.requestedBy,
             kind: profile.kinds.reviewerNeeded,
@@ -503,8 +522,46 @@ export class ReviewWorkflow implements OnModuleInit {
     return { artifact, version }
   }
 
-  private requireEditor(profile: ReviewProfile, actor: Subject, artifact: Artifact): void {
-    const area = artifact.snapshot.architectArea as ArchitectArea
+  private async areaOf(profile: ReviewProfile, artifact: Artifact): Promise<ArchitectArea> {
+    return profile.areaOf
+      ? profile.areaOf(artifact.snapshot.id)
+      : (artifact.snapshot.architectArea as ArchitectArea)
+  }
+
+  /** 요건마다 그 요건을 채우는(영역·부문 아키텍트) 사용자 */
+  private async requirementMembers(
+    requirements: readonly ReviewerRequirement[],
+  ): Promise<Map<string, Set<string>>> {
+    const members = new Map<string, Set<string>>()
+    for (const r of requirements)
+      members.set(
+        r.key,
+        new Set((await this.architects.architects(r.area, r.divisions)).map((a) => a.userId)),
+      )
+    return members
+  }
+
+  private async requireRequirements(
+    profile: ReviewProfile,
+    version: Version,
+    code: string,
+    reviewerIds: readonly string[],
+  ): Promise<void> {
+    const requirements = (await profile.reviewerRequirements?.(version, code)) ?? []
+    if (requirements.length === 0) return
+    const unmet = unmetRequirements(requirements, reviewerIds, await this.requirementMembers(requirements))
+    if (unmet.length > 0)
+      throw new DomainError(
+        'reviewer-requirement',
+        `검토자 요건 부족: ${unmet.map((r) => r.label).join(', ')}`,
+        {
+          data: { requirements: unmet.map((r) => ({ key: r.key, label: r.label })) },
+        },
+      )
+  }
+
+  private async requireEditor(profile: ReviewProfile, actor: Subject, artifact: Artifact): Promise<void> {
+    const area = await this.areaOf(profile, artifact)
     if (
       artifact.snapshot.lifecycle !== 'active' ||
       !profile.canEdit(actor, area, artifact.snapshot.divisionCodes)
@@ -533,15 +590,24 @@ export class ReviewWorkflow implements OnModuleInit {
     version: Version,
     exclude?: readonly string[],
   ) {
-    const area = artifact.snapshot.architectArea as ArchitectArea
+    const area = await this.areaOf(profile, artifact)
     const scope = profile.scopeOf(version.body)
     const editors = (await this.reviews.editors([version.id])).get(version.id) ?? []
     const excluded = new Set(exclude ?? [version.createdBy, ...editors])
-    return (await this.architects.architects(area, scope)).filter((a) => !excluded.has(a.userId))
+    const code = artifact.snapshot.code
+    const requirements = (await profile.reviewerRequirements?.(version, code)) ?? []
+    // 요건을 채우는 다른 영역 아키텍트도 후보가 된다(예: TA 기준선과 어긋난 AA 결정)
+    const extra = (
+      await Promise.all(requirements.map((r) => this.architects.architects(r.area, r.divisions)))
+    ).flat()
+    const all = new Map<string, Awaited<ReturnType<ArchitectDirectory['architects']>>[number]>()
+    for (const a of [...(await this.architects.architects(area, scope)), ...extra])
+      if (!all.has(a.userId)) all.set(a.userId, a)
+    return [...all.values()].filter((a) => !excluded.has(a.userId))
   }
 
-  private async divisionsOf(artifact: Artifact, userIds: readonly string[]) {
-    const area = artifact.snapshot.architectArea as ArchitectArea
+  private async divisionsOf(profile: ReviewProfile, artifact: Artifact, userIds: readonly string[]) {
+    const area = await this.areaOf(profile, artifact)
     const all = await this.architects.architects(area, ALL_DIVISIONS)
     return new Map<string, DivisionCode[]>(
       all.filter((a) => userIds.includes(a.userId)).map((a) => [a.userId, a.divisionCodes]),
@@ -562,7 +628,8 @@ export class ReviewWorkflow implements OnModuleInit {
       throw new DomainError('validation', '검토자 오류', {
         errors: [{ field: 'reviewerIds', message: '검토 자격이 있는 아키텍트만 지정할 수 있습니다' }],
       })
-    const map = new Map(candidates.map((c) => [c.userId, c.divisionCodes]))
+    // 부문 덮개는 검토 영역 아키텍트만 센다(요건으로 들어온 다른 영역 검토자는 제외)
+    const map = await this.divisionsOf(profile, artifact, unique)
     const missing = missingCoverage(
       profile.scopeOf(version.body),
       unique.map((userId) => ({ userId, decision: 'pending', removed: false })),

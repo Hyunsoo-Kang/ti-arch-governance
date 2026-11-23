@@ -10,6 +10,7 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { SpecTemplateEditor } from './spec-template-editor'
+import { SystemTable } from './system-table'
 import { TechnologyTable } from './technology-table'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
@@ -21,8 +22,8 @@ import { termMeta } from './term-meta'
 
 type Term = Schemas['TaxonomyTermDetailDto']
 type Scheme = 'tech_category' | 'architect_area'
-type Tab = Scheme | 'technology'
-const TABS: readonly Tab[] = ['tech_category', 'architect_area', 'technology']
+type Tab = Scheme | 'technology' | 'system'
+const TABS: readonly Tab[] = ['tech_category', 'architect_area', 'technology', 'system']
 const SUCCESS_HOLD = 900
 const CODE = /^[a-z][a-z0-9-]{1,39}$/
 
@@ -345,6 +346,10 @@ export function TermTable() {
       unwrap(api.GET('/api/v1/taxonomy/terms', { params: { query: { scheme: s, includeInactive: true } } })),
   })
   const tech = useQuery(query('tech_category'))
+  const divisions = useQuery({
+    queryKey: ['divisions'],
+    queryFn: () => unwrap(api.GET('/api/v1/divisions')),
+  })
   const areas = useQuery(query('architect_area'))
   const current = scheme === 'tech_category' ? tech : areas
   const terms = [...(current.data ?? [])].sort((a, b) => Number(b.active) - Number(a.active))
@@ -397,7 +402,7 @@ export function TermTable() {
               )}
             >
               {t(`schemes.${value}`)}
-              {value === 'technology' ? null : (
+              {value === 'technology' || value === 'system' ? null : (
                 <span className={cn('text-xs tabular-nums', tab === value ? 'text-white/90' : 'text-muted')}>
                   {count(value) ?? ''}
                 </span>
@@ -414,7 +419,9 @@ export function TermTable() {
         ) : null}
       </div>
 
-      {tab === 'technology' ? (
+      {tab === 'system' ? (
+        <SystemTable divisions={(divisions.data ?? []).map((d) => ({ code: d.code, name: d.name }))} />
+      ) : tab === 'technology' ? (
         <TechnologyTable
           categories={(tech.data ?? [])
             .filter((c) => c.active)

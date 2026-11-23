@@ -15,8 +15,15 @@ export function permissionsOf(subject: Subject): string[] {
   const admin = (['users.manage', 'taxonomy.manage', 'audit.read'] as const).filter((a) =>
     authorizeAdmin(subject, a),
   )
-  const architect = subject.active && subject.assignments.some((a) => a.role === 'architect')
-  return architect ? [...admin, 'principle.create', 'baseline.create'] : admin
+  const roles = subject.active ? subject.assignments.map((a) => a.role) : []
+  const architect = roles.includes('architect')
+  // ADR-0021: 공통개발·수행팀은 ADR을 제안만 한다
+  const proposer = !architect && (roles.includes('common_dev') || roles.includes('delivery'))
+  return [
+    ...admin,
+    ...(architect ? ['principle.create', 'baseline.create', 'adr.create'] : []),
+    ...(proposer ? ['adr.propose'] : []),
+  ]
 }
 
 @Injectable()

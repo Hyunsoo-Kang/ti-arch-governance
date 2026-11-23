@@ -48,7 +48,14 @@
     "grounds-scope": "근거 원칙의 적용 범위가 기준선 범위를 덮지 않습니다",
     "item-overlap": "같은 기술의 버전 범위가 겹치는 항목이 있습니다",
     "sunset-date": "퇴출 예정 항목에 오늘 이후의 퇴출 기한을 넣어 주세요",
-    "override-overlap": "기반 항목 하나를 여러 항목이 재정의하고 있습니다"
+    "override-overlap": "기반 항목 하나를 여러 항목이 재정의하고 있습니다",
+    "reviewer-requirement": "검토자 요건이 부족합니다. 필요한 아키텍트를 검토자로 넣어 주세요",
+    "proposal-not-owned": "제안은 같은 부문·영역 아키텍트가 넘겨받은 뒤 검토를 요청할 수 있습니다",
+    "baseline-exception-required": "기준선과 어긋나는 기술이 있어 예외 사유를 적어야 검토를 요청할 수 있습니다",
+    "baseline-conflict-changed": "검토 중에 기준선이 바뀌어 새로 어긋나는 기술이 생겼습니다. 예외 사유와 검토자를 보완해 다시 요청해 주세요",
+    "decision-locked": "개정에서는 결정으로 고른 대안을 바꿀 수 없습니다. 결정을 바꾸려면 새 ADR로 대체하세요",
+    "invalid-supersede": "대체할 수 없는 ADR입니다(자기 자신·이미 대체·폐기·순환)",
+    "system-exists": "같은 이름의 시스템이 이미 있습니다"
   },
   "auth": {
     "signupTitle": "회원가입",
@@ -436,7 +443,8 @@
     "schemes": {
       "tech_category": "기술 카테고리",
       "architect_area": "아키텍처 영역",
-      "technology": "기술"
+      "technology": "기술",
+      "system": "시스템"
     },
     "code": "코드 (예: service-mesh)",
     "label": "이름",
@@ -552,7 +560,35 @@
     },
     "parent": "상위 분류",
     "parentNone": "없음(대분류)",
-    "subCount": "소분류 {count}"
+    "subCount": "소분류 {count}",
+    "system": {
+      "search": "시스템 이름·별칭 검색",
+      "includeInactive": "사용 중지·병합 포함",
+      "columns": {
+        "name": "시스템",
+        "division": "소속 부문",
+        "status": "상태"
+      },
+      "active": "사용 중",
+      "inactive": "사용 중지",
+      "mergedInto": "{name}로 병합됨",
+      "edit": "고치기",
+      "merge": "병합",
+      "editTitle": "시스템 수정",
+      "name": "시스템 이름",
+      "aliases": "별칭(쉼표로 구분)",
+      "activeToggle": "사용",
+      "save": "저장",
+      "cancel": "취소",
+      "mergeTitle": "{name} 병합",
+      "mergeLead": "이 시스템을 가리키는 ADR은 남는 시스템으로 보입니다. 되돌릴 수 없습니다",
+      "mergeTarget": "남길 시스템 검색",
+      "mergeSubmit": "병합하기",
+      "empty": "시스템이 없습니다",
+      "note": "시스템은 ADR 작성 중에 등록할 수 있습니다. 여기서는 이름·소속 부문을 정리하고 겹친 시스템을 병합합니다",
+      "range": "{total}개 중 {from}–{to}",
+      "division": "소속 부문"
+    }
   },
   "tagInput": {
     "label": "태그",
@@ -1257,5 +1293,18 @@
   "categoryPicker": {
     "top": "대분류",
     "sub": "소분류"
+  },
+  "systems": {
+    "picker": {
+      "label": "대상 시스템",
+      "placeholder": "시스템 검색",
+      "selected": "고른 시스템",
+      "remove": "{name} 빼기",
+      "none": "맞는 시스템이 없습니다",
+      "create": "새 시스템으로 등록: {name}",
+      "division": "소속 부문",
+      "submit": "등록",
+      "exists": "이미 있는 시스템 \"{name}\"을 골랐습니다"
+    }
   }
 }

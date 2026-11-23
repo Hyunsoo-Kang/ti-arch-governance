@@ -20,6 +20,7 @@ import {
 import { TaxonomyModule } from '../taxonomy/index.js'
 import { UsersModule } from '../users/index.js'
 import { BASELINE_REPOSITORY } from './application/baseline.repository.js'
+import { BaselineConformance } from './application/baseline-conformance.js'
 import { BaselineQueries } from './application/baseline-queries.js'
 import { BaselineReview } from './application/baseline-review.js'
 import { BaselineViews } from './application/baseline-views.js'
@@ -42,11 +43,13 @@ import { stripMarkdown } from '../../shared/text/markdown.js'
     BaselineReview,
     BaselineViews,
     CategoryCatalog,
+    BaselineConformance,
     BaselineQueries,
     RadarQuery,
     SunsetCheck,
     { provide: BASELINE_REPOSITORY, useClass: PrismaBaselineRepository },
   ],
+  exports: [BaselineConformance],
 })
 export class BaselinesModule implements OnModuleInit {
   constructor(

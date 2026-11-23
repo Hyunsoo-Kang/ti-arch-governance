@@ -27,7 +27,7 @@ export type ReadScope =
 const WRITABLE_TYPES: Partial<Record<Role, readonly ArtifactType[]>> = {
   architect: ['PRN', 'BSL', 'ADR', 'REV', 'CMP'],
   common_dev: ['BSL', 'ADR'],
-  delivery: ['REV', 'CMP'],
+  delivery: ['REV', 'CMP', 'ADR'],
 }
 
 const ADMIN_ACTION_ROLES: Record<AdminAction, readonly Role[]> = {
@@ -36,6 +36,8 @@ const ADMIN_ACTION_ROLES: Record<AdminAction, readonly Role[]> = {
   'audit.read': ['admin', 'auditor'],
   'technology.create': ['admin', 'architect'],
   'technology.manage': ['admin'],
+  'system.create': ['admin', 'architect', 'common_dev', 'delivery'],
+  'system.manage': ['admin'],
 }
 
 function rolesIn(subject: Subject, division: DivisionCode): Assignment[] {

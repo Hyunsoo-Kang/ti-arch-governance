@@ -101,11 +101,16 @@ describe('권한 정책 (contracts/kernel.md)', () => {
       expect(authorize(s, 'artifact.review', draft({ type: 'BSL', divisionCodes: ['LOG'] }))).toBe(false)
       expect(authorize(s, 'artifact.export', approved({ divisionCodes: ['LOG'] }))).toBe(false)
     })
-    it('수행팀은 리뷰 요청·체크리스트 응답만 작성한다', () => {
+    it('수행팀은 리뷰 요청·체크리스트 응답과 자기 부문 ADR 제안만 작성한다(ADR-0021)', () => {
       const s = subject([as('delivery', 'FIN')])
       expect(authorize(s, 'artifact.write', mine({ type: 'REV' }))).toBe(true)
       expect(authorize(s, 'artifact.write', mine({ type: 'CMP' }))).toBe(true)
-      expect(authorize(s, 'artifact.write', mine({ type: 'ADR' }))).toBe(false)
+      expect(authorize(s, 'artifact.write', mine({ type: 'ADR' }))).toBe(true)
+      expect(authorize(s, 'artifact.write', mine({ type: 'ADR', divisionCodes: ['AIR'] }))).toBe(false)
+      expect(authorize(s, 'artifact.write', mine({ type: 'ADR', divisionCodes: ['COMMON'] }))).toBe(false)
+      expect(authorize(s, 'artifact.write', mine({ type: 'PRN' }))).toBe(false)
+      expect(authorize(s, 'artifact.write', mine({ type: 'BSL' }))).toBe(false)
+      expect(authorize(s, 'artifact.review', draft({ type: 'ADR' }))).toBe(false)
     })
     it('작성 권한이 있어도 남의 초안은 작성자·담당자·참여자가 아니면 볼 수 없다(FR-015a)', () => {
       const s = subject([as('delivery', 'FIN')])

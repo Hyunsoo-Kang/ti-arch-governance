@@ -40,10 +40,10 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 **Purpose**: 기록·뼈대
 
-- [ ] T001 ADR-0021(수행팀 ADR 제안 + 검토자 요건 확장 지점)을 Proposed로 쓰고 색인에 더한다: `docs/adr/0021-adr-proposals-and-reviewer-requirements.md`, `docs/adr/README.md`
-- [ ] T002 [P] 001 spec 역할표(FR-014)의 수행팀 칸을 "리뷰 요청, 체크리스트 응답, ADR 제안"으로 고친다: `specs/001-common-foundation/spec.md`
-- [ ] T003 [P] `decisions` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/decisions/decisions.module.ts`, `apps/api/src/modules/decisions/index.ts`, `apps/api/src/app.module.ts`
-- [ ] T004 [P] 웹 메시지 네임스페이스 `adrs`·`systems`와 사이드바 "ADR" 그룹(목록·타임라인), ADR 화면의 사이드바 주 버튼 "새 ADR"(`prefix: '/adrs'`, 권한 `adr.create`): `apps/web/src/messages/ko.json`, `apps/web/src/app/(shell)/layout.tsx`, `apps/web/src/app/(shell)/sidebar.tsx`
+- [X] T001 ADR-0021(수행팀 ADR 제안 + 검토자 요건 확장 지점)을 Proposed로 쓰고 색인에 더한다: `docs/adr/0021-adr-proposals-and-reviewer-requirements.md`, `docs/adr/README.md`
+- [X] T002 [P] 001 spec 역할표(FR-014)의 수행팀 칸을 "리뷰 요청, 체크리스트 응답, ADR 제안"으로 고친다: `specs/001-common-foundation/spec.md`
+- [X] T003 [P] `decisions` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/decisions/decisions.module.ts`, `apps/api/src/modules/decisions/index.ts`, `apps/api/src/app.module.ts`
+- [X] T004 [P] 웹 메시지 네임스페이스 `adrs`·`systems`와 사이드바 "ADR" 그룹(목록·타임라인), ADR 화면의 사이드바 주 버튼 "새 ADR"(`prefix: '/adrs'`, 권한 `adr.create`): `apps/web/src/messages/ko.json`, `apps/web/src/app/(shell)/layout.tsx`, `apps/web/src/app/(shell)/sidebar.tsx`
 
 ---
 
@@ -55,24 +55,24 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 ### Tests
 
-- [ ] T005 [P] 정책 단위 테스트를 고친다: 수행팀은 자기 부문 ADR 작성(제안) 가능, 다른 부문·PRN·BSL은 불가: `apps/api/src/shared/authz/policy.spec.ts`
-- [ ] T006 [P] 검토자 요건 단위 테스트(요건 충족·미충족·제외된 검토자 무시): `apps/api/src/modules/reviews/domain/reviewer-requirements.spec.ts`
-- [ ] T007 [P] 시스템 도메인 단위 테스트(정규화·별칭 겹침·병합 해석) — data-model `System.normalizedName`·`System.normalizedAliases`·`System.mergedIntoId`: `apps/api/src/modules/taxonomy/domain/system.spec.ts`
-- [ ] T008 [P] 기준선 대비 단위 테스트(전사 공통 + 부문, 재정의 적용, 금지·기한 지난 퇴출 예정만, 부문별 판정, 상속 항목 해석): `apps/api/src/modules/baselines/domain/conformance.spec.ts`
-- [ ] T009 [P] 통합 테스트: 시스템 등록(권한 범위 소속 부문)·409 중복·관리자 수정·병합·인가 실패, 커널 `transferOwner` 감사, `POST /artifacts` ADR 생성 거부: `apps/api/test/integration/systems.int.spec.ts`
+- [X] T005 [P] 정책 단위 테스트를 고친다: 수행팀은 자기 부문 ADR 작성(제안) 가능, 다른 부문·PRN·BSL은 불가: `apps/api/src/shared/authz/policy.spec.ts`
+- [X] T006 [P] 검토자 요건 단위 테스트(요건 충족·미충족·제외된 검토자 무시): `apps/api/src/modules/reviews/domain/reviewer-requirements.spec.ts`
+- [X] T007 [P] 시스템 도메인 단위 테스트(정규화·별칭 겹침·병합 해석) — data-model `System.normalizedName`·`System.normalizedAliases`·`System.mergedIntoId`: `apps/api/src/modules/taxonomy/domain/system.spec.ts`
+- [X] T008 [P] 기준선 대비 단위 테스트(전사 공통 + 부문, 재정의 적용, 금지·기한 지난 퇴출 예정만, 부문별 판정, 상속 항목 해석): `apps/api/src/modules/baselines/domain/conformance.spec.ts`
+- [X] T009 [P] 통합 테스트: 시스템 등록(권한 범위 소속 부문)·409 중복·관리자 수정·병합·인가 실패, 커널 `transferOwner` 감사, `POST /artifacts` ADR 생성 거부: `apps/api/test/integration/systems.int.spec.ts`
 
 ### Implementation
 
-- [ ] T010 정책 표 `writable.delivery`에 `ADR`을 더하고 `users/get-me`가 수행팀·공통개발에 `adr.propose`, 아키텍트에 `adr.create` 권한을 내도록 한다(D5): `apps/api/src/shared/authz/policy.ts`, `apps/api/src/modules/users/application/get-me.query.ts`
-- [ ] T011 커널 `ArtifactKernel.transferOwner`와 감사 `artifact.owner_transferred`, 일반 산출물 API의 ADR 생성 차단(D5·D15): `apps/api/src/modules/artifacts/application/artifact-kernel.service.ts`, `apps/api/src/modules/artifacts/presentation/artifacts.controller.ts`
-- [ ] T012 검토 공통 모듈에 `ReviewProfile.reviewerRequirements`와 요청·검토자 변경·승인 직전 확인, 422 `reviewer-requirement`(data.requirements)를 더한다(D9). 문제 코드는 API·웹 모두 등록: `apps/api/src/modules/reviews/application/review-profile.ts`, `apps/api/src/modules/reviews/application/review-workflow.ts`, `apps/api/src/modules/reviews/domain/reviewer-requirements.ts`, `apps/api/src/shared/problem/problem.ts`, `apps/api/src/shared/errors/domain-error.ts`, `apps/web/src/shared/lib/api/problem.ts`
-- [ ] T013 시스템 스키마·마이그레이션 `0019_system` — data-model `System`(전 필드): `apps/api/prisma/schema/taxonomy.prisma`, `apps/api/prisma/migrations/0019_system/migration.sql`
-- [ ] T014 시스템 도메인·서비스·컨트롤러(`/systems` GET·POST, `/systems/{id}` PATCH, `/systems/{id}/merge`)와 `resolve`, 감사 `system.*`, 409 `system-exists`(existing) — data-model `System.name`·`System.normalizedName`·`System.aliases`·`System.normalizedAliases`·`System.divisionId`·`System.active`·`System.mergedIntoId`(D10): `apps/api/src/modules/taxonomy/domain/system.ts`, `apps/api/src/modules/taxonomy/application/system.service.ts`, `apps/api/src/modules/taxonomy/presentation/system.controller.ts`, `apps/api/src/modules/taxonomy/presentation/dto/system.dto.ts`, `apps/api/src/modules/taxonomy/index.ts`
-- [ ] T015 기준선 모듈에 `BaselineConformance.check`·`resolveItem` 공개 서비스(기준표 유효 항목 규칙 재사용, 결과는 data-model `Conflict.technologyId`·`Conflict.citation`·`Conflict.level`·`Conflict.versionLabel`·`Conflict.division` 모양)(D6·D8): `apps/api/src/modules/baselines/domain/conformance.ts`, `apps/api/src/modules/baselines/application/baseline-conformance.ts`, `apps/api/src/modules/baselines/index.ts`
-- [ ] T016 OpenAPI 생성·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T017 [P] 공용 시스템 콤보박스(검색·그 자리 등록·기존 안내, 기술 콤보박스와 같은 모양): `apps/web/src/shared/ui/system-combobox.tsx`
-- [ ] T018 [P] 분류 관리 "시스템" 탭(목록·수정·병합): `apps/web/src/features/taxonomy/system-table.tsx`, `apps/web/src/features/taxonomy/term-table.tsx`
-- [ ] T019 002·003 회귀(단위·통합·E2E)를 돌려 검토자 요건 확장이 원칙·기준선 동작을 바꾸지 않았는지 확인한다
+- [X] T010 정책 표 `writable.delivery`에 `ADR`을 더하고 `users/get-me`가 수행팀·공통개발에 `adr.propose`, 아키텍트에 `adr.create` 권한을 내도록 한다(D5): `apps/api/src/shared/authz/policy.ts`, `apps/api/src/modules/users/application/get-me.query.ts`
+- [X] T011 커널 `ArtifactKernel.transferOwner`와 감사 `artifact.owner_transferred`, 일반 산출물 API의 ADR 생성 차단(D5·D15): `apps/api/src/modules/artifacts/application/artifact-kernel.service.ts`, `apps/api/src/modules/artifacts/presentation/artifacts.controller.ts`
+- [X] T012 검토 공통 모듈에 `ReviewProfile.reviewerRequirements`와 요청·검토자 변경·승인 직전 확인, 422 `reviewer-requirement`(data.requirements)를 더한다(D9). 문제 코드는 API·웹 모두 등록: `apps/api/src/modules/reviews/application/review-profile.ts`, `apps/api/src/modules/reviews/application/review-workflow.ts`, `apps/api/src/modules/reviews/domain/reviewer-requirements.ts`, `apps/api/src/shared/problem/problem.ts`, `apps/api/src/shared/errors/domain-error.ts`, `apps/web/src/shared/lib/api/problem.ts`
+- [X] T013 시스템 스키마·마이그레이션 `0019_system` — data-model `System`(전 필드): `apps/api/prisma/schema/taxonomy.prisma`, `apps/api/prisma/migrations/0019_system/migration.sql`
+- [X] T014 시스템 도메인·서비스·컨트롤러(`/systems` GET·POST, `/systems/{id}` PATCH, `/systems/{id}/merge`)와 `resolve`, 감사 `system.*`, 409 `system-exists`(existing) — data-model `System.name`·`System.normalizedName`·`System.aliases`·`System.normalizedAliases`·`System.divisionId`·`System.active`·`System.mergedIntoId`(D10): `apps/api/src/modules/taxonomy/domain/system.ts`, `apps/api/src/modules/taxonomy/application/system.service.ts`, `apps/api/src/modules/taxonomy/presentation/system.controller.ts`, `apps/api/src/modules/taxonomy/presentation/dto/system.dto.ts`, `apps/api/src/modules/taxonomy/index.ts`
+- [X] T015 기준선 모듈에 `BaselineConformance.check`·`resolveItem` 공개 서비스(기준표 유효 항목 규칙 재사용, 결과는 data-model `Conflict.technologyId`·`Conflict.citation`·`Conflict.level`·`Conflict.versionLabel`·`Conflict.division` 모양)(D6·D8): `apps/api/src/modules/baselines/domain/conformance.ts`, `apps/api/src/modules/baselines/application/baseline-conformance.ts`, `apps/api/src/modules/baselines/index.ts`
+- [X] T016 OpenAPI 생성·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T017 [P] 공용 시스템 콤보박스(검색·그 자리 등록·기존 안내, 기술 콤보박스와 같은 모양): `apps/web/src/shared/ui/system-combobox.tsx`
+- [X] T018 [P] 분류 관리 "시스템" 탭(목록·수정·병합): `apps/web/src/features/taxonomy/system-table.tsx`, `apps/web/src/features/taxonomy/term-table.tsx`
+- [X] T019 002·003 회귀(단위·통합·E2E)를 돌려 검토자 요건 확장이 원칙·기준선 동작을 바꾸지 않았는지 확인한다
 
 **Checkpoint**: 시스템 목록·기준선 대비·검토자 요건·담당자 변경이 준비되고 기존 기능 회귀가 없다.
 

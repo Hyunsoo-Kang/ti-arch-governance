@@ -113,3 +113,26 @@ model TechnologyRelation {
   @@index([toId], map: "technology_relation_to_idx")
   @@map("technology_relation")
 }
+
+/// 대상 시스템 공유 목록(004, data-model System)
+model System {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  name              String   @db.VarChar(80)
+  normalizedName    String   @unique(map: "system_normalized_name_key") @map("normalized_name") @db.VarChar(80)
+  aliases           String[] @default([])
+  normalizedAliases String[] @default([]) @map("normalized_aliases")
+  divisionId        String   @map("division_id") @db.Uuid
+  active            Boolean  @default(true)
+  mergedIntoId      String?  @map("merged_into_id") @db.Uuid
+  createdBy         String   @map("created_by") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  division   Division @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+  mergedInto System?  @relation("system_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedFrom System[] @relation("system_merge")
+
+  @@index([normalizedAliases], type: Gin, map: "system_normalized_aliases_idx")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "system_name_trgm")
+  @@map("system")
+}

@@ -13,6 +13,8 @@ export const ADMIN_ACTIONS = [
   'audit.read',
   'technology.create',
   'technology.manage',
+  'system.create',
+  'system.manage',
 ] as const
 export type AdminAction = (typeof ADMIN_ACTIONS)[number]
 

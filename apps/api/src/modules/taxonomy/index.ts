@@ -20,3 +20,5 @@ export {
   SpecFieldDto,
 } from './presentation/dto/taxonomy.dto.js'
 export { normalizeTechName } from './domain/technology.js'
+export { SystemService, type SystemView } from './application/system.service.js'
+export { SystemRefDto } from './presentation/dto/system.dto.js'

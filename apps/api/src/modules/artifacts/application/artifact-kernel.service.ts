@@ -368,6 +368,17 @@ export class ArtifactKernel {
     })
   }
 
+  /** 담당자를 바꾼다(ADR 제안 넘겨받기 등). 자격 판정은 호출 모듈이 한다(ADR-0021). */
+  async transferOwner(actor: Subject, code: string, ownerId: string): Promise<void> {
+    await this.db.transaction(async () => {
+      const artifact = await this.load(actor, code)
+      const before = artifact.snapshot.ownerId
+      if (!artifact.transferOwner(ownerId)) return
+      await this.artifacts.save(artifact)
+      await this.record('artifact.owner_transferred', code, { ownerId: before }, { ownerId })
+    })
+  }
+
   findReferencing(code: string) {
     return this.db.transaction(async () => {
       const artifact = await this.artifacts.load(code)

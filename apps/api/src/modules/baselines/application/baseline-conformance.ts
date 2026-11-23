@@ -1,0 +1,132 @@
+import { Inject, Injectable } from '@nestjs/common'
+import type { ArchitectArea, DivisionCode } from '../../../shared/authz/index.js'
+import { Database } from '../../../shared/prisma/transaction.js'
+import { ArtifactReader } from '../../artifacts/index.js'
+import { TechnologyService } from '../../taxonomy/index.js'
+import { type Level, parseBody, scopeDivisions } from '../domain/baseline-body.js'
+import { type Conflict, type ConformanceSource, conformanceConflicts } from '../domain/conformance.js'
+import { effectiveItems } from '../domain/effective-items.js'
+import { kstToday } from '../domain/kst-date.js'
+import { rangeLabel } from '../domain/version-range.js'
+
+export type { Conflict } from '../domain/conformance.js'
+
+/** 근거로 고를 수 있는 기준선 항목(상속 항목은 실제로 그 항목을 가진 기준선 버전으로 인용) */
+export interface CitableItem {
+  citation: string
+  code: string
+  versionNo: number
+  itemNo: number
+  technology: { id: string; name: string }
+  level: Level
+  versionLabel: string
+}
+
+/**
+ * 다른 영역(ADR 등)이 쓰는 기준선 공개 서비스(004 research D6·D8). 기준선 본문 해석은 이 모듈만 한다.
+ */
+@Injectable()
+export class BaselineConformance {
+  constructor(
+    @Inject(ArtifactReader) private readonly reader: ArtifactReader,
+    @Inject(TechnologyService) private readonly technologies: TechnologyService,
+    @Inject(Database) private readonly db: Database,
+  ) {}
+
+  /** 적용 범위·기술 목록 → 금지·기한 지난 퇴출 예정 항목. 노출 범위와 무관하게 판정한다. */
+  async check(input: {
+    divisionCodes: readonly DivisionCode[]
+    technologyIds: readonly string[]
+  }): Promise<Conflict[]> {
+    if (input.technologyIds.length === 0) return []
+    const sources = await this.sources()
+    const techs = await this.technologies.resolve([
+      ...input.technologyIds,
+      ...sources.flatMap((s) => s.items.map((i) => i.technologyId)),
+    ])
+    return conformanceConflicts(sources, {
+      divisions: input.divisionCodes,
+      technologyIds: input.technologyIds,
+      resolve: (id) => techs.get(id)?.id ?? id,
+      today: kstToday(),
+    })
+  }
+
+  /**
+   * 기준선 버전의 유효 항목을 인용 가능한 형태로 돌려준다. 상속 항목은 기반 기준선 버전의 항목으로 인용한다.
+   * 승인본이 아니면 빈 목록.
+   */
+  async citableItems(code: string, versionNo: number): Promise<CitableItem[]> {
+    const { artifact, versions } = await this.reader.unchecked(code)
+    const version = versions.find((v) => v.versionNo === versionNo)
+    if (artifact.snapshot.type !== 'BSL' || !version?.approvedAt) return []
+    const body = parseBody(version.body)
+    const baseRef = await this.db.client.artifactReference.findFirst({
+      where: { fromVersionId: version.id, relation: 'extends' },
+      select: { toVersionNo: true, to: { select: { code: true } } },
+    })
+    const base = baseRef
+      ? (await this.reader.unchecked(baseRef.to.code)).versions.find(
+          (v) => v.versionNo === baseRef.toVersionNo,
+        )
+      : undefined
+    const baseItems = base ? parseBody(base.body).items : null
+    const techs = await this.technologies.resolve(
+      [...body.items, ...(baseItems ?? [])].map((i) => i.technologyId),
+    )
+    const resolve = (id: string) => techs.get(id)?.id ?? id
+    return effectiveItems(baseItems, body.items, resolve).map(({ item, origin }) => {
+      const holder =
+        origin === 'inherited' && baseRef
+          ? { code: baseRef.to.code, versionNo: baseRef.toVersionNo }
+          : { code, versionNo }
+      const tech = techs.get(item.technologyId)
+      return {
+        citation: `${holder.code}@v${holder.versionNo} #${item.no}`,
+        code: holder.code,
+        versionNo: holder.versionNo,
+        itemNo: item.no,
+        technology: { id: tech?.id ?? item.technologyId, name: tech?.name ?? '' },
+        level: item.level,
+        versionLabel: rangeLabel({ min: item.minVersion, max: item.maxVersion }),
+      }
+    })
+  }
+
+  /** 그 기준선 버전이 그 번호의 자기 항목을 가졌는지(근거 인용 검증) */
+  async hasOwnItem(code: string, versionNo: number, itemNo: number): Promise<boolean> {
+    const { artifact, versions } = await this.reader
+      .unchecked(code)
+      .catch(() => ({ artifact: null, versions: [] }))
+    const version = versions.find((v) => v.versionNo === versionNo)
+    if (!artifact || artifact.snapshot.type !== 'BSL' || !version) return false
+    return parseBody(version.body).items.some((i) => i.no === itemNo)
+  }
+
+  /** 활성·승인 기준선 전부의 최신 승인본(권한 무관) */
+  private async sources(): Promise<ConformanceSource[]> {
+    const rows = await this.db.client.artifact.findMany({
+      where: { type: 'BSL', lifecycle: 'active', approvedVersionNo: { not: null } },
+      select: { code: true },
+    })
+    const approved = await this.reader.approvedUnchecked(rows.map((r) => r.code))
+    const bases = await this.db.client.artifactReference.findMany({
+      where: { relation: 'extends', fromVersionId: { in: approved.map((a) => a.approved.id) } },
+      select: { fromVersionId: true, to: { select: { code: true } } },
+    })
+    const baseOf = new Map(bases.map((b) => [b.fromVersionId, b.to.code]))
+    return approved.map(({ artifact, approved: version }) => {
+      const body = parseBody(version.body)
+      return {
+        code: artifact.snapshot.code,
+        versionNo: version.versionNo,
+        name: version.title,
+        scope: scopeDivisions(body.scope),
+        needsReview: version.needsReviewSince !== null,
+        baseCode: baseOf.get(version.id) ?? null,
+        area: artifact.snapshot.architectArea as ArchitectArea,
+        items: body.items,
+      }
+    })
+  }
+}
