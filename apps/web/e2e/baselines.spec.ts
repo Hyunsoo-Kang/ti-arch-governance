@@ -67,10 +67,19 @@ async function approvedBaseline(
   })
   expect(created.status(), await created.text()).toBe(201)
   const { code } = (await created.json()) as { code: string }
-  const techs = (await (await author.request.get('/api/v1/technologies?limit=100')).json()) as {
-    items: { id: string; name: string; defaultCategory: { id: string } }[]
+  // 기술 목록이 한 페이지(100개)를 넘으므로 이름으로 검색해 찾는다
+  type Tech = { id: string; name: string; defaultCategory: { id: string } }
+  const found = new Map<string, Tech | undefined>()
+  for (const name of new Set(input.items.map((i) => i.tech))) {
+    const page = (await (
+      await author.request.get(`/api/v1/technologies?limit=20&q=${encodeURIComponent(name)}`)
+    ).json()) as { items: Tech[] }
+    found.set(
+      name,
+      page.items.find((t) => t.name === name),
+    )
   }
-  const pick = (name: string) => techs.items.find((t) => t.name === name)
+  const pick = (name: string) => found.get(name)
   const version = (await (await author.request.get(`/api/v1/baselines/${code}/versions/1`)).json()) as {
     etag: string
   }
@@ -165,7 +174,8 @@ test.describe('기준선 (003)', () => {
     await author.getByRole('button', { name: '검토 요청' }).click()
     await author.getByRole('dialog').getByText(reviewerName).click()
     await author.getByRole('dialog').getByRole('button', { name: '검토 요청' }).click()
-    await author.waitForURL(new RegExp(`/baselines/${code}`))
+    // 편집 화면 주소(/edit)도 앞부분이 같으므로, 검토 요청이 저장돼 상세 화면으로 옮겨 간 뒤에만 넘어간다
+    await author.waitForURL((url) => url.pathname === `/baselines/${code}`)
 
     await reviewer.goto(`/baselines/${code}`)
     await reviewer.getByRole('button', { name: '승인' }).click()
