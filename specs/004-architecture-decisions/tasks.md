@@ -42,8 +42,8 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 - [X] T001 ADR-0021(수행팀 ADR 제안 + 검토자 요건 확장 지점)을 Proposed로 쓰고 색인에 더한다: `docs/adr/0021-adr-proposals-and-reviewer-requirements.md`, `docs/adr/README.md`
 - [X] T002 [P] 001 spec 역할표(FR-014)의 수행팀 칸을 "리뷰 요청, 체크리스트 응답, ADR 제안"으로 고친다: `specs/001-common-foundation/spec.md`
-- [X] T003 [P] `decisions` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/decisions/decisions.module.ts`, `apps/api/src/modules/decisions/index.ts`, `apps/api/src/app.module.ts`
-- [X] T004 [P] 웹 메시지 네임스페이스 `adrs`·`systems`와 사이드바 "ADR" 그룹(목록·타임라인), ADR 화면의 사이드바 주 버튼 "새 ADR"(`prefix: '/adrs'`, 권한 `adr.create`): `apps/web/src/messages/ko.json`, `apps/web/src/app/(shell)/layout.tsx`, `apps/web/src/app/(shell)/sidebar.tsx`
+- [ ] T003 [P] `decisions` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/decisions/decisions.module.ts`, `apps/api/src/modules/decisions/index.ts`, `apps/api/src/app.module.ts`
+- [ ] T004 [P] 웹 메시지 네임스페이스 `adrs`·`systems`와 사이드바 "ADR" 그룹(목록·타임라인), ADR 화면의 사이드바 주 버튼 "새 ADR"(`prefix: '/adrs'`, 권한 `adr.create`): `apps/web/src/messages/ko.json`, `apps/web/src/app/(shell)/layout.tsx`, `apps/web/src/app/(shell)/sidebar.tsx`
 
 ---
 
