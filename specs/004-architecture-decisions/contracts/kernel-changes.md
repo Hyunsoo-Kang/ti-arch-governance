@@ -9,6 +9,7 @@ ADR 영역이 커널(artifacts)·검토 공통(reviews)·분류(taxonomy)·기�
 | --- | --- | --- |
 | `ArtifactKernel.transferOwner(actor, code, newOwnerId)` | 담당자 변경 + 감사 `artifact.owner_transferred`. 자격 판정은 호출 모듈 | research D5 |
 | 정책 표 `writable.delivery`에 `ADR` | 수행팀이 자기 부문 ADR 초안(제안)을 만들 수 있음. 검토 요청 제한은 ADR 모듈 | spec FR-001, ADR-0021 |
+| `users/get-me` 권한 이름 | 아키텍트 `adr.create`(작성·검토 요청), 수행팀·공통개발 `adr.propose`(제안만). 화면 단추 노출에 씀 | research D5 |
 | 일반 산출물 API에서 ADR 생성 차단 | `POST /artifacts`의 `type = ADR` 거부(BSL과 같음) | research D15 |
 
 `supersedes`·`grounds` 참조, 재검토 전파(`artifact.version_approved`·`artifact.deprecated`), `deprecate(대체 산출물)`은 이미 있다.

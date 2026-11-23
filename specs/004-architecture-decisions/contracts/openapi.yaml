@@ -106,6 +106,20 @@ paths:
         '403': { description: 자격 없음 }
         '409': { description: 이미 아키텍트가 담당자 }
 
+  /adrs/{code}/proposal-return:
+    parameters: [{ $ref: '#/components/parameters/AdrCode' }]
+    post:
+      tags: [adrs]
+      summary: 제안 돌려보내기 — 범위·영역 아키텍트, 사유 10자 이상, 제안 폐기 + 작성자 알림 (FR-001a)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 10, maxLength: 2000 } } }
+      responses:
+        '204': { description: 돌려보냄 }
+        '409': { description: 이미 아키텍트가 담당자 }
+
   /adrs/{code}/revisions:
     parameters: [{ $ref: '#/components/parameters/AdrCode' }]
     post:
