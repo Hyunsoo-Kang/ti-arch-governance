@@ -13,6 +13,8 @@ export interface AuditFilter {
   targetId?: string | undefined
   actionPrefix?: string | undefined
   cursor?: string | undefined
+  /** 번호 페이지(1부터). 커서가 있으면 무시한다 */
+  page?: number | undefined
   limit: number
 }
 
@@ -38,7 +40,7 @@ export class ListAuditQuery {
   async execute(
     actor: Subject,
     filter: AuditFilter,
-  ): Promise<{ items: AuditEntryView[]; nextCursor: string | null }> {
+  ): Promise<{ items: AuditEntryView[]; nextCursor: string | null; total: number; page: number }> {
     requireAdmin(actor, 'audit.read')
     if (filter.cursor && !CURSOR.test(filter.cursor)) throw new DomainError('validation', '잘못된 커서')
     const where: Prisma.AuditEntryWhereInput[] = []
@@ -69,15 +71,18 @@ export class ListAuditQuery {
     if (filter.targetType) where.push({ targetType: filter.targetType })
     if (filter.targetId) where.push({ targetId: filter.targetId })
     if (filter.actionPrefix) where.push({ action: { startsWith: filter.actionPrefix } })
+    const total = await this.db.client.auditEntry.count({ where: { AND: where } })
+    const page = filter.cursor ? 1 : (filter.page ?? 1)
     if (filter.cursor) where.push({ id: { lt: BigInt(filter.cursor) } })
 
     const rows = await this.db.client.auditEntry.findMany({
       where: { AND: where },
       orderBy: { id: 'desc' },
       take: filter.limit + 1,
+      ...(filter.cursor ? {} : { skip: (page - 1) * filter.limit }),
     })
-    const page = rows.slice(0, filter.limit)
-    const actorIds = [...new Set(page.map((r) => r.actorId).filter((id): id is string => id !== null))]
+    const shown = rows.slice(0, filter.limit)
+    const actorIds = [...new Set(shown.map((r) => r.actorId).filter((id): id is string => id !== null))]
     const users = new Map(
       (
         await this.db.client.user.findMany({
@@ -87,7 +92,9 @@ export class ListAuditQuery {
       ).map((u) => [u.id, { id: u.id, name: u.name, active: u.status === 'active' }]),
     )
     return {
-      items: page.map((r) => ({
+      total,
+      page,
+      items: shown.map((r) => ({
         id: r.id.toString(),
         occurredAt: r.occurredAt.toISOString(),
         actor: r.actorId ? (users.get(r.actorId) ?? { id: r.actorId, name: '', active: false }) : null,
@@ -99,7 +106,7 @@ export class ListAuditQuery {
         after: r.after,
         traceId: r.traceId,
       })),
-      nextCursor: rows.length > filter.limit ? (page.at(-1)?.id.toString() ?? null) : null,
+      nextCursor: rows.length > filter.limit ? (shown.at(-1)?.id.toString() ?? null) : null,
     }
   }
 }

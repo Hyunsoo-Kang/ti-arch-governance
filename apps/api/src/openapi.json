@@ -79,6 +79,17 @@
             }
           },
           {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "번호 페이지(커서와 함께 쓰지 않음)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -7927,11 +7938,21 @@
               "string",
               "null"
             ]
+          },
+          "total": {
+            "type": "number",
+            "description": "조건에 맞는 전체 건수(커서와 무관)"
+          },
+          "page": {
+            "type": "number",
+            "description": "페이지 번호. 커서로 조회하면 1"
           }
         },
         "required": [
           "items",
-          "nextCursor"
+          "nextCursor",
+          "total",
+          "page"
         ]
       },
       "FieldErrorDto": {

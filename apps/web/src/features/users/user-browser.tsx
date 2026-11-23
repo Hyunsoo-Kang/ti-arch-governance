@@ -10,7 +10,7 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
-import { Pagination } from '@/shared/ui/pagination'
+import { ListFooter } from '@/shared/ui/list-footer'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { roleLabel } from './role-label'
 import { ROLE_META } from './role-meta'
@@ -237,17 +237,14 @@ export function UserBrowser({
         </table>
       </div>
 
-      <div className="flex min-h-9 items-center justify-between gap-4">
-        <p className="text-sm text-muted" aria-live="polite">
-          {data ? (
-            <>
-              <span className="font-bold text-foreground">{t('total', { total: data.total })}</span>
-              {data.total > 0 ? <span className="ml-2 tabular-nums">{t('range', { from, to })}</span> : null}
-            </>
-          ) : null}
-        </p>
-        <Pagination page={page} pageCount={pageCount} onChange={setPage} />
-      </div>
+      <ListFooter
+        total={data ? data.total : null}
+        totalLabel={t('total', { total: data?.total ?? 0 })}
+        rangeLabel={t('range', { from, to })}
+        page={page}
+        pageCount={pageCount}
+        onChange={setPage}
+      />
     </div>
   )
 }

@@ -322,7 +322,6 @@
     "open": "상세 보기",
     "openEntry": "{time} {action} 상세 보기",
     "empty": "조건에 맞는 기록이 없습니다",
-    "pageInfo": "{page}쪽 · {count}건",
     "prev": "이전 페이지",
     "next": "다음 페이지",
     "close": "닫기",
@@ -386,8 +385,20 @@
       "baseline_exported": "기준선 반출",
       "technology_created": "기술 등록",
       "technology_updated": "기술 변경",
-      "technology_merged": "기술 병합"
-    }
+      "technology_merged": "기술 병합",
+      "adr_created": "ADR 생성",
+      "adr_draft_edited": "ADR 초안 수정",
+      "adr_exception_recorded": "기준선 예외 사유 기록",
+      "adr_exported": "ADR 반출",
+      "adr_proposal_returned": "ADR 제안 돌려보냄",
+      "adr_superseded": "ADR 대체",
+      "artifact_owner_transferred": "담당자 넘겨받기",
+      "system_created": "시스템 등록",
+      "system_updated": "시스템 수정",
+      "system_merged": "시스템 병합"
+    },
+    "total": "총 {total}건",
+    "range": "{from}–{to}"
   },
   "palette": {
     "trigger": "검색 또는 이동",
@@ -624,7 +635,7 @@
       "loading": "원칙을 불러오는 중…",
       "common": "전사 공통",
       "revising": "개정 중",
-      "range": "{total}개 중 {from}–{to}",
+      "range": "{from}–{to}",
       "all": "전체",
       "caption": "원칙 목록",
       "col": {
@@ -633,7 +644,8 @@
         "scope": "적용 범위",
         "status": "상태",
         "updated": "수정"
-      }
+      },
+      "total": "총 {total}개"
     },
     "new": {
       "title": "새 원칙",
@@ -1209,7 +1221,7 @@
       "loading": "기준선을 불러오는 중…",
       "common": "전사 공통",
       "revising": "개정 중",
-      "range": "{total}개 중 {from}–{to}",
+      "range": "{from}–{to}",
       "all": "전체",
       "caption": "기준선 목록",
       "col": {
@@ -1220,7 +1232,8 @@
         "updated": "수정",
         "items": "항목"
       },
-      "radar": "기술 기준표"
+      "radar": "기술 기준표",
+      "total": "총 {total}개"
     },
     "radar": {
       "title": "기술 기준표",
@@ -1413,7 +1426,7 @@
       "all": "전체",
       "empty": "조건에 맞는 ADR이 없습니다",
       "loading": "ADR을 불러오는 중",
-      "range": "{total}개 중 {from}–{to}",
+      "range": "{from}–{to}",
       "caption": "ADR 목록",
       "common": "전사 공통",
       "exception": "예외",
@@ -1425,7 +1438,8 @@
         "status": "상태",
         "updated": "수정"
       },
-      "clear": "{name} 필터 지우기"
+      "clear": "{name} 필터 지우기",
+      "total": "총 {total}건"
     },
     "new": {
       "eyebrow": "NEW DECISION",

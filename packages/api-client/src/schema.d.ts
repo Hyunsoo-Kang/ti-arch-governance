@@ -1404,6 +1404,10 @@ export interface components {
         AuditPageDto: {
             items: components["schemas"]["AuditEntryDto"][];
             nextCursor: string | null;
+            /** @description 조건에 맞는 전체 건수(커서와 무관) */
+            total: number;
+            /** @description 페이지 번호. 커서로 조회하면 1 */
+            page: number;
         };
         FieldErrorDto: {
             field: string;
@@ -2805,6 +2809,8 @@ export interface operations {
                 /** @description 예: role. 또는 auth.login */
                 actionPrefix?: string;
                 cursor?: string;
+                /** @description 번호 페이지(커서와 함께 쓰지 않음) */
+                page?: number;
                 limit?: number;
             };
             header?: never;

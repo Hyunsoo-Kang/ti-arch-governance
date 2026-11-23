@@ -7,6 +7,8 @@ import { createUser, type TestUser } from '../support/session.js'
 type Page = {
   items: { action: string; actor: { id: string } | null; targetId: string | null }[]
   nextCursor: string | null
+  total: number
+  page: number
 }
 
 describe('감사 이력 조회 (US4)', () => {
@@ -92,6 +94,10 @@ describe('감사 이력 조회 (US4)', () => {
       items: [{ action: 'auth.login.succeeded', actor: { id: auditor.id } }],
       nextCursor: null,
     })
+    // 번호 페이지: 전체 건수와 함께 같은 순서로 나뉜다
+    const byPage = (await get('?limit=2&page=2', auditor).expect(200)).body as Page
+    expect(byPage).toMatchObject({ total: 5, page: 2 })
+    expect(byPage.items.map((i) => i.action)).toEqual(second.items.map((i) => i.action))
     await get('?cursor=abc', auditor).expect(400)
     await get('?from=yesterday', auditor).expect(400)
   })

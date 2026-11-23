@@ -24,6 +24,7 @@ export class AuditController {
       targetId: query.targetId,
       actionPrefix: query.actionPrefix,
       cursor: query.cursor,
+      page: query.page,
       limit: query.limit ?? 20,
     })
   }

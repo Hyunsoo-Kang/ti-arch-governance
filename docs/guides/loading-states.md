@@ -86,6 +86,12 @@ const loading =
   함수를 호출하면 500 오류가 나므로 이 분리를 유지한다.
 - 그 표를 처음 열거나 쿠키를 지운 직후에는 기억값이 없어, 한 번만 줄이 없다가 생긴다.
 
+## 목록 아래 줄
+
+모든 목록은 `ListFooter`(`shared/ui/list-footer.tsx`)를 쓴다: 왼쪽 "**총 N건** 1–8", 오른쪽 번호 페이지.
+자리를 항상 잡아 두므로 데이터가 오기 전후로 표 높이가 바뀌지 않는다. 전체 건수를 모르면 `total={null}`로 왼쪽을 비운다.
+커서만 주는 API라면 번호 페이지를 만들 수 없으니, API에 `page`·`total`을 더한다(감사 이력이 그렇게 바뀌었다).
+
 ## 표가 아닌 곳
 
 | 상황 | 쓰는 것 |
@@ -108,3 +114,4 @@ const loading =
 - `apps/web/src/shared/ui/use-fit-rows.tsx` — `useFitRows`, `FitRowsProvider`
 - `apps/web/src/shared/ui/fit-cookie.ts` — 쿠키 이름·해석
 - `apps/web/src/shared/ui/route-progress.tsx` — 페이지 이동 진행 막대
+- `apps/web/src/shared/ui/list-footer.tsx` — 목록 아래 줄(총 건수·범위·번호 페이지)

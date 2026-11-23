@@ -12,7 +12,7 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { formatRelative } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
-import { Pagination } from '@/shared/ui/pagination'
+import { ListFooter } from '@/shared/ui/list-footer'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { FilterSelect } from '@/shared/ui/filter-select'
@@ -256,19 +256,14 @@ export function PrincipleList({
           <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
         ) : null}
       </div>
-      {/* 자리를 항상 잡아 둔다: 이 줄이 생겼다 없어지면 표 높이가 바뀌어 행 수를 다시 계산하며 깜빡인다 */}
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
-        {total > 0 ? (
-          <>
-            <p className="text-[13px] text-muted tabular-nums">{t('range', { from, to, total })}</p>
-            <Pagination
-              page={shownPage}
-              pageCount={pageCount}
-              onChange={(p) => setFilters((f) => ({ ...f, page: p }))}
-            />
-          </>
-        ) : null}
-      </div>
+      <ListFooter
+        total={page.data ? total : null}
+        totalLabel={t('total', { total })}
+        rangeLabel={t('range', { from, to })}
+        page={shownPage}
+        pageCount={pageCount}
+        onChange={(p) => setFilters((f) => ({ ...f, page: p }))}
+      />
     </div>
   )
 }

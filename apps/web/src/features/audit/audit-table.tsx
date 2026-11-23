@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { ChevronRight, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
 import { useEffect, useRef, useState } from 'react'
@@ -15,6 +15,7 @@ import { auditDiff } from './audit-diff'
 import { AuditFilters } from './audit-filters'
 import { actionPrefix, type Kind, type Period, periodStart } from './audit-period'
 import { SkeletonRows } from '@/shared/ui/skeleton'
+import { ListFooter } from '@/shared/ui/list-footer'
 
 type Entry = Schemas['AuditEntryDto']
 
@@ -96,16 +97,15 @@ export function AuditTable({
   const [period, setPeriod] = useState(initialPeriod)
   const [kind, setKind] = useState(initialKind)
   const [actor, setActor] = useState(initialActor)
-  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined])
+  const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<Entry | null>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const { limit, rowStyle } = useFitRows(boxRef, 'audit')
-  const cursor = cursors.at(-1)
   const [from] = useState(() => periodStart(initialPeriod))
   const start = period === initialPeriod ? from : periodStart(period)
 
   const query = useQuery({
-    queryKey: ['audit', period, kind, actor, cursor, limit],
+    queryKey: ['audit', period, kind, actor, page, limit],
     enabled: limit !== null,
     placeholderData: keepPreviousData,
     queryFn: () =>
@@ -116,7 +116,7 @@ export function AuditTable({
               ...(start ? { from: start } : {}),
               ...(actionPrefix(kind) ? { actionPrefix: actionPrefix(kind) } : {}),
               ...(actor ? { actor } : {}),
-              ...(cursor ? { cursor } : {}),
+              page,
               limit: limit ?? 10,
             },
           },
@@ -129,7 +129,10 @@ export function AuditTable({
     window.history.replaceState(null, '', urlOf(period, kind, actor))
   }, [period, kind, actor])
 
-  const restart = () => setCursors([undefined])
+  const restart = () => setPage(1)
+  const pageCount = data ? Math.max(1, Math.ceil(data.total / (limit ?? 10))) : 1
+  const rowFrom = data && data.total > 0 ? (data.page - 1) * (limit ?? 10) + 1 : 0
+  const rowTo = data ? Math.min(data.total, rowFrom + data.items.length - 1) : 0
   const diff = selected ? auditDiff(selected.before, selected.after) : []
 
   return (
@@ -245,34 +248,14 @@ export function AuditTable({
         </table>
       </div>
 
-      <div className="flex min-h-9 items-center justify-between gap-4">
-        <p className="text-sm text-muted" aria-live="polite">
-          {data ? t('pageInfo', { page: cursors.length, count: data.items.length }) : null}
-        </p>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            aria-label={t('prev')}
-            disabled={cursors.length <= 1}
-            onClick={() => setCursors((c) => c.slice(0, -1))}
-            className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 disabled:opacity-30 disabled:hover:bg-transparent"
-          >
-            <ChevronLeft aria-hidden className="size-4" />
-          </button>
-          <span className="grid size-9 place-items-center rounded-full bg-action text-sm font-bold text-white tabular-nums">
-            {cursors.length}
-          </span>
-          <button
-            type="button"
-            aria-label={t('next')}
-            disabled={!data?.nextCursor}
-            onClick={() => data?.nextCursor && setCursors((c) => [...c, data.nextCursor ?? undefined])}
-            className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 disabled:opacity-30 disabled:hover:bg-transparent"
-          >
-            <ChevronRight aria-hidden className="size-4" />
-          </button>
-        </div>
-      </div>
+      <ListFooter
+        total={data ? data.total : null}
+        totalLabel={t('total', { total: data?.total ?? 0 })}
+        rangeLabel={t('range', { from: rowFrom, to: rowTo })}
+        page={page}
+        pageCount={pageCount}
+        onChange={setPage}
+      />
 
       <Dialog.Root open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
         <Dialog.Portal>

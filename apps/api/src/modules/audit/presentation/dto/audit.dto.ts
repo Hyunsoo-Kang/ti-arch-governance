@@ -24,6 +24,8 @@ export class AuditEntryDto {
 export class AuditPageDto {
   @ApiProperty({ type: [AuditEntryDto] }) items: AuditEntryDto[]
   @ApiProperty({ type: String, nullable: true }) nextCursor: string | null
+  @ApiProperty({ description: '조건에 맞는 전체 건수(커서와 무관)' }) total: number
+  @ApiProperty({ description: '페이지 번호. 커서로 조회하면 1' }) page: number
 }
 
 export class ListAuditQueryDto {
@@ -72,6 +74,14 @@ export class ListAuditQueryDto {
   @IsOptional()
   @IsString()
   cursor?: string
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 10000, description: '번호 페이지(커서와 함께 쓰지 않음)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10000)
+  page?: number
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
   @IsOptional()
