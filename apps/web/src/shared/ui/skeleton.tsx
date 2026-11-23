@@ -14,12 +14,55 @@ export function LoadingStatus({ label = '불러오는 중' }: { label?: string }
   )
 }
 
-/** 칸마다 다른 폭으로 그려 실제 표처럼 보이게 한다(행마다 조금씩 다르게) */
+/** 행마다 폭을 조금씩 달리해 실제 데이터처럼 보이게 한다 */
 const WIDTHS = ['w-[72%]', 'w-[88%]', 'w-[56%]', 'w-[64%]', 'w-[80%]', 'w-[48%]']
 
 /**
- * 표 본문 스켈레톤 행(tbody 안에 둔다). 칸 수와 행 수를 실제 표와 맞춰 머리글 정렬이 유지된다.
- * `columns`에 각 칸의 클래스(숨김 처리 등)를 주면 실제 칸과 같은 반응형 규칙을 따른다.
+ * 스켈레톤 칸의 모양. 실제 칸 내용과 같은 모양을 골라 데이터가 들어올 때 자리가 흔들리지 않게 한다.
+ * - code: 짧은 고정폭 ID · title: 제목 + 보조 줄 · text: 한 줄 · badge: 상태 알약
+ * - num / date: 오른쪽 정렬 짧은 값 · avatar: 원 + 두 줄 · icon: 작은 점(열기 칸 등)
+ */
+export type SkeletonCell = 'code' | 'title' | 'text' | 'badge' | 'num' | 'date' | 'avatar' | 'icon'
+export type SkeletonColumn = SkeletonCell | { kind: SkeletonCell; className?: string }
+
+function cellOf(kind: SkeletonCell, r: number, c: number) {
+  const w = WIDTHS[(r + c * 2) % WIDTHS.length]
+  switch (kind) {
+    case 'code':
+      return <Skeleton className="h-3 w-20" />
+    case 'title':
+      return (
+        <>
+          <Skeleton className={cn('h-3.5', w)} />
+          <Skeleton className={cn('mt-2 h-2.5 opacity-60', WIDTHS[(r + 3) % WIDTHS.length])} />
+        </>
+      )
+    case 'badge':
+      return <Skeleton className="h-5 w-16" />
+    case 'num':
+      return <Skeleton className="ml-auto h-3 w-8" />
+    case 'date':
+      return <Skeleton className="ml-auto h-3 w-14" />
+    case 'avatar':
+      return (
+        <span className="flex items-center gap-3">
+          <Skeleton className="size-9 shrink-0" />
+          <span className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className={cn('h-3', w)} />
+            <Skeleton className={cn('h-2.5 opacity-60', WIDTHS[(r + 3) % WIDTHS.length])} />
+          </span>
+        </span>
+      )
+    case 'icon':
+      return <Skeleton className="mx-auto size-4" />
+    default:
+      return <Skeleton className={cn('h-3', w)} />
+  }
+}
+
+/**
+ * 표 본문 스켈레톤(tbody 안에 둔다). 표가 보여 줄 행 수만큼, 실제 행과 같은 높이로 줄마다 그린다.
+ * `columns`는 실제 칸과 같은 순서·반응형 클래스(숨김 등)로 준다.
  */
 export function SkeletonRows({
   rows,
@@ -28,20 +71,18 @@ export function SkeletonRows({
   rowStyle,
 }: {
   rows: number
-  columns: readonly string[]
+  columns: readonly SkeletonColumn[]
   rowClassName?: string
   rowStyle?: React.CSSProperties | undefined
 }) {
+  const cols = columns.map((col) => (typeof col === 'string' ? { kind: col } : col))
   return (
     <>
       {Array.from({ length: rows }, (_, r) => (
         <tr key={r} aria-hidden className={cn('h-14', rowClassName)} style={rowStyle}>
-          {columns.map((cell, c) => (
-            <td key={c} className={cn('px-4 py-3', cell)}>
-              <Skeleton className={cn('h-3', WIDTHS[(r + c * 2) % WIDTHS.length])} />
-              {c === 1 ? (
-                <Skeleton className={cn('mt-2 h-2.5', WIDTHS[(r + 3) % WIDTHS.length], 'opacity-60')} />
-              ) : null}
+          {cols.map((col, c) => (
+            <td key={c} className={cn('px-4 py-2 align-middle', col.className)}>
+              {cellOf(col.kind, r, c)}
             </td>
           ))}
         </tr>

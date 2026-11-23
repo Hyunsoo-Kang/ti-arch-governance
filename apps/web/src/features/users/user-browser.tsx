@@ -144,10 +144,16 @@ export function UserBrowser({
             </tr>
           </thead>
           <tbody className="divide-y">
-            {!data ? (
+            {!data || query.isPlaceholderData ? (
               <SkeletonRows
-                rows={skeleton.length}
-                columns={['px-5', 'px-5', 'px-5', 'px-5', 'px-2']}
+                rows={limit ?? skeleton.length}
+                columns={[
+                  { kind: 'avatar', className: 'px-5' },
+                  { kind: 'text', className: 'px-5' },
+                  { kind: 'text', className: 'px-5' },
+                  { kind: 'badge', className: 'px-5' },
+                  { kind: 'icon', className: 'px-2' },
+                ]}
                 rowStyle={rowStyle}
               />
             ) : data.items.length === 0 ? (

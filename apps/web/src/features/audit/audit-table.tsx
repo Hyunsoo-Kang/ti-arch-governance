@@ -180,10 +180,16 @@ export function AuditTable({
             </tr>
           </thead>
           <tbody className="divide-y">
-            {!data ? (
+            {!data || query.isPlaceholderData ? (
               <SkeletonRows
-                rows={limit ?? 6}
-                columns={['px-5', 'px-5', 'px-5', 'px-5', 'px-5']}
+                rows={limit ?? 10}
+                columns={[
+                  { kind: 'text', className: 'px-5' },
+                  { kind: 'avatar', className: 'px-5' },
+                  { kind: 'badge', className: 'px-5' },
+                  { kind: 'title', className: 'px-5' },
+                  { kind: 'icon', className: 'px-2' },
+                ]}
                 rowStyle={rowStyle}
               />
             ) : data.items.length === 0 ? (

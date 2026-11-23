@@ -83,7 +83,9 @@ export function BaselineList({
         }),
       ),
   })
-  const items = page.data?.items ?? []
+  // 처음 불러올 때와 페이지·필터를 바꿔 다시 불러올 때 모두 표 전체 행을 스켈레톤으로 그린다
+  const loading = limit === null || page.isPending || page.isPlaceholderData
+  const items = loading ? [] : (page.data?.items ?? [])
   const total = page.data?.total ?? 0
   const pageCount = page.data ? Math.max(1, Math.ceil(total / page.data.limit)) : 1
   const shownPage = page.data?.page ?? filters.page
@@ -188,16 +190,16 @@ export function BaselineList({
             </tr>
           </thead>
           <tbody className="divide-y">
-            {page.isPending || limit === null ? (
+            {loading ? (
               <SkeletonRows
-                rows={limit ?? 8}
+                rows={limit ?? 10}
                 columns={[
-                  'hidden sm:table-cell',
-                  '',
-                  'hidden md:table-cell',
-                  'hidden md:table-cell',
-                  '',
-                  'hidden lg:table-cell',
+                  { kind: 'code', className: 'hidden sm:table-cell' },
+                  'title',
+                  { kind: 'text', className: 'hidden md:table-cell' },
+                  { kind: 'num', className: 'hidden md:table-cell' },
+                  'badge',
+                  { kind: 'date', className: 'hidden lg:table-cell' },
                 ]}
                 rowStyle={rowStyle}
               />
@@ -246,7 +248,7 @@ export function BaselineList({
             ))}
           </tbody>
         </table>
-        {page.isPending || limit === null ? (
+        {loading ? (
           <LoadingStatus label={t('loading')} />
         ) : items.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
