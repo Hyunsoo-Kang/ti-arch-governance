@@ -99,7 +99,7 @@ export function AuditTable({
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined])
   const [selected, setSelected] = useState<Entry | null>(null)
   const boxRef = useRef<HTMLDivElement>(null)
-  const { limit, rowStyle } = useFitRows(boxRef)
+  const { limit, rowStyle } = useFitRows(boxRef, 'audit')
   const cursor = cursors.at(-1)
   const [from] = useState(() => periodStart(initialPeriod))
   const start = period === initialPeriod ? from : periodStart(period)

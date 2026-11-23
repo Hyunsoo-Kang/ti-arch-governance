@@ -59,7 +59,7 @@ export function PrincipleList({
       unwrap(api.GET('/api/v1/taxonomy/terms', { params: { query: { scheme: 'tech_category' } } })),
   })
   const boxRef = useRef<HTMLDivElement>(null)
-  const { limit, rowStyle } = useFitRows(boxRef)
+  const { limit, rowStyle } = useFitRows(boxRef, 'principles')
   const pageSize = limit ?? 10
   const page = useQuery({
     queryKey: ['principles', filters, pageSize],

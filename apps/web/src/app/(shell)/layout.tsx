@@ -1,7 +1,9 @@
 import { cookies } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { type ReactNode, Suspense } from 'react'
+import { fitsFromCookies } from '@/shared/ui/fit-cookie'
 import { RouteProgress } from '@/shared/ui/route-progress'
+import { FitRowsProvider } from '@/shared/ui/use-fit-rows'
 import { getMe } from './me'
 import type { NavGroup, NavItem } from './nav-items'
 import { Sidebar } from './sidebar'
@@ -72,7 +74,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
             groups={groups}
             themeCookie={theme && THEMES.has(theme) ? (theme as Theme) : null}
           />
-          {children}
+          <FitRowsProvider value={fitsFromCookies(jar.getAll())}>{children}</FitRowsProvider>
         </div>
       </div>
     </div>

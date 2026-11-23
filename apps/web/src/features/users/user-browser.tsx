@@ -43,7 +43,7 @@ export function UserBrowser({
   const [filter, setFilter] = useState(initialFilter)
   const [page, setPage] = useState(initialPage)
   const boxRef = useRef<HTMLDivElement>(null)
-  const { limit, rowStyle } = useFitRows(boxRef)
+  const { limit, rowStyle } = useFitRows(boxRef, 'users')
 
   const query = useQuery({
     queryKey: ['users', q, filter, page, limit],
