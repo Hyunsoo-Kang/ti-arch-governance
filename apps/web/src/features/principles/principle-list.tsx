@@ -83,8 +83,11 @@ export function PrincipleList({
         }),
       ),
   })
-  // 처음 불러올 때와 페이지·필터를 바꿔 다시 불러올 때 모두 표 전체 행을 스켈레톤으로 그린다
-  const loading = limit === null || page.isPending || page.isPlaceholderData
+  // 처음 불러올 때와 페이지·필터를 바꿔 다시 불러올 때 표 전체 행을 스켈레톤으로 그린다.
+  // 화면 크기로 행 수만 바뀌어 다시 불러올 때는 기존 행을 그대로 둬 깜빡이지 않게 한다.
+  const shownFor = useRef(filters)
+  if (page.data && !page.isPlaceholderData) shownFor.current = filters
+  const loading = limit === null || page.isPending || (page.isPlaceholderData && shownFor.current !== filters)
   const items = loading ? [] : (page.data?.items ?? [])
   const total = page.data?.total ?? 0
   const pageCount = page.data ? Math.max(1, Math.ceil(total / page.data.limit)) : 1
@@ -247,16 +250,19 @@ export function PrincipleList({
           <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
         ) : null}
       </div>
-      {total > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[13px] text-muted tabular-nums">{t('range', { from, to, total })}</p>
-          <Pagination
-            page={shownPage}
-            pageCount={pageCount}
-            onChange={(p) => setFilters((f) => ({ ...f, page: p }))}
-          />
-        </div>
-      ) : null}
+      {/* 자리를 항상 잡아 둔다: 이 줄이 생겼다 없어지면 표 높이가 바뀌어 행 수를 다시 계산하며 깜빡인다 */}
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
+        {total > 0 ? (
+          <>
+            <p className="text-[13px] text-muted tabular-nums">{t('range', { from, to, total })}</p>
+            <Pagination
+              page={shownPage}
+              pageCount={pageCount}
+              onChange={(p) => setFilters((f) => ({ ...f, page: p }))}
+            />
+          </>
+        ) : null}
+      </div>
     </div>
   )
 }
