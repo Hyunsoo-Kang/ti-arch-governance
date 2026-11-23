@@ -14,6 +14,8 @@
    주소가 바뀔 때까지 화면 맨 위 얇은 막대를 보여 준다. 화면마다 따로 만들지 않는다.
 4. **높이를 좌우하는 요소는 항상 자리를 잡아 둔다.** 페이지 번호 줄처럼 데이터가 있을 때만 생기는 요소가
    표 상자 높이를 바꾸면, 행 수를 다시 계산하고 다시 불러오며 깜빡인다. 내용이 없어도 `min-h-9` 같은 자리를 유지한다.
+5. **목록 오류는 표 상자 안에 보인다.** 표 위에 오류 알림이 생겼다 없어지면 표 높이가 바뀌어 행 수가 7↔8로 바뀌고
+   다시 불러오는 순환이 생긴다. 오류일 때는 스켈레톤도 멈춘다(`loading = !page.isError && …`).
 
 ## 표(목록) 스켈레톤
 
@@ -27,7 +29,8 @@ const { limit, rowStyle } = useFitRows(boxRef, 'adrs') // 표마다 다른 key
 // 화면 크기로 행 수만 바뀌어 다시 불러올 때는 기존 행을 그대로 둔다(깜빡임 방지).
 const shownFor = useRef(filters)
 if (page.data && !page.isPlaceholderData) shownFor.current = filters
-const loading = limit === null || page.isPending || (page.isPlaceholderData && shownFor.current !== filters)
+const loading =
+  !page.isError && (limit === null || page.isPending || (page.isPlaceholderData && shownFor.current !== filters))
 
 <tbody className="divide-y">
   {loading ? (
@@ -45,7 +48,7 @@ const loading = limit === null || page.isPending || (page.isPlaceholderData && s
   ) : null}
   {items.map(...)}                     // loading 중엔 items = []
 </tbody>
-{loading ? <LoadingStatus label={t('loading')} /> : items.length === 0 ? <Empty /> : null}
+{loading ? <LoadingStatus label={t('loading')} /> : page.error ? <ErrorInBox /> : items.length === 0 ? <Empty /> : null}
 ```
 
 ### 칸 모양(`SkeletonCell`)

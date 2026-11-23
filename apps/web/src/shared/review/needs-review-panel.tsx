@@ -10,19 +10,21 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 
-/** 재검토 필요 원인과 재검토 완료(FR-016, B15) */
+/** 재검토 필요 원인과 재검토 완료(003 FR-016, 004 FR-022). 기준선·ADR 공용 */
 export function NeedsReviewPanel({
+  area = 'baselines',
   code,
   versionNo,
   causes,
   canClear,
 }: {
+  area?: 'baselines' | 'adrs'
   code: string
   versionNo: number
   causes: string[]
   canClear: boolean
 }) {
-  const t = useTranslations('baselines.detail.needsReview')
+  const t = useTranslations(`${area}.detail.needsReview`)
   const problem = useProblemMessage()
   const router = useRouter()
   const [reason, setReason] = useState('')
@@ -65,11 +67,11 @@ export function NeedsReviewPanel({
             onClick={() => {
               setBusy(true)
               setError(null)
+              const options = { params: { path: { code, versionNo } }, body: { reason: reason.trim() } }
               void unwrap(
-                api.DELETE('/api/v1/baselines/{code}/versions/{versionNo}/needs-review', {
-                  params: { path: { code, versionNo } },
-                  body: { reason: reason.trim() },
-                }),
+                area === 'adrs'
+                  ? api.DELETE('/api/v1/adrs/{code}/versions/{versionNo}/needs-review', options)
+                  : api.DELETE('/api/v1/baselines/{code}/versions/{versionNo}/needs-review', options),
               )
                 .then(() => router.refresh())
                 .catch((cause: unknown) => setError(problem(cause)))

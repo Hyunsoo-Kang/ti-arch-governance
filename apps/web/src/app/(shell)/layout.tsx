@@ -1,8 +1,8 @@
 import { cookies } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { type ReactNode, Suspense } from 'react'
-import { fitsFromCookies } from '@/shared/ui/fit-cookie'
 import { RouteProgress } from '@/shared/ui/route-progress'
+import { fitsFromCookies } from '@/shared/ui/fit-cookie'
 import { FitRowsProvider } from '@/shared/ui/use-fit-rows'
 import { getMe } from './me'
 import type { NavGroup, NavItem } from './nav-items'
@@ -42,6 +42,10 @@ export default async function ShellLayout({ children }: { children: ReactNode })
         { href: '/baselines/radar', label: t('radar'), icon: 'radar' },
       ],
     },
+    {
+      label: t('adrGroup'),
+      items: [{ href: '/adrs', label: t('adrs'), icon: 'adrs' }],
+    },
     ...(admin.length > 0 ? [{ label: t('groupAdmin'), items: admin }] : []),
   ]
 
@@ -59,6 +63,9 @@ export default async function ShellLayout({ children }: { children: ReactNode })
             : []),
           ...(me.permissions.includes('baseline.create')
             ? [{ href: '/baselines/new', label: t('newBaseline'), prefix: '/baselines' }]
+            : []),
+          ...(me.permissions.includes('adr.create') || me.permissions.includes('adr.propose')
+            ? [{ href: '/adrs/new', label: t('newAdr'), prefix: '/adrs' }]
             : []),
         ]}
       />

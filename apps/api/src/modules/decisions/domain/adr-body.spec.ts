@@ -20,6 +20,15 @@ describe('ADR 본문 adr@1 (data-model)', () => {
     expect(() => parseBody({ ...body(), extra: 1 })).toThrow(DomainError)
   })
 
+  it('004 이전 본문(범위 없음, 문자열 결정)은 전사 공통 + 대안 1개 결정으로 옮겨 읽는다', () => {
+    const parsed = parseBody({ context: '시험', decision: '관리형 Kafka' })
+    expect(parsed.scope).toEqual({ kind: 'common' })
+    expect(parsed.context).toBe('시험')
+    expect(parsed.options.map((o) => [o.no, o.name])).toEqual([[1, '관리형 Kafka']])
+    expect(parsed.decision).toEqual({ optionNo: 1, rationale: '' })
+    expect(parseBody({}).options).toEqual([])
+  })
+
   it('대안 개수(최대 10)·대안 이름 길이(1~120)·설명(5,000자)·장단점(20개, 각 500자)을 지킨다', () => {
     expect(() =>
       parseBody({

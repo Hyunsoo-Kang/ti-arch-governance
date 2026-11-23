@@ -29,8 +29,11 @@ export function ReviewerPicker<V extends Version>({
   onDone,
   trigger,
   beforeOpen,
+  exception,
 }: {
   area?: ReviewArea
+  /** ADR: 기준선과 어긋난 항목. 있으면 예외 사유와 그 기준선 쪽 검토자가 필요하다(004 FR-008·FR-008a) */
+  exception?: { citation: string; technology: string; requirement: string }[]
   version: V
   divisionNames: Record<string, string>
   mode: 'request' | 'add'
@@ -46,6 +49,9 @@ export function ReviewerPicker<V extends Version>({
   const [picked, setPicked] = useState<string[]>([])
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
+  const [reason, setReason] = useState('')
+  const needsException = mode === 'request' && (exception?.length ?? 0) > 0
+  const reasonOk = !needsException || reason.trim().length >= 10
   const path = { code: version.code, versionNo: version.versionNo }
   const candidates = useQuery({
     queryKey: ['reviewer-candidates', area, version.code, version.versionNo],
@@ -68,7 +74,7 @@ export function ReviewerPicker<V extends Version>({
     try {
       const next = (
         mode === 'request'
-          ? await reviewApi.request(area, path, picked)
+          ? await reviewApi.request(area, path, picked, needsException ? reason.trim() : undefined)
           : await reviewApi.addReviewers(area, path, picked)
       ) as V
       setState('success')
@@ -174,6 +180,32 @@ export function ReviewerPicker<V extends Version>({
             )}
           </div>
 
+          {needsException ? (
+            <div className="flex flex-col gap-2 rounded-xl border border-st-needs/40 bg-st-needs/6 p-3">
+              <p className="text-sm font-bold text-st-needs">{t('exception.title')}</p>
+              <ul className="flex flex-col gap-1 text-xs">
+                {(exception ?? []).map((c) => (
+                  <li key={c.citation} className="flex flex-wrap gap-x-2">
+                    <span className="font-mono font-bold">{c.citation}</span>
+                    <span>{c.technology}</span>
+                    <span className="text-muted">
+                      · {t('exception.requirement', { label: c.requirement })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <label className="flex flex-col gap-1 text-xs text-muted">
+                {t('exception.reason')}
+                <textarea
+                  rows={3}
+                  maxLength={2000}
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  className="w-full resize-y rounded-lg border bg-background px-3 py-2 text-[13px] leading-6 text-foreground focus:border-primary focus:outline-none"
+                />
+              </label>
+            </div>
+          ) : null}
           {missing.length > 0 && picked.length > 0 ? (
             <p role="status" className="text-xs text-st-needs">
               {t('missing', { divisions: missing.map(nameOf).join(', ') })}
@@ -184,7 +216,7 @@ export function ReviewerPicker<V extends Version>({
             type="button"
             state={state}
             successLabel={mode === 'request' ? t('sent') : t('added')}
-            disabled={picked.length === 0 || missing.length > 0}
+            disabled={picked.length === 0 || missing.length > 0 || !reasonOk}
             onClick={() => void submit()}
           >
             <Send aria-hidden className="size-4" />

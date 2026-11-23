@@ -87,7 +87,9 @@ export function BaselineList({
   // 화면 크기로 행 수만 바뀌어 다시 불러올 때는 기존 행을 그대로 둬 깜빡이지 않게 한다.
   const shownFor = useRef(filters)
   if (page.data && !page.isPlaceholderData) shownFor.current = filters
-  const loading = limit === null || page.isPending || (page.isPlaceholderData && shownFor.current !== filters)
+  const loading =
+    !page.isError &&
+    (limit === null || page.isPending || (page.isPlaceholderData && shownFor.current !== filters))
   const items = loading ? [] : (page.data?.items ?? [])
   const total = page.data?.total ?? 0
   const pageCount = page.data ? Math.max(1, Math.ceil(total / page.data.limit)) : 1
@@ -166,7 +168,6 @@ export function BaselineList({
         </label>
       </div>
 
-      {page.error ? <Alert tone="error">{problem(page.error)}</Alert> : null}
       <div ref={boxRef} className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1">
         <table className="w-full table-fixed text-[13px]">
           <caption className="sr-only">{t('caption')}</caption>
@@ -253,6 +254,11 @@ export function BaselineList({
         </table>
         {loading ? (
           <LoadingStatus label={t('loading')} />
+        ) : page.error ? (
+          // 오류는 표 상자 안에 둔다: 표 위에 생겼다 없어지면 표 높이·행 수가 바뀌며 다시 불러온다
+          <div className="px-4 py-6">
+            <Alert tone="error">{problem(page.error)}</Alert>
+          </div>
         ) : items.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
         ) : null}

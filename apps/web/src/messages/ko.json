@@ -174,7 +174,11 @@
     "baselines": "기준선 목록",
     "radar": "기술 기준표",
     "baselineGroup": "기준선",
-    "newBaseline": "새 기준선"
+    "newBaseline": "새 기준선",
+    "adrGroup": "ADR",
+    "adrs": "ADR 목록",
+    "adrTimeline": "결정 타임라인",
+    "newAdr": "새 ADR"
   },
   "area": {
     "AA": "애플리케이션(AA)",
@@ -1305,6 +1309,388 @@
       "division": "소속 부문",
       "submit": "등록",
       "exists": "이미 있는 시스템 \"{name}\"을 골랐습니다"
+    }
+  },
+  "adrs": {
+    "review": {
+      "title": "검토",
+      "progress": "{approved}/{total} 승인",
+      "none": "아직 검토 요청이 없습니다",
+      "common": "전사 공통",
+      "removed": "자격 상실로 빠짐",
+      "decision": {
+        "pending": "대기",
+        "approved": "승인",
+        "rejected": "반려"
+      },
+      "status": {
+        "open": "진행 중",
+        "approved": "승인됨",
+        "rejected": "반려됨",
+        "withdrawn": "철회됨"
+      },
+      "requestedBy": "{name} 님이 {when} 요청",
+      "remove": "{name} 검토자에서 빼기",
+      "commentLabel": "의견",
+      "commentPlaceholder": "승인 의견(선택) 또는 반려 사유를 적어 주세요",
+      "rejectHint": "반려하려면 사유를 {min}자 이상 적어 주세요. 한 명이라도 반려하면 바로 반려됩니다",
+      "approve": "승인",
+      "reject": "반려",
+      "unresolved": "해결되지 않은 댓글이 {count}개 있어요. 그래도 승인할까요?",
+      "approveAnyway": "그래도 승인",
+      "cancel": "취소",
+      "add": "검토자 추가",
+      "withdraw": "검토 요청 철회",
+      "request": {
+        "open": "검토 요청",
+        "title": "검토 요청",
+        "addTitle": "검토자 추가",
+        "lead": "주 영역 아키텍트 중 검토자를 고르세요. 기준선과 어긋나면 그 기준선의 아키텍트도 넣어야 합니다. 이 버전을 고친 사람은 고를 수 없고, 고른 사람 모두가 승인해야 승인됩니다",
+        "close": "닫기",
+        "coverage": "부문별 검토자",
+        "common": "전사 공통",
+        "loading": "검토자 후보를 불러오는 중…",
+        "none": "검토할 수 있는 아키텍트가 없습니다. 관리자에게 역할 부여를 요청해 주세요",
+        "missing": "{divisions} 부문의 검토자가 더 필요합니다",
+        "incomplete": "검토 요청 전에 {fields}을(를) 채워 주세요",
+        "nameField": "ADR 제목",
+        "submit": "{count}명에게 검토 요청",
+        "addSubmit": "{count}명 추가",
+        "sent": "검토를 요청했어요",
+        "added": "검토자를 추가했어요",
+        "exception": {
+          "title": "기준선과 어긋나는 기술이 있어 예외 사유가 필요합니다",
+          "requirement": "{label} 검토자 필요",
+          "reason": "예외 사유(10자 이상)"
+        }
+      }
+    },
+    "lifecycle": {
+      "revise": "개정 초안 만들기",
+      "deprecateRequest": "폐기 요청",
+      "discard": "초안 폐기",
+      "deprecateTitle": "ADR 폐기 요청",
+      "deprecateLead": "폐기는 검토자 전원이 승인해야 확정됩니다. 확정되면 새 문서에서 참조할 수 없고, 참조하던 산출물에 재검토가 표시됩니다",
+      "discardTitle": "초안 폐기",
+      "discardLead": "한 번도 승인되지 않은 초안이라 검토 없이 바로 폐기합니다. ADR은 지워지지 않고 폐기 상태로 남습니다",
+      "close": "닫기",
+      "reason": "사유",
+      "reasonHint": "{min}자 이상 적어 주세요",
+      "replacement": "대체 ADR(선택)",
+      "replacementSearch": "승인된 ADR 검색",
+      "clearReplacement": "대체 ADR 지우기",
+      "reviewers": "검토자",
+      "holdRequest": "길게 눌러 폐기 요청",
+      "holdDiscard": "길게 눌러 폐기",
+      "done": "완료",
+      "needMore": "사유와 검토자를 정하면 요청할 수 있어요",
+      "needReason": "사유를 적으면 폐기할 수 있어요"
+    },
+    "status": {
+      "draft": "작성 중",
+      "in_review": "검토 중",
+      "approved": "승인됨",
+      "rejected": "반려",
+      "waived": "면제",
+      "superseded": "대체됨",
+      "deprecated": "폐기됨",
+      "proposal": "제안",
+      "superseded_by": "대체됨"
+    },
+    "list": {
+      "eyebrow": "DECISIONS",
+      "title": "아키텍처 결정(ADR)",
+      "lead": "결정과 그 배경·대안·근거를 기록합니다. 시스템·기술로 찾고 대체 관계를 따라갑니다",
+      "new": "새 ADR",
+      "timeline": "타임라인",
+      "search": "ID·제목·배경·대안 검색",
+      "status": "상태",
+      "division": "사업부문",
+      "area": "주 영역",
+      "technology": "관련 기술",
+      "system": "대상 시스템",
+      "includeRetired": "대체·폐기 포함",
+      "all": "전체",
+      "empty": "조건에 맞는 ADR이 없습니다",
+      "loading": "ADR을 불러오는 중",
+      "range": "{total}개 중 {from}–{to}",
+      "caption": "ADR 목록",
+      "common": "전사 공통",
+      "exception": "예외",
+      "col": {
+        "code": "ID",
+        "title": "제목",
+        "decision": "결정",
+        "systems": "대상 시스템",
+        "status": "상태",
+        "updated": "수정"
+      },
+      "clear": "{name} 필터 지우기"
+    },
+    "new": {
+      "eyebrow": "NEW DECISION",
+      "title": "새 ADR",
+      "lead": "주 영역과 적용 범위를 고르고 제목을 정하면 초안이 만들어집니다",
+      "titleField": "ADR 제목",
+      "titleHint": "예: 주문 이벤트는 Kafka로 전달한다. 배경·대안은 다음 화면에서 씁니다",
+      "area": "주 아키텍처 영역",
+      "areaHint": "이 영역의 아키텍트가 검토합니다",
+      "submit": "초안 만들기",
+      "proposalNote": "아키텍트가 아니어서 제안으로 만들어집니다. 같은 부문·영역 아키텍트가 넘겨받아 검토를 요청합니다",
+      "created": "초안을 만들었어요",
+      "noScope": "ADR을 만들 수 있는 부문 권한이 없습니다"
+    },
+    "editor": {
+      "scope": {
+        "label": "적용 범위",
+        "hint": "전사 공통이거나 사업부문을 하나 이상 고릅니다. 내가 아키텍트인 부문만 바꿀 수 있어요",
+        "common": "전사 공통",
+        "noPermission": "이 부문의 아키텍트만 바꿀 수 있습니다",
+        "empty": "부문을 하나 이상 고르세요"
+      },
+      "field": {
+        "title": {
+          "label": "ADR 제목"
+        },
+        "context": {
+          "label": "배경(Context)",
+          "hint": "무엇이 문제이고 왜 지금 결정해야 하는지 씁니다"
+        },
+        "statement": {
+          "label": "배경"
+        },
+        "rationale": {
+          "label": "결정 이유"
+        },
+        "implications": {
+          "label": "결과"
+        }
+      },
+      "save": {
+        "idle": "저장됨",
+        "saved": "저장됨",
+        "dirty": "저장 대기",
+        "saving": "저장 중…",
+        "error": "저장 실패 · 다시 시도합니다",
+        "conflict": "다른 변경과 충돌"
+      },
+      "problems": {
+        "title": "검토 요청 전에 확인할 것",
+        "warning": "경고"
+      },
+      "lead": "입력하면 자동으로 저장됩니다. 대안을 2개 이상 적고 하나를 결정으로 고른 뒤 검토를 요청하세요",
+      "readOnly": "이 버전은 편집할 수 없습니다. 상세 화면에서 내용을 볼 수 있어요",
+      "lockedReview": "검토 중이라 내용을 고칠 수 없습니다. 고치려면 검토 요청을 철회하세요",
+      "view": "상세 보기",
+      "editors": "이 버전을 고친 사람",
+      "editorsHint": "이 버전을 고친 사람은 검토자가 될 수 없습니다",
+      "drivers": {
+        "label": "결정 동인(Decision Drivers)",
+        "hint": "결정을 좌우하는 요구·제약을 한 줄씩 적습니다",
+        "add": "동인 추가",
+        "placeholder": "예: 초당 5천 건 처리",
+        "remove": "결정 동인 {n}번째 줄 지우기"
+      },
+      "options": {
+        "label": "검토한 대안(Considered Options)",
+        "hint": "2개 이상 적고 하나를 결정으로 고릅니다. 화살표로 순서를 바꿀 수 있어요",
+        "add": "대안 추가",
+        "name": "대안 이름",
+        "description": "설명",
+        "pros": "장점",
+        "cons": "단점",
+        "addPro": "장점 추가",
+        "addCon": "단점 추가",
+        "choose": "이 대안으로 결정",
+        "chosen": "결정한 대안",
+        "remove": "대안 {name} 지우기",
+        "new": "새 대안",
+        "locked": "개정에서는 결정한 대안을 바꿀 수 없습니다",
+        "supersedeHint": "결정을 바꾸려면 이 ADR을 대체하는 새 ADR을 만드세요",
+        "supersede": "새 ADR로 대체",
+        "moveUp": "대안 {name} 위로",
+        "moveDown": "대안 {name} 아래로",
+        "removeLine": "{label} {n}번째 줄 지우기",
+        "placeholder": "한 줄로 적기"
+      },
+      "decision": {
+        "label": "결정 이유",
+        "hint": "고른 대안이 동인을 어떻게 만족하는지 씁니다",
+        "none": "아직 결정한 대안이 없습니다"
+      },
+      "consequences": {
+        "label": "결과(Consequences)",
+        "positive": "좋은 점",
+        "negative": "나쁜 점",
+        "risks": "위험",
+        "add": "추가",
+        "placeholder": "한 줄로 적기",
+        "remove": "{label} {n}번째 줄 지우기"
+      },
+      "technologies": {
+        "label": "관련 기술",
+        "hint": "이 결정으로 채택·사용하는 기술. 기준선과 자동으로 대조합니다",
+        "add": "기술 추가",
+        "remove": "{name} 빼기"
+      },
+      "systems": {
+        "label": "대상 시스템",
+        "hint": "이 결정이 적용되는 시스템"
+      },
+      "grounds": {
+        "label": "근거",
+        "hint": "승인된 원칙 버전이나 기준선 항목을 인용합니다",
+        "principles": "원칙",
+        "baselines": "기준선 항목",
+        "search": "원칙·기준선 검색",
+        "empty": "근거가 없습니다",
+        "remove": "{citation} 빼기",
+        "noResults": "고를 수 있는 원칙·기준선이 없습니다"
+      },
+      "supersedes": {
+        "label": "대체할 ADR",
+        "hint": "이 ADR이 승인되면 고른 ADR은 대체됨이 됩니다",
+        "search": "승인된 ADR 검색",
+        "empty": "대체할 ADR이 없습니다",
+        "remove": "{code} 빼기",
+        "noResults": "대체할 수 있는 승인된 ADR이 없습니다"
+      },
+      "conformance": {
+        "title": "기준선 대비",
+        "ok": "기준선과 어긋나는 기술이 없습니다",
+        "lead": "아래 기술이 기준선에서 금지이거나 퇴출 기한이 지났습니다. 검토를 요청할 때 예외 사유를 적고, 그 기준선의 아키텍트를 검토자로 넣어야 합니다",
+        "level": {
+          "prohibited": "금지",
+          "sunset": "퇴출 기한 지남"
+        }
+      },
+      "proposal": {
+        "waiting": "아키텍트 넘겨받기 대기 중인 제안입니다. 같은 부문·영역 아키텍트가 넘겨받아야 검토를 요청할 수 있어요",
+        "takeover": "담당자로 넘겨받기",
+        "return": "제안 돌려보내기",
+        "returnTitle": "제안 돌려보내기",
+        "returnLead": "사유와 함께 제안을 폐기하고 작성자에게 알립니다",
+        "reason": "사유(10자 이상)",
+        "submit": "돌려보내기",
+        "close": "닫기",
+        "taken": "넘겨받았어요"
+      },
+      "untitled": "제목 없는 ADR",
+      "pageLead": "입력하면 자동으로 저장됩니다",
+      "toDetail": "상세 보기"
+    },
+    "detail": {
+      "decision": "결정",
+      "noDecision": "아직 결정한 대안이 없습니다",
+      "context": "배경",
+      "drivers": "결정 동인",
+      "options": "검토한 대안",
+      "chosen": "결정",
+      "pros": "장점",
+      "cons": "단점",
+      "consequences": "결과",
+      "technologies": "관련 기술",
+      "systems": "대상 시스템",
+      "grounds": "근거",
+      "supersedes": "이 ADR이 대체한 결정",
+      "supersededBy": "이 ADR을 대체한 결정",
+      "exception": "기준선 예외",
+      "exceptionLead": "기준선과 어긋나는 결정이라 예외 사유와 함께 승인되었습니다",
+      "referencedBy": "이 ADR을 참조하는 산출물",
+      "history": "버전 이력",
+      "owner": "담당자",
+      "author": "작성자",
+      "compare": "버전 비교",
+      "graph": "관계 보기",
+      "print": "인쇄·PDF",
+      "edit": "초안 편집",
+      "supersede": "새 ADR로 대체",
+      "copyOption": "대안 인용 복사",
+      "none": "없음",
+      "superseded": "이 ADR은 {code}로 대체되었습니다",
+      "deprecated": "폐기된 ADR입니다. 새 문서에서 근거로 쓸 수 없습니다",
+      "openDraft": "진행 중인 개정 초안 v{versionNo} 보기",
+      "latest": "최신 승인본 v{versionNo} 보기",
+      "supersededVersion": "이 버전은 대체되었습니다.",
+      "needsReview": {
+        "title": "재검토 필요",
+        "lead": "근거가 바뀌었습니다. 결정이 여전히 유효하면 의견을 남겨 재검토 완료로 표시하고, 아니면 개정하거나 새 ADR로 대체하세요",
+        "reason": "판단 의견",
+        "reasonHint": "10자 이상",
+        "submit": "재검토 완료",
+        "done": "재검토 완료를 남겼어요"
+      },
+      "approvedBy": "승인 {names}",
+      "versionLabel": "v{versionNo}",
+      "refState": {
+        "current": "",
+        "superseded": "대체됨",
+        "deprecated": "폐기됨"
+      },
+      "latestRef": "최신 v{version}",
+      "technologyDecisions": "이 기술을 다룬 결정 {count}건"
+    },
+    "compare": {
+      "title": "버전 비교",
+      "base": "이전",
+      "target": "비교",
+      "noChanges": "바뀐 내용이 없습니다",
+      "added": "추가",
+      "removed": "삭제",
+      "changed": "변경",
+      "decisionChanged": "결정이 바뀜",
+      "fields": {
+        "title": "제목",
+        "context": "배경",
+        "drivers": "결정 동인",
+        "options": "대안",
+        "decision": "결정 이유",
+        "consequences": "결과",
+        "technologies": "관련 기술",
+        "systems": "대상 시스템",
+        "grounds": "근거"
+      }
+    },
+    "graph": {
+      "title": "관계 보기",
+      "lead": "대체 사슬과 근거, 같은 기술을 다룬 결정을 이어서 봅니다",
+      "table": "표로 보기",
+      "diagram": "그림으로 보기",
+      "grounds": "근거",
+      "chain": "대체 사슬",
+      "related": "같은 기술",
+      "hidden": "볼 권한이 없는 산출물",
+      "kind": {
+        "supersedes": "대체",
+        "grounds": "근거",
+        "shares-technology": "같은 기술"
+      },
+      "col": {
+        "from": "출발",
+        "relation": "관계",
+        "to": "도착"
+      }
+    },
+    "timeline": {
+      "eyebrow": "TIMELINE",
+      "title": "결정 타임라인",
+      "lead": "시스템이나 기술 하나를 골라 결정이 언제 어떻게 바뀌었는지 봅니다",
+      "system": "대상 시스템",
+      "technology": "기술",
+      "pick": "시스템이나 기술을 고르세요",
+      "empty": "이 대상의 결정 기록이 없습니다",
+      "kind": {
+        "approved": "승인",
+        "superseded": "대체됨",
+        "deprecated": "폐기"
+      },
+      "by": "→ {code}"
+    },
+    "print": {
+      "title": "ADR 인쇄본",
+      "exportedBy": "반출 {name} · {at}",
+      "print": "인쇄",
+      "watermark": "반출본 · {name} · {at}"
     }
   }
 }

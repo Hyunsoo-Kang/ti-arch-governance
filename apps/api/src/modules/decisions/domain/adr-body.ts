@@ -106,7 +106,7 @@ export function emptyBody(scope: AdrScope): AdrBody {
 
 /** 저장된 본문을 읽는다(data-model adr@1). */
 export function parseBody(raw: unknown): AdrBody {
-  const result = bodySchema.safeParse(raw)
+  const result = bodySchema.safeParse(upgradeLegacy(raw))
   if (!result.success)
     throw new DomainError('validation', 'ADR 본문 오류', {
       errors: [{ field: 'body', message: 'ADR 본문 형식이 올바르지 않습니다' }],
@@ -115,6 +115,28 @@ export function parseBody(raw: unknown): AdrBody {
   return body.scope.kind === 'divisions'
     ? { ...body, scope: { kind: 'divisions', codes: [...new Set(body.scope.codes)].sort() } }
     : body
+}
+
+/**
+ * 004 이전(공통 기반 단계)에 만든 ADR 본문은 `context`·문자열 `decision` 정도만 있고 `scope`가 없다.
+ * 그런 본문만 새 형식으로 옮겨 읽는다: 범위는 전사 공통, 문자열 결정은 대안 1개 + 그 대안을 결정으로.
+ * `scope`가 있는 본문은 그대로 엄격하게 검사한다.
+ */
+export function upgradeLegacy(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw) || 'scope' in raw) return raw
+  const old = raw as Record<string, unknown>
+  const text = (value: unknown, max: number) => (typeof value === 'string' ? value.slice(0, max) : '')
+  const decision = text(old['decision'], OPTION_NAME_MAX).trim()
+  return {
+    ...emptyBody({ kind: 'common' }),
+    context: text(old['context'], CONTEXT_MAX),
+    ...(decision
+      ? {
+          options: [{ no: 1, name: decision, description: '', pros: [], cons: [] }],
+          decision: { optionNo: 1, rationale: '' },
+        }
+      : {}),
+  }
 }
 
 export function scopeDivisions(scope: AdrScope): DivisionCode[] {

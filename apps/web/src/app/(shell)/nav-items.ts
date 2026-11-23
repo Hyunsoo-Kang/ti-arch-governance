@@ -1,5 +1,14 @@
 export type NavIcon =
-  'home' | 'users' | 'audit' | 'taxonomy' | 'principles' | 'catalog' | 'baselines' | 'radar'
+  | 'home'
+  | 'users'
+  | 'audit'
+  | 'taxonomy'
+  | 'principles'
+  | 'catalog'
+  | 'baselines'
+  | 'radar'
+  | 'adrs'
+  | 'timeline'
 
 export interface NavItem {
   href: string

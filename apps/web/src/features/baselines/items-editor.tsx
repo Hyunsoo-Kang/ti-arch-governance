@@ -27,7 +27,7 @@ import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { LEVEL_META, LEVELS, type Level, LevelBadge } from './level-badge'
 import { type CategoryOption, CategoryPicker, templateOf } from '@/shared/ui/category-picker'
 import { type CustomSpec, SpecFields } from './spec-fields'
-import { TechnologyCombobox } from './technology-combobox'
+import { TechnologyCombobox } from '@/shared/ui/technology-combobox'
 
 type ItemView = Schemas['ItemDto']
 type Relation = Schemas['TechnologyRelationDto']

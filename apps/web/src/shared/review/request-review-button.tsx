@@ -14,8 +14,10 @@ export function RequestReviewButton<V extends ReviewableVersion>({
   beforeOpen,
   onDone,
   className,
+  exception,
 }: {
   area?: ReviewArea
+  exception?: { citation: string; technology: string; requirement: string }[]
   version: V
   divisionNames: Record<string, string>
   beforeOpen?: () => Promise<unknown>
@@ -31,6 +33,7 @@ export function RequestReviewButton<V extends ReviewableVersion>({
       divisionNames={divisionNames}
       mode="request"
       beforeOpen={beforeOpen}
+      exception={exception}
       onDone={(next) => (onDone ? onDone(next) : router.refresh())}
       trigger={
         <Button type="button" size="sm" className={className}>

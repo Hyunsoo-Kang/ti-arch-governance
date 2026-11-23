@@ -18,7 +18,7 @@ import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
 import { BasePicker, GroundsPicker } from './reference-pickers'
-import type { CategoryOption } from './technology-combobox'
+import type { CategoryOption } from '@/shared/ui/technology-combobox'
 import { type DraftItem, ItemsEditor, newKey, specStateOf, specsOf } from './items-editor'
 
 type Version = Schemas['BaselineVersionDto']

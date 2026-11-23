@@ -43,7 +43,7 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 - [X] T001 ADR-0021(수행팀 ADR 제안 + 검토자 요건 확장 지점)을 Proposed로 쓰고 색인에 더한다: `docs/adr/0021-adr-proposals-and-reviewer-requirements.md`, `docs/adr/README.md`
 - [X] T002 [P] 001 spec 역할표(FR-014)의 수행팀 칸을 "리뷰 요청, 체크리스트 응답, ADR 제안"으로 고친다: `specs/001-common-foundation/spec.md`
 - [X] T003 [P] `decisions` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/decisions/decisions.module.ts`, `apps/api/src/modules/decisions/index.ts`, `apps/api/src/app.module.ts`
-- [ ] T004 [P] 웹 메시지 네임스페이스 `adrs`·`systems`와 사이드바 "ADR" 그룹(목록·타임라인), ADR 화면의 사이드바 주 버튼 "새 ADR"(`prefix: '/adrs'`, 권한 `adr.create`): `apps/web/src/messages/ko.json`, `apps/web/src/app/(shell)/layout.tsx`, `apps/web/src/app/(shell)/sidebar.tsx`
+- [X] T004 [P] 웹 메시지 네임스페이스 `adrs`·`systems`와 사이드바 "ADR" 그룹(목록·타임라인), ADR 화면의 사이드바 주 버튼 "새 ADR"(`prefix: '/adrs'`, 권한 `adr.create`): `apps/web/src/messages/ko.json`, `apps/web/src/app/(shell)/layout.tsx`, `apps/web/src/app/(shell)/sidebar.tsx`
 
 ---
 
@@ -102,8 +102,8 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 - [X] T029 [US1] 작성 서비스: 생성(아키텍트·제안), 초안 저장(번호·근거·관련 기술·시스템 resolve·대체 지정), 넘겨받기(`transferOwner`, 제안 작성자 편집자 유지, `adr_proposal_waiting` 할 일 정리), 제안 돌려보내기(아키텍트, 사유 10자 이상 → 폐기 + 작성자 알림 + 대기 할 일 정리, FR-001a)(D5·D6): `apps/api/src/modules/decisions/application/adr-writer.ts`
 - [X] T030 [US1] 버전 뷰(본문 해석·근거 상태·기준선 대비 결과·사전 검사·권한·etag): `apps/api/src/modules/decisions/application/adr-views.ts`
 - [X] T031 [US1] 컨트롤러·DTO(`POST /adrs`, `GET/PATCH /adrs/{code}/versions/{n}`, `POST /adrs/{code}/takeover`, `POST /adrs/{code}/proposal-return`, `grounds-candidates`, `supersede-candidates`)와 OpenAPI·클라이언트 재생성: `apps/api/src/modules/decisions/presentation/adrs.controller.ts`, `apps/api/src/modules/decisions/presentation/dto/adr.dto.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T032 [P] [US1] 새 ADR 화면(제목·주 영역·적용 범위, 제안 안내): `apps/web/src/app/(shell)/adrs/new/page.tsx`, `apps/web/src/features/adrs/new-adr-form.tsx`
-- [ ] T033 [US1] ADR 편집기: 배경·결정 동인 목록·대안 표(장단점 목록, 끌기·키보드 순서)·결정 선택·결과 3갈래·관련 기술(기술 콤보박스)·시스템(시스템 콤보박스)·근거 선택기(원칙·기준선 항목)·대체 선택기·사전 검사 패널·자동 저장·충돌 대화상자, 제안이면 "넘겨받기 대기"/아키텍트에게 "담당자로 넘겨받기"·"제안 돌려보내기": `apps/web/src/app/(shell)/adrs/[code]/edit/page.tsx`, `apps/web/src/features/adrs/adr-editor.tsx`, `apps/web/src/features/adrs/options-editor.tsx`, `apps/web/src/features/adrs/list-field.tsx`, `apps/web/src/features/adrs/reference-pickers.tsx`
+- [X] T032 [P] [US1] 새 ADR 화면(제목·주 영역·적용 범위, 제안 안내): `apps/web/src/app/(shell)/adrs/new/page.tsx`, `apps/web/src/features/adrs/new-adr-form.tsx`
+- [X] T033 [US1] ADR 편집기: 배경·결정 동인 목록·대안 표(장단점 목록, 끌기·키보드 순서)·결정 선택·결과 3갈래·관련 기술(기술 콤보박스)·시스템(시스템 콤보박스)·근거 선택기(원칙·기준선 항목)·대체 선택기·사전 검사 패널·자동 저장·충돌 대화상자, 제안이면 "넘겨받기 대기"/아키텍트에게 "담당자로 넘겨받기"·"제안 돌려보내기": `apps/web/src/app/(shell)/adrs/[code]/edit/page.tsx`, `apps/web/src/features/adrs/adr-editor.tsx`, `apps/web/src/features/adrs/options-editor.tsx`, `apps/web/src/features/adrs/list-field.tsx`, `apps/web/src/features/adrs/reference-pickers.tsx`
 
 **Checkpoint**: ADR 초안·제안을 쓰고 넘겨받을 수 있다.
 
@@ -143,8 +143,8 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 ### Implementation for User Story 3
 
 - [X] T040 [US3] 조회 서비스(목록·상세·기술별 결정)와 컨트롤러(`GET /adrs`, `GET /adrs/{code}`, `GET /technologies/{id}/decisions`, `POST /adrs/exports`), 전역 검색 ADR 링크: `apps/api/src/modules/decisions/application/adr-queries.ts`, `apps/api/src/modules/decisions/application/adr-exports.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`, `apps/api/src/modules/search/application/search.query.ts`
-- [ ] T041 [P] [US3] 목록 화면(이미지 헤더·한 줄 툴바·표준 드롭다운·투명 표·번호 페이지네이션): `apps/web/src/app/(shell)/adrs/page.tsx`, `apps/web/src/features/adrs/adr-list.tsx`, `apps/web/src/features/adrs/adr-filters.ts`
-- [ ] T042 [US3] 상세 화면(결정 요약 → 배경·동인 → 대안 비교 표 → 결과 → 관련 기술·시스템 → 근거·대체·예외 → 참조 산출물 → 버전 이력 → 댓글, 사이드 패널에 공용 메타데이터 편집기로 기술 카테고리(대분류)·태그 지정 FR-003)과 버전 주소·인용 복사(ADR·대안): `apps/web/src/app/(shell)/adrs/[code]/page.tsx`, `apps/web/src/app/(shell)/adrs/[code]/v/[versionNo]/page.tsx`, `apps/web/src/features/adrs/decision-summary.tsx`, `apps/web/src/features/adrs/options-table.tsx`
+- [X] T041 [P] [US3] 목록 화면(이미지 헤더·한 줄 툴바·표준 드롭다운·투명 표·번호 페이지네이션): `apps/web/src/app/(shell)/adrs/page.tsx`, `apps/web/src/features/adrs/adr-list.tsx`, `apps/web/src/features/adrs/adr-filters.ts`
+- [X] T042 [US3] 상세 화면(결정 요약 → 배경·동인 → 대안 비교 표 → 결과 → 관련 기술·시스템 → 근거·대체·예외 → 참조 산출물 → 버전 이력 → 댓글, 사이드 패널에 공용 메타데이터 편집기로 기술 카테고리(대분류)·태그 지정 FR-003)과 버전 주소·인용 복사(ADR·대안): `apps/web/src/app/(shell)/adrs/[code]/page.tsx`, `apps/web/src/app/(shell)/adrs/[code]/v/[versionNo]/page.tsx`, `apps/web/src/features/adrs/decision-summary.tsx`, `apps/web/src/features/adrs/options-table.tsx`
 - [ ] T043 [P] [US3] 버전 비교 화면: `apps/web/src/app/(shell)/adrs/[code]/compare/page.tsx`, `apps/web/src/features/adrs/adr-diff.tsx`
 - [ ] T044 [P] [US3] 인쇄본(워터마크·반출 기록): `apps/web/src/app/(print)/adrs/[code]/print/page.tsx`, `apps/web/src/features/adrs/adr-print.tsx`
 - [ ] T045 [US3] 기술 기준표 패널과 기준선 상세 항목에 "이 기술을 다룬 결정 N건" 링크: `apps/web/src/features/baselines/radar-board.tsx`, `apps/web/src/features/baselines/effective-items-table.tsx`, `apps/web/src/features/adrs/technology-decisions.tsx`
@@ -169,7 +169,7 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 - [X] T049 [P] [US4] 대체·결정 고정 도메인(D7·D13): `apps/api/src/modules/decisions/domain/supersede.ts`, `apps/api/src/modules/decisions/domain/decision-lock.ts`
 - [X] T050 [US4] 개정·대체 초안·승인 후크(대체 적용, `afterApproved`)·폐기 — data-model `Adr.supersededByArtifactId`: `apps/api/src/modules/decisions/application/adr-writer.ts`, `apps/api/src/modules/decisions/application/adr-review.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`
-- [ ] T051 [US4] 화면: 개정·폐기 단추(공용 lifecycle-actions), 결정 고정 안내 + "새 ADR로 대체", 상태 표시(승인됨·대체됨 → ADR·폐기됨·제안): `apps/web/src/features/adrs/adr-editor.tsx`, `apps/web/src/features/adrs/adr-status-badge.tsx`, `apps/web/src/app/(shell)/adrs/[code]/page.tsx`
+- [X] T051 [US4] 화면: 개정·폐기 단추(공용 lifecycle-actions), 결정 고정 안내 + "새 ADR로 대체", 상태 표시(승인됨·대체됨 → ADR·폐기됨·제안): `apps/web/src/features/adrs/adr-editor.tsx`, `apps/web/src/features/adrs/adr-status-badge.tsx`, `apps/web/src/app/(shell)/adrs/[code]/page.tsx`
 
 **Checkpoint**: 결정의 변화가 대체 사슬로 남는다.
 
@@ -183,7 +183,7 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 - [X] T052 [P] [US5] 통합 테스트: 근거 원칙·기준선 개정·폐기 시 ADR 재검토 필요·원인 문구·할 일, 재검토 완료(같은 영역 아키텍트, 10자) 감사, 다른 영역 403: `apps/api/test/integration/decisions.int.spec.ts`
 - [X] T053 [US5] 재검토 원인 계산과 `DELETE /adrs/{code}/versions/{n}/needs-review`: `apps/api/src/modules/decisions/application/adr-views.ts`, `apps/api/src/modules/decisions/application/adr-review.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`
-- [ ] T054 [US5] 상세 화면 재검토 필요 패널(원인·재검토 완료): `apps/web/src/features/adrs/needs-review-panel.tsx`, `apps/web/src/app/(shell)/adrs/[code]/page.tsx`
+- [X] T054 [US5] 상세 화면 재검토 필요 패널(원인·재검토 완료): `apps/web/src/features/adrs/needs-review-panel.tsx`, `apps/web/src/app/(shell)/adrs/[code]/page.tsx`
 
 ---
 

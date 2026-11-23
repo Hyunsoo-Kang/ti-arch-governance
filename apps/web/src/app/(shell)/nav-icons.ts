@@ -1,5 +1,7 @@
 import {
   BookOpenText,
+  GitBranch,
+  History,
   House,
   Landmark,
   LayoutGrid,
@@ -20,4 +22,6 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   catalog: BookOpenText,
   baselines: Layers,
   radar: LayoutGrid,
+  adrs: GitBranch,
+  timeline: History,
 }

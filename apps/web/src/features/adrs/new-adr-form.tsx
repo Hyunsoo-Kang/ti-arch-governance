@@ -1,0 +1,171 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useState } from 'react'
+import { api } from '@/shared/lib/api/client'
+import { unwrap } from '@/shared/lib/api/unwrap'
+import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { cn } from '@/shared/lib/cn'
+import { Alert } from '@/shared/ui/field'
+import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import type { DivisionOption, ScopeCode } from '@/shared/review/scope-picker'
+
+type Area = 'AA' | 'TA' | 'DA'
+type Scope = { kind: 'common' } | { kind: 'divisions'; codes: ScopeCode[] }
+const AREAS: readonly Area[] = ['AA', 'TA', 'DA']
+
+/**
+ * 새 ADR(004 FR-001, ADR-0021): 아키텍트는 쓸 수 있는 영역·범위에서, 공통개발·수행팀은 소속 범위에서 제안으로 만든다.
+ */
+export function NewAdrForm({
+  writable: architect,
+  proposer,
+  divisions,
+}: {
+  writable: Partial<Record<Area, { common: boolean; divisions: ScopeCode[] }>>
+  proposer: { common: boolean; divisions: ScopeCode[] } | null
+  divisions: DivisionOption[]
+}) {
+  const t = useTranslations('adrs.new')
+  const ts = useTranslations('adrs.editor.scope')
+  const writable: Partial<Record<Area, { common: boolean; divisions: ScopeCode[] }>> = proposer
+    ? { AA: proposer, TA: proposer, DA: proposer }
+    : architect
+  const problem = useProblemMessage()
+  const router = useRouter()
+  const areas = AREAS.filter((a) => writable[a])
+  const [area, setArea] = useState<Area>(areas[0] ?? 'TA')
+  const allowed = writable[area] ?? { common: false, divisions: [] }
+  const initialScope = (): Scope =>
+    allowed.divisions.length > 0
+      ? { kind: 'divisions', codes: [allowed.divisions[0] as ScopeCode] }
+      : { kind: 'common' }
+  const [scope, setScope] = useState<Scope>(initialScope)
+  const [name, setName] = useState('')
+  const [state, setState] = useState<LoadingState>('idle')
+  const [error, setError] = useState<string | null>(null)
+  const codes = scope.kind === 'divisions' ? scope.codes : []
+  const ready = name.trim().length > 0 && (scope.kind === 'common' || codes.length > 0)
+
+  async function submit() {
+    setState('loading')
+    setError(null)
+    try {
+      const { code } = await unwrap(api.POST('/api/v1/adrs', { body: { area, title: name.trim(), scope } }))
+      setState('success')
+      router.push(`/adrs/${code}/edit`)
+    } catch (cause) {
+      setState('idle')
+      setError(problem(cause))
+    }
+  }
+
+  return (
+    <form
+      className="mx-auto flex max-w-xl flex-col gap-6 rounded-2xl border bg-surface p-6 shadow-card"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (ready) void submit()
+      }}
+    >
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-sm font-black text-brand">{t('area')}</legend>
+        <p className="text-xs text-muted">{t('areaHint')}</p>
+        <div role="radiogroup" aria-label={t('area')} className="flex gap-2">
+          {areas.map((a) => (
+            <button
+              key={a}
+              type="button"
+              role="radio"
+              aria-checked={area === a}
+              onClick={() => {
+                setArea(a)
+                const next = writable[a]
+                setScope(
+                  next && next.divisions.length > 0
+                    ? { kind: 'divisions', codes: [next.divisions[0] as ScopeCode] }
+                    : { kind: 'common' },
+                )
+              }}
+              className={cn(
+                'h-9 rounded-full border px-5 text-sm font-black transition-colors',
+                area === a ? 'border-primary bg-primary text-white' : 'bg-background hover:bg-surface-2',
+              )}
+            >
+              {a}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-sm font-black text-brand">{ts('label')}</legend>
+        <p className="text-xs text-muted">{ts('hint')}</p>
+        <div className="flex flex-wrap gap-2">
+          {allowed.common ? (
+            <button
+              type="button"
+              aria-pressed={scope.kind === 'common'}
+              onClick={() => setScope({ kind: 'common' })}
+              className={cn(
+                'h-9 rounded-full border px-4 text-sm font-bold transition-colors',
+                scope.kind === 'common'
+                  ? 'border-primary bg-primary text-white'
+                  : 'bg-background hover:bg-surface-2',
+              )}
+            >
+              {ts('common')}
+            </button>
+          ) : null}
+          {divisions
+            .filter((d) => allowed.divisions.includes(d.code))
+            .map((d) => {
+              const on = codes.includes(d.code)
+              return (
+                <button
+                  key={d.code}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() =>
+                    setScope({
+                      kind: 'divisions',
+                      codes: on ? codes.filter((c) => c !== d.code) : [...codes, d.code],
+                    })
+                  }
+                  className={cn(
+                    'h-9 rounded-full border px-4 text-sm font-bold transition-colors',
+                    on ? 'border-primary bg-primary/10 text-primary' : 'bg-background hover:bg-surface-2',
+                  )}
+                >
+                  {d.name}
+                </button>
+              )
+            })}
+        </div>
+      </fieldset>
+
+      <SpringyInput
+        label={t('titleField')}
+        value={name}
+        maxLength={120}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <p className="-mt-3 text-xs text-muted">{t('titleHint')}</p>
+      {proposer ? (
+        <p
+          role="note"
+          className="rounded-xl border border-st-waiver/40 bg-st-waiver/6 p-3 text-xs leading-relaxed text-st-waiver"
+        >
+          {t('proposalNote')}
+        </p>
+      ) : null}
+
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      <LoadingButton type="submit" state={state} successLabel={t('created')} disabled={!ready}>
+        {t('submit')}
+      </LoadingButton>
+    </form>
+  )
+}
