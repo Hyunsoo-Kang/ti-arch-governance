@@ -66,7 +66,7 @@ export function checkTemplate(raw: unknown): SpecField[] {
   const fields = result.data.map((f) => ({
     ...f,
     label: f.label.trim(),
-    unit: f.type === 'number' ? (f.unit?.trim() || null) : null,
+    unit: f.type === 'number' ? f.unit?.trim() || null : null,
     bound: f.type === 'number' ? f.bound : null,
     options: f.type === 'select' ? [...new Set(f.options.map((o) => o.trim()))] : [],
   }))
@@ -92,7 +92,8 @@ export function readTemplate(raw: unknown): SpecField[] {
 function checkValue(type: SpecType, value: string, options: readonly string[]): string | null {
   if (type === 'number' && !NUMBER.test(value)) return '숫자를 입력해 주세요'
   if (type === 'boolean' && value !== 'true' && value !== 'false') return '예 또는 아니오를 골라 주세요'
-  if (type === 'date' && (!DATE.test(value) || Number.isNaN(Date.parse(value)))) return '날짜 형식은 YYYY-MM-DD입니다'
+  if (type === 'date' && (!DATE.test(value) || Number.isNaN(Date.parse(value))))
+    return '날짜 형식은 YYYY-MM-DD입니다'
   if (type === 'select' && !options.includes(value)) return '보기 중에서 골라 주세요'
   return null
 }
@@ -134,7 +135,14 @@ export function normalizeSpecs(
         errors.push({ field: at, message: `${tmpl.label}: ${problem}` })
         return
       }
-      result.push({ key: tmpl.key, label: tmpl.label, type: tmpl.type, unit: tmpl.unit, bound: tmpl.bound, value })
+      result.push({
+        key: tmpl.key,
+        label: tmpl.label,
+        type: tmpl.type,
+        unit: tmpl.unit,
+        bound: tmpl.bound,
+        value,
+      })
       return
     }
     const label = (input.label ?? '').trim()
@@ -149,7 +157,8 @@ export function normalizeSpecs(
     seen.add(`label:${label}`)
     result.push({ key: null, label, type: 'text', unit: null, bound: null, value })
   })
-  if (result.length > SPECS_MAX) errors.push({ field: `${field}.specs`, message: `스펙은 최대 ${SPECS_MAX}개입니다` })
+  if (result.length > SPECS_MAX)
+    errors.push({ field: `${field}.specs`, message: `스펙은 최대 ${SPECS_MAX}개입니다` })
   if (errors.length > 0) throw invalid(errors)
   return result
 }

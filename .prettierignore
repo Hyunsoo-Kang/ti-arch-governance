@@ -11,3 +11,4 @@ docs/design/
 .specify/
 specs/
 *.md
+apps/web/next-env.d.ts

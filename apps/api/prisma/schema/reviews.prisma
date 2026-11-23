@@ -41,6 +41,7 @@ model ArtifactReviewRequest {
   version   ArtifactVersion    @relation(fields: [versionId], references: [id])
   reviewers ArtifactReviewer[]
 
+  @@unique([versionId], map: "artifact_review_request_open_key", where: raw("status = 'open'"))
   @@index([versionId, requestedAt], map: "artifact_review_request_version_idx")
   @@map("artifact_review_request")
 }

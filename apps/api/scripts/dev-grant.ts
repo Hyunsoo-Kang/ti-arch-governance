@@ -11,13 +11,16 @@ async function main(): Promise<void> {
   const [email, role = 'admin'] = args
   const area = role === 'architect' ? args[2] : undefined
   const division = role === 'architect' ? args[3] : DIVISION_ROLES.has(role) ? args[2] : undefined
-  if (!email || (role !== 'admin' && role !== 'architect' && !DIVISION_ROLES.has(role))) throw new Error(USAGE)
+  if (!email || (role !== 'admin' && role !== 'architect' && !DIVISION_ROLES.has(role)))
+    throw new Error(USAGE)
   if (role === 'architect' && (!area || !AREAS.has(area) || !division)) throw new Error(USAGE)
   if (DIVISION_ROLES.has(role) && !division) throw new Error(USAGE)
   const db = createPrismaClient(process.env['DATABASE_URL'] ?? '')
   try {
     const user = await db.user.findUniqueOrThrow({ where: { email } })
-    const divisionId = division ? (await db.division.findUniqueOrThrow({ where: { code: division } })).id : null
+    const divisionId = division
+      ? (await db.division.findUniqueOrThrow({ where: { code: division } })).id
+      : null
     const architectArea = role === 'architect' ? (area as 'AA' | 'TA' | 'DA') : null
     const active = await db.roleAssignment.findFirst({
       where: { userId: user.id, role: role as 'admin', architectArea, divisionId, revokedAt: null },

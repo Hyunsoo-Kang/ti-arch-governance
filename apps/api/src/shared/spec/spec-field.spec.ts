@@ -97,8 +97,12 @@ describe('normalizeSpecs', () => {
 
 describe('formatSpec', () => {
   it('형식에 맞춰 짧게 보인다', () => {
-    expect(formatSpec({ label: '메모리', type: 'number', unit: 'GB', bound: 'min', value: '16' })).toBe('메모리 ≥ 16GB')
-    expect(formatSpec({ label: '보존', type: 'number', unit: '일', bound: 'max', value: '30' })).toBe('보존 ≤ 30일')
+    expect(formatSpec({ label: '메모리', type: 'number', unit: 'GB', bound: 'min', value: '16' })).toBe(
+      '메모리 ≥ 16GB',
+    )
+    expect(formatSpec({ label: '보존', type: 'number', unit: '일', bound: 'max', value: '30' })).toBe(
+      '보존 ≤ 30일',
+    )
     expect(formatSpec({ label: 'LTS만 허용', type: 'boolean', unit: null, bound: null, value: 'true' })).toBe(
       'LTS만 허용: 예',
     )
