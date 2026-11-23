@@ -195,10 +195,10 @@ export function BaselineList({
           <tbody className="divide-y">
             {loading ? (
               <SkeletonRows
-                rows={limit ?? 10}
+                rows={limit ?? 0}
                 columns={[
                   { kind: 'code', className: 'hidden sm:table-cell' },
-                  'title',
+                  'name',
                   { kind: 'text', className: 'hidden md:table-cell' },
                   { kind: 'num', className: 'hidden md:table-cell' },
                   'badge',

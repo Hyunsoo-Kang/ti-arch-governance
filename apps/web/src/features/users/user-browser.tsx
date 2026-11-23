@@ -77,7 +77,6 @@ export function UserBrowser({
 
   const from = data && data.total > 0 ? (data.page - 1) * data.limit + 1 : 0
   const to = data ? Math.min(data.total, from + data.items.length - 1) : 0
-  const skeleton = Array.from({ length: limit ?? 6 }, (_, i) => i)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -146,11 +145,11 @@ export function UserBrowser({
           <tbody className="divide-y">
             {!data || query.isPlaceholderData ? (
               <SkeletonRows
-                rows={limit ?? skeleton.length}
+                rows={limit ?? 0}
                 columns={[
                   { kind: 'avatar', className: 'px-5' },
-                  { kind: 'text', className: 'px-5' },
-                  { kind: 'text', className: 'px-5' },
+                  { kind: 'text', className: 'px-5', widths: ['w-[114px]'] },
+                  { kind: 'pill', className: 'px-5' },
                   { kind: 'badge', className: 'px-5' },
                   { kind: 'icon', className: 'px-2' },
                 ]}

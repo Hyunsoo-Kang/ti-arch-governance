@@ -182,12 +182,12 @@ export function AuditTable({
           <tbody className="divide-y">
             {!data || query.isPlaceholderData ? (
               <SkeletonRows
-                rows={limit ?? 10}
+                rows={limit ?? 0}
                 columns={[
-                  { kind: 'text', className: 'px-5' },
+                  { kind: 'text', className: 'px-5', widths: ['w-[116px]'] },
                   { kind: 'avatar', className: 'px-5' },
-                  { kind: 'badge', className: 'px-5' },
-                  { kind: 'title', className: 'px-5' },
+                  { kind: 'badge', className: 'px-5', widths: ['w-[52px]', 'w-[88px]', 'w-[74px]'] },
+                  { kind: 'text', className: 'px-5', widths: ['w-[290px]', 'w-[48px]', 'w-[128px]'] },
                   { kind: 'icon', className: 'px-2' },
                 ]}
                 rowStyle={rowStyle}

@@ -18,45 +18,57 @@ export function LoadingStatus({ label = '불러오는 중' }: { label?: string }
 const WIDTHS = ['w-[72%]', 'w-[88%]', 'w-[56%]', 'w-[64%]', 'w-[80%]', 'w-[48%]']
 
 /**
- * 스켈레톤 칸의 모양. 실제 칸 내용과 같은 모양을 골라 데이터가 들어올 때 자리가 흔들리지 않게 한다.
- * - code: 짧은 고정폭 ID · title: 제목 + 보조 줄 · text: 한 줄 · badge: 상태 알약
- * - num / date: 오른쪽 정렬 짧은 값 · avatar: 원 + 두 줄 · icon: 작은 점(열기 칸 등)
+ * 스켈레톤 칸의 모양. 실제 글자·배지 크기에 맞춘 고정 폭이라 데이터가 들어와도 자리가 거의 그대로다.
+ * - code: ID(고정폭 글꼴) · name: 이름 한 줄 · title: 이름 + 보조 줄 · text: 짧은 값
+ * - badge: 상태 배지 · pill: 역할 같은 넓은 배지 · num / date: 오른쪽 정렬 값
+ * - avatar: 원 + 이름·이메일 두 줄 · icon: 열기 화살표
+ * `widths`로 행마다 돌아가며 쓸 폭을 바꿀 수 있다(예: 소속처럼 긴 값).
  */
-export type SkeletonCell = 'code' | 'title' | 'text' | 'badge' | 'num' | 'date' | 'avatar' | 'icon'
-export type SkeletonColumn = SkeletonCell | { kind: SkeletonCell; className?: string }
+export type SkeletonCell =
+  'code' | 'name' | 'title' | 'text' | 'badge' | 'pill' | 'num' | 'date' | 'avatar' | 'icon'
+export type SkeletonColumn =
+  SkeletonCell | { kind: SkeletonCell; className?: string; widths?: readonly string[] }
 
-function cellOf(kind: SkeletonCell, r: number, c: number) {
-  const w = WIDTHS[(r + c * 2) % WIDTHS.length]
+const NAME = ['w-[132px]', 'w-[112px]', 'w-[148px]', 'w-[120px]', 'w-[140px]', 'w-[104px]']
+const SUB = ['w-[176px]', 'w-[160px]', 'w-[188px]', 'w-[168px]']
+const TEXT = ['w-[52px]', 'w-[36px]', 'w-[52px]', 'w-[36px]']
+
+function cellOf(kind: SkeletonCell, r: number, widths?: readonly string[]) {
+  const pick = (list: readonly string[]) => list[r % list.length]
   switch (kind) {
     case 'code':
-      return <Skeleton className="h-3 w-20" />
+      return <Skeleton className="h-3 w-[80px]" />
+    case 'name':
+      return <Skeleton className={cn('h-3', pick(widths ?? NAME))} />
     case 'title':
       return (
         <>
-          <Skeleton className={cn('h-3.5', w)} />
-          <Skeleton className={cn('mt-2 h-2.5 opacity-60', WIDTHS[(r + 3) % WIDTHS.length])} />
+          <Skeleton className={cn('h-3', pick(widths ?? NAME))} />
+          <Skeleton className={cn('mt-2 h-2.5 opacity-60', pick(SUB))} />
         </>
       )
     case 'badge':
-      return <Skeleton className="h-5 w-16" />
+      return <Skeleton className={cn('h-[22px]', pick(widths ?? ['w-[58px]', 'w-[70px]']))} />
+    case 'pill':
+      return <Skeleton className={cn('h-[26px]', pick(widths ?? ['w-[134px]', 'w-[120px]', 'w-[146px]']))} />
     case 'num':
-      return <Skeleton className="ml-auto h-3 w-8" />
+      return <Skeleton className="ml-auto h-3 w-6" />
     case 'date':
-      return <Skeleton className="ml-auto h-3 w-14" />
+      return <Skeleton className="ml-auto h-3 w-[44px]" />
     case 'avatar':
       return (
         <span className="flex items-center gap-3">
           <Skeleton className="size-9 shrink-0" />
-          <span className="flex min-w-0 flex-1 flex-col gap-2">
-            <Skeleton className={cn('h-3', w)} />
-            <Skeleton className={cn('h-2.5 opacity-60', WIDTHS[(r + 3) % WIDTHS.length])} />
+          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Skeleton className={cn('h-3', pick(widths ?? NAME))} />
+            <Skeleton className={cn('h-2.5 opacity-60', pick(SUB))} />
           </span>
         </span>
       )
     case 'icon':
-      return <Skeleton className="mx-auto size-4" />
+      return <Skeleton className="mx-auto size-3.5" />
     default:
-      return <Skeleton className={cn('h-3', w)} />
+      return <Skeleton className={cn('h-3', pick(widths ?? TEXT))} />
   }
 }
 
@@ -75,14 +87,16 @@ export function SkeletonRows({
   rowClassName?: string
   rowStyle?: React.CSSProperties | undefined
 }) {
-  const cols = columns.map((col) => (typeof col === 'string' ? { kind: col } : col))
+  const cols = columns.map((col) =>
+    typeof col === 'string' ? { kind: col, className: undefined, widths: undefined } : col,
+  )
   return (
     <>
       {Array.from({ length: rows }, (_, r) => (
         <tr key={r} aria-hidden className={cn('h-14', rowClassName)} style={rowStyle}>
           {cols.map((col, c) => (
             <td key={c} className={cn('px-4 py-2 align-middle', col.className)}>
-              {cellOf(col.kind, r, c)}
+              {cellOf(col.kind, r, col.widths)}
             </td>
           ))}
         </tr>

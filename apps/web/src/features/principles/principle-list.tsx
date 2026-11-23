@@ -192,10 +192,10 @@ export function PrincipleList({
           <tbody className="divide-y">
             {loading ? (
               <SkeletonRows
-                rows={limit ?? 10}
+                rows={limit ?? 0}
                 columns={[
                   { kind: 'code', className: 'hidden sm:table-cell' },
-                  'title',
+                  'name',
                   { kind: 'text', className: 'hidden md:table-cell' },
                   'badge',
                   { kind: 'date', className: 'hidden lg:table-cell' },
