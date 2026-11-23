@@ -17,15 +17,28 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import type { Schemas } from '@tig/api-client'
-import { ChevronDown, ChevronRight, GripVertical, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, GripVertical, Link2, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { api } from '@/shared/lib/api/client'
+import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { LEVEL_META, LEVELS, type Level, LevelBadge } from './level-badge'
-import { type CategoryOption, TechnologyCombobox } from './technology-combobox'
+import { type CategoryOption, CategoryPicker, templateOf } from '@/shared/ui/category-picker'
+import { type CustomSpec, SpecFields } from './spec-fields'
+import { TechnologyCombobox } from './technology-combobox'
 
 type ItemView = Schemas['ItemDto']
+type Relation = Schemas['TechnologyRelationDto']
+
+/** 함께 정할 기술 제안(동작 기반·제공 대상이 유효 항목에 없을 때, FR-035) */
+export interface Suggestion {
+  id: string
+  name: string
+  kind: Relation['kind']
+  versionNote: string | null
+}
 
 /** 편집기 안의 항목. key는 화면에서만 쓰는 식별자, no는 서버가 매긴 항목 번호다. */
 export interface DraftItem {
@@ -41,6 +54,35 @@ export interface DraftItem {
   description: string
   replacementNo: number | null
   open: boolean
+  /** 스펙 틀 칸 값(키 → 값) */
+  specValues: Record<string, string>
+  /** 자유 스펙 칸 */
+  customSpecs: CustomSpec[]
+  /** 기술 관계(화면 전용: 제안·대체 후보 정렬) */
+  relations: Relation[]
+}
+
+/** 화면 상태 → 저장 스펙(빈 값과 현재 틀에 없는 칸은 뺀다) */
+export function specsOf(item: DraftItem, categories: readonly CategoryOption[]) {
+  const template = templateOf(categories, item.categoryId)
+  return [
+    ...template
+      .filter((f) => (item.specValues[f.key] ?? '').trim())
+      .map((f) => ({ key: f.key, value: (item.specValues[f.key] ?? '').trim() })),
+    ...item.customSpecs
+      .filter((c) => c.label.trim() && c.value.trim())
+      .map((c) => ({ key: null, label: c.label.trim(), value: c.value.trim() })),
+  ]
+}
+
+/** 저장된 항목 스펙 → 화면 상태 */
+export function specStateOf(specs: ItemView['specs']): Pick<DraftItem, 'specValues' | 'customSpecs'> {
+  return {
+    specValues: Object.fromEntries(specs.filter((s) => s.key).map((s) => [s.key as string, s.value])),
+    customSpecs: specs
+      .filter((s) => !s.key)
+      .map((s) => ({ id: crypto.randomUUID(), label: s.label, value: s.value })),
+  }
 }
 
 export function newKey(): string {
@@ -59,8 +101,10 @@ function Row({
   flagged,
   overrides,
   origin,
+  suggestions,
   onChange,
   onRemove,
+  onSuggest,
 }: {
   item: DraftItem
   items: DraftItem[]
@@ -69,8 +113,10 @@ function Row({
   flagged: boolean
   overrides: ItemView['overrides']
   origin: ItemView['origin'] | null
+  suggestions: Suggestion[]
   onChange: (next: DraftItem) => void
   onRemove: () => void
+  onSuggest: (target: Suggestion) => void
 }) {
   const t = useTranslations('baselines.editor.items')
   const tl = useTranslations('baselines.levels')
@@ -79,9 +125,15 @@ function Row({
     disabled,
   })
   const set = <K extends keyof DraftItem>(key: K, value: DraftItem[K]) => onChange({ ...item, [key]: value })
-  const replacements = items.filter(
-    (other) => other.key !== item.key && other.no !== undefined && REPLACEMENT_LEVELS.includes(other.level),
+  // 후속 관계(다른 기술 → 이 기술 succeeds)가 있는 항목을 대체 후보 맨 앞에 둔다(FR-035)
+  const successors = new Set(
+    item.relations.filter((r) => r.kind === 'succeeds' && r.direction === 'in').map((r) => r.technology.id),
   )
+  const replacements = items
+    .filter(
+      (other) => other.key !== item.key && other.no !== undefined && REPLACEMENT_LEVELS.includes(other.level),
+    )
+    .sort((a, b) => Number(successors.has(b.technologyId)) - Number(successors.has(a.technologyId)))
   const retiring = item.level === 'sunset' || item.level === 'prohibited'
   const label = item.no ? `#${item.no}` : t('newItem')
   return (
@@ -118,16 +170,14 @@ function Row({
               technologyId: pick.id,
               technologyName: pick.name,
               categoryId: item.categoryId || pick.defaultCategoryId,
+              relations: pick.relations,
             })
           }
         />
-        <SpringDropdown
-          size="sm"
-          label={t('category')}
-          placeholder="—"
-          value={item.categoryId || undefined}
+        <CategoryPicker
+          categories={categories}
+          value={item.categoryId}
           disabled={disabled}
-          options={categories.map((c) => ({ value: c.id, label: c.label }))}
           onChange={(value) => set('categoryId', value)}
         />
         <SpringDropdown
@@ -203,7 +253,10 @@ function Row({
             disabled={disabled}
             options={[
               { value: 'none', label: t('replacementNone') },
-              ...replacements.map((r) => ({ value: String(r.no), label: `#${r.no} ${r.technologyName}` })),
+              ...replacements.map((r) => ({
+                value: String(r.no),
+                label: `#${r.no} ${r.technologyName}${successors.has(r.technologyId) ? ` · ${t('successor')}` : ''}`,
+              })),
             ]}
             onChange={(value) => set('replacementNo', value === 'none' ? null : Number(value))}
           />
@@ -232,6 +285,35 @@ function Row({
           </span>
         ) : null}
       </div>
+      {item.categoryId ? (
+        <div className="pl-[5.5rem]">
+          <SpecFields
+            template={templateOf(categories, item.categoryId)}
+            values={item.specValues}
+            custom={item.customSpecs}
+            disabled={disabled}
+            onChange={(specValues, customSpecs) => onChange({ ...item, specValues, customSpecs })}
+          />
+        </div>
+      ) : null}
+      {suggestions.length > 0 && !disabled ? (
+        <p className="flex flex-wrap items-center gap-2 pl-[5.5rem] text-xs text-muted">
+          <Link2 aria-hidden className="size-3.5" />
+          {t('suggest')}
+          {suggestions.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => onSuggest(s)}
+              title={s.versionNote ?? undefined}
+              className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-1 font-medium text-primary hover:bg-primary/10"
+            >
+              <Plus aria-hidden className="size-3" />
+              {t('suggestAdd', { name: s.name, kind: t(`relation.${s.kind}`) })}
+            </button>
+          ))}
+        </p>
+      ) : null}
       {item.open ? (
         <label className="flex flex-col gap-1 pl-[5.5rem] text-xs text-muted">
           {t('description')}
@@ -310,7 +392,7 @@ export function ItemsEditor({
     key: newKey(),
     technologyId: '',
     technologyName: '',
-    categoryId: categories[0]?.id ?? '',
+    categoryId: '',
     minVersion: '',
     maxVersion: '',
     level: 'standard',
@@ -318,8 +400,41 @@ export function ItemsEditor({
     description: '',
     replacementNo: null,
     open: false,
+    specValues: {},
+    customSpecs: [],
+    relations: [],
     ...overrides,
   })
+
+  // 유효 항목(자기 + 상속)에 있는 기술. 동작 기반·제공 대상이 여기 없으면 제안한다.
+  const present = new Set([...items.map((i) => i.technologyId), ...inherited.map((i) => i.technology.id)])
+  const suggestionsOf = (item: DraftItem): Suggestion[] =>
+    item.level === 'prohibited' || item.level === 'sunset'
+      ? []
+      : item.relations
+          .filter((r) => r.direction === 'out' && (r.kind === 'runs_on' || r.kind === 'provided_by'))
+          .filter((r) => !present.has(r.technology.id))
+          .map((r) => ({
+            id: r.technology.id,
+            name: r.technology.name,
+            kind: r.kind,
+            versionNote: r.versionNote,
+          }))
+
+  async function addSuggested(target: Suggestion) {
+    const tech = await unwrap(
+      api.GET('/api/v1/technologies/{id}', { params: { path: { id: target.id } } }),
+    ).catch(() => null)
+    onChange([
+      ...items,
+      blank({
+        technologyId: target.id,
+        technologyName: target.name,
+        categoryId: tech?.defaultCategory.id ?? '',
+        relations: tech?.relations ?? [],
+      }),
+    ])
+  }
 
   function onDragEnd(event: DragEndEvent) {
     const from = items.findIndex((i) => i.key === event.active.id)
@@ -363,6 +478,8 @@ export function ItemsEditor({
                       minVersion: item.minVersion ?? '',
                       maxVersion: item.maxVersion ?? '',
                       level: item.level,
+                      relations: item.technology.relations,
+                      ...specStateOf(item.specs),
                     }),
                   ])
                 }
@@ -393,8 +510,10 @@ export function ItemsEditor({
                     ? null
                     : (views.find((v) => v.no === item.no && v.origin !== 'inherited')?.origin ?? null)
                 }
+                suggestions={suggestionsOf(item)}
                 onChange={(next) => onChange(items.map((current, i) => (i === index ? next : current)))}
                 onRemove={() => onChange(items.filter((_, i) => i !== index))}
+                onSuggest={(target) => void addSuggested(target)}
               />
             ))}
           </ul>

@@ -31,8 +31,28 @@ export function itemChanges(left: Item[], right: Item[]): Change[] {
       before.level === after.level &&
       before.versionLabel === after.versionLabel &&
       (before.sunsetOn ?? '') === (after.sunsetOn ?? '') &&
-      before.description === after.description
+      before.description === after.description &&
+      specKey(before) === specKey(after)
     return same ? [] : [{ no, kind: 'changed', before, after }]
+  })
+}
+
+const specKey = (item: Item) =>
+  item.specs
+    .map((s) => s.display)
+    .sort()
+    .join('\n')
+
+/** 스펙 변경(FR-036): 칸 이름으로 맞춰 추가·삭제·값 변경 */
+export function specChanges(before: Item, after: Item) {
+  const a = new Map(before.specs.map((s) => [s.label, s.display]))
+  const b = new Map(after.specs.map((s) => [s.label, s.display]))
+  const labels = [...new Set([...a.keys(), ...b.keys()])]
+  return labels.flatMap((label) => {
+    const from = a.get(label)
+    const to = b.get(label)
+    if (from === to) return []
+    return [{ label, from: from ?? null, to: to ?? null }]
   })
 }
 
@@ -77,6 +97,31 @@ export function BaselineItemDiff({ left, right }: { left: Item[]; right: Item[] 
               </span>
             ) : null}
           </div>
+          {change.kind === 'changed' && change.before && change.after
+            ? (() => {
+                const specs = specChanges(change.before, change.after)
+                return specs.length > 0 ? (
+                  <ul className="flex flex-col gap-1 pl-[3.25rem] text-xs">
+                    <li className="text-muted">{t('specs')}</li>
+                    {specs.map((s) => (
+                      <li key={s.label} className="flex flex-wrap items-center gap-2">
+                        {s.from ? (
+                          <span className="rounded-md bg-st-rejected/8 px-1.5 py-0.5 text-st-rejected line-through">
+                            {s.from}
+                          </span>
+                        ) : null}
+                        {s.from && s.to ? <span aria-hidden>→</span> : null}
+                        {s.to ? (
+                          <span className="rounded-md bg-st-accepted/10 px-1.5 py-0.5 font-medium text-st-accepted">
+                            {s.to}
+                          </span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null
+              })()
+            : null}
           {change.kind === 'changed' &&
           change.before &&
           change.after &&

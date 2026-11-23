@@ -5,7 +5,7 @@ import type { Schemas } from '@tig/api-client'
 import { AlertTriangle, ArrowUpRight, Search, X } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
@@ -13,6 +13,7 @@ import { FilterSelect } from '@/shared/ui/filter-select'
 import type { ScopeCode } from '@/shared/review/scope-picker'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { LEVEL_META, LEVELS, type Level, LevelBadge } from './level-badge'
+import { RelationList, SpecChips } from './relation-list'
 
 type Radar = Schemas['RadarDto']
 type Entry = Schemas['RadarEntryDto']
@@ -70,11 +71,14 @@ function Chip({
   group,
   dim,
   selected,
+  related,
   onSelect,
 }: {
   group: Group
   dim: boolean
   selected: boolean
+  /** 고른 기술과 관계로 이어진 카드(스택 보기, FR-036) */
+  related: boolean
   onSelect: () => void
 }) {
   const t = useTranslations('baselines.radar')
@@ -94,6 +98,7 @@ function Chip({
           'hover:-translate-y-px hover:border-muted/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
           dim && 'opacity-30',
           selected && 'border-primary ring-2 ring-primary/20',
+          related && !selected && 'border-primary/50 bg-sky/50 ring-2 ring-sky',
           conflict && 'border-st-rejected/50 bg-st-rejected/[0.03]',
         )}
       >
@@ -129,6 +134,9 @@ function Chip({
             {t('override', { level: tl(override.level) })}
           </span>
         ) : null}
+        {first && first.specs.length > 0 ? (
+          <SpecChips specs={first.specs} limit={2} className="mt-0.5" />
+        ) : null}
       </button>
     </li>
   )
@@ -138,10 +146,12 @@ function Panel({
   group,
   divisionNames,
   onClose,
+  onSelectTechnology,
 }: {
   group: Group
   divisionNames: Record<string, string>
   onClose: () => void
+  onSelectTechnology: (technologyId: string) => void
 }) {
   const t = useTranslations('baselines.radar.panel')
   const tr = useTranslations('baselines.radar')
@@ -165,6 +175,11 @@ function Panel({
             <LevelBadge level={group.level} />
             <span>{group.versionLabel}</span>
           </div>
+          <RelationList
+            relations={group.technology.relations}
+            onSelect={onSelectTechnology}
+            className="mt-2"
+          />
         </div>
         <button
           type="button"
@@ -215,6 +230,7 @@ function Panel({
                     </div>
                   ))}
                 </dl>
+                {entry.specs.length > 0 ? <SpecChips specs={entry.specs} /> : null}
                 {entry.source.needsReview ? (
                   <span className="text-xs text-st-needs">{tr('needsReview')}</span>
                 ) : null}
@@ -278,15 +294,13 @@ export function RadarBoard({
     ]),
   ) as Record<Level, number>
 
-  const selectedGroup = selected
-    ? (categories
-        .flatMap((c) =>
-          LEVELS.flatMap((l) =>
-            groupCell(l, c.cells[l].filter(visible)).map((g) => ({ id: `${c.category.id}:${g.key}`, g })),
-          ),
-        )
-        .find((x) => x.id === selected)?.g ?? null)
-    : null
+  const allGroups = categories.flatMap((c) =>
+    LEVELS.flatMap((l) =>
+      groupCell(l, c.cells[l].filter(visible)).map((g) => ({ id: `${c.category.id}:${g.key}`, g })),
+    ),
+  )
+  const selectedGroup = selected ? (allGroups.find((x) => x.id === selected)?.g ?? null) : null
+  const relatedIds = new Set(selectedGroup?.technology.relations.map((r) => r.technology.id) ?? [])
 
   return (
     <div className="flex flex-col gap-4">
@@ -371,37 +385,51 @@ export function RadarBoard({
               </tr>
             </thead>
             <tbody className="divide-y">
-              {categories.map(({ category, cells }) => (
-                <tr key={category.id} className="align-top">
-                  <th scope="row" className="px-4 py-3 text-[13px] font-bold text-brand">
-                    {category.label}
-                  </th>
-                  {LEVELS.map((level) => {
-                    const groups = groupCell(level, cells[level].filter(visible))
-                    return (
-                      <td key={level} className="px-2 py-2">
-                        {groups.length === 0 ? (
-                          <span className="block py-2 text-center text-xs text-muted/40">
-                            <span aria-hidden>—</span>
-                            <span className="sr-only">{t('emptyCell')}</span>
-                          </span>
-                        ) : (
-                          <ul className="flex flex-col gap-1.5">
-                            {groups.map((group) => (
-                              <Chip
-                                key={group.key}
-                                group={group}
-                                dim={!group.entries.some((e) => matches(e, needle))}
-                                selected={selected === `${category.id}:${group.key}`}
-                                onSelect={() => setSelected(`${category.id}:${group.key}`)}
-                              />
-                            ))}
-                          </ul>
-                        )}
-                      </td>
-                    )
-                  })}
-                </tr>
+              {categories.map(({ category, cells }, index) => (
+                <Fragment key={category.id}>
+                  {category.parent && category.parent.id !== categories[index - 1]?.category.parent?.id ? (
+                    <tr className="bg-surface/70">
+                      <th
+                        scope="rowgroup"
+                        colSpan={LEVELS.length + 1}
+                        className="px-4 py-2 text-left text-xs font-black tracking-wide text-brand"
+                      >
+                        {category.parent.label}
+                      </th>
+                    </tr>
+                  ) : null}
+                  <tr className="align-top">
+                    <th scope="row" className="px-4 py-3 pl-6 text-[13px] font-bold text-foreground/85">
+                      {category.label}
+                    </th>
+                    {LEVELS.map((level) => {
+                      const groups = groupCell(level, cells[level].filter(visible))
+                      return (
+                        <td key={level} className="px-2 py-2">
+                          {groups.length === 0 ? (
+                            <span className="block py-2 text-center text-xs text-muted/40">
+                              <span aria-hidden>—</span>
+                              <span className="sr-only">{t('emptyCell')}</span>
+                            </span>
+                          ) : (
+                            <ul className="flex flex-col gap-1.5">
+                              {groups.map((group) => (
+                                <Chip
+                                  key={group.key}
+                                  group={group}
+                                  dim={!group.entries.some((e) => matches(e, needle))}
+                                  selected={selected === `${category.id}:${group.key}`}
+                                  related={relatedIds.has(group.technology.id)}
+                                  onSelect={() => setSelected(`${category.id}:${group.key}`)}
+                                />
+                              ))}
+                            </ul>
+                          )}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                </Fragment>
               ))}
             </tbody>
           </table>
@@ -410,7 +438,15 @@ export function RadarBoard({
           ) : null}
         </div>
         {selectedGroup ? (
-          <Panel group={selectedGroup} divisionNames={divisionNames} onClose={() => setSelected(null)} />
+          <Panel
+            group={selectedGroup}
+            divisionNames={divisionNames}
+            onClose={() => setSelected(null)}
+            onSelectTechnology={(technologyId) => {
+              const next = allGroups.find((x) => x.g.technology.id === technologyId)
+              if (next) setSelected(next.id)
+            }}
+          />
         ) : null}
       </div>
     </div>

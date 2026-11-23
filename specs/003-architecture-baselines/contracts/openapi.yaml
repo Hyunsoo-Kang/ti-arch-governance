@@ -321,6 +321,49 @@ paths:
         '200': { description: 남는 기술, content: { application/json: { schema: { $ref: '#/components/schemas/Technology' } } } }
         '409': { description: 자기 자신·이미 병합된 기술로 병합, $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
 
+  /technologies/{id}/relations:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [technologies]
+      summary: 기술 관계 추가 — 아키텍트·관리자 (FR-034, US7)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [toId, kind]
+              properties:
+                toId: { type: string, format: uuid }
+                kind: { type: string, enum: [runs_on, provided_by, implements, succeeds] }
+                versionNote: { type: string, maxLength: 100, nullable: true }
+      responses:
+        '201': { description: 관계가 붙은 기술(relations 포함), content: { application/json: { schema: { $ref: '#/components/schemas/Technology' } } } }
+        '409': { description: 자기 자신·같은 종류 중복·순환(type=/problems/technology-relation-invalid), $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
+
+  /technologies/{id}/relations/{relationId}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: relationId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [technologies]
+      summary: 기술 관계 삭제 — 아키텍트·관리자, 관계 양쪽 기술 어느 쪽으로도 (FR-034)
+      responses:
+        '204': { description: 삭제됨 }
+
+  # US7 변경 요약(세부 스키마는 생성된 apps/api/src/openapi.json이 기준):
+  # - GET /technologies/{id}: 기술 하나와 relations
+  # - Technology.relations[]: { id, kind, direction(out|in), technology{id,name}, versionNote }
+  # - Technology.defaultCategory.parentId, 기본 카테고리는 소분류만(그 외 422)
+  # - /taxonomy/terms: parentId·specTemplate(SpecField[]) 응답, POST에 parentId·specTemplate, PATCH에 specTemplate·sortOrder
+  # - Item(입력): specs[{ key|null, label?, value }], Item(응답): specs[{ key, label, type, unit, bound, value, display }],
+  #   category{ ..., parent }, technology.relations
+  # - RadarEntry.specs, RadarCategory.category.parent(대분류 순서로 정렬)
+  # - ReadinessProblem.type에 relation-conflict(경고, blocking=false)
+  # - GET /baselines?termId=: 대분류를 주면 그 아래 소분류 항목도 포함
+
   /internal/cron/baseline-sunsets:
     get:
       tags: [baselines]

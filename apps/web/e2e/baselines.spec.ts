@@ -251,4 +251,41 @@ test.describe('기준선 (003)', () => {
     await expect(fa.getByText('#1', { exact: true })).toBeVisible()
     await expect(fa.getByText(`${prn}@v1`)).toBeVisible()
   })
+
+  test('세부 분류의 스펙을 적고, 동작 기반 기술 제안과 관계 경고를 본다 (US7)', async ({ browser }) => {
+    const tag = Date.now().toString(36)
+    const author = await as(browser, makeUser(`스펙작성${tag}`, { area: 'TA', division: 'FIN' }))
+    const created = await author.request.post('/api/v1/baselines', {
+      data: { area: 'TA', name: `스펙 기준선 ${tag}`, scope: { kind: 'divisions', codes: ['FIN'] } },
+    })
+    expect(created.status(), await created.text()).toBe(201)
+    const { code } = (await created.json()) as { code: string }
+    await author.goto(`/baselines/${code}/edit`)
+
+    await author.getByRole('button', { name: '항목 추가' }).click()
+    await chooseTechnology(author, 0, 'Amazon EC2')
+    await expect(author.getByRole('combobox', { name: /^소분류 컴퓨팅/ })).toBeVisible()
+    await author.getByLabel(/^vCPU/).fill('4')
+    await author.getByLabel(/^메모리/).fill('16')
+
+    await author.getByRole('button', { name: '항목 추가' }).click()
+    await chooseTechnology(author, 1, 'Spring Boot')
+    await author.getByRole('button', { name: 'Java (동작 기반)' }).click()
+    await expect(author.getByRole('combobox', { name: '기술' }).nth(2)).toHaveValue('Java')
+    await author
+      .getByRole('combobox', { name: /^채택 수준/ })
+      .nth(2)
+      .click()
+    await author.getByRole('option', { name: '금지' }).click()
+
+    await expect(author.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({ timeout: 10_000 })
+    await author.reload()
+    await expect(author.getByText(/Spring Boot의 동작 기반 Java/)).toBeVisible()
+    await expectNoA11yViolations(author)
+
+    await author.goto(`/baselines/${code}`)
+    await expect(author.getByText('vCPU ≥ 4', { exact: true })).toBeVisible()
+    await expect(author.getByText('메모리 ≥ 16GB', { exact: true })).toBeVisible()
+    await expect(author.getByRole('link', { name: 'Java' }).first()).toBeVisible()
+  })
 })

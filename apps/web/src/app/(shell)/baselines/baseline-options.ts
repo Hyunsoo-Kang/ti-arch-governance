@@ -8,6 +8,11 @@ export async function baselineOptions() {
     principleOptions(),
     (await serverApi()).GET('/api/v1/taxonomy/terms', { params: { query: { scheme: 'tech_category' } } }),
   ])
-  const categories = (terms ?? []).map((term) => ({ id: term.id, label: term.label }))
+  const categories = (terms ?? []).map((term) => ({
+    id: term.id,
+    label: term.label,
+    parentId: term.parentId,
+    specTemplate: term.specTemplate,
+  }))
   return { ...options, categories }
 }

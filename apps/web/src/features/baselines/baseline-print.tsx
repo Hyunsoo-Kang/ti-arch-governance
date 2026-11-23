@@ -133,7 +133,10 @@ export function BaselinePrint({
         {result.radar
           ? result.radar.categories.map(({ category, cells }) => (
               <section key={category.id} className="break-inside-avoid">
-                <h2 className="border-b pb-1 text-lg font-black">{category.label}</h2>
+                <h2 className="border-b pb-1 text-lg font-black">
+                  {category.parent ? `${category.parent.label} › ` : ''}
+                  {category.label}
+                </h2>
                 <dl className="mt-2 grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
                   {LEVELS.filter((level) => cells[level].length > 0).map((level) => (
                     <div key={level} className="contents">
@@ -142,7 +145,7 @@ export function BaselinePrint({
                         {cells[level]
                           .map(
                             (e) =>
-                              `${e.technology.name} ${e.versionLabel} (${e.source.code}${e.conflict ? ` · ${tr('conflict')}` : ''})`,
+                              `${e.technology.name} ${e.versionLabel}${e.specs.length > 0 ? ` [${e.specs.map((sp) => sp.display).join(', ')}]` : ''} (${e.source.code}${e.conflict ? ` · ${tr('conflict')}` : ''})`,
                           )
                           .join(' · ')}
                       </dd>
@@ -171,10 +174,20 @@ export function BaselinePrint({
                     <td className="w-12 py-1.5 font-mono text-xs">
                       {item.origin === 'inherited' ? '' : `#${item.no}`}
                     </td>
-                    <td className="py-1.5 font-bold">{item.technology.name}</td>
+                    <td className="py-1.5">
+                      <span className="font-bold">{item.technology.name}</span>
+                      {item.specs.length > 0 ? (
+                        <span className="block text-xs text-[#476996]">
+                          {item.specs.map((sp) => sp.display).join(' · ')}
+                        </span>
+                      ) : null}
+                    </td>
                     <td className="py-1.5">{item.versionLabel}</td>
                     <td className="py-1.5">{tl(item.level)}</td>
-                    <td className="py-1.5 text-xs text-[#476996]">{item.category.label}</td>
+                    <td className="py-1.5 text-xs text-[#476996]">
+                      {item.category.parent ? `${item.category.parent.label} › ` : ''}
+                      {item.category.label}
+                    </td>
                   </tr>
                 ))}
               </tbody>

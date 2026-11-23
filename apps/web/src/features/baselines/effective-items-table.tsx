@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { LEVEL_META, LEVELS, LevelBadge } from './level-badge'
+import { RelationList, SpecChips } from './relation-list'
 
 type Item = Schemas['ItemDto']
 
@@ -97,9 +98,28 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
   const ownCount = items.filter((i) => i.origin !== 'inherited').length
   const hasInherited = ownCount < items.length
   const shown = ownOnly ? items.filter((i) => i.origin !== 'inherited') : items
-  const groups = new Map<string, { label: string; items: Item[] }>()
-  for (const item of shown) {
-    const group = groups.get(item.category.id) ?? { label: item.category.label, items: [] }
+  // 대분류 > 소분류로 묶는다(FR-036). 같은 대분류의 소분류는 붙여 둔다.
+  const firstOfParent = new Map<string, number>()
+  shown.forEach((item, index) => {
+    const key = item.category.parent?.id ?? item.category.id
+    if (!firstOfParent.has(key)) firstOfParent.set(key, index)
+  })
+  const sorted = [...shown].sort(
+    (a, b) =>
+      (firstOfParent.get(a.category.parent?.id ?? a.category.id) ?? 0) -
+      (firstOfParent.get(b.category.parent?.id ?? b.category.id) ?? 0),
+  )
+  const anchorOf = (technologyId: string) => {
+    const target = shown.find((i) => i.technology.id === technologyId && i.origin !== 'inherited')
+    return target ? `#item-${target.no}` : null
+  }
+  const groups = new Map<string, { label: string; parent: string | null; items: Item[] }>()
+  for (const item of sorted) {
+    const group = groups.get(item.category.id) ?? {
+      label: item.category.label,
+      parent: item.category.parent?.label ?? null,
+      items: [],
+    }
     group.items.push(item)
     groups.set(item.category.id, group)
   }
@@ -148,8 +168,14 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
         </div>
         {[...groups.entries()].map(([id, group]) => (
           <section key={id} aria-label={group.label} className="border-b last:border-b-0">
-            <h3 className="flex items-center gap-2 bg-surface/60 px-4 py-1.5 text-[11px] font-bold tracking-wide text-muted">
-              {group.label}
+            <h3 className="flex items-center gap-1.5 bg-surface/60 px-4 py-1.5 text-[11px] font-bold tracking-wide text-muted">
+              {group.parent ? (
+                <>
+                  <span className="font-medium">{group.parent}</span>
+                  <span aria-hidden>›</span>
+                </>
+              ) : null}
+              <span className="text-foreground/80">{group.label}</span>
               <span className="font-normal tabular-nums">{group.items.length}</span>
             </h3>
             <ul className="divide-y">
@@ -243,6 +269,14 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
                         <span className="font-mono">{item.overrides.citation.split(' ')[0]}</span>
                       </p>
                     ) : null}
+                    {item.specs.length > 0 ? (
+                      <SpecChips specs={item.specs} className="md:pl-[3.75rem]" />
+                    ) : null}
+                    <RelationList
+                      relations={item.technology.relations}
+                      hrefOf={anchorOf}
+                      className="md:pl-[3.75rem]"
+                    />
                     {item.description ? (
                       <Markdown source={item.description} className="text-sm text-muted md:pl-[3.75rem]" />
                     ) : null}

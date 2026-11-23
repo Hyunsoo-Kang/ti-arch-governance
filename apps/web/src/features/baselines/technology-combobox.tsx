@@ -1,6 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import type { Schemas } from '@tig/api-client'
 import { Plus, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
@@ -10,18 +11,21 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
-import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
+import {
+  type CategoryOption,
+  CategoryPicker,
+  subcategoriesOf,
+  topCategories,
+} from '@/shared/ui/category-picker'
 
 export interface TechnologyPick {
   id: string
   name: string
   defaultCategoryId: string
+  relations: Schemas['TechnologyRelationDto'][]
 }
 
-export interface CategoryOption {
-  id: string
-  label: string
-}
+export type { CategoryOption } from '@/shared/ui/category-picker'
 
 /** 공유 기술 목록에서 고르고, 없으면 그 자리에서 등록한다(FR-003a). */
 export function TechnologyCombobox({
@@ -43,7 +47,10 @@ export function TechnologyCombobox({
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [creating, setCreating] = useState(false)
-  const [category, setCategory] = useState<string | undefined>(categories[0]?.id)
+  const firstTop = topCategories(categories)[0]
+  const [category, setCategory] = useState<string>(
+    firstTop ? (subcategoriesOf(categories, firstTop.id)[0]?.id ?? '') : '',
+  )
   const [note, setNote] = useState<string | null>(null)
   const term = q.trim()
   const results = useQuery({
@@ -54,8 +61,18 @@ export function TechnologyCombobox({
   const items = results.data?.items ?? []
   const exact = items.some((i) => i.name.toLowerCase() === term.toLowerCase())
 
-  const pick = (tech: { id: string; name: string; defaultCategory: { id: string } }) => {
-    onChange({ id: tech.id, name: tech.name, defaultCategoryId: tech.defaultCategory.id })
+  const pick = (tech: {
+    id: string
+    name: string
+    defaultCategory: { id: string }
+    relations?: Schemas['TechnologyRelationDto'][]
+  }) => {
+    onChange({
+      id: tech.id,
+      name: tech.name,
+      defaultCategoryId: tech.defaultCategory.id,
+      relations: tech.relations ?? [],
+    })
     setQ('')
     setOpen(false)
     setCreating(false)
@@ -149,14 +166,7 @@ export function TechnologyCombobox({
           ) : null}
           {creating ? (
             <li className="flex flex-wrap items-center gap-2 border-t px-2 pt-2 pb-1">
-              <SpringDropdown
-                size="sm"
-                label={t('category')}
-                placeholder=""
-                value={category}
-                options={categories.map((c) => ({ value: c.id, label: c.label }))}
-                onChange={setCategory}
-              />
+              <CategoryPicker categories={categories} value={category} onChange={setCategory} />
               <Button type="button" size="toolbar" onClick={() => void create()}>
                 {t('submit')}
               </Button>

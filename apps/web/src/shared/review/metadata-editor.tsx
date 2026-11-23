@@ -91,25 +91,27 @@ export function MetadataEditor({ detail, editable }: { detail: Detail; editable:
   return (
     <div className="flex flex-col gap-3 rounded-xl border bg-background p-3">
       <div role="group" aria-label={t('terms')} className="flex flex-wrap gap-1.5">
-        {(terms.data ?? []).map((term) => {
-          const on = termIds.includes(term.id)
-          return (
-            <button
-              key={term.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() =>
-                setTermIds((ids) => (on ? ids.filter((id) => id !== term.id) : [...ids, term.id]))
-              }
-              className={cn(
-                'h-8 rounded-full border px-3 text-xs font-bold transition-colors',
-                on ? 'border-primary bg-primary/10 text-primary' : 'text-muted hover:text-foreground',
-              )}
-            >
-              {term.label}
-            </button>
-          )
-        })}
+        {(terms.data ?? [])
+          .filter((term) => term.parentId === null)
+          .map((term) => {
+            const on = termIds.includes(term.id)
+            return (
+              <button
+                key={term.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() =>
+                  setTermIds((ids) => (on ? ids.filter((id) => id !== term.id) : [...ids, term.id]))
+                }
+                className={cn(
+                  'h-8 rounded-full border px-3 text-xs font-bold transition-colors',
+                  on ? 'border-primary bg-primary/10 text-primary' : 'text-muted hover:text-foreground',
+                )}
+              >
+                {term.label}
+              </button>
+            )
+          })}
       </div>
       <TagInput value={tags} onChange={setTags} label={t('tags')} />
       {error ? <Alert tone="error">{error}</Alert> : null}

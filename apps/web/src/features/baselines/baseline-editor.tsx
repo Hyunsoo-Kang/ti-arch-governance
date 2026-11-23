@@ -19,7 +19,7 @@ import { StatusBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
 import { BasePicker, GroundsPicker } from './reference-pickers'
 import type { CategoryOption } from './technology-combobox'
-import { type DraftItem, ItemsEditor, newKey } from './items-editor'
+import { type DraftItem, ItemsEditor, newKey, specStateOf, specsOf } from './items-editor'
 
 type Version = Schemas['BaselineVersionDto']
 
@@ -60,12 +60,14 @@ function draftOf(version: Version): Draft {
       description: item.description,
       replacementNo: item.replacementNo,
       open: item.description.length > 0,
+      relations: item.technology.relations,
+      ...specStateOf(item.specs),
     })),
   }
 }
 
 /** 저장 본문(화면 전용 칸과 미완성 항목은 뺀다) */
-function bodyOf(draft: Draft) {
+function bodyOf(draft: Draft, categories: readonly CategoryOption[]) {
   return {
     name: draft.name,
     overview: draft.overview,
@@ -84,6 +86,7 @@ function bodyOf(draft: Draft) {
         sunsetOn: i.level === 'sunset' && i.sunsetOn ? i.sunsetOn : null,
         description: i.description,
         replacementNo: i.replacementNo,
+        specs: specsOf(i, categories),
       })),
   }
 }
@@ -172,7 +175,7 @@ export function BaselineEditor({
       const next = await unwrap(
         api.PATCH('/api/v1/baselines/{code}/versions/{versionNo}', {
           params: { path, header: { 'If-Match': ifMatch } },
-          body: bodyOf(value),
+          body: bodyOf(value, categories),
         }),
       )
       etag.current = next.etag
@@ -183,7 +186,7 @@ export function BaselineEditor({
         .map((i) => i.no)
         .filter((no) => !known.has(no))
         .sort((a, b) => a - b)
-      const sentNew = bodyOf(value).items.length - known.size
+      const sentNew = bodyOf(value, categories).items.length - known.size
       if (fresh.length > 0 && fresh.length === sentNew) {
         const keys = value.items
           .filter((i) => i.no === undefined && i.technologyId && i.categoryId)
@@ -196,7 +199,7 @@ export function BaselineEditor({
       }
       return next
     },
-    [initial.code, initial.versionNo],
+    [initial.code, initial.versionNo, categories],
   )
 
   const save = useCallback(
@@ -226,10 +229,10 @@ export function BaselineEditor({
         keepalive: true,
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'If-Match': etag.current },
-        body: JSON.stringify(bodyOf(value)),
+        body: JSON.stringify(bodyOf(value, categories)),
       })
     },
-    [initial.code, initial.versionNo],
+    [initial.code, initial.versionNo, categories],
   )
 
   const valid = draft.scope.kind === 'common' || draft.scope.codes.length > 0

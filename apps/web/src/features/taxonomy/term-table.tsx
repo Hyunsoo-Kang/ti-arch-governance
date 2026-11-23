@@ -4,20 +4,22 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useRef, useState } from 'react'
+import { Fragment, type ReactNode, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { SpecTemplateEditor } from './spec-template-editor'
 import { TechnologyTable } from './technology-table'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { HoldIconButton } from '@/shared/ui/motion/hold-button'
 import { MorphPanel } from '@/shared/ui/motion/morph-panel'
+import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { termMeta } from './term-meta'
 
-type Term = Schemas['TaxonomyTermDto']
+type Term = Schemas['TaxonomyTermDetailDto']
 type Scheme = 'tech_category' | 'architect_area'
 type Tab = Scheme | 'technology'
 const TABS: readonly Tab[] = ['tech_category', 'architect_area', 'technology']
@@ -47,9 +49,11 @@ function Switch({ checked, label, onChange }: { checked: boolean; label: string;
 }
 
 function AddTerm({
+  parents,
   onAdded,
   onError,
 }: {
+  parents: { id: string; label: string }[]
   onAdded: () => Promise<unknown>
   onError: (cause: unknown) => void
 }) {
@@ -58,13 +62,22 @@ function AddTerm({
   const [open, setOpen] = useState(false)
   const [code, setCode] = useState('')
   const [label, setLabel] = useState('')
+  const [parent, setParent] = useState('none')
   const [state, setState] = useState<LoadingState>('idle')
   const ready = CODE.test(code.trim()) && label.trim().length > 0
 
   async function add() {
     setState('loading')
     try {
-      await unwrap(api.POST('/api/v1/taxonomy/terms', { body: { code: code.trim(), label: label.trim() } }))
+      await unwrap(
+        api.POST('/api/v1/taxonomy/terms', {
+          body: {
+            code: code.trim(),
+            label: label.trim(),
+            ...(parent !== 'none' ? { parentId: parent } : {}),
+          },
+        }),
+      )
       setState('success')
       await onAdded()
       window.setTimeout(() => {
@@ -110,6 +123,17 @@ function AddTerm({
           }}
         >
           <p className="text-sm font-black text-foreground">{t('newTitle')}</p>
+          <SpringDropdown
+            size="sm"
+            label={t('parent')}
+            placeholder=""
+            value={parent}
+            options={[
+              { value: 'none', label: t('parentNone') },
+              ...parents.map((p) => ({ value: p.id, label: p.label })),
+            ]}
+            onChange={setParent}
+          />
           <SpringyInput
             size="sm"
             label={t('label')}
@@ -148,12 +172,20 @@ function AddTerm({
 function TermRow({
   term,
   editable,
+  depth = 0,
+  extra,
+  locked = false,
   onRename,
   onToggle,
   onDelete,
 }: {
   term: Term
   editable: boolean
+  /** 1 = 소분류(들여 씀) */
+  depth?: number
+  extra?: ReactNode
+  /** 소분류가 달린 대분류처럼 쓰임과 무관하게 지울 수 없을 때 */
+  locked?: boolean
   onRename: (label: string) => void
   onToggle: () => void
   onDelete: () => Promise<unknown>
@@ -172,6 +204,7 @@ function TermRow({
     <li
       className={cn(
         'group flex min-h-[60px] items-center gap-3 px-4 py-2.5 transition-colors duration-300',
+        depth > 0 && 'min-h-[52px] bg-surface/30 pl-12',
         arming ? 'bg-danger/6' : 'hover:bg-surface-2/40',
         leaving && 'm-row-delete pointer-events-none',
       )}
@@ -257,6 +290,7 @@ function TermRow({
           >
             {t('usage', { count: usage })}
           </span>
+          {extra}
           {editable ? (
             <Switch checked={term.active} label={t('toggle', { label: term.label })} onChange={onToggle} />
           ) : null}
@@ -270,7 +304,7 @@ function TermRow({
             >
               <Pencil aria-hidden className="size-4" />
             </button>
-            {!editable ? null : usage === 0 ? (
+            {!editable ? null : usage === 0 && !locked ? (
               <HoldIconButton
                 label={t('holdLabel', { label: term.label })}
                 hint={t('holdDelete')}
@@ -364,19 +398,27 @@ export function TermTable() {
             >
               {t(`schemes.${value}`)}
               {value === 'technology' ? null : (
-                <span className={cn('text-xs tabular-nums', tab === value ? 'text-white/75' : 'text-muted')}>
+                <span className={cn('text-xs tabular-nums', tab === value ? 'text-white/90' : 'text-muted')}>
                   {count(value) ?? ''}
                 </span>
               )}
             </button>
           ))}
         </div>
-        {tab === 'tech_category' ? <AddTerm onAdded={refresh} onError={fail} /> : null}
+        {tab === 'tech_category' ? (
+          <AddTerm
+            parents={(tech.data ?? []).filter((c) => c.parentId === null && c.active)}
+            onAdded={refresh}
+            onError={fail}
+          />
+        ) : null}
       </div>
 
       {tab === 'technology' ? (
         <TechnologyTable
-          categories={(tech.data ?? []).filter((c) => c.active).map((c) => ({ id: c.id, label: c.label }))}
+          categories={(tech.data ?? [])
+            .filter((c) => c.active)
+            .map((c) => ({ id: c.id, label: c.label, parentId: c.parentId, specTemplate: c.specTemplate }))}
         />
       ) : (
         <>
@@ -385,16 +427,37 @@ export function TermTable() {
           <div className="overflow-hidden rounded-xl border bg-background">
             {current.data ? (
               <ul className="divide-y">
-                {terms.map((term) => (
-                  <TermRow
-                    key={term.id}
-                    term={term}
-                    editable={scheme === 'tech_category'}
-                    onRename={(label) => update.mutate({ id: term.id, body: { label } })}
-                    onToggle={() => update.mutate({ id: term.id, body: { active: !term.active } })}
-                    onDelete={() => remove.mutateAsync({ id: term.id, label: term.label })}
-                  />
-                ))}
+                {terms
+                  .filter((term) => term.parentId === null)
+                  .map((term) => {
+                    const row = (item: Term, depth: number) => (
+                      <TermRow
+                        key={item.id}
+                        term={item}
+                        depth={depth}
+                        locked={terms.some((c) => c.parentId === item.id)}
+                        editable={scheme === 'tech_category'}
+                        extra={
+                          depth > 0 ? (
+                            <SpecTemplateEditor term={item} onSaved={refresh} />
+                          ) : scheme === 'tech_category' ? (
+                            <span className="hidden text-xs text-muted sm:inline">
+                              {t('subCount', { count: terms.filter((c) => c.parentId === item.id).length })}
+                            </span>
+                          ) : null
+                        }
+                        onRename={(label) => update.mutate({ id: item.id, body: { label } })}
+                        onToggle={() => update.mutate({ id: item.id, body: { active: !item.active } })}
+                        onDelete={() => remove.mutateAsync({ id: item.id, label: item.label })}
+                      />
+                    )
+                    return (
+                      <Fragment key={term.id}>
+                        {row(term, 0)}
+                        {terms.filter((c) => c.parentId === term.id).map((child) => row(child, 1))}
+                      </Fragment>
+                    )
+                  })}
               </ul>
             ) : (
               <div className="grid divide-y">

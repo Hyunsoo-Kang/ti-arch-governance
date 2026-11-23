@@ -97,7 +97,9 @@ export function BaselineList({
   ]
   const termOptions = [
     { value: 'all', label: t('all') },
-    ...(terms.data ?? []).map((term) => ({ value: term.id, label: term.label })),
+    ...(terms.data ?? [])
+      .filter((term) => term.parentId === null)
+      .map((term) => ({ value: term.id, label: term.label })),
   ]
 
   return (
