@@ -61,7 +61,9 @@ test.describe('접근성', () => {
   for (const scheme of ['light', 'dark'] as const) {
     test(`셸 화면 전체에 axe 위반이 없다 (${scheme})`, async ({ page }) => {
       const email = uniqueEmail(`e2e-a11y-${scheme}`)
-      const phone = createUser(email, '접근성관리자')
+      // 같은 DB에서 라이트·다크·재시도가 겹쳐도 링크 이름이 하나만 잡히도록 이름을 고유하게 한다
+      const name = `접근성관리자${scheme}${Date.now().toString(36)}`
+      const phone = createUser(email, name)
       grantAdmin(email)
       await page.emulateMedia({ colorScheme: scheme })
       await page.goto('/login')
@@ -78,8 +80,8 @@ test.describe('접근성', () => {
       await page.goto('/admin/users')
       await page.getByLabel('이름·이메일 검색').fill(email)
       await page.keyboard.press('Enter')
-      await page.getByRole('link', { name: '접근성관리자' }).click()
-      await expect(page.getByRole('heading', { name: '접근성관리자' })).toBeVisible()
+      await page.getByRole('link', { name }).click()
+      await expect(page.getByRole('heading', { name })).toBeVisible()
       await expectNoA11yViolations(page)
     })
   }

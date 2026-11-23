@@ -122,6 +122,9 @@ async function chooseTechnology(page: Page, row: number, name: string, create = 
 }
 
 test.describe('기준선 (003)', () => {
+  // 여러 사용자·검토 단계를 거치는 시나리오라 CI(운영 빌드, 느린 러너)에서 60초를 넘길 수 있다
+  test.describe.configure({ timeout: 180_000 })
+
   test('기준선을 쓰고 사전 검사를 통과해 전원 승인을 받으면 영업이 보고 항목을 인용한다 (US1·US2·US3)', async ({
     browser,
   }) => {
