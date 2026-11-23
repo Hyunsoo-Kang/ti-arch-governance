@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
-import type { ReactNode } from 'react'
+import { type ReactNode, Suspense } from 'react'
+import { RouteProgress } from '@/shared/ui/route-progress'
 import { getMe } from './me'
 import type { NavGroup, NavItem } from './nav-items'
 import { Sidebar } from './sidebar'
@@ -44,6 +45,9 @@ export default async function ShellLayout({ children }: { children: ReactNode })
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background">
+      <Suspense fallback={null}>
+        <RouteProgress />
+      </Suspense>
       <Sidebar
         groups={groups}
         initialCollapsed={jar.get('tig_sidebar')?.value === 'collapsed'}
