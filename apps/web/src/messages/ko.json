@@ -945,7 +945,8 @@
         "override": "재정의",
         "inheritedHint": "기반 기준선에서 물려받은 항목입니다. 다르게 정하려면 재정의하세요",
         "overrides": "원래 {level} · {range}",
-        "versionPlaceholder": "예: 17"
+        "versionPlaceholder": "예: 17",
+        "inheritedSummary": "기반에서 상속한 항목 {count}개"
       },
       "problems": {
         "title": "검토 요청 전에 확인할 것",
@@ -1057,7 +1058,22 @@
         "reasonHint": "10자 이상",
         "submit": "재검토 완료",
         "done": "재검토 완료를 남겼어요"
-      }
+      },
+      "distribution": "채택 수준 분포",
+      "show": {
+        "label": "보기",
+        "all": "전체 {count}",
+        "own": "이 기준선 {count}"
+      },
+      "col": {
+        "no": "번호",
+        "technology": "기술",
+        "version": "버전 범위",
+        "level": "채택 수준",
+        "note": "비고"
+      },
+      "groundsHint": "이 기준선이 따르는 승인된 원칙",
+      "baseHint": "이 기준선이 이어받는 상위 기준선"
     },
     "list": {
       "title": "아키텍처 기준선",
@@ -1119,8 +1135,12 @@
         "overrides": "재정의한 기반 항목",
         "conflicts": "충돌하는 항목",
         "scope": "적용 범위",
-        "open": "기준선 열기"
-      }
+        "open": "기준선 열기",
+        "sources": "출처 기준선 {count}개"
+      },
+      "sources": "기준선 {count}개",
+      "more": "+{count}",
+      "emptyCell": "없음"
     },
     "print": {
       "eyebrow": "TI ARCHITECTURE BASELINES · 내부용",

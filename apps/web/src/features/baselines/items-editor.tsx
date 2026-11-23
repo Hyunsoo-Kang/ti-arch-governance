@@ -17,7 +17,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import type { Schemas } from '@tig/api-client'
-import { ChevronDown, GripVertical, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, GripVertical, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
@@ -261,17 +261,18 @@ function InheritedRow({
 }) {
   const t = useTranslations('baselines.editor.items')
   return (
-    <li className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed bg-surface/60 px-3 py-2.5 text-[13px] text-muted">
-      <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium">{t('inherited')}</span>
-      <span className="font-medium text-foreground/80">{item.technology.name}</span>
-      <span>{item.versionLabel}</span>
-      <LevelBadge level={item.level} />
-      <span className="font-mono text-xs">{item.citation.split(' ')[0]}</span>
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-[13px] text-muted md:grid md:grid-cols-[minmax(0,1fr)_7rem_7.5rem_auto]">
+      <span className="min-w-0 truncate font-medium text-foreground/80">{item.technology.name}</span>
+      <span className="tabular-nums">{item.versionLabel}</span>
+      <span>
+        <LevelBadge level={item.level} />
+      </span>
       <Button
         type="button"
         variant="ghost"
         size="toolbar"
-        className="ml-auto"
+        className="ml-auto justify-self-end"
+        aria-label={`${t('override')}: ${item.technology.name} ${item.versionLabel}`}
         disabled={disabled}
         onClick={onOverride}
       >
@@ -334,28 +335,41 @@ export function ItemsEditor({
         <p className="mt-1 text-xs text-muted">{t('hint')}</p>
       </div>
       {inherited.length > 0 ? (
-        <ul aria-label={t('inherited')} className="flex flex-col gap-1.5">
-          {inherited.map((item) => (
-            <InheritedRow
-              key={item.citation}
-              item={item}
-              disabled={disabled}
-              onOverride={() =>
-                onChange([
-                  ...items,
-                  blank({
-                    technologyId: item.technology.id,
-                    technologyName: item.technology.name,
-                    categoryId: item.category.id,
-                    minVersion: item.minVersion ?? '',
-                    maxVersion: item.maxVersion ?? '',
-                    level: item.level,
-                  }),
-                ])
-              }
+        <details open={items.length === 0} className="group overflow-hidden rounded-xl border bg-surface/50">
+          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-2.5 text-[13px] hover:bg-surface [&::-webkit-details-marker]:hidden">
+            <ChevronRight
+              aria-hidden
+              className="size-4 shrink-0 text-muted transition-transform group-open:rotate-90"
             />
-          ))}
-        </ul>
+            <span className="font-bold text-foreground">
+              {t('inheritedSummary', { count: inherited.length })}
+            </span>
+            <span className="font-mono text-xs text-muted">{inherited[0]?.citation.split(' #')[0]}</span>
+            <span className="ml-auto hidden text-xs text-muted md:inline">{t('inheritedHint')}</span>
+          </summary>
+          <ul aria-label={t('inherited')} className="divide-y border-t bg-background">
+            {inherited.map((item) => (
+              <InheritedRow
+                key={item.citation}
+                item={item}
+                disabled={disabled}
+                onOverride={() =>
+                  onChange([
+                    ...items,
+                    blank({
+                      technologyId: item.technology.id,
+                      technologyName: item.technology.name,
+                      categoryId: item.category.id,
+                      minVersion: item.minVersion ?? '',
+                      maxVersion: item.maxVersion ?? '',
+                      level: item.level,
+                    }),
+                  ])
+                }
+              />
+            ))}
+          </ul>
+        </details>
       ) : null}
       <DndContext
         id="baseline-items"

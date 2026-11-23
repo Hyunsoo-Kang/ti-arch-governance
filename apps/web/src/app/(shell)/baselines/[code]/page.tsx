@@ -1,4 +1,4 @@
-import { GitCompare, History, Pencil, Printer } from 'lucide-react'
+import { GitCompare, History, Landmark, Layers, Pencil, Printer } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -167,7 +167,7 @@ export default async function BaselinePage({
           ) : null}
 
           <section aria-labelledby="overview-title">
-            <h2 id="overview-title" className="text-sm font-black tracking-wide text-muted">
+            <h2 id="overview-title" className="text-base font-black text-brand">
               {t('detail.overview')}
             </h2>
             {version.overview.trim() ? (
@@ -177,70 +177,85 @@ export default async function BaselinePage({
             )}
           </section>
 
-          <section aria-labelledby="refs-title" className="grid gap-6 md:grid-cols-2">
+          <section aria-labelledby="refs-title" className="grid gap-3 md:grid-cols-2">
             <h2 id="refs-title" className="sr-only">
               {t('detail.grounds')}
             </h2>
-            <div>
-              <h3 className="text-sm font-black text-brand">{t('detail.grounds')}</h3>
+            <div className="flex flex-col gap-3 rounded-xl border bg-background p-4">
+              <div className="flex items-start gap-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <Landmark aria-hidden strokeWidth={1.75} className="size-4" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-black text-brand">{t('detail.grounds')}</h3>
+                  <p className="text-xs text-muted">{t('detail.groundsHint')}</p>
+                </div>
+              </div>
               {version.grounds.length === 0 ? (
-                <p className="mt-2 text-xs text-muted">{t('detail.noGrounds')}</p>
+                <p className="text-xs text-muted">{t('detail.noGrounds')}</p>
               ) : (
-                <ul className="mt-2 flex flex-col gap-1.5">
+                <ul className="flex flex-col gap-1">
                   {version.grounds.map((ref) => (
-                    <li key={ref.citation} className="flex flex-wrap items-center gap-2 text-sm">
+                    <li key={ref.citation}>
                       <Link
                         href={`/principles/${ref.code}?v=${ref.versionNo}`}
-                        className="font-mono text-xs font-bold hover:text-primary"
+                        className="group flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-2 py-1.5 text-sm hover:bg-surface"
                       >
-                        {ref.citation}
+                        <span className="font-mono text-xs font-bold text-muted group-hover:text-primary">
+                          {ref.citation}
+                        </span>
+                        <span className="min-w-0 truncate font-medium">{ref.name}</span>
+                        {ref.state !== 'current' ? (
+                          <span className="text-xs font-medium text-st-needs">
+                            {t(`detail.refState.${ref.state}`)}
+                          </span>
+                        ) : null}
+                        {ref.latestVersionNo && ref.latestVersionNo > ref.versionNo ? (
+                          <span className="text-xs text-muted">
+                            {t('detail.latestRef', { version: ref.latestVersionNo })}
+                          </span>
+                        ) : null}
                       </Link>
-                      <span className="truncate">{ref.name}</span>
-                      {ref.state !== 'current' ? (
-                        <span className="text-xs font-medium text-st-needs">
-                          {t(`detail.refState.${ref.state}`)}
-                        </span>
-                      ) : null}
-                      {ref.latestVersionNo && ref.latestVersionNo > ref.versionNo ? (
-                        <span className="text-xs text-muted">
-                          {t('detail.latestRef', { version: ref.latestVersionNo })}
-                        </span>
-                      ) : null}
                     </li>
                   ))}
                 </ul>
               )}
             </div>
-            <div>
-              <h3 className="text-sm font-black text-brand">{t('detail.base')}</h3>
+            <div className="flex flex-col gap-3 rounded-xl border bg-background p-4">
+              <div className="flex items-start gap-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <Layers aria-hidden strokeWidth={1.75} className="size-4" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-black text-brand">{t('detail.base')}</h3>
+                  <p className="text-xs text-muted">{t('detail.baseHint')}</p>
+                </div>
+              </div>
               {version.base ? (
-                <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                  <Link
-                    href={`/baselines/${version.base.code}?v=${version.base.versionNo}`}
-                    className="font-mono text-xs font-bold hover:text-primary"
-                  >
+                <Link
+                  href={`/baselines/${version.base.code}?v=${version.base.versionNo}`}
+                  className="group flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-2 py-1.5 text-sm hover:bg-surface"
+                >
+                  <span className="font-mono text-xs font-bold text-muted group-hover:text-primary">
                     {version.base.citation}
-                  </Link>
-                  <span className="truncate">{version.base.name}</span>
+                  </span>
+                  <span className="min-w-0 truncate font-medium">{version.base.name}</span>
                   {version.base.latestVersionNo && version.base.latestVersionNo > version.base.versionNo ? (
                     <span className="text-xs text-muted">
                       {t('detail.latestRef', { version: version.base.latestVersionNo })}
                     </span>
                   ) : null}
-                </p>
+                </Link>
               ) : (
-                <p className="mt-2 text-xs text-muted">{t('detail.noBase')}</p>
+                <p className="text-xs text-muted">{t('detail.noBase')}</p>
               )}
             </div>
           </section>
 
           <section aria-labelledby="items-title" className="flex flex-col gap-3">
-            <h2
-              id="items-title"
-              className="flex items-baseline gap-2 text-sm font-black tracking-wide text-muted"
-            >
+            <h2 id="items-title" className="flex items-baseline gap-2 text-base font-black text-brand">
               {t('detail.items')}
-              <span className="text-xs font-normal">
+              <span className="text-xs font-medium text-muted">
                 {t('detail.itemCount', { count: version.items.length })}
               </span>
             </h2>
@@ -253,7 +268,7 @@ export default async function BaselinePage({
             </h2>
             {[{ title: t('detail.referencedBy'), links: detail.referencedBy }].map(({ title, links }) => (
               <div key={title}>
-                <h3 className="text-sm font-black text-brand">{title}</h3>
+                <h3 className="text-base font-black text-brand">{title}</h3>
                 {links.length === 0 ? (
                   <p className="mt-2 text-xs text-muted">{t('detail.noLinks')}</p>
                 ) : (

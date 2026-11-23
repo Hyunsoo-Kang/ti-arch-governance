@@ -40,19 +40,49 @@ function matches(entry: Entry, needle: string): boolean {
   )
 }
 
+interface Group {
+  key: string
+  level: Level
+  technology: Entry['technology']
+  versionLabel: string
+  entries: Entry[]
+}
+
+/** 한 칸 안에서 같은 기술·버전 범위를 하나로 묶는다(여러 기준선이 같은 기준을 둘 때 카드가 반복되지 않게). */
+function groupCell(level: Level, entries: Entry[]): Group[] {
+  const groups = new Map<string, Group>()
+  for (const entry of entries) {
+    const key = `${level}:${entry.technology.id}:${entry.versionLabel}`
+    const group = groups.get(key) ?? {
+      key,
+      level,
+      technology: entry.technology,
+      versionLabel: entry.versionLabel,
+      entries: [],
+    }
+    group.entries.push(entry)
+    groups.set(key, group)
+  }
+  return [...groups.values()]
+}
+
 function Chip({
-  entry,
+  group,
   dim,
   selected,
   onSelect,
 }: {
-  entry: Entry
+  group: Group
   dim: boolean
   selected: boolean
   onSelect: () => void
 }) {
   const t = useTranslations('baselines.radar')
   const tl = useTranslations('baselines.levels')
+  const conflict = group.entries.some((e) => e.conflict)
+  const sunset = group.entries.find((e) => e.level === 'sunset' && e.sunsetOn)
+  const override = group.entries.find((e) => e.overrides)?.overrides
+  const [first, ...rest] = group.entries
   return (
     <li>
       <button
@@ -60,16 +90,16 @@ function Chip({
         aria-pressed={selected}
         onClick={onSelect}
         className={cn(
-          'flex w-full flex-col items-start gap-0.5 rounded-lg border bg-background px-2.5 py-1.5 text-left transition',
-          'hover:border-muted/60 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+          'flex w-full flex-col items-start gap-0.5 rounded-lg border bg-background px-2.5 py-2 text-left shadow-[0_1px_0_rgb(0_0_0/0.03)] transition',
+          'hover:-translate-y-px hover:border-muted/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
           dim && 'opacity-30',
           selected && 'border-primary ring-2 ring-primary/20',
-          entry.conflict && 'border-st-rejected/50',
+          conflict && 'border-st-rejected/50 bg-st-rejected/[0.03]',
         )}
       >
-        <span className="flex w-full items-center gap-1.5 text-[13px] font-medium">
-          <span className="truncate">{entry.technology.name}</span>
-          {entry.conflict ? (
+        <span className="flex w-full items-center gap-1.5 text-[13px] font-semibold">
+          <span className="truncate">{group.technology.name}</span>
+          {conflict ? (
             <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-st-rejected">
               <AlertTriangle aria-hidden className="size-3" />
               {t('conflict')}
@@ -77,18 +107,26 @@ function Chip({
           ) : null}
         </span>
         <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted">
-          <span>{entry.versionLabel}</span>
+          <span>{group.versionLabel}</span>
           <span aria-hidden>·</span>
-          <span className="font-mono">{entry.source.code}</span>
-          {entry.level === 'sunset' && entry.sunsetOn ? (
-            <span className={cn('font-medium', entry.sunsetPassed ? 'text-st-rejected' : 'text-st-needs')}>
-              {entry.sunsetPassed ? t('sunsetPassed') : t('sunsetIn', { days: daysUntil(entry.sunsetOn) })}
+          <span className="font-mono">{first?.source.code}</span>
+          {rest.length > 0 ? (
+            <>
+              <span aria-hidden className="rounded-full bg-surface-2 px-1.5 font-medium">
+                {t('more', { count: rest.length })}
+              </span>
+              <span className="sr-only">{rest.map((e) => e.source.code).join(', ')}</span>
+            </>
+          ) : null}
+          {sunset?.sunsetOn ? (
+            <span className={cn('font-medium', sunset.sunsetPassed ? 'text-st-rejected' : 'text-st-needs')}>
+              {sunset.sunsetPassed ? t('sunsetPassed') : t('sunsetIn', { days: daysUntil(sunset.sunsetOn) })}
             </span>
           ) : null}
         </span>
-        {entry.overrides ? (
-          <span className="text-[11px] text-muted">
-            {t('override', { level: tl(entry.overrides.level) })}
+        {override ? (
+          <span className="text-[11px] font-medium text-primary">
+            {t('override', { level: tl(override.level) })}
           </span>
         ) : null}
       </button>
@@ -97,76 +135,93 @@ function Chip({
 }
 
 function Panel({
-  entry,
+  group,
   divisionNames,
   onClose,
 }: {
-  entry: Entry
+  group: Group
   divisionNames: Record<string, string>
   onClose: () => void
 }) {
   const t = useTranslations('baselines.radar.panel')
   const tr = useTranslations('baselines.radar')
   const tl = useTranslations('baselines.levels')
-  const scope = entry.source.scope
-    .map((d) => (d === 'COMMON' ? '전사 공통' : (divisionNames[d] ?? d)))
-    .join(' · ')
-  const rows: [string, React.ReactNode][] = [
-    [t('level'), <LevelBadge key="level" level={entry.level} />],
-    [t('version'), entry.versionLabel],
-    ...(entry.sunsetOn ? ([[t('sunset'), entry.sunsetOn]] as [string, React.ReactNode][]) : []),
-    [t('scope'), scope],
-    ...(entry.overrides
-      ? ([[t('overrides'), `${entry.overrides.citation} · ${tl(entry.overrides.level)}`]] as [
-          string,
-          React.ReactNode,
-        ][])
-      : []),
-    ...(entry.conflictWith.length > 0
-      ? ([[t('conflicts'), entry.conflictWith.join(', ')]] as [string, React.ReactNode][])
-      : []),
-  ]
+  const scopeOf = (entry: Entry) =>
+    entry.source.scope.map((d) => (d === 'COMMON' ? '전사 공통' : (divisionNames[d] ?? d))).join(' · ')
   return (
     <aside
       aria-labelledby="radar-panel-title"
       className="flex flex-col gap-4 rounded-2xl border bg-surface p-5 lg:sticky lg:top-20 lg:self-start"
     >
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 id="radar-panel-title" className="text-lg font-black text-brand">
-            {entry.technology.name}
+            {group.technology.name}
           </h2>
-          {entry.technology.aliases.length > 0 ? (
-            <p className="mt-0.5 text-xs text-muted">{entry.technology.aliases.join(', ')}</p>
+          {group.technology.aliases.length > 0 ? (
+            <p className="mt-0.5 text-xs text-muted">{group.technology.aliases.join(', ')}</p>
           ) : null}
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+            <LevelBadge level={group.level} />
+            <span>{group.versionLabel}</span>
+          </div>
         </div>
         <button
           type="button"
           aria-label={t('close')}
           onClick={onClose}
-          className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-2"
+          className="grid size-8 shrink-0 place-items-center rounded-md text-muted hover:bg-surface-2"
         >
           <X aria-hidden className="size-4" />
         </button>
       </div>
-      <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 text-sm">
-        {rows.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="text-xs text-muted">{label}</dt>
-            <dd className="min-w-0 break-words">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="flex flex-col gap-1 border-t pt-3 text-sm">
-        <span className="text-xs text-muted">{t('source')}</span>
-        <Link
-          href={`/baselines/${entry.source.code}/v/${entry.source.versionNo}#item-${entry.source.itemNo}`}
-          className="inline-flex items-center gap-1 font-medium text-link hover:underline"
-        >
-          {`${entry.source.code}@v${entry.source.versionNo} #${entry.source.itemNo} · ${entry.source.name}`}
-          <ArrowUpRight aria-hidden className="size-3.5" />
-        </Link>
-        {entry.source.needsReview ? <span className="text-xs text-st-needs">{tr('needsReview')}</span> : null}
+      <div className="flex flex-col gap-2 border-t pt-3">
+        <span className="text-xs text-muted">{t('sources', { count: group.entries.length })}</span>
+        <ul className="flex flex-col gap-2">
+          {group.entries.map((entry) => {
+            const rows: [string, string][] = [
+              [t('scope'), scopeOf(entry)],
+              ...(entry.sunsetOn ? ([[t('sunset'), entry.sunsetOn]] as [string, string][]) : []),
+              ...(entry.overrides
+                ? ([[t('overrides'), `${entry.overrides.citation} · ${tl(entry.overrides.level)}`]] as [
+                    string,
+                    string,
+                  ][])
+                : []),
+              ...(entry.conflictWith.length > 0
+                ? ([[t('conflicts'), entry.conflictWith.join(', ')]] as [string, string][])
+                : []),
+            ]
+            return (
+              <li
+                key={`${entry.source.code}#${entry.source.itemNo}`}
+                className={cn(
+                  'flex flex-col gap-2 rounded-xl border bg-background p-3',
+                  entry.conflict && 'border-st-rejected/40',
+                )}
+              >
+                <Link
+                  href={`/baselines/${entry.source.code}/v/${entry.source.versionNo}#item-${entry.source.itemNo}`}
+                  className="inline-flex items-start gap-1 text-sm font-medium text-link hover:underline"
+                >
+                  {`${entry.source.code}@v${entry.source.versionNo} #${entry.source.itemNo} · ${entry.source.name}`}
+                  <ArrowUpRight aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                </Link>
+                <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
+                  {rows.map(([label, value]) => (
+                    <div key={label} className="contents">
+                      <dt className="text-muted">{label}</dt>
+                      <dd className="min-w-0 break-words">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {entry.source.needsReview ? (
+                  <span className="text-xs text-st-needs">{tr('needsReview')}</span>
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
       </div>
     </aside>
   )
@@ -185,7 +240,7 @@ export function RadarBoard({
   const [filters, setFilters] = useState(initial)
   const [q, setQ] = useState('')
   const [conflictsOnly, setConflictsOnly] = useState(false)
-  const [selected, setSelected] = useState<Entry | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
   const divisionNames = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
 
   useEffect(() => {
@@ -219,9 +274,19 @@ export function RadarBoard({
   const counts = Object.fromEntries(
     LEVELS.map((level) => [
       level,
-      categories.reduce((sum, c) => sum + c.cells[level].filter(visible).length, 0),
+      categories.reduce((sum, c) => sum + groupCell(level, c.cells[level].filter(visible)).length, 0),
     ]),
   ) as Record<Level, number>
+
+  const selectedGroup = selected
+    ? (categories
+        .flatMap((c) =>
+          LEVELS.flatMap((l) =>
+            groupCell(l, c.cells[l].filter(visible)).map((g) => ({ id: `${c.category.id}:${g.key}`, g })),
+          ),
+        )
+        .find((x) => x.id === selected)?.g ?? null)
+    : null
 
   return (
     <div className="flex flex-col gap-4">
@@ -267,24 +332,39 @@ export function RadarBoard({
         </label>
       </div>
 
-      <div className={cn('grid gap-4', selected && 'lg:grid-cols-[minmax(0,1fr)_320px]')}>
+      <div className={cn('grid gap-4', selectedGroup && 'lg:grid-cols-[minmax(0,1fr)_340px]')}>
         <div className="overflow-x-auto rounded-xl border bg-background">
           <table className="w-full min-w-[960px] table-fixed border-collapse text-left">
             <caption className="sr-only">{t('title')}</caption>
             <thead className="border-b bg-surface text-xs text-muted">
               <tr>
-                <th scope="col" className="w-40 px-4 py-3 font-medium">
+                <th scope="col" className="w-40 px-4 py-3 align-bottom font-medium">
                   {t('category')}
                 </th>
                 {LEVELS.map((level) => {
                   const Icon = LEVEL_META[level].icon
                   return (
-                    <th key={level} scope="col" className="px-3 py-3 font-medium">
-                      <span className={cn('inline-flex items-center gap-1.5', LEVEL_META[level].tone)}>
-                        <Icon aria-hidden className="size-3.5" />
-                        {tl(level)}
+                    <th key={level} scope="col" className="px-2 pt-2 pb-2.5 font-medium">
+                      <span
+                        aria-hidden
+                        className={cn('mb-2 block h-1 rounded-full', LEVEL_META[level].bar)}
+                      />
+                      <span className="flex items-center justify-between gap-2 px-1">
+                        <span
+                          className={cn('inline-flex items-center gap-1.5 font-bold', LEVEL_META[level].tone)}
+                        >
+                          <Icon aria-hidden className="size-3.5" />
+                          {tl(level)}
+                        </span>
+                        <span
+                          className={cn(
+                            'rounded-full px-2 py-0.5 text-foreground tabular-nums',
+                            LEVEL_META[level].tile,
+                          )}
+                        >
+                          {t('count', { count: counts[level] })}
+                        </span>
                       </span>
-                      <span className="ml-1.5 text-muted">{t('count', { count: counts[level] })}</span>
                     </th>
                   )
                 })}
@@ -293,27 +373,34 @@ export function RadarBoard({
             <tbody className="divide-y">
               {categories.map(({ category, cells }) => (
                 <tr key={category.id} className="align-top">
-                  <th scope="row" className="px-4 py-3 text-[13px] font-medium">
+                  <th scope="row" className="px-4 py-3 text-[13px] font-bold text-brand">
                     {category.label}
                   </th>
-                  {LEVELS.map((level) => (
-                    <td key={level} className="px-2 py-2">
-                      <ul className="flex flex-col gap-1.5">
-                        {cells[level].filter(visible).map((entry) => (
-                          <Chip
-                            key={`${entry.source.code}#${entry.source.itemNo}`}
-                            entry={entry}
-                            dim={!matches(entry, needle)}
-                            selected={
-                              selected?.source.code === entry.source.code &&
-                              selected.source.itemNo === entry.source.itemNo
-                            }
-                            onSelect={() => setSelected(entry)}
-                          />
-                        ))}
-                      </ul>
-                    </td>
-                  ))}
+                  {LEVELS.map((level) => {
+                    const groups = groupCell(level, cells[level].filter(visible))
+                    return (
+                      <td key={level} className="px-2 py-2">
+                        {groups.length === 0 ? (
+                          <span className="block py-2 text-center text-xs text-muted/40">
+                            <span aria-hidden>—</span>
+                            <span className="sr-only">{t('emptyCell')}</span>
+                          </span>
+                        ) : (
+                          <ul className="flex flex-col gap-1.5">
+                            {groups.map((group) => (
+                              <Chip
+                                key={group.key}
+                                group={group}
+                                dim={!group.entries.some((e) => matches(e, needle))}
+                                selected={selected === `${category.id}:${group.key}`}
+                                onSelect={() => setSelected(`${category.id}:${group.key}`)}
+                              />
+                            ))}
+                          </ul>
+                        )}
+                      </td>
+                    )
+                  })}
                 </tr>
               ))}
             </tbody>
@@ -322,8 +409,8 @@ export function RadarBoard({
             <p className="px-4 py-12 text-center text-sm text-muted">{t('empty')}</p>
           ) : null}
         </div>
-        {selected ? (
-          <Panel entry={selected} divisionNames={divisionNames} onClose={() => setSelected(null)} />
+        {selectedGroup ? (
+          <Panel group={selectedGroup} divisionNames={divisionNames} onClose={() => setSelected(null)} />
         ) : null}
       </div>
     </div>
