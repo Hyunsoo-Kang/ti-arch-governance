@@ -157,6 +157,13 @@ apps/web/e2e/baselines.spec.ts
 6. US5 개정·폐기·대체, 근거·기반 전파 확인, 기한 경과 Cron, 재검토 완료
 7. US6 할 일·알림 종류 정리
 8. Polish: 기술 관리 탭(수정·병합), seed(시험 기준선·성능용), 접근성, 문구, quickstart 시나리오
+9. US7 세부 분류·스펙·관계(2026-11-23 추가, `taxonomy-draft.md`)
+   - 분류: `taxonomy_term.parent_id`로 2단계. 예전 한 단계 카테고리 중 새 대분류와 코드가 같은 것은 대분류로 재사용하고,
+     나머지는 사용 중지. 기준 항목은 소분류만 가리키며, 예전 카테고리를 가리키는 승인본 항목은 읽을 때 기술 기본 소분류로 해석
+   - 스펙: 소분류 `spec_template`(jsonb) + 항목 `specs[]`(본문 `baseline@1`에 선택 필드로 추가, 형식 이름 유지). 저장 시 틀의
+     이름·단위를 복사해 승인본의 뜻을 고정
+   - 관계: `technology_relation`(runs_on·provided_by·implements·succeeds, 버전 조건). 사전 검사 경고 `relation-conflict`,
+     편집기 제안, 기준표 관련 카드 강조
 
 ## Complexity Tracking
 

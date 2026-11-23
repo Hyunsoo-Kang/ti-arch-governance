@@ -387,6 +387,49 @@ cron 호출 → 기한 경과 할 일(중복 없음)
 
 ---
 
+## Phase 10: User Story 7 - 세부 분류·스펙·기술 관계 (Priority: P2)
+
+**Goal**: 기술 카테고리 2단계, 소분류별 스펙 틀과 항목 스펙, 기술 간 관계(FR-031~FR-037, `taxonomy-draft.md`)
+
+**Independent Test**: 클라우드 > 컴퓨팅 항목에 vCPU ≥ 4를 적어 승인하면 상세·기준표·비교에 보이고, Spring Boot 표준 + Java 전부
+금지로 검토를 요청하면 관계 경고가 보이지만 요청은 된다.
+
+### Data & Domain
+
+- [ ] T088 [US7] 마이그레이션 `0018_taxonomy_hierarchy_specs_relations`: `taxonomy_term.parent_id`·`spec_template`,
+  `technology_relation`(+enum, CHECK, 고유), 조회용 항목 행의 예전 카테고리를 기술 기본 소분류로 옮김:
+  `apps/api/prisma/migrations/`, `apps/api/prisma/schema/taxonomy.prisma` (data-model TaxonomyTerm.parentId·specTemplate, TechnologyRelation)
+- [ ] T089 [P] [US7] 스펙 틀·스펙 값 도메인(형식 검사, 짧은 표시)과 단위 테스트: `apps/api/src/modules/taxonomy/domain/spec-template.ts`,
+  `apps/api/src/modules/baselines/domain/item-specs.ts` (data-model SpecField, Item.specs)
+- [ ] T090 [P] [US7] 기술 관계 도메인(중복·자기·순환 검사)과 단위 테스트: `apps/api/src/modules/taxonomy/domain/technology-relation.ts`
+- [ ] T091 [US7] 본문 스키마에 `specs`를 더하고 저장 시 틀 복사·검사, 카테고리는 소분류만: `apps/api/src/modules/baselines/domain/baseline-body.ts`,
+  `apps/api/src/modules/baselines/application/baseline-writer.ts`
+- [ ] T092 [US7] 사전 검사 `relation-conflict` 경고: `apps/api/src/modules/baselines/domain/readiness.ts`(+spec)
+
+### API
+
+- [ ] T093 [US7] 분류 API: 용어에 `parentId`·`specTemplate`, 관리자 생성·수정 시 상위·틀 지정, 목록 필터의 대분류 확장:
+  `apps/api/src/modules/taxonomy/`, `apps/api/src/modules/baselines/application/baseline-queries.ts`
+- [ ] T094 [US7] 기술 관계 API(`GET/POST /technologies/{id}/relations`, `DELETE /technologies/{id}/relations/{relationId}`), 병합 시 관계 이전, 감사:
+  `apps/api/src/modules/taxonomy/`
+- [ ] T095 [US7] 항목·기준표 응답에 스펙, 기술 관계, 대분류를 싣고 예전 카테고리를 읽을 때 소분류로 해석: `apps/api/src/modules/baselines/application/baseline-views.ts`, `radar-query.ts`, DTO
+- [ ] T096 [US7] seed: 대·소분류와 스펙 틀, 기술 목록 재분류·확장, 기본 관계: `apps/api/prisma/taxonomy.ts`, `apps/api/prisma/technologies.ts`, `apps/api/prisma/seed.ts`
+- [ ] T097 [US7] 통합 테스트(스펙 저장·형식 거부, 관계 추가·순환 거부·병합 이전, 관계 경고, 대분류 필터): `apps/api/test/`
+- [ ] T098 [US7] OpenAPI 생성·클라이언트 재생성·계약 문서 갱신: `specs/003-architecture-baselines/contracts/`
+
+### Web
+
+- [ ] T099 [US7] 편집기: 대분류 > 소분류 선택, 스펙 칸(틀 + 자유 칸), "함께 정할 기술" 제안, 후속 기술 대체 후보 우선: `apps/web/src/features/baselines/items-editor.tsx`
+- [ ] T100 [P] [US7] 상세 표·인쇄본에 스펙 칩과 관계, 표를 대분류 > 소분류로 묶음: `effective-items-table.tsx`, `baseline-print.tsx`
+- [ ] T101 [P] [US7] 기준표: 대분류 행 + 소분류 구분, 카드 스펙, 패널 관계, 선택 시 관련 카드 강조: `radar-board.tsx`
+- [ ] T102 [P] [US7] 버전 비교에 스펙 변경: `baseline-diff.tsx`
+- [ ] T103 [US7] 분류 관리: 대·소분류 트리, 스펙 틀 편집, 기술 관계 편집: `apps/web/src/features/taxonomy/`
+- [ ] T104 [US7] E2E(스펙 입력·표시, 관계 제안·경고)와 접근성: `apps/web/e2e/baselines.spec.ts`
+
+**Checkpoint**: 세부 분류·스펙·관계가 작성·검토·조회·기준표·비교에 반영되고 기존 기준선이 그대로 읽힌다.
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
