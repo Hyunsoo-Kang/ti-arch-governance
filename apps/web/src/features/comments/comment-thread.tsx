@@ -15,6 +15,7 @@ import { Alert } from '@/shared/ui/field'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { UserRef } from '@/shared/ui/user-ref'
+import { SkeletonList } from '@/shared/ui/skeleton'
 
 type Comment = Schemas['CommentDto']
 const BODY_MAX = 4000
@@ -208,7 +209,7 @@ export function CommentThread({
       </h2>
       {error ? <Alert tone="error">{problem(error)}</Alert> : null}
       {comments.isPending ? (
-        <p className="text-sm text-muted">{t('loading')}</p>
+        <SkeletonList rows={2} />
       ) : list.length === 0 ? (
         <p className="text-sm text-muted">{canWrite ? t('emptyWritable') : t('empty')}</p>
       ) : (

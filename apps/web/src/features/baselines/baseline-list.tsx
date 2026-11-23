@@ -13,6 +13,7 @@ import { formatRelative } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { Pagination } from '@/shared/ui/pagination'
+import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { FilterSelect } from '@/shared/ui/filter-select'
 
@@ -187,6 +188,20 @@ export function BaselineList({
             </tr>
           </thead>
           <tbody className="divide-y">
+            {page.isPending || limit === null ? (
+              <SkeletonRows
+                rows={limit ?? 8}
+                columns={[
+                  'hidden sm:table-cell',
+                  '',
+                  'hidden md:table-cell',
+                  'hidden md:table-cell',
+                  '',
+                  'hidden lg:table-cell',
+                ]}
+                rowStyle={rowStyle}
+              />
+            ) : null}
             {items.map((item) => (
               <tr
                 key={item.code}
@@ -232,7 +247,7 @@ export function BaselineList({
           </tbody>
         </table>
         {page.isPending || limit === null ? (
-          <p className="px-4 py-10 text-center text-sm text-muted">{t('loading')}</p>
+          <LoadingStatus label={t('loading')} />
         ) : items.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
         ) : null}

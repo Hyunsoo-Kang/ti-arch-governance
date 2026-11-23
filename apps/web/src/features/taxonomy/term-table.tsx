@@ -19,6 +19,7 @@ import { MorphPanel } from '@/shared/ui/motion/morph-panel'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { termMeta } from './term-meta'
+import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 
 type Term = Schemas['TaxonomyTermDetailDto']
 type Scheme = 'tech_category' | 'architect_area'
@@ -468,9 +469,12 @@ export function TermTable() {
               </ul>
             ) : (
               <div className="grid divide-y">
-                {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="flex h-[60px] items-center px-4">
-                    <span className="h-3 w-1/3 animate-pulse rounded-full bg-surface-2" />
+                <LoadingStatus />
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} aria-hidden className="flex h-[60px] items-center gap-3 px-4">
+                    <Skeleton className="size-8 shrink-0 rounded-lg" />
+                    <Skeleton className={i % 2 ? 'h-3 w-[46%]' : 'h-3 w-[62%]'} />
+                    <Skeleton className="ml-auto h-6 w-10" />
                   </div>
                 ))}
               </div>

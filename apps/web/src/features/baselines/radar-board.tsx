@@ -14,6 +14,7 @@ import type { ScopeCode } from '@/shared/review/scope-picker'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { LEVEL_META, LEVELS, type Level, LevelBadge } from './level-badge'
 import { RelationList, SpecChips } from './relation-list'
+import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 
 type Radar = Schemas['RadarDto']
 type Entry = Schemas['RadarEntryDto']
@@ -433,7 +434,28 @@ export function RadarBoard({
               ))}
             </tbody>
           </table>
-          {radar.isPending ? null : categories.length === 0 ? (
+          {radar.isPending ? (
+            <div className="flex w-full flex-col divide-y">
+              <LoadingStatus />
+              {[0, 1, 2, 3].map((row) => (
+                <div
+                  key={row}
+                  aria-hidden
+                  className="grid grid-cols-[10rem_repeat(5,minmax(0,1fr))] gap-2 px-2 py-3"
+                >
+                  <Skeleton className="mx-2 mt-1 h-3 w-24" />
+                  {[0, 1, 2, 3, 4].map((col) => (
+                    <div key={col} className="flex flex-col gap-1.5">
+                      {(row + col) % 3 !== 2 ? <Skeleton className="h-12 w-full rounded-lg" /> : null}
+                      {(row + col) % 2 === 0 ? (
+                        <Skeleton className="h-12 w-full rounded-lg opacity-70" />
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : categories.length === 0 ? (
             <p className="px-4 py-12 text-center text-sm text-muted">{t('empty')}</p>
           ) : null}
         </div>

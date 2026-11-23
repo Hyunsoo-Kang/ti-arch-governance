@@ -16,6 +16,7 @@ import { roleLabel } from './role-label'
 import { ROLE_META } from './role-meta'
 import { USER_FILTERS, type UserFilter } from './user-filter'
 import { UserStatusBadge } from './user-status-badge'
+import { SkeletonRows } from '@/shared/ui/skeleton'
 
 function urlOf(q: string, filter: UserFilter, page: number): string {
   const search = new URLSearchParams()
@@ -144,13 +145,11 @@ export function UserBrowser({
           </thead>
           <tbody className="divide-y">
             {!data ? (
-              skeleton.map((i) => (
-                <tr key={i} className="h-14" style={rowStyle}>
-                  <td colSpan={5} className="px-5">
-                    <span className="block h-3 w-1/3 animate-pulse rounded-full bg-surface-2" />
-                  </td>
-                </tr>
-              ))
+              <SkeletonRows
+                rows={skeleton.length}
+                columns={['px-5', 'px-5', 'px-5', 'px-5', 'px-2']}
+                rowStyle={rowStyle}
+              />
             ) : data.items.length === 0 ? (
               <tr className="h-14" style={rowStyle}>
                 <td colSpan={5} className="px-5 text-center text-muted">

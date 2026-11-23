@@ -14,6 +14,7 @@ import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { auditDiff } from './audit-diff'
 import { AuditFilters } from './audit-filters'
 import { actionPrefix, type Kind, type Period, periodStart } from './audit-period'
+import { SkeletonRows } from '@/shared/ui/skeleton'
 
 type Entry = Schemas['AuditEntryDto']
 
@@ -180,13 +181,11 @@ export function AuditTable({
           </thead>
           <tbody className="divide-y">
             {!data ? (
-              Array.from({ length: limit ?? 6 }, (_, i) => (
-                <tr key={i} className="h-14" style={rowStyle}>
-                  <td colSpan={5} className="px-5">
-                    <span className="block h-3 w-1/3 animate-pulse rounded-full bg-surface-2" />
-                  </td>
-                </tr>
-              ))
+              <SkeletonRows
+                rows={limit ?? 6}
+                columns={['px-5', 'px-5', 'px-5', 'px-5', 'px-5']}
+                rowStyle={rowStyle}
+              />
             ) : data.items.length === 0 ? (
               <tr className="h-14" style={rowStyle}>
                 <td colSpan={5} className="px-5 text-center text-muted">
