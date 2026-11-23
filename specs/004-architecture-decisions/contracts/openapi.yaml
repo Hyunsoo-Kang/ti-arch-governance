@@ -1,0 +1,424 @@
+openapi: 3.1.0
+info:
+  title: TI Architecture Governance API - 아키텍처 결정 기록(ADR)
+  version: 0.4.0
+  description: |
+    설계 단계 계약이다. 001~003 contracts/openapi.yaml에 더해지는 경로만 적는다.
+    공통 응답(Problem, UserRef, TaxonomyTerm, Tag, Link, VersionStatus)은 001 정의를, 검토 요청·댓글 모양은 002 정의를 쓴다.
+    검토 경로(reviewer-candidates, review-request, reviewers, decisions, deprecation-request)는 002 /principles 경로와
+    요청·응답이 같고 접두어만 /adrs이다. 검토 요청·검토자 변경·승인은 기준선 검토자 요건(reviewer-requirement, D9)을 더 확인한다.
+    댓글은 /artifacts/{code}/versions/{versionNo}/comments에 anchor `option:{no}`를 쓴다.
+    구현 후에는 @nestjs/swagger가 생성한 apps/api/src/openapi.json이 기준이다.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+tags:
+  - name: adrs
+  - name: systems
+
+paths:
+  /adrs:
+    get:
+      tags: [adrs]
+      summary: ADR 목록 (FR-019·FR-020)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [draft, in_review, approved, rejected, proposal] } }
+        - { name: division, in: query, schema: { type: string }, description: 이 부문이 범위에 든 ADR + 전사 공통 }
+        - { name: area, in: query, schema: { type: string, enum: [AA, TA, DA] } }
+        - { name: systemId, in: query, schema: { type: string, format: uuid } }
+        - { name: technologyId, in: query, schema: { type: string, format: uuid } }
+        - { name: termId, in: query, schema: { type: string, format: uuid } }
+        - { name: tag, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: ID·제목·본문·대안 이름 }
+        - { name: includeRetired, in: query, schema: { type: boolean, default: false }, description: 대체·폐기 ADR 포함 }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 권한 범위 안의 ADR(번호 페이지)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, limit]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/AdrSummary' } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
+    post:
+      tags: [adrs]
+      summary: ADR 초안(또는 제안) 만들기 (FR-001·FR-002)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title, architectArea, scope]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 120 }
+                architectArea: { type: string, enum: [AA, TA, DA] }
+                scope: { $ref: '#/components/schemas/Scope' }
+      responses:
+        '201': { description: v1 draft(아키텍트가 아니면 제안), content: { application/json: { schema: { $ref: '#/components/schemas/AdrVersion' } } } }
+        '403': { description: 권한 없음, $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
+
+  /adrs/{code}:
+    parameters: [{ $ref: '#/components/parameters/AdrCode' }]
+    get:
+      tags: [adrs]
+      summary: ADR 상세 — 현재 승인본(없으면 최신), 버전 이력, 대체 관계, 참조하는 산출물 (FR-021)
+      responses:
+        '200': { description: 상세, content: { application/json: { schema: { $ref: '#/components/schemas/AdrDetail' } } } }
+
+  /adrs/{code}/versions/{versionNo}:
+    parameters: [{ $ref: '#/components/parameters/AdrCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    get:
+      tags: [adrs]
+      summary: 특정 버전 (FR-022). 응답 ETag
+      responses:
+        '200': { description: 버전, content: { application/json: { schema: { $ref: '#/components/schemas/AdrVersion' } } } }
+    patch:
+      tags: [adrs]
+      summary: 초안 저장 — If-Match 필수, 자동 저장 (FR-009)
+      parameters:
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdrDraftInput' }
+      responses:
+        '200': { description: 저장된 버전(사전 검사 problems·conformance 포함) }
+        '409': { description: 동시 편집 충돌(conflict) }
+        '422': { description: 형식 오류(validation) 또는 개정에서 결정 변경(decision-locked) }
+
+  /adrs/{code}/takeover:
+    parameters: [{ $ref: '#/components/parameters/AdrCode' }]
+    post:
+      tags: [adrs]
+      summary: 제안 넘겨받기 — 적용 범위·영역 아키텍트가 담당자가 됨 (FR-001·FR-001a)
+      responses:
+        '200': { description: 넘겨받은 ADR }
+        '403': { description: 자격 없음 }
+        '409': { description: 이미 아키텍트가 담당자 }
+
+  /adrs/{code}/revisions:
+    parameters: [{ $ref: '#/components/parameters/AdrCode' }]
+    post:
+      tags: [adrs]
+      summary: 개정 초안 만들기(직전 승인본 복사) (FR-014)
+      responses:
+        '201': { description: 새 버전 draft }
+
+  /adrs/{code}/supersede-draft:
+    parameters: [{ $ref: '#/components/parameters/AdrCode' }]
+    post:
+      tags: [adrs]
+      summary: 이 ADR을 대체하는 새 ADR 초안 — 본문 복사 + supersedes 지정 (FR-014·FR-015)
+      responses:
+        '201': { description: 새 ADR v1 draft, content: { application/json: { schema: { $ref: '#/components/schemas/AdrVersion' } } } }
+
+  /adrs/{code}/versions/{versionNo}/grounds-candidates:
+    parameters: [{ $ref: '#/components/parameters/AdrCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    get:
+      tags: [adrs]
+      summary: 근거 후보 — 승인된 원칙 버전, 승인된 기준선 버전과 항목 (FR-006)
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: kind, in: query, schema: { type: string, enum: [principle, baseline] } }
+      responses:
+        '200':
+          description: 후보
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [citation, code, versionNo, name, kind]
+                  properties:
+                    citation: { type: string, example: BSL-TA-0003@v2 }
+                    code: { type: string }
+                    versionNo: { type: integer }
+                    name: { type: string }
+                    kind: { type: string, enum: [principle, baseline] }
+                    items:
+                      type: array
+                      description: 기준선이면 유효 항목(상속 항목은 실제 보유 기준선 인용)
+                      items:
+                        type: object
+                        properties:
+                          citation: { type: string, example: 'BSL-TA-0003@v2 #7' }
+                          technology: { type: string }
+                          level: { type: string }
+
+  /adrs/{code}/versions/{versionNo}/supersede-candidates:
+    parameters: [{ $ref: '#/components/parameters/AdrCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    get:
+      tags: [adrs]
+      summary: 대체할 ADR 후보 — 볼 수 있는 승인 ADR 중 자기·순환 제외 (FR-016)
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200': { description: 후보 목록 }
+
+  /adrs/{code}/versions/{versionNo}/review-request:
+    parameters: [{ $ref: '#/components/parameters/AdrCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    post:
+      tags: [adrs]
+      summary: 검토 요청 — 002와 같은 본문 + 예외 사유 (FR-008·FR-008a·FR-010)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reviewerIds]
+              properties:
+                reviewerIds: { type: array, items: { type: string, format: uuid }, minItems: 1 }
+                message: { type: string, maxLength: 2000 }
+                exceptionReason: { type: string, minLength: 10, maxLength: 2000, description: 기준선 어긋남이 있을 때 필수 }
+      responses:
+        '201': { description: 검토 중 }
+        '403': { description: 제안 상태(proposal-not-owned) }
+        '422': { description: incomplete, baseline-exception-required, reviewer-requirement(data.requirements), invalid-supersede }
+
+  /adrs/{code}/versions/{versionNo}/needs-review:
+    parameters: [{ $ref: '#/components/parameters/AdrCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    delete:
+      tags: [adrs]
+      summary: 재검토 완료 — 같은 영역 아키텍트, 의견 10자 이상 (FR-018)
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 10, maxLength: 2000 } } }
+      responses:
+        '204': { description: 해제됨 }
+
+  /adrs/{code}/graph:
+    parameters: [{ $ref: '#/components/parameters/AdrCode' }]
+    get:
+      tags: [adrs]
+      summary: 관계 보기 — 대체 사슬·근거·같은 기술 ADR, 최대 50노드 (FR-026)
+      responses:
+        '200':
+          description: 그래프
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [nodes, edges]
+                properties:
+                  nodes:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, kind, accessible]
+                      properties:
+                        id: { type: string, description: 산출물 코드 또는 기준선 항목 인용 }
+                        kind: { type: string, enum: [adr, principle, baseline-item] }
+                        title: { type: string, nullable: true, description: 볼 권한이 없으면 null }
+                        status: { type: string }
+                        accessible: { type: boolean }
+                        focus: { type: boolean }
+                  edges:
+                    type: array
+                    items:
+                      type: object
+                      required: [from, to, kind]
+                      properties:
+                        from: { type: string }
+                        to: { type: string }
+                        kind: { type: string, enum: [supersedes, grounds, shares-technology] }
+
+  /adrs/timeline:
+    get:
+      tags: [adrs]
+      summary: 시스템 또는 기술 하나의 결정 타임라인 (FR-027)
+      parameters:
+        - { name: systemId, in: query, schema: { type: string, format: uuid } }
+        - { name: technologyId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: 시간순 사건
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [at, kind, code, title]
+                  properties:
+                    at: { type: string, format: date-time }
+                    kind: { type: string, enum: [approved, superseded, deprecated] }
+                    code: { type: string }
+                    title: { type: string }
+                    by: { type: string, nullable: true, description: 대체한 ADR 코드 }
+
+  /adrs/exports:
+    post:
+      tags: [adrs]
+      summary: ADR 하나 반출 — 아키텍트·관리자, 감사 (FR-031)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code, versionNo], properties: { code: { type: string }, versionNo: { type: integer } } }
+      responses:
+        '201': { description: 반출 기록(exportId, exportedBy, exportedAt) }
+
+  /technologies/{id}/decisions:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      tags: [adrs]
+      summary: 이 기술을 다룬 결정 — 볼 수 있는 승인 ADR, 대체·폐기 구분 (FR-025)
+      responses:
+        '200': { description: ADR 요약 목록, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AdrSummary' } } } } }
+
+  /systems:
+    get:
+      tags: [systems]
+      summary: 시스템 검색 — 이름·별칭, 병합 해석 (FR-005)
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 60 } }
+        - { name: includeInactive, in: query, schema: { type: boolean, default: false } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: 시스템 목록 }
+    post:
+      tags: [systems]
+      summary: 시스템 등록 — ADR을 만들 수 있는 사용자, 소속 부문은 권한 범위 (FR-005)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, divisionCode]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+                aliases: { type: array, items: { type: string, maxLength: 60 }, maxItems: 10 }
+                divisionCode: { type: string }
+      responses:
+        '201': { description: 등록됨 }
+        '409': { description: 이름·별칭 중복(system-exists, existing에 그 시스템) }
+
+  /systems/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    patch:
+      tags: [systems]
+      summary: 이름·별칭·소속 부문·사용 여부 수정 — 관리자
+      responses:
+        '200': { description: 수정됨 }
+
+  /systems/{id}/merge:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      tags: [systems]
+      summary: 이 시스템을 다른 시스템으로 병합 — 관리자
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [intoId], properties: { intoId: { type: string, format: uuid } } }
+      responses:
+        '200': { description: 남는 시스템 }
+
+components:
+  parameters:
+    AdrCode:
+      name: code
+      in: path
+      required: true
+      schema: { type: string, pattern: '^ADR-[0-9]{4,}$' }
+    VersionNo:
+      name: versionNo
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+  schemas:
+    Scope:
+      oneOf:
+        - { type: object, required: [kind], properties: { kind: { const: common } } }
+        - { type: object, required: [kind, codes], properties: { kind: { const: divisions }, codes: { type: array, items: { type: string }, minItems: 1 } } }
+    Option:
+      type: object
+      required: [name]
+      properties:
+        no: { type: integer, description: 기존 대안 번호. 새 대안은 생략 }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, maxLength: 5000 }
+        pros: { type: array, items: { type: string, maxLength: 500 }, maxItems: 20 }
+        cons: { type: array, items: { type: string, maxLength: 500 }, maxItems: 20 }
+    AdrDraftInput:
+      type: object
+      additionalProperties: false
+      required: [title, scope, context, drivers, options, decision, consequences, technologyIds, systemIds, grounds, supersedes]
+      properties:
+        title: { type: string, maxLength: 120 }
+        scope: { $ref: '#/components/schemas/Scope' }
+        context: { type: string, maxLength: 10000 }
+        drivers: { type: array, items: { type: string, maxLength: 500 }, maxItems: 20 }
+        options: { type: array, items: { $ref: '#/components/schemas/Option' }, maxItems: 10 }
+        decision:
+          nullable: true
+          type: object
+          properties:
+            optionKey: { type: string, description: '기존 대안이면 "no:{번호}", 새 대안이면 "index:{배열 위치}"' }
+            rationale: { type: string, maxLength: 10000 }
+        consequences:
+          type: object
+          properties:
+            positive: { type: array, items: { type: string, maxLength: 500 }, maxItems: 20 }
+            negative: { type: array, items: { type: string, maxLength: 500 }, maxItems: 20 }
+            risks: { type: array, items: { type: string, maxLength: 500 }, maxItems: 20 }
+        technologyIds: { type: array, items: { type: string, format: uuid }, maxItems: 30 }
+        systemIds: { type: array, items: { type: string, format: uuid }, maxItems: 10 }
+        grounds:
+          type: array
+          maxItems: 30
+          items: { type: string, description: '"PRN-TA-0002@v1" 또는 "BSL-TA-0003@v2 #7"' }
+        supersedes: { type: array, items: { type: string, pattern: '^ADR-[0-9]{4,}$' }, maxItems: 5 }
+    Conformance:
+      type: object
+      required: [conflicts]
+      properties:
+        conflicts:
+          type: array
+          items:
+            type: object
+            required: [technology, citation, level, versionLabel, division]
+            properties:
+              technology: { type: object, properties: { id: { type: string }, name: { type: string } } }
+              citation: { type: string, example: 'BSL-TA-0003@v2 #7' }
+              level: { type: string, enum: [prohibited, sunset] }
+              versionLabel: { type: string }
+              division: { type: string }
+              requirement: { type: string, description: '필요한 기준선 검토자 요건 라벨(예: "TA · 금융 아키텍트")' }
+    AdrSummary:
+      type: object
+      required: [code, title, status, architectArea, scope, systems, technologies, updatedAt]
+      properties:
+        code: { type: string }
+        title: { type: string }
+        status: { type: string, description: 'draft·in_review·approved·rejected·proposal·superseded·deprecated' }
+        supersededBy: { type: string, nullable: true }
+        architectArea: { type: string }
+        scope: { $ref: '#/components/schemas/Scope' }
+        decision: { type: string, nullable: true, description: 결정 대안 이름 }
+        systems: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string } } } }
+        technologies: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string } } } }
+        needsReview: { type: boolean }
+        hasException: { type: boolean }
+        updatedAt: { type: string, format: date-time }
+    AdrVersion:
+      type: object
+      description: 버전 본문(adr@1 해석본) + 근거·대체·예외·사전 검사(problems)·기준선 대비(conformance)·검토 요청·권한·etag
+    AdrDetail:
+      type: object
+      description: 현재 버전 + versions[] + supersedes[] + supersededBy + referencedBy[] + owner + lifecycle
