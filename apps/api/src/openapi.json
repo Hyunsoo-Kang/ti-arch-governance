@@ -6088,6 +6088,1722 @@
           "baselines"
         ]
       }
+    },
+    "/api/v1/adrs": {
+      "get": {
+        "operationId": "Adrs_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "in_review",
+                "approved",
+                "rejected",
+                "waived",
+                "superseded",
+                "deprecated",
+                "proposal"
+              ]
+            }
+          },
+          {
+            "name": "division",
+            "required": false,
+            "in": "query",
+            "description": "이 부문이 범위에 든 ADR과 전사 공통",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
+            }
+          },
+          {
+            "name": "area",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ArchitectArea"
+            }
+          },
+          {
+            "name": "systemId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "technologyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "termId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeRetired",
+            "required": false,
+            "in": "query",
+            "description": "대체·폐기 포함",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ADR 목록 (FR-019·FR-020)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      },
+      "post": {
+        "operationId": "Adrs_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAdrDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "ADR 초안 만들기. 아키텍트가 아니면 제안 (FR-001·FR-002)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAdrDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/exports": {
+      "post": {
+        "operationId": "Adrs_export",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdrExportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "ADR 하나 반출 — 아키텍트·관리자, 감사 (FR-031)"
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/technologies/{id}/decisions": {
+      "get": {
+        "operationId": "Adrs_technologyDecisions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "이 기술을 다룬 승인 ADR — 대체·폐기 구분 (FR-025)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdrSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}": {
+      "get": {
+        "operationId": "Adrs_detail",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "현재 승인본(없으면 최신), 버전 이력, 대체 관계, 참조 산출물 (FR-021)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/versions/{versionNo}": {
+      "get": {
+        "operationId": "Adrs_version",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "버전 본문·근거·기준선 대비·사전 검사 (FR-022)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrVersionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      },
+      "patch": {
+        "operationId": "Adrs_saveDraft",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "버전 ETag",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditAdrDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "초안 저장(자동 저장 포함). 새 대안에 번호가 매겨진다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrVersionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/takeover": {
+      "post": {
+        "operationId": "Adrs_takeover",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "제안 넘겨받기 — 범위·영역 아키텍트가 담당자가 됨 (FR-001a)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/proposal-return": {
+      "post": {
+        "operationId": "Adrs_returnProposal",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnProposalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "제안 돌려보내기 — 사유 10자 이상, 제안 폐기 + 작성자 알림 (FR-001a)"
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/supersede-draft": {
+      "post": {
+        "operationId": "Adrs_supersedeDraft",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "이 ADR을 대체하는 새 ADR 초안 — 내용 복사 + supersedes 지정",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAdrDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/versions/{versionNo}/grounds-candidates": {
+      "get": {
+        "operationId": "Adrs_groundsCandidates",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "principle",
+                "baseline"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "근거 후보 — 승인 원칙 버전, 승인 기준선 버전과 유효 항목 (FR-006)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GroundCandidateDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/versions/{versionNo}/supersede-candidates": {
+      "get": {
+        "operationId": "Adrs_supersedeCandidates",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "principle",
+                "baseline"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "대체할 ADR 후보 — 자기·이미 대체됨·순환 제외 (FR-016)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SupersedeCandidateDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/versions/{versionNo}/reviewer-candidates": {
+      "get": {
+        "operationId": "Adrs_reviewerCandidates",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "작성자·편집자 제외, 주 영역·범위 아키텍트 + 기준선 검토자 요건 아키텍트",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CandidateDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/versions/{versionNo}/review-request": {
+      "post": {
+        "operationId": "Adrs_requestReview",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "버전 ETag",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdrRequestReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrVersionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      },
+      "delete": {
+        "operationId": "Adrs_withdraw",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "작성 중으로 돌아감"
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/versions/{versionNo}/review-request/reviewers": {
+      "post": {
+        "operationId": "Adrs_addReviewers",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddReviewersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrVersionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/versions/{versionNo}/review-request/reviewers/{userId}": {
+      "delete": {
+        "operationId": "Adrs_removeReviewer",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrVersionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/versions/{versionNo}/decisions": {
+      "post": {
+        "operationId": "Adrs_decide",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "전원 승인이면 status=approved, 대체 적용",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrVersionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/revisions": {
+      "post": {
+        "operationId": "Adrs_revise",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "이미 있는 개정 초안",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrVersionDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "새 개정 초안(근거·대체 복사, 결정 고정)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrVersionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/deprecation-request": {
+      "post": {
+        "operationId": "Adrs_deprecate",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdrDeprecationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "폐기 검토 요청"
+          },
+          "204": {
+            "description": "승인된 적 없는 초안을 바로 폐기"
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/versions/{versionNo}/needs-review": {
+      "delete": {
+        "operationId": "Adrs_clearNeedsReview",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdrClearNeedsReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "재검토 완료 — 같은 영역 아키텍트, 의견 10자 이상 (FR-018)"
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
     }
   },
   "info": {
@@ -10535,6 +12251,1303 @@
         ]
       },
       "ClearNeedsReviewDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "AdrScopeViewDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "common",
+              "divisions"
+            ]
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "AdrRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "AdrSummaryDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "in_review",
+              "approved",
+              "rejected",
+              "waived",
+              "superseded",
+              "deprecated",
+              "proposal",
+              "superseded_by"
+            ]
+          },
+          "supersededBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "architectArea": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "scope": {
+            "$ref": "#/components/schemas/AdrScopeViewDto"
+          },
+          "decision": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "결정 대안 이름"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrRefDto"
+            }
+          },
+          "technologies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrRefDto"
+            }
+          },
+          "needsReview": {
+            "type": "boolean"
+          },
+          "hasException": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "status",
+          "supersededBy",
+          "architectArea",
+          "scope",
+          "decision",
+          "systems",
+          "technologies",
+          "needsReview",
+          "hasException",
+          "updatedAt"
+        ]
+      },
+      "AdrPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrSummaryDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
+      },
+      "AdrScopeDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "common",
+              "divisions"
+            ]
+          },
+          "codes": {
+            "type": "array",
+            "description": "kind=divisions일 때 1개 이상",
+            "items": {
+              "type": "string",
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "CreateAdrDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "area": {
+            "description": "주 아키텍처 영역(검토 자격)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "scope": {
+            "$ref": "#/components/schemas/AdrScopeDto"
+          }
+        },
+        "required": [
+          "title",
+          "area",
+          "scope"
+        ]
+      },
+      "CreatedAdrDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ADR-0046"
+          },
+          "proposal": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "proposal"
+        ]
+      },
+      "AdrExportDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^ADR-[0-9]{4,}$"
+          },
+          "versionNo": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "code",
+          "versionNo"
+        ]
+      },
+      "AdrCodeTitleDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title"
+        ]
+      },
+      "AdrOptionDto": {
+        "type": "object",
+        "properties": {
+          "no": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "pros": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "no",
+          "name",
+          "description",
+          "pros",
+          "cons"
+        ]
+      },
+      "AdrDecisionDto": {
+        "type": "object",
+        "properties": {
+          "optionNo": {
+            "type": "number"
+          },
+          "optionName": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "optionNo",
+          "optionName",
+          "rationale"
+        ]
+      },
+      "AdrConsequencesDto": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "negative": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "positive",
+          "negative",
+          "risks"
+        ]
+      },
+      "AdrGroundDto": {
+        "type": "object",
+        "properties": {
+          "citation": {
+            "type": "string",
+            "example": "BSL-TA-0003@v2 #7"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "principle",
+              "baseline-item"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "itemNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "technology": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "level": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "current",
+              "superseded",
+              "deprecated"
+            ]
+          },
+          "latestVersionNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "citation",
+          "kind",
+          "code",
+          "versionNo",
+          "itemNo",
+          "name",
+          "technology",
+          "level",
+          "state",
+          "latestVersionNo"
+        ]
+      },
+      "AdrSupersedeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "versionNo",
+          "title",
+          "status"
+        ]
+      },
+      "AdrExceptionConflictDto": {
+        "type": "object",
+        "properties": {
+          "citation": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "division": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "citation",
+          "technology",
+          "level",
+          "division"
+        ]
+      },
+      "AdrExceptionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrExceptionConflictDto"
+            }
+          }
+        },
+        "required": [
+          "reason",
+          "conflicts"
+        ]
+      },
+      "AdrConflictDto": {
+        "type": "object",
+        "properties": {
+          "technology": {
+            "$ref": "#/components/schemas/AdrRefDto"
+          },
+          "citation": {
+            "type": "string",
+            "example": "BSL-TA-0003@v2 #7"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "prohibited",
+              "sunset"
+            ]
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "division": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DivisionCode"
+              }
+            ]
+          },
+          "requirement": {
+            "type": "string",
+            "example": "TA · 금융 아키텍트"
+          }
+        },
+        "required": [
+          "technology",
+          "citation",
+          "level",
+          "versionLabel",
+          "division",
+          "requirement"
+        ]
+      },
+      "AdrProblemDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "incomplete",
+              "invalid-supersede",
+              "baseline-conflict",
+              "no-grounds",
+              "no-technologies"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "blocking": {
+            "type": "boolean",
+            "description": "false면 경고"
+          }
+        },
+        "required": [
+          "type",
+          "message",
+          "blocking"
+        ]
+      },
+      "AdrPermissionsDto": {
+        "type": "object",
+        "properties": {
+          "edit": {
+            "type": "boolean"
+          },
+          "requestReview": {
+            "type": "boolean"
+          },
+          "takeover": {
+            "type": "boolean"
+          },
+          "returnProposal": {
+            "type": "boolean"
+          },
+          "manageReview": {
+            "type": "boolean"
+          },
+          "decide": {
+            "type": "boolean"
+          },
+          "revise": {
+            "type": "boolean"
+          },
+          "supersede": {
+            "type": "boolean"
+          },
+          "deprecate": {
+            "type": "boolean"
+          },
+          "comment": {
+            "type": "boolean"
+          },
+          "metadata": {
+            "type": "boolean"
+          },
+          "export": {
+            "type": "boolean"
+          },
+          "clearNeedsReview": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "edit",
+          "requestReview",
+          "takeover",
+          "returnProposal",
+          "manageReview",
+          "decide",
+          "revise",
+          "supersede",
+          "deprecate",
+          "comment",
+          "metadata",
+          "export",
+          "clearNeedsReview"
+        ]
+      },
+      "AdrVersionDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ADR-0046"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "citation": {
+            "type": "string",
+            "example": "ADR-0046@v2"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VersionStatus"
+              }
+            ]
+          },
+          "displayStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "in_review",
+              "approved",
+              "rejected",
+              "waived",
+              "superseded",
+              "deprecated",
+              "proposal",
+              "superseded_by"
+            ]
+          },
+          "proposal": {
+            "type": "boolean",
+            "description": "아키텍트가 넘겨받기 전의 제안"
+          },
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/AdrScopeViewDto"
+          },
+          "context": {
+            "type": "string"
+          },
+          "drivers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrOptionDto"
+            }
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdrDecisionDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consequences": {
+            "$ref": "#/components/schemas/AdrConsequencesDto"
+          },
+          "technologies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrRefDto"
+            }
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrRefDto"
+            }
+          },
+          "grounds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrGroundDto"
+            }
+          },
+          "supersedes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrSupersedeDto"
+            }
+          },
+          "supersededBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdrCodeTitleDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exception": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdrExceptionDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conformance": {
+            "description": "작성 중·반려일 때 현재 기준선 대비 어긋남",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrConflictDto"
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrProblemDto"
+            }
+          },
+          "needsReview": {
+            "type": "boolean"
+          },
+          "needsReviewCauses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "latestApprovedVersionNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "owner": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "author": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "editors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRefDto"
+            }
+          },
+          "approvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewRequest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewRequestDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unresolvedComments": {
+            "type": "number"
+          },
+          "etag": {
+            "type": "string"
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/AdrPermissionsDto"
+          }
+        },
+        "required": [
+          "code",
+          "versionNo",
+          "citation",
+          "status",
+          "displayStatus",
+          "proposal",
+          "area",
+          "title",
+          "scope",
+          "context",
+          "drivers",
+          "options",
+          "decision",
+          "consequences",
+          "technologies",
+          "systems",
+          "grounds",
+          "supersedes",
+          "supersededBy",
+          "exception",
+          "conformance",
+          "problems",
+          "needsReview",
+          "needsReviewCauses",
+          "latestApprovedVersionNo",
+          "owner",
+          "author",
+          "editors",
+          "approvedAt",
+          "createdAt",
+          "reviewRequest",
+          "unresolvedComments",
+          "etag",
+          "permissions"
+        ]
+      },
+      "AdrHistoryDto": {
+        "type": "object",
+        "properties": {
+          "versionNo": {
+            "type": "number"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VersionStatus"
+              }
+            ]
+          },
+          "author": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "approvedBy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRefDto"
+            }
+          },
+          "approvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rejectionReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "versionNo",
+          "status",
+          "author",
+          "approvedBy",
+          "approvedAt",
+          "rejectionReasons",
+          "createdAt"
+        ]
+      },
+      "AdrDetailDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "owner": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "lifecycle": {
+            "type": "string",
+            "enum": [
+              "active",
+              "deprecated"
+            ]
+          },
+          "supersededBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "이 ADR을 대체한 ADR"
+          },
+          "supersededByOthers": {
+            "description": "이 ADR이 대체한 ADR",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrCodeTitleDto"
+            }
+          },
+          "current": {
+            "$ref": "#/components/schemas/AdrVersionDto"
+          },
+          "openDraftVersionNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrHistoryDto"
+            }
+          },
+          "referencedBy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkDto"
+            }
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyTermDto"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagDto"
+            }
+          },
+          "etag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "area",
+          "owner",
+          "lifecycle",
+          "supersededBy",
+          "supersededByOthers",
+          "current",
+          "openDraftVersionNo",
+          "versions",
+          "referencedBy",
+          "terms",
+          "tags",
+          "etag"
+        ]
+      },
+      "OptionInputDto": {
+        "type": "object",
+        "properties": {
+          "no": {
+            "type": "number",
+            "minimum": 1,
+            "description": "기존 대안 번호. 새 대안은 생략"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "pros": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cons": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "DecisionInputDto": {
+        "type": "object",
+        "properties": {
+          "optionKey": {
+            "type": "string",
+            "example": "no:2",
+            "description": "기존 대안 \"no:{번호}\", 새 대안 \"index:{배열 위치}\""
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        },
+        "required": [
+          "optionKey",
+          "rationale"
+        ]
+      },
+      "ConsequencesDto": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "negative": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "risks": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "positive",
+          "negative",
+          "risks"
+        ]
+      },
+      "EditAdrDraftDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "scope": {
+            "$ref": "#/components/schemas/AdrScopeDto"
+          },
+          "context": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "drivers": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "options": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionInputDto"
+            }
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionInputDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consequences": {
+            "$ref": "#/components/schemas/ConsequencesDto"
+          },
+          "technologyIds": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "systemIds": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "grounds": {
+            "maxItems": 30,
+            "description": "\"PRN-TA-0002@v1\" 또는 \"BSL-TA-0003@v2 #7\"",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "supersedes": {
+            "maxItems": 5,
+            "description": "대체할 ADR 코드",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "scope",
+          "context",
+          "drivers",
+          "options",
+          "decision",
+          "consequences",
+          "technologyIds",
+          "systemIds",
+          "grounds",
+          "supersedes"
+        ]
+      },
+      "ReturnProposalDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "CitableItemDto": {
+        "type": "object",
+        "properties": {
+          "citation": {
+            "type": "string",
+            "example": "BSL-TA-0003@v2 #7"
+          },
+          "code": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "itemNo": {
+            "type": "number"
+          },
+          "technology": {
+            "$ref": "#/components/schemas/AdrRefDto"
+          },
+          "level": {
+            "type": "string"
+          },
+          "versionLabel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "citation",
+          "code",
+          "versionNo",
+          "itemNo",
+          "technology",
+          "level",
+          "versionLabel"
+        ]
+      },
+      "GroundCandidateDto": {
+        "type": "object",
+        "properties": {
+          "citation": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "principle",
+              "baseline"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CitableItemDto"
+            }
+          }
+        },
+        "required": [
+          "citation",
+          "code",
+          "versionNo",
+          "name",
+          "kind",
+          "items"
+        ]
+      },
+      "SupersedeCandidateDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "citation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "versionNo",
+          "title",
+          "citation"
+        ]
+      },
+      "AdrRequestReviewDto": {
+        "type": "object",
+        "properties": {
+          "reviewerIds": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exceptionReason": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "기준선 어긋남이 있으면 필수(10자 이상)"
+          }
+        },
+        "required": [
+          "reviewerIds"
+        ]
+      },
+      "AdrDeprecationDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000
+          },
+          "replacementCode": {
+            "type": "string",
+            "pattern": "^ADR-[0-9]{4,}$",
+            "description": "대체 ADR"
+          },
+          "reviewerIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "AdrClearNeedsReviewDto": {
         "type": "object",
         "properties": {
           "reason": {

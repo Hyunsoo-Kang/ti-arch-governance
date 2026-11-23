@@ -1087,6 +1087,294 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/adrs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Adrs_list"];
+        put?: never;
+        post: operations["Adrs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Adrs_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/technologies/{id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Adrs_technologyDecisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Adrs_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/versions/{versionNo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Adrs_version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Adrs_saveDraft"];
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/takeover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Adrs_takeover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/proposal-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Adrs_returnProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/supersede-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Adrs_supersedeDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/versions/{versionNo}/grounds-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Adrs_groundsCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/versions/{versionNo}/supersede-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Adrs_supersedeCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/versions/{versionNo}/reviewer-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Adrs_reviewerCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/versions/{versionNo}/review-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Adrs_requestReview"];
+        delete: operations["Adrs_withdraw"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/versions/{versionNo}/review-request/reviewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Adrs_addReviewers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/versions/{versionNo}/review-request/reviewers/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["Adrs_removeReviewer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/versions/{versionNo}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Adrs_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Adrs_revise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/deprecation-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Adrs_deprecate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/versions/{versionNo}/needs-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["Adrs_clearNeedsReview"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2204,6 +2492,295 @@ export interface components {
             reviewerIds?: string[];
         };
         ClearNeedsReviewDto: {
+            reason: string;
+        };
+        AdrScopeViewDto: {
+            /** @enum {string} */
+            kind: "common" | "divisions";
+            codes?: string[];
+        };
+        AdrRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        AdrSummaryDto: {
+            code: string;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "in_review" | "approved" | "rejected" | "waived" | "superseded" | "deprecated" | "proposal" | "superseded_by";
+            supersededBy: string | null;
+            architectArea: components["schemas"]["ArchitectArea"];
+            scope: components["schemas"]["AdrScopeViewDto"];
+            /** @description 결정 대안 이름 */
+            decision: string | null;
+            systems: components["schemas"]["AdrRefDto"][];
+            technologies: components["schemas"]["AdrRefDto"][];
+            needsReview: boolean;
+            hasException: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdrPageDto: {
+            items: components["schemas"]["AdrSummaryDto"][];
+            total: number;
+            page: number;
+            limit: number;
+        };
+        AdrScopeDto: {
+            /** @enum {string} */
+            kind: "common" | "divisions";
+            /** @description kind=divisions일 때 1개 이상 */
+            codes?: ("FIN" | "AIR" | "LOG" | "MOB")[];
+        };
+        CreateAdrDto: {
+            title: string;
+            /** @description 주 아키텍처 영역(검토 자격) */
+            area: components["schemas"]["ArchitectArea"];
+            scope: components["schemas"]["AdrScopeDto"];
+        };
+        CreatedAdrDto: {
+            /** @example ADR-0046 */
+            code: string;
+            proposal: boolean;
+        };
+        AdrExportDto: {
+            code: string;
+            versionNo: number;
+        };
+        AdrCodeTitleDto: {
+            code: string;
+            title: string;
+        };
+        AdrOptionDto: {
+            no: number;
+            name: string;
+            description: string;
+            pros: string[];
+            cons: string[];
+        };
+        AdrDecisionDto: {
+            optionNo: number;
+            optionName: string;
+            rationale: string;
+        };
+        AdrConsequencesDto: {
+            positive: string[];
+            negative: string[];
+            risks: string[];
+        };
+        AdrGroundDto: {
+            /** @example BSL-TA-0003@v2 #7 */
+            citation: string;
+            /** @enum {string} */
+            kind: "principle" | "baseline-item";
+            code: string;
+            versionNo: number;
+            itemNo: number | null;
+            name: string;
+            technology: string | null;
+            level: string | null;
+            /** @enum {string} */
+            state: "current" | "superseded" | "deprecated";
+            latestVersionNo: number | null;
+        };
+        AdrSupersedeDto: {
+            code: string;
+            versionNo: number;
+            title: string;
+            status: string;
+        };
+        AdrExceptionConflictDto: {
+            citation: string;
+            technology: string;
+            level: string;
+            division: string;
+        };
+        AdrExceptionDto: {
+            reason: string;
+            conflicts: components["schemas"]["AdrExceptionConflictDto"][];
+        };
+        AdrConflictDto: {
+            technology: components["schemas"]["AdrRefDto"];
+            /** @example BSL-TA-0003@v2 #7 */
+            citation: string;
+            /** @enum {string} */
+            level: "prohibited" | "sunset";
+            versionLabel: string;
+            division: components["schemas"]["DivisionCode"];
+            /** @example TA · 금융 아키텍트 */
+            requirement: string;
+        };
+        AdrProblemDto: {
+            /** @enum {string} */
+            type: "incomplete" | "invalid-supersede" | "baseline-conflict" | "no-grounds" | "no-technologies";
+            message: string;
+            /** @description false면 경고 */
+            blocking: boolean;
+        };
+        AdrPermissionsDto: {
+            edit: boolean;
+            requestReview: boolean;
+            takeover: boolean;
+            returnProposal: boolean;
+            manageReview: boolean;
+            decide: boolean;
+            revise: boolean;
+            supersede: boolean;
+            deprecate: boolean;
+            comment: boolean;
+            metadata: boolean;
+            export: boolean;
+            clearNeedsReview: boolean;
+        };
+        AdrVersionDto: {
+            /** @example ADR-0046 */
+            code: string;
+            versionNo: number;
+            /** @example ADR-0046@v2 */
+            citation: string;
+            status: components["schemas"]["VersionStatus"];
+            /** @enum {string} */
+            displayStatus: "draft" | "in_review" | "approved" | "rejected" | "waived" | "superseded" | "deprecated" | "proposal" | "superseded_by";
+            /** @description 아키텍트가 넘겨받기 전의 제안 */
+            proposal: boolean;
+            area: components["schemas"]["ArchitectArea"];
+            title: string;
+            scope: components["schemas"]["AdrScopeViewDto"];
+            context: string;
+            drivers: string[];
+            options: components["schemas"]["AdrOptionDto"][];
+            decision: components["schemas"]["AdrDecisionDto"] | null;
+            consequences: components["schemas"]["AdrConsequencesDto"];
+            technologies: components["schemas"]["AdrRefDto"][];
+            systems: components["schemas"]["AdrRefDto"][];
+            grounds: components["schemas"]["AdrGroundDto"][];
+            supersedes: components["schemas"]["AdrSupersedeDto"][];
+            supersededBy: components["schemas"]["AdrCodeTitleDto"] | null;
+            exception: components["schemas"]["AdrExceptionDto"] | null;
+            /** @description 작성 중·반려일 때 현재 기준선 대비 어긋남 */
+            conformance: components["schemas"]["AdrConflictDto"][];
+            problems: components["schemas"]["AdrProblemDto"][];
+            needsReview: boolean;
+            needsReviewCauses: string[];
+            latestApprovedVersionNo: number | null;
+            owner: components["schemas"]["UserRefDto"];
+            author: components["schemas"]["UserRefDto"];
+            editors: components["schemas"]["UserRefDto"][];
+            /** Format: date-time */
+            approvedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            reviewRequest: components["schemas"]["ReviewRequestDto"] | null;
+            unresolvedComments: number;
+            etag: string;
+            permissions: components["schemas"]["AdrPermissionsDto"];
+        };
+        AdrHistoryDto: {
+            versionNo: number;
+            status: components["schemas"]["VersionStatus"];
+            author: components["schemas"]["UserRefDto"];
+            approvedBy: components["schemas"]["UserRefDto"][];
+            /** Format: date-time */
+            approvedAt: string | null;
+            rejectionReasons: string[];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdrDetailDto: {
+            code: string;
+            area: components["schemas"]["ArchitectArea"];
+            owner: components["schemas"]["UserRefDto"];
+            /** @enum {string} */
+            lifecycle: "active" | "deprecated";
+            /** @description 이 ADR을 대체한 ADR */
+            supersededBy: string | null;
+            /** @description 이 ADR이 대체한 ADR */
+            supersededByOthers: components["schemas"]["AdrCodeTitleDto"][];
+            current: components["schemas"]["AdrVersionDto"];
+            openDraftVersionNo: number | null;
+            versions: components["schemas"]["AdrHistoryDto"][];
+            referencedBy: components["schemas"]["LinkDto"][];
+            terms: components["schemas"]["TaxonomyTermDto"][];
+            tags: components["schemas"]["TagDto"][];
+            etag: string;
+        };
+        OptionInputDto: {
+            /** @description 기존 대안 번호. 새 대안은 생략 */
+            no?: number;
+            name: string;
+            description?: string;
+            pros?: string[];
+            cons?: string[];
+        };
+        DecisionInputDto: {
+            /**
+             * @description 기존 대안 "no:{번호}", 새 대안 "index:{배열 위치}"
+             * @example no:2
+             */
+            optionKey: string;
+            rationale: string;
+        };
+        ConsequencesDto: {
+            positive: string[];
+            negative: string[];
+            risks: string[];
+        };
+        EditAdrDraftDto: {
+            title: string;
+            scope: components["schemas"]["AdrScopeDto"];
+            context: string;
+            drivers: string[];
+            options: components["schemas"]["OptionInputDto"][];
+            decision: components["schemas"]["DecisionInputDto"] | null;
+            consequences: components["schemas"]["ConsequencesDto"];
+            technologyIds: string[];
+            systemIds: string[];
+            /** @description "PRN-TA-0002@v1" 또는 "BSL-TA-0003@v2 #7" */
+            grounds: string[];
+            /** @description 대체할 ADR 코드 */
+            supersedes: string[];
+        };
+        ReturnProposalDto: {
+            reason: string;
+        };
+        CitableItemDto: {
+            /** @example BSL-TA-0003@v2 #7 */
+            citation: string;
+            code: string;
+            versionNo: number;
+            itemNo: number;
+            technology: components["schemas"]["AdrRefDto"];
+            level: string;
+            versionLabel: string;
+        };
+        GroundCandidateDto: {
+            citation: string;
+            code: string;
+            versionNo: number;
+            name: string;
+            /** @enum {string} */
+            kind: "principle" | "baseline";
+            items: components["schemas"]["CitableItemDto"][];
+        };
+        SupersedeCandidateDto: {
+            code: string;
+            versionNo: number;
+            title: string;
+            citation: string;
+        };
+        AdrRequestReviewDto: {
+            reviewerIds: string[];
+            /** @description 기준선 어긋남이 있으면 필수(10자 이상) */
+            exceptionReason?: string;
+        };
+        AdrDeprecationDto: {
+            reason: string;
+            /** @description 대체 ADR */
+            replacementCode?: string;
+            reviewerIds?: string[];
+        };
+        AdrClearNeedsReviewDto: {
             reason: string;
         };
     };
@@ -6587,6 +7164,1214 @@ export interface operations {
         };
         responses: {
             /** @description 재검토 완료 — 의견 필수 (FR-016) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_list: {
+        parameters: {
+            query?: {
+                status?: "draft" | "in_review" | "approved" | "rejected" | "waived" | "superseded" | "deprecated" | "proposal";
+                /** @description 이 부문이 범위에 든 ADR과 전사 공통 */
+                division?: "FIN" | "AIR" | "LOG" | "MOB";
+                area?: components["schemas"]["ArchitectArea"];
+                systemId?: string;
+                technologyId?: string;
+                termId?: string;
+                tag?: string;
+                q?: string;
+                /** @description 대체·폐기 포함 */
+                includeRetired?: boolean;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ADR 목록 (FR-019·FR-020) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrPageDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAdrDto"];
+            };
+        };
+        responses: {
+            /** @description ADR 초안 만들기. 아키텍트가 아니면 제안 (FR-001·FR-002) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedAdrDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdrExportDto"];
+            };
+        };
+        responses: {
+            /** @description ADR 하나 반출 — 아키텍트·관리자, 감사 (FR-031) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_technologyDecisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 이 기술을 다룬 승인 ADR — 대체·폐기 구분 (FR-025) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrSummaryDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 현재 승인본(없으면 최신), 버전 이력, 대체 관계, 참조 산출물 (FR-021) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrDetailDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 버전 본문·근거·기준선 대비·사전 검사 (FR-022) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_saveDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 버전 ETag */
+                "If-Match": string;
+            };
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditAdrDraftDto"];
+            };
+        };
+        responses: {
+            /** @description 초안 저장(자동 저장 포함). 새 대안에 번호가 매겨진다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_takeover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 제안 넘겨받기 — 범위·영역 아키텍트가 담당자가 됨 (FR-001a) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrDetailDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_returnProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnProposalDto"];
+            };
+        };
+        responses: {
+            /** @description 제안 돌려보내기 — 사유 10자 이상, 제안 폐기 + 작성자 알림 (FR-001a) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_supersedeDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 이 ADR을 대체하는 새 ADR 초안 — 내용 복사 + supersedes 지정 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedAdrDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_groundsCandidates: {
+        parameters: {
+            query?: {
+                q?: string;
+                kind?: "principle" | "baseline";
+            };
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 근거 후보 — 승인 원칙 버전, 승인 기준선 버전과 유효 항목 (FR-006) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroundCandidateDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_supersedeCandidates: {
+        parameters: {
+            query?: {
+                q?: string;
+                kind?: "principle" | "baseline";
+            };
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 대체할 ADR 후보 — 자기·이미 대체됨·순환 제외 (FR-016) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupersedeCandidateDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_reviewerCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 작성자·편집자 제외, 주 영역·범위 아키텍트 + 기준선 검토자 요건 아키텍트 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_requestReview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 버전 ETag */
+                "If-Match"?: string;
+            };
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdrRequestReviewDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 작성 중으로 돌아감 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_addReviewers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddReviewersDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_removeReviewer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideDto"];
+            };
+        };
+        responses: {
+            /** @description 전원 승인이면 status=approved, 대체 적용 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_revise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 이미 있는 개정 초안 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrVersionDto"];
+                };
+            };
+            /** @description 새 개정 초안(근거·대체 복사, 결정 고정) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_deprecate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdrDeprecationDto"];
+            };
+        };
+        responses: {
+            /** @description 폐기 검토 요청 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 승인된 적 없는 초안을 바로 폐기 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_clearNeedsReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdrClearNeedsReviewDto"];
+            };
+        };
+        responses: {
+            /** @description 재검토 완료 — 같은 영역 아키텍트, 의견 10자 이상 (FR-018) */
             204: {
                 headers: {
                     [name: string]: unknown;

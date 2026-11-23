@@ -1,0 +1,51 @@
+/// ADR 영역 행(004 data-model Adr). 주 영역은 커널이 아니라 여기 둔다(research D4)
+model Adr {
+  artifactId             String        @id @map("artifact_id") @db.Uuid
+  architectArea          ArchitectArea @map("architect_area")
+  nextOptionNo           Int           @default(1) @map("next_option_no")
+  supersededByArtifactId String?       @map("superseded_by_artifact_id") @db.Uuid
+
+  artifact     Artifact  @relation("adr", fields: [artifactId], references: [id], onDelete: Restrict)
+  supersededBy Artifact? @relation("adr_superseded_by", fields: [supersededByArtifactId], references: [id], onDelete: Restrict)
+
+  @@map("adr")
+}
+
+/// 근거 기준선 항목 번호(data-model AdrGroundItem, research D6)
+model AdrGroundItem {
+  versionId   String @map("version_id") @db.Uuid
+  referenceId String @map("reference_id") @db.Uuid
+  itemNo      Int    @map("item_no")
+
+  version   ArtifactVersion   @relation("adr_ground_items", fields: [versionId], references: [id], onDelete: Restrict)
+  reference ArtifactReference @relation(fields: [referenceId], references: [id], onDelete: Cascade)
+
+  @@id([versionId, referenceId, itemNo])
+  @@map("adr_ground_item")
+}
+
+/// 조회용 행: 관련 기술(data-model AdrTechnology, research D11)
+model AdrTechnology {
+  versionId    String @map("version_id") @db.Uuid
+  technologyId String @map("technology_id") @db.Uuid
+
+  version    ArtifactVersion @relation("adr_technologies", fields: [versionId], references: [id], onDelete: Restrict)
+  technology Technology      @relation(fields: [technologyId], references: [id], onDelete: Restrict)
+
+  @@id([versionId, technologyId])
+  @@index([technologyId], map: "adr_technology_technology_idx")
+  @@map("adr_technology")
+}
+
+/// 조회용 행: 대상 시스템(data-model AdrSystem, research D11)
+model AdrSystem {
+  versionId String @map("version_id") @db.Uuid
+  systemId  String @map("system_id") @db.Uuid
+
+  version ArtifactVersion @relation("adr_systems", fields: [versionId], references: [id], onDelete: Restrict)
+  system  System          @relation(fields: [systemId], references: [id], onDelete: Restrict)
+
+  @@id([versionId, systemId])
+  @@index([systemId], map: "adr_system_system_idx")
+  @@map("adr_system")
+}

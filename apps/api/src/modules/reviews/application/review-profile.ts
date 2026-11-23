@@ -31,6 +31,11 @@ export interface ReviewProfile {
   afterApproved(actor: Subject, code: string, artifactId: string, area: ArchitectArea): Promise<void>
   /** 폐기 승인(또는 미승인 초안 즉시 폐기) 뒤 */
   afterDeprecated(artifactId: string, replacementArtifactId: string | null): Promise<void>
+  /** 전원 승인 직후, 커널 승인 전이 직전의 마지막 확인(예: 기준선 재검사). 실패하면 DomainError를 던진다 */
+  beforeApproved?(
+    version: { id: string; title: string; body: unknown; versionNo: number },
+    code: string,
+  ): Promise<void>
   /**
    * 커널이 영역을 갖지 않는 유형(ADR)의 검토 영역. 없으면 커널 산출물의 영역을 쓴다.
    */

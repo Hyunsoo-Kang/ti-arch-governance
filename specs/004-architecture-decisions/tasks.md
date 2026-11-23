@@ -42,7 +42,7 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 - [X] T001 ADR-0021(수행팀 ADR 제안 + 검토자 요건 확장 지점)을 Proposed로 쓰고 색인에 더한다: `docs/adr/0021-adr-proposals-and-reviewer-requirements.md`, `docs/adr/README.md`
 - [X] T002 [P] 001 spec 역할표(FR-014)의 수행팀 칸을 "리뷰 요청, 체크리스트 응답, ADR 제안"으로 고친다: `specs/001-common-foundation/spec.md`
-- [ ] T003 [P] `decisions` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/decisions/decisions.module.ts`, `apps/api/src/modules/decisions/index.ts`, `apps/api/src/app.module.ts`
+- [X] T003 [P] `decisions` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/decisions/decisions.module.ts`, `apps/api/src/modules/decisions/index.ts`, `apps/api/src/app.module.ts`
 - [ ] T004 [P] 웹 메시지 네임스페이스 `adrs`·`systems`와 사이드바 "ADR" 그룹(목록·타임라인), ADR 화면의 사이드바 주 버튼 "새 ADR"(`prefix: '/adrs'`, 권한 `adr.create`): `apps/web/src/messages/ko.json`, `apps/web/src/app/(shell)/layout.tsx`, `apps/web/src/app/(shell)/sidebar.tsx`
 
 ---
@@ -87,21 +87,21 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 ### Tests for User Story 1
 
-- [ ] T020 [P] [US1] 본문 스키마 단위 테스트 — data-model `adr@1`의 `context`·`drivers`·`options`·`decision`·`consequences`·`technologyIds`·`systemIds`·`exception`, `Option.name`·`Option.description`·`Option.pros`·`Option.cons` 길이·개수 제약: `apps/api/src/modules/decisions/domain/adr-body.spec.ts`
-- [ ] T021 [P] [US1] 대안 번호 단위 테스트(새 대안만 발급, 지운 번호 재사용 금지, 결정 키 `no:`/`index:` 해석) — data-model `Option.no`, `Adr.nextOptionNo`: `apps/api/src/modules/decisions/domain/option-numbering.spec.ts`
-- [ ] T022 [P] [US1] 사전 검사 단위 테스트(제목·배경·결정 없음, 대안 2개 미만, 근거·관련 기술 0개 경고, 대체 대상 상태): `apps/api/src/modules/decisions/domain/readiness.spec.ts`
-- [ ] T023 [P] [US1] 통합 테스트: 아키텍트 생성(영역·부문 권한)·403 인가 실패·저장(If-Match 409)·근거(원칙 버전, 기준선 항목·상속 항목 해석)·관련 기술·시스템 저장, 수행팀 제안 생성·검토 요청 403 `proposal-not-owned`·아키텍트 넘겨받기(감사 `artifact.owner_transferred`)·제안 돌려보내기(사유 필수)·다른 부문 아키텍트 403: `apps/api/test/integration/decisions.int.spec.ts`
+- [X] T020 [P] [US1] 본문 스키마 단위 테스트 — data-model `adr@1`의 `context`·`drivers`·`options`·`decision`·`consequences`·`technologyIds`·`systemIds`·`exception`, `Option.name`·`Option.description`·`Option.pros`·`Option.cons` 길이·개수 제약: `apps/api/src/modules/decisions/domain/adr-body.spec.ts`
+- [X] T021 [P] [US1] 대안 번호 단위 테스트(새 대안만 발급, 지운 번호 재사용 금지, 결정 키 `no:`/`index:` 해석) — data-model `Option.no`, `Adr.nextOptionNo`: `apps/api/src/modules/decisions/domain/option-numbering.spec.ts`
+- [X] T022 [P] [US1] 사전 검사 단위 테스트(제목·배경·결정 없음, 대안 2개 미만, 근거·관련 기술 0개 경고, 대체 대상 상태): `apps/api/src/modules/decisions/domain/readiness.spec.ts`
+- [X] T023 [P] [US1] 통합 테스트: 아키텍트 생성(영역·부문 권한)·403 인가 실패·저장(If-Match 409)·근거(원칙 버전, 기준선 항목·상속 항목 해석)·관련 기술·시스템 저장, 수행팀 제안 생성·검토 요청 403 `proposal-not-owned`·아키텍트 넘겨받기(감사 `artifact.owner_transferred`)·제안 돌려보내기(사유 필수)·다른 부문 아키텍트 403: `apps/api/test/integration/decisions.int.spec.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T024 [US1] 스키마·마이그레이션 `0020_decisions` — data-model `Adr.architectArea`·`Adr.nextOptionNo`·`Adr.supersededByArtifactId`, `AdrGroundItem.versionId`·`AdrGroundItem.referenceId`·`AdrGroundItem.itemNo`, `AdrTechnology.versionId`·`AdrTechnology.technologyId`, `AdrSystem.versionId`·`AdrSystem.systemId`: `apps/api/prisma/schema/decisions.prisma`, `apps/api/prisma/migrations/0020_decisions/migration.sql`
-- [ ] T025 [P] [US1] 본문 도메인(zod `adr@1`, 형식 검사, summary·plainText) — data-model `adr@1` 전 필드와 `Option.no`·`Option.name`·`Option.description`·`Option.pros`·`Option.cons`(D2): `apps/api/src/modules/decisions/domain/adr-body.ts`
-- [ ] T026 [P] [US1] 대안 번호·결정 키 해석(D3): `apps/api/src/modules/decisions/domain/option-numbering.ts`
-- [ ] T027 [P] [US1] 사전 검사 도메인(차단·경고, 문제 유형): `apps/api/src/modules/decisions/domain/readiness.ts`
-- [ ] T028 [US1] 저장소(Prisma, 조회용 행 다시 쓰기 D11, 근거 항목 행 D6): `apps/api/src/modules/decisions/application/adr.repository.ts`, `apps/api/src/modules/decisions/infrastructure/prisma-adr.repository.ts`
-- [ ] T029 [US1] 작성 서비스: 생성(아키텍트·제안), 초안 저장(번호·근거·관련 기술·시스템 resolve·대체 지정), 넘겨받기(`transferOwner`, 제안 작성자 편집자 유지, `adr_proposal_waiting` 할 일 정리), 제안 돌려보내기(아키텍트, 사유 10자 이상 → 폐기 + 작성자 알림 + 대기 할 일 정리, FR-001a)(D5·D6): `apps/api/src/modules/decisions/application/adr-writer.ts`
-- [ ] T030 [US1] 버전 뷰(본문 해석·근거 상태·기준선 대비 결과·사전 검사·권한·etag): `apps/api/src/modules/decisions/application/adr-views.ts`
-- [ ] T031 [US1] 컨트롤러·DTO(`POST /adrs`, `GET/PATCH /adrs/{code}/versions/{n}`, `POST /adrs/{code}/takeover`, `POST /adrs/{code}/proposal-return`, `grounds-candidates`, `supersede-candidates`)와 OpenAPI·클라이언트 재생성: `apps/api/src/modules/decisions/presentation/adrs.controller.ts`, `apps/api/src/modules/decisions/presentation/dto/adr.dto.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T024 [US1] 스키마·마이그레이션 `0020_decisions` — data-model `Adr.architectArea`·`Adr.nextOptionNo`·`Adr.supersededByArtifactId`, `AdrGroundItem.versionId`·`AdrGroundItem.referenceId`·`AdrGroundItem.itemNo`, `AdrTechnology.versionId`·`AdrTechnology.technologyId`, `AdrSystem.versionId`·`AdrSystem.systemId`: `apps/api/prisma/schema/decisions.prisma`, `apps/api/prisma/migrations/0020_decisions/migration.sql`
+- [X] T025 [P] [US1] 본문 도메인(zod `adr@1`, 형식 검사, summary·plainText) — data-model `adr@1` 전 필드와 `Option.no`·`Option.name`·`Option.description`·`Option.pros`·`Option.cons`(D2): `apps/api/src/modules/decisions/domain/adr-body.ts`
+- [X] T026 [P] [US1] 대안 번호·결정 키 해석(D3): `apps/api/src/modules/decisions/domain/option-numbering.ts`
+- [X] T027 [P] [US1] 사전 검사 도메인(차단·경고, 문제 유형): `apps/api/src/modules/decisions/domain/readiness.ts`
+- [X] T028 [US1] 저장소(Prisma, 조회용 행 다시 쓰기 D11, 근거 항목 행 D6): `apps/api/src/modules/decisions/application/adr.repository.ts`, `apps/api/src/modules/decisions/infrastructure/prisma-adr.repository.ts`
+- [X] T029 [US1] 작성 서비스: 생성(아키텍트·제안), 초안 저장(번호·근거·관련 기술·시스템 resolve·대체 지정), 넘겨받기(`transferOwner`, 제안 작성자 편집자 유지, `adr_proposal_waiting` 할 일 정리), 제안 돌려보내기(아키텍트, 사유 10자 이상 → 폐기 + 작성자 알림 + 대기 할 일 정리, FR-001a)(D5·D6): `apps/api/src/modules/decisions/application/adr-writer.ts`
+- [X] T030 [US1] 버전 뷰(본문 해석·근거 상태·기준선 대비 결과·사전 검사·권한·etag): `apps/api/src/modules/decisions/application/adr-views.ts`
+- [X] T031 [US1] 컨트롤러·DTO(`POST /adrs`, `GET/PATCH /adrs/{code}/versions/{n}`, `POST /adrs/{code}/takeover`, `POST /adrs/{code}/proposal-return`, `grounds-candidates`, `supersede-candidates`)와 OpenAPI·클라이언트 재생성: `apps/api/src/modules/decisions/presentation/adrs.controller.ts`, `apps/api/src/modules/decisions/presentation/dto/adr.dto.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [ ] T032 [P] [US1] 새 ADR 화면(제목·주 영역·적용 범위, 제안 안내): `apps/web/src/app/(shell)/adrs/new/page.tsx`, `apps/web/src/features/adrs/new-adr-form.tsx`
 - [ ] T033 [US1] ADR 편집기: 배경·결정 동인 목록·대안 표(장단점 목록, 끌기·키보드 순서)·결정 선택·결과 3갈래·관련 기술(기술 콤보박스)·시스템(시스템 콤보박스)·근거 선택기(원칙·기준선 항목)·대체 선택기·사전 검사 패널·자동 저장·충돌 대화상자, 제안이면 "넘겨받기 대기"/아키텍트에게 "담당자로 넘겨받기"·"제안 돌려보내기": `apps/web/src/app/(shell)/adrs/[code]/edit/page.tsx`, `apps/web/src/features/adrs/adr-editor.tsx`, `apps/web/src/features/adrs/options-editor.tsx`, `apps/web/src/features/adrs/list-field.tsx`, `apps/web/src/features/adrs/reference-pickers.tsx`
 
@@ -117,12 +117,12 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 ### Tests for User Story 2
 
-- [ ] T034 [P] [US2] 통합 테스트: 검토 요청·부분 승인·반려(사유)·자기 승인 금지, 금지 기술 ADR의 `baseline-exception-required`·`reviewer-requirement`(기준선 영역·부문 아키텍트 필요)·충족 후 승인, 검토 중 새 기준선 승인으로 어긋남이 생기면 승인 409 `baseline-conflict-changed`, 근거 낡음 409, 대안 댓글 anchor, 감사(예외 사유 입력·검토 전이): `apps/api/test/integration/decisions.int.spec.ts`
+- [X] T034 [P] [US2] 통합 테스트: 검토 요청·부분 승인·반려(사유)·자기 승인 금지, 금지 기술 ADR의 `baseline-exception-required`·`reviewer-requirement`(기준선 영역·부문 아키텍트 필요)·충족 후 승인, 검토 중 새 기준선 승인으로 어긋남이 생기면 승인 409 `baseline-conflict-changed`, 근거 낡음 409, 대안 댓글 anchor, 감사(예외 사유 입력·검토 전이): `apps/api/test/integration/decisions.int.spec.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T035 [US2] ADR 검토 프로필 등록: 자격(주 영역 + 적용 범위 덮개), 제안 차단, `checkReady`, `reviewerRequirements`(어긋난 기준선마다 요건 D9), 승인 직전 기준선 재검사·근거 상태 확인, 할 일 종류 `adr_*`(D14): `apps/api/src/modules/decisions/application/adr-review.ts`, `apps/api/src/modules/decisions/decisions.module.ts`
-- [ ] T036 [US2] 검토 요청에 예외 사유 받기 — data-model `adr@1.exception`(reason + 요청 시점 conflicts 스냅숏: `Conflict.technologyId`·`Conflict.citation`·`Conflict.level`·`Conflict.versionLabel`·`Conflict.division`), 감사에 예외 사유 입력 기록(FR-030): `apps/api/src/modules/decisions/application/adr-writer.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`
+- [X] T035 [US2] ADR 검토 프로필 등록: 자격(주 영역 + 적용 범위 덮개), 제안 차단, `checkReady`, `reviewerRequirements`(어긋난 기준선마다 요건 D9), 승인 직전 기준선 재검사·근거 상태 확인, 할 일 종류 `adr_*`(D14): `apps/api/src/modules/decisions/application/adr-review.ts`, `apps/api/src/modules/decisions/decisions.module.ts`
+- [X] T036 [US2] 검토 요청에 예외 사유 받기 — data-model `adr@1.exception`(reason + 요청 시점 conflicts 스냅숏: `Conflict.technologyId`·`Conflict.citation`·`Conflict.level`·`Conflict.versionLabel`·`Conflict.division`), 감사에 예외 사유 입력 기록(FR-030): `apps/api/src/modules/decisions/application/adr-writer.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`
 - [ ] T037 [US2] 상세 화면 검토 패널·검토 요청 대화상자에 예외 사유 입력과 기준선 검토자 요건 안내(충족 표시), 대안 지정 댓글(anchor `option:{no}`): `apps/web/src/shared/review/request-review-dialog.tsx`, `apps/web/src/features/adrs/conformance-panel.tsx`, `apps/web/src/app/(shell)/adrs/[code]/page.tsx`
 
 **Checkpoint**: ADR이 예외 통제를 포함해 승인·반려된다.
@@ -137,12 +137,12 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 ### Tests for User Story 3
 
-- [ ] T038 [P] [US3] 통합 테스트: 목록 필터(상태·부문·영역·시스템·기술·분류·태그·검색·대체/폐기 포함)·영업은 승인본만·부문 격리, `GET /technologies/{id}/decisions`, 반출 권한·감사, ⌘K 검색 결과 링크 `/adrs/{code}`: `apps/api/test/integration/decisions.int.spec.ts`
+- [X] T038 [P] [US3] 통합 테스트: 목록 필터(상태·부문·영역·시스템·기술·분류·태그·검색·대체/폐기 포함)·영업은 승인본만·부문 격리, `GET /technologies/{id}/decisions`, 반출 권한·감사, ⌘K 검색 결과 링크 `/adrs/{code}`: `apps/api/test/integration/decisions.int.spec.ts`
 - [ ] T039 [P] [US3] 버전 비교 단위 테스트(글 변경·대안 추가·삭제·결정 변경·근거·기술·시스템 변경): `apps/web/src/features/adrs/adr-diff.test.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T040 [US3] 조회 서비스(목록·상세·기술별 결정)와 컨트롤러(`GET /adrs`, `GET /adrs/{code}`, `GET /technologies/{id}/decisions`, `POST /adrs/exports`), 전역 검색 ADR 링크: `apps/api/src/modules/decisions/application/adr-queries.ts`, `apps/api/src/modules/decisions/application/adr-exports.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`, `apps/api/src/modules/search/application/search.query.ts`
+- [X] T040 [US3] 조회 서비스(목록·상세·기술별 결정)와 컨트롤러(`GET /adrs`, `GET /adrs/{code}`, `GET /technologies/{id}/decisions`, `POST /adrs/exports`), 전역 검색 ADR 링크: `apps/api/src/modules/decisions/application/adr-queries.ts`, `apps/api/src/modules/decisions/application/adr-exports.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`, `apps/api/src/modules/search/application/search.query.ts`
 - [ ] T041 [P] [US3] 목록 화면(이미지 헤더·한 줄 툴바·표준 드롭다운·투명 표·번호 페이지네이션): `apps/web/src/app/(shell)/adrs/page.tsx`, `apps/web/src/features/adrs/adr-list.tsx`, `apps/web/src/features/adrs/adr-filters.ts`
 - [ ] T042 [US3] 상세 화면(결정 요약 → 배경·동인 → 대안 비교 표 → 결과 → 관련 기술·시스템 → 근거·대체·예외 → 참조 산출물 → 버전 이력 → 댓글, 사이드 패널에 공용 메타데이터 편집기로 기술 카테고리(대분류)·태그 지정 FR-003)과 버전 주소·인용 복사(ADR·대안): `apps/web/src/app/(shell)/adrs/[code]/page.tsx`, `apps/web/src/app/(shell)/adrs/[code]/v/[versionNo]/page.tsx`, `apps/web/src/features/adrs/decision-summary.tsx`, `apps/web/src/features/adrs/options-table.tsx`
 - [ ] T043 [P] [US3] 버전 비교 화면: `apps/web/src/app/(shell)/adrs/[code]/compare/page.tsx`, `apps/web/src/features/adrs/adr-diff.tsx`
@@ -161,14 +161,14 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 ### Tests for User Story 4
 
-- [ ] T046 [P] [US4] 대체 순환·대상 검사 단위 테스트(자기·이미 대체·폐기·사슬 순환): `apps/api/src/modules/decisions/domain/supersede.spec.ts`
-- [ ] T047 [P] [US4] 결정 고정 단위 테스트(개정에서 결정 번호·이름 변경 거부, 다른 대안 수정 허용): `apps/api/src/modules/decisions/domain/decision-lock.spec.ts`
-- [ ] T048 [P] [US4] 통합 테스트: 개정 `decision-locked`, `supersede-draft`(복사 + supersedes), 대체 승인 시 대상 deprecated + `supersededByArtifactId` + 참조 산출물 재검토 필요 + `adr_superseded` 알림(한 트랜잭션), 동시 대체 시 나중 승인 409, 폐기 요청·승인, 감사(대체 적용): `apps/api/test/integration/decisions.int.spec.ts`
+- [X] T046 [P] [US4] 대체 순환·대상 검사 단위 테스트(자기·이미 대체·폐기·사슬 순환): `apps/api/src/modules/decisions/domain/supersede.spec.ts`
+- [X] T047 [P] [US4] 결정 고정 단위 테스트(개정에서 결정 번호·이름 변경 거부, 다른 대안 수정 허용): `apps/api/src/modules/decisions/domain/decision-lock.spec.ts`
+- [X] T048 [P] [US4] 통합 테스트: 개정 `decision-locked`, `supersede-draft`(복사 + supersedes), 대체 승인 시 대상 deprecated + `supersededByArtifactId` + 참조 산출물 재검토 필요 + `adr_superseded` 알림(한 트랜잭션), 동시 대체 시 나중 승인 409, 폐기 요청·승인, 감사(대체 적용): `apps/api/test/integration/decisions.int.spec.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T049 [P] [US4] 대체·결정 고정 도메인(D7·D13): `apps/api/src/modules/decisions/domain/supersede.ts`, `apps/api/src/modules/decisions/domain/decision-lock.ts`
-- [ ] T050 [US4] 개정·대체 초안·승인 후크(대체 적용, `afterApproved`)·폐기 — data-model `Adr.supersededByArtifactId`: `apps/api/src/modules/decisions/application/adr-writer.ts`, `apps/api/src/modules/decisions/application/adr-review.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`
+- [X] T049 [P] [US4] 대체·결정 고정 도메인(D7·D13): `apps/api/src/modules/decisions/domain/supersede.ts`, `apps/api/src/modules/decisions/domain/decision-lock.ts`
+- [X] T050 [US4] 개정·대체 초안·승인 후크(대체 적용, `afterApproved`)·폐기 — data-model `Adr.supersededByArtifactId`: `apps/api/src/modules/decisions/application/adr-writer.ts`, `apps/api/src/modules/decisions/application/adr-review.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`
 - [ ] T051 [US4] 화면: 개정·폐기 단추(공용 lifecycle-actions), 결정 고정 안내 + "새 ADR로 대체", 상태 표시(승인됨·대체됨 → ADR·폐기됨·제안): `apps/web/src/features/adrs/adr-editor.tsx`, `apps/web/src/features/adrs/adr-status-badge.tsx`, `apps/web/src/app/(shell)/adrs/[code]/page.tsx`
 
 **Checkpoint**: 결정의 변화가 대체 사슬로 남는다.
@@ -181,8 +181,8 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 **Independent Test**: 근거 기준선 v3 승인 → ADR에 재검토 필요·원인, 재검토 완료 후 사라짐.
 
-- [ ] T052 [P] [US5] 통합 테스트: 근거 원칙·기준선 개정·폐기 시 ADR 재검토 필요·원인 문구·할 일, 재검토 완료(같은 영역 아키텍트, 10자) 감사, 다른 영역 403: `apps/api/test/integration/decisions.int.spec.ts`
-- [ ] T053 [US5] 재검토 원인 계산과 `DELETE /adrs/{code}/versions/{n}/needs-review`: `apps/api/src/modules/decisions/application/adr-views.ts`, `apps/api/src/modules/decisions/application/adr-review.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`
+- [X] T052 [P] [US5] 통합 테스트: 근거 원칙·기준선 개정·폐기 시 ADR 재검토 필요·원인 문구·할 일, 재검토 완료(같은 영역 아키텍트, 10자) 감사, 다른 영역 403: `apps/api/test/integration/decisions.int.spec.ts`
+- [X] T053 [US5] 재검토 원인 계산과 `DELETE /adrs/{code}/versions/{n}/needs-review`: `apps/api/src/modules/decisions/application/adr-views.ts`, `apps/api/src/modules/decisions/application/adr-review.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`
 - [ ] T054 [US5] 상세 화면 재검토 필요 패널(원인·재검토 완료): `apps/web/src/features/adrs/needs-review-panel.tsx`, `apps/web/src/app/(shell)/adrs/[code]/page.tsx`
 
 ---

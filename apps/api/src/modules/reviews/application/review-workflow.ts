@@ -385,6 +385,7 @@ export class ReviewWorkflow implements OnModuleInit {
         return
       }
       if (outcome === 'approved') {
+        await profile.beforeApproved?.(version, code)
         await this.requireRequirements(
           profile,
           version,

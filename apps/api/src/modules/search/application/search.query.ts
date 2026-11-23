@@ -82,7 +82,9 @@ export class SearchQuery {
                     ? `/principles/${view.code}`
                     : view.type === 'BSL'
                       ? `/baselines/${view.code}`
-                      : `/artifacts/${view.code}`,
+                      : view.type === 'ADR'
+                        ? `/adrs/${view.code}`
+                        : `/artifacts/${view.code}`,
               },
             ]
           : []

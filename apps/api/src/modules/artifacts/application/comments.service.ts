@@ -170,6 +170,7 @@ export class CommentsService {
   private linkOf(code: string, type: string): string {
     if (type === 'PRN') return `/principles/${code}`
     if (type === 'BSL') return `/baselines/${code}`
+    if (type === 'ADR') return `/adrs/${code}`
     return `/artifacts/${code}`
   }
 }

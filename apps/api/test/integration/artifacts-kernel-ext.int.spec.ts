@@ -29,7 +29,7 @@ describe('커널 확장 (002 Foundational)', () => {
     const actor = await subjectOf(t, architect.id)
     const kernel = kernelOf(t)
     const { code } = await kernel.create(actor, {
-      ...draft({ type: 'ADR', divisionCode: 'FIN' }),
+      ...draft({ type: 'REV', divisionCode: 'FIN' }),
       divisionCodes: ['FIN', 'AIR'],
     })
     await approve(t, actor, actor, code, 1)
@@ -65,7 +65,7 @@ describe('커널 확장 (002 Foundational)', () => {
     const kernel = kernelOf(t)
     const { code } = await kernel.create(
       actor,
-      draft({ type: 'ADR', divisionCode: 'FIN', body: { decision: '관리형 카프카를 쓴다' } }),
+      draft({ type: 'REV', divisionCode: 'FIN', body: { decision: '관리형 카프카를 쓴다' } }),
     )
     expect(await codes('/artifacts?q=카프카', architect)).toEqual([code])
     expect(await codes('/artifacts?q=카프카', sales)).toEqual([])
@@ -85,7 +85,7 @@ describe('커널 확장 (002 Foundational)', () => {
     const sales = await createUser({ grants: [{ role: 'sales', division: 'FIN' }] })
     const actor = await subjectOf(t, author.id)
     const kernel = kernelOf(t)
-    const { code } = await kernel.create(actor, draft({ type: 'ADR', divisionCode: 'FIN' }))
+    const { code } = await kernel.create(actor, draft({ type: 'REV', divisionCode: 'FIN' }))
     const path = `/artifacts/${code}/versions/1/comments`
 
     const top = (await post(path, reviewer).send({ body: '근거를 보강해 주세요' }).expect(201)).body as {
@@ -143,7 +143,7 @@ describe('커널 확장 (002 Foundational)', () => {
       draft({ type: 'BSL', architectArea: 'AA', divisionCode: 'COMMON' }),
     )
     await approve(t, actor, actor, replacement.code, 1)
-    const adr = await kernel.create(ownerActor, draft({ type: 'ADR', divisionCode: 'FIN' }))
+    const adr = await kernel.create(ownerActor, draft({ type: 'REV', divisionCode: 'FIN' }))
     await kernel.addReference(ownerActor, { code: adr.code, versionNo: 1 }, `${prn.code}@v1`, 'grounds')
     await approve(t, ownerActor, ownerActor, adr.code, 1)
 
@@ -192,7 +192,7 @@ describe('커널 확장 (002 Foundational)', () => {
     it('댓글은 위치(anchor)를 가질 수 있고 답글은 상위 위치를 따른다', async () => {
       const author = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
       const actor = await subjectOf(t, author.id)
-      const { code } = await kernelOf(t).create(actor, draft({ type: 'ADR', divisionCode: 'FIN' }))
+      const { code } = await kernelOf(t).create(actor, draft({ type: 'REV', divisionCode: 'FIN' }))
       const path = `/artifacts/${code}/versions/1/comments`
 
       const top = (await post(path, author).send({ body: '항목 의견', anchor: 'item:3' }).expect(201))
@@ -216,7 +216,7 @@ describe('커널 확장 (002 Foundational)', () => {
       const architect = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
       const actor = await subjectOf(t, architect.id)
       const kernel = kernelOf(t)
-      const { code } = await kernel.create(actor, draft({ type: 'ADR', divisionCode: 'FIN' }))
+      const { code } = await kernel.create(actor, draft({ type: 'REV', divisionCode: 'FIN' }))
       await approve(t, actor, actor, code, 1)
       const version = await ownerDb().artifactVersion.findFirstOrThrow({ where: { artifact: { code } } })
       const target = { code, versionNo: 1, versionId: version.id }

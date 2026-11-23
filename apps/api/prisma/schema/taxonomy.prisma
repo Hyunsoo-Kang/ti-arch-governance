@@ -83,6 +83,7 @@ model Technology {
   baselineItems   BaselineItem[]
   relationsFrom   TechnologyRelation[] @relation("technology_relation_from")
   relationsTo     TechnologyRelation[] @relation("technology_relation_to")
+  adrTechnologies AdrTechnology[]
 
   @@index([normalizedAliases], type: Gin, map: "technology_normalized_aliases_idx")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "technology_name_trgm")
@@ -128,9 +129,10 @@ model System {
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  division   Division @relation(fields: [divisionId], references: [id], onDelete: Restrict)
-  mergedInto System?  @relation("system_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
-  mergedFrom System[] @relation("system_merge")
+  division   Division    @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+  mergedInto System?     @relation("system_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedFrom System[]    @relation("system_merge")
+  adrSystems AdrSystem[]
 
   @@index([normalizedAliases], type: Gin, map: "system_normalized_aliases_idx")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "system_name_trgm")
