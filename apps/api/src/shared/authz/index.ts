@@ -3,6 +3,7 @@ export {
   authorizeAdmin,
   readScope,
   requireAdmin,
+  seesReviewProgressOnly,
   type ArtifactResource,
   type ReadScope,
 } from './policy.js'

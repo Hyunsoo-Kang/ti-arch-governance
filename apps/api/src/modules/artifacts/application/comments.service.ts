@@ -171,6 +171,7 @@ export class CommentsService {
     if (type === 'PRN') return `/principles/${code}`
     if (type === 'BSL') return `/baselines/${code}`
     if (type === 'ADR') return `/adrs/${code}`
+    if (type === 'REV') return `/reviews/${code}`
     return `/artifacts/${code}`
   }
 }

@@ -67,14 +67,14 @@ function isDivisionArchitect(subject: Subject, divisions: readonly DivisionCode[
 
 /**
  * 리뷰(REV)는 영업에게 본문을 보이지 않는다(005 FR-031, research R8). 그 부문에서 영업 역할만 가진 사용자는 일반 산출물 API로
- * 읽을 수 없고, 리뷰 모듈의 진행 응답만 받는다. 전사 공통 리뷰는 사용자의 모든 역할로 판정한다.
+ * 읽을 수 없고, 리뷰 모듈의 진행 응답만 받는다.
  */
 function readsReviewOnlyAsSales(subject: Subject, resource: ArtifactResource): boolean {
-  if (resource.type !== 'REV' || isInvolved(subject, resource)) return false
-  const relevant = resource.divisionCodes.includes('COMMON')
-    ? subject.assignments
-    : rolesInAny(subject, resource.divisionCodes)
-  return relevant.length > 0 && relevant.every((a) => a.role === 'sales')
+  return (
+    resource.type === 'REV' &&
+    !isInvolved(subject, resource) &&
+    seesReviewProgressOnly(subject, resource.divisionCodes)
+  )
 }
 
 function canRead(subject: Subject, resource: ArtifactResource): boolean {
@@ -133,6 +133,13 @@ export function authorize(subject: Subject, action: ArtifactAction, resource: Ar
 
 export function authorizeAdmin(subject: Subject, action: AdminAction): boolean {
   return subject.active && subject.assignments.some((a) => ADMIN_ACTION_ROLES[action].includes(a.role))
+}
+
+/** 리뷰를 진행 상태로만 보는 사용자인지(그 부문에서 영업 역할만, FR-031). 검색·목록이 ID·제목만 낼 때 쓴다 */
+export function seesReviewProgressOnly(subject: Subject, divisionCodes: readonly DivisionCode[]): boolean {
+  if (!subject.active || hasRole(subject, 'admin') || hasRole(subject, 'auditor')) return false
+  const relevant = divisionCodes.includes('COMMON') ? subject.assignments : rolesInAny(subject, divisionCodes)
+  return relevant.length > 0 && relevant.every((a) => a.role === 'sales')
 }
 
 export function readScope(subject: Subject): ReadScope {

@@ -1,0 +1,92 @@
+import { DomainError } from '../../../shared/errors/domain-error.js'
+import type { Severity } from './result.js'
+
+/** data-model ReviewFinding.title·body */
+export const FINDING_TITLE_MAX = 120
+export const FINDING_BODY_MAX = 5_000
+const NOTE_MIN = 10
+const NOTE_MAX = 2_000
+
+export type FindingStatus = 'open' | 'resolved' | 'closed' | 'accepted'
+export type FindingAction = 'resolve' | 'close' | 'reopen' | 'accept'
+export type FindingEventKind = 'resolved' | 'closed' | 'reopened' | 'accepted'
+
+/** 열림·조치함은 아직 닫히지 않은 지적사항이다 */
+export const isOpenStatus = (status: FindingStatus): boolean => status === 'open' || status === 'resolved'
+
+export interface FindingActor {
+  isAssignee: boolean
+  /** 지적한 사람 */
+  isCreator: boolean
+  /** 그 리뷰의 지정 결재자(어느 단계든) */
+  isReviewer: boolean
+}
+
+/**
+ * 지적사항 전이(FR-023): 열림 → 조치함(담당자, 조치 내용 10자 이상) → 종결(지적자·결재자),
+ * 조치함 → 다시 열림(지적자·결재자, 사유), 열림·조치함 → 수용(결재자, 사유).
+ */
+export function transition(
+  status: FindingStatus,
+  action: FindingAction,
+  actor: FindingActor,
+  note: string | undefined,
+): { status: FindingStatus; kind: FindingEventKind; note: string | null } {
+  const reason = note?.trim() ?? ''
+  const needNote = (message: string) => {
+    if (reason.length < NOTE_MIN || reason.length > NOTE_MAX)
+      throw new DomainError('validation', message, { errors: [{ field: 'note', message }] })
+  }
+  const deny = (message: string) => new DomainError('forbidden', message)
+  const conflict = () => new DomainError('conflict', '지금 상태에서는 할 수 없는 동작')
+  switch (action) {
+    case 'resolve':
+      if (status !== 'open') throw conflict()
+      if (!actor.isAssignee) throw deny('조치 담당자만 조치함으로 올릴 수 있음')
+      needNote(`조치 내용을 ${NOTE_MIN}자 이상 적어 주세요`)
+      return { status: 'resolved', kind: 'resolved', note: reason }
+    case 'close':
+      if (status !== 'resolved') throw conflict()
+      if (!actor.isCreator && !actor.isReviewer) throw deny('지적한 사람이나 결재자만 종결할 수 있음')
+      return { status: 'closed', kind: 'closed', note: reason || null }
+    case 'reopen':
+      if (status !== 'resolved') throw conflict()
+      if (!actor.isCreator && !actor.isReviewer) throw deny('지적한 사람이나 결재자만 다시 열 수 있음')
+      needNote(`다시 여는 사유를 ${NOTE_MIN}자 이상 적어 주세요`)
+      return { status: 'open', kind: 'reopened', note: reason }
+    case 'accept':
+      if (!isOpenStatus(status)) throw conflict()
+      if (!actor.isReviewer) throw deny('결재자만 수용으로 닫을 수 있음')
+      needNote(`수용 사유를 ${NOTE_MIN}자 이상 적어 주세요`)
+      return { status: 'accepted', kind: 'accepted', note: reason }
+  }
+}
+
+export interface FindingInput {
+  title: string
+  body?: string | undefined
+  severity: Severity
+  dueOn?: string | null | undefined
+}
+
+export function checkFinding(input: FindingInput): {
+  title: string
+  body: string
+  severity: Severity
+  dueOn: Date | null
+} {
+  const title = input.title.trim()
+  const invalid = (field: string, message: string) =>
+    new DomainError('validation', message, { errors: [{ field, message }] })
+  if (title.length === 0 || title.length > FINDING_TITLE_MAX)
+    throw invalid('title', `제목은 1~${FINDING_TITLE_MAX}자로 적어 주세요`)
+  const body = input.body?.trim() ?? ''
+  if (body.length > FINDING_BODY_MAX) throw invalid('body', `내용은 ${FINDING_BODY_MAX}자까지입니다`)
+  let dueOn: Date | null = null
+  if (input.dueOn) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dueOn) || Number.isNaN(Date.parse(input.dueOn)))
+      throw invalid('dueOn', '기한 날짜가 올바르지 않습니다')
+    dueOn = new Date(`${input.dueOn}T00:00:00.000Z`)
+  }
+  return { title, body, severity: input.severity, dueOn }
+}
