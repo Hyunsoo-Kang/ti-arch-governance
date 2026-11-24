@@ -134,7 +134,11 @@ export function LoadingButton({
         {...props}
         disabled={disabled || state !== 'idle'}
         aria-busy={state === 'loading'}
-        className="relative h-12 shrink-0 overflow-hidden rounded-full bg-action text-base font-bold text-white transition-[filter] hover:brightness-110 disabled:cursor-default disabled:hover:brightness-100 aria-disabled:opacity-50"
+        className={cn(
+          'relative h-12 shrink-0 overflow-hidden rounded-full bg-action text-base font-bold text-white transition-[filter,opacity] hover:brightness-110 disabled:cursor-default disabled:hover:brightness-100 aria-disabled:opacity-50',
+          // 진짜 비활성(조건 미충족)일 때만 흐리게. 처리 중·완료는 그대로 보인다
+          disabled && state === 'idle' && 'opacity-45',
+        )}
         style={{ width: width === 'full' ? '100%' : width }}
       >
         <span

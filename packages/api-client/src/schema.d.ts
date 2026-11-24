@@ -2204,6 +2204,8 @@ export interface components {
             userId: string;
             name: string;
             divisionCodes: string[];
+            /** @description 이 후보가 채우는 검토자 요건 라벨(ADR 기준선 예외 등) */
+            meets: string[];
         };
         RequestReviewDto: {
             reviewerIds: string[];

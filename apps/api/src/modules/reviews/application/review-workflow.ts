@@ -598,13 +598,22 @@ export class ReviewWorkflow implements OnModuleInit {
     const code = artifact.snapshot.code
     const requirements = (await profile.reviewerRequirements?.(version, code)) ?? []
     // 요건을 채우는 다른 영역 아키텍트도 후보가 된다(예: TA 기준선과 어긋난 AA 결정)
-    const extra = (
-      await Promise.all(requirements.map((r) => this.architects.architects(r.area, r.divisions)))
-    ).flat()
+    const members = await Promise.all(
+      requirements.map((r) => this.architects.architects(r.area, r.divisions)),
+    )
+    const extra = members.flat()
     const all = new Map<string, Awaited<ReturnType<ArchitectDirectory['architects']>>[number]>()
     for (const a of [...(await this.architects.architects(area, scope)), ...extra])
       if (!all.has(a.userId)) all.set(a.userId, a)
-    return [...all.values()].filter((a) => !excluded.has(a.userId))
+    // 후보마다 채우는 검토자 요건(라벨). 화면이 요건 충족을 표시한다
+    return [...all.values()]
+      .filter((a) => !excluded.has(a.userId))
+      .map((a) => ({
+        ...a,
+        meets: requirements
+          .filter((_, i) => members[i]?.some((m) => m.userId === a.userId))
+          .map((r) => r.label),
+      }))
   }
 
   private async divisionsOf(profile: ReviewProfile, artifact: Artifact, userIds: readonly string[]) {

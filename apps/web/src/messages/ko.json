@@ -442,7 +442,14 @@
       "baseline_rejected": "기준선 반려됨",
       "baseline_reviewer_needed": "검토자 다시 지정",
       "baseline_approved": "기준선 승인",
-      "baseline_sunset_passed": "퇴출 기한 지남"
+      "baseline_sunset_passed": "퇴출 기한 지남",
+      "adr_review": "ADR 검토 요청",
+      "adr_deprecation_review": "ADR 폐기 검토",
+      "adr_rejected": "ADR 반려됨",
+      "adr_reviewer_needed": "검토자 다시 지정",
+      "adr_approved": "ADR 승인",
+      "adr_superseded": "ADR 대체됨",
+      "adr_proposal_waiting": "ADR 제안 넘겨받기"
     },
     "focus": "집중 모드",
     "bellFocused": "알림 (집중 모드 켜짐)",
@@ -796,7 +803,17 @@
         "submit": "{count}명에게 검토 요청",
         "addSubmit": "{count}명 추가",
         "sent": "검토를 요청했어요",
-        "added": "검토자를 추가했어요"
+        "added": "검토자를 추가했어요",
+        "exception": {
+          "meets": "기준선 검토자",
+          "requirements": "기준선 검토자 요건",
+          "met": "충족",
+          "needed": "검토자 필요",
+          "title": "",
+          "requirement": "",
+          "reason": "",
+          "nobody": "이 요건을 채울 아키텍트가 없습니다. 관리자에게 역할 부여를 요청하세요"
+        }
       }
     },
     "metadata": {
@@ -961,7 +978,17 @@
         "submit": "{count}명에게 검토 요청",
         "addSubmit": "{count}명 추가",
         "sent": "검토를 요청했어요",
-        "added": "검토자를 추가했어요"
+        "added": "검토자를 추가했어요",
+        "exception": {
+          "meets": "기준선 검토자",
+          "requirements": "기준선 검토자 요건",
+          "met": "충족",
+          "needed": "검토자 필요",
+          "title": "",
+          "requirement": "",
+          "reason": "",
+          "nobody": "이 요건을 채울 아키텍트가 없습니다. 관리자에게 역할 부여를 요청하세요"
+        }
       }
     },
     "lifecycle": {
@@ -1374,7 +1401,12 @@
         "exception": {
           "title": "기준선과 어긋나는 기술이 있어 예외 사유가 필요합니다",
           "requirement": "{label} 검토자 필요",
-          "reason": "예외 사유(10자 이상)"
+          "reason": "예외 사유(10자 이상)",
+          "meets": "기준선 검토자",
+          "requirements": "기준선 검토자 요건",
+          "met": "충족",
+          "needed": "검토자 필요",
+          "nobody": "이 요건을 채울 아키텍트가 없습니다. 관리자에게 역할 부여를 요청하세요"
         }
       }
     },

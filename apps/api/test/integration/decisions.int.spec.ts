@@ -307,8 +307,10 @@ describe('ADR 관리 (004)', () => {
       expect(v.problems.find((p) => p.type === 'baseline-conflict')?.blocking).toBe(false)
 
       const candidates = (await call('get', `/adrs/${code}/versions/1/reviewer-candidates`, aa).expect(200))
-        .body as { userId: string }[]
+        .body as { userId: string; meets: string[] }[]
       expect(candidates.map((c) => c.userId).sort()).toEqual([aa2.id, ta.id, ta2.id].sort())
+      expect(candidates.find((c) => c.userId === ta.id)?.meets).toEqual([`${bsl} — TA · 금융 아키텍트`])
+      expect(candidates.find((c) => c.userId === aa2.id)?.meets).toEqual([])
 
       const noReason = await call('post', `/adrs/${code}/versions/1/review-request`, aa)
         .send({ reviewerIds: [aa2.id] })
@@ -321,6 +323,10 @@ describe('ADR 관리 (004)', () => {
       await approve(code, aa, [aa2, ta], { exceptionReason: '레거시 연계 때문에 한시 사용합니다' })
       const approved = await version(aa, code)
       expect(approved.status).toBe('approved')
+      expect(
+        await ownerDb().notification.count({ where: { kind: 'adr_approved', recipientId: aa.id } }),
+      ).toBe(1)
+      expect(await ownerDb().workItem.count({ where: { kind: 'adr_review', doneAt: null } })).toBe(0)
       expect(approved.exception).toMatchObject({
         reason: '레거시 연계 때문에 한시 사용합니다',
         conflicts: [{ citation: `${bsl}@v1 #1` }],
@@ -342,14 +348,23 @@ describe('ADR 관리 (004)', () => {
       await call('post', `/adrs/${code}/versions/1/review-request`, a)
         .send({ reviewerIds: [b.id, c.id] })
         .expect(201)
+      const open = (userId: string) =>
+        ownerDb().workItem.count({ where: { kind: 'adr_review', assigneeId: userId, doneAt: null } })
+      expect([await open(b.id), await open(c.id)]).toEqual([1, 1])
       await call('post', `/adrs/${code}/versions/1/decisions`, b)
         .send({ decision: 'approve', acknowledgeUnresolved: true })
         .expect(200)
       expect((await version(a, code)).status).toBe('in_review')
+      expect([await open(b.id), await open(c.id)]).toEqual([0, 1])
       await call('post', `/adrs/${code}/versions/1/decisions`, c)
         .send({ decision: 'reject', comment: '대안 비교가 부족합니다' })
         .expect(200)
       expect((await version(a, code)).status).toBe('rejected')
+      // 반려되면 남은 검토 할 일은 정리되고 작성자에게 반려 알림이 간다
+      expect(await open(c.id)).toBe(0)
+      expect(await ownerDb().notification.count({ where: { kind: 'adr_rejected', recipientId: a.id } })).toBe(
+        1,
+      )
     })
   })
 

@@ -4,8 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 import {
   Archive,
   CalendarClock,
+  CheckCircle2,
   CircleCheckBig,
   ClipboardCheck,
+  GitBranch,
+  Lightbulb,
   RefreshCcw,
   UserPlus,
   Users,
@@ -34,6 +37,13 @@ const KINDS: Record<string, { icon: typeof RefreshCcw; tone: string }> = {
   baseline_rejected: { icon: XCircle, tone: 'bg-st-rejected/12 text-st-rejected' },
   baseline_reviewer_needed: { icon: Users, tone: 'bg-st-needs/12 text-st-needs' },
   baseline_sunset_passed: { icon: RefreshCcw, tone: 'bg-st-needs/12 text-st-needs' },
+  adr_review: { icon: ClipboardCheck, tone: 'bg-st-review/12 text-st-review' },
+  adr_deprecation_review: { icon: Archive, tone: 'bg-st-deprecated/12 text-st-deprecated' },
+  adr_rejected: { icon: XCircle, tone: 'bg-st-rejected/12 text-st-rejected' },
+  adr_reviewer_needed: { icon: Users, tone: 'bg-st-needs/12 text-st-needs' },
+  adr_approved: { icon: CheckCircle2, tone: 'bg-st-accepted/12 text-st-accepted' },
+  adr_superseded: { icon: GitBranch, tone: 'bg-st-superseded/12 text-st-superseded' },
+  adr_proposal_waiting: { icon: Lightbulb, tone: 'bg-st-waiver/12 text-st-waiver' },
 }
 
 export function WorkItemList() {

@@ -123,7 +123,7 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 - [X] T035 [US2] ADR 검토 프로필 등록: 자격(주 영역 + 적용 범위 덮개), 제안 차단, `checkReady`, `reviewerRequirements`(어긋난 기준선마다 요건 D9), 승인 직전 기준선 재검사·근거 상태 확인, 할 일 종류 `adr_*`(D14): `apps/api/src/modules/decisions/application/adr-review.ts`, `apps/api/src/modules/decisions/decisions.module.ts`
 - [X] T036 [US2] 검토 요청에 예외 사유 받기 — data-model `adr@1.exception`(reason + 요청 시점 conflicts 스냅숏: `Conflict.technologyId`·`Conflict.citation`·`Conflict.level`·`Conflict.versionLabel`·`Conflict.division`), 감사에 예외 사유 입력 기록(FR-030): `apps/api/src/modules/decisions/application/adr-writer.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`
-- [ ] T037 [US2] 상세 화면 검토 패널·검토 요청 대화상자에 예외 사유 입력과 기준선 검토자 요건 안내(충족 표시), 대안 지정 댓글(anchor `option:{no}`): `apps/web/src/shared/review/request-review-dialog.tsx`, `apps/web/src/features/adrs/conformance-panel.tsx`, `apps/web/src/app/(shell)/adrs/[code]/page.tsx`
+- [X] T037 [US2] 상세 화면 검토 패널·검토 요청 대화상자에 예외 사유 입력과 기준선 검토자 요건 안내(충족 표시), 대안 지정 댓글(anchor `option:{no}`): `apps/web/src/shared/review/request-review-dialog.tsx`, `apps/web/src/features/adrs/conformance-panel.tsx`, `apps/web/src/app/(shell)/adrs/[code]/page.tsx`
 
 **Checkpoint**: ADR이 예외 통제를 포함해 승인·반려된다.
 
@@ -205,8 +205,8 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 **Goal**: 검토 요청·반려·승인·제안 대기·대체됨·기준선 검토자 필요·재검토 필요(FR-029).
 
-- [ ] T060 [P] [US7] 통합 테스트: 각 할 일·알림 생성과 처리 후 정리: `apps/api/test/integration/decisions.int.spec.ts`
-- [ ] T061 [US7] 웹 할 일·알림 종류 이름·링크(`adr_*`), 감사 이력 행위 이름·색: `apps/web/src/messages/ko.json`, `apps/web/src/features/inbox/`, `apps/web/src/features/audit/`
+- [X] T060 [P] [US7] 통합 테스트: 각 할 일·알림 생성과 처리 후 정리: `apps/api/test/integration/decisions.int.spec.ts`
+- [X] T061 [US7] 웹 할 일·알림 종류 이름·링크(`adr_*`), 감사 이력 행위 이름·색: `apps/web/src/messages/ko.json`, `apps/web/src/features/inbox/`, `apps/web/src/features/audit/`
 
 ---
 

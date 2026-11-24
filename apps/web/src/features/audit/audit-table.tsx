@@ -28,6 +28,8 @@ const TONES: Record<string, string> = {
   taxonomy: 'bg-st-draft/12 text-st-draft',
   baseline: 'bg-st-accepted/12 text-st-accepted',
   technology: 'bg-st-draft/12 text-st-draft',
+  adr: 'bg-primary/10 text-link',
+  system: 'bg-st-draft/12 text-st-draft',
 }
 
 function urlOf(period: Period, kind: Kind, actor: string): string {

@@ -66,6 +66,13 @@ export function ReviewerPicker<V extends Version>({
     ...list.filter((c) => picked.includes(c.userId)).flatMap((c) => c.divisionCodes),
   ])
   const missing = scope.filter((d) => !covered.has(d))
+  // 기준선 검토자 요건(ADR): 요건 라벨은 "기준선 코드 — 영역 · 부문 아키텍트"(서버와 같은 형식)
+  const requirements = [
+    ...new Set((exception ?? []).map((c) => `${c.citation.split('@')[0] ?? c.citation} — ${c.requirement}`)),
+  ]
+  const met = new Set(list.filter((c) => picked.includes(c.userId)).flatMap((c) => c.meets))
+  const unmet = needsException ? requirements.filter((r) => !met.has(r)) : []
+  const reachable = new Set(list.flatMap((c) => c.meets))
   const nameOf = (code: string) => (code === 'COMMON' ? t('common') : (divisionNames[code] ?? code))
 
   async function submit() {
@@ -170,7 +177,14 @@ export function ReviewerPicker<V extends Version>({
                             setPicked((p) => (on ? p.filter((id) => id !== c.userId) : [...p, c.userId]))
                           }
                         />
-                        <span className="min-w-0 flex-1 font-bold">{c.name}</span>
+                        <span className="min-w-0 flex-1 font-bold">
+                          {c.name}
+                          {needsException && c.meets.length > 0 ? (
+                            <span className="ml-2 rounded-full bg-st-needs/12 px-2 py-0.5 text-[11px] font-bold text-st-needs">
+                              {t('exception.meets')}
+                            </span>
+                          ) : null}
+                        </span>
                         <span className="text-xs text-muted">{c.divisionCodes.map(nameOf).join(' · ')}</span>
                       </label>
                     </li>
@@ -188,8 +202,31 @@ export function ReviewerPicker<V extends Version>({
                   <li key={c.citation} className="flex flex-wrap gap-x-2">
                     <span className="font-mono font-bold">{c.citation}</span>
                     <span>{c.technology}</span>
-                    <span className="text-muted">
-                      · {t('exception.requirement', { label: c.requirement })}
+                  </li>
+                ))}
+              </ul>
+              <ul className="flex flex-col gap-1 text-xs" aria-label={t('exception.requirements')}>
+                {requirements.map((r) => (
+                  <li
+                    key={r}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 font-bold',
+                      met.has(r) ? 'text-st-accepted' : 'text-st-needs',
+                    )}
+                  >
+                    {met.has(r) ? (
+                      <Check aria-hidden className="size-3.5" />
+                    ) : (
+                      <span aria-hidden className="size-3.5 rounded-full border-2 border-current" />
+                    )}
+                    {r}
+                    <span className="font-medium">
+                      ·{' '}
+                      {met.has(r)
+                        ? t('exception.met')
+                        : candidates.data && !reachable.has(r)
+                          ? t('exception.nobody')
+                          : t('exception.needed')}
                     </span>
                   </li>
                 ))}
@@ -216,7 +253,7 @@ export function ReviewerPicker<V extends Version>({
             type="button"
             state={state}
             successLabel={mode === 'request' ? t('sent') : t('added')}
-            disabled={picked.length === 0 || missing.length > 0 || !reasonOk}
+            disabled={picked.length === 0 || missing.length > 0 || !reasonOk || unmet.length > 0}
             onClick={() => void submit()}
           >
             <Send aria-hidden className="size-4" />

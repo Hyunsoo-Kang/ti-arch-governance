@@ -71,4 +71,6 @@ export class CandidateDto {
   @ApiProperty({ format: 'uuid' }) userId: string
   @ApiProperty() name: string
   @ApiProperty({ type: [String] }) divisionCodes: string[]
+  @ApiProperty({ type: [String], description: '이 후보가 채우는 검토자 요건 라벨(ADR 기준선 예외 등)' })
+  meets: string[]
 }
