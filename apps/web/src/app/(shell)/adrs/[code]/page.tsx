@@ -488,6 +488,7 @@ export default async function AdrPage({
             code={code}
             versionNo={version.versionNo}
             canWrite={version.permissions.comment}
+            anchorAllLabel={t('detail.wholeAdr')}
             anchors={version.options.map((o) => ({
               value: `option:${o.no}`,
               label: `${t('detail.options')} ${o.no} · ${o.name}`,

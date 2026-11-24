@@ -928,7 +928,7 @@
     "resolvedBy": "{name} 님이 해결",
     "submit": "남기기",
     "hint": "⌘ Enter로 남기기 · 남긴 댓글은 고칠 수 없어요",
-    "readOnly": "확정된 버전이라 댓글을 더 남길 수 없습니다",
+    "readOnly": "확정된 버전이거나 댓글 권한이 없어 댓글을 남길 수 없습니다. 댓글은 초안·검토 중 버전에서 작성자·검토자·해당 영역 아키텍트가 남깁니다",
     "anchor": "댓글 대상",
     "anchorAll": "기준선 전체"
   },
@@ -1674,7 +1674,8 @@
         "deprecated": "폐기됨"
       },
       "latestRef": "최신 v{version}",
-      "technologyDecisions": "이 기술을 다룬 결정 {count}건"
+      "technologyDecisions": "이 기술을 다룬 결정 {count}건",
+      "wholeAdr": "ADR 전체"
     },
     "compare": {
       "title": "v{a} ↔ v{b} 비교",
@@ -1738,7 +1739,7 @@
       "table": "표로 보기",
       "loading": "타임라인을 불러오는 중",
       "col": {
-        "at": "날짜",
+        "at": "일시(KST)",
         "event": "사건",
         "adr": "ADR"
       },
@@ -1746,7 +1747,7 @@
       "pickSystem": "시스템 고르기",
       "pickTechnology": "기술 고르기",
       "clear": "다른 대상 고르기",
-      "count": "사건 {count}건"
+      "count": "사건 {count}건 · 최신순"
     },
     "print": {
       "eyebrow": "TI ARCHITECTURE DECISIONS · 내부용",

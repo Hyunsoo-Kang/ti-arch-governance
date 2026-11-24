@@ -39,3 +39,8 @@ export function formatRelative(iso: string | Date, now: Date = new Date()): stri
   if (minutes < 7 * 24 * 60) return `${Math.floor(minutes / (24 * 60))}일 전`
   return formatKstDate(iso)
 }
+
+/** 시:분(KST, 24시간) */
+export function formatKstTime(iso: string | Date): string {
+  return formatKstDateTime(iso).slice(11)
+}

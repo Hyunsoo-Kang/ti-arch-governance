@@ -156,10 +156,13 @@ export function CommentThread({
   versionNo,
   canWrite,
   anchors,
+  anchorAllLabel,
 }: {
   code: string
   versionNo: number
   canWrite: boolean
+  /** 대상 선택의 "전체" 이름(기본: 기준선 전체) */
+  anchorAllLabel?: string
   /** 댓글을 달 수 있는 위치(예: 기준선 항목). 주면 작성 시 대상을 고를 수 있다(B9) */
   anchors?: { value: string; label: string }[]
 }) {
@@ -233,7 +236,7 @@ export function CommentThread({
             label={t('anchor')}
             placeholder=""
             value={anchor}
-            options={[{ value: 'all', label: t('anchorAll') }, ...anchors]}
+            options={[{ value: 'all', label: anchorAllLabel ?? t('anchorAll') }, ...anchors]}
             onChange={setAnchor}
           />
         </div>

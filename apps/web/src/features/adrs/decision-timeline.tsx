@@ -9,7 +9,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
-import { formatKstDate } from '@/shared/lib/datetime'
+import { formatKstDate, formatKstDateTime, formatKstTime } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 import { SystemCombobox } from '@/shared/ui/system-combobox'
@@ -69,8 +69,10 @@ export function DecisionTimeline({
       ),
   })
   const list = events.data ?? []
+  // 두 보기 모두 최신순(서버는 시간순으로 준다)
+  const newest = [...list].reverse()
   const byDate = new Map<string, typeof list>()
-  for (const event of [...list].reverse()) {
+  for (const event of newest) {
     const day = formatKstDate(event.at)
     byDate.set(day, [...(byDate.get(day) ?? []), event])
   }
@@ -185,30 +187,42 @@ export function DecisionTimeline({
       ) : list.length === 0 ? (
         <p className="rounded-2xl border bg-surface p-6 text-center text-sm text-muted">{t('empty')}</p>
       ) : view === 'list' ? (
-        <ol className="flex flex-col gap-6">
+        <ol className="flex flex-col gap-7">
           {[...byDate].map(([day, items]) => (
-            <li key={day} className="flex flex-col gap-2">
-              <p className="font-mono text-xs font-bold text-muted">{day}</p>
-              <ol className="relative flex flex-col gap-2 border-l-2 border-surface-2 pl-5">
-                {items.map((event) => {
+            <li key={day}>
+              <p className="mb-2 pl-[4.75rem] font-mono text-xs font-bold text-muted">{day}</p>
+              <ol>
+                {items.map((event, index) => {
                   const { icon: Icon, tone, dot } = KIND[event.kind]
+                  const last = index === items.length - 1
                   return (
-                    <li key={`${event.kind}-${event.code}-${event.versionNo ?? ''}`} className="relative">
-                      <span
-                        aria-hidden
-                        className={cn(
-                          'absolute top-1/2 -left-[27px] size-3 -translate-y-1/2 rounded-full ring-4 ring-background',
-                          dot,
-                        )}
-                      />
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border bg-background px-4 py-3">
-                        <span className={cn('inline-flex items-center gap-1 text-xs font-bold', tone)}>
+                    <li
+                      key={`${event.kind}-${event.code}-${event.versionNo ?? ''}`}
+                      className="grid grid-cols-[3.5rem_1.25rem_minmax(0,1fr)] items-stretch gap-x-2"
+                    >
+                      <time
+                        dateTime={event.at}
+                        className="pt-[15px] text-right font-mono text-xs text-muted tabular-nums"
+                      >
+                        {formatKstTime(event.at)}
+                      </time>
+                      {/* 세로 선과 점: 같은 날 사건을 한 줄로 잇는다 */}
+                      <span aria-hidden className="relative flex justify-center">
+                        <span className={cn('absolute top-0 w-0.5 bg-border', last ? 'h-5' : 'h-full')} />
+                        <span
+                          className={cn('relative mt-[17px] size-3 rounded-full ring-4 ring-background', dot)}
+                        />
+                      </span>
+                      <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border bg-background px-4 py-3">
+                        <span
+                          className={cn('inline-flex shrink-0 items-center gap-1 text-xs font-bold', tone)}
+                        >
                           <Icon aria-hidden className="size-3.5" />
                           {t(`kind.${event.kind}`)}
                         </span>
                         <Link
                           href={`/adrs/${event.code}${event.versionNo ? `?v=${event.versionNo}` : ''}`}
-                          className="font-mono text-xs font-bold text-link hover:underline"
+                          className="shrink-0 font-mono text-xs font-bold text-link hover:underline"
                         >
                           {event.code}
                           {event.versionNo ? `@v${event.versionNo}` : ''}
@@ -217,7 +231,7 @@ export function DecisionTimeline({
                         {event.by ? (
                           <Link
                             href={`/adrs/${event.by}`}
-                            className="text-xs font-bold text-link hover:underline"
+                            className="shrink-0 text-xs font-bold text-link hover:underline"
                           >
                             {t('by', { code: event.by })}
                           </Link>
@@ -236,7 +250,7 @@ export function DecisionTimeline({
             <caption className="sr-only">{t('title')}</caption>
             <thead className="border-b bg-surface text-left text-xs text-muted">
               <tr className="h-11">
-                <th scope="col" className="w-32 px-4 font-medium">
+                <th scope="col" className="w-40 px-4 font-medium">
                   {t('col.at')}
                 </th>
                 <th scope="col" className="w-28 px-4 font-medium">
@@ -248,9 +262,11 @@ export function DecisionTimeline({
               </tr>
             </thead>
             <tbody className="divide-y">
-              {list.map((event) => (
+              {newest.map((event) => (
                 <tr key={`${event.kind}-${event.code}-${event.versionNo ?? ''}`} className="h-12">
-                  <td className="px-4 font-mono text-xs text-muted">{formatKstDate(event.at)}</td>
+                  <td className="px-4 font-mono text-xs text-muted tabular-nums">
+                    {formatKstDateTime(event.at)}
+                  </td>
                   <td className={cn('px-4 text-xs font-bold', KIND[event.kind].tone)}>
                     {t(`kind.${event.kind}`)}
                   </td>
