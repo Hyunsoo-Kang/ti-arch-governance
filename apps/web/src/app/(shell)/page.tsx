@@ -7,6 +7,7 @@ import { FlapText } from '@/shared/ui/flap'
 import { WordReveal } from '@/shared/ui/motion/word-reveal'
 import { formatRelative } from '@/shared/lib/datetime'
 import { serverApi } from '@/shared/lib/api/server'
+import { Skeleton } from '@/shared/ui/skeleton'
 import { getMe } from './me'
 
 const AREAS: readonly { code: string; key: string; href?: string }[] = [
@@ -18,12 +19,7 @@ const AREAS: readonly { code: string; key: string; href?: string }[] = [
 ]
 
 export default async function HomePage() {
-  const [me, t, api] = await Promise.all([getMe(), getTranslations(), serverApi()])
-  // 최근 승인된 결정(004 T065): 볼 수 있는 승인 ADR 중 최근 수정순 5건
-  const { data: recent } = await api.GET('/api/v1/adrs', {
-    params: { query: { status: 'approved', limit: 5 } },
-  })
-  const decisions = recent?.items ?? []
+  const [me, t] = await Promise.all([getMe(), getTranslations()])
 
   return (
     <>
@@ -137,36 +133,62 @@ export default async function HomePage() {
               </Link>
             </span>
           </div>
-          {decisions.length === 0 ? (
-            <p className="rounded-xl border border-dashed bg-background px-4 py-6 text-center text-sm text-muted">
-              {t('home.decisions.empty')}
-            </p>
-          ) : (
-            <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-              {decisions.map((adr) => (
-                <li key={adr.code}>
-                  <Link
-                    href={`/adrs/${adr.code}`}
-                    className="flex h-full flex-col gap-1.5 rounded-xl border bg-background p-4 transition-colors hover:border-primary"
-                  >
-                    <span className="flex items-center gap-2 text-xs">
-                      <CheckCircle2 aria-hidden className="size-3.5 text-st-accepted" />
-                      <span className="font-mono font-bold text-muted">{adr.code}</span>
-                      <span className="ml-auto text-muted">{formatRelative(adr.updatedAt)}</span>
-                    </span>
-                    <span className="line-clamp-2 text-sm font-bold">{adr.title}</span>
-                    {adr.decision ? (
-                      <span className="truncate text-xs text-muted">
-                        {t('home.decisions.chosen', { name: adr.decision })}
-                      </span>
-                    ) : null}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <Suspense fallback={<DecisionsSkeleton />}>
+            <RecentDecisions />
+          </Suspense>
         </section>
       </main>
     </>
+  )
+}
+
+/** 최근 승인된 결정(004 T065). 인사말·할 일이 먼저 뜨도록 따로 흘려보낸다 */
+async function RecentDecisions() {
+  const [t, api] = await Promise.all([getTranslations(), serverApi()])
+  const { data } = await api.GET('/api/v1/adrs', { params: { query: { status: 'approved', limit: 5 } } })
+  const decisions = data?.items ?? []
+  if (decisions.length === 0)
+    return (
+      <p className="rounded-xl border border-dashed bg-background px-4 py-6 text-center text-sm text-muted">
+        {t('home.decisions.empty')}
+      </p>
+    )
+  return (
+    <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+      {decisions.map((adr) => (
+        <li key={adr.code}>
+          <Link
+            href={`/adrs/${adr.code}`}
+            className="flex h-full flex-col gap-1.5 rounded-xl border bg-background p-4 transition-colors hover:border-primary"
+          >
+            <span className="flex items-center gap-2 text-xs">
+              <CheckCircle2 aria-hidden className="size-3.5 text-st-accepted" />
+              <span className="font-mono font-bold text-muted">{adr.code}</span>
+              <span className="ml-auto text-muted">{formatRelative(adr.updatedAt)}</span>
+            </span>
+            <span className="line-clamp-2 text-sm font-bold">{adr.title}</span>
+            {adr.decision ? (
+              <span className="truncate text-xs text-muted">
+                {t('home.decisions.chosen', { name: adr.decision })}
+              </span>
+            ) : null}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function DecisionsSkeleton() {
+  return (
+    <ul aria-hidden className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+      {[0, 1, 2].map((i) => (
+        <li key={i} className="flex flex-col gap-2 rounded-xl border bg-background p-4">
+          <Skeleton className="h-3 w-[96px]" />
+          <Skeleton className={i % 2 ? 'h-3.5 w-[180px]' : 'h-3.5 w-[220px]'} />
+          <Skeleton className="h-2.5 w-[120px] opacity-60" />
+        </li>
+      ))}
+    </ul>
   )
 }
