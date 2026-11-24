@@ -60,7 +60,7 @@ export default async function HomePage() {
           </div>
         ) : null}
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
           <section
             aria-labelledby="board-title"
             className="overflow-hidden rounded-2xl bg-navy text-white shadow-card"
@@ -97,17 +97,19 @@ export default async function HomePage() {
               ))}
             </ul>
           </section>
+          {/* 안내판과 같은 높이: 할 일이 많으면 상자 안에서 스크롤, 적거나 없어도 크기가 그대로다 */}
           <section
             aria-labelledby="work-title"
-            className="m-row-expand rounded-2xl border bg-surface/90 p-5 shadow-card backdrop-blur"
-            style={{ ['--d' as string]: '450ms' }}
+            className="relative flex min-h-[22rem] flex-col rounded-2xl border bg-surface/90 shadow-card backdrop-blur lg:min-h-0"
           >
-            <h2 id="work-title" className="mb-4 text-base font-black text-brand">
+            <h2 id="work-title" className="px-5 pt-5 pb-3 text-base font-black text-brand">
               {t('inbox.myWork')}
             </h2>
-            <Suspense>
-              <WorkItemList />
-            </Suspense>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 lg:absolute lg:inset-x-0 lg:top-14 lg:bottom-0">
+              <Suspense fallback={<WorkSkeleton />}>
+                <WorkItemList />
+              </Suspense>
+            </div>
           </section>
         </div>
 
@@ -187,6 +189,22 @@ function DecisionsSkeleton() {
           <Skeleton className="h-3 w-[96px]" />
           <Skeleton className={i % 2 ? 'h-3.5 w-[180px]' : 'h-3.5 w-[220px]'} />
           <Skeleton className="h-2.5 w-[120px] opacity-60" />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function WorkSkeleton() {
+  return (
+    <ul aria-hidden className="grid gap-2">
+      {[0, 1, 2].map((i) => (
+        <li key={i} className="flex items-center gap-3 rounded-2xl border bg-background p-3">
+          <Skeleton className="size-9 shrink-0 rounded-xl" />
+          <span className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-2.5 w-[64px] opacity-60" />
+            <Skeleton className={i % 2 ? 'h-3 w-[150px]' : 'h-3 w-[200px]'} />
+          </span>
         </li>
       ))}
     </ul>

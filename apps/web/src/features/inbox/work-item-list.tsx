@@ -21,6 +21,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDate } from '@/shared/lib/datetime'
+import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 
 const DIVISIONS = ['COMMON', 'FIN', 'AIR', 'LOG', 'MOB'] as const
 type Division = (typeof DIVISIONS)[number]
@@ -65,8 +66,15 @@ export function WorkItemList() {
   if (!items)
     return (
       <ul aria-busy className="grid gap-2">
-        {[0, 1].map((i) => (
-          <li key={i} className="h-16 animate-pulse rounded-2xl bg-surface-2" />
+        <LoadingStatus />
+        {[0, 1, 2].map((i) => (
+          <li key={i} aria-hidden className="flex items-center gap-3 rounded-2xl border bg-background p-3">
+            <Skeleton className="size-9 shrink-0 rounded-xl" />
+            <span className="flex min-w-0 flex-1 flex-col gap-2">
+              <Skeleton className="h-2.5 w-[64px] opacity-60" />
+              <Skeleton className={i % 2 ? 'h-3 w-[150px]' : 'h-3 w-[200px]'} />
+            </span>
+          </li>
         ))}
       </ul>
     )

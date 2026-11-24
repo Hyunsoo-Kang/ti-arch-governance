@@ -1,6 +1,10 @@
-import { ShieldAlert } from 'lucide-react'
+import { House } from 'lucide-react'
+import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
+import { Button } from '@/shared/ui/button'
 import { WordReveal } from '@/shared/ui/motion/word-reveal'
+import { StatusScreen } from '@/shared/ui/status-screen'
 
 export function AdminHeading({
   title,
@@ -54,16 +58,24 @@ export function AdminHeading({
   )
 }
 
+/** 접근 거부(403): 점 구가 403을 쓰고, 왜 막혔는지와 다음 행동을 알려 준다 */
 export function AdminForbidden({ message }: { message: string }) {
+  const t = useTranslations('systemPages')
   return (
-    <main className="px-4 py-16 sm:px-6 lg:px-8">
-      <div
-        role="alert"
-        className="flex items-center gap-3 rounded-2xl border bg-surface p-6 text-sm text-muted shadow-card"
-      >
-        <ShieldAlert aria-hidden className="size-5 text-danger" />
-        {message}
-      </div>
-    </main>
+    <StatusScreen
+      sphereText="403"
+      sphereLabel={t('forbidden.sphere')}
+      eyebrow={t('forbidden.eyebrow')}
+      title={t('forbidden.title')}
+      lead={`${message} ${t('forbidden.request')}`}
+      actions={
+        <Button asChild className="rounded-full">
+          <Link href="/">
+            <House aria-hidden className="size-4" />
+            {t('home')}
+          </Link>
+        </Button>
+      }
+    />
   )
 }
