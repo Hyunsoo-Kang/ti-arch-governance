@@ -432,7 +432,7 @@ export function TermTable() {
         <>
           {error ? <Alert tone="error">{error}</Alert> : null}
 
-          <div className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <div className="relative overflow-hidden overscroll-contain rounded-xl border bg-background lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             {current.data ? (
               <ul className="divide-y">
                 {terms
