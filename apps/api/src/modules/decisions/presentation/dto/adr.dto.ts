@@ -557,3 +557,27 @@ export class SupersedeCandidateDto {
   @ApiProperty() title: string
   @ApiProperty() citation: string
 }
+
+export class AdrExportResultDto {
+  @ApiProperty() exportId: string
+  @ApiProperty({ format: 'date-time' }) exportedAt: string
+  @ApiProperty({ type: UserRefDto }) exporter: UserRefDto
+}
+
+/** 여러 기술의 결정 건수 조회(쉼표로 구분한 기술 ID, 최대 100개) */
+export class TechnologyDecisionCountsQueryDto {
+  @ApiProperty({ type: String, description: '쉼표로 구분한 기술 ID(최대 100개)' })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string'
+      ? value
+          .split(',')
+          .map((v) => v.trim())
+          .filter(Boolean)
+      : value,
+  )
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @IsUUID('all', { each: true })
+  ids: string[]
+}

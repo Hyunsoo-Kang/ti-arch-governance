@@ -145,9 +145,9 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 - [X] T040 [US3] 조회 서비스(목록·상세·기술별 결정)와 컨트롤러(`GET /adrs`, `GET /adrs/{code}`, `GET /technologies/{id}/decisions`, `POST /adrs/exports`), 전역 검색 ADR 링크: `apps/api/src/modules/decisions/application/adr-queries.ts`, `apps/api/src/modules/decisions/application/adr-exports.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`, `apps/api/src/modules/search/application/search.query.ts`
 - [X] T041 [P] [US3] 목록 화면(이미지 헤더·한 줄 툴바·표준 드롭다운·투명 표·번호 페이지네이션): `apps/web/src/app/(shell)/adrs/page.tsx`, `apps/web/src/features/adrs/adr-list.tsx`, `apps/web/src/features/adrs/adr-filters.ts`
 - [X] T042 [US3] 상세 화면(결정 요약 → 배경·동인 → 대안 비교 표 → 결과 → 관련 기술·시스템 → 근거·대체·예외 → 참조 산출물 → 버전 이력 → 댓글, 사이드 패널에 공용 메타데이터 편집기로 기술 카테고리(대분류)·태그 지정 FR-003)과 버전 주소·인용 복사(ADR·대안): `apps/web/src/app/(shell)/adrs/[code]/page.tsx`, `apps/web/src/app/(shell)/adrs/[code]/v/[versionNo]/page.tsx`, `apps/web/src/features/adrs/decision-summary.tsx`, `apps/web/src/features/adrs/options-table.tsx`
-- [ ] T043 [P] [US3] 버전 비교 화면: `apps/web/src/app/(shell)/adrs/[code]/compare/page.tsx`, `apps/web/src/features/adrs/adr-diff.tsx`
-- [ ] T044 [P] [US3] 인쇄본(워터마크·반출 기록): `apps/web/src/app/(print)/adrs/[code]/print/page.tsx`, `apps/web/src/features/adrs/adr-print.tsx`
-- [ ] T045 [US3] 기술 기준표 패널과 기준선 상세 항목에 "이 기술을 다룬 결정 N건" 링크: `apps/web/src/features/baselines/radar-board.tsx`, `apps/web/src/features/baselines/effective-items-table.tsx`, `apps/web/src/features/adrs/technology-decisions.tsx`
+- [X] T043 [P] [US3] 버전 비교 화면: `apps/web/src/app/(shell)/adrs/[code]/compare/page.tsx`, `apps/web/src/features/adrs/adr-diff.tsx`
+- [X] T044 [P] [US3] 인쇄본(워터마크·반출 기록): `apps/web/src/app/(print)/adrs/[code]/print/page.tsx`, `apps/web/src/features/adrs/adr-print.tsx`
+- [X] T045 [US3] 기술 기준표 패널과 기준선 상세 항목에 "이 기술을 다룬 결정 N건" 링크: `apps/web/src/features/baselines/radar-board.tsx`, `apps/web/src/features/baselines/effective-items-table.tsx`, `apps/web/src/features/adrs/technology-decisions.tsx`
 
 **Checkpoint**: MVP(US1~US3) — 쓰고, 예외 통제로 승인받고, 찾아 인용한다.
 

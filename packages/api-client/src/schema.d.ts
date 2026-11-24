@@ -1119,6 +1119,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/adrs/technology-decision-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Adrs_technologyDecisionCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/technologies/{id}/decisions": {
         parameters: {
             query?: never;
@@ -2551,6 +2567,12 @@ export interface components {
         AdrExportDto: {
             code: string;
             versionNo: number;
+        };
+        AdrExportResultDto: {
+            exportId: string;
+            /** Format: date-time */
+            exportedAt: string;
+            exporter: components["schemas"]["UserRefDto"];
         };
         AdrCodeTitleDto: {
             code: string;
@@ -7335,7 +7357,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdrExportResultDto"];
+                };
             };
             /** @description RFC 9457 Problem Details */
             400: {
@@ -7366,6 +7390,49 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_technologyDecisionCounts: {
+        parameters: {
+            query: {
+                /** @description 쉼표로 구분한 기술 ID(최대 100개) */
+                ids: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 기술별 "이 기술을 다룬 결정" 건수 — 볼 수 있는 승인 ADR, 0건은 생략 (FR-025) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

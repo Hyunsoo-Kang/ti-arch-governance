@@ -25,6 +25,8 @@ import { AdrWriter } from './adr-writer.js'
 
 const BATCH = 100
 const MAX_ROUNDS = 50
+/** 건수를 한 번에 묻는 기술 수 상한(기준선 하나의 항목 수 수준) */
+export const TECHNOLOGY_COUNT_MAX = 100
 const CANDIDATES = 20
 
 export type ListStatus = VersionStatus | 'proposal'
@@ -276,6 +278,31 @@ export class AdrQueries {
     const rows = await this.adrs.adrs(await this.idsOf(matched.map((i) => i.code)))
     const idOf = await this.idMap(matched.map((i) => i.code))
     return this.summaries(matched, (code) => rows.get(idOf.get(code) ?? ''))
+  }
+
+  /**
+   * 여러 기술의 "이 기술을 다룬 결정" 건수(FR-025, 기준선 상세·기술 기준표의 링크용).
+   * 볼 수 있는 승인 ADR(대체·폐기 포함)만 센다. 0건인 기술은 결과에서 뺀다.
+   */
+  async technologyDecisionCounts(
+    actor: Subject,
+    technologyIds: readonly string[],
+  ): Promise<Record<string, number>> {
+    const ids = [...new Set(technologyIds)].slice(0, TECHNOLOGY_COUNT_MAX)
+    if (ids.length === 0) return {}
+    const visible = new Set(
+      (await this.collect(actor, { includeDeprecated: true }))
+        .filter((i) => i.approvedVersionNo !== null)
+        .map((i) => i.code),
+    )
+    const counts: Record<string, number> = {}
+    for (const id of ids) {
+      const count = [...(await this.codesWith('technology', id, true))].filter((code) =>
+        visible.has(code),
+      ).length
+      if (count > 0) counts[id] = count
+    }
+    return counts
   }
 
   private async summaries(

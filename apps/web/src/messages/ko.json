@@ -1645,13 +1645,7 @@
       "technologyDecisions": "이 기술을 다룬 결정 {count}건"
     },
     "compare": {
-      "title": "버전 비교",
-      "base": "이전",
-      "target": "비교",
-      "noChanges": "바뀐 내용이 없습니다",
-      "added": "추가",
-      "removed": "삭제",
-      "changed": "변경",
+      "title": "v{a} ↔ v{b} 비교",
       "decisionChanged": "결정이 바뀜",
       "fields": {
         "title": "제목",
@@ -1663,7 +1657,11 @@
         "technologies": "관련 기술",
         "systems": "대상 시스템",
         "grounds": "근거"
-      }
+      },
+      "a": "이전",
+      "b": "이후",
+      "legend": "초록은 이후 버전에 더해진 내용, 빨강은 빠진 내용입니다",
+      "same": "두 버전의 내용이 같습니다"
     },
     "graph": {
       "title": "관계 보기",
@@ -1701,10 +1699,10 @@
       "by": "→ {code}"
     },
     "print": {
-      "title": "ADR 인쇄본",
-      "exportedBy": "반출 {name} · {at}",
-      "print": "인쇄",
-      "watermark": "반출본 · {name} · {at}"
+      "eyebrow": "TI ARCHITECTURE DECISIONS · 내부용",
+      "preparing": "반출 기록을 남기고 인쇄본을 준비하는 중…",
+      "watermark": "내부용 · 반출자 {name} · {at} KST · 반출 번호 {id}",
+      "print": "인쇄"
     }
   }
 }

@@ -6332,7 +6332,14 @@
         },
         "responses": {
           "201": {
-            "description": "ADR 하나 반출 — 아키텍트·관리자, 감사 (FR-031)"
+            "description": "ADR 하나 반출 — 아키텍트·관리자, 감사 (FR-031)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrExportResultDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "RFC 9457 Problem Details",
@@ -6365,6 +6372,60 @@
             }
           },
           "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/technology-decision-counts": {
+      "get": {
+        "operationId": "Adrs_technologyDecisionCounts",
+        "parameters": [
+          {
+            "name": "ids",
+            "required": true,
+            "in": "query",
+            "description": "쉼표로 구분한 기술 ID(최대 100개)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "기술별 \"이 기술을 다룬 결정\" 건수 — 볼 수 있는 승인 ADR, 0건은 생략 (FR-025)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
             "description": "RFC 9457 Problem Details",
             "content": {
               "application/json": {
@@ -12515,6 +12576,26 @@
         "required": [
           "code",
           "versionNo"
+        ]
+      },
+      "AdrExportResultDto": {
+        "type": "object",
+        "properties": {
+          "exportId": {
+            "type": "string"
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "exporter": {
+            "$ref": "#/components/schemas/UserRefDto"
+          }
+        },
+        "required": [
+          "exportId",
+          "exportedAt",
+          "exporter"
         ]
       },
       "AdrCodeTitleDto": {

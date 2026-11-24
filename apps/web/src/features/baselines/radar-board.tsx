@@ -14,6 +14,7 @@ import type { ScopeCode } from '@/shared/review/scope-picker'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { LEVEL_META, LEVELS, type Level, LevelBadge } from './level-badge'
 import { RelationList, SpecChips } from './relation-list'
+import { TechnologyDecisionsLink, useTechnologyDecisionCounts } from '@/shared/ui/technology-decisions'
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 
 type Radar = Schemas['RadarDto']
@@ -157,6 +158,7 @@ function Panel({
   const t = useTranslations('baselines.radar.panel')
   const tr = useTranslations('baselines.radar')
   const tl = useTranslations('baselines.levels')
+  const decisionCounts = useTechnologyDecisionCounts([group.technology.id])
   const scopeOf = (entry: Entry) =>
     entry.source.scope.map((d) => (d === 'COMMON' ? '전사 공통' : (divisionNames[d] ?? d))).join(' · ')
   return (
@@ -179,6 +181,11 @@ function Panel({
           <RelationList
             relations={group.technology.relations}
             onSelect={onSelectTechnology}
+            className="mt-2"
+          />
+          <TechnologyDecisionsLink
+            technology={group.technology}
+            count={decisionCounts[group.technology.id]}
             className="mt-2"
           />
         </div>

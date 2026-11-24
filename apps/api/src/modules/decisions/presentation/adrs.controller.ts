@@ -38,9 +38,9 @@ import {
   AdrDeprecationDto,
   AdrDetailDto,
   AdrExportDto,
+  AdrExportResultDto,
   AdrPageDto,
   AdrRequestReviewDto,
-  type AdrScopeDto,
   AdrSummaryDto,
   AdrVersionDto,
   CreateAdrDto,
@@ -50,6 +50,8 @@ import {
   ListAdrsQueryDto,
   ReturnProposalDto,
   SupersedeCandidateDto,
+  TechnologyDecisionCountsQueryDto,
+  type AdrScopeDto,
 } from './dto/adr.dto.js'
 
 export const ADR_CODE_PARAM = {
@@ -101,10 +103,26 @@ export class AdrsController {
   }
 
   @Post('adrs/exports')
-  @ApiCreatedResponse({ description: 'ADR 하나 반출 — 아키텍트·관리자, 감사 (FR-031)' })
+  @ApiCreatedResponse({
+    type: AdrExportResultDto,
+    description: 'ADR 하나 반출 — 아키텍트·관리자, 감사 (FR-031)',
+  })
   @ApiProblems(400, 401, 403, 404)
   export(@CurrentSubject() subject: Subject, @ValidBody(AdrExportDto) body: AdrExportDto) {
     return this.exports.export(subject, body.code, body.versionNo)
+  }
+
+  @Get('adrs/technology-decision-counts')
+  @ApiOkResponse({
+    description: '기술별 "이 기술을 다룬 결정" 건수 — 볼 수 있는 승인 ADR, 0건은 생략 (FR-025)',
+    schema: { type: 'object', additionalProperties: { type: 'integer' } },
+  })
+  @ApiProblems(400, 401)
+  technologyDecisionCounts(
+    @CurrentSubject() subject: Subject,
+    @ValidQuery(TechnologyDecisionCountsQueryDto) query: TechnologyDecisionCountsQueryDto,
+  ): Promise<Record<string, number>> {
+    return this.queries.technologyDecisionCounts(subject, query.ids)
   }
 
   @Get('technologies/:id/decisions')

@@ -2,10 +2,12 @@ import {
   ArrowRight,
   CheckCircle2,
   GitBranch,
+  GitCompare,
   History,
   Landmark,
   Layers,
   Pencil,
+  Printer,
   ShieldAlert,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -89,6 +91,22 @@ export default async function AdrPage({
         lead={`${version.area} · ${scopeLabel}${version.systems.length > 0 ? ` · ${version.systems.map((s) => s.name).join(', ')}` : ''}`}
         action={
           <div className="flex flex-wrap gap-2">
+            {detail.versions.length > 1 ? (
+              <Button asChild variant="outline" className={heroButton}>
+                <Link href={`/adrs/${code}/compare`}>
+                  <GitCompare aria-hidden strokeWidth={1.75} className="size-4" />
+                  {t('detail.compare')}
+                </Link>
+              </Button>
+            ) : null}
+            {version.permissions.export && version.approvedAt ? (
+              <Button asChild variant="outline" className={heroButton}>
+                <Link href={`/adrs/${code}/print?v=${version.versionNo}`}>
+                  <Printer aria-hidden strokeWidth={1.75} className="size-4" />
+                  {t('detail.print')}
+                </Link>
+              </Button>
+            ) : null}
             {version.permissions.supersede && isCurrent ? (
               <SupersedeButton code={code} className={`h-10 ${heroButton}`} />
             ) : null}

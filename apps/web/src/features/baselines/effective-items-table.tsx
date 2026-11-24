@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/cn'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { LEVEL_META, LEVELS, LevelBadge } from './level-badge'
 import { RelationList, SpecChips } from './relation-list'
+import { TechnologyDecisionsLink, useTechnologyDecisionCounts } from '@/shared/ui/technology-decisions'
 
 type Item = Schemas['ItemDto']
 
@@ -85,6 +86,7 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
   const tl = useTranslations('baselines.levels')
   const [focus, setFocus] = useState<number | null>(null)
   const [ownOnly, setOwnOnly] = useState(false)
+  const decisionCounts = useTechnologyDecisionCounts(items.map((i) => i.technology.id))
 
   useEffect(() => {
     const match = /^#item-(\d+)$/.exec(window.location.hash)
@@ -276,6 +278,11 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
                       relations={item.technology.relations}
                       hrefOf={anchorOf}
                       className="md:pl-[3.75rem]"
+                    />
+                    <TechnologyDecisionsLink
+                      technology={item.technology}
+                      count={decisionCounts[item.technology.id]}
+                      className="md:ml-[3.75rem]"
                     />
                     {item.description ? (
                       <Markdown source={item.description} className="text-sm text-muted md:pl-[3.75rem]" />

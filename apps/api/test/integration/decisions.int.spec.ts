@@ -375,6 +375,12 @@ describe('ADR 관리 (004)', () => {
       const decisions = (await call('get', `/technologies/${kafka}/decisions`, sales).expect(200))
         .body as Summary[]
       expect(decisions.map((d) => d.code)).toEqual([first.code])
+      const other = await tech(a, 'Redis')
+      const counts = (
+        await call('get', `/adrs/technology-decision-counts?ids=${kafka},${other}`, sales).expect(200)
+      ).body as Record<string, number>
+      expect(counts).toEqual({ [kafka]: 1 })
+      await call('get', '/adrs/technology-decision-counts?ids=not-a-uuid', a).expect(400)
 
       await call('post', '/adrs/exports', sales).send({ code: first.code, versionNo: 1 }).expect(403)
       await call('post', '/adrs/exports', a).send({ code: first.code, versionNo: 1 }).expect(201)
