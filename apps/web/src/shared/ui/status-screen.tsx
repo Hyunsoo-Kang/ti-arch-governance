@@ -16,6 +16,7 @@ export function StatusScreen({
   detail,
   tone = 'info',
   fullHeight = false,
+  alert = false,
 }: {
   sphereText: string
   sphereLabel: string
@@ -26,6 +27,8 @@ export function StatusScreen({
   detail?: ReactNode
   tone?: 'info' | 'danger'
   fullHeight?: boolean
+  /** 접근 거부·오류처럼 바로 알려야 하면 화면 읽기 프로그램이 읽도록 알림으로 표시한다 */
+  alert?: boolean
 }) {
   return (
     <main
@@ -47,7 +50,7 @@ export function StatusScreen({
         >
           <DotSphere text={sphereText} label={sphereLabel} />
         </div>
-        <div className="flex flex-col gap-4">
+        <div role={alert ? 'alert' : undefined} className="flex flex-col gap-4">
           <p
             className={cn(
               'font-mono text-xs font-bold tracking-[0.3em]',

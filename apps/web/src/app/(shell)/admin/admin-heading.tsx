@@ -65,6 +65,7 @@ export function AdminForbidden({ message }: { message: string }) {
   const t = useTranslations('systemPages')
   return (
     <StatusScreen
+      alert
       sphereText="403"
       sphereLabel={t('forbidden.sphere')}
       eyebrow={t('forbidden.eyebrow')}

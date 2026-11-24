@@ -34,6 +34,7 @@ export function ErrorScreen({
   const offline = isConnectionError(error)
   return (
     <StatusScreen
+      alert
       fullHeight={fullHeight}
       tone="danger"
       sphereText="!"
