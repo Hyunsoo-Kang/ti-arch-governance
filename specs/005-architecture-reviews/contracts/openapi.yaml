@@ -1,0 +1,734 @@
+openapi: 3.1.0
+info:
+  title: TI Architecture Governance API - 아키텍처 리뷰(REV)
+  version: 0.5.0
+  description: |
+    설계 단계 계약이다. 001~004 contracts/openapi.yaml에 더해지는 경로만 적는다.
+    공통 응답(Problem, UserRef, Link, VersionStatus)은 001 정의를, 댓글 모양은 002 정의를 쓴다.
+    검토 경로(review-request, decisions, withdraw)는 002 /principles 경로와 같은 모양이되 단계 방식(ADR-0022)이다:
+    요청은 stages[{order,userId}], 결정은 현재 단계 결재자만, 마지막 단계 승인은 result를 받는다.
+    영업은 목록·상세·게이트 현황에서 ReviewProgress 모양만 받는다(research R8).
+    구현 후에는 @nestjs/swagger가 생성한 apps/api/src/openapi.json이 기준이다.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+tags:
+  - name: reviews
+  - name: review-findings
+  - name: review-gates
+  - name: review-cycles
+
+paths:
+  /reviews:
+    get:
+      tags: [reviews]
+      summary: 리뷰 목록 (FR-030·FR-031)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [draft, in_review, approved, rejected, discarded] } }
+        - { name: result, in: query, schema: { type: string, enum: [pass, conditional] } }
+        - { name: division, in: query, schema: { type: string } }
+        - { name: systemId, in: query, schema: { type: string, format: uuid } }
+        - { name: cycleId, in: query, schema: { type: string, format: uuid } }
+        - { name: gateId, in: query, schema: { type: string, format: uuid } }
+        - { name: needsReview, in: query, schema: { type: boolean } }
+        - { name: openFindings, in: query, schema: { type: boolean } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: ID·제목·시스템 이름 }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 권한 범위 안의 리뷰(영업은 결재 요청 이후만)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, limit]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ReviewProgress' } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
+    post:
+      tags: [reviews]
+      summary: 리뷰 초안 만들기 (FR-006·FR-006a·FR-007)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [systemId, gateId]
+              properties:
+                systemId: { type: string, format: uuid }
+                gateId: { type: string, format: uuid }
+                cycleId: { type: string, format: uuid, description: 없으면 newCycle 필수 }
+                newCycle:
+                  type: object
+                  required: [name]
+                  properties:
+                    name: { type: string, minLength: 1, maxLength: 60 }
+                    startsOn: { type: string, format: date }
+                    endsOn: { type: string, format: date }
+                title: { type: string, maxLength: 120 }
+      responses:
+        '201': { description: v1 draft, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewVersion' } } } }
+        '403': { description: 권한 없음, $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
+        '409': { description: review-exists (data.code), $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
+
+  /reviews/{code}:
+    parameters: [{ $ref: '#/components/parameters/ReviewCode' }]
+    get:
+      tags: [reviews]
+      summary: 리뷰 상세 (FR-032). 영업은 ReviewProgress
+      responses:
+        '200':
+          description: 현재 승인본(없으면 최신)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: '#/components/schemas/ReviewDetail' }
+                  - { $ref: '#/components/schemas/ReviewProgress' }
+
+  /reviews/{code}/versions/{versionNo}:
+    parameters: [{ $ref: '#/components/parameters/ReviewCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    get:
+      tags: [reviews]
+      summary: 특정 버전
+      responses:
+        '200': { description: 버전, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewVersion' } } } }
+    put:
+      tags: [reviews]
+      summary: 초안 저장 (자동 저장, If-Match 필수) (FR-009·FR-011·FR-012)
+      parameters: [{ name: If-Match, in: header, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title, body, grounds]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 120 }
+                body: { $ref: '#/components/schemas/RevBody' }
+                grounds: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/GroundRef' } }
+      responses:
+        '200': { description: 저장됨(새 ETag), content: { application/json: { schema: { $ref: '#/components/schemas/ReviewVersion' } } } }
+        '409': { description: 충돌(최신 내용 포함) }
+
+  /reviews/{code}/readiness:
+    parameters: [{ $ref: '#/components/parameters/ReviewCode' }]
+    get:
+      tags: [reviews]
+      summary: 사전 검사 (FR-014·FR-015)
+      responses:
+        '200':
+          description: 막는 문제·경고·기준선 어긋남
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [problems, warnings, conflicts]
+                properties:
+                  problems: { type: array, items: { $ref: '#/components/schemas/ReadinessItem' } }
+                  warnings: { type: array, items: { $ref: '#/components/schemas/ReadinessItem' } }
+                  conflicts: { type: array, items: { $ref: '#/components/schemas/BaselineConflict' } }
+
+  /reviews/{code}/versions/{versionNo}/stage-candidates:
+    parameters: [{ $ref: '#/components/parameters/ReviewCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    get:
+      tags: [reviews]
+      summary: 단계별 결재자 후보 (FR-016)
+      responses:
+        '200':
+          description: 단계마다 후보
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [order, name, candidates]
+                  properties:
+                    order: { type: integer }
+                    name: { type: string }
+                    area: { type: [string, 'null'], enum: [AA, TA, DA, null] }
+                    candidates: { type: array, items: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/UserRef' } }
+
+  /reviews/{code}/versions/{versionNo}/review-request:
+    parameters: [{ $ref: '#/components/parameters/ReviewCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    post:
+      tags: [reviews]
+      summary: 결재 요청 (FR-014·FR-016)
+      parameters: [{ name: If-Match, in: header, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stages]
+              properties:
+                stages:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items: { type: object, required: [order, userId], properties: { order: { type: integer }, userId: { type: string, format: uuid } } }
+      responses:
+        '204': { description: 'in_review, 1단계 결재자에게 할 일' }
+        '422': { description: not-ready · stage-unfilled · stage-reviewer-invalid }
+    delete:
+      tags: [reviews]
+      summary: 결재 요청 철회 (FR-020)
+      responses:
+        '204': { description: 'draft로, 진행된 승인 초기화' }
+
+  /reviews/{code}/versions/{versionNo}/stages/{order}/reviewer:
+    parameters:
+      - { $ref: '#/components/parameters/ReviewCode' }
+      - { $ref: '#/components/parameters/VersionNo' }
+      - { name: order, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [reviews]
+      summary: 단계 결재자 재지정 (FR-020) — 차례 전 단계 또는 자격 잃은 결재자만
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [userId], properties: { userId: { type: string, format: uuid } } } } }
+      responses:
+        '204': { description: 교체됨 }
+
+  /reviews/{code}/versions/{versionNo}/decisions:
+    parameters: [{ $ref: '#/components/parameters/ReviewCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    post:
+      tags: [reviews]
+      summary: 현재 단계 결재 (FR-017~FR-019)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, reject] }
+                comment: { type: string, maxLength: 2000, description: 반려 시 10자 이상 }
+                acknowledgeUnresolved: { type: boolean }
+                result: { type: string, enum: [pass, conditional], description: 마지막 단계 승인 시 필수 }
+      responses:
+        '204': { description: 다음 단계로 / 승인 / 반려 }
+        '409': { description: not-your-turn }
+        '422': { description: result-invalid · unresolved-comments }
+
+  /reviews/{code}/revision:
+    parameters: [{ $ref: '#/components/parameters/ReviewCode' }]
+    post:
+      tags: [reviews]
+      summary: 재리뷰 — 새 버전 초안, 최신 템플릿으로 맞춤 (FR-028)
+      responses:
+        '201': { description: 새 버전, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewVersion' } } } }
+
+  /reviews/{code}/discard:
+    parameters: [{ $ref: '#/components/parameters/ReviewCode' }]
+    post:
+      tags: [reviews]
+      summary: 미승인 리뷰 폐기 (FR-029)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 10, maxLength: 2000 } } } } }
+      responses:
+        '204': { description: 폐기됨 }
+
+  /reviews/{code}/review-completion:
+    parameters: [{ $ref: '#/components/parameters/ReviewCode' }]
+    post:
+      tags: [reviews]
+      summary: 재검토 완료 (FR-027)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [comment], properties: { comment: { type: string, minLength: 10, maxLength: 2000 } } } } }
+      responses:
+        '204': { description: 재검토 필요 해제 }
+
+  /reviews/{code}/compare:
+    parameters: [{ $ref: '#/components/parameters/ReviewCode' }]
+    get:
+      tags: [reviews]
+      summary: 버전 비교 (FR-032)
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: integer } }
+        - { name: to, in: query, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: 설계 요약·체크리스트 응답·근거·기술 변경 }
+
+  /reviews/{code}/export:
+    parameters: [{ $ref: '#/components/parameters/ReviewCode' }]
+    post:
+      tags: [reviews]
+      summary: 인쇄용 반출 기록 (FR-038)
+      responses:
+        '201': { description: 반출 기록(워터마크 문구) }
+
+  /reviews/{code}/findings:
+    parameters: [{ $ref: '#/components/parameters/ReviewCode' }]
+    get:
+      tags: [review-findings]
+      summary: 지적사항 목록 (상태별)
+      responses:
+        '200': { description: 지적사항, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Finding' } } } } }
+    post:
+      tags: [review-findings]
+      summary: 지적사항 만들기 (FR-022·FR-024)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/FindingInput' } } }
+      responses:
+        '201': { description: F-n, content: { application/json: { schema: { $ref: '#/components/schemas/Finding' } } } }
+
+  /reviews/{code}/findings/{no}:
+    parameters:
+      - { $ref: '#/components/parameters/ReviewCode' }
+      - { name: no, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [review-findings]
+      summary: 지적사항 고치기(열림 상태에서 지적자·결재자) · 담당자·기한 변경
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/FindingInput' } } }
+      responses:
+        '200': { description: 갱신 }
+
+  /reviews/{code}/findings/{no}/transitions:
+    parameters:
+      - { $ref: '#/components/parameters/ReviewCode' }
+      - { name: no, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [review-findings]
+      summary: 조치함 · 종결 · 다시 열기 · 수용 (FR-023·FR-025)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [resolve, close, reopen, accept] }
+                note: { type: string, maxLength: 2000, description: 'resolve ≥10자, reopen·accept 사유 필수' }
+                evidence: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/LinkRef' } }
+      responses:
+        '200': { description: 갱신(자동 통과 시 review.result 포함), content: { application/json: { schema: { $ref: '#/components/schemas/Finding' } } } }
+
+  /systems/{systemId}/review-cycles:
+    parameters: [{ name: systemId, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      tags: [review-cycles]
+      summary: 시스템의 리뷰 회차 (최근 순)
+      responses:
+        '200': { description: 회차, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Cycle' } } } } }
+
+  /review-cycles/{cycleId}:
+    parameters: [{ name: cycleId, in: path, required: true, schema: { type: string, format: uuid } }]
+    patch:
+      tags: [review-cycles]
+      summary: 회차 이름·기간 변경, 종료 (부문 아키텍트·관리자)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 60 }
+                startsOn: { type: [string, 'null'], format: date }
+                endsOn: { type: [string, 'null'], format: date }
+                status: { type: string, enum: [open, closed] }
+      responses:
+        '200': { description: 갱신 }
+
+  /review-cycles/{cycleId}/gates:
+    parameters: [{ name: cycleId, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      tags: [review-cycles]
+      summary: 회차의 게이트 현황 (FR-033)
+      responses:
+        '200':
+          description: 사용 중 게이트 순서대로
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [gate, state]
+                  properties:
+                    gate: { $ref: '#/components/schemas/GateRef' }
+                    state: { type: string, enum: [not_requested, draft, waiting_previous, in_review, rejected, conditional, pass, discarded] }
+                    review: { oneOf: [{ $ref: '#/components/schemas/ReviewProgress' }, { type: 'null' }] }
+
+  /review-gates:
+    get:
+      tags: [review-gates]
+      summary: 게이트 목록 (모든 로그인 사용자)
+      responses:
+        '200': { description: 순서대로, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Gate' } } } } }
+    post:
+      tags: [review-gates]
+      summary: 게이트 만들기 (관리자, FR-001)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/GateInput' } } }
+      responses:
+        '201': { description: 만들어짐 }
+
+  /review-gates/order:
+    put:
+      tags: [review-gates]
+      summary: 게이트 순서 바꾸기 (관리자)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [gateIds], properties: { gateIds: { type: array, items: { type: string, format: uuid } } } } } }
+      responses:
+        '204': { description: 순서 저장 }
+
+  /review-gates/{gateId}:
+    parameters: [{ name: gateId, in: path, required: true, schema: { type: string, format: uuid } }]
+    patch:
+      tags: [review-gates]
+      summary: 게이트 고치기·사용 중지 (관리자)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/GateInput' } } }
+      responses:
+        '200': { description: 갱신 }
+    delete:
+      tags: [review-gates]
+      summary: 리뷰가 없는 게이트 삭제
+      responses:
+        '204': { description: 삭제 }
+        '409': { description: 리뷰가 있어 사용 중지만 가능 }
+
+  /review-gates/{gateId}/checklist:
+    parameters: [{ name: gateId, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      tags: [review-gates]
+      summary: 현재(또는 versionNo) 체크리스트 템플릿
+      parameters: [{ name: versionNo, in: query, schema: { type: integer } }]
+      responses:
+        '200': { description: 템플릿 버전, content: { application/json: { schema: { $ref: '#/components/schemas/ChecklistVersion' } } } }
+    post:
+      tags: [review-gates]
+      summary: 새 템플릿 버전 발행 (관리자·아키텍트, FR-002)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items: { $ref: '#/components/schemas/ChecklistItemInput' }
+      responses:
+        '201': { description: 새 버전 }
+
+  /review-gates/{gateId}/approval-line:
+    parameters: [{ name: gateId, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      tags: [review-gates]
+      summary: 현재(또는 versionNo) 결재선 틀
+      parameters: [{ name: versionNo, in: query, schema: { type: integer } }]
+      responses:
+        '200': { description: 결재선 틀 버전, content: { application/json: { schema: { $ref: '#/components/schemas/ApprovalLineVersion' } } } }
+    post:
+      tags: [review-gates]
+      summary: 새 결재선 틀 버전 발행 (관리자·아키텍트, FR-003)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stages]
+              properties:
+                stages: { type: array, minItems: 1, maxItems: 5, items: { $ref: '#/components/schemas/StageInput' } }
+      responses:
+        '201': { description: 새 버전 }
+
+  /internal/cron/finding-deadlines:
+    get:
+      tags: [review-findings]
+      summary: 지적사항 기한 임박 알림 (Vercel Cron, CRON_SECRET)
+      security: []
+      responses:
+        '204': { description: 처리 }
+
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: tig_session, description: 001 정의와 같음 }
+  parameters:
+    ReviewCode: { name: code, in: path, required: true, schema: { type: string, pattern: '^REV-\d{4,}$' } }
+    VersionNo: { name: versionNo, in: path, required: true, schema: { type: integer, minimum: 1 } }
+
+  schemas:
+    LinkRef:
+      type: object
+      required: [name, url]
+      properties:
+        name: { type: string, maxLength: 80 }
+        url: { type: string, maxLength: 500, pattern: '^https?://' }
+
+    GroundRef:
+      type: object
+      required: [code, versionNo]
+      properties:
+        code: { type: string, description: PRN-·BSL-·ADR- }
+        versionNo: { type: integer }
+        itemNo: { type: integer, description: 기준선 항목 }
+
+    Citation:
+      allOf:
+        - { $ref: '#/components/schemas/GroundRef' }
+        - type: object
+          properties:
+            label: { type: string, description: '예 BSL-TA-0003@v2 #7 PostgreSQL' }
+            latestVersionNo: { type: integer }
+            visible: { type: boolean }
+
+    RevBody:
+      type: object
+      required: [summary, technologyIds, links, answers]
+      properties:
+        summary: { type: string, maxLength: 20000 }
+        technologyIds: { type: array, maxItems: 30, items: { type: string, format: uuid } }
+        links: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/LinkRef' } }
+        answers:
+          type: array
+          items:
+            type: object
+            required: [itemNo, answer]
+            properties:
+              itemNo: { type: integer }
+              answer: { type: [string, 'null'], enum: [met, unmet, na, null] }
+              note: { type: string, maxLength: 2000 }
+              evidence: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/LinkRef' } }
+
+    GateRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+
+    Gate:
+      allOf:
+        - { $ref: '#/components/schemas/GateRef' }
+        - type: object
+          required: [sortOrder, skippable, active]
+          properties:
+            description: { type: [string, 'null'] }
+            sortOrder: { type: integer }
+            skippable: { type: boolean }
+            active: { type: boolean }
+            checklistVersionNo: { type: integer }
+            approvalLineVersionNo: { type: integer }
+
+    GateInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 40 }
+        description: { type: [string, 'null'], maxLength: 500 }
+        skippable: { type: boolean }
+        active: { type: boolean }
+
+    ChecklistItemInput:
+      type: object
+      required: [question, required, evidenceRequired]
+      properties:
+        no: { type: integer, description: '기존 항목이면 번호 유지, 새 항목은 생략' }
+        question: { type: string, maxLength: 500 }
+        guide: { type: string, maxLength: 1000 }
+        required: { type: boolean }
+        evidenceRequired: { type: boolean }
+        grounds: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/GroundRef' } }
+
+    ChecklistVersion:
+      type: object
+      required: [id, gateId, versionNo, items]
+      properties:
+        id: { type: string, format: uuid }
+        gateId: { type: string, format: uuid }
+        versionNo: { type: integer }
+        items:
+          type: array
+          items:
+            allOf:
+              - { $ref: '#/components/schemas/ChecklistItemInput' }
+              - type: object
+                required: [no]
+                properties:
+                  grounds: { type: array, items: { $ref: '#/components/schemas/Citation' } }
+                  groundChanged: { type: boolean }
+
+    StageInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 40 }
+        area: { type: [string, 'null'], enum: [AA, TA, DA, null] }
+
+    ApprovalLineVersion:
+      type: object
+      required: [id, gateId, versionNo, stages]
+      properties:
+        id: { type: string, format: uuid }
+        gateId: { type: string, format: uuid }
+        versionNo: { type: integer }
+        stages:
+          type: array
+          items:
+            allOf:
+              - { $ref: '#/components/schemas/StageInput' }
+              - { type: object, required: [order], properties: { order: { type: integer } } }
+
+    Cycle:
+      type: object
+      required: [id, systemId, name, status]
+      properties:
+        id: { type: string, format: uuid }
+        systemId: { type: string, format: uuid }
+        name: { type: string }
+        startsOn: { type: [string, 'null'], format: date }
+        endsOn: { type: [string, 'null'], format: date }
+        status: { type: string, enum: [open, closed] }
+
+    StageProgress:
+      type: object
+      required: [order, name, decision]
+      properties:
+        order: { type: integer }
+        name: { type: string }
+        reviewer: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/UserRef' }
+        decision: { type: string, enum: [pending, approved, rejected, waiting] }
+        decidedAt: { type: [string, 'null'], format: date-time }
+
+    ReviewProgress:
+      description: 영업에게도 주는 진행 모양(본문·응답·지적 내용·댓글 없음)
+      type: object
+      required: [code, title, system, cycle, gate, status, findingCounts]
+      properties:
+        code: { type: string }
+        title: { type: string }
+        versionNo: { type: integer }
+        system: { type: object, properties: { id: { type: string }, name: { type: string }, division: { type: string } } }
+        cycle: { $ref: '#/components/schemas/Cycle' }
+        gate: { $ref: '#/components/schemas/GateRef' }
+        status: { type: string, enum: [draft, in_review, approved, rejected, discarded] }
+        currentStage: { type: [integer, 'null'] }
+        stageCount: { type: integer }
+        stages: { type: array, items: { $ref: '#/components/schemas/StageProgress' } }
+        result: { type: [string, 'null'], enum: [pass, conditional, null] }
+        needsReview: { type: boolean }
+        findingCounts:
+          type: object
+          properties:
+            open: { type: object, properties: { high: { type: integer }, medium: { type: integer }, low: { type: integer } } }
+            total: { type: integer }
+        updatedAt: { type: string, format: date-time }
+
+    ReviewVersion:
+      type: object
+      required: [code, versionNo, status, title, body, grounds, checklist, approvalLine]
+      properties:
+        code: { type: string }
+        versionNo: { type: integer }
+        status: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/VersionStatus' }
+        title: { type: string }
+        body: { $ref: '#/components/schemas/RevBody' }
+        grounds: { type: array, items: { $ref: '#/components/schemas/Citation' } }
+        technologies: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string } } } }
+        checklist: { $ref: '#/components/schemas/ChecklistVersion' }
+        approvalLine: { $ref: '#/components/schemas/ApprovalLineVersion' }
+        answerSummary: { type: object, properties: { met: { type: integer }, unmet: { type: integer }, na: { type: integer }, unanswered: { type: integer } } }
+        etag: { type: string }
+        editable: { type: boolean }
+
+    ReviewDetail:
+      allOf:
+        - { $ref: '#/components/schemas/ReviewProgress' }
+        - type: object
+          required: [version, versions, permissions]
+          properties:
+            version: { $ref: '#/components/schemas/ReviewVersion' }
+            versions: { type: array, items: { type: object, properties: { versionNo: { type: integer }, status: { type: string }, approvedAt: { type: [string, 'null'] } } } }
+            owner: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/UserRef' }
+            permissions:
+              type: object
+              properties:
+                edit: { type: boolean }
+                request: { type: boolean }
+                decide: { type: boolean }
+                addFinding: { type: boolean }
+                revise: { type: boolean }
+                export: { type: boolean }
+
+    ReadinessItem:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, description: 'summary-empty, required-unanswered, note-missing, evidence-missing, previous-gate, grounds-empty, technologies-empty, unmet-answers' }
+        message: { type: string }
+        itemNos: { type: array, items: { type: integer } }
+
+    BaselineConflict:
+      type: object
+      required: [technology, citation, level]
+      properties:
+        technology: { type: object, properties: { id: { type: string }, name: { type: string } } }
+        citation: { $ref: '#/components/schemas/Citation' }
+        level: { type: string, enum: [prohibited, sunset_overdue] }
+        versionRange: { type: [string, 'null'] }
+
+    FindingInput:
+      type: object
+      required: [title, severity, assigneeId]
+      properties:
+        title: { type: string, maxLength: 120 }
+        body: { type: string, maxLength: 5000 }
+        severity: { type: string, enum: [high, medium, low] }
+        grounds: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/GroundRef' } }
+        checklistItemNos: { type: array, items: { type: integer } }
+        assigneeId: { type: string, format: uuid }
+        dueOn: { type: [string, 'null'], format: date }
+
+    Finding:
+      type: object
+      required: [no, title, severity, status, assignee, createdBy, events]
+      properties:
+        no: { type: integer }
+        title: { type: string }
+        body: { type: string }
+        severity: { type: string, enum: [high, medium, low] }
+        status: { type: string, enum: [open, resolved, closed, accepted] }
+        grounds: { type: array, items: { $ref: '#/components/schemas/Citation' } }
+        checklistItemNos: { type: array, items: { type: integer } }
+        assignee: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/UserRef' }
+        dueOn: { type: [string, 'null'], format: date }
+        overdue: { type: boolean }
+        createdBy: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/UserRef' }
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              kind: { type: string }
+              actor: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/UserRef' }
+              note: { type: [string, 'null'] }
+              evidence: { type: array, items: { $ref: '#/components/schemas/LinkRef' } }
+              at: { type: string, format: date-time }
+        reviewResult: { type: [string, 'null'], enum: [pass, conditional, null], description: 전이 응답에서 자동 통과 반영 }
