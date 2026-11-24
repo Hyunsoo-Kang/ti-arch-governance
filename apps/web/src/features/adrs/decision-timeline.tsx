@@ -1,20 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import {
-  Archive,
-  ArrowRight,
-  CalendarRange,
-  CheckCircle2,
-  Cpu,
-  FileText,
-  GitBranch,
-  History,
-  type LucideIcon,
-  Server,
-  Table2,
-  X,
-} from 'lucide-react'
+import { Archive, ArrowRight, CheckCircle2, Cpu, GitBranch, type LucideIcon, Server } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
@@ -34,7 +21,6 @@ export type TimelineTarget = { kind: 'system' | 'technology'; id: string; name: 
 
 const TARGET_KINDS = ['technology', 'system'] as const
 const VIEWS = ['list', 'table'] as const
-const EVENT_KINDS = ['approved', 'superseded', 'deprecated'] as const
 const SUGGESTIONS = 8
 
 const KIND: Record<EventKind, { icon: LucideIcon; tone: string; dot: string; accent: string; soft: string }> =
@@ -121,28 +107,44 @@ export function DecisionTimeline({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="inline-flex h-10 items-center gap-2 rounded-full border border-primary/40 bg-primary/6 pr-1 pl-3 text-sm font-bold text-link">
-          {target.kind === 'system' ? (
-            <Server aria-hidden className="size-4" />
-          ) : (
-            <Cpu aria-hidden className="size-4" />
-          )}
-          {target.name}
-          <button
-            type="button"
-            aria-label={t('clear')}
-            onClick={() => setTarget(null)}
-            className="grid size-8 place-items-center rounded-full hover:bg-primary/10"
-          >
-            <X aria-hidden className="size-4" />
-          </button>
-        </span>
-        <div
-          role="radiogroup"
-          aria-label={t('view')}
-          className="ml-auto flex rounded-full border bg-surface p-0.5"
-        >
+      <header className="flex flex-wrap items-end gap-x-8 gap-y-4 border-b pb-6">
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-muted">
+            {target.kind === 'system' ? t('system') : t('technology')}
+          </p>
+          <h2 className="mt-1 flex flex-wrap items-baseline gap-x-3 text-3xl font-black tracking-tight text-brand">
+            {target.name}
+            <button
+              type="button"
+              onClick={() => setTarget(null)}
+              className="text-sm font-bold text-link underline-offset-4 hover:underline"
+            >
+              {t('change')}
+            </button>
+          </h2>
+          <p className="mt-2 text-sm text-muted tabular-nums">
+            {events.isPending ? (
+              <Skeleton className="mt-1 h-3 w-[280px]" />
+            ) : list.length === 0 ? (
+              t('summaryEmpty')
+            ) : (
+              [
+                t('summary.adrs', { count: adrCount }),
+                t('summary.approved', { count: count('approved') }),
+                count('superseded') > 0 ? t('summary.superseded', { count: count('superseded') }) : null,
+                count('deprecated') > 0 ? t('summary.deprecated', { count: count('deprecated') }) : null,
+                first && last
+                  ? formatKstDate(first.at) === formatKstDate(last.at)
+                    ? formatKstDate(first.at)
+                    : `${formatKstDate(first.at)} – ${formatKstDate(last.at)}`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            )}
+          </p>
+        </div>
+        <div role="radiogroup" aria-label={t('view')} className="ml-auto flex gap-5">
           {VIEWS.map((v) => (
             <button
               key={v}
@@ -151,174 +153,115 @@ export function DecisionTimeline({
               aria-checked={view === v}
               onClick={() => setView(v)}
               className={cn(
-                'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-colors',
-                view === v ? 'bg-action text-white' : 'text-muted hover:text-foreground',
+                'border-b-2 pb-1 text-sm font-bold transition-colors',
+                view === v
+                  ? 'border-brand text-brand'
+                  : 'border-transparent text-muted hover:text-foreground',
               )}
             >
-              {v === 'list' ? (
-                <History aria-hidden className="size-3.5" />
-              ) : (
-                <Table2 aria-hidden className="size-3.5" />
-              )}
               {t(v)}
             </button>
           ))}
         </div>
-      </div>
-
-      {/* 요약: 사건 종류별 수·다룬 ADR·기간 */}
-      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {EVENT_KINDS.map((kind) => {
-          const { icon: Icon, tone, soft } = KIND[kind]
-          return (
-            <div key={kind} className="flex items-center gap-3 rounded-2xl border bg-surface p-4">
-              <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', soft, tone)}>
-                <Icon aria-hidden className="size-5" />
-              </span>
-              <div>
-                <dt className="text-xs text-muted">{t(`kind.${kind}`)}</dt>
-                <dd className="text-xl font-black tabular-nums">
-                  {events.isPending ? <Skeleton className="mt-1 h-5 w-8" /> : count(kind)}
-                </dd>
-              </div>
-            </div>
-          )
-        })}
-        <div className="flex items-center gap-3 rounded-2xl border bg-surface p-4">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-link">
-            <FileText aria-hidden className="size-5" />
-          </span>
-          <div>
-            <dt className="text-xs text-muted">{t('stats.adrs')}</dt>
-            <dd className="text-xl font-black tabular-nums">
-              {events.isPending ? <Skeleton className="mt-1 h-5 w-8" /> : adrCount}
-            </dd>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 rounded-2xl border bg-surface p-4">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-muted">
-            <CalendarRange aria-hidden className="size-5" />
-          </span>
-          <div className="min-w-0">
-            <dt className="text-xs text-muted">{t('stats.period')}</dt>
-            <dd className="font-mono text-sm leading-tight font-bold tabular-nums">
-              {events.isPending ? (
-                <Skeleton className="mt-1 h-4 w-[96px]" />
-              ) : first && last ? (
-                formatKstDate(first.at) === formatKstDate(last.at) ? (
-                  formatKstDate(first.at)
-                ) : (
-                  <>
-                    {formatKstDate(first.at)}
-                    <span className="block text-xs font-medium text-muted">~ {formatKstDate(last.at)}</span>
-                  </>
-                )
-              ) : (
-                '—'
-              )}
-            </dd>
-          </div>
-        </div>
-      </dl>
+      </header>
 
       {events.isPending ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col">
           <LoadingStatus label={t('loading')} />
-          {[0, 1, 2, 3].map((row) => (
+          {[0, 1].map((group) => (
             <div
-              key={row}
+              key={group}
               aria-hidden
-              className="grid grid-cols-[3.5rem_1.25rem_minmax(0,1fr)] items-center gap-x-2"
+              className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-8 border-b py-6"
             >
-              <Skeleton className="ml-auto h-3 w-[36px]" />
-              <Skeleton className="mx-auto size-3" />
-              <Skeleton className="h-[68px] w-full rounded-xl" />
+              <div className="flex flex-col items-end gap-2">
+                <Skeleton className="h-7 w-10" />
+                <Skeleton className="h-2.5 w-14" />
+              </div>
+              <div className="flex flex-col gap-4">
+                {[0, 1].map((row) => (
+                  <div key={row} className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4">
+                    <Skeleton className="h-3 w-9" />
+                    <div className="flex flex-col gap-2">
+                      <Skeleton className={row ? 'h-3.5 w-[220px]' : 'h-3.5 w-[300px]'} />
+                      <Skeleton className="h-2.5 w-[120px] opacity-60" />
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
         </div>
       ) : events.error ? (
         <Alert tone="error">{problem(events.error)}</Alert>
       ) : list.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed bg-surface px-6 py-12 text-center">
-          <History aria-hidden className="size-8 text-muted" />
-          <p className="text-sm font-bold">{t('empty')}</p>
-          <p className="text-xs text-muted">{t('emptyHint')}</p>
+        <div className="py-16 text-center">
+          <p className="text-base font-bold">{t('empty')}</p>
+          <p className="mt-2 text-sm text-muted">{t('emptyHint')}</p>
         </div>
       ) : view === 'list' ? (
-        <ol className="flex flex-col gap-8">
-          {[...byDate].map(([day, items]) => (
-            <li key={day}>
-              <div className="mb-3 flex items-center gap-3 pl-[4.75rem]">
-                <span className="rounded-full bg-surface-2 px-3 py-1 font-mono text-xs font-bold">{day}</span>
-                <span className="text-xs text-muted">{formatRelative(items[0]?.at ?? day)}</span>
-                <span aria-hidden className="h-px flex-1 bg-border" />
-              </div>
-              <ol>
-                {items.map((event, index) => {
-                  const { icon: Icon, tone, dot, accent, soft } = KIND[event.kind]
-                  const lastRow = index === items.length - 1
-                  return (
+        <ol>
+          {[...byDate].map(([day, items]) => {
+            const [year, month, date] = day.split('-')
+            return (
+              <li
+                key={day}
+                className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-8 border-b py-6 last:border-b-0"
+              >
+                <div className="text-right">
+                  <p className="text-3xl leading-none font-black text-brand tabular-nums">{date}</p>
+                  <p className="mt-1.5 font-mono text-xs font-bold text-muted">
+                    {year}.{month}
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted">{formatRelative(items[0]?.at ?? day)}</p>
+                </div>
+                <ol className="-my-2 flex flex-col">
+                  {items.map((event) => (
                     <li
                       key={`${event.kind}-${event.code}-${event.versionNo ?? ''}`}
-                      className="grid grid-cols-[3.5rem_1.25rem_minmax(0,1fr)] items-stretch gap-x-2"
+                      className="-mx-3 grid grid-cols-[3rem_minmax(0,1fr)_auto] items-baseline gap-x-4 rounded-lg px-3 py-2.5 transition-colors hover:bg-surface"
                     >
-                      <time
-                        dateTime={event.at}
-                        className="pt-[22px] text-right font-mono text-xs text-muted tabular-nums"
-                      >
+                      <time dateTime={event.at} className="font-mono text-xs text-muted tabular-nums">
                         {formatKstTime(event.at)}
                       </time>
-                      <span aria-hidden className="relative flex justify-center">
-                        <span className={cn('absolute top-0 w-0.5 bg-border', lastRow ? 'h-7' : 'h-full')} />
-                        <span
-                          className={cn('relative mt-6 size-3 rounded-full ring-4 ring-background', dot)}
-                        />
-                      </span>
-                      <div
-                        className={cn(
-                          'mb-3 flex min-w-0 items-center gap-4 rounded-xl border border-l-4 bg-surface px-4 py-3.5 transition-colors hover:bg-surface-2',
-                          accent,
-                        )}
-                      >
-                        <span
-                          className={cn('grid size-9 shrink-0 place-items-center rounded-lg', soft, tone)}
-                        >
-                          <Icon aria-hidden className="size-4" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="flex flex-wrap items-center gap-x-2 text-xs">
-                            <span className={cn('font-bold', tone)}>{t(`kind.${event.kind}`)}</span>
-                            <Link
-                              href={`/adrs/${event.code}${event.versionNo ? `?v=${event.versionNo}` : ''}`}
-                              className="font-mono font-bold text-link hover:underline"
-                            >
-                              {event.code}
-                              {event.versionNo ? `@v${event.versionNo}` : ''}
-                            </Link>
-                          </p>
-                          <p className="mt-0.5 truncate text-sm font-bold">{event.title}</p>
-                        </div>
-                        {event.by ? (
-                          <Link
-                            href={`/adrs/${event.by}`}
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border bg-background px-3 py-1 text-xs font-bold text-link hover:border-primary"
-                          >
-                            <span className="text-muted">{t('replacedBy')}</span>
-                            <ArrowRight aria-hidden className="size-3.5" />
-                            <span className="font-mono">{event.by}</span>
-                          </Link>
-                        ) : event.versionNo && event.versionNo > 1 ? (
-                          <span className="shrink-0 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-bold text-muted">
-                            {t('revision', { versionNo: event.versionNo })}
+                      <div className="min-w-0">
+                        <p className="flex min-w-0 items-baseline gap-2.5">
+                          <span className={cn('shrink-0 text-xs font-bold', KIND[event.kind].tone)}>
+                            {t(`kind.${event.kind}`)}
                           </span>
-                        ) : null}
+                          <Link
+                            href={`/adrs/${event.code}${event.versionNo ? `?v=${event.versionNo}` : ''}`}
+                            className="truncate font-bold text-foreground underline-offset-4 hover:text-link hover:underline"
+                          >
+                            {event.title}
+                          </Link>
+                        </p>
+                        <p className="mt-0.5 font-mono text-xs text-muted">
+                          {event.code}
+                          {event.versionNo ? `@v${event.versionNo}` : ''}
+                        </p>
                       </div>
+                      {event.by ? (
+                        <Link
+                          href={`/adrs/${event.by}`}
+                          className="inline-flex items-center gap-1 font-mono text-xs font-bold text-link underline-offset-4 hover:underline"
+                        >
+                          <ArrowRight aria-hidden className="size-3.5" />
+                          {event.by}
+                        </Link>
+                      ) : event.versionNo && event.versionNo > 1 ? (
+                        <span className="text-xs text-muted">
+                          {t('revision', { versionNo: event.versionNo })}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
                     </li>
-                  )
-                })}
-              </ol>
-            </li>
-          ))}
+                  ))}
+                </ol>
+              </li>
+            )
+          })}
         </ol>
       ) : (
         <div className="overflow-hidden rounded-xl border bg-background">

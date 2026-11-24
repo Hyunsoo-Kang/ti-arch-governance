@@ -217,7 +217,7 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 - [X] T064 [P] 접근성 E2E 셸 목록에 `/adrs`, `/adrs/timeline` 추가: `apps/web/e2e/a11y.spec.ts`
 - [X] T065 [P] 홈 화면에 ADR 진입(최근 승인 ADR·타임라인 바로가기): `apps/web/src/app/(shell)/page.tsx`
 - [X] T066 ADR-0021을 Accepted로 바꾸고 색인을 갱신한다: `docs/adr/0021-adr-proposals-and-reviewer-requirements.md`, `docs/adr/README.md`
-- [ ] T067 전체 회귀: `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm openapi:check`, drift 검사, `pnpm test:int`, `pnpm test:e2e`
+- [X] T067 전체 회귀: `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm openapi:check`, drift 검사, `pnpm test:int`, `pnpm test:e2e`
 - [X] T068 운영 DB에 기존 ADR 산출물이 있는지 읽기 전용으로 확인하고 결과를 기록한다(D15): `specs/004-architecture-decisions/quickstart.md`
 - [X] T069 사용자에게 운영 마이그레이션 0019~0020 적용을 요청한다(사용자 작업)
 - [ ] T070 quickstart 수동 시나리오 1~10 확인(사용자 작업): `specs/004-architecture-decisions/quickstart.md`

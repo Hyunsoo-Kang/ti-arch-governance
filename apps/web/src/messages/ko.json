@@ -1775,8 +1775,8 @@
       },
       "by": "→ {code}",
       "view": "보기 방식",
-      "list": "타임라인",
-      "table": "표로 보기",
+      "list": "시간순",
+      "table": "표",
       "loading": "타임라인을 불러오는 중",
       "col": {
         "at": "일시(KST)",
@@ -1799,7 +1799,15 @@
       "topTechnologies": "결정이 많은 기술",
       "topSystems": "결정이 많은 시스템",
       "noSuggestions": "아직 승인된 결정이 없습니다",
-      "decisions": "{count}건"
+      "decisions": "{count}건",
+      "change": "다른 대상 보기",
+      "summaryEmpty": "아직 기록된 결정이 없습니다",
+      "summary": {
+        "adrs": "결정 {count}건",
+        "approved": "승인 {count}",
+        "superseded": "대체 {count}",
+        "deprecated": "폐기 {count}"
+      }
     },
     "print": {
       "eyebrow": "TI ARCHITECTURE DECISIONS · 내부용",
