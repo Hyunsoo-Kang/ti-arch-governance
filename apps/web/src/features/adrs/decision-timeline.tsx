@@ -372,7 +372,7 @@ function TargetPicker({
   }, [paused, items.length])
 
   return (
-    <div className="flex flex-col gap-12 py-4">
+    <div className="flex flex-col gap-8 pt-2">
       <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section
           aria-labelledby="pick-title"
@@ -382,7 +382,7 @@ function TargetPicker({
           <p className="font-mono text-xs font-bold tracking-[0.3em] text-link">{t('pickEyebrow')}</p>
           <h2
             id="pick-title"
-            className="mt-4 text-4xl leading-[1.15] font-black tracking-tight text-brand sm:text-5xl lg:text-6xl"
+            className="mt-3 text-4xl leading-[1.12] font-black tracking-tight text-brand xl:text-5xl"
           >
             {current ? (
               <button
@@ -398,7 +398,7 @@ function TargetPicker({
             )}
             {t('pickSentence')}
           </h2>
-          <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted">{t('pickHint')}</p>
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">{t('pickHint')}</p>
         </section>
 
         <section className="flex flex-col gap-4">
@@ -447,7 +447,7 @@ function TargetPicker({
       </div>
 
       {/* 순위 막대: 결정이 많은 순. 문장에 나온 대상은 함께 강조된다 */}
-      <section aria-labelledby="cloud-title" className="border-t pt-8">
+      <section aria-labelledby="cloud-title" className="border-t pt-6">
         <h3 id="cloud-title" className="text-xs font-bold text-muted">
           {picking === 'system' ? t('topSystems') : t('topTechnologies')}
         </h3>
@@ -460,7 +460,7 @@ function TargetPicker({
         ) : items.length === 0 ? (
           <p className="mt-4 text-sm text-muted">{t('noSuggestions')}</p>
         ) : (
-          <ol className="mt-5 grid gap-x-12 gap-y-1 md:grid-cols-2">
+          <ol className="mt-3 grid gap-x-12 md:grid-cols-2">
             {items.map((item, i) => {
               const on = current?.id === item.id
               return (
@@ -473,7 +473,7 @@ function TargetPicker({
                       setPaused(true)
                     }}
                     onMouseLeave={() => setPaused(false)}
-                    className="group grid w-full grid-cols-[2.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 rounded-lg px-2 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="group grid w-full grid-cols-[2.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 rounded-lg px-2 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span className="font-mono text-xs font-bold text-muted tabular-nums">
                       {String(i + 1).padStart(2, '0')}
@@ -492,7 +492,7 @@ function TargetPicker({
                     {/* 건수만큼 차오르는 막대. 처음에는 0에서 차례로 늘어난다 */}
                     <span
                       aria-hidden
-                      className="col-start-2 col-end-4 mt-2 block h-1 overflow-hidden rounded-full bg-surface-2"
+                      className="col-start-2 col-end-4 mt-1.5 block h-1 overflow-hidden rounded-full bg-surface-2"
                     >
                       <span
                         className={cn(

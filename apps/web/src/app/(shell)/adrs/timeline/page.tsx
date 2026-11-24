@@ -29,7 +29,7 @@ export default async function AdrTimelinePage({
   return (
     <main>
       <AdminHeading eyebrow={t('eyebrow')} image={HERO.adrTimeline} title={t('title')} lead={t('lead')} />
-      <div className="px-4 pb-16 sm:px-6 lg:px-8">
+      <div className="px-4 pb-8 sm:px-6 lg:px-8">
         <DecisionTimeline initial={initial} categories={categories} systemDivisions={systemDivisions} />
       </div>
     </main>
