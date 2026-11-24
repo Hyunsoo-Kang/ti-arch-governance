@@ -24,6 +24,6 @@
 | [0018](0018-designbookmark-originals-out-of-repo.md) | 라이선스가 확인되지 않은 designbookmark 원본은 저장소에 두지 않는다 | Accepted |
 | [0019](0019-artifact-multiple-divisions.md) | 산출물은 사업부문을 하나 이상 가진다 | Accepted |
 | [0020](0020-shared-review-workflow.md) | 다중 검토 워크플로를 공통 모듈로 둔다 | Accepted |
-| [0021](0021-adr-proposals-and-reviewer-requirements.md) | 수행팀은 ADR을 제안하고, 검토 프로필은 검토자 요건을 더할 수 있다 | Proposed |
+| [0021](0021-adr-proposals-and-reviewer-requirements.md) | 수행팀은 ADR을 제안하고, 검토 프로필은 검토자 요건을 더할 수 있다 | Accepted |
 
 새 ADR은 다음 번호로 만들고, 결정을 바꿀 때는 기존 ADR을 고치지 않고 새 ADR로 대체(Superseded)한다.
