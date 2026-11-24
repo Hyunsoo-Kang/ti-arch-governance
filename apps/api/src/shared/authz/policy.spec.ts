@@ -156,6 +156,22 @@ describe('권한 정책 (contracts/kernel.md)', () => {
       expect(authorize(s, 'artifact.review', draft({ architectArea: null }))).toBe(true)
       expect(authorize(s, 'artifact.review', draft({ divisionCodes: ['AIR'] }))).toBe(false)
     })
+
+    it('지정 검토자로 참여한 다른 부문 아키텍트도 검토한다(ADR-0021 검토자 요건)', () => {
+      const common = subject([as('architect', 'COMMON', 'TA')])
+      expect(authorize(common, 'artifact.review', draft({ divisionCodes: ['FIN'] }))).toBe(false)
+      expect(
+        authorize(common, 'artifact.review', draft({ divisionCodes: ['FIN'], participantIds: ['me'] })),
+      ).toBe(true)
+      // 확정 뒤에도 참여한 검토자는 그 확정본을 본다
+      expect(
+        authorize(common, 'artifact.read', approved({ divisionCodes: ['FIN'], participantIds: ['me'] })),
+      ).toBe(true)
+      expect(authorize(common, 'artifact.read', approved({ divisionCodes: ['FIN'] }))).toBe(false)
+      // 아키텍트가 아니면 참여자여도 검토하지 못한다
+      const sales = subject([as('sales', 'FIN')])
+      expect(authorize(sales, 'artifact.review', draft({ participantIds: ['me'] }))).toBe(false)
+    })
   })
 
   describe('재검토 필요 표시', () => {

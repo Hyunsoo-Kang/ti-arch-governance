@@ -24,6 +24,7 @@
     "dev:grant": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/dev-grant.ts",
     "seed:dev": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local prisma/seed.dev.ts",
     "seed:baselines": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-baselines.ts",
+    "seed:decisions": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-decisions.ts",
     "seed:principles": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-principles.ts",
     "seed:reference": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-reference.ts"
   },

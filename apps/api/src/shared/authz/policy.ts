@@ -66,7 +66,12 @@ function canRead(subject: Subject, resource: ArtifactResource): boolean {
   if (hasRole(subject, 'admin') || hasRole(subject, 'auditor')) return true
   if (resource.authorId === subject.userId) return true
   if (resource.approved) {
-    return resource.divisionCodes.includes('COMMON') || rolesInAny(subject, resource.divisionCodes).length > 0
+    // 작성·담당·검토에 참여한 사람은 확정본도 본다(다른 부문에서 검토자로 지정된 아키텍트 포함, ADR-0021)
+    return (
+      resource.divisionCodes.includes('COMMON') ||
+      rolesInAny(subject, resource.divisionCodes).length > 0 ||
+      isInvolved(subject, resource)
+    )
   }
   return isInvolved(subject, resource) || isDivisionArchitect(subject, resource.divisionCodes)
 }
@@ -81,11 +86,17 @@ function canWrite(subject: Subject, resource: ArtifactResource): boolean {
 }
 
 function canReview(subject: Subject, resource: ArtifactResource): boolean {
-  return rolesInAny(subject, resource.divisionCodes).some(
+  const inScope = rolesInAny(subject, resource.divisionCodes).some(
     (a) =>
       a.role === 'architect' &&
       (resource.architectArea === null || a.architectArea === resource.architectArea),
   )
+  // 지정 검토자(참여자)인 아키텍트도 검토한다: 검토자 요건(ADR-0021)으로 다른 부문·영역 아키텍트를 넣은 경우
+  // (예: 금융 ADR이 전사 공통 기준선과 어긋나 공통 아키텍트가 검토자로 지정됨). 지정은 검토 공통 모듈이 자격을 검사한다.
+  const designated =
+    resource.participantIds.includes(subject.userId) &&
+    subject.assignments.some((a) => a.role === 'architect')
+  return inScope || designated
 }
 
 export function authorize(subject: Subject, action: ArtifactAction, resource: ArtifactResource): boolean {

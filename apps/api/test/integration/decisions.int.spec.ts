@@ -42,13 +42,16 @@ describe('ADR 관리 (004)', () => {
         .body as { id: string }
     ).id
 
-  async function approvedPrinciple(author: TestUser, reviewer: TestUser) {
+  type Scope = { kind: 'common' } | { kind: 'divisions'; codes: string[] }
+  const FIN: Scope = { kind: 'divisions', codes: ['FIN'] }
+
+  async function approvedPrinciple(author: TestUser, reviewer: TestUser, scope: Scope = FIN) {
     const { code } = (
       await call('post', '/principles', author)
         .send({
           area: 'TA',
           name: `원칙 ${Date.now()}`,
-          scope: { kind: 'divisions', codes: ['FIN'] },
+          scope,
           ...principle,
         })
         .expect(201)
@@ -68,8 +71,8 @@ describe('ADR 관리 (004)', () => {
     reviewer: TestUser,
     prn: string,
     items: [string, string][],
+    scope: Scope = FIN,
   ) {
-    const scope = { kind: 'divisions', codes: ['FIN'] }
     const { code } = (
       await call('post', '/baselines', author).send({ area: 'TA', name: '금융 기준선', scope }).expect(201)
     ).body as { code: string }
@@ -365,6 +368,38 @@ describe('ADR 관리 (004)', () => {
       expect(await ownerDb().notification.count({ where: { kind: 'adr_rejected', recipientId: a.id } })).toBe(
         1,
       )
+    })
+  })
+
+  describe('다른 부문 검토자 요건 (ADR-0021)', () => {
+    it('금융 ADR이 전사 공통 기준선과 어긋나면 공통 아키텍트가 마지막 승인자여도 확정·대체된다', async () => {
+      const commonA = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'COMMON' }] })
+      const commonB = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'COMMON' }] })
+      const finA = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const finB = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const common: Scope = { kind: 'common' }
+      const prn = await approvedPrinciple(commonA, commonB, common)
+      const oracle = await tech(commonA, 'Oracle')
+      await approvedBaseline(commonA, commonB, prn, [[oracle, 'prohibited']], common)
+
+      const old = await create(finA)
+      await save(finA, old.code, draft({ technologyIds: [oracle] }))
+      const reason = { exceptionReason: '레거시 연계 때문에 한시 사용합니다' }
+      // 공통 아키텍트(commonA)가 마지막에 승인해 확정을 일으킨다
+      await approve(old.code, finA, [finB, commonA], reason)
+      expect((await version(finA, old.code)).status).toBe('approved')
+      // 검토에 참여한 공통 아키텍트는 확정본을 본다
+      await call('get', `/adrs/${old.code}`, commonA).expect(200)
+
+      const next = (await call('post', `/adrs/${old.code}/supersede-draft`, finA).expect(201)).body as {
+        code: string
+      }
+      await approve(next.code, finA, [finB, commonA], reason)
+      const oldView = (await call('get', `/adrs/${old.code}`, finA).expect(200)).body as {
+        lifecycle: string
+        supersededBy: string
+      }
+      expect(oldView).toMatchObject({ lifecycle: 'deprecated', supersededBy: next.code })
     })
   })
 

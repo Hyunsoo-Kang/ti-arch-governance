@@ -6,6 +6,7 @@ import { ArtifactKernel, ArtifactReader } from '../../artifacts/index.js'
 import { BaselineConformance } from '../../baselines/index.js'
 import { InboxService } from '../../inbox/index.js'
 import { ReviewProfiles, ReviewWorkflow } from '../../reviews/index.js'
+import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import { checkReason, parseBody, scopeDivisions, type StoredConflict } from '../domain/adr-body.js'
 import { ADR_REPOSITORY, type AdrRepository } from './adr.repository.js'
 import { AdrViews, requirementLabel } from './adr-views.js'
@@ -39,6 +40,7 @@ export class AdrReview implements OnModuleInit {
     @Inject(ArtifactReader) private readonly reader: ArtifactReader,
     @Inject(InboxService) private readonly inbox: InboxService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(SUBJECT_READER) private readonly subjects: SubjectReader,
   ) {}
 
   onModuleInit(): void {
@@ -220,11 +222,14 @@ export class AdrReview implements OnModuleInit {
   /** 승인 후: 대체 적용(FR-015), 부문 정리, 제안 대기 할 일 정리 */
   private async afterApproved(actor: Subject, code: string, artifactId: string): Promise<void> {
     const { artifact } = await this.reader.unchecked(code)
+    // 확정 뒤 정리(대체 처리·부문 동기화)는 담당자 권한으로 한다. 마지막 승인자가 검토자 요건으로 지정된
+    // 다른 부문 아키텍트(예: 전사 공통)면 이 ADR의 부문 권한이 없을 수 있다(ADR-0021).
+    const steward = (await this.subjects.load(artifact.snapshot.ownerId)) ?? actor
     const approved = artifact.approved
     if (approved)
       for (const target of await this.views.supersedes(approved.id)) {
         const loaded = await this.reader.unchecked(target.code)
-        await this.kernel.deprecate(actor, target.code, `${code}로 대체됨`, code)
+        await this.kernel.deprecate(steward, target.code, `${code}로 대체됨`, code)
         await this.adrs.setSupersededBy(loaded.artifact.snapshot.id, artifactId)
         await this.inbox.notify({
           recipientId: loaded.artifact.snapshot.ownerId,
@@ -239,7 +244,7 @@ export class AdrReview implements OnModuleInit {
           after: { supersededBy: code },
         })
       }
-    await this.writer.syncDivisions(actor, code)
+    await this.writer.syncDivisions(steward, code)
     await this.inbox.completeWorkItems({ kind: ADR_PROPOSAL_WAITING, sourceArtifactId: artifactId })
   }
 }
