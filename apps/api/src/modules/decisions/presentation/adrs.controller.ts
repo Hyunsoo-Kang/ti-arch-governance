@@ -39,9 +39,12 @@ import {
   AdrDetailDto,
   AdrExportDto,
   AdrExportResultDto,
+  AdrGraphDto,
   AdrPageDto,
   AdrRequestReviewDto,
   AdrSummaryDto,
+  AdrTimelineEventDto,
+  AdrTimelineQueryDto,
   AdrVersionDto,
   CreateAdrDto,
   CreatedAdrDto,
@@ -110,6 +113,26 @@ export class AdrsController {
   @ApiProblems(400, 401, 403, 404)
   export(@CurrentSubject() subject: Subject, @ValidBody(AdrExportDto) body: AdrExportDto) {
     return this.exports.export(subject, body.code, body.versionNo)
+  }
+
+  @Get('adrs/timeline')
+  @ApiOkResponse({
+    type: [AdrTimelineEventDto],
+    description: '시스템 또는 기술 하나의 결정 타임라인 (FR-027)',
+  })
+  @ApiProblems(400, 401)
+  timeline(@CurrentSubject() subject: Subject, @ValidQuery(AdrTimelineQueryDto) query: AdrTimelineQueryDto) {
+    return this.queries.timeline(subject, { systemId: query.systemId, technologyId: query.technologyId })
+  }
+
+  @Get('adrs/:code/graph')
+  @ApiOkResponse({
+    type: AdrGraphDto,
+    description: '관계 보기 — 대체 사슬·근거·같은 기술 ADR, 최대 50노드 (FR-026)',
+  })
+  @ApiProblems(401, 404)
+  graph(@CurrentSubject() subject: Subject, @Param('code') code: string) {
+    return this.queries.graph(subject, code)
   }
 
   @Get('adrs/technology-decision-counts')

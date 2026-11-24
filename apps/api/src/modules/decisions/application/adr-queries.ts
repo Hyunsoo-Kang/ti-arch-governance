@@ -18,6 +18,7 @@ import { REVIEW_REPOSITORY, type ReviewRepository } from '../../reviews/index.js
 import { SystemService, TechnologyService } from '../../taxonomy/index.js'
 import { ArchitectDirectory } from '../../users/index.js'
 import { type AdrScope, parseBody } from '../domain/adr-body.js'
+import { buildGraph, type GraphEdge, type GraphNode } from '../domain/graph.js'
 import { checkSupersedes } from '../domain/supersede.js'
 import { ADR_REPOSITORY, type AdrRepository } from './adr.repository.js'
 import { AdrViews, type AdrVersionView, type Ref } from './adr-views.js'
@@ -96,6 +97,17 @@ export interface GroundCandidate {
 }
 
 type ListItem = Awaited<ReturnType<ListArtifactsQuery['execute']>>['items'][number]
+
+export interface TimelineEvent {
+  at: string
+  kind: 'approved' | 'superseded' | 'deprecated'
+  code: string
+  title: string
+  /** 승인 사건의 버전 */
+  versionNo: number | null
+  /** 대체한 ADR 코드 */
+  by: string | null
+}
 
 function scopeOf(codes: readonly DivisionCode[]): AdrScope {
   return codes.includes('COMMON') || codes.length === 0
@@ -303,6 +315,109 @@ export class AdrQueries {
       if (count > 0) counts[id] = count
     }
     return counts
+  }
+
+  /** 관계 보기(FR-026, D12): 중심 ADR의 대체 사슬·근거·같은 기술 승인 ADR. 볼 수 없는 사슬 노드는 가린다 */
+  async graph(actor: Subject, code: string): Promise<{ nodes: GraphNode[]; edges: GraphEdge[] }> {
+    const detail = await this.detail(actor, code)
+    const items = await this.collect(actor, { includeDeprecated: true })
+    const rows = await this.adrs.adrs(await this.idsOf(items.map((i) => i.code)))
+    const idOf = await this.idMap(items.map((i) => i.code))
+    const visible = new Map(
+      items.map((i) => [
+        i.code,
+        {
+          title: i.title,
+          status: rows.get(idOf.get(i.code) ?? '')?.supersededByArtifactId ? 'superseded_by' : i.status,
+        },
+      ]),
+    )
+    const approved = new Set(items.filter((i) => i.approvedVersionNo !== null).map((i) => i.code))
+    const updated = new Map(items.map((i) => [i.code, i.updatedAt]))
+    const related = new Set<string>()
+    for (const technology of detail.current.technologies)
+      for (const other of await this.codesWith('technology', technology.id, true))
+        if (other !== code && approved.has(other)) related.add(other)
+    return buildGraph({
+      focus: code,
+      chain: await this.writer.supersedeChain(),
+      visible,
+      grounds: detail.current.grounds.map((g) => ({
+        id: g.citation,
+        kind: g.kind,
+        title: g.technology ?? g.name,
+        status: g.level ?? g.state,
+      })),
+      related: [...related].sort((a, b) => (updated.get(b) ?? '').localeCompare(updated.get(a) ?? '')),
+    })
+  }
+
+  /**
+   * 타임라인(FR-027): 시스템 또는 기술 하나를 다룬, 볼 수 있는 ADR의 승인·대체·폐기 사건을 시간순으로.
+   * 대체되면 폐기도 함께 일어나므로 대체 사건만 남긴다.
+   */
+  async timeline(
+    actor: Subject,
+    target: { systemId?: string | undefined; technologyId?: string | undefined },
+  ): Promise<TimelineEvent[]> {
+    const id = target.systemId ?? target.technologyId
+    if (!id || (target.systemId && target.technologyId))
+      throw new DomainError('validation', '타임라인 대상', {
+        errors: [{ field: 'systemId', message: '시스템이나 기술 하나를 고르세요' }],
+      })
+    const codes = await this.codesWith(target.systemId ? 'system' : 'technology', id, true)
+    const items = (await this.collect(actor, { includeDeprecated: true })).filter(
+      (i) => codes.has(i.code) && i.approvedVersionNo !== null,
+    )
+    const events: TimelineEvent[] = []
+    for (const item of items) {
+      const { artifact, versions } = await this.views.load(actor, item.code)
+      for (const v of versions)
+        if (v.approvedAt)
+          events.push({
+            at: v.approvedAt.toISOString(),
+            kind: 'approved',
+            code: item.code,
+            title: v.title,
+            versionNo: v.versionNo,
+            by: null,
+          })
+      const row = await this.adrs.adr(artifact.snapshot.id)
+      const byCode = row?.supersededByArtifactId ? await this.reader.codeOf(row.supersededByArtifactId) : null
+      if (byCode) {
+        const by = await this.reader.unchecked(byCode)
+        const at = by.artifact.approved?.approvedAt
+        if (at)
+          events.push({
+            at: at.toISOString(),
+            kind: 'superseded',
+            code: item.code,
+            title: item.title,
+            versionNo: null,
+            by: by.artifact.snapshot.code,
+          })
+      } else if (artifact.snapshot.lifecycle === 'deprecated') {
+        const entry = await this.db.client.auditEntry.findFirst({
+          where: { action: 'artifact.deprecated', targetId: item.code },
+          orderBy: { id: 'desc' },
+          select: { occurredAt: true },
+        })
+        if (entry)
+          events.push({
+            at: entry.occurredAt.toISOString(),
+            kind: 'deprecated',
+            code: item.code,
+            title: item.title,
+            versionNo: null,
+            by: null,
+          })
+      }
+    }
+    // 같은 시각이면 승인 → 대체 → 폐기 순(대체는 대체한 ADR의 승인과 같은 시각에 일어난다)
+    const rank = { approved: 0, superseded: 1, deprecated: 2 } as const
+    return events.sort(
+      (a, b) => a.at.localeCompare(b.at) || rank[a.kind] - rank[b.kind] || a.code.localeCompare(b.code),
+    )
   }
 
   private async summaries(

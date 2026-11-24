@@ -1,0 +1,36 @@
+import { getTranslations } from 'next-intl/server'
+import { DecisionTimeline, type TimelineTarget } from '@/features/adrs/decision-timeline'
+import { AdminHeading } from '../../admin/admin-heading'
+import { adrOptions } from '../adr-options'
+
+/** 결정 타임라인(004 FR-027) */
+export default async function AdrTimelinePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[]>>
+}) {
+  const [{ categories, systemDivisions }, query, t] = await Promise.all([
+    adrOptions(),
+    searchParams,
+    getTranslations('adrs.timeline'),
+  ])
+  const one = (key: string) => {
+    const value = query[key]
+    return Array.isArray(value) ? value[0] : value
+  }
+  const systemId = one('systemId')
+  const technologyId = one('technologyId')
+  const initial: TimelineTarget | null = systemId
+    ? { kind: 'system', id: systemId, name: one('systemName') ?? '' }
+    : technologyId
+      ? { kind: 'technology', id: technologyId, name: one('technologyName') ?? '' }
+      : null
+  return (
+    <main>
+      <AdminHeading eyebrow={t('eyebrow')} image="/images/kv-data.jpg" title={t('title')} lead={t('lead')} />
+      <div className="px-4 pb-16 sm:px-6 lg:px-8">
+        <DecisionTimeline initial={initial} categories={categories} systemDivisions={systemDivisions} />
+      </div>
+    </main>
+  )
+}

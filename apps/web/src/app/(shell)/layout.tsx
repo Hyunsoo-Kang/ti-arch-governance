@@ -44,7 +44,10 @@ export default async function ShellLayout({ children }: { children: ReactNode })
     },
     {
       label: t('adrGroup'),
-      items: [{ href: '/adrs', label: t('adrs'), icon: 'adrs' }],
+      items: [
+        { href: '/adrs', label: t('adrs'), icon: 'adrs' },
+        { href: '/adrs/timeline', label: t('adrTimeline'), icon: 'timeline' },
+      ],
     },
     ...(admin.length > 0 ? [{ label: t('groupAdmin'), items: admin }] : []),
   ]

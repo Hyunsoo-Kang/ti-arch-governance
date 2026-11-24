@@ -5,6 +5,7 @@ import {
   GitCompare,
   History,
   Landmark,
+  Network,
   Layers,
   Pencil,
   Printer,
@@ -91,6 +92,12 @@ export default async function AdrPage({
         lead={`${version.area} · ${scopeLabel}${version.systems.length > 0 ? ` · ${version.systems.map((s) => s.name).join(', ')}` : ''}`}
         action={
           <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" className={heroButton}>
+              <Link href={`/adrs/${code}/graph`}>
+                <Network aria-hidden strokeWidth={1.75} className="size-4" />
+                {t('detail.graph')}
+              </Link>
+            </Button>
             {detail.versions.length > 1 ? (
               <Button asChild variant="outline" className={heroButton}>
                 <Link href={`/adrs/${code}/compare`}>

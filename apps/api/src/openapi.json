@@ -6387,6 +6387,119 @@
         ]
       }
     },
+    "/api/v1/adrs/timeline": {
+      "get": {
+        "operationId": "Adrs_timeline",
+        "parameters": [
+          {
+            "name": "systemId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "technologyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "시스템 또는 기술 하나의 결정 타임라인 (FR-027)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdrTimelineEventDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/graph": {
+      "get": {
+        "operationId": "Adrs_graph",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "관계 보기 — 대체 사슬·근거·같은 기술 ADR, 최대 50노드 (FR-026)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrGraphDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
     "/api/v1/adrs/technology-decision-counts": {
       "get": {
         "operationId": "Adrs_technologyDecisionCounts",
@@ -12596,6 +12709,140 @@
           "exportId",
           "exportedAt",
           "exporter"
+        ]
+      },
+      "AdrTimelineEventDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "superseded",
+              "deprecated"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "승인 사건의 버전"
+          },
+          "by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "대체한 ADR 코드"
+          }
+        },
+        "required": [
+          "at",
+          "kind",
+          "code",
+          "title",
+          "versionNo",
+          "by"
+        ]
+      },
+      "AdrGraphNodeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "산출물 코드 또는 기준선 항목 인용"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "adr",
+              "principle",
+              "baseline-item"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "볼 권한이 없으면 null"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accessible": {
+            "type": "boolean"
+          },
+          "focus": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "status",
+          "accessible",
+          "focus"
+        ]
+      },
+      "AdrGraphEdgeDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "supersedes",
+              "grounds",
+              "shares-technology"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "kind"
+        ]
+      },
+      "AdrGraphDto": {
+        "type": "object",
+        "properties": {
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrGraphNodeDto"
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrGraphEdgeDto"
+            }
+          }
+        },
+        "required": [
+          "nodes",
+          "edges"
         ]
       },
       "AdrCodeTitleDto": {

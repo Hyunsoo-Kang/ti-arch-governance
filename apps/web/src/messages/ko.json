@@ -1681,7 +1681,11 @@
         "from": "출발",
         "relation": "관계",
         "to": "도착"
-      }
+      },
+      "legend": "선 종류",
+      "view": "보기 방식",
+      "empty": "이어진 결정·근거가 없습니다",
+      "none": "없음"
     },
     "timeline": {
       "eyebrow": "TIMELINE",
@@ -1696,7 +1700,21 @@
         "superseded": "대체됨",
         "deprecated": "폐기"
       },
-      "by": "→ {code}"
+      "by": "→ {code}",
+      "view": "보기 방식",
+      "list": "타임라인",
+      "table": "표로 보기",
+      "loading": "타임라인을 불러오는 중",
+      "col": {
+        "at": "날짜",
+        "event": "사건",
+        "adr": "ADR"
+      },
+      "versionNo": "v{versionNo}",
+      "pickSystem": "시스템 고르기",
+      "pickTechnology": "기술 고르기",
+      "clear": "다른 대상 고르기",
+      "count": "사건 {count}건"
     },
     "print": {
       "eyebrow": "TI ARCHITECTURE DECISIONS · 내부용",

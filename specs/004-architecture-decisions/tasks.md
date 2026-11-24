@@ -193,11 +193,11 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 
 **Independent Test**: A ← B ← C 사슬에서 B의 관계 보기에 A·C·근거가 이어지고, 시스템 타임라인에 승인·대체가 순서대로 보인다.
 
-- [ ] T055 [P] [US6] 그래프 계산 단위 테스트(사슬 전부·근거·같은 기술 10건 제한·50노드 제한·볼 수 없는 노드 가림): `apps/api/src/modules/decisions/domain/graph.spec.ts`
-- [ ] T056 [P] [US6] 통합 테스트: `GET /adrs/{code}/graph`, `GET /adrs/timeline?systemId|technologyId`, 권한 가림: `apps/api/test/integration/decisions.int.spec.ts`
-- [ ] T057 [US6] 그래프·타임라인 서비스와 컨트롤러(D12): `apps/api/src/modules/decisions/domain/graph.ts`, `apps/api/src/modules/decisions/application/adr-graph.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`
-- [ ] T058 [US6] 관계 보기 화면(SVG 3열 배치·노드 이동·표 보기 전환): `apps/web/src/app/(shell)/adrs/[code]/graph/page.tsx`, `apps/web/src/features/adrs/decision-graph.tsx`
-- [ ] T059 [P] [US6] 타임라인 화면(시스템·기술 선택, 시간순 사건, 표 보기): `apps/web/src/app/(shell)/adrs/timeline/page.tsx`, `apps/web/src/features/adrs/decision-timeline.tsx`
+- [X] T055 [P] [US6] 그래프 계산 단위 테스트(사슬 전부·근거·같은 기술 10건 제한·50노드 제한·볼 수 없는 노드 가림): `apps/api/src/modules/decisions/domain/graph.spec.ts`
+- [X] T056 [P] [US6] 통합 테스트: `GET /adrs/{code}/graph`, `GET /adrs/timeline?systemId|technologyId`, 권한 가림: `apps/api/test/integration/decisions.int.spec.ts`
+- [X] T057 [US6] 그래프·타임라인 서비스와 컨트롤러(D12): `apps/api/src/modules/decisions/domain/graph.ts`, `apps/api/src/modules/decisions/application/adr-graph.ts`, `apps/api/src/modules/decisions/presentation/adrs.controller.ts`
+- [X] T058 [US6] 관계 보기 화면(SVG 3열 배치·노드 이동·표 보기 전환): `apps/web/src/app/(shell)/adrs/[code]/graph/page.tsx`, `apps/web/src/features/adrs/decision-graph.tsx`
+- [X] T059 [P] [US6] 타임라인 화면(시스템·기술 선택, 시간순 사건, 표 보기): `apps/web/src/app/(shell)/adrs/timeline/page.tsx`, `apps/web/src/features/adrs/decision-timeline.tsx`
 
 ---
 

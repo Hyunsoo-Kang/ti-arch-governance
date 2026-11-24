@@ -437,6 +437,48 @@ describe('ADR 관리 (004)', () => {
     })
   })
 
+  describe('관계 보기·타임라인 (US6)', () => {
+    it('대체 사슬·같은 기술 ADR을 그래프로, 승인·대체를 시간순 타임라인으로 돌려주고 권한 밖은 막는다', async () => {
+      const a = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const b = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+      const air = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'AIR' }] })
+      const kafka = await tech(a, 'Kafka')
+      const old = await create(a)
+      await save(a, old.code, draft({ technologyIds: [kafka] }))
+      await approve(old.code, a, [b])
+      const other = await create(a)
+      await save(a, other.code, draft({ title: '로그 수집', technologyIds: [kafka] }))
+      await approve(other.code, a, [b])
+      const created = (await call('post', `/adrs/${old.code}/supersede-draft`, a).expect(201)).body as {
+        code: string
+      }
+      await approve(created.code, a, [b])
+
+      type Graph = {
+        nodes: { id: string; focus: boolean }[]
+        edges: { from: string; to: string; kind: string }[]
+      }
+      const graph = (await call('get', `/adrs/${created.code}/graph`, a).expect(200)).body as Graph
+      expect(graph.nodes.find((n) => n.focus)?.id).toBe(created.code)
+      expect(graph.edges).toContainEqual({ from: created.code, to: old.code, kind: 'supersedes' })
+      expect(graph.edges).toContainEqual({ from: created.code, to: other.code, kind: 'shares-technology' })
+      await call('get', `/adrs/${created.code}/graph`, air).expect(404)
+
+      type Event = { kind: string; code: string; by: string | null }
+      const events = (await call('get', `/adrs/timeline?technologyId=${kafka}`, a).expect(200))
+        .body as Event[]
+      expect(events.map((e) => [e.kind, e.code])).toEqual([
+        ['approved', old.code],
+        ['approved', other.code],
+        ['approved', created.code],
+        ['superseded', old.code],
+      ])
+      expect(events.at(-1)?.by).toBe(created.code)
+      expect((await call('get', `/adrs/timeline?technologyId=${kafka}`, air).expect(200)).body).toEqual([])
+      await call('get', '/adrs/timeline', a).expect(400)
+    })
+  })
+
   describe('재검토 (US5)', () => {
     it('근거 기준선이 개정 승인되면 재검토 필요와 원인이 붙고, 재검토 완료로 해제한다', async () => {
       const a = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })

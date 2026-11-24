@@ -1119,6 +1119,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/adrs/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Adrs_timeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adrs/{code}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Adrs_graph"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/adrs/technology-decision-counts": {
         parameters: {
             query?: never;
@@ -2573,6 +2605,39 @@ export interface components {
             /** Format: date-time */
             exportedAt: string;
             exporter: components["schemas"]["UserRefDto"];
+        };
+        AdrTimelineEventDto: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            kind: "approved" | "superseded" | "deprecated";
+            code: string;
+            title: string;
+            /** @description 승인 사건의 버전 */
+            versionNo: number | null;
+            /** @description 대체한 ADR 코드 */
+            by: string | null;
+        };
+        AdrGraphNodeDto: {
+            /** @description 산출물 코드 또는 기준선 항목 인용 */
+            id: string;
+            /** @enum {string} */
+            kind: "adr" | "principle" | "baseline-item";
+            /** @description 볼 권한이 없으면 null */
+            title: string | null;
+            status: string | null;
+            accessible: boolean;
+            focus: boolean;
+        };
+        AdrGraphEdgeDto: {
+            from: string;
+            to: string;
+            /** @enum {string} */
+            kind: "supersedes" | "grounds" | "shares-technology";
+        };
+        AdrGraphDto: {
+            nodes: components["schemas"]["AdrGraphNodeDto"][];
+            edges: components["schemas"]["AdrGraphEdgeDto"][];
         };
         AdrCodeTitleDto: {
             code: string;
@@ -7381,6 +7446,87 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_timeline: {
+        parameters: {
+            query?: {
+                systemId?: string;
+                technologyId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 시스템 또는 기술 하나의 결정 타임라인 (FR-027) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrTimelineEventDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Adrs_graph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 관계 보기 — 대체 사슬·근거·같은 기술 ADR, 최대 50노드 (FR-026) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrGraphDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
