@@ -11,8 +11,7 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDate, formatKstDateTime, formatKstTime, formatRelative } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
-import { FlapText } from '@/shared/ui/flap'
-import { DotSphere } from '@/shared/ui/motion/dot-sphere'
+import DynamicText from '@/shared/ui/motion/dynamic-text'
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 import { SystemCombobox } from '@/shared/ui/system-combobox'
 import { type CategoryOption, TechnologyCombobox } from '@/shared/ui/technology-combobox'
@@ -311,25 +310,12 @@ export function DecisionTimeline({
   )
 }
 
-/** 공항 코드처럼 세 글자: 단어 첫 글자를 모으고 모자라면 마지막 단어 글자로 채운다(한글 이름은 순번) */
-function boardCode(name: string, index: number): string {
-  const words = name
-    .toUpperCase()
-    .split(/[^A-Z0-9]+/)
-    .filter(Boolean)
-  if (words.length === 0) return `T${String(index + 1).padStart(2, '0')}`
-  let code = words
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 3)
-  const last = words[words.length - 1] ?? ''
-  for (let i = 1; code.length < 3 && i < last.length; i++) code += last.charAt(i)
-  return code.padEnd(3, 'X')
-}
+const ROTATE_MS = 2600
+const CLOUD_SKELETON = ['w-[160px]', 'w-[90px]', 'w-[120px]', 'w-[70px]', 'w-[110px]', 'w-[80px]'] as const
 
 /**
- * 대상 고르기: 왼쪽에서 직접 검색하고, 오른쪽 출발 안내판(홈과 같은 플랩)에서 결정이 많은 기술·시스템을 바로 고른다.
- * 안내판 줄이 차례로 뒤집히며 나타나고, 줄을 누르면 그 대상의 타임라인으로 간다.
+ * 대상 고르기: 큰 문장 속 대상 이름이 Dynamic text로 바뀌며 결정이 많은 대상을 돌아가며 보여 주고(누르면 그 타임라인),
+ * 아래에는 결정 건수만큼 글자가 큰 단어 지도로 후보를 펼친다. 직접 검색도 할 수 있다.
  */
 function TargetPicker({
   categories,
@@ -342,6 +328,8 @@ function TargetPicker({
 }) {
   const t = useTranslations('adrs.timeline')
   const [picking, setPicking] = useState<'system' | 'technology'>('technology')
+  const [featured, setFeatured] = useState(0)
+  const [paused, setPaused] = useState(false)
   const recent = useQuery({
     queryKey: ['adr-timeline-suggestions'],
     staleTime: 60_000,
@@ -364,41 +352,69 @@ function TargetPicker({
       .slice(0, SUGGESTIONS)
   }
   const items = picking === 'technology' ? tally((i) => i.technologies) : tally((i) => i.systems)
+  const current = items.length > 0 ? items[featured % items.length] : undefined
+  const max = Math.max(1, ...items.map((i) => i.count))
+
+  // 문장 속 대상 이름을 돌린다. 마우스를 올리거나 움직임 줄이기면 멈춘다
+  useEffect(() => {
+    if (paused || items.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const id = window.setInterval(() => setFeatured((f) => f + 1), ROTATE_MS)
+    return () => window.clearInterval(id)
+  }, [paused, items.length])
 
   return (
-    <div className="grid w-full items-stretch gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-      <section className="flex flex-col justify-center gap-6 py-4">
-        {/* 장식: 점 구가 천천히 돌다가 ADR을 쓰고 다시 구로 돌아간다 */}
-        <div aria-hidden className="pointer-events-none -my-4 size-48 text-link">
-          <DotSphere text="ADR" label="" />
-        </div>
-        <div>
+    <div className="flex flex-col gap-12 py-4">
+      <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <section
+          aria-labelledby="pick-title"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+        >
           <p className="font-mono text-xs font-bold tracking-[0.3em] text-link">{t('pickEyebrow')}</p>
-          <h2 className="mt-3 text-3xl leading-tight font-black tracking-tight text-brand lg:text-4xl">
-            {t('pickTitle')}
+          <h2
+            id="pick-title"
+            className="mt-4 text-4xl leading-[1.15] font-black tracking-tight text-brand sm:text-5xl lg:text-6xl"
+          >
+            {current ? (
+              <button
+                type="button"
+                onClick={() => onPick({ kind: picking, id: current.id, name: current.name })}
+                className="inline text-link decoration-[3px] underline-offset-[10px] hover:underline focus-visible:underline focus-visible:outline-none"
+                aria-label={t('openTimeline', { name: current.name })}
+              >
+                <DynamicText text={current.name} />
+              </button>
+            ) : (
+              <span className="text-link">{picking === 'system' ? t('system') : t('technology')}</span>
+            )}
+            {t('pickSentence')}
           </h2>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">{t('pickHint')}</p>
-        </div>
-        <div role="radiogroup" aria-label={t('pick')} className="flex gap-6">
-          {TARGET_KINDS.map((kind) => (
-            <button
-              key={kind}
-              type="button"
-              role="radio"
-              aria-checked={picking === kind}
-              onClick={() => setPicking(kind)}
-              className={cn(
-                'border-b-2 pb-1 text-base font-black transition-colors',
-                picking === kind
-                  ? 'border-brand text-brand'
-                  : 'border-transparent text-muted hover:text-foreground',
-              )}
-            >
-              {kind === 'system' ? t('system') : t('technology')}
-            </button>
-          ))}
-        </div>
-        <div className="max-w-md">
+          <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted">{t('pickHint')}</p>
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <div role="radiogroup" aria-label={t('pick')} className="flex gap-6">
+            {TARGET_KINDS.map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                role="radio"
+                aria-checked={picking === kind}
+                onClick={() => {
+                  setPicking(kind)
+                  setFeatured(0)
+                }}
+                className={cn(
+                  'border-b-2 pb-1 text-sm font-black transition-colors',
+                  picking === kind
+                    ? 'border-brand text-brand'
+                    : 'border-transparent text-muted hover:text-foreground',
+                )}
+              >
+                {kind === 'system' ? t('system') : t('technology')}
+              </button>
+            ))}
+          </div>
           {picking === 'system' ? (
             <SystemCombobox
               value={[]}
@@ -418,66 +434,52 @@ function TargetPicker({
               onChange={(pick) => onPick({ kind: 'technology', id: pick.id, name: pick.name })}
             />
           )}
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <section
-        aria-labelledby="board-title"
-        className="overflow-hidden rounded-2xl bg-navy text-white shadow-card"
-      >
-        <div className="flex items-baseline gap-3 border-b border-white/10 px-6 py-5">
-          <h2 id="board-title" className="text-lg font-black">
-            {picking === 'system' ? t('topSystems') : t('topTechnologies')}
-          </h2>
-          <span className="font-mono text-[11px] tracking-[0.35em] text-cyan">DECISIONS</span>
-        </div>
+      {/* 단어 지도: 결정이 많을수록 글자가 크다. 문장에 나온 대상은 함께 강조된다 */}
+      <section aria-labelledby="cloud-title" className="border-t pt-8">
+        <h3 id="cloud-title" className="text-xs font-bold text-muted">
+          {picking === 'system' ? t('topSystems') : t('topTechnologies')}
+        </h3>
         {recent.isPending ? (
-          <ul aria-hidden className="divide-y divide-white/10">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <li key={i} className="flex items-center gap-5 px-6 py-4">
-                <span className="h-9 w-[87px] animate-pulse rounded bg-white/10" />
-                <span
-                  className={cn(
-                    'h-3 animate-pulse rounded-full bg-white/15',
-                    i % 2 ? 'w-[120px]' : 'w-[170px]',
-                  )}
-                />
-                <span className="ml-auto h-7 w-[46px] animate-pulse rounded bg-white/10" />
-              </li>
+          <div aria-hidden className="mt-5 flex flex-wrap items-baseline gap-x-8 gap-y-4">
+            {CLOUD_SKELETON.map((w) => (
+              <Skeleton key={w} className={cn('h-6', w)} />
             ))}
-          </ul>
+          </div>
         ) : items.length === 0 ? (
-          <p className="px-6 py-10 text-sm text-white/70">{t('noSuggestions')}</p>
+          <p className="mt-4 text-sm text-muted">{t('noSuggestions')}</p>
         ) : (
-          <ul className="divide-y divide-white/10">
-            {items.map((item, i) => (
-              <li key={`${picking}-${item.id}`}>
-                <button
-                  type="button"
-                  onClick={() => onPick({ kind: picking, id: item.id, name: item.name })}
-                  className="group flex w-full items-center gap-5 px-6 py-3.5 text-left transition-colors hover:bg-white/6 focus-visible:bg-white/8 focus-visible:outline-none"
-                >
-                  <FlapText text={boardCode(item.name, i)} delay={200 + i * 120} decorative />
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-[#E3EFFD] group-hover:text-white">
-                    {item.name}
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <FlapText
-                      text={String(item.count).padStart(2, '0')}
-                      size="sm"
-                      delay={400 + i * 120}
-                      decorative
-                    />
-                    <span className="text-xs text-white/60">{t('decisionUnit')}</span>
-                  </span>
-                  <ArrowRight
-                    aria-hidden
-                    className="size-4 text-white/40 transition-transform group-hover:translate-x-1 group-hover:text-cyan"
-                  />
-                  <span className="sr-only">{t('decisions', { count: item.count })}</span>
-                </button>
-              </li>
-            ))}
+          <ul className="mt-5 flex flex-wrap items-baseline gap-x-8 gap-y-3">
+            {items.map((item, i) => {
+              const weight = item.count / max
+              const on = current?.id === item.id
+              return (
+                <li key={`${picking}-${item.id}`}>
+                  <button
+                    type="button"
+                    onClick={() => onPick({ kind: picking, id: item.id, name: item.name })}
+                    onMouseEnter={() => {
+                      setFeatured(i)
+                      setPaused(true)
+                    }}
+                    onMouseLeave={() => setPaused(false)}
+                    style={{ fontSize: `${1 + weight * 1.25}rem` }}
+                    className={cn(
+                      'group inline-flex items-baseline gap-1.5 leading-none font-black tracking-tight transition-colors',
+                      on ? 'text-link' : 'text-brand/55 hover:text-brand',
+                    )}
+                  >
+                    <span className="underline-offset-[6px] group-hover:underline">{item.name}</span>
+                    <sup className="font-mono text-[11px] font-bold text-muted tabular-nums">
+                      {item.count}
+                    </sup>
+                    <span className="sr-only">{t('decisions', { count: item.count })}</span>
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>
