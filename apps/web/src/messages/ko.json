@@ -1811,8 +1811,9 @@
       "pickEyebrow": "DECISION TIMELINE",
       "pickTitle": "어떤 결정의 흐름을 따라갈까요?",
       "decisionUnit": "건",
-      "pickSentence": "의 결정은 어떻게 흘러왔을까요?",
-      "openTimeline": "{name} 결정 타임라인 보기"
+      "pickSentence": "결정은 어떻게 흘러왔을까요?",
+      "openTimeline": "{name} 결정 타임라인 보기",
+      "pickParticle": "의"
     },
     "print": {
       "eyebrow": "TI ARCHITECTURE DECISIONS · 내부용",

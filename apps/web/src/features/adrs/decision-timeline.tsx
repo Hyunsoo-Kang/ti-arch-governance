@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Archive, ArrowRight, CheckCircle2, GitBranch, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { type CSSProperties, useEffect, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
@@ -310,7 +310,7 @@ export function DecisionTimeline({
   )
 }
 
-const ROTATE_MS = 2600
+const ROTATE_MS = 3200
 const CLOUD_SKELETON = ['w-[160px]', 'w-[90px]', 'w-[120px]', 'w-[70px]', 'w-[110px]', 'w-[80px]'] as const
 
 /**
@@ -364,15 +364,12 @@ function TargetPicker({
     return () => window.cancelAnimationFrame(id)
   }, [picking, items.length])
 
-  // 문장 속 대상 이름을 돌린다. 마우스를 올리거나 움직임 줄이기면 멈춘다
-  useEffect(() => {
-    if (paused || items.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const id = window.setInterval(() => setFeatured((f) => f + 1), ROTATE_MS)
-    return () => window.clearInterval(id)
-  }, [paused, items.length])
+  // 문장 속 대상은 순위 줄의 진행선이 끝날 때마다 다음 순위로 넘어간다(onAnimationEnd).
+  // 마우스를 올리면 진행선이 멈추고, 움직임 줄이기 설정이면 진행선이 없어 넘어가지 않는다
+  const rows = Math.ceil(items.length / 2)
 
   return (
-    <div className="flex flex-col gap-8 pt-2">
+    <div className="flex flex-1 flex-col gap-8 pt-2">
       <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section
           aria-labelledby="pick-title"
@@ -384,19 +381,23 @@ function TargetPicker({
             id="pick-title"
             className="mt-3 text-4xl leading-[1.12] font-black tracking-tight text-brand xl:text-5xl"
           >
-            {current ? (
-              <button
-                type="button"
-                onClick={() => onPick({ kind: picking, id: current.id, name: current.name })}
-                className="inline text-link decoration-[3px] underline-offset-[10px] hover:underline focus-visible:underline focus-visible:outline-none"
-                aria-label={t('openTimeline', { name: current.name })}
-              >
-                <DynamicText text={current.name} />
-              </button>
-            ) : (
-              <span className="text-link">{picking === 'system' ? t('system') : t('technology')}</span>
-            )}
-            {t('pickSentence')}
+            {/* 이름 줄은 한 줄로 고정: 이름 길이가 바뀌어도 아래가 밀리지 않는다 */}
+            <span className="block whitespace-nowrap">
+              {current ? (
+                <button
+                  type="button"
+                  onClick={() => onPick({ kind: picking, id: current.id, name: current.name })}
+                  className="inline text-link decoration-[3px] underline-offset-[10px] hover:underline focus-visible:underline focus-visible:outline-none"
+                  aria-label={t('openTimeline', { name: current.name })}
+                >
+                  <DynamicText text={current.name} />
+                </button>
+              ) : (
+                <span className="text-link">{picking === 'system' ? t('system') : t('technology')}</span>
+              )}
+              {t('pickParticle')}
+            </span>
+            <span className="block">{t('pickSentence')}</span>
           </h2>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">{t('pickHint')}</p>
         </section>
@@ -447,7 +448,7 @@ function TargetPicker({
       </div>
 
       {/* 순위 막대: 결정이 많은 순. 문장에 나온 대상은 함께 강조된다 */}
-      <section aria-labelledby="cloud-title" className="border-t pt-6">
+      <section aria-labelledby="cloud-title" className="flex flex-1 flex-col border-t pt-6">
         <h3 id="cloud-title" className="text-xs font-bold text-muted">
           {picking === 'system' ? t('topSystems') : t('topTechnologies')}
         </h3>
@@ -460,7 +461,10 @@ function TargetPicker({
         ) : items.length === 0 ? (
           <p className="mt-4 text-sm text-muted">{t('noSuggestions')}</p>
         ) : (
-          <ol className="mt-3 grid gap-x-12 md:grid-cols-2">
+          <ol
+            style={{ '--rows': rows } as CSSProperties}
+            className="mt-3 grid flex-1 gap-x-12 md:grid-flow-col md:grid-cols-2 md:[grid-template-rows:repeat(var(--rows),minmax(3rem,1fr))]"
+          >
             {items.map((item, i) => {
               const on = current?.id === item.id
               return (
@@ -473,14 +477,14 @@ function TargetPicker({
                       setPaused(true)
                     }}
                     onMouseLeave={() => setPaused(false)}
-                    className="group grid w-full grid-cols-[2.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 rounded-lg px-2 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="group grid h-full w-full grid-cols-[2.25rem_minmax(0,1fr)_auto] content-center items-baseline gap-x-3 rounded-lg px-2 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span className="font-mono text-xs font-bold text-muted tabular-nums">
                       {String(i + 1).padStart(2, '0')}
                     </span>
                     <span
                       className={cn(
-                        'truncate text-[15px] font-bold transition-colors',
+                        'truncate text-base font-bold transition-colors',
                         on ? 'text-link' : 'text-foreground group-hover:text-link',
                       )}
                     >
@@ -492,12 +496,12 @@ function TargetPicker({
                     {/* 건수만큼 차오르는 막대. 처음에는 0에서 차례로 늘어난다 */}
                     <span
                       aria-hidden
-                      className="col-start-2 col-end-4 mt-1.5 block h-1 overflow-hidden rounded-full bg-surface-2"
+                      className="relative col-start-2 col-end-4 mt-2 block h-1 overflow-hidden rounded-full bg-surface-2"
                     >
                       <span
                         className={cn(
                           'block h-full rounded-full',
-                          on ? 'bg-link' : 'bg-brand/25 group-hover:bg-link/60',
+                          on ? 'bg-link/30' : 'bg-brand/25 group-hover:bg-link/60',
                         )}
                         style={{
                           width: grown ? `${Math.max(6, (item.count / max) * 100)}%` : '0%',
@@ -505,6 +509,18 @@ function TargetPicker({
                           transition: `width 700ms cubic-bezier(.2,.8,.2,1) ${grown ? i * 70 : 0}ms, background-color 150ms`,
                         }}
                       />
+                      {/* 진행선: 지금 문장에 나온 순위에서 끝까지 차오르면 다음 순위로 넘어간다 */}
+                      {on && items.length > 1 ? (
+                        <span
+                          key={`${picking}-${featured}`}
+                          className="timeline-progress absolute inset-0 origin-left rounded-full bg-link"
+                          style={{
+                            animationDuration: `${ROTATE_MS}ms`,
+                            animationPlayState: paused ? 'paused' : 'running',
+                          }}
+                          onAnimationEnd={() => setFeatured((f) => f + 1)}
+                        />
+                      ) : null}
                     </span>
                   </button>
                 </li>

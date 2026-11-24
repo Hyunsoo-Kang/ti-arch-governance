@@ -258,3 +258,23 @@ body {
     opacity: 0.6;
   }
 }
+
+/* 결정 타임라인 대상 고르기: 순위 줄 진행선(decision-timeline.tsx). 끝나면 다음 순위로 넘어간다 */
+@keyframes timeline-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.timeline-progress {
+  animation-name: timeline-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .timeline-progress {
+    display: none;
+  }
+}

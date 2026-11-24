@@ -27,9 +27,9 @@ export default async function AdrTimelinePage({
       ? { kind: 'technology', id: technologyId, name: one('technologyName') ?? '' }
       : null
   return (
-    <main>
+    <main className="flex min-h-[calc(100%-4rem)] flex-col">
       <AdminHeading eyebrow={t('eyebrow')} image={HERO.adrTimeline} title={t('title')} lead={t('lead')} />
-      <div className="px-4 pb-8 sm:px-6 lg:px-8">
+      <div className="flex flex-1 flex-col px-4 pb-6 sm:px-6 lg:px-8">
         <DecisionTimeline initial={initial} categories={categories} systemDivisions={systemDivisions} />
       </div>
     </main>
