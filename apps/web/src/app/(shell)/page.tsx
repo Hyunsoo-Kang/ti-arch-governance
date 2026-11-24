@@ -1,22 +1,29 @@
 import { getTranslations } from 'next-intl/server'
+import { ArrowRight, CheckCircle2, History } from 'lucide-react'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { WorkItemList } from '@/features/inbox/work-item-list'
 import { FlapText } from '@/shared/ui/flap'
 import { WordReveal } from '@/shared/ui/motion/word-reveal'
+import { formatRelative } from '@/shared/lib/datetime'
+import { serverApi } from '@/shared/lib/api/server'
 import { getMe } from './me'
 
 const AREAS: readonly { code: string; key: string; href?: string }[] = [
   { code: 'PRN', key: 'principles', href: '/principles' },
   { code: 'BSL', key: 'baseline', href: '/baselines' },
-  { code: 'ADR', key: 'adr' },
+  { code: 'ADR', key: 'adr', href: '/adrs' },
   { code: 'REV', key: 'review' },
   { code: 'CMP', key: 'compliance' },
 ]
 
 export default async function HomePage() {
-  const me = await getMe()
-  const t = await getTranslations()
+  const [me, t, api] = await Promise.all([getMe(), getTranslations(), serverApi()])
+  // 최근 승인된 결정(004 T065): 볼 수 있는 승인 ADR 중 최근 수정순 5건
+  const { data: recent } = await api.GET('/api/v1/adrs', {
+    params: { query: { status: 'approved', limit: 5 } },
+  })
+  const decisions = recent?.items ?? []
 
   return (
     <>
@@ -107,6 +114,58 @@ export default async function HomePage() {
             </Suspense>
           </section>
         </div>
+
+        <section aria-labelledby="decisions-title" className="rounded-2xl border bg-surface p-5 shadow-card">
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <h2 id="decisions-title" className="text-base font-black text-brand">
+              {t('home.decisions.title')}
+            </h2>
+            <span className="ml-auto flex gap-2">
+              <Link
+                href="/adrs/timeline"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border bg-background px-3 text-xs font-bold text-link hover:border-primary"
+              >
+                <History aria-hidden className="size-3.5" />
+                {t('home.decisions.timeline')}
+              </Link>
+              <Link
+                href="/adrs"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border bg-background px-3 text-xs font-bold text-link hover:border-primary"
+              >
+                {t('home.decisions.all')}
+                <ArrowRight aria-hidden className="size-3.5" />
+              </Link>
+            </span>
+          </div>
+          {decisions.length === 0 ? (
+            <p className="rounded-xl border border-dashed bg-background px-4 py-6 text-center text-sm text-muted">
+              {t('home.decisions.empty')}
+            </p>
+          ) : (
+            <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+              {decisions.map((adr) => (
+                <li key={adr.code}>
+                  <Link
+                    href={`/adrs/${adr.code}`}
+                    className="flex h-full flex-col gap-1.5 rounded-xl border bg-background p-4 transition-colors hover:border-primary"
+                  >
+                    <span className="flex items-center gap-2 text-xs">
+                      <CheckCircle2 aria-hidden className="size-3.5 text-st-accepted" />
+                      <span className="font-mono font-bold text-muted">{adr.code}</span>
+                      <span className="ml-auto text-muted">{formatRelative(adr.updatedAt)}</span>
+                    </span>
+                    <span className="line-clamp-2 text-sm font-bold">{adr.title}</span>
+                    {adr.decision ? (
+                      <span className="truncate text-xs text-muted">
+                        {t('home.decisions.chosen', { name: adr.decision })}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
     </>
   )

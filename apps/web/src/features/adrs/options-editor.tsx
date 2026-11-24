@@ -100,7 +100,7 @@ export function OptionsEditor({
                   className={cn(
                     'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors disabled:cursor-not-allowed',
                     chosen
-                      ? 'border-st-accepted bg-st-accepted text-white'
+                      ? 'border-st-accepted bg-st-accepted/15 text-st-accepted'
                       : 'bg-background text-muted hover:bg-surface-2 disabled:opacity-50',
                   )}
                 >

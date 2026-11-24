@@ -213,9 +213,9 @@ description: "아키텍처 결정 기록 관리 구현 작업 목록"
 ## Phase 10: Polish & Cross-Cutting Concerns
 
 - [ ] T062 [P] 시연·성능 데이터 스크립트(`seed:decisions demo`: 대체 사슬 A←B←C, 기준선 예외 ADR, 시스템 3개 / `seed:decisions perf`: 승인 ADR 1,000건·시스템 200개·대체 사슬 10단계·근거 20개)와 성능 확인(목록 필터·검색 2초 SC-003, 관계 보기 3초 SC-006 — 결과를 quickstart에 기록): `apps/api/scripts/seed-decisions.ts`, `apps/api/package.json`, `specs/004-architecture-decisions/quickstart.md`
-- [ ] T063 ADR 상태 전이 E2E: 작성 → 금지 기술 예외 → 기준선 검토자 포함 요청 → 전원 승인 → 영업 조회·인용, 수행팀 제안 → 넘겨받기, 개정 결정 고정 → 새 ADR로 대체 → 대체됨 표시, axe 라이트·다크: `apps/web/e2e/adrs.spec.ts`
-- [ ] T064 [P] 접근성 E2E 셸 목록에 `/adrs`, `/adrs/timeline` 추가: `apps/web/e2e/a11y.spec.ts`
-- [ ] T065 [P] 홈 화면에 ADR 진입(최근 승인 ADR·타임라인 바로가기): `apps/web/src/app/(shell)/page.tsx`
+- [X] T063 ADR 상태 전이 E2E: 작성 → 금지 기술 예외 → 기준선 검토자 포함 요청 → 전원 승인 → 영업 조회·인용, 수행팀 제안 → 넘겨받기, 개정 결정 고정 → 새 ADR로 대체 → 대체됨 표시, axe 라이트·다크: `apps/web/e2e/adrs.spec.ts`
+- [X] T064 [P] 접근성 E2E 셸 목록에 `/adrs`, `/adrs/timeline` 추가: `apps/web/e2e/a11y.spec.ts`
+- [X] T065 [P] 홈 화면에 ADR 진입(최근 승인 ADR·타임라인 바로가기): `apps/web/src/app/(shell)/page.tsx`
 - [X] T066 ADR-0021을 Accepted로 바꾸고 색인을 갱신한다: `docs/adr/0021-adr-proposals-and-reviewer-requirements.md`, `docs/adr/README.md`
 - [ ] T067 전체 회귀: `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm openapi:check`, drift 검사, `pnpm test:int`, `pnpm test:e2e`
 - [ ] T068 운영 DB에 기존 ADR 산출물이 있는지 읽기 전용으로 확인하고 결과를 기록한다(D15): `specs/004-architecture-decisions/quickstart.md`

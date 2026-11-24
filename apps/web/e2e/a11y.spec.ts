@@ -18,6 +18,8 @@ const SHELL = [
   { path: '/principles/catalog', heading: '원칙 카탈로그' },
   { path: '/baselines', heading: '아키텍처 기준선' },
   { path: '/baselines/radar', heading: '기술 기준표' },
+  { path: '/adrs', heading: '아키텍처 결정(ADR)' },
+  { path: '/adrs/timeline', heading: '결정 타임라인' },
 ]
 
 test.describe('접근성', () => {

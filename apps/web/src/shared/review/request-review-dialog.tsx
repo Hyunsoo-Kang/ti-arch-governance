@@ -120,7 +120,7 @@ export function ReviewerPicker<V extends Version>({
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-navy/50 backdrop-blur-[2px]" />
-        <Dialog.Content className="m-wipe-down fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100%-32px)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-5 rounded-2xl bg-surface p-6 shadow-card focus:outline-none">
+        <Dialog.Content className="m-wipe-down fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] overflow-y-auto w-[calc(100%-32px)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-5 rounded-2xl bg-surface p-6 shadow-card focus:outline-none">
           <div className="flex items-start justify-between gap-4">
             <div>
               <Dialog.Title className="text-lg font-black text-brand">
@@ -152,7 +152,7 @@ export function ReviewerPicker<V extends Version>({
             ))}
           </div>
 
-          <div className="min-h-0 overflow-y-auto">
+          <div className="max-h-72 min-h-36 shrink-0 overflow-y-auto overscroll-contain rounded-xl">
             {candidates.isPending ? (
               <SkeletonList rows={3} itemClassName="p-3" />
             ) : list.length === 0 ? (

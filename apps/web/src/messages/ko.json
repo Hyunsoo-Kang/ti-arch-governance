@@ -112,7 +112,14 @@
     "welcome": "{name}님, 환영합니다",
     "unassigned": "아직 역할이 정해지지 않았습니다. 관리자가 역할을 부여하기 전까지 전사 공통 승인 산출물만 볼 수 있습니다.",
     "roles": "역할",
-    "noRoles": "역할 미지정"
+    "noRoles": "역할 미지정",
+    "decisions": {
+      "title": "최근 승인된 결정",
+      "timeline": "결정 타임라인",
+      "all": "ADR 전체",
+      "empty": "아직 승인된 결정이 없습니다",
+      "chosen": "결정: {name}"
+    }
   },
   "role": {
     "admin": "플랫폼 관리자",

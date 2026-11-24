@@ -316,7 +316,7 @@ export default async function AdrPage({
                         </span>
                         <p className="min-w-0 flex-1 truncate font-bold">{o.name}</p>
                         {on ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-st-accepted px-2 py-0.5 text-xs font-bold text-white">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-st-accepted/40 bg-st-accepted/15 px-2 py-0.5 text-xs font-bold text-st-accepted">
                             <CheckCircle2 aria-hidden className="size-3.5" />
                             {t('detail.chosen')}
                           </span>

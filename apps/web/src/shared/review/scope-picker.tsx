@@ -66,7 +66,7 @@ export function ScopePicker({
               onClick={() => toggle(d.code)}
               className={cn(
                 'h-9 rounded-full border px-4 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-                on ? 'border-primary bg-primary/10 text-primary' : 'bg-background hover:bg-surface-2',
+                on ? 'border-primary bg-primary/10 text-brand' : 'bg-background hover:bg-surface-2',
               )}
             >
               {d.name}

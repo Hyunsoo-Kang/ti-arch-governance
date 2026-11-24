@@ -129,7 +129,7 @@ export function NewBaselineForm({
                   }
                   className={cn(
                     'h-9 rounded-full border px-4 text-sm font-bold transition-colors',
-                    on ? 'border-primary bg-primary/10 text-primary' : 'bg-background hover:bg-surface-2',
+                    on ? 'border-primary bg-primary/10 text-brand' : 'bg-background hover:bg-surface-2',
                   )}
                 >
                   {d.name}

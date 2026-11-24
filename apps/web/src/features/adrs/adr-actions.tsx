@@ -48,38 +48,33 @@ export function SupersedeButton({ code, className }: { code: string; className?:
   )
 }
 
-/** 제안을 아키텍트가 담당자로 넘겨받는다(ADR-0021) */
+/** 제안을 아키텍트가 담당자로 넘겨받는다(ADR-0021). 머리 영역 버튼이라 폭이 움직이지 않는 일반 버튼을 쓴다 */
 export function TakeoverButton({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('adrs.editor.proposal')
   const problem = useProblemMessage()
   const router = useRouter()
-  const [state, setState] = useState<LoadingState>('idle')
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   return (
     <span className="flex flex-col gap-1">
-      <LoadingButton
+      <Button
         type="button"
-        state={state}
-        successLabel={t('taken')}
+        disabled={busy}
+        aria-busy={busy}
         className={className}
         onClick={() => {
-          setState('loading')
+          setBusy(true)
           setError(null)
           void unwrap(api.POST('/api/v1/adrs/{code}/takeover', { params: { path: { code } } }))
-            .then(() => {
-              setState('success')
-              router.refresh()
-            })
-            .catch((cause: unknown) => {
-              setState('idle')
-              setError(problem(cause))
-            })
+            .then(() => router.refresh())
+            .catch((cause: unknown) => setError(problem(cause)))
+            .finally(() => setBusy(false))
         }}
       >
         <UserCheck aria-hidden className="size-4" />
         {t('takeover')}
-      </LoadingButton>
-      {error ? <span className="text-xs text-danger">{error}</span> : null}
+      </Button>
+      {error ? <span className="text-xs text-white">{error}</span> : null}
     </span>
   )
 }

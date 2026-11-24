@@ -105,7 +105,7 @@ export function MetadataEditor({ detail, editable }: { detail: Detail; editable:
                 }
                 className={cn(
                   'h-8 rounded-full border px-3 text-xs font-bold transition-colors',
-                  on ? 'border-primary bg-primary/10 text-primary' : 'text-muted hover:text-foreground',
+                  on ? 'border-primary bg-primary/10 text-brand' : 'text-muted hover:text-foreground',
                 )}
               >
                 {term.label}
