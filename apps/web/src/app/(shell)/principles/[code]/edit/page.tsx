@@ -7,6 +7,7 @@ import { serverApi } from '@/shared/lib/api/server'
 import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../../../admin/admin-heading'
 import { principleOptions } from '../../principle-options'
+import { HERO } from '@/shared/ui/hero-images'
 
 export default async function EditPrinciplePage({
   params,
@@ -34,7 +35,7 @@ export default async function EditPrinciplePage({
     <main>
       <AdminHeading
         eyebrow={version.citation}
-        image="/images/kv-data.jpg"
+        image={HERO.principleEdit}
         title={version.name || t('untitled')}
         lead={t('pageLead')}
         action={

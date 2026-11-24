@@ -6,6 +6,7 @@ import { serverApi } from '@/shared/lib/api/server'
 import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../../admin/admin-heading'
 import { principleOptions } from '../principle-options'
+import { HERO } from '@/shared/ui/hero-images'
 
 export default async function CatalogPage({
   searchParams,
@@ -32,7 +33,7 @@ export default async function CatalogPage({
     <main className="flex flex-col lg:h-[calc(100%-4rem)]">
       <AdminHeading
         eyebrow={t('eyebrow')}
-        image="/images/kv-city.jpg"
+        image={HERO.principleCatalog}
         title={t('title')}
         lead={t('lead')}
         action={

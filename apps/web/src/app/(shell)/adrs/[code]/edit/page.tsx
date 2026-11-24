@@ -7,6 +7,7 @@ import { serverApi } from '@/shared/lib/api/server'
 import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../../../admin/admin-heading'
 import { adrOptions } from '../../adr-options'
+import { HERO } from '@/shared/ui/hero-images'
 
 export default async function EditAdrPage({
   params,
@@ -30,7 +31,7 @@ export default async function EditAdrPage({
     <main>
       <AdminHeading
         eyebrow={version.citation}
-        image="/images/kv-data.jpg"
+        image={HERO.adrEdit}
         title={version.title || t('untitled')}
         lead={t('lead')}
         action={

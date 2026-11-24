@@ -6,6 +6,7 @@ import { BaselineList } from '@/features/baselines/baseline-list'
 import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../admin/admin-heading'
 import { principleOptions } from '../principles/principle-options'
+import { HERO } from '@/shared/ui/hero-images'
 
 export default async function BaselinesPage({
   searchParams,
@@ -21,7 +22,7 @@ export default async function BaselinesPage({
     <main className="flex flex-col lg:h-[calc(100%-4rem)]">
       <AdminHeading
         eyebrow={t('eyebrow')}
-        image="/images/kv-city.jpg"
+        image={HERO.baselines}
         title={t('title')}
         lead={t('lead')}
         action={

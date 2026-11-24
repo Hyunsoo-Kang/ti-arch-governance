@@ -31,6 +31,7 @@ import { Citation } from '@/shared/ui/citation'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
+import { HERO } from '@/shared/ui/hero-images'
 
 const LEVEL_TONE: Record<string, string> = {
   standard: 'text-st-accepted',
@@ -87,7 +88,7 @@ export default async function AdrPage({
     <main>
       <AdminHeading
         eyebrow={version.citation}
-        image="/images/kv-data.jpg"
+        image={HERO.adrDetail}
         title={version.title}
         lead={`${version.area} · ${scopeLabel}${version.systems.length > 0 ? ` · ${version.systems.map((s) => s.name).join(', ')}` : ''}`}
         action={

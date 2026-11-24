@@ -6,6 +6,7 @@ import { filtersFrom } from '@/features/adrs/adr-filters'
 import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../admin/admin-heading'
 import { adrOptions } from './adr-options'
+import { HERO } from '@/shared/ui/hero-images'
 
 export default async function AdrsPage({
   searchParams,
@@ -22,7 +23,7 @@ export default async function AdrsPage({
     <main className="flex flex-col lg:h-[calc(100%-4rem)]">
       <AdminHeading
         eyebrow={t('eyebrow')}
-        image="/images/kv-data.jpg"
+        image={HERO.adrs}
         title={t('title')}
         lead={t('lead')}
         action={

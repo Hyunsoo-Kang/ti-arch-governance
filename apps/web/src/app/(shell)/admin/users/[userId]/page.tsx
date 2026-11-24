@@ -4,6 +4,7 @@ import { AccountStatus, ProfileCard, RoleEditor } from '@/features/users/role-ed
 import { UserStatusBadge } from '@/features/users/user-status-badge'
 import { serverApi } from '@/shared/lib/api/server'
 import { AdminForbidden, AdminHeading } from '../../admin-heading'
+import { HERO } from '@/shared/ui/hero-images'
 
 const icon = 'size-4'
 
@@ -31,6 +32,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ use
   return (
     <main>
       <AdminHeading
+        image={HERO.userDetail}
         title={user.name}
         eyebrow="USER"
         lead={`${user.email} · ${team}`}

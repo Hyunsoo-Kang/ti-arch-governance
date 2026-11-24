@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server'
 import { DecisionTimeline, type TimelineTarget } from '@/features/adrs/decision-timeline'
 import { AdminHeading } from '../../admin/admin-heading'
 import { adrOptions } from '../adr-options'
+import { HERO } from '@/shared/ui/hero-images'
 
 /** 결정 타임라인(004 FR-027) */
 export default async function AdrTimelinePage({
@@ -27,7 +28,7 @@ export default async function AdrTimelinePage({
       : null
   return (
     <main>
-      <AdminHeading eyebrow={t('eyebrow')} image="/images/kv-data.jpg" title={t('title')} lead={t('lead')} />
+      <AdminHeading eyebrow={t('eyebrow')} image={HERO.adrTimeline} title={t('title')} lead={t('lead')} />
       <div className="px-4 pb-16 sm:px-6 lg:px-8">
         <DecisionTimeline initial={initial} categories={categories} systemDivisions={systemDivisions} />
       </div>

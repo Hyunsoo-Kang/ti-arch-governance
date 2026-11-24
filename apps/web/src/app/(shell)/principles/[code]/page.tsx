@@ -16,6 +16,7 @@ import { Citation } from '@/shared/ui/citation'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
+import { HERO } from '@/shared/ui/hero-images'
 
 const FIELDS = ['statement', 'rationale', 'implications'] as const
 
@@ -63,7 +64,7 @@ export default async function PrinciplePage({
     <main>
       <AdminHeading
         eyebrow={version.citation}
-        image="/images/kv-data.jpg"
+        image={HERO.principleDetail}
         title={version.name}
         lead={`${version.area} · ${scopeLabel}`}
         action={

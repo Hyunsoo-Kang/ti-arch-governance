@@ -18,6 +18,7 @@ import { Citation } from '@/shared/ui/citation'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
+import { HERO } from '@/shared/ui/hero-images'
 
 export default async function BaselinePage({
   params,
@@ -64,7 +65,7 @@ export default async function BaselinePage({
     <main>
       <AdminHeading
         eyebrow={version.citation}
-        image="/images/kv-city.jpg"
+        image={HERO.baselineDetail}
         title={version.name}
         lead={`${version.area} · ${scopeLabel}`}
         action={

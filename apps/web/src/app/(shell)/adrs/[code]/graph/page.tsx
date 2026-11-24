@@ -6,6 +6,7 @@ import { DecisionGraph } from '@/features/adrs/decision-graph'
 import { serverApi } from '@/shared/lib/api/server'
 import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../../../admin/admin-heading'
+import { HERO } from '@/shared/ui/hero-images'
 
 /** 관계 보기(004 FR-026): 대체 사슬·근거·같은 기술 ADR */
 export default async function AdrGraphPage({ params }: { params: Promise<{ code: string }> }) {
@@ -19,7 +20,7 @@ export default async function AdrGraphPage({ params }: { params: Promise<{ code:
     <main>
       <AdminHeading
         eyebrow={code}
-        image="/images/kv-data.jpg"
+        image={HERO.adrGraph}
         title={t('graph.title')}
         lead={`${detail.current.title} · ${t('graph.lead')}`}
         action={

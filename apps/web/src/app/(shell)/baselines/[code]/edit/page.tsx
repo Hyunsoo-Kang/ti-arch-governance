@@ -7,6 +7,7 @@ import { serverApi } from '@/shared/lib/api/server'
 import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../../../admin/admin-heading'
 import { baselineOptions } from '../../baseline-options'
+import { HERO } from '@/shared/ui/hero-images'
 
 export default async function EditBaselinePage({
   params,
@@ -34,7 +35,7 @@ export default async function EditBaselinePage({
     <main>
       <AdminHeading
         eyebrow={version.citation}
-        image="/images/kv-city.jpg"
+        image={HERO.baselineEdit}
         title={version.name || t('untitled')}
         lead={t('pageLead')}
         action={

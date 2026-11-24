@@ -5,6 +5,7 @@ import { type RadarFilters, RadarBoard } from '@/features/baselines/radar-board'
 import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../../admin/admin-heading'
 import { principleOptions } from '../../principles/principle-options'
+import { HERO } from '@/shared/ui/hero-images'
 
 const AREAS = new Set(['AA', 'TA', 'DA'])
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
@@ -36,7 +37,7 @@ export default async function RadarPage({
     <main>
       <AdminHeading
         eyebrow={t('eyebrow')}
-        image="/images/kv-city.jpg"
+        image={HERO.radar}
         title={t('title')}
         lead={t('lead')}
         action={

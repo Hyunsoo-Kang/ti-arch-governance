@@ -1,0 +1,28 @@
+/**
+ * 화면별 머리 이미지(회사 홈페이지 키비주얼, ADR-0011: 비공개 저장소에서만 쓴다).
+ * 화면마다 다르게 두어 지금 어디에 있는지 한눈에 알 수 있게 한다. 영역끼리는 분위기를 맞춘다
+ * (원칙: 건물·하늘 실사, 기준선: 도시·기술 일러스트, ADR: 데이터·솔루션 일러스트, 관리: 추상 배경).
+ */
+export const HERO = {
+  principles: '/images/hero/company.jpg',
+  principleCatalog: '/images/hero/ethics.jpg',
+  principleOrder: '/images/hero/ring.jpg',
+  principleNew: '/images/kv-airport.jpg',
+  principleDetail: '/images/kv-sky.jpg',
+  principleEdit: '/images/hero/cloud-net.jpg',
+  baselines: '/images/kv-city.jpg',
+  radar: '/images/hero/iso-manufacture.jpg',
+  baselineNew: '/images/hero/iso-construction.jpg',
+  baselineDetail: '/images/kv-tech.jpg',
+  baselineEdit: '/images/hero/deep-blue.jpg',
+  adrs: '/images/kv-data.jpg',
+  adrTimeline: '/images/hero/chart-lines.jpg',
+  adrNew: '/images/hero/iso-finance.jpg',
+  adrDetail: '/images/hero/iso-airline.jpg',
+  adrEdit: '/images/hero/iso-airport.jpg',
+  adrGraph: '/images/hero/iso-transport.jpg',
+  users: '/images/hero/station.jpg',
+  userDetail: '/images/hero/wave.jpg',
+  audit: '/images/hero/soft-light.jpg',
+  taxonomy: '/images/hero/together.jpg',
+} as const

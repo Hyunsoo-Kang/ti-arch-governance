@@ -3,6 +3,7 @@ import { NewDocumentShell } from '@/shared/ui/new-document-shell'
 import { NewAdrForm } from '@/features/adrs/new-adr-form'
 import { AdminForbidden, AdminHeading } from '../../admin/admin-heading'
 import { adrOptions } from '../adr-options'
+import { HERO } from '@/shared/ui/hero-images'
 
 export default async function NewAdrPage() {
   const [{ writable, proposer, divisions }, t] = await Promise.all([
@@ -14,7 +15,7 @@ export default async function NewAdrPage() {
   if (!canCreate) return <AdminForbidden message={t('noScope')} />
   return (
     <main>
-      <AdminHeading eyebrow={t('eyebrow')} image="/images/kv-data.jpg" title={t('title')} lead={t('lead')} />
+      <AdminHeading eyebrow={t('eyebrow')} image={HERO.adrNew} title={t('title')} lead={t('lead')} />
       <div className="px-4 pb-10 sm:px-6 lg:px-8">
         <NewDocumentShell tips={t.raw('tips') as string[]}>
           <NewAdrForm writable={Object.fromEntries(writable)} proposer={proposer} divisions={divisions} />
