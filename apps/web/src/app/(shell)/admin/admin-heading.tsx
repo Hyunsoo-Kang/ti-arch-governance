@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { Button } from '@/shared/ui/button'
 import { WordReveal } from '@/shared/ui/motion/word-reveal'
+import { HERO_POSITION } from '@/shared/ui/hero-images'
 import { StatusScreen } from '@/shared/ui/status-screen'
 
 export function AdminHeading({
@@ -29,7 +30,8 @@ export function AdminHeading({
       <img
         src={image}
         alt=""
-        className="m-hero-in absolute inset-0 -z-20 size-full object-cover object-[60%_45%]"
+        className="m-hero-in absolute inset-0 -z-20 size-full object-cover"
+        style={{ objectPosition: HERO_POSITION[image] ?? '60% 45%' }}
       />
       <div
         aria-hidden

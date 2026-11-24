@@ -11,7 +11,7 @@ export const HERO = {
   principleDetail: '/images/kv-sky.jpg',
   principleEdit: '/images/hero/cloud-net.jpg',
   baselines: '/images/kv-city.jpg',
-  radar: '/images/hero/iso-manufacture.jpg',
+  radar: '/images/hero/wave.jpg',
   baselineNew: '/images/hero/iso-construction.jpg',
   baselineDetail: '/images/kv-tech.jpg',
   baselineEdit: '/images/hero/deep-blue.jpg',
@@ -22,7 +22,12 @@ export const HERO = {
   adrEdit: '/images/hero/iso-airport.jpg',
   adrGraph: '/images/hero/iso-transport.jpg',
   users: '/images/hero/station.jpg',
-  userDetail: '/images/hero/wave.jpg',
+  userDetail: '/images/hero/station.jpg',
   audit: '/images/hero/soft-light.jpg',
   taxonomy: '/images/hero/together.jpg',
 } as const
+
+/** 이미지마다 보여 줄 부분(object-position). 기본은 가운데에서 조금 오른쪽·위(60% 45%) */
+export const HERO_POSITION: Record<string, string> = {
+  '/images/hero/wave.jpg': '50% 100%',
+}
