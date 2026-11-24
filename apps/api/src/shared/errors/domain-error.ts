@@ -37,6 +37,14 @@ export type ErrorCode =
   | 'item-overlap'
   | 'sunset-date'
   | 'override-overlap'
+  | 'not-your-turn'
+  | 'stage-unfilled'
+  | 'stage-reviewer-invalid'
+  | 'stage-reviewer-ineligible'
+  | 'grounds-retired'
+  | 'result-invalid'
+  | 'review-exists'
+  | 'not-ready'
 
 export interface FieldError {
   field: string

@@ -29,7 +29,7 @@ describe('커널 확장 (002 Foundational)', () => {
     const actor = await subjectOf(t, architect.id)
     const kernel = kernelOf(t)
     const { code } = await kernel.create(actor, {
-      ...draft({ type: 'REV', divisionCode: 'FIN' }),
+      ...draft({ type: 'CMP', divisionCode: 'FIN' }),
       divisionCodes: ['FIN', 'AIR'],
     })
     await approve(t, actor, actor, code, 1)
@@ -65,7 +65,7 @@ describe('커널 확장 (002 Foundational)', () => {
     const kernel = kernelOf(t)
     const { code } = await kernel.create(
       actor,
-      draft({ type: 'REV', divisionCode: 'FIN', body: { decision: '관리형 카프카를 쓴다' } }),
+      draft({ type: 'CMP', divisionCode: 'FIN', body: { decision: '관리형 카프카를 쓴다' } }),
     )
     expect(await codes('/artifacts?q=카프카', architect)).toEqual([code])
     expect(await codes('/artifacts?q=카프카', sales)).toEqual([])

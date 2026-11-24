@@ -51,6 +51,7 @@ model Artifact {
   principle          Principle?          @relation("principle")
   baseline           Baseline?           @relation("baseline")
   adr                Adr?                @relation("adr")
+  review             Review?             @relation("review")
   supersedingAdrs    Adr[]               @relation("adr_superseded_by")
   replacingBaselines Baseline[]          @relation("baseline_replacement")
   replacing          Principle[]         @relation("principle_replacement")
@@ -97,16 +98,17 @@ model ArtifactVersion {
   createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
-  artifact        Artifact                @relation(fields: [artifactId], references: [id])
-  references      ArtifactReference[]     @relation("from")
-  participants    ArtifactParticipant[]
-  comments        ArtifactComment[]
-  editors         ArtifactVersionEditor[]
-  reviews         ArtifactReviewRequest[]
-  baselineItems   BaselineItem[]
-  adrGroundItems  AdrGroundItem[]         @relation("adr_ground_items")
-  adrTechnologies AdrTechnology[]         @relation("adr_technologies")
-  adrSystems      AdrSystem[]             @relation("adr_systems")
+  artifact          Artifact                @relation(fields: [artifactId], references: [id])
+  references        ArtifactReference[]     @relation("from")
+  participants      ArtifactParticipant[]
+  comments          ArtifactComment[]
+  editors           ArtifactVersionEditor[]
+  reviews           ArtifactReviewRequest[]
+  baselineItems     BaselineItem[]
+  adrGroundItems    AdrGroundItem[]         @relation("adr_ground_items")
+  adrTechnologies   AdrTechnology[]         @relation("adr_technologies")
+  adrSystems        AdrSystem[]             @relation("adr_systems")
+  reviewGroundItems ReviewGroundItem[]      @relation("review_ground_items")
 
   @@unique([artifactId, versionNo])
   @@map("artifact_version")
@@ -134,9 +136,10 @@ model ArtifactReference {
   createdBy     String            @map("created_by") @db.Uuid
   createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz
 
-  from           ArtifactVersion @relation("from", fields: [fromVersionId], references: [id])
-  to             Artifact        @relation("target", fields: [toArtifactId], references: [id])
-  adrGroundItems AdrGroundItem[]
+  from              ArtifactVersion    @relation("from", fields: [fromVersionId], references: [id])
+  to                Artifact           @relation("target", fields: [toArtifactId], references: [id])
+  adrGroundItems    AdrGroundItem[]
+  reviewGroundItems ReviewGroundItem[]
 
   @@unique([fromVersionId, toArtifactId, relation])
   @@index([toArtifactId], map: "artifact_reference_target_idx")

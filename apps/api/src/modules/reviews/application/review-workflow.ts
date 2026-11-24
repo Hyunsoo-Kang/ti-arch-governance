@@ -17,6 +17,14 @@ import {
   type ReviewerState,
 } from '../domain/review.js'
 import { type ReviewerRequirement, unmetRequirements } from '../domain/reviewer-requirements.js'
+import {
+  type ApprovalStage,
+  checkStageAssignment,
+  checkTurn,
+  currentStage,
+  isFinalStage,
+  type StagedReviewer,
+} from '../domain/stages.js'
 import { insideArea } from './area-context.js'
 import { REVIEW_REPOSITORY, type ReviewRepository, type ReviewRequestRow } from './review.repository.js'
 import { type ReviewProfile, ReviewProfiles } from './review-profile.js'
@@ -28,6 +36,14 @@ type Version = Artifact['versions'][number]
 const ALL_DIVISIONS: DivisionCode[] = ['COMMON', 'FIN', 'AIR', 'LOG', 'MOB']
 const stateOf = (request: ReviewRequestRow): ReviewerState[] =>
   request.reviewers.map((r) => ({ userId: r.userId, decision: r.decision, removed: r.removedAt !== null }))
+const isStaged = (request: ReviewRequestRow): boolean => request.reviewers.some((r) => r.stage !== null)
+const stagedStateOf = (request: ReviewRequestRow): StagedReviewer[] =>
+  request.reviewers.flatMap((r) =>
+    r.stage === null
+      ? []
+      : [{ userId: r.userId, stage: r.stage, decision: r.decision, removed: r.removedAt !== null }],
+  )
+const ALL_AREAS: ArchitectArea[] = ['AA', 'TA', 'DA']
 
 /**
  * 지정 검토자 전원 승인 워크플로(ADR-0020). 영역 차이는 ReviewProfile로 받는다.
@@ -116,6 +132,167 @@ export class ReviewWorkflow implements OnModuleInit {
     )
   }
 
+  /** 단계 방식 후보(ADR-0022): 단계마다 그 영역·부문 아키텍트 중 이 버전 작성자·편집자를 뺀 사람 */
+  async stageCandidates(type: ArtifactType, actor: Subject, code: string, versionNo: number) {
+    const profile = this.profiles.get(type)
+    const { version } = await this.load(profile, actor, code, versionNo)
+    return this.stageCandidatesFor(profile, version, code, [actor.userId])
+  }
+
+  /** 단계 방식 결재 요청(ADR-0022): 단계마다 1명, 1단계 결재자에게만 차례를 준다 */
+  async requestStages(
+    type: ArtifactType,
+    actor: Subject,
+    code: string,
+    versionNo: number,
+    ifMatch: string | undefined,
+    assignment: readonly { order: number; userId: string }[],
+  ): Promise<void> {
+    const profile = this.profiles.get(type)
+    await insideArea(type, () =>
+      this.db.transaction(async () => {
+        const { artifact, version } = await this.load(profile, actor, code, versionNo)
+        await this.requireEditor(profile, actor, artifact)
+        if (!['draft', 'rejected'].includes(version.status) || version.approvedAt)
+          throw new DomainError('conflict', '작성 중·반려 버전만 결재를 요청할 수 있음')
+        if (ifMatch !== undefined && ifMatch !== `"${version.lock}"`)
+          throw new DomainError('conflict', '다른 변경이 먼저 저장됨')
+        if (await this.reviews.openRequest(version.id)) throw new DomainError('conflict', '이미 결재 중')
+        await profile.checkReady(version, code)
+        const line = await this.stageCandidatesFor(profile, version, code, [actor.userId])
+        checkStageAssignment(line, assignment)
+        for (const a of assignment) {
+          const stage = line.find((s) => s.order === a.order)
+          if (!stage?.candidates.some((c) => c.userId === a.userId))
+            throw new DomainError(
+              'stage-reviewer-invalid',
+              `${stage?.name ?? a.order} 단계를 맡을 수 없는 결재자`,
+              {
+                data: { stages: [a.order] },
+              },
+            )
+        }
+        const stages = [...assignment]
+          .sort((a, b) => a.order - b.order)
+          .map((a) => ({ userId: a.userId, stage: a.order }))
+        await this.reviews.createRequest({
+          versionId: version.id,
+          kind: 'approve',
+          requestedBy: actor.userId,
+          reason: null,
+          replacementArtifactId: null,
+          reviewerIds: stages.map((s) => s.userId),
+          stages,
+        })
+        await this.kernel.transition(actor, code, versionNo, 'in_review')
+        await this.kernel.setParticipants(
+          actor,
+          code,
+          versionNo,
+          stages.map((s) => s.userId),
+        )
+        for (const kind of [profile.kinds.rejected, profile.kinds.reviewerNeeded])
+          await this.inbox.completeWorkItems({ kind, sourceArtifactId: artifact.snapshot.id })
+        const first = stages[0]
+        if (first)
+          await this.assignStageTurn(
+            profile,
+            first.userId,
+            code,
+            versionNo,
+            artifact.snapshot.id,
+            1,
+            stages.length,
+          )
+        await this.audit.record({
+          action: `${profile.auditPrefix}.review_requested`,
+          targetType: 'artifact',
+          targetId: code,
+          after: {
+            citation: formatCitation(code, versionNo),
+            stages,
+            bodyHash: createHash('sha256').update(JSON.stringify(version.body)).digest('hex'),
+          },
+        })
+      }),
+    )
+  }
+
+  /** 단계 결재자 재지정(ADR-0022): 차례가 오지 않은 단계, 또는 자격을 잃은 현재 단계 결재자만 */
+  async replaceStageReviewer(
+    type: ArtifactType,
+    actor: Subject,
+    code: string,
+    versionNo: number,
+    order: number,
+    userId: string,
+  ): Promise<void> {
+    const profile = this.profiles.get(type)
+    await insideArea(type, () =>
+      this.db.transaction(async () => {
+        const { artifact, version } = await this.load(profile, actor, code, versionNo)
+        await this.requireEditor(profile, actor, artifact)
+        const request = await this.openRequestOf(version)
+        if (!isStaged(request)) throw new DomainError('conflict', '단계 결재가 아님')
+        const states = stagedStateOf(request)
+        const holder = states.find((r) => r.stage === order && !r.removed)
+        if (!holder || holder.decision !== 'pending')
+          throw new DomainError('conflict', '이미 결정한 단계는 바꿀 수 없음')
+        const line = await this.stageCandidatesFor(profile, version, code, [request.requestedBy])
+        const stage = line.find((s) => s.order === order)
+        const holderEligible = stage?.candidates.some((c) => c.userId === holder.userId) ?? false
+        const current = currentStage(states)
+        if (current === order && holderEligible)
+          throw new DomainError('conflict', '차례가 온 결재자는 자격을 잃었을 때만 바꿀 수 있음')
+        if (
+          !stage?.candidates.some((c) => c.userId === userId) ||
+          states.some((r) => !r.removed && r.userId === userId)
+        )
+          throw new DomainError(
+            'stage-reviewer-invalid',
+            `${stage?.name ?? order} 단계를 맡을 수 없는 결재자`,
+            {
+              data: { stages: [order] },
+            },
+          )
+        await this.reviews.replaceStageReviewer(
+          request.id,
+          holder.userId,
+          userId,
+          order,
+          actor.userId,
+          new Date(),
+        )
+        await this.inbox.completeWorkItems({
+          kind: this.turnKind(profile),
+          sourceArtifactId: artifact.snapshot.id,
+          assigneeId: holder.userId,
+        })
+        await this.inbox.completeWorkItems({
+          kind: profile.kinds.reviewerNeeded,
+          sourceArtifactId: artifact.snapshot.id,
+        })
+        await this.kernel.setParticipants(actor, code, versionNo, await this.activeReviewers(version))
+        if (current === order)
+          await this.assignStageTurn(
+            profile,
+            userId,
+            code,
+            versionNo,
+            artifact.snapshot.id,
+            order,
+            line.length,
+          )
+        await this.audit.record({
+          action: `${profile.auditPrefix}.reviewer_replaced`,
+          targetType: 'artifact',
+          targetId: code,
+          after: { citation: formatCitation(code, versionNo), stage: order, from: holder.userId, to: userId },
+        })
+      }),
+    )
+  }
+
   async requestDeprecation(
     type: ArtifactType,
     actor: Subject,
@@ -184,10 +361,8 @@ export class ReviewWorkflow implements OnModuleInit {
         if (request.kind !== 'approve') throw new DomainError('conflict', '승인 검토 요청이 아님')
         await this.reviews.closeRequest(request.id, 'withdrawn', new Date())
         await this.kernel.transition(actor, code, versionNo, 'draft')
-        await this.inbox.completeWorkItems({
-          kind: profile.kinds.review,
-          sourceArtifactId: artifact.snapshot.id,
-        })
+        for (const kind of new Set([profile.kinds.review, this.turnKind(profile)]))
+          await this.inbox.completeWorkItems({ kind, sourceArtifactId: artifact.snapshot.id })
         await this.audit.record({
           action: `${profile.auditPrefix}.review_withdrawn`,
           targetType: 'artifact',
@@ -211,6 +386,7 @@ export class ReviewWorkflow implements OnModuleInit {
         const { artifact, version } = await this.load(profile, actor, code, versionNo)
         await this.requireEditor(profile, actor, artifact)
         const request = await this.openRequestOf(version)
+        if (isStaged(request)) throw new DomainError('conflict', '단계 결재는 결재자 재지정만 할 수 있음')
         const fresh = userIds.filter((id) => !request.reviewers.some((r) => r.userId === id && !r.removedAt))
         await this.validReviewers(profile, artifact, version, [
           ...request.reviewers.filter((r) => !r.removedAt).map((r) => r.userId),
@@ -255,6 +431,7 @@ export class ReviewWorkflow implements OnModuleInit {
         const { artifact, version } = await this.load(profile, actor, code, versionNo)
         await this.requireEditor(profile, actor, artifact)
         const request = await this.openRequestOf(version)
+        if (isStaged(request)) throw new DomainError('conflict', '단계 결재는 결재자 재지정만 할 수 있음')
         const reviewer = stateOf(request).find((r) => r.userId === userId && !r.removed)
         if (!reviewer) throw new DomainError('not-found', '검토자 없음')
         checkRemovable(reviewer)
@@ -304,6 +481,8 @@ export class ReviewWorkflow implements OnModuleInit {
       decision: 'approve' | 'reject'
       comment?: string | undefined
       acknowledgeUnresolved?: boolean | undefined
+      /** 단계 방식 마지막 단계 승인의 영역 입력(예: 리뷰 결과) */
+      extra?: unknown
     },
   ): Promise<void> {
     const profile = this.profiles.get(type)
@@ -311,8 +490,22 @@ export class ReviewWorkflow implements OnModuleInit {
       this.db.transaction(async () => {
         const { artifact, version } = await this.load(profile, actor, code, versionNo)
         const request = await this.openRequestOf(version)
-        const me = request.reviewers.find((r) => r.userId === actor.userId && !r.removedAt)
-        if (!me || me.decision !== 'pending') throw new DomainError('forbidden', '지정 검토자가 아님')
+        const staged = isStaged(request)
+        let turn: { stage: number; final: boolean; total: number } | null = null
+        if (staged) {
+          const states = stagedStateOf(request)
+          const me = checkTurn(states, actor.userId)
+          const line = await this.stageCandidatesFor(profile, version, code, [request.requestedBy])
+          if (!line.find((s) => s.order === me.stage)?.candidates.some((c) => c.userId === actor.userId))
+            throw new DomainError(
+              'stage-reviewer-ineligible',
+              '결재 자격을 잃음 — 요청자가 결재자를 다시 지정해야 함',
+            )
+          turn = { stage: me.stage, final: isFinalStage(states, me.stage), total: line.length }
+        } else {
+          const me = request.reviewers.find((r) => r.userId === actor.userId && !r.removedAt)
+          if (!me || me.decision !== 'pending') throw new DomainError('forbidden', '지정 검토자가 아님')
+        }
         if (request.kind === 'deprecate') {
           if (actor.userId === request.requestedBy)
             throw new DomainError('forbidden', '폐기 요청자는 결정할 수 없음')
@@ -329,6 +522,8 @@ export class ReviewWorkflow implements OnModuleInit {
               errors: [{ field: 'acknowledgeUnresolved', message: String(unresolved) }],
             })
         }
+        if (input.decision === 'approve' && turn?.final)
+          await profile.checkFinal?.(version, code, input.extra)
         await this.reviews.decide(
           request.id,
           actor.userId,
@@ -336,11 +531,25 @@ export class ReviewWorkflow implements OnModuleInit {
           comment,
           new Date(),
         )
-        await this.inbox.completeWorkItems({
-          kind: this.reviewKind(profile, request),
-          sourceArtifactId: artifact.snapshot.id,
-          assigneeId: actor.userId,
-        })
+        for (const kind of new Set([this.reviewKind(profile, request), this.turnKind(profile)]))
+          await this.inbox.completeWorkItems({
+            kind,
+            sourceArtifactId: artifact.snapshot.id,
+            assigneeId: actor.userId,
+          })
+        if (turn && input.decision === 'approve' && !turn.final) {
+          const next = stagedStateOf(request).find((r) => !r.removed && r.stage === turn.stage + 1)
+          if (next)
+            await this.assignStageTurn(
+              profile,
+              next.userId,
+              code,
+              versionNo,
+              artifact.snapshot.id,
+              next.stage,
+              turn.total,
+            )
+        }
         await this.audit.record({
           action: `${profile.auditPrefix}.review_decided`,
           targetType: 'artifact',
@@ -350,15 +559,22 @@ export class ReviewWorkflow implements OnModuleInit {
             kind: request.kind,
             decision: input.decision,
             comment,
+            ...(turn ? { stage: turn.stage, extra: turn.final ? (input.extra ?? null) : null } : {}),
           },
         })
-        await this.settle(type, actor, code, versionNo)
+        await this.settle(type, actor, code, versionNo, input.extra)
       }),
     )
   }
 
   /** 남은 검토자 결정으로 요청을 닫을 수 있으면 닫고 커널 전이·후처리를 한다. */
-  async settle(type: ArtifactType, actor: Subject, code: string, versionNo: number): Promise<void> {
+  async settle(
+    type: ArtifactType,
+    actor: Subject,
+    code: string,
+    versionNo: number,
+    extra?: unknown,
+  ): Promise<void> {
     const profile = this.profiles.get(type)
     await insideArea(type, async () => {
       const { artifact, version } = await this.load(profile, actor, code, versionNo, true)
@@ -368,10 +584,8 @@ export class ReviewWorkflow implements OnModuleInit {
       if (outcome === 'pending') return
       const now = new Date()
       await this.reviews.closeRequest(request.id, outcome, now)
-      await this.inbox.completeWorkItems({
-        kind: this.reviewKind(profile, request),
-        sourceArtifactId: artifact.snapshot.id,
-      })
+      for (const kind of new Set([this.reviewKind(profile, request), this.turnKind(profile)]))
+        await this.inbox.completeWorkItems({ kind, sourceArtifactId: artifact.snapshot.id })
       const editors = (await this.reviews.editors([version.id])).get(version.id) ?? [version.createdBy]
       if (request.kind === 'deprecate') {
         if (outcome === 'approved') await this.onDeprecationApproved(profile, actor, code, request)
@@ -393,7 +607,13 @@ export class ReviewWorkflow implements OnModuleInit {
           request.reviewers.filter((r) => !r.removedAt).map((r) => r.userId),
         )
         await this.kernel.transition(actor, code, versionNo, 'approved')
-        await profile.afterApproved(actor, code, artifact.snapshot.id, await this.areaOf(profile, artifact))
+        await profile.afterApproved(
+          actor,
+          code,
+          artifact.snapshot.id,
+          await this.areaOf(profile, artifact),
+          extra,
+        )
         for (const userId of new Set([...editors, request.requestedBy]))
           await this.inbox.notify({
             recipientId: userId,
@@ -459,6 +679,21 @@ export class ReviewWorkflow implements OnModuleInit {
       const version = versions.find((v) => v.versionNo === versionNo)
       if (!version) continue
       const profile = this.profiles.get(artifact.snapshot.type)
+      if (isStaged(request)) {
+        // 단계 방식은 결재자를 빼지 않고 요청자에게 재지정을 맡긴다(ADR-0022)
+        const line = await this.stageCandidatesFor(profile, version, code, [request.requestedBy])
+        const mine = stagedStateOf(request).find((r) => r.userId === userId && !r.removed)
+        if (mine && !line.find((s) => s.order === mine.stage)?.candidates.some((c) => c.userId === userId))
+          await this.inbox.assign({
+            assigneeId: request.requestedBy,
+            kind: profile.kinds.reviewerNeeded,
+            sourceArtifactId: artifact.snapshot.id,
+            reason: '결재자가 자격을 잃었습니다',
+            title: `${formatCitation(code, versionNo)} ${mine.stage}단계 결재자를 다시 지정해 주세요`,
+            link: profile.link(code),
+          })
+        continue
+      }
       const area = await this.areaOf(profile, artifact)
       const scope = profile.scopeOf(version.body)
       const still = await this.architects.architects(area, scope)
@@ -650,6 +885,50 @@ export class ReviewWorkflow implements OnModuleInit {
         errors: [{ field: 'reviewerIds', message: `${missing.join(', ')} 부문 검토자가 필요합니다` }],
       })
     return unique
+  }
+
+  private turnKind(profile: ReviewProfile): string {
+    return profile.kinds.stageTurn ?? profile.kinds.review
+  }
+
+  private async stageCandidatesFor(
+    profile: ReviewProfile,
+    version: Version,
+    code: string,
+    exclude: readonly string[],
+  ): Promise<(ApprovalStage & { candidates: Awaited<ReturnType<ArchitectDirectory['architects']>> })[]> {
+    if (!profile.approvalStages) throw new DomainError('conflict', '단계 결재를 쓰지 않는 산출물')
+    const { stages, divisions } = await profile.approvalStages(version, code)
+    const editors = (await this.reviews.editors([version.id])).get(version.id) ?? []
+    const excluded = new Set([version.createdBy, ...editors, ...exclude])
+    return Promise.all(
+      stages.map(async (stage) => {
+        const found = new Map<string, Awaited<ReturnType<ArchitectDirectory['architects']>>[number]>()
+        for (const area of stage.area ? [stage.area] : ALL_AREAS)
+          for (const a of await this.architects.architects(area, divisions))
+            if (!found.has(a.userId)) found.set(a.userId, a)
+        return { ...stage, candidates: [...found.values()].filter((a) => !excluded.has(a.userId)) }
+      }),
+    )
+  }
+
+  private assignStageTurn(
+    profile: ReviewProfile,
+    userId: string,
+    code: string,
+    versionNo: number,
+    artifactId: string,
+    stage: number,
+    total: number,
+  ): Promise<unknown> {
+    return this.inbox.assign({
+      assigneeId: userId,
+      kind: this.turnKind(profile),
+      sourceArtifactId: artifactId,
+      reason: `${profile.noun} 결재 차례 (${stage}/${total} 단계)`,
+      title: `${formatCitation(code, versionNo)} 결재 차례입니다 (${stage}/${total} 단계)`,
+      link: profile.link(code),
+    })
   }
 
   private assignReview(

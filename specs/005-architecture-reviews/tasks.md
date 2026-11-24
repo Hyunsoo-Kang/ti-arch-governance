@@ -40,8 +40,8 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 
 **Purpose**: 기록·뼈대
 
-- [ ] T001 ADR-0022(검토 공통 모듈의 단계 결재 확장)를 Proposed로 쓰고 색인에 더한다: `docs/adr/0022-sequential-approval-stages.md`, `docs/adr/README.md`
-- [ ] T002 [P] `gate-reviews` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/gate-reviews/gate-reviews.module.ts`, `apps/api/src/modules/gate-reviews/index.ts`, `apps/api/src/app.module.ts`
+- [X] T001 ADR-0022(검토 공통 모듈의 단계 결재 확장)를 Proposed로 쓰고 색인에 더한다: `docs/adr/0022-sequential-approval-stages.md`, `docs/adr/README.md`
+- [X] T002 [P] `gate-reviews` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/gate-reviews/gate-reviews.module.ts`, `apps/api/src/modules/gate-reviews/index.ts`, `apps/api/src/app.module.ts`
 - [ ] T003 [P] 웹 메시지 네임스페이스 `reviews`와 사이드바 "리뷰" 그룹(목록), 리뷰 화면의 사이드바 주 버튼 "새 리뷰"(`prefix: '/reviews'`, 권한 `review.create`), 관리 메뉴 "리뷰 게이트": `apps/web/src/messages/ko.json`, `apps/web/src/app/(shell)/nav-items.ts`, `apps/web/src/app/(shell)/sidebar.tsx`
 
 ---
@@ -54,22 +54,22 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 
 ### Tests
 
-- [ ] T004 [P] 단계 결재 도메인 단위 테스트(`currentStage`, 단계 방식 `outcomeOf`: 모든 단계 승인·어느 단계 반려, 단계 연속성·한 사람 한 단계 검증) — data-model `ArtifactReviewer.stage`: `apps/api/src/modules/reviews/domain/stages.spec.ts`
-- [ ] T005 [P] 정책 단위 테스트: 그 부문 영업 역할만 가진 사용자는 REV를 읽을 수 없고, 같은 부문 수행팀·아키텍트는 기존 규칙대로, 영업이면서 아키텍트인 사용자는 읽음(R8): `apps/api/src/shared/authz/policy.spec.ts`
-- [ ] T006 [P] 템플릿 도메인 단위 테스트(체크리스트 항목 번호 매김·지운 번호 재사용 안 함·1~50개, 결재선 1~5단계·order 1..n, 게이트 이름 고유) — data-model `ReviewGate.nextItemNo`·`ReviewChecklistVersion.items`·`ReviewApprovalLineVersion.stages`·`ReviewGate.name`: `apps/api/src/modules/gate-reviews/domain/templates.spec.ts`
+- [X] T004 [P] 단계 결재 도메인 단위 테스트(`currentStage`, 단계 방식 `outcomeOf`: 모든 단계 승인·어느 단계 반려, 단계 연속성·한 사람 한 단계 검증) — data-model `ArtifactReviewer.stage`: `apps/api/src/modules/reviews/domain/stages.spec.ts`
+- [X] T005 [P] 정책 단위 테스트: 그 부문 영업 역할만 가진 사용자는 REV를 읽을 수 없고, 같은 부문 수행팀·아키텍트는 기존 규칙대로, 영업이면서 아키텍트인 사용자는 읽음(R8): `apps/api/src/shared/authz/policy.spec.ts`
+- [X] T006 [P] 템플릿 도메인 단위 테스트(체크리스트 항목 번호 매김·지운 번호 재사용 안 함·1~50개, 결재선 1~5단계·order 1..n, 게이트 이름 고유) — data-model `ReviewGate.nextItemNo`·`ReviewChecklistVersion.items`·`ReviewApprovalLineVersion.stages`·`ReviewGate.name`: `apps/api/src/modules/gate-reviews/domain/templates.spec.ts`
 - [ ] T007 [P] 통합 테스트: 검토 공통 단계 방식(가짜 프로필로 요청 → 2단계 결재자는 1단계 전 결정 불가 409 `not-your-turn` → 1단계 승인 후 2단계 할 일 → 반려·재요청 시 초기화 → `extra` 전달 → 단계 방식에서 `removeReviewer` 거부 → 현재 단계 결재자 자격 상실 시 409 `stage-reviewer-ineligible`·요청자 재지정 필요 할 일 → 재지정 후 진행), `POST /artifacts` REV 생성 거부, 영업 REV 일반 API 403: `apps/api/test/integration/review-stages.int.spec.ts`
 
 ### Implementation
 
-- [ ] T008 검토 공통 스키마·마이그레이션 `0021_review_stage` — data-model `ArtifactReviewer.stage`: `apps/api/prisma/schema/reviews.prisma`, `apps/api/prisma/migrations/0021_review_stage/migration.sql`
-- [ ] T009 검토 공통 단계 확장(R5): `ReviewProfile.approvalStages?`·`checkFinal?`·`afterApproved(…, extra)`, 단계별 후보(`stageCandidates`), 요청 `stages[{order,userId}]` 검증(422 `stage-unfilled`·`stage-reviewer-invalid`), `decide` 현재 단계 강제(409 `not-your-turn`)·`extra` 전달, 단계 방식에서 `removeReviewer` 금지, 자격 상실 감지(409 `stage-reviewer-ineligible` + `kinds.reviewerNeeded` 할 일), 승인 시 다음 단계 할 일(`kinds.stageTurn`), 처음 요청 시 1단계에만 할 일, `replaceStageReviewer`, 문제 코드 API·웹 등록: `apps/api/src/modules/reviews/domain/stages.ts`, `apps/api/src/modules/reviews/application/review-profile.ts`, `apps/api/src/modules/reviews/application/review-workflow.ts`, `apps/api/src/modules/reviews/infrastructure/prisma-review.repository.ts`, `apps/api/src/shared/problem/problem.ts`, `apps/api/src/shared/errors/domain-error.ts`, `apps/web/src/shared/lib/api/problem.ts`
-- [ ] T010 정책 `canRead` REV 영업 좁힘(R8), 일반 산출물 API의 REV 생성 차단, `users/get-me` 권한 이름 `review.create`·`review.gate.manage`·`review.template.edit`: `apps/api/src/shared/authz/policy.ts`, `apps/api/src/modules/artifacts/presentation/artifacts.controller.ts`, `apps/api/src/modules/users/application/get-me.query.ts`
-- [ ] T011 리뷰 스키마·마이그레이션 `0022_gate_reviews` — data-model `ReviewGate`·`ReviewChecklistVersion`·`ReviewApprovalLineVersion`·`ReviewCycle`·`Review`·`ReviewFinding`·`ReviewFindingEvent`(전 필드; 특히 `ReviewChecklistVersion.versionNo`·`ReviewApprovalLineVersion.versionNo`의 게이트별 고유, `Review.artifactId` PK·FK, `ReviewCycle.systemId` FK)와 `Review.cycleId`+`Review.gateId` 부분 고유(`Review.discardedAt IS NULL`), `ReviewCycle.name` 시스템별 대소문자 무시 고유, `ReviewGroundItem`: `apps/api/prisma/schema/gate-reviews.prisma`, `apps/api/prisma/migrations/0022_gate_reviews/migration.sql`
-- [ ] T012 템플릿 도메인(R4): 게이트(이름·순서·건너뛸 수 있음·사용 여부), 체크리스트 항목 번호·검증, 결재선 단계 검증 — data-model `ReviewGate.name`·`ReviewGate.description`·`ReviewGate.sortOrder`·`ReviewGate.skippable`·`ReviewGate.active`·`ReviewGate.nextItemNo`·`ReviewChecklistVersion.items`·`ReviewApprovalLineVersion.stages`(게이트는 삭제 없음, 사용 중지만): `apps/api/src/modules/gate-reviews/domain/templates.ts`
-- [ ] T013 게이트·템플릿 저장소와 응용 서비스(현재 버전 조회, 버전 발행 — data-model `ReviewChecklistVersion.versionNo`·`ReviewApprovalLineVersion.versionNo`, 감사 `review_gate.*`·`review_checklist.published`·`review_approval_line.published`), 템플릿 근거 인용 고정(승인 버전만, 기준선 항목은 `BaselineConformance.resolveItem`): `apps/api/src/modules/gate-reviews/infrastructure/prisma-gate.repository.ts`, `apps/api/src/modules/gate-reviews/application/gates.service.ts`
-- [ ] T014 기본 게이트·템플릿 시드(`seed:reviews`: 착수·설계·오픈 전, 게이트마다 4~6항목, 결재선 1단계 TA·2단계 영역 무관, 멱등)(R15): `apps/api/scripts/seed-reviews.ts`, `apps/api/package.json`
+- [X] T008 검토 공통 스키마·마이그레이션 `0021_review_stage` — data-model `ArtifactReviewer.stage`: `apps/api/prisma/schema/reviews.prisma`, `apps/api/prisma/migrations/0021_review_stage/migration.sql`
+- [X] T009 검토 공통 단계 확장(R5): `ReviewProfile.approvalStages?`·`checkFinal?`·`afterApproved(…, extra)`, 단계별 후보(`stageCandidates`), 요청 `stages[{order,userId}]` 검증(422 `stage-unfilled`·`stage-reviewer-invalid`), `decide` 현재 단계 강제(409 `not-your-turn`)·`extra` 전달, 단계 방식에서 `removeReviewer` 금지, 자격 상실 감지(409 `stage-reviewer-ineligible` + `kinds.reviewerNeeded` 할 일), 승인 시 다음 단계 할 일(`kinds.stageTurn`), 처음 요청 시 1단계에만 할 일, `replaceStageReviewer`, 문제 코드 API·웹 등록: `apps/api/src/modules/reviews/domain/stages.ts`, `apps/api/src/modules/reviews/application/review-profile.ts`, `apps/api/src/modules/reviews/application/review-workflow.ts`, `apps/api/src/modules/reviews/infrastructure/prisma-review.repository.ts`, `apps/api/src/shared/problem/problem.ts`, `apps/api/src/shared/errors/domain-error.ts`, `apps/web/src/shared/lib/api/problem.ts`
+- [X] T010 정책 `canRead` REV 영업 좁힘(R8), 일반 산출물 API의 REV 생성 차단, `users/get-me` 권한 이름 `review.create`·`review.gate.manage`·`review.template.edit`: `apps/api/src/shared/authz/policy.ts`, `apps/api/src/modules/artifacts/presentation/artifacts.controller.ts`, `apps/api/src/modules/users/application/get-me.query.ts`
+- [X] T011 리뷰 스키마·마이그레이션 `0022_gate_reviews` — data-model `ReviewGate`·`ReviewChecklistVersion`·`ReviewApprovalLineVersion`·`ReviewCycle`·`Review`·`ReviewFinding`·`ReviewFindingEvent`(전 필드; 특히 `ReviewChecklistVersion.versionNo`·`ReviewApprovalLineVersion.versionNo`의 게이트별 고유, `Review.artifactId` PK·FK, `ReviewCycle.systemId` FK)와 `Review.cycleId`+`Review.gateId` 부분 고유(`Review.discardedAt IS NULL`), `ReviewCycle.name` 시스템별 대소문자 무시 고유, `ReviewGroundItem`: `apps/api/prisma/schema/gate-reviews.prisma`, `apps/api/prisma/migrations/0022_gate_reviews/migration.sql`
+- [X] T012 템플릿 도메인(R4): 게이트(이름·순서·건너뛸 수 있음·사용 여부), 체크리스트 항목 번호·검증, 결재선 단계 검증 — data-model `ReviewGate.name`·`ReviewGate.description`·`ReviewGate.sortOrder`·`ReviewGate.skippable`·`ReviewGate.active`·`ReviewGate.nextItemNo`·`ReviewChecklistVersion.items`·`ReviewApprovalLineVersion.stages`(게이트는 삭제 없음, 사용 중지만): `apps/api/src/modules/gate-reviews/domain/templates.ts`
+- [X] T013 게이트·템플릿 저장소와 응용 서비스(현재 버전 조회, 버전 발행 — data-model `ReviewChecklistVersion.versionNo`·`ReviewApprovalLineVersion.versionNo`, 감사 `review_gate.*`·`review_checklist.published`·`review_approval_line.published`), 템플릿 근거 인용 고정(승인 버전만, 기준선 항목은 `BaselineConformance.resolveItem`): `apps/api/src/modules/gate-reviews/infrastructure/prisma-gate.repository.ts`, `apps/api/src/modules/gate-reviews/application/gates.service.ts`
+- [X] T014 기본 게이트·템플릿 시드(`seed:reviews`: 착수·설계·오픈 전, 게이트마다 4~6항목, 결재선 1단계 TA·2단계 영역 무관, 멱등)(R15): `apps/api/scripts/seed-reviews.ts`, `apps/api/package.json`
 - [ ] T015 OpenAPI 생성·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T016 002·003·004 회귀(단위·통합·E2E)를 돌려 단계 확장·정책 변경이 원칙·기준선·ADR 동작을 바꾸지 않았는지 확인한다
+- [X] T016 002·003·004 회귀(단위·통합·E2E)를 돌려 단계 확장·정책 변경이 원칙·기준선·ADR 동작을 바꾸지 않았는지 확인한다
 
 **Checkpoint**: 단계 결재가 공통 모듈에서 동작하고, 기준 데이터가 준비되며, 기존 기능 회귀가 없다.
 

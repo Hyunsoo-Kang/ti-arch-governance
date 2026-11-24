@@ -86,7 +86,7 @@ describe('사용자 관리 API (US2)', () => {
     const me = await call('get', '/me', user.cookie).expect(200)
     expect(me.body).toMatchObject({
       unassigned: false,
-      permissions: ['users.manage', 'taxonomy.manage', 'audit.read'],
+      permissions: ['users.manage', 'taxonomy.manage', 'audit.read', 'review.gate.manage', 'review.template.edit'],
     })
     await call('get', '/users', user.cookie).expect(200)
 

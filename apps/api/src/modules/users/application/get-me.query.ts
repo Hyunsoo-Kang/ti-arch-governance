@@ -23,6 +23,10 @@ export function permissionsOf(subject: Subject): string[] {
     ...admin,
     ...(architect ? ['principle.create', 'baseline.create', 'adr.create'] : []),
     ...(proposer ? ['adr.propose'] : []),
+    // 005: 리뷰 요청(수행팀·아키텍트), 게이트 관리(관리자), 템플릿 편집(관리자·아키텍트)
+    ...(architect || roles.includes('delivery') ? ['review.create'] : []),
+    ...(roles.includes('admin') ? ['review.gate.manage'] : []),
+    ...(architect || roles.includes('admin') ? ['review.template.edit'] : []),
   ]
 }
 

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import type { ArchitectArea, ArtifactType, DivisionCode, Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import type { ReviewerRequirement } from '../domain/reviewer-requirements.js'
+import type { ApprovalStage } from '../domain/stages.js'
 
 export interface ReviewKinds {
   review: string
@@ -9,6 +10,8 @@ export interface ReviewKinds {
   rejected: string
   reviewerNeeded: string
   approved: string
+  /** 단계 방식: 다음 단계 결재자에게 차례가 왔을 때(없으면 review) */
+  stageTurn?: string
 }
 
 /** 영역 모듈이 공통 검토 워크플로에 끼우는 차이점(ADR-0020). */
@@ -27,8 +30,17 @@ export interface ReviewProfile {
     version: { id: string; title: string; body: unknown; versionNo: number },
     code: string,
   ): Promise<void>
-  /** 전원 승인되어 커널 승인 전이가 끝난 뒤 */
-  afterApproved(actor: Subject, code: string, artifactId: string, area: ArchitectArea): Promise<void>
+  /**
+   * 전원 승인되어 커널 승인 전이가 끝난 뒤. extra는 단계 방식 마지막 결정의 영역 입력(리뷰 결과).
+   * 단계 방식 영역(REV)은 커널 영역이 없어 area가 비어 있을 수 있다.
+   */
+  afterApproved(
+    actor: Subject,
+    code: string,
+    artifactId: string,
+    area: ArchitectArea,
+    extra?: unknown,
+  ): Promise<void>
   /** 폐기 승인(또는 미승인 초안 즉시 폐기) 뒤 */
   afterDeprecated(artifactId: string, replacementArtifactId: string | null): Promise<void>
   /** 전원 승인 직후, 커널 승인 전이 직전의 마지막 확인(예: 기준선 재검사). 실패하면 DomainError를 던진다 */
@@ -40,6 +52,20 @@ export interface ReviewProfile {
    * 커널이 영역을 갖지 않는 유형(ADR)의 검토 영역. 없으면 커널 산출물의 영역을 쓴다.
    */
   areaOf?(artifactId: string): Promise<ArchitectArea>
+  /**
+   * 단계(순차) 결재(ADR-0022). 정의하면 요청은 단계별 결재자 1명씩을 받고, 현재 단계 결재자만 결정한다.
+   * divisions는 단계 결재자의 부문 요건(예: 시스템 소속 부문)이다.
+   */
+  approvalStages?(
+    version: { id: string; title: string; body: unknown; versionNo: number },
+    code: string,
+  ): Promise<{ stages: ApprovalStage[]; divisions: DivisionCode[] }>
+  /** 단계 방식 마지막 단계 승인 직전에 영역 입력(extra)을 검증한다. 실패하면 DomainError */
+  checkFinal?(
+    version: { id: string; title: string; body: unknown; versionNo: number },
+    code: string,
+    extra: unknown,
+  ): Promise<void>
   /**
    * 검토자 구성에 더하는 요건(ADR-0021). 검토 요청·검토자 제외·승인 직전에 확인한다.
    */

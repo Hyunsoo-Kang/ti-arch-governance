@@ -234,4 +234,28 @@ describe('권한 정책 (contracts/kernel.md)', () => {
       expect(authorize(subject([as('architect', 'LOG', 'TA')]), 'artifact.export', finAir())).toBe(false)
     })
   })
+
+  describe('리뷰(REV) 영업 가림 (005 FR-031, R8)', () => {
+    const review = (overrides: Partial<ArtifactResource> = {}) =>
+      approved({ type: 'REV', architectArea: null, ...overrides })
+
+    it('그 부문에서 영업 역할만 가진 사용자는 승인된 리뷰도 읽을 수 없다', () => {
+      expect(authorize(subject([as('sales', 'FIN')]), 'artifact.read', review())).toBe(false)
+      expect(
+        authorize(subject([as('sales', 'FIN')]), 'artifact.read', review({ divisionCodes: ['COMMON'] })),
+      ).toBe(false)
+    })
+
+    it('같은 부문 수행팀·아키텍트, 영업이면서 아키텍트인 사용자는 기존 규칙대로 읽는다', () => {
+      expect(authorize(subject([as('delivery', 'FIN')]), 'artifact.read', review())).toBe(true)
+      expect(authorize(subject([as('architect', 'FIN', 'TA')]), 'artifact.read', review())).toBe(true)
+      expect(
+        authorize(subject([as('sales', 'FIN'), as('architect', 'FIN', 'AA')]), 'artifact.read', review()),
+      ).toBe(true)
+    })
+
+    it('영업 가림은 리뷰에만 적용된다', () => {
+      expect(authorize(subject([as('sales', 'FIN')]), 'artifact.read', approved())).toBe(true)
+    })
+  })
 })

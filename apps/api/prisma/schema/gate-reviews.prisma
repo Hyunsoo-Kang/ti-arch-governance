@@ -1,0 +1,182 @@
+/// 005 아키텍처 리뷰(data-model). 게이트·템플릿·회차는 리뷰 모듈 기준 데이터(research R4)
+
+enum ReviewCycleStatus {
+  open
+  closed
+}
+
+enum ReviewResult {
+  pass
+  conditional
+}
+
+enum FindingSeverity {
+  high
+  medium
+  low
+}
+
+enum FindingStatus {
+  open
+  resolved
+  closed
+  accepted
+}
+
+enum FindingEventKind {
+  created
+  updated
+  resolved
+  closed
+  reopened
+  accepted
+  reassigned
+}
+
+/// 게이트(data-model ReviewGate). 삭제하지 않고 사용 중지만 한다
+model ReviewGate {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String   @db.VarChar(40)
+  description String?  @db.VarChar(500)
+  sortOrder   Int      @map("sort_order")
+  skippable   Boolean  @default(false)
+  active      Boolean  @default(true)
+  nextItemNo  Int      @default(1) @map("next_item_no")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  checklists    ReviewChecklistVersion[]
+  approvalLines ReviewApprovalLineVersion[]
+  reviews       Review[]
+
+  @@map("review_gate")
+}
+
+/// 체크리스트 템플릿 버전(data-model ReviewChecklistVersion)
+model ReviewChecklistVersion {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  gateId    String   @map("gate_id") @db.Uuid
+  versionNo Int      @map("version_no")
+  items     Json
+  createdBy String   @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  gate ReviewGate @relation(fields: [gateId], references: [id], onDelete: Restrict)
+
+  @@unique([gateId, versionNo], map: "review_checklist_version_gate_version_key")
+  @@map("review_checklist_version")
+}
+
+/// 결재선 틀 버전(data-model ReviewApprovalLineVersion)
+model ReviewApprovalLineVersion {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  gateId    String   @map("gate_id") @db.Uuid
+  versionNo Int      @map("version_no")
+  stages    Json
+  createdBy String   @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  gate ReviewGate @relation(fields: [gateId], references: [id], onDelete: Restrict)
+
+  @@unique([gateId, versionNo], map: "review_approval_line_version_gate_version_key")
+  @@map("review_approval_line_version")
+}
+
+/// 리뷰 회차(data-model ReviewCycle). (system_id, lower(name)) 고유는 마이그레이션의 식 인덱스
+model ReviewCycle {
+  id        String            @id @default(uuid(7)) @db.Uuid
+  systemId  String            @map("system_id") @db.Uuid
+  name      String            @db.VarChar(60)
+  startsOn  DateTime?         @map("starts_on") @db.Date
+  endsOn    DateTime?         @map("ends_on") @db.Date
+  status    ReviewCycleStatus @default(open)
+  createdBy String            @map("created_by") @db.Uuid
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  system  System   @relation(fields: [systemId], references: [id], onDelete: Restrict)
+  reviews Review[]
+
+  @@index([systemId], map: "review_cycle_system_idx")
+  @@map("review_cycle")
+}
+
+/// 리뷰 영역 행(data-model Review). (cycle_id, gate_id) 고유는 폐기되지 않은 리뷰만(부분 인덱스)
+model Review {
+  artifactId    String        @id @map("artifact_id") @db.Uuid
+  systemId      String        @map("system_id") @db.Uuid
+  cycleId       String        @map("cycle_id") @db.Uuid
+  gateId        String        @map("gate_id") @db.Uuid
+  result        ReviewResult?
+  resultAt      DateTime?     @map("result_at") @db.Timestamptz
+  nextFindingNo Int           @default(1) @map("next_finding_no")
+  discardedAt   DateTime?     @map("discarded_at") @db.Timestamptz
+
+  artifact Artifact        @relation("review", fields: [artifactId], references: [id], onDelete: Restrict)
+  system   System          @relation(fields: [systemId], references: [id], onDelete: Restrict)
+  cycle    ReviewCycle     @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  gate     ReviewGate      @relation(fields: [gateId], references: [id], onDelete: Restrict)
+  findings ReviewFinding[]
+
+  @@unique([cycleId, gateId], map: "review_cycle_gate_key", where: raw("discarded_at IS NULL"))
+  @@index([systemId, cycleId], map: "review_system_cycle_idx")
+  @@index([gateId], map: "review_gate_idx")
+  @@map("review")
+}
+
+/// 근거 기준선 항목 번호(data-model ReviewGroundItem, research R10)
+model ReviewGroundItem {
+  versionId   String @map("version_id") @db.Uuid
+  referenceId String @map("reference_id") @db.Uuid
+  itemNo      Int    @map("item_no")
+
+  version   ArtifactVersion   @relation("review_ground_items", fields: [versionId], references: [id], onDelete: Restrict)
+  reference ArtifactReference @relation(fields: [referenceId], references: [id], onDelete: Cascade)
+
+  @@id([versionId, referenceId, itemNo])
+  @@map("review_ground_item")
+}
+
+/// 지적사항(data-model ReviewFinding). 버전에 묶지 않고 리뷰에 속한다(R7)
+model ReviewFinding {
+  id               String          @id @default(uuid(7)) @db.Uuid
+  reviewId         String          @map("review_id") @db.Uuid
+  no               Int
+  title            String          @db.VarChar(120)
+  body             String          @default("")
+  severity         FindingSeverity
+  grounds          Json            @default("[]")
+  checklistItemNos Int[]           @default([]) @map("checklist_item_nos")
+  assigneeId       String          @map("assignee_id") @db.Uuid
+  dueOn            DateTime?       @map("due_on") @db.Date
+  status           FindingStatus   @default(open)
+  remindedAt       DateTime?       @map("reminded_at") @db.Timestamptz
+  createdBy        String          @map("created_by") @db.Uuid
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  review Review               @relation(fields: [reviewId], references: [artifactId], onDelete: Restrict)
+  events ReviewFindingEvent[]
+
+  @@unique([reviewId, no], map: "review_finding_review_no_key")
+  @@index([reviewId, status], map: "review_finding_review_status_idx")
+  @@index([assigneeId, status], map: "review_finding_assignee_idx")
+  @@index([status, dueOn], map: "review_finding_due_idx")
+  @@map("review_finding")
+}
+
+/// 지적사항 이력(data-model ReviewFindingEvent)
+model ReviewFindingEvent {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  findingId String           @map("finding_id") @db.Uuid
+  kind      FindingEventKind
+  actorId   String           @map("actor_id") @db.Uuid
+  note      String?          @db.VarChar(2000)
+  evidence  Json             @default("[]")
+  at        DateTime         @default(now()) @db.Timestamptz
+
+  finding ReviewFinding @relation(fields: [findingId], references: [id], onDelete: Restrict)
+
+  @@index([findingId, at], map: "review_finding_event_finding_idx")
+  @@map("review_finding_event")
+}

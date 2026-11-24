@@ -38,6 +38,9 @@ const ADMIN_ACTION_ROLES: Record<AdminAction, readonly Role[]> = {
   'technology.manage': ['admin'],
   'system.create': ['admin', 'architect', 'common_dev', 'delivery'],
   'system.manage': ['admin'],
+  // 005: 게이트는 관리자, 체크리스트·결재선 틀은 관리자·아키텍트(FR-001~FR-003)
+  'review.gate.manage': ['admin'],
+  'review.template.edit': ['admin', 'architect'],
 }
 
 function rolesIn(subject: Subject, division: DivisionCode): Assignment[] {
@@ -62,9 +65,22 @@ function isDivisionArchitect(subject: Subject, divisions: readonly DivisionCode[
   return rolesInAny(subject, divisions).some((a) => a.role === 'architect')
 }
 
+/**
+ * 리뷰(REV)는 영업에게 본문을 보이지 않는다(005 FR-031, research R8). 그 부문에서 영업 역할만 가진 사용자는 일반 산출물 API로
+ * 읽을 수 없고, 리뷰 모듈의 진행 응답만 받는다. 전사 공통 리뷰는 사용자의 모든 역할로 판정한다.
+ */
+function readsReviewOnlyAsSales(subject: Subject, resource: ArtifactResource): boolean {
+  if (resource.type !== 'REV' || isInvolved(subject, resource)) return false
+  const relevant = resource.divisionCodes.includes('COMMON')
+    ? subject.assignments
+    : rolesInAny(subject, resource.divisionCodes)
+  return relevant.length > 0 && relevant.every((a) => a.role === 'sales')
+}
+
 function canRead(subject: Subject, resource: ArtifactResource): boolean {
   if (hasRole(subject, 'admin') || hasRole(subject, 'auditor')) return true
   if (resource.authorId === subject.userId) return true
+  if (readsReviewOnlyAsSales(subject, resource)) return false
   if (resource.approved) {
     // 작성·담당·검토에 참여한 사람은 확정본도 본다(다른 부문에서 검토자로 지정된 아키텍트 포함, ADR-0021)
     return (

@@ -54,6 +54,7 @@ export class PrismaReviewRepository implements ReviewRepository {
     reason: string | null
     replacementArtifactId: string | null
     reviewerIds: readonly string[]
+    stages?: readonly { userId: string; stage: number }[]
   }): Promise<string> {
     const row = await this.db.client.artifactReviewRequest.create({
       data: {
@@ -62,7 +63,11 @@ export class PrismaReviewRepository implements ReviewRepository {
         requestedBy: input.requestedBy,
         reason: input.reason,
         replacementArtifactId: input.replacementArtifactId,
-        reviewers: { create: input.reviewerIds.map((userId) => ({ userId, addedBy: input.requestedBy })) },
+        reviewers: {
+          create: input.stages
+            ? input.stages.map(({ userId, stage }) => ({ userId, stage, addedBy: input.requestedBy }))
+            : input.reviewerIds.map((userId) => ({ userId, addedBy: input.requestedBy })),
+        },
       },
       select: { id: true },
     })
@@ -99,6 +104,25 @@ export class PrismaReviewRepository implements ReviewRepository {
     await this.db.client.artifactReviewer.update({
       where: { requestId_userId: { requestId, userId } },
       data: { decision, comment, decidedAt: at },
+    })
+  }
+
+  async replaceStageReviewer(
+    requestId: string,
+    fromUserId: string,
+    toUserId: string,
+    stage: number,
+    addedBy: string,
+    at: Date,
+  ): Promise<void> {
+    await this.db.client.artifactReviewer.update({
+      where: { requestId_userId: { requestId, userId: fromUserId } },
+      data: { removedAt: at },
+    })
+    await this.db.client.artifactReviewer.upsert({
+      where: { requestId_userId: { requestId, userId: toUserId } },
+      create: { requestId, userId: toUserId, stage, addedBy },
+      update: { stage, removedAt: null, decision: 'pending', decidedAt: null, comment: null, addedBy },
     })
   }
 

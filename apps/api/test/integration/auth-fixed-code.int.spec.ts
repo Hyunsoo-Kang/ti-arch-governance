@@ -29,7 +29,7 @@ describe('고정 코드 계정 (ADR-0017)', () => {
       { email: SERVICE, emailCode: CODE, smsCode: CODE, ...profile },
       [challenge],
     ).expect(201)
-    expect(joined.body).toMatchObject({ permissions: ['users.manage', 'taxonomy.manage', 'audit.read'] })
+    expect(joined.body).toMatchObject({ permissions: ['users.manage', 'taxonomy.manage', 'audit.read', 'review.gate.manage', 'review.template.edit'] })
 
     await backdateCodes(SERVICE, 2 * 60 * 1000)
     const sent = await post(t, '/auth/login/code', { email: SERVICE }).expect(202)
