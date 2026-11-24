@@ -557,6 +557,12 @@ describe('아키텍처 리뷰 (005)', () => {
     it('근거 원칙이 개정되면 승인 리뷰에 재검토 필요가 붙고, 옛 버전을 인용한 리뷰는 결재 요청이 막힌다', async () => {
       const prn = await approvedPrinciple()
       const grounds = [{ code: prn, versionNo: 1 }]
+      const candidates = (await call('get', '/reviews/ground-candidates?q=PRN', delivery).expect(200))
+        .body as {
+        code: string
+        versionNo: number
+      }[]
+      expect(candidates).toEqual([expect.objectContaining({ code: prn, versionNo: 1 })])
       const approved = await create(delivery)
       await fill(delivery, approved, 1, { grounds })
       expect((await version(delivery, approved)).body).toBeTruthy()

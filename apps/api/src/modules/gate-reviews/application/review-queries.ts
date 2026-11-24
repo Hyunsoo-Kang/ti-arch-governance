@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Prisma } from '../../../generated/prisma/client.js'
-import type { DivisionCode, Subject } from '../../../shared/authz/index.js'
+import { authorize, type DivisionCode, type Subject } from '../../../shared/authz/index.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { REVIEW_STORE, type ReviewStore } from './review.store.js'
 import { type ProgressSource, progressInclude, ReviewViews } from './review-views.js'
@@ -27,6 +27,76 @@ export class ReviewQueries {
     @Inject(REVIEW_STORE) private readonly store: ReviewStore,
     @Inject(Database) private readonly db: Database,
   ) {}
+
+  /**
+   * 근거 후보(FR-010): 볼 수 있는 승인·활성 원칙·기준선·ADR의 현재 승인 버전. 시스템을 주면 그 시스템을 대상으로 한 ADR을 앞에 둔다
+   */
+  async groundCandidates(actor: Subject, input: { q?: string | undefined; systemId?: string | undefined }) {
+    const q = input.q?.trim() ?? ''
+    const systemIds = input.systemId ? await this.store.systemFamily(input.systemId) : []
+    const rows = await this.db.client.artifact.findMany({
+      where: {
+        type: { in: ['PRN', 'BSL', 'ADR'] },
+        lifecycle: 'active',
+        approvedVersionNo: { not: null },
+        ...(q
+          ? {
+              OR: [
+                { code: { startsWith: q.toUpperCase() } },
+                { approvedTitle: { contains: q, mode: 'insensitive' } },
+              ],
+            }
+          : systemIds.length > 0
+            ? {
+                type: 'ADR',
+                versions: {
+                  some: { approvedAt: { not: null }, adrSystems: { some: { systemId: { in: systemIds } } } },
+                },
+              }
+            : {}),
+      },
+      select: {
+        code: true,
+        type: true,
+        architectArea: true,
+        authorId: true,
+        ownerId: true,
+        approvedVersionNo: true,
+        approvedTitle: true,
+        divisions: { select: { division: { select: { code: true } } } },
+        versions: {
+          where: { approvedAt: { not: null } },
+          select: { versionNo: true, adrSystems: { select: { systemId: true } } },
+        },
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: 60,
+    })
+    return rows
+      .filter((r) =>
+        authorize(actor, 'artifact.read', {
+          type: r.type,
+          architectArea: r.architectArea,
+          divisionCodes: r.divisions.map((d) => d.division.code as DivisionCode),
+          authorId: r.authorId,
+          ownerId: r.ownerId,
+          participantIds: [],
+          approved: true,
+        }),
+      )
+      .map((r) => ({
+        code: r.code,
+        type: r.type,
+        versionNo: r.approvedVersionNo ?? 1,
+        title: r.approvedTitle ?? '',
+        forSystem: r.versions.some(
+          (v) =>
+            v.versionNo === r.approvedVersionNo && v.adrSystems.some((s) => systemIds.includes(s.systemId)),
+        ),
+      }))
+      .sort((a, b) => Number(b.forSystem) - Number(a.forSystem))
+      .slice(0, 20)
+  }
 
   async search(actor: Subject, filter: ReviewListFilter) {
     const where: Prisma.ArtifactWhereInput[] = [{ type: 'REV' }]

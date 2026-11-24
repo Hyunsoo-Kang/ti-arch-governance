@@ -42,6 +42,8 @@ import {
   FindingInputDto,
   FindingTransitionDto,
   GateStatusDto,
+  GroundCandidateDto,
+  GroundCandidatesQueryDto,
   ListReviewsQueryDto,
   ReadinessDto,
   ReasonDto,
@@ -102,6 +104,19 @@ export class ReviewsController {
   @ApiProblems(400, 401, 403, 404, 409)
   create(@CurrentSubject() subject: Subject, @ValidBody(CreateReviewDto) body: CreateReviewDto) {
     return this.writer.create(subject, body)
+  }
+
+  @Get('reviews/ground-candidates')
+  @ApiOkResponse({
+    type: [GroundCandidateDto],
+    description: '근거 후보(승인 원칙·기준선·ADR, 시스템 ADR 우선) (FR-010)',
+  })
+  @ApiProblems(400, 401)
+  groundCandidates(
+    @CurrentSubject() subject: Subject,
+    @ValidQuery(GroundCandidatesQueryDto) query: GroundCandidatesQueryDto,
+  ) {
+    return this.queries.groundCandidates(subject, { q: query.q, systemId: query.systemId })
   }
 
   @Get('reviews/:code')

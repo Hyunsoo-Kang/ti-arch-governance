@@ -609,6 +609,19 @@ export class GateStatusDto {
   @ApiProperty({ type: ReviewProgressDto, nullable: true }) review: ReviewProgressDto | null
 }
 
+export class GroundCandidatesQueryDto {
+  @ApiPropertyOptional({ maxLength: 100 }) @IsOptional() @IsString() @MaxLength(100) q?: string
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() systemId?: string
+}
+
+export class GroundCandidateDto {
+  @ApiProperty() code: string
+  @ApiProperty({ enum: ['PRN', 'BSL', 'ADR'] }) type: 'PRN' | 'BSL' | 'ADR'
+  @ApiProperty() versionNo: number
+  @ApiProperty() title: string
+  @ApiProperty({ description: '이 리뷰 시스템을 대상으로 한 ADR' }) forSystem: boolean
+}
+
 /* ---------- 지적사항 ---------- */
 
 export class FindingInputDto {

@@ -143,7 +143,9 @@
             }
           }
         },
-        "tags": ["audit"]
+        "tags": [
+          "audit"
+        ]
       }
     },
     "/api/v1/inbox/work-items": {
@@ -220,7 +222,9 @@
             }
           }
         },
-        "tags": ["inbox"]
+        "tags": [
+          "inbox"
+        ]
       }
     },
     "/api/v1/inbox/notifications": {
@@ -287,7 +291,9 @@
             }
           }
         },
-        "tags": ["inbox"]
+        "tags": [
+          "inbox"
+        ]
       }
     },
     "/api/v1/inbox/notifications/read": {
@@ -329,7 +335,9 @@
             }
           }
         },
-        "tags": ["inbox"]
+        "tags": [
+          "inbox"
+        ]
       }
     },
     "/api/v1/me": {
@@ -358,7 +366,9 @@
             }
           }
         },
-        "tags": ["me"]
+        "tags": [
+          "me"
+        ]
       }
     },
     "/api/v1/me/preferences": {
@@ -400,7 +410,9 @@
             }
           }
         },
-        "tags": ["me"]
+        "tags": [
+          "me"
+        ]
       }
     },
     "/api/v1/org": {
@@ -422,7 +434,9 @@
             }
           }
         },
-        "tags": ["divisions"]
+        "tags": [
+          "divisions"
+        ]
       }
     },
     "/api/v1/divisions": {
@@ -444,7 +458,9 @@
             }
           }
         },
-        "tags": ["divisions"]
+        "tags": [
+          "divisions"
+        ]
       }
     },
     "/api/v1/users": {
@@ -542,7 +558,9 @@
             }
           }
         },
-        "tags": ["users"]
+        "tags": [
+          "users"
+        ]
       }
     },
     "/api/v1/users/{userId}": {
@@ -600,7 +618,9 @@
             }
           }
         },
-        "tags": ["users"]
+        "tags": [
+          "users"
+        ]
       },
       "patch": {
         "operationId": "Users_status",
@@ -679,7 +699,9 @@
             }
           }
         },
-        "tags": ["users"]
+        "tags": [
+          "users"
+        ]
       }
     },
     "/api/v1/users/{userId}/roles": {
@@ -767,7 +789,9 @@
             }
           }
         },
-        "tags": ["users"]
+        "tags": [
+          "users"
+        ]
       }
     },
     "/api/v1/users/{userId}/roles/{assignmentId}": {
@@ -836,7 +860,9 @@
             }
           }
         },
-        "tags": ["users"]
+        "tags": [
+          "users"
+        ]
       }
     },
     "/api/v1/auth/signup/email-code": {
@@ -905,7 +931,9 @@
             }
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/v1/auth/signup/sms-code": {
@@ -974,7 +1002,9 @@
             }
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/v1/auth/signup/check": {
@@ -1016,7 +1046,9 @@
             }
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/v1/auth/signup/verify": {
@@ -1075,7 +1107,9 @@
             }
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/v1/auth/login/code": {
@@ -1144,7 +1178,9 @@
             }
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/v1/auth/login/verify": {
@@ -1193,7 +1229,9 @@
             }
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/v1/auth/logout": {
@@ -1215,7 +1253,9 @@
             }
           }
         },
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/v1/admin/emergency-codes": {
@@ -1284,7 +1324,9 @@
             }
           }
         },
-        "tags": ["users"]
+        "tags": [
+          "users"
+        ]
       }
     },
     "/api/v1/artifacts": {
@@ -1420,7 +1462,9 @@
             }
           }
         },
-        "tags": ["artifacts"]
+        "tags": [
+          "artifacts"
+        ]
       }
     },
     "/api/v1/artifacts/{code}": {
@@ -1469,7 +1513,9 @@
             }
           }
         },
-        "tags": ["artifacts"]
+        "tags": [
+          "artifacts"
+        ]
       }
     },
     "/api/v1/artifacts/{code}/versions/{versionNo}": {
@@ -1526,7 +1572,9 @@
             }
           }
         },
-        "tags": ["artifacts"]
+        "tags": [
+          "artifacts"
+        ]
       }
     },
     "/api/v1/artifacts/{code}/links": {
@@ -1575,7 +1623,9 @@
             }
           }
         },
-        "tags": ["artifacts"]
+        "tags": [
+          "artifacts"
+        ]
       }
     },
     "/api/v1/artifacts/{code}/metadata": {
@@ -1673,7 +1723,9 @@
             }
           }
         },
-        "tags": ["artifacts"]
+        "tags": [
+          "artifacts"
+        ]
       }
     },
     "/api/v1/artifacts/{code}/deprecate": {
@@ -1762,7 +1814,9 @@
             }
           }
         },
-        "tags": ["artifacts"]
+        "tags": [
+          "artifacts"
+        ]
       }
     },
     "/api/v1/artifacts/{code}/versions/{versionNo}/comments": {
@@ -1821,7 +1875,9 @@
             }
           }
         },
-        "tags": ["comments"]
+        "tags": [
+          "comments"
+        ]
       },
       "post": {
         "operationId": "Comments_add",
@@ -1915,7 +1971,9 @@
             }
           }
         },
-        "tags": ["comments"]
+        "tags": [
+          "comments"
+        ]
       }
     },
     "/api/v1/artifacts/{code}/comments/{commentId}/resolution": {
@@ -1994,7 +2052,9 @@
             }
           }
         },
-        "tags": ["comments"]
+        "tags": [
+          "comments"
+        ]
       },
       "delete": {
         "operationId": "Comments_reopen",
@@ -2071,7 +2131,9 @@
             }
           }
         },
-        "tags": ["comments"]
+        "tags": [
+          "comments"
+        ]
       }
     },
     "/api/v1/taxonomy/terms": {
@@ -2131,7 +2193,9 @@
             }
           }
         },
-        "tags": ["taxonomy"]
+        "tags": [
+          "taxonomy"
+        ]
       },
       "post": {
         "operationId": "Taxonomy_create",
@@ -2188,7 +2252,9 @@
             }
           }
         },
-        "tags": ["taxonomy"]
+        "tags": [
+          "taxonomy"
+        ]
       }
     },
     "/api/v1/taxonomy/terms/{termId}": {
@@ -2266,7 +2332,9 @@
             }
           }
         },
-        "tags": ["taxonomy"]
+        "tags": [
+          "taxonomy"
+        ]
       },
       "delete": {
         "operationId": "Taxonomy_remove",
@@ -2325,7 +2393,9 @@
             }
           }
         },
-        "tags": ["taxonomy"]
+        "tags": [
+          "taxonomy"
+        ]
       }
     },
     "/api/v1/tags/suggest": {
@@ -2378,7 +2448,9 @@
             }
           }
         },
-        "tags": ["taxonomy"]
+        "tags": [
+          "taxonomy"
+        ]
       }
     },
     "/api/v1/technologies": {
@@ -2458,7 +2530,9 @@
             }
           }
         },
-        "tags": ["technologies"]
+        "tags": [
+          "technologies"
+        ]
       },
       "post": {
         "operationId": "Technology_create",
@@ -2525,7 +2599,9 @@
             }
           }
         },
-        "tags": ["technologies"]
+        "tags": [
+          "technologies"
+        ]
       }
     },
     "/api/v1/technologies/{id}": {
@@ -2613,7 +2689,9 @@
             }
           }
         },
-        "tags": ["technologies"]
+        "tags": [
+          "technologies"
+        ]
       },
       "get": {
         "operationId": "Technology_get",
@@ -2659,7 +2737,9 @@
             }
           }
         },
-        "tags": ["technologies"]
+        "tags": [
+          "technologies"
+        ]
       }
     },
     "/api/v1/technologies/{id}/merge": {
@@ -2737,7 +2817,9 @@
             }
           }
         },
-        "tags": ["technologies"]
+        "tags": [
+          "technologies"
+        ]
       }
     },
     "/api/v1/technologies/{id}/relations": {
@@ -2825,7 +2907,9 @@
             }
           }
         },
-        "tags": ["technologies"]
+        "tags": [
+          "technologies"
+        ]
       }
     },
     "/api/v1/technologies/{id}/relations/{relationId}": {
@@ -2884,7 +2968,9 @@
             }
           }
         },
-        "tags": ["technologies"]
+        "tags": [
+          "technologies"
+        ]
       }
     },
     "/api/v1/systems": {
@@ -2963,7 +3049,9 @@
             }
           }
         },
-        "tags": ["systems"]
+        "tags": [
+          "systems"
+        ]
       },
       "post": {
         "operationId": "System_create",
@@ -3030,7 +3118,9 @@
             }
           }
         },
-        "tags": ["systems"]
+        "tags": [
+          "systems"
+        ]
       }
     },
     "/api/v1/systems/{id}": {
@@ -3118,7 +3208,9 @@
             }
           }
         },
-        "tags": ["systems"]
+        "tags": [
+          "systems"
+        ]
       }
     },
     "/api/v1/systems/{id}/merge": {
@@ -3196,7 +3288,9 @@
             }
           }
         },
-        "tags": ["systems"]
+        "tags": [
+          "systems"
+        ]
       }
     },
     "/api/v1/search": {
@@ -3249,7 +3343,9 @@
             }
           }
         },
-        "tags": ["search"]
+        "tags": [
+          "search"
+        ]
       }
     },
     "/api/v1/principles/catalog": {
@@ -3263,7 +3359,12 @@
             "description": "이 부문과 전사 공통 원칙만",
             "schema": {
               "type": "string",
-              "enum": ["FIN", "AIR", "LOG", "MOB"]
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
             }
           }
         ],
@@ -3302,7 +3403,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       }
     },
     "/api/v1/principles/catalog/moves": {
@@ -3364,7 +3467,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       }
     },
     "/api/v1/principles/exports": {
@@ -3433,7 +3538,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       }
     },
     "/api/v1/principles": {
@@ -3463,7 +3570,12 @@
             "description": "이 부문이 범위에 든 원칙과 전사 공통",
             "schema": {
               "type": "string",
-              "enum": ["FIN", "AIR", "LOG", "MOB"]
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
             }
           },
           {
@@ -3560,7 +3672,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       },
       "post": {
         "operationId": "Principles_create",
@@ -3617,7 +3731,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       }
     },
     "/api/v1/principles/{code}": {
@@ -3666,7 +3782,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       }
     },
     "/api/v1/principles/{code}/versions/{versionNo}": {
@@ -3723,7 +3841,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       },
       "patch": {
         "operationId": "Principles_saveDraft",
@@ -3827,7 +3947,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       }
     },
     "/api/v1/principles/{code}/versions/{versionNo}/reviewer-candidates": {
@@ -3887,7 +4009,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       }
     },
     "/api/v1/principles/{code}/versions/{versionNo}/review-request": {
@@ -3993,7 +4117,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       },
       "delete": {
         "operationId": "Principles_withdraw",
@@ -4061,7 +4187,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       }
     },
     "/api/v1/principles/{code}/versions/{versionNo}/review-request/reviewers": {
@@ -4158,7 +4286,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       }
     },
     "/api/v1/principles/{code}/versions/{versionNo}/review-request/reviewers/{userId}": {
@@ -4243,7 +4373,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       }
     },
     "/api/v1/principles/{code}/versions/{versionNo}/decisions": {
@@ -4340,7 +4472,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       }
     },
     "/api/v1/principles/{code}/revisions": {
@@ -4419,7 +4553,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       }
     },
     "/api/v1/principles/{code}/deprecation-request": {
@@ -4504,7 +4640,9 @@
             }
           }
         },
-        "tags": ["principles"]
+        "tags": [
+          "principles"
+        ]
       }
     },
     "/api/v1/baselines/radar": {
@@ -4526,7 +4664,12 @@
             "description": "고르면 전사 공통 + 그 부문, 부문 재정의 적용",
             "schema": {
               "type": "string",
-              "enum": ["FIN", "AIR", "LOG", "MOB"]
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
             }
           }
         ],
@@ -4562,7 +4705,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines/exports": {
@@ -4631,7 +4776,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines": {
@@ -4661,7 +4808,12 @@
             "description": "이 부문이 범위에 든 기준선과 전사 공통",
             "schema": {
               "type": "string",
-              "enum": ["FIN", "AIR", "LOG", "MOB"]
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
             }
           },
           {
@@ -4760,7 +4912,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       },
       "post": {
         "operationId": "Baselines_create",
@@ -4817,7 +4971,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines/{code}": {
@@ -4866,7 +5022,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines/{code}/versions/{versionNo}": {
@@ -4923,7 +5081,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       },
       "patch": {
         "operationId": "Baselines_saveDraft",
@@ -5027,7 +5187,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines/{code}/versions/{versionNo}/grounds-candidates": {
@@ -5096,7 +5258,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines/{code}/versions/{versionNo}/base-candidates": {
@@ -5156,7 +5320,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines/{code}/versions/{versionNo}/reviewer-candidates": {
@@ -5216,7 +5382,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines/{code}/versions/{versionNo}/review-request": {
@@ -5322,7 +5490,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       },
       "delete": {
         "operationId": "Baselines_withdraw",
@@ -5390,7 +5560,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines/{code}/versions/{versionNo}/review-request/reviewers": {
@@ -5487,7 +5659,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines/{code}/versions/{versionNo}/review-request/reviewers/{userId}": {
@@ -5572,7 +5746,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines/{code}/versions/{versionNo}/decisions": {
@@ -5669,7 +5845,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines/{code}/revisions": {
@@ -5748,7 +5926,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines/{code}/deprecation-request": {
@@ -5833,7 +6013,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/baselines/{code}/versions/{versionNo}/needs-review": {
@@ -5913,7 +6095,9 @@
             }
           }
         },
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/adrs": {
@@ -5945,7 +6129,12 @@
             "description": "이 부문이 범위에 든 ADR과 전사 공통",
             "schema": {
               "type": "string",
-              "enum": ["FIN", "AIR", "LOG", "MOB"]
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
             }
           },
           {
@@ -6063,7 +6252,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       },
       "post": {
         "operationId": "Adrs_create",
@@ -6120,7 +6311,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/exports": {
@@ -6189,7 +6382,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/timeline": {
@@ -6250,7 +6445,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/graph": {
@@ -6298,7 +6495,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/technology-decision-counts": {
@@ -6350,7 +6549,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/technologies/{id}/decisions": {
@@ -6401,7 +6602,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}": {
@@ -6450,7 +6653,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/versions/{versionNo}": {
@@ -6507,7 +6712,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       },
       "patch": {
         "operationId": "Adrs_saveDraft",
@@ -6611,7 +6818,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/takeover": {
@@ -6680,7 +6889,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/proposal-return": {
@@ -6762,7 +6973,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/supersede-draft": {
@@ -6831,7 +7044,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/versions/{versionNo}/grounds-candidates": {
@@ -6870,7 +7085,10 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["principle", "baseline"]
+              "enum": [
+                "principle",
+                "baseline"
+              ]
             }
           }
         ],
@@ -6909,7 +7127,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/versions/{versionNo}/supersede-candidates": {
@@ -6948,7 +7168,10 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["principle", "baseline"]
+              "enum": [
+                "principle",
+                "baseline"
+              ]
             }
           }
         ],
@@ -6987,7 +7210,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/versions/{versionNo}/reviewer-candidates": {
@@ -7047,7 +7272,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/versions/{versionNo}/review-request": {
@@ -7153,7 +7380,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       },
       "delete": {
         "operationId": "Adrs_withdraw",
@@ -7221,7 +7450,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/versions/{versionNo}/review-request/reviewers": {
@@ -7318,7 +7549,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/versions/{versionNo}/review-request/reviewers/{userId}": {
@@ -7403,7 +7636,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/versions/{versionNo}/decisions": {
@@ -7500,7 +7735,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/revisions": {
@@ -7579,7 +7816,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/deprecation-request": {
@@ -7664,7 +7903,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/adrs/{code}/versions/{versionNo}/needs-review": {
@@ -7744,7 +7985,9 @@
             }
           }
         },
-        "tags": ["adrs"]
+        "tags": [
+          "adrs"
+        ]
       }
     },
     "/api/v1/reviews": {
@@ -7757,7 +8000,13 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["draft", "in_review", "approved", "rejected", "discarded"]
+              "enum": [
+                "draft",
+                "in_review",
+                "approved",
+                "rejected",
+                "discarded"
+              ]
             }
           },
           {
@@ -7766,7 +8015,10 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["pass", "conditional"]
+              "enum": [
+                "pass",
+                "conditional"
+              ]
             }
           },
           {
@@ -7775,7 +8027,13 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["COMMON", "FIN", "AIR", "LOG", "MOB"]
+              "enum": [
+                "COMMON",
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
             }
           },
           {
@@ -7881,7 +8139,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       },
       "post": {
         "operationId": "Reviews_create",
@@ -7958,7 +8218,72 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/reviews/ground-candidates": {
+      "get": {
+        "operationId": "Reviews_groundCandidates",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "systemId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "근거 후보(승인 원칙·기준선·ADR, 시스템 ADR 우선) (FR-010)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GroundCandidateDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}": {
@@ -8007,7 +8332,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/versions/{versionNo}": {
@@ -8064,7 +8391,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       },
       "put": {
         "operationId": "Reviews_save",
@@ -8168,7 +8497,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/readiness": {
@@ -8217,7 +8548,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/versions/{versionNo}/stage-candidates": {
@@ -8277,7 +8610,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/versions/{versionNo}/review-request": {
@@ -8386,7 +8721,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       },
       "delete": {
         "operationId": "Reviews_withdraw",
@@ -8454,7 +8791,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/versions/{versionNo}/stages/{order}/reviewer": {
@@ -8562,7 +8901,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/versions/{versionNo}/decisions": {
@@ -8662,7 +9003,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/revision": {
@@ -8731,7 +9074,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/discard": {
@@ -8813,7 +9158,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/review-completion": {
@@ -8885,7 +9232,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/compare": {
@@ -8960,7 +9309,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/export": {
@@ -9039,7 +9390,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/findings": {
@@ -9091,7 +9444,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       },
       "post": {
         "operationId": "Reviews_addFinding",
@@ -9178,7 +9533,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/findings/{no}": {
@@ -9275,7 +9632,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/reviews/{code}/findings/{no}/transitions": {
@@ -9372,7 +9731,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/systems/{systemId}/review-cycles": {
@@ -9433,7 +9794,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/review-cycles/{cycleId}": {
@@ -9521,7 +9884,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/review-cycles/{cycleId}/gates": {
@@ -9582,7 +9947,9 @@
             }
           }
         },
-        "tags": ["reviews"]
+        "tags": [
+          "reviews"
+        ]
       }
     },
     "/api/v1/review-gates": {
@@ -9614,7 +9981,9 @@
             }
           }
         },
-        "tags": ["review-gates"]
+        "tags": [
+          "review-gates"
+        ]
       },
       "post": {
         "operationId": "Gates_create",
@@ -9681,7 +10050,9 @@
             }
           }
         },
-        "tags": ["review-gates"]
+        "tags": [
+          "review-gates"
+        ]
       }
     },
     "/api/v1/review-gates/order": {
@@ -9733,7 +10104,9 @@
             }
           }
         },
-        "tags": ["review-gates"]
+        "tags": [
+          "review-gates"
+        ]
       }
     },
     "/api/v1/review-gates/{gateId}": {
@@ -9821,7 +10194,9 @@
             }
           }
         },
-        "tags": ["review-gates"]
+        "tags": [
+          "review-gates"
+        ]
       }
     },
     "/api/v1/review-gates/{gateId}/checklist": {
@@ -9877,7 +10252,9 @@
             }
           }
         },
-        "tags": ["review-gates"]
+        "tags": [
+          "review-gates"
+        ]
       },
       "post": {
         "operationId": "Gates_publishChecklist",
@@ -9953,7 +10330,9 @@
             }
           }
         },
-        "tags": ["review-gates"]
+        "tags": [
+          "review-gates"
+        ]
       }
     },
     "/api/v1/review-gates/{gateId}/approval-line": {
@@ -10009,7 +10388,9 @@
             }
           }
         },
-        "tags": ["review-gates"]
+        "tags": [
+          "review-gates"
+        ]
       },
       "post": {
         "operationId": "Gates_publishLine",
@@ -10085,7 +10466,9 @@
             }
           }
         },
-        "tags": ["review-gates"]
+        "tags": [
+          "review-gates"
+        ]
       }
     }
   },
@@ -10121,7 +10504,11 @@
             "description": "false면 \"비활성 사용자\"로 표시"
           }
         },
-        "required": ["id", "name", "active"]
+        "required": [
+          "id",
+          "name",
+          "active"
+        ]
       },
       "AuditEntryDto": {
         "type": "object",
@@ -10144,7 +10531,10 @@
             ]
           },
           "actorEmail": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "action": {
             "type": "string",
@@ -10155,13 +10545,22 @@
             "example": "user"
           },
           "targetId": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "before": {
-            "type": ["object", "null"]
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "after": {
-            "type": ["object", "null"]
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "traceId": {
             "type": "string"
@@ -10190,7 +10589,10 @@
             }
           },
           "nextCursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "total": {
             "type": "number",
@@ -10201,7 +10603,12 @@
             "description": "페이지 번호. 커서로 조회하면 1"
           }
         },
-        "required": ["items", "nextCursor", "total", "page"]
+        "required": [
+          "items",
+          "nextCursor",
+          "total",
+          "page"
+        ]
       },
       "FieldErrorDto": {
         "type": "object",
@@ -10213,7 +10620,10 @@
             "type": "string"
           }
         },
-        "required": ["field", "message"]
+        "required": [
+          "field",
+          "message"
+        ]
       },
       "ProblemDto": {
         "type": "object",
@@ -10241,11 +10651,22 @@
             }
           }
         },
-        "required": ["type", "title", "status", "traceId"]
+        "required": [
+          "type",
+          "title",
+          "status",
+          "traceId"
+        ]
       },
       "DivisionCode": {
         "type": "string",
-        "enum": ["COMMON", "FIN", "AIR", "LOG", "MOB"]
+        "enum": [
+          "COMMON",
+          "FIN",
+          "AIR",
+          "LOG",
+          "MOB"
+        ]
       },
       "WorkItemDto": {
         "type": "object",
@@ -10262,19 +10683,31 @@
             "type": "string"
           },
           "source": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "원천 산출물 인용"
           },
           "link": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "앱 내부 이동 경로"
           },
           "dueAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "doneAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "createdAt": {
@@ -10282,7 +10715,16 @@
             "format": "date-time"
           }
         },
-        "required": ["id", "kind", "reason", "source", "link", "dueAt", "doneAt", "createdAt"]
+        "required": [
+          "id",
+          "kind",
+          "reason",
+          "source",
+          "link",
+          "dueAt",
+          "doneAt",
+          "createdAt"
+        ]
       },
       "WorkItemPageDto": {
         "type": "object",
@@ -10294,10 +10736,16 @@
             }
           },
           "nextCursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
-        "required": ["items", "nextCursor"]
+        "required": [
+          "items",
+          "nextCursor"
+        ]
       },
       "NotificationDto": {
         "type": "object",
@@ -10316,7 +10764,10 @@
             "type": "string"
           },
           "readAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "createdAt": {
@@ -10324,7 +10775,14 @@
             "format": "date-time"
           }
         },
-        "required": ["id", "kind", "title", "link", "readAt", "createdAt"]
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "link",
+          "readAt",
+          "createdAt"
+        ]
       },
       "NotificationPageDto": {
         "type": "object",
@@ -10339,10 +10797,17 @@
             "type": "number"
           },
           "nextCursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
-        "required": ["items", "unreadCount", "nextCursor"]
+        "required": [
+          "items",
+          "unreadCount",
+          "nextCursor"
+        ]
       },
       "MarkReadDto": {
         "type": "object",
@@ -10362,7 +10827,10 @@
       },
       "UserStatus": {
         "type": "string",
-        "enum": ["active", "inactive"]
+        "enum": [
+          "active",
+          "inactive"
+        ]
       },
       "OrgUnitRefDto": {
         "type": "object",
@@ -10376,7 +10844,10 @@
             "example": "DX컨설팅담당"
           }
         },
-        "required": ["code", "name"]
+        "required": [
+          "code",
+          "name"
+        ]
       },
       "TeamRefDto": {
         "type": "object",
@@ -10393,11 +10864,22 @@
             "$ref": "#/components/schemas/OrgUnitRefDto"
           }
         },
-        "required": ["code", "name", "orgUnit"]
+        "required": [
+          "code",
+          "name",
+          "orgUnit"
+        ]
       },
       "Role": {
         "type": "string",
-        "enum": ["admin", "architect", "common_dev", "delivery", "sales", "auditor"]
+        "enum": [
+          "admin",
+          "architect",
+          "common_dev",
+          "delivery",
+          "sales",
+          "auditor"
+        ]
       },
       "DivisionDto": {
         "type": "object",
@@ -10417,7 +10899,11 @@
             "type": "string"
           }
         },
-        "required": ["id", "code", "name"]
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
       },
       "RoleAssignmentDto": {
         "type": "object",
@@ -10434,8 +10920,16 @@
             ]
           },
           "architectArea": {
-            "type": ["string", "null"],
-            "enum": ["AA", "TA", "DA", null]
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "AA",
+              "TA",
+              "DA",
+              null
+            ]
           },
           "division": {
             "anyOf": [
@@ -10452,11 +10946,21 @@
             "format": "date-time"
           }
         },
-        "required": ["id", "role", "architectArea", "division", "grantedAt"]
+        "required": [
+          "id",
+          "role",
+          "architectArea",
+          "division",
+          "grantedAt"
+        ]
       },
       "Theme": {
         "type": "string",
-        "enum": ["light", "dark", "system"]
+        "enum": [
+          "light",
+          "dark",
+          "system"
+        ]
       },
       "MeDto": {
         "type": "object",
@@ -10479,7 +10983,10 @@
             ]
           },
           "jobTitle": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "phone": {
             "type": "string",
@@ -10538,7 +11045,9 @@
             ]
           }
         },
-        "required": ["theme"]
+        "required": [
+          "theme"
+        ]
       },
       "OrgTeamDto": {
         "type": "object",
@@ -10552,7 +11061,10 @@
             "example": "TI팀"
           }
         },
-        "required": ["code", "name"]
+        "required": [
+          "code",
+          "name"
+        ]
       },
       "OrgUnitDto": {
         "type": "object",
@@ -10572,7 +11084,11 @@
             }
           }
         },
-        "required": ["code", "name", "teams"]
+        "required": [
+          "code",
+          "name",
+          "teams"
+        ]
       },
       "UserDetailDto": {
         "type": "object",
@@ -10595,7 +11111,10 @@
             ]
           },
           "jobTitle": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "phone": {
             "type": "string",
@@ -10615,7 +11134,17 @@
             }
           }
         },
-        "required": ["id", "email", "name", "status", "jobTitle", "phone", "team", "unassigned", "roles"]
+        "required": [
+          "id",
+          "email",
+          "name",
+          "status",
+          "jobTitle",
+          "phone",
+          "team",
+          "unassigned",
+          "roles"
+        ]
       },
       "UserPageDto": {
         "type": "object",
@@ -10640,7 +11169,12 @@
             "maximum": 100
           }
         },
-        "required": ["items", "total", "page", "limit"]
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
       },
       "UserStatusDto": {
         "type": "object",
@@ -10653,11 +11187,17 @@
             ]
           }
         },
-        "required": ["status"]
+        "required": [
+          "status"
+        ]
       },
       "ArchitectArea": {
         "type": "string",
-        "enum": ["AA", "TA", "DA"],
+        "enum": [
+          "AA",
+          "TA",
+          "DA"
+        ],
         "description": "architect만 필수"
       },
       "RoleGrantDto": {
@@ -10687,7 +11227,9 @@
             ]
           }
         },
-        "required": ["role"]
+        "required": [
+          "role"
+        ]
       },
       "EmailRequestDto": {
         "type": "object",
@@ -10698,7 +11240,9 @@
             "maxLength": 254
           }
         },
-        "required": ["email"]
+        "required": [
+          "email"
+        ]
       },
       "CodeSentDto": {
         "type": "object",
@@ -10710,7 +11254,10 @@
           },
           "channel": {
             "type": "string",
-            "enum": ["email", "sms"],
+            "enum": [
+              "email",
+              "sms"
+            ],
             "description": "코드를 보낸 수단"
           },
           "simulated": {
@@ -10718,7 +11265,11 @@
             "description": "실제로 보내지 않고 아무 6자리나 받는 모의 발송(MVP 문자)"
           }
         },
-        "required": ["sentTo", "channel", "simulated"]
+        "required": [
+          "sentTo",
+          "channel",
+          "simulated"
+        ]
       },
       "SignupSmsCodeRequestDto": {
         "type": "object",
@@ -10734,11 +11285,17 @@
             "description": "휴대폰 번호"
           }
         },
-        "required": ["email", "phone"]
+        "required": [
+          "email",
+          "phone"
+        ]
       },
       "CodeChannel": {
         "type": "string",
-        "enum": ["email", "sms"]
+        "enum": [
+          "email",
+          "sms"
+        ]
       },
       "SignupCheckDto": {
         "type": "object",
@@ -10760,7 +11317,11 @@
             "pattern": "^[0-9]{6}$"
           }
         },
-        "required": ["email", "channel", "code"]
+        "required": [
+          "email",
+          "channel",
+          "code"
+        ]
       },
       "SignupVerifyDto": {
         "type": "object",
@@ -10796,7 +11357,13 @@
             "description": "선택 항목"
           }
         },
-        "required": ["email", "emailCode", "smsCode", "name", "teamCode"]
+        "required": [
+          "email",
+          "emailCode",
+          "smsCode",
+          "name",
+          "teamCode"
+        ]
       },
       "VerifyRequestDto": {
         "type": "object",
@@ -10811,11 +11378,17 @@
             "pattern": "^[0-9]{6}$"
           }
         },
-        "required": ["email", "code"]
+        "required": [
+          "email",
+          "code"
+        ]
       },
       "CodePurpose": {
         "type": "string",
-        "enum": ["signup", "login"]
+        "enum": [
+          "signup",
+          "login"
+        ]
       },
       "EmergencyCodeDto": {
         "type": "object",
@@ -10836,19 +11409,40 @@
             ]
           }
         },
-        "required": ["code", "expiresAt", "purpose"]
+        "required": [
+          "code",
+          "expiresAt",
+          "purpose"
+        ]
       },
       "ArtifactType": {
         "type": "string",
-        "enum": ["PRN", "BSL", "ADR", "REV", "CMP"]
+        "enum": [
+          "PRN",
+          "BSL",
+          "ADR",
+          "REV",
+          "CMP"
+        ]
       },
       "VersionStatus": {
         "type": "string",
-        "enum": ["draft", "in_review", "approved", "rejected", "waived", "superseded", "deprecated"]
+        "enum": [
+          "draft",
+          "in_review",
+          "approved",
+          "rejected",
+          "waived",
+          "superseded",
+          "deprecated"
+        ]
       },
       "TaxonomyScheme": {
         "type": "string",
-        "enum": ["architect_area", "tech_category"]
+        "enum": [
+          "architect_area",
+          "tech_category"
+        ]
       },
       "TaxonomyTermDto": {
         "type": "object",
@@ -10880,7 +11474,13 @@
             "description": "이 분류가 붙은 산출물 수(목록 조회에서만)"
           }
         },
-        "required": ["id", "scheme", "code", "label", "active"]
+        "required": [
+          "id",
+          "scheme",
+          "code",
+          "label",
+          "active"
+        ]
       },
       "TagDto": {
         "type": "object",
@@ -10894,7 +11494,10 @@
             "example": "kafka"
           }
         },
-        "required": ["id", "name"]
+        "required": [
+          "id",
+          "name"
+        ]
       },
       "ArtifactSummaryDto": {
         "type": "object",
@@ -10911,8 +11514,16 @@
             ]
           },
           "architectArea": {
-            "type": ["string", "null"],
-            "enum": ["AA", "TA", "DA", null]
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "AA",
+              "TA",
+              "DA",
+              null
+            ]
           },
           "divisions": {
             "type": "array",
@@ -10950,7 +11561,10 @@
             "type": "number"
           },
           "approvedVersionNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "updatedAt": {
             "type": "string",
@@ -10982,10 +11596,16 @@
             }
           },
           "nextCursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
-        "required": ["items", "nextCursor"]
+        "required": [
+          "items",
+          "nextCursor"
+        ]
       },
       "UserRefDto": {
         "type": "object",
@@ -11002,7 +11622,11 @@
             "description": "false면 \"비활성 사용자\"로 표시"
           }
         },
-        "required": ["id", "name", "active"]
+        "required": [
+          "id",
+          "name",
+          "active"
+        ]
       },
       "ArtifactVersionItemDto": {
         "type": "object",
@@ -11024,11 +11648,20 @@
             "type": "string"
           },
           "approvedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         },
-        "required": ["versionNo", "status", "needsReview", "title", "approvedAt"]
+        "required": [
+          "versionNo",
+          "status",
+          "needsReview",
+          "title",
+          "approvedAt"
+        ]
       },
       "ArtifactDetailDto": {
         "type": "object",
@@ -11045,8 +11678,16 @@
             ]
           },
           "architectArea": {
-            "type": ["string", "null"],
-            "enum": ["AA", "TA", "DA", null]
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "AA",
+              "TA",
+              "DA",
+              null
+            ]
           },
           "divisions": {
             "type": "array",
@@ -11062,13 +11703,19 @@
           },
           "lifecycle": {
             "type": "string",
-            "enum": ["active", "deprecated"]
+            "enum": [
+              "active",
+              "deprecated"
+            ]
           },
           "latestVersionNo": {
             "type": "number"
           },
           "approvedVersionNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "versions": {
             "type": "array",
@@ -11160,11 +11807,17 @@
             ]
           },
           "approvedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "supersedes": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "대체한 버전 인용"
           },
           "createdAt": {
@@ -11196,11 +11849,20 @@
             "example": "PRN-AA-0007@v2"
           },
           "title": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "relation": {
             "type": "string",
-            "enum": ["grounds", "applies", "supersedes", "relates", "extends"]
+            "enum": [
+              "grounds",
+              "applies",
+              "supersedes",
+              "relates",
+              "extends"
+            ]
           },
           "needsReview": {
             "type": "boolean"
@@ -11219,7 +11881,14 @@
             ]
           }
         },
-        "required": ["citation", "title", "relation", "needsReview", "accessible", "targetStatus"]
+        "required": [
+          "citation",
+          "title",
+          "relation",
+          "needsReview",
+          "accessible",
+          "targetStatus"
+        ]
       },
       "LinksDto": {
         "type": "object",
@@ -11237,7 +11906,10 @@
             }
           }
         },
-        "required": ["upstream", "downstream"]
+        "required": [
+          "upstream",
+          "downstream"
+        ]
       },
       "UpdateMetadataDto": {
         "type": "object",
@@ -11268,7 +11940,9 @@
             "maxLength": 500
           }
         },
-        "required": ["reason"]
+        "required": [
+          "reason"
+        ]
       },
       "CommentDto": {
         "type": "object",
@@ -11285,7 +11959,10 @@
             "description": "마크다운"
           },
           "anchor": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "댓글 대상 위치(예: item:7)"
           },
           "createdAt": {
@@ -11303,7 +11980,10 @@
             ]
           },
           "resolvedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "replies": {
@@ -11313,7 +11993,16 @@
             }
           }
         },
-        "required": ["id", "author", "body", "anchor", "createdAt", "resolvedBy", "resolvedAt", "replies"]
+        "required": [
+          "id",
+          "author",
+          "body",
+          "anchor",
+          "createdAt",
+          "resolvedBy",
+          "resolvedAt",
+          "replies"
+        ]
       },
       "AddCommentDto": {
         "type": "object",
@@ -11333,15 +12022,26 @@
             "description": "댓글 대상 위치(예: item:7). 답글은 상위 댓글 위치를 따른다"
           }
         },
-        "required": ["body"]
+        "required": [
+          "body"
+        ]
       },
       "SpecType": {
         "type": "string",
-        "enum": ["text", "number", "select", "boolean", "date"]
+        "enum": [
+          "text",
+          "number",
+          "select",
+          "boolean",
+          "date"
+        ]
       },
       "SpecBound": {
         "type": "string",
-        "enum": ["min", "max"]
+        "enum": [
+          "min",
+          "max"
+        ]
       },
       "SpecFieldDto": {
         "type": "object",
@@ -11362,7 +12062,10 @@
             ]
           },
           "unit": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 10
           },
           "bound": {
@@ -11382,7 +12085,14 @@
             }
           }
         },
-        "required": ["key", "label", "type", "unit", "bound", "options"]
+        "required": [
+          "key",
+          "label",
+          "type",
+          "unit",
+          "bound",
+          "options"
+        ]
       },
       "TaxonomyTermDetailDto": {
         "type": "object",
@@ -11414,7 +12124,10 @@
             "description": "이 분류가 붙은 산출물 수(목록 조회에서만)"
           },
           "parentId": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid",
             "description": "기술 카테고리 대분류 id(소분류만)"
           },
@@ -11426,7 +12139,15 @@
             }
           }
         },
-        "required": ["id", "scheme", "code", "label", "active", "parentId", "specTemplate"]
+        "required": [
+          "id",
+          "scheme",
+          "code",
+          "label",
+          "active",
+          "parentId",
+          "specTemplate"
+        ]
       },
       "CreateTermDto": {
         "type": "object",
@@ -11453,7 +12174,10 @@
             }
           }
         },
-        "required": ["code", "label"]
+        "required": [
+          "code",
+          "label"
+        ]
       },
       "UpdateTermDto": {
         "type": "object",
@@ -11504,11 +12228,21 @@
             "type": "boolean"
           },
           "parentId": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           }
         },
-        "required": ["id", "scheme", "code", "label", "active", "parentId"]
+        "required": [
+          "id",
+          "scheme",
+          "code",
+          "label",
+          "active",
+          "parentId"
+        ]
       },
       "TechnologyRefDto": {
         "type": "object",
@@ -11521,11 +12255,19 @@
             "type": "string"
           }
         },
-        "required": ["id", "name"]
+        "required": [
+          "id",
+          "name"
+        ]
       },
       "TechnologyRelationKind": {
         "type": "string",
-        "enum": ["runs_on", "provided_by", "implements", "succeeds"]
+        "enum": [
+          "runs_on",
+          "provided_by",
+          "implements",
+          "succeeds"
+        ]
       },
       "TechnologyRelationDto": {
         "type": "object",
@@ -11543,18 +12285,30 @@
           },
           "direction": {
             "type": "string",
-            "enum": ["out", "in"],
+            "enum": [
+              "out",
+              "in"
+            ],
             "description": "out = 이 기술 → 상대, in = 상대 → 이 기술"
           },
           "technology": {
             "$ref": "#/components/schemas/TechnologyRefDto"
           },
           "versionNote": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 100
           }
         },
-        "required": ["id", "kind", "direction", "technology", "versionNote"]
+        "required": [
+          "id",
+          "kind",
+          "direction",
+          "technology",
+          "versionNote"
+        ]
       },
       "TechnologyDto": {
         "type": "object",
@@ -11596,7 +12350,15 @@
             }
           }
         },
-        "required": ["id", "name", "aliases", "defaultCategory", "active", "mergedInto", "relations"]
+        "required": [
+          "id",
+          "name",
+          "aliases",
+          "defaultCategory",
+          "active",
+          "mergedInto",
+          "relations"
+        ]
       },
       "TechnologyPageDto": {
         "type": "object",
@@ -11617,7 +12379,12 @@
             "type": "number"
           }
         },
-        "required": ["items", "total", "page", "limit"]
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
       },
       "CreateTechnologyDto": {
         "type": "object",
@@ -11639,7 +12406,10 @@
             "format": "uuid"
           }
         },
-        "required": ["name", "defaultCategoryId"]
+        "required": [
+          "name",
+          "defaultCategoryId"
+        ]
       },
       "UpdateTechnologyDto": {
         "type": "object",
@@ -11674,7 +12444,9 @@
             "description": "남는 기술"
           }
         },
-        "required": ["intoId"]
+        "required": [
+          "intoId"
+        ]
       },
       "CreateRelationDto": {
         "type": "object",
@@ -11692,12 +12464,18 @@
             ]
           },
           "versionNote": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 100,
             "example": "3.x는 Java 17 이상"
           }
         },
-        "required": ["toId", "kind"]
+        "required": [
+          "toId",
+          "kind"
+        ]
       },
       "SystemDivisionDto": {
         "type": "object",
@@ -11713,7 +12491,10 @@
             "type": "string"
           }
         },
-        "required": ["code", "name"]
+        "required": [
+          "code",
+          "name"
+        ]
       },
       "SystemRefDto": {
         "type": "object",
@@ -11726,7 +12507,10 @@
             "type": "string"
           }
         },
-        "required": ["id", "name"]
+        "required": [
+          "id",
+          "name"
+        ]
       },
       "SystemDto": {
         "type": "object",
@@ -11762,7 +12546,14 @@
             ]
           }
         },
-        "required": ["id", "name", "aliases", "division", "active", "mergedInto"]
+        "required": [
+          "id",
+          "name",
+          "aliases",
+          "division",
+          "active",
+          "mergedInto"
+        ]
       },
       "SystemPageDto": {
         "type": "object",
@@ -11783,7 +12574,12 @@
             "type": "number"
           }
         },
-        "required": ["items", "total", "page", "limit"]
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
       },
       "CreateSystemDto": {
         "type": "object",
@@ -11808,7 +12604,10 @@
             ]
           }
         },
-        "required": ["name", "divisionCode"]
+        "required": [
+          "name",
+          "divisionCode"
+        ]
       },
       "UpdateSystemDto": {
         "type": "object",
@@ -11846,7 +12645,9 @@
             "description": "남는 시스템"
           }
         },
-        "required": ["intoId"]
+        "required": [
+          "intoId"
+        ]
       },
       "SearchHitDto": {
         "type": "object",
@@ -11880,14 +12681,24 @@
             "example": "/artifacts/PRN-AA-0007"
           }
         },
-        "required": ["code", "title", "type", "status", "needsReview", "href"]
+        "required": [
+          "code",
+          "title",
+          "type",
+          "status",
+          "needsReview",
+          "href"
+        ]
       },
       "PrincipleScopeViewDto": {
         "type": "object",
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["common", "divisions"]
+            "enum": [
+              "common",
+              "divisions"
+            ]
           },
           "codes": {
             "type": "array",
@@ -11896,7 +12707,9 @@
             }
           }
         },
-        "required": ["kind"]
+        "required": [
+          "kind"
+        ]
       },
       "CatalogEntryDto": {
         "type": "object",
@@ -11959,7 +12772,10 @@
             }
           }
         },
-        "required": ["area", "principles"]
+        "required": [
+          "area",
+          "principles"
+        ]
       },
       "CatalogMoveDto": {
         "type": "object",
@@ -11969,11 +12785,17 @@
             "example": "PRN-TA-0003"
           },
           "after": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "null이면 영역 맨 앞"
           }
         },
-        "required": ["code", "after"]
+        "required": [
+          "code",
+          "after"
+        ]
       },
       "ExportRequestDto": {
         "type": "object",
@@ -11984,7 +12806,12 @@
           },
           "division": {
             "type": "string",
-            "enum": ["FIN", "AIR", "LOG", "MOB"]
+            "enum": [
+              "FIN",
+              "AIR",
+              "LOG",
+              "MOB"
+            ]
           }
         }
       },
@@ -12008,7 +12835,12 @@
             }
           }
         },
-        "required": ["exportId", "exportedAt", "exporter", "entries"]
+        "required": [
+          "exportId",
+          "exportedAt",
+          "exporter",
+          "entries"
+        ]
       },
       "PrincipleSummaryDto": {
         "type": "object",
@@ -12095,7 +12927,12 @@
             "type": "number"
           }
         },
-        "required": ["items", "total", "page", "limit"]
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
       },
       "ReviewerDto": {
         "type": "object",
@@ -12105,13 +12942,23 @@
           },
           "decision": {
             "type": "string",
-            "enum": ["pending", "approved", "rejected"]
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
           },
           "comment": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "decidedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "removed": {
@@ -12125,7 +12972,14 @@
             }
           }
         },
-        "required": ["user", "decision", "comment", "decidedAt", "removed", "divisionCodes"]
+        "required": [
+          "user",
+          "decision",
+          "comment",
+          "decidedAt",
+          "removed",
+          "divisionCodes"
+        ]
       },
       "ReviewRequestDto": {
         "type": "object",
@@ -12136,17 +12990,31 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["approve", "deprecate"]
+            "enum": [
+              "approve",
+              "deprecate"
+            ]
           },
           "status": {
             "type": "string",
-            "enum": ["open", "approved", "rejected", "withdrawn"]
+            "enum": [
+              "open",
+              "approved",
+              "rejected",
+              "withdrawn"
+            ]
           },
           "reason": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "replacementCode": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "requestedBy": {
             "$ref": "#/components/schemas/UserRefDto"
@@ -12265,7 +13133,10 @@
             "type": "boolean"
           },
           "latestApprovedVersionNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "author": {
             "$ref": "#/components/schemas/UserRefDto"
@@ -12277,7 +13148,10 @@
             }
           },
           "approvedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "createdAt": {
@@ -12357,7 +13231,10 @@
             }
           },
           "approvedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "rejectionReasons": {
@@ -12399,16 +13276,25 @@
           },
           "lifecycle": {
             "type": "string",
-            "enum": ["active", "deprecated"]
+            "enum": [
+              "active",
+              "deprecated"
+            ]
           },
           "replacedBy": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "current": {
             "$ref": "#/components/schemas/PrincipleVersionDto"
           },
           "openDraftVersionNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "versions": {
             "type": "array",
@@ -12435,7 +13321,10 @@
             }
           },
           "catalogRank": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "etag": {
             "type": "string",
@@ -12463,18 +13352,28 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["common", "divisions"]
+            "enum": [
+              "common",
+              "divisions"
+            ]
           },
           "codes": {
             "type": "array",
             "description": "kind=divisions일 때 1개 이상",
             "items": {
               "type": "string",
-              "enum": ["FIN", "AIR", "LOG", "MOB"]
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
             }
           }
         },
-        "required": ["kind"]
+        "required": [
+          "kind"
+        ]
       },
       "CreatePrincipleDto": {
         "type": "object",
@@ -12494,7 +13393,9 @@
           },
           "relatedCitations": {
             "maxItems": 20,
-            "example": ["PRN-AA-0001@v1"],
+            "example": [
+              "PRN-AA-0001@v1"
+            ],
             "type": "array",
             "items": {
               "type": "string"
@@ -12530,7 +13431,11 @@
             }
           }
         },
-        "required": ["area", "name", "scope"]
+        "required": [
+          "area",
+          "name",
+          "scope"
+        ]
       },
       "CreatedPrincipleDto": {
         "type": "object",
@@ -12540,7 +13445,9 @@
             "example": "PRN-TA-0003"
           }
         },
-        "required": ["code"]
+        "required": [
+          "code"
+        ]
       },
       "EditPrincipleDraftDto": {
         "type": "object",
@@ -12560,7 +13467,9 @@
           },
           "relatedCitations": {
             "maxItems": 20,
-            "example": ["PRN-AA-0001@v1"],
+            "example": [
+              "PRN-AA-0001@v1"
+            ],
             "type": "array",
             "items": {
               "type": "string"
@@ -12599,7 +13508,12 @@
             }
           }
         },
-        "required": ["userId", "name", "divisionCodes", "meets"]
+        "required": [
+          "userId",
+          "name",
+          "divisionCodes",
+          "meets"
+        ]
       },
       "RequestReviewDto": {
         "type": "object",
@@ -12614,7 +13528,9 @@
             }
           }
         },
-        "required": ["reviewerIds"]
+        "required": [
+          "reviewerIds"
+        ]
       },
       "AddReviewersDto": {
         "type": "object",
@@ -12629,14 +13545,19 @@
             }
           }
         },
-        "required": ["userIds"]
+        "required": [
+          "userIds"
+        ]
       },
       "DecideDto": {
         "type": "object",
         "properties": {
           "decision": {
             "type": "string",
-            "enum": ["approve", "reject"]
+            "enum": [
+              "approve",
+              "reject"
+            ]
           },
           "comment": {
             "type": "string",
@@ -12648,7 +13569,9 @@
             "description": "해결 안 된 댓글이 있어도 승인"
           }
         },
-        "required": ["decision"]
+        "required": [
+          "decision"
+        ]
       },
       "DeprecationRequestDto": {
         "type": "object",
@@ -12673,7 +13596,9 @@
             }
           }
         },
-        "required": ["reason"]
+        "required": [
+          "reason"
+        ]
       },
       "CategoryParentDto": {
         "type": "object",
@@ -12689,7 +13614,11 @@
             "type": "string"
           }
         },
-        "required": ["id", "code", "label"]
+        "required": [
+          "id",
+          "code",
+          "label"
+        ]
       },
       "ItemCategoryDto": {
         "type": "object",
@@ -12721,7 +13650,14 @@
             ]
           }
         },
-        "required": ["id", "scheme", "code", "label", "active", "parent"]
+        "required": [
+          "id",
+          "scheme",
+          "code",
+          "label",
+          "active",
+          "parent"
+        ]
       },
       "TechnologyBriefDto": {
         "type": "object",
@@ -12747,17 +13683,31 @@
             }
           }
         },
-        "required": ["id", "name", "aliases", "relations"]
+        "required": [
+          "id",
+          "name",
+          "aliases",
+          "relations"
+        ]
       },
       "BaselineLevel": {
         "type": "string",
-        "enum": ["standard", "allowed", "assess", "sunset", "prohibited"]
+        "enum": [
+          "standard",
+          "allowed",
+          "assess",
+          "sunset",
+          "prohibited"
+        ]
       },
       "SpecDto": {
         "type": "object",
         "properties": {
           "key": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "틀 칸 키. null = 자유 칸"
           },
           "label": {
@@ -12771,7 +13721,10 @@
             ]
           },
           "unit": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "bound": {
             "anyOf": [
@@ -12791,7 +13744,15 @@
             "example": "vCPU ≥ 4"
           }
         },
-        "required": ["key", "label", "type", "unit", "bound", "value", "display"]
+        "required": [
+          "key",
+          "label",
+          "type",
+          "unit",
+          "bound",
+          "value",
+          "display"
+        ]
       },
       "RadarSourceDto": {
         "type": "object",
@@ -12818,7 +13779,14 @@
             "type": "boolean"
           }
         },
-        "required": ["code", "versionNo", "itemNo", "name", "scope", "needsReview"]
+        "required": [
+          "code",
+          "versionNo",
+          "itemNo",
+          "name",
+          "scope",
+          "needsReview"
+        ]
       },
       "RadarOverrideDto": {
         "type": "object",
@@ -12834,7 +13802,10 @@
             "type": "string"
           }
         },
-        "required": ["level", "citation"]
+        "required": [
+          "level",
+          "citation"
+        ]
       },
       "RadarEntryDto": {
         "type": "object",
@@ -12853,7 +13824,10 @@
             "type": "string"
           },
           "sunsetOn": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           },
           "sunsetPassed": {
@@ -12937,7 +13911,13 @@
             }
           }
         },
-        "required": ["standard", "allowed", "assess", "sunset", "prohibited"]
+        "required": [
+          "standard",
+          "allowed",
+          "assess",
+          "sunset",
+          "prohibited"
+        ]
       },
       "RadarCategoryDto": {
         "type": "object",
@@ -12954,7 +13934,10 @@
             "$ref": "#/components/schemas/RadarCellsDto"
           }
         },
-        "required": ["category", "cells"]
+        "required": [
+          "category",
+          "cells"
+        ]
       },
       "RadarDto": {
         "type": "object",
@@ -12966,14 +13949,19 @@
             }
           }
         },
-        "required": ["categories"]
+        "required": [
+          "categories"
+        ]
       },
       "BaselineExportDto": {
         "type": "object",
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["radar", "baseline"]
+            "enum": [
+              "radar",
+              "baseline"
+            ]
           },
           "area": {
             "allOf": [
@@ -12984,7 +13972,12 @@
           },
           "division": {
             "type": "string",
-            "enum": ["FIN", "AIR", "LOG", "MOB"]
+            "enum": [
+              "FIN",
+              "AIR",
+              "LOG",
+              "MOB"
+            ]
           },
           "baselineCode": {
             "type": "string",
@@ -12995,7 +13988,9 @@
             "minimum": 1
           }
         },
-        "required": ["kind"]
+        "required": [
+          "kind"
+        ]
       },
       "BaselineExportResultDto": {
         "type": "object",
@@ -13011,14 +14006,21 @@
             "$ref": "#/components/schemas/UserRefDto"
           }
         },
-        "required": ["exportId", "exportedAt", "exporter"]
+        "required": [
+          "exportId",
+          "exportedAt",
+          "exporter"
+        ]
       },
       "ScopeViewDto": {
         "type": "object",
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["common", "divisions"]
+            "enum": [
+              "common",
+              "divisions"
+            ]
           },
           "codes": {
             "type": "array",
@@ -13027,7 +14029,9 @@
             }
           }
         },
-        "required": ["kind"]
+        "required": [
+          "kind"
+        ]
       },
       "BaselineSummaryDto": {
         "type": "object",
@@ -13118,7 +14122,12 @@
             "type": "number"
           }
         },
-        "required": ["items", "total", "page", "limit"]
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
       },
       "ItemOverrideDto": {
         "type": "object",
@@ -13137,7 +14146,11 @@
             "type": "string"
           }
         },
-        "required": ["citation", "level", "versionLabel"]
+        "required": [
+          "citation",
+          "level",
+          "versionLabel"
+        ]
       },
       "ItemDto": {
         "type": "object",
@@ -13158,10 +14171,16 @@
             }
           },
           "minVersion": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "maxVersion": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "versionLabel": {
             "type": "string",
@@ -13175,7 +14194,10 @@
             ]
           },
           "sunsetOn": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           },
           "sunsetPassed": {
@@ -13185,7 +14207,10 @@
             "type": "string"
           },
           "replacementNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "citation": {
             "type": "string",
@@ -13193,7 +14218,12 @@
           },
           "origin": {
             "type": "string",
-            "enum": ["own", "inherited", "overridden", "added"]
+            "enum": [
+              "own",
+              "inherited",
+              "overridden",
+              "added"
+            ]
           },
           "overrides": {
             "anyOf": [
@@ -13245,14 +14275,28 @@
             "type": "string"
           },
           "latestVersionNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "state": {
             "type": "string",
-            "enum": ["current", "superseded", "deprecated"]
+            "enum": [
+              "current",
+              "superseded",
+              "deprecated"
+            ]
           }
         },
-        "required": ["code", "versionNo", "name", "citation", "latestVersionNo", "state"]
+        "required": [
+          "code",
+          "versionNo",
+          "name",
+          "citation",
+          "latestVersionNo",
+          "state"
+        ]
       },
       "ReadinessProblemDto": {
         "type": "object",
@@ -13283,7 +14327,12 @@
             "description": "false면 경고"
           }
         },
-        "required": ["type", "message", "itemNos", "blocking"]
+        "required": [
+          "type",
+          "message",
+          "itemNos",
+          "blocking"
+        ]
       },
       "BaselinePermissionsDto": {
         "type": "object",
@@ -13409,7 +14458,10 @@
             }
           },
           "latestApprovedVersionNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "author": {
             "$ref": "#/components/schemas/UserRefDto"
@@ -13421,7 +14473,10 @@
             }
           },
           "approvedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "createdAt": {
@@ -13497,7 +14552,10 @@
             }
           },
           "approvedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "rejectionReasons": {
@@ -13539,16 +14597,25 @@
           },
           "lifecycle": {
             "type": "string",
-            "enum": ["active", "deprecated"]
+            "enum": [
+              "active",
+              "deprecated"
+            ]
           },
           "replacedBy": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "current": {
             "$ref": "#/components/schemas/BaselineVersionDto"
           },
           "openDraftVersionNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "versions": {
             "type": "array",
@@ -13600,18 +14667,28 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["common", "divisions"]
+            "enum": [
+              "common",
+              "divisions"
+            ]
           },
           "codes": {
             "type": "array",
             "description": "kind=divisions일 때 1개 이상",
             "items": {
               "type": "string",
-              "enum": ["FIN", "AIR", "LOG", "MOB"]
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
             }
           }
         },
-        "required": ["kind"]
+        "required": [
+          "kind"
+        ]
       },
       "CreateBaselineDto": {
         "type": "object",
@@ -13636,7 +14713,11 @@
             "description": "마크다운"
           }
         },
-        "required": ["area", "name", "scope"]
+        "required": [
+          "area",
+          "name",
+          "scope"
+        ]
       },
       "CreatedBaselineDto": {
         "type": "object",
@@ -13646,17 +14727,25 @@
             "example": "BSL-TA-0003"
           }
         },
-        "required": ["code"]
+        "required": [
+          "code"
+        ]
       },
       "SpecInputDto": {
         "type": "object",
         "properties": {
           "key": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "스펙 틀 칸 키. null = 자유 칸"
           },
           "label": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 40,
             "description": "자유 칸 이름(틀 칸이면 무시)"
           },
@@ -13666,7 +14755,10 @@
             "description": "빈 값은 저장하지 않는다"
           }
         },
-        "required": ["key", "value"]
+        "required": [
+          "key",
+          "value"
+        ]
       },
       "ItemInputDto": {
         "type": "object",
@@ -13685,12 +14777,18 @@
             "format": "uuid"
           },
           "minVersion": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 20,
             "example": "17"
           },
           "maxVersion": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 20
           },
           "level": {
@@ -13701,7 +14799,10 @@
             ]
           },
           "sunsetOn": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date",
             "description": "level=sunset일 때만"
           },
@@ -13711,7 +14812,10 @@
             "description": "마크다운"
           },
           "replacementNo": {
-            "type": ["number", "null"],
+            "type": [
+              "number",
+              "null"
+            ],
             "minimum": 1
           },
           "specs": {
@@ -13723,7 +14827,11 @@
             }
           }
         },
-        "required": ["technologyId", "categoryId", "level"]
+        "required": [
+          "technologyId",
+          "categoryId",
+          "level"
+        ]
       },
       "EditBaselineDraftDto": {
         "type": "object",
@@ -13748,18 +14856,29 @@
           },
           "grounds": {
             "maxItems": 20,
-            "example": ["PRN-TA-0001@v1"],
+            "example": [
+              "PRN-TA-0001@v1"
+            ],
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "base": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "example": "BSL-TA-0001@v3"
           }
         },
-        "required": ["name", "scope", "overview", "items", "grounds"]
+        "required": [
+          "name",
+          "scope",
+          "overview",
+          "items",
+          "grounds"
+        ]
       },
       "ReferenceCandidateDto": {
         "type": "object",
@@ -13780,7 +14899,13 @@
             "$ref": "#/components/schemas/ScopeViewDto"
           }
         },
-        "required": ["code", "versionNo", "name", "citation", "scope"]
+        "required": [
+          "code",
+          "versionNo",
+          "name",
+          "citation",
+          "scope"
+        ]
       },
       "BaselineDeprecationDto": {
         "type": "object",
@@ -13805,7 +14930,9 @@
             }
           }
         },
-        "required": ["reason"]
+        "required": [
+          "reason"
+        ]
       },
       "ClearNeedsReviewDto": {
         "type": "object",
@@ -13816,14 +14943,19 @@
             "maxLength": 2000
           }
         },
-        "required": ["reason"]
+        "required": [
+          "reason"
+        ]
       },
       "AdrScopeViewDto": {
         "type": "object",
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["common", "divisions"]
+            "enum": [
+              "common",
+              "divisions"
+            ]
           },
           "codes": {
             "type": "array",
@@ -13832,7 +14964,9 @@
             }
           }
         },
-        "required": ["kind"]
+        "required": [
+          "kind"
+        ]
       },
       "AdrRefDto": {
         "type": "object",
@@ -13845,7 +14979,10 @@
             "type": "string"
           }
         },
-        "required": ["id", "name"]
+        "required": [
+          "id",
+          "name"
+        ]
       },
       "AdrSummaryDto": {
         "type": "object",
@@ -13871,7 +15008,10 @@
             ]
           },
           "supersededBy": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "architectArea": {
             "allOf": [
@@ -13884,7 +15024,10 @@
             "$ref": "#/components/schemas/AdrScopeViewDto"
           },
           "decision": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "결정 대안 이름"
           },
           "systems": {
@@ -13944,25 +15087,40 @@
             "type": "number"
           }
         },
-        "required": ["items", "total", "page", "limit"]
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
       },
       "AdrScopeDto": {
         "type": "object",
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["common", "divisions"]
+            "enum": [
+              "common",
+              "divisions"
+            ]
           },
           "codes": {
             "type": "array",
             "description": "kind=divisions일 때 1개 이상",
             "items": {
               "type": "string",
-              "enum": ["FIN", "AIR", "LOG", "MOB"]
+              "enum": [
+                "FIN",
+                "AIR",
+                "LOG",
+                "MOB"
+              ]
             }
           }
         },
-        "required": ["kind"]
+        "required": [
+          "kind"
+        ]
       },
       "CreateAdrDto": {
         "type": "object",
@@ -13983,7 +15141,11 @@
             "$ref": "#/components/schemas/AdrScopeDto"
           }
         },
-        "required": ["title", "area", "scope"]
+        "required": [
+          "title",
+          "area",
+          "scope"
+        ]
       },
       "CreatedAdrDto": {
         "type": "object",
@@ -13996,7 +15158,10 @@
             "type": "boolean"
           }
         },
-        "required": ["code", "proposal"]
+        "required": [
+          "code",
+          "proposal"
+        ]
       },
       "AdrExportDto": {
         "type": "object",
@@ -14010,7 +15175,10 @@
             "minimum": 1
           }
         },
-        "required": ["code", "versionNo"]
+        "required": [
+          "code",
+          "versionNo"
+        ]
       },
       "AdrExportResultDto": {
         "type": "object",
@@ -14026,7 +15194,11 @@
             "$ref": "#/components/schemas/UserRefDto"
           }
         },
-        "required": ["exportId", "exportedAt", "exporter"]
+        "required": [
+          "exportId",
+          "exportedAt",
+          "exporter"
+        ]
       },
       "AdrTimelineEventDto": {
         "type": "object",
@@ -14037,7 +15209,11 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["approved", "superseded", "deprecated"]
+            "enum": [
+              "approved",
+              "superseded",
+              "deprecated"
+            ]
           },
           "code": {
             "type": "string"
@@ -14046,15 +15222,28 @@
             "type": "string"
           },
           "versionNo": {
-            "type": ["number", "null"],
+            "type": [
+              "number",
+              "null"
+            ],
             "description": "승인 사건의 버전"
           },
           "by": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "대체한 ADR 코드"
           }
         },
-        "required": ["at", "kind", "code", "title", "versionNo", "by"]
+        "required": [
+          "at",
+          "kind",
+          "code",
+          "title",
+          "versionNo",
+          "by"
+        ]
       },
       "AdrGraphNodeDto": {
         "type": "object",
@@ -14065,14 +15254,24 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["adr", "principle", "baseline-item"]
+            "enum": [
+              "adr",
+              "principle",
+              "baseline-item"
+            ]
           },
           "title": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "볼 권한이 없으면 null"
           },
           "status": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "accessible": {
             "type": "boolean"
@@ -14081,7 +15280,14 @@
             "type": "boolean"
           }
         },
-        "required": ["id", "kind", "title", "status", "accessible", "focus"]
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "status",
+          "accessible",
+          "focus"
+        ]
       },
       "AdrGraphEdgeDto": {
         "type": "object",
@@ -14094,10 +15300,18 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["supersedes", "grounds", "shares-technology"]
+            "enum": [
+              "supersedes",
+              "grounds",
+              "shares-technology"
+            ]
           }
         },
-        "required": ["from", "to", "kind"]
+        "required": [
+          "from",
+          "to",
+          "kind"
+        ]
       },
       "AdrGraphDto": {
         "type": "object",
@@ -14115,7 +15329,10 @@
             }
           }
         },
-        "required": ["nodes", "edges"]
+        "required": [
+          "nodes",
+          "edges"
+        ]
       },
       "AdrCodeTitleDto": {
         "type": "object",
@@ -14127,7 +15344,10 @@
             "type": "string"
           }
         },
-        "required": ["code", "title"]
+        "required": [
+          "code",
+          "title"
+        ]
       },
       "AdrOptionDto": {
         "type": "object",
@@ -14154,7 +15374,13 @@
             }
           }
         },
-        "required": ["no", "name", "description", "pros", "cons"]
+        "required": [
+          "no",
+          "name",
+          "description",
+          "pros",
+          "cons"
+        ]
       },
       "AdrDecisionDto": {
         "type": "object",
@@ -14169,7 +15395,11 @@
             "type": "string"
           }
         },
-        "required": ["optionNo", "optionName", "rationale"]
+        "required": [
+          "optionNo",
+          "optionName",
+          "rationale"
+        ]
       },
       "AdrConsequencesDto": {
         "type": "object",
@@ -14193,7 +15423,11 @@
             }
           }
         },
-        "required": ["positive", "negative", "risks"]
+        "required": [
+          "positive",
+          "negative",
+          "risks"
+        ]
       },
       "AdrGroundDto": {
         "type": "object",
@@ -14204,7 +15438,10 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["principle", "baseline-item"]
+            "enum": [
+              "principle",
+              "baseline-item"
+            ]
           },
           "code": {
             "type": "string"
@@ -14213,23 +15450,39 @@
             "type": "number"
           },
           "itemNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "name": {
             "type": "string"
           },
           "technology": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "level": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "state": {
             "type": "string",
-            "enum": ["current", "superseded", "deprecated"]
+            "enum": [
+              "current",
+              "superseded",
+              "deprecated"
+            ]
           },
           "latestVersionNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
@@ -14261,7 +15514,12 @@
             "type": "string"
           }
         },
-        "required": ["code", "versionNo", "title", "status"]
+        "required": [
+          "code",
+          "versionNo",
+          "title",
+          "status"
+        ]
       },
       "AdrExceptionConflictDto": {
         "type": "object",
@@ -14279,7 +15537,12 @@
             "type": "string"
           }
         },
-        "required": ["citation", "technology", "level", "division"]
+        "required": [
+          "citation",
+          "technology",
+          "level",
+          "division"
+        ]
       },
       "AdrExceptionDto": {
         "type": "object",
@@ -14294,7 +15557,10 @@
             }
           }
         },
-        "required": ["reason", "conflicts"]
+        "required": [
+          "reason",
+          "conflicts"
+        ]
       },
       "AdrConflictDto": {
         "type": "object",
@@ -14308,7 +15574,10 @@
           },
           "level": {
             "type": "string",
-            "enum": ["prohibited", "sunset"]
+            "enum": [
+              "prohibited",
+              "sunset"
+            ]
           },
           "versionLabel": {
             "type": "string"
@@ -14325,14 +15594,27 @@
             "example": "TA · 금융 아키텍트"
           }
         },
-        "required": ["technology", "citation", "level", "versionLabel", "division", "requirement"]
+        "required": [
+          "technology",
+          "citation",
+          "level",
+          "versionLabel",
+          "division",
+          "requirement"
+        ]
       },
       "AdrProblemDto": {
         "type": "object",
         "properties": {
           "type": {
             "type": "string",
-            "enum": ["incomplete", "invalid-supersede", "baseline-conflict", "no-grounds", "no-technologies"]
+            "enum": [
+              "incomplete",
+              "invalid-supersede",
+              "baseline-conflict",
+              "no-grounds",
+              "no-technologies"
+            ]
           },
           "message": {
             "type": "string"
@@ -14342,7 +15624,11 @@
             "description": "false면 경고"
           }
         },
-        "required": ["type", "message", "blocking"]
+        "required": [
+          "type",
+          "message",
+          "blocking"
+        ]
       },
       "AdrPermissionsDto": {
         "type": "object",
@@ -14550,7 +15836,10 @@
             }
           },
           "latestApprovedVersionNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "owner": {
             "$ref": "#/components/schemas/UserRefDto"
@@ -14565,7 +15854,10 @@
             }
           },
           "approvedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "createdAt": {
@@ -14652,7 +15944,10 @@
             }
           },
           "approvedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "rejectionReasons": {
@@ -14694,10 +15989,16 @@
           },
           "lifecycle": {
             "type": "string",
-            "enum": ["active", "deprecated"]
+            "enum": [
+              "active",
+              "deprecated"
+            ]
           },
           "supersededBy": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "이 ADR을 대체한 ADR"
           },
           "supersededByOthers": {
@@ -14711,7 +16012,10 @@
             "$ref": "#/components/schemas/AdrVersionDto"
           },
           "openDraftVersionNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "versions": {
             "type": "array",
@@ -14788,7 +16092,9 @@
             }
           }
         },
-        "required": ["name"]
+        "required": [
+          "name"
+        ]
       },
       "DecisionInputDto": {
         "type": "object",
@@ -14803,7 +16109,10 @@
             "maxLength": 10000
           }
         },
-        "required": ["optionKey", "rationale"]
+        "required": [
+          "optionKey",
+          "rationale"
+        ]
       },
       "ConsequencesDto": {
         "type": "object",
@@ -14830,7 +16139,11 @@
             }
           }
         },
-        "required": ["positive", "negative", "risks"]
+        "required": [
+          "positive",
+          "negative",
+          "risks"
+        ]
       },
       "EditAdrDraftDto": {
         "type": "object",
@@ -14927,7 +16240,9 @@
             "maxLength": 2000
           }
         },
-        "required": ["reason"]
+        "required": [
+          "reason"
+        ]
       },
       "CitableItemDto": {
         "type": "object",
@@ -14955,35 +16270,48 @@
             "type": "string"
           }
         },
-        "required": ["citation", "code", "versionNo", "itemNo", "technology", "level", "versionLabel"]
+        "required": [
+          "citation",
+          "code",
+          "versionNo",
+          "itemNo",
+          "technology",
+          "level",
+          "versionLabel"
+        ]
       },
       "GroundCandidateDto": {
         "type": "object",
         "properties": {
-          "citation": {
-            "type": "string"
-          },
           "code": {
             "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "PRN",
+              "BSL",
+              "ADR"
+            ]
           },
           "versionNo": {
             "type": "number"
           },
-          "name": {
+          "title": {
             "type": "string"
           },
-          "kind": {
-            "type": "string",
-            "enum": ["principle", "baseline"]
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CitableItemDto"
-            }
+          "forSystem": {
+            "type": "boolean",
+            "description": "이 리뷰 시스템을 대상으로 한 ADR"
           }
         },
-        "required": ["citation", "code", "versionNo", "name", "kind", "items"]
+        "required": [
+          "code",
+          "type",
+          "versionNo",
+          "title",
+          "forSystem"
+        ]
       },
       "SupersedeCandidateDto": {
         "type": "object",
@@ -15001,7 +16329,12 @@
             "type": "string"
           }
         },
-        "required": ["code", "versionNo", "title", "citation"]
+        "required": [
+          "code",
+          "versionNo",
+          "title",
+          "citation"
+        ]
       },
       "AdrRequestReviewDto": {
         "type": "object",
@@ -15019,7 +16352,9 @@
             "description": "기준선 어긋남이 있으면 필수(10자 이상)"
           }
         },
-        "required": ["reviewerIds"]
+        "required": [
+          "reviewerIds"
+        ]
       },
       "AdrDeprecationDto": {
         "type": "object",
@@ -15041,7 +16376,9 @@
             }
           }
         },
-        "required": ["reason"]
+        "required": [
+          "reason"
+        ]
       },
       "AdrClearNeedsReviewDto": {
         "type": "object",
@@ -15052,7 +16389,9 @@
             "maxLength": 2000
           }
         },
-        "required": ["reason"]
+        "required": [
+          "reason"
+        ]
       },
       "CycleDto": {
         "type": "object",
@@ -15073,19 +16412,35 @@
             "description": "병합으로 이름이 겹치면 \"이름 (원래 시스템)\""
           },
           "startsOn": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           },
           "endsOn": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           },
           "status": {
             "type": "string",
-            "enum": ["open", "closed"]
+            "enum": [
+              "open",
+              "closed"
+            ]
           }
         },
-        "required": ["id", "systemId", "name", "startsOn", "endsOn", "status"]
+        "required": [
+          "id",
+          "systemId",
+          "name",
+          "startsOn",
+          "endsOn",
+          "status"
+        ]
       },
       "GateRefDto": {
         "type": "object",
@@ -15098,7 +16453,10 @@
             "type": "string"
           }
         },
-        "required": ["id", "name"]
+        "required": [
+          "id",
+          "name"
+        ]
       },
       "StageProgressDto": {
         "type": "object",
@@ -15131,14 +16489,29 @@
           },
           "decision": {
             "type": "string",
-            "enum": ["pending", "approved", "rejected", "waiting"]
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "waiting"
+            ]
           },
           "decidedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         },
-        "required": ["order", "name", "area", "reviewer", "decision", "decidedAt"]
+        "required": [
+          "order",
+          "name",
+          "area",
+          "reviewer",
+          "decision",
+          "decidedAt"
+        ]
       },
       "SeverityCountsDto": {
         "type": "object",
@@ -15153,7 +16526,11 @@
             "type": "number"
           }
         },
-        "required": ["high", "medium", "low"]
+        "required": [
+          "high",
+          "medium",
+          "low"
+        ]
       },
       "FindingCountsDto": {
         "type": "object",
@@ -15165,7 +16542,10 @@
             "type": "number"
           }
         },
-        "required": ["open", "total"]
+        "required": [
+          "open",
+          "total"
+        ]
       },
       "ReviewLinkDto": {
         "type": "object",
@@ -15180,7 +16560,10 @@
             "pattern": "^https?://"
           }
         },
-        "required": ["name", "url"]
+        "required": [
+          "name",
+          "url"
+        ]
       },
       "AnswerDto": {
         "type": "object",
@@ -15189,8 +16572,16 @@
             "type": "number"
           },
           "answer": {
-            "type": ["string", "null"],
-            "enum": ["met", "unmet", "na", null]
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "met",
+              "unmet",
+              "na",
+              null
+            ]
           },
           "note": {
             "type": "string",
@@ -15203,7 +16594,12 @@
             }
           }
         },
-        "required": ["itemNo", "answer", "note", "evidence"]
+        "required": [
+          "itemNo",
+          "answer",
+          "note",
+          "evidence"
+        ]
       },
       "RevBodyDto": {
         "type": "object",
@@ -15237,7 +16633,13 @@
             ]
           }
         },
-        "required": ["summary", "technologyIds", "links", "answers", "division"]
+        "required": [
+          "summary",
+          "technologyIds",
+          "links",
+          "answers",
+          "division"
+        ]
       },
       "CitationDto": {
         "type": "object",
@@ -15256,17 +16658,30 @@
             "description": "예: BSL-TA-0003@v2 #7"
           },
           "title": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "latestVersionNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "retired": {
             "type": "boolean",
             "description": "대체·폐기되어 더는 현재 버전이 아님"
           }
         },
-        "required": ["code", "versionNo", "label", "title", "latestVersionNo", "retired"]
+        "required": [
+          "code",
+          "versionNo",
+          "label",
+          "title",
+          "latestVersionNo",
+          "retired"
+        ]
       },
       "ChecklistItemDto": {
         "type": "object",
@@ -15278,7 +16693,10 @@
             "type": "string"
           },
           "guide": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "required": {
             "type": "boolean"
@@ -15297,7 +16715,14 @@
             "description": "근거가 대체·폐기됨"
           }
         },
-        "required": ["no", "question", "guide", "required", "evidenceRequired", "grounds"]
+        "required": [
+          "no",
+          "question",
+          "guide",
+          "required",
+          "evidenceRequired",
+          "grounds"
+        ]
       },
       "ChecklistVersionDto": {
         "type": "object",
@@ -15324,7 +16749,13 @@
             "format": "date-time"
           }
         },
-        "required": ["id", "gateId", "versionNo", "items", "createdAt"]
+        "required": [
+          "id",
+          "gateId",
+          "versionNo",
+          "items",
+          "createdAt"
+        ]
       },
       "StageDto": {
         "type": "object",
@@ -15346,7 +16777,11 @@
             ]
           }
         },
-        "required": ["order", "name", "area"]
+        "required": [
+          "order",
+          "name",
+          "area"
+        ]
       },
       "ApprovalLineVersionDto": {
         "type": "object",
@@ -15373,7 +16808,13 @@
             "format": "date-time"
           }
         },
-        "required": ["id", "gateId", "versionNo", "stages", "createdAt"]
+        "required": [
+          "id",
+          "gateId",
+          "versionNo",
+          "stages",
+          "createdAt"
+        ]
       },
       "AnswerSummaryDto": {
         "type": "object",
@@ -15391,7 +16832,12 @@
             "type": "number"
           }
         },
-        "required": ["met", "unmet", "na", "unanswered"]
+        "required": [
+          "met",
+          "unmet",
+          "na",
+          "unanswered"
+        ]
       },
       "ReviewVersionDto": {
         "type": "object",
@@ -15437,7 +16883,10 @@
             "$ref": "#/components/schemas/AnswerSummaryDto"
           },
           "needsReviewSince": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "etag": {
@@ -15477,11 +16926,18 @@
             ]
           },
           "approvedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         },
-        "required": ["versionNo", "status", "approvedAt"]
+        "required": [
+          "versionNo",
+          "status",
+          "approvedAt"
+        ]
       },
       "ReviewPermissionsDto": {
         "type": "object",
@@ -15557,7 +17013,10 @@
             ]
           },
           "currentStage": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "stageCount": {
             "type": "number"
@@ -15569,8 +17028,15 @@
             }
           },
           "result": {
-            "type": ["string", "null"],
-            "enum": ["pass", "conditional", null]
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pass",
+              "conditional",
+              null
+            ]
           },
           "needsReview": {
             "type": "boolean"
@@ -15584,7 +17050,10 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["detail", "progress"]
+            "enum": [
+              "detail",
+              "progress"
+            ]
           },
           "owner": {
             "$ref": "#/components/schemas/UserRefDto"
@@ -15655,7 +17124,10 @@
             ]
           },
           "currentStage": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "stageCount": {
             "type": "number"
@@ -15667,8 +17139,15 @@
             }
           },
           "result": {
-            "type": ["string", "null"],
-            "enum": ["pass", "conditional", null]
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pass",
+              "conditional",
+              null
+            ]
           },
           "needsReview": {
             "type": "boolean"
@@ -15717,7 +17196,12 @@
             "type": "number"
           }
         },
-        "required": ["items", "total", "page", "limit"]
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
       },
       "NewCycleDto": {
         "type": "object",
@@ -15735,7 +17219,9 @@
             "description": "연-월(YYYY-MM)"
           }
         },
-        "required": ["name"]
+        "required": [
+          "name"
+        ]
       },
       "CreateReviewDto": {
         "type": "object",
@@ -15761,7 +17247,10 @@
             "maxLength": 120
           }
         },
-        "required": ["systemId", "gateId"]
+        "required": [
+          "systemId",
+          "gateId"
+        ]
       },
       "CreatedReviewDto": {
         "type": "object",
@@ -15770,7 +17259,9 @@
             "type": "string"
           }
         },
-        "required": ["code"]
+        "required": [
+          "code"
+        ]
       },
       "GroundRefDto": {
         "type": "object",
@@ -15787,7 +17278,10 @@
             "description": "기준선 항목 번호"
           }
         },
-        "required": ["code", "versionNo"]
+        "required": [
+          "code",
+          "versionNo"
+        ]
       },
       "SaveReviewDraftDto": {
         "type": "object",
@@ -15826,7 +17320,14 @@
             }
           }
         },
-        "required": ["title", "summary", "technologyIds", "links", "answers", "grounds"]
+        "required": [
+          "title",
+          "summary",
+          "technologyIds",
+          "links",
+          "answers",
+          "grounds"
+        ]
       },
       "ReadinessItemDto": {
         "type": "object",
@@ -15844,7 +17345,10 @@
             }
           }
         },
-        "required": ["code", "message"]
+        "required": [
+          "code",
+          "message"
+        ]
       },
       "BaselineRefDto": {
         "type": "object",
@@ -15856,7 +17360,10 @@
             "type": "number"
           }
         },
-        "required": ["code", "versionNo"]
+        "required": [
+          "code",
+          "versionNo"
+        ]
       },
       "ReviewConflictDto": {
         "type": "object",
@@ -15870,7 +17377,10 @@
           },
           "level": {
             "type": "string",
-            "enum": ["prohibited", "sunset"]
+            "enum": [
+              "prohibited",
+              "sunset"
+            ]
           },
           "versionLabel": {
             "type": "string"
@@ -15879,7 +17389,13 @@
             "$ref": "#/components/schemas/BaselineRefDto"
           }
         },
-        "required": ["technologyId", "citation", "level", "versionLabel", "baseline"]
+        "required": [
+          "technologyId",
+          "citation",
+          "level",
+          "versionLabel",
+          "baseline"
+        ]
       },
       "ReadinessDto": {
         "type": "object",
@@ -15903,7 +17419,11 @@
             }
           }
         },
-        "required": ["problems", "warnings", "conflicts"]
+        "required": [
+          "problems",
+          "warnings",
+          "conflicts"
+        ]
       },
       "StageCandidatesDto": {
         "type": "object",
@@ -15931,7 +17451,12 @@
             }
           }
         },
-        "required": ["order", "name", "area", "candidates"]
+        "required": [
+          "order",
+          "name",
+          "area",
+          "candidates"
+        ]
       },
       "StageAssignmentDto": {
         "type": "object",
@@ -15944,7 +17469,10 @@
             "format": "uuid"
           }
         },
-        "required": ["order", "userId"]
+        "required": [
+          "order",
+          "userId"
+        ]
       },
       "RequestStagesDto": {
         "type": "object",
@@ -15956,7 +17484,9 @@
             }
           }
         },
-        "required": ["stages"]
+        "required": [
+          "stages"
+        ]
       },
       "ReplaceStageReviewerDto": {
         "type": "object",
@@ -15966,14 +17496,19 @@
             "format": "uuid"
           }
         },
-        "required": ["userId"]
+        "required": [
+          "userId"
+        ]
       },
       "ReviewDecideDto": {
         "type": "object",
         "properties": {
           "decision": {
             "type": "string",
-            "enum": ["approve", "reject"]
+            "enum": [
+              "approve",
+              "reject"
+            ]
           },
           "comment": {
             "type": "string",
@@ -15986,11 +17521,16 @@
           },
           "result": {
             "type": "string",
-            "enum": ["pass", "conditional"],
+            "enum": [
+              "pass",
+              "conditional"
+            ],
             "description": "마지막 단계 승인 시 필수"
           }
         },
-        "required": ["decision"]
+        "required": [
+          "decision"
+        ]
       },
       "ReasonDto": {
         "type": "object",
@@ -16001,7 +17541,9 @@
             "maxLength": 2000
           }
         },
-        "required": ["reason"]
+        "required": [
+          "reason"
+        ]
       },
       "ReviewCompletionDto": {
         "type": "object",
@@ -16015,7 +17557,10 @@
             "type": "number"
           }
         },
-        "required": ["comment", "versionNo"]
+        "required": [
+          "comment",
+          "versionNo"
+        ]
       },
       "TextChangeDto": {
         "type": "object",
@@ -16027,7 +17572,10 @@
             "type": "string"
           }
         },
-        "required": ["before", "after"]
+        "required": [
+          "before",
+          "after"
+        ]
       },
       "AnswerChangeDto": {
         "type": "object",
@@ -16056,7 +17604,11 @@
             ]
           }
         },
-        "required": ["itemNo", "before", "after"]
+        "required": [
+          "itemNo",
+          "before",
+          "after"
+        ]
       },
       "ListChangeDto": {
         "type": "object",
@@ -16074,7 +17626,10 @@
             }
           }
         },
-        "required": ["added", "removed"]
+        "required": [
+          "added",
+          "removed"
+        ]
       },
       "ReviewCompareDto": {
         "type": "object",
@@ -16104,7 +17659,15 @@
             "$ref": "#/components/schemas/ListChangeDto"
           }
         },
-        "required": ["from", "to", "title", "summary", "answers", "grounds", "technologies"]
+        "required": [
+          "from",
+          "to",
+          "title",
+          "summary",
+          "answers",
+          "grounds",
+          "technologies"
+        ]
       },
       "ReviewExportDto": {
         "type": "object",
@@ -16113,7 +17676,9 @@
             "type": "number"
           }
         },
-        "required": ["versionNo"]
+        "required": [
+          "versionNo"
+        ]
       },
       "ReviewExportResultDto": {
         "type": "object",
@@ -16130,7 +17695,11 @@
             "$ref": "#/components/schemas/UserRefDto"
           }
         },
-        "required": ["exportId", "exportedAt", "exporter"]
+        "required": [
+          "exportId",
+          "exportedAt",
+          "exporter"
+        ]
       },
       "FindingEventDto": {
         "type": "object",
@@ -16142,7 +17711,10 @@
             "$ref": "#/components/schemas/UserRefDto"
           },
           "note": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "evidence": {
             "type": "array",
@@ -16155,7 +17727,13 @@
             "format": "date-time"
           }
         },
-        "required": ["kind", "actor", "note", "evidence", "at"]
+        "required": [
+          "kind",
+          "actor",
+          "note",
+          "evidence",
+          "at"
+        ]
       },
       "FindingDto": {
         "type": "object",
@@ -16171,11 +17749,20 @@
           },
           "severity": {
             "type": "string",
-            "enum": ["high", "medium", "low"]
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
           },
           "status": {
             "type": "string",
-            "enum": ["open", "resolved", "closed", "accepted"]
+            "enum": [
+              "open",
+              "resolved",
+              "closed",
+              "accepted"
+            ]
           },
           "grounds": {
             "type": "array",
@@ -16193,7 +17780,10 @@
             "$ref": "#/components/schemas/UserRefDto"
           },
           "dueOn": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           },
           "overdue": {
@@ -16213,8 +17803,15 @@
             }
           },
           "reviewResult": {
-            "type": ["string", "null"],
-            "enum": ["pass", "conditional", null],
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pass",
+              "conditional",
+              null
+            ],
             "description": "전이 응답: 자동 통과 반영"
           }
         },
@@ -16247,7 +17844,11 @@
           },
           "severity": {
             "type": "string",
-            "enum": ["high", "medium", "low"]
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
           },
           "grounds": {
             "type": "array",
@@ -16266,11 +17867,18 @@
             "format": "uuid"
           },
           "dueOn": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           }
         },
-        "required": ["title", "severity", "assigneeId"]
+        "required": [
+          "title",
+          "severity",
+          "assigneeId"
+        ]
       },
       "UpdateFindingDto": {
         "type": "object",
@@ -16285,7 +17893,11 @@
           },
           "severity": {
             "type": "string",
-            "enum": ["high", "medium", "low"]
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
           },
           "grounds": {
             "type": "array",
@@ -16304,7 +17916,10 @@
             "format": "uuid"
           },
           "dueOn": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           }
         }
@@ -16314,7 +17929,12 @@
         "properties": {
           "action": {
             "type": "string",
-            "enum": ["resolve", "close", "reopen", "accept"]
+            "enum": [
+              "resolve",
+              "close",
+              "reopen",
+              "accept"
+            ]
           },
           "note": {
             "type": "string",
@@ -16328,7 +17948,9 @@
             }
           }
         },
-        "required": ["action"]
+        "required": [
+          "action"
+        ]
       },
       "UpdateCycleDto": {
         "type": "object",
@@ -16338,14 +17960,23 @@
             "maxLength": 60
           },
           "startsOn": {
-            "type": ["object", "null"]
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "endsOn": {
-            "type": ["object", "null"]
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "status": {
             "type": "string",
-            "enum": ["open", "closed"]
+            "enum": [
+              "open",
+              "closed"
+            ]
           }
         }
       },
@@ -16379,7 +18010,11 @@
             ]
           }
         },
-        "required": ["gate", "state", "review"]
+        "required": [
+          "gate",
+          "state",
+          "review"
+        ]
       },
       "GateDto": {
         "type": "object",
@@ -16392,7 +18027,10 @@
             "type": "string"
           },
           "description": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "sortOrder": {
             "type": "number"
@@ -16404,10 +18042,16 @@
             "type": "boolean"
           },
           "checklistVersionNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "approvalLineVersionNo": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
@@ -16429,14 +18073,19 @@
             "maxLength": 40
           },
           "description": {
-            "type": ["object", "null"],
+            "type": [
+              "object",
+              "null"
+            ],
             "maxLength": 500
           },
           "skippable": {
             "type": "boolean"
           }
         },
-        "required": ["name"]
+        "required": [
+          "name"
+        ]
       },
       "ReorderGatesDto": {
         "type": "object",
@@ -16449,7 +18098,9 @@
             }
           }
         },
-        "required": ["gateIds"]
+        "required": [
+          "gateIds"
+        ]
       },
       "UpdateGateDto": {
         "type": "object",
@@ -16459,7 +18110,10 @@
             "maxLength": 40
           },
           "description": {
-            "type": ["object", "null"],
+            "type": [
+              "object",
+              "null"
+            ],
             "maxLength": 500
           },
           "skippable": {
@@ -16483,7 +18137,10 @@
             "maxLength": 500
           },
           "guide": {
-            "type": ["object", "null"],
+            "type": [
+              "object",
+              "null"
+            ],
             "maxLength": 1000
           },
           "required": {
@@ -16499,7 +18156,11 @@
             }
           }
         },
-        "required": ["question", "required", "evidenceRequired"]
+        "required": [
+          "question",
+          "required",
+          "evidenceRequired"
+        ]
       },
       "PublishChecklistDto": {
         "type": "object",
@@ -16511,7 +18172,9 @@
             }
           }
         },
-        "required": ["items"]
+        "required": [
+          "items"
+        ]
       },
       "StageInputDto": {
         "type": "object",
@@ -16532,7 +18195,10 @@
             ]
           }
         },
-        "required": ["name", "area"]
+        "required": [
+          "name",
+          "area"
+        ]
       },
       "PublishApprovalLineDto": {
         "type": "object",
@@ -16544,7 +18210,9 @@
             }
           }
         },
-        "required": ["stages"]
+        "required": [
+          "stages"
+        ]
       }
     }
   },

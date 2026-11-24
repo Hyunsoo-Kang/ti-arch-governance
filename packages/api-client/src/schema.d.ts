@@ -1439,6 +1439,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reviews/ground-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Reviews_groundCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reviews/{code}": {
         parameters: {
             query?: never;
@@ -3232,13 +3248,13 @@ export interface components {
             versionLabel: string;
         };
         GroundCandidateDto: {
-            citation: string;
             code: string;
-            versionNo: number;
-            name: string;
             /** @enum {string} */
-            kind: "principle" | "baseline";
-            items: components["schemas"]["CitableItemDto"][];
+            type: "PRN" | "BSL" | "ADR";
+            versionNo: number;
+            title: string;
+            /** @description 이 리뷰 시스템을 대상으로 한 ADR */
+            forSystem: boolean;
         };
         SupersedeCandidateDto: {
             code: string;
@@ -9575,6 +9591,47 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Reviews_groundCandidates: {
+        parameters: {
+            query?: {
+                q?: string;
+                systemId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 근거 후보(승인 원칙·기준선·ADR, 시스템 ADR 우선) (FR-010) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroundCandidateDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
