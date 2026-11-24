@@ -245,9 +245,10 @@ function RelationsDialog({ tech, onDone }: { tech: Tech; onDone: () => void }) {
         <Button type="button" variant="ghost" size="toolbar" disabled={tech.mergedInto !== null}>
           <Link2 aria-hidden strokeWidth={1.75} className="size-4" />
           {t('button')}
-          {tech.relations.length > 0 ? (
-            <span className="text-xs text-muted tabular-nums">{tech.relations.length}</span>
-          ) : null}
+          {/* 건수가 없어도 자리를 잡아 행마다 버튼 위치가 맞게 한다 */}
+          <span className="inline-block w-4 text-left text-xs text-muted tabular-nums">
+            {tech.relations.length > 0 ? tech.relations.length : ''}
+          </span>
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
