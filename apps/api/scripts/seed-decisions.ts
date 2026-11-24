@@ -258,6 +258,8 @@ async function main(): Promise<void> {
 }
 
 void main().catch((error: unknown) => {
-  process.stderr.write(`${error instanceof Error ? (process.env["DEBUG"] ? (error.stack ?? error.message) : error.message) : String(error)}\n`)
+  process.stderr.write(
+    `${error instanceof Error ? (process.env['DEBUG'] ? (error.stack ?? error.message) : error.message) : String(error)}\n`,
+  )
   process.exitCode = 1
 })
