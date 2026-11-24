@@ -384,7 +384,7 @@ export function TermTable() {
   const count = (s: Scheme) => (s === 'tech_category' ? tech : areas).data?.filter((x) => x.active).length
 
   return (
-    <div className="grid gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="radiogroup" aria-label={t('scheme')} className="flex rounded-full border bg-surface p-1">
           {TABS.map((value) => (
@@ -432,7 +432,7 @@ export function TermTable() {
         <>
           {error ? <Alert tone="error">{error}</Alert> : null}
 
-          <div className="overflow-hidden rounded-xl border bg-background">
+          <div className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             {current.data ? (
               <ul className="divide-y">
                 {terms

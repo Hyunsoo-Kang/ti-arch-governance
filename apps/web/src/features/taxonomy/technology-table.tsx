@@ -5,7 +5,7 @@ import type { Schemas } from '@tig/api-client'
 import { GitMerge, Link2, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
@@ -15,11 +15,12 @@ import { Alert } from '@/shared/ui/field'
 import { type CategoryOption, CategoryPicker, categoryPath } from '@/shared/ui/category-picker'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
-import { Pagination } from '@/shared/ui/pagination'
+import { ListFooter } from '@/shared/ui/list-footer'
+import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
+import { useFitRows } from '@/shared/ui/use-fit-rows'
 
 type Tech = Schemas['TechnologyDto']
 type Kind = Schemas['TechnologyRelationDto']['kind']
-const PAGE = 12
 const KINDS: readonly Kind[] = ['runs_on', 'provided_by', 'implements', 'succeeds']
 
 function EditDialog({
@@ -344,30 +345,131 @@ function RelationsDialog({ tech, onDone }: { tech: Tech; onDone: () => void }) {
   )
 }
 
-/** 공유 기술 목록 관리(FR-003b, 관리자) */
+/** 기술 추가: 이름·별칭·기본 카테고리 */
+function CreateDialog({ categories, onDone }: { categories: CategoryOption[]; onDone: () => void }) {
+  const t = useTranslations('taxonomy.technology')
+  const problem = useProblemMessage()
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState('')
+  const [aliases, setAliases] = useState('')
+  const [category, setCategory] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const reset = () => {
+    setName('')
+    setAliases('')
+    setCategory('')
+    setError(null)
+  }
+  const create = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/api/v1/technologies', {
+          body: {
+            name: name.trim(),
+            aliases: aliases
+              .split(',')
+              .map((a) => a.trim())
+              .filter(Boolean),
+            defaultCategoryId: category,
+          },
+        }),
+      ),
+    onSuccess: () => {
+      setOpen(false)
+      reset()
+      onDone()
+    },
+    onError: (cause) => setError(problem(cause)),
+  })
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (!next) reset()
+      }}
+    >
+      <Dialog.Trigger asChild>
+        <Button type="button" size="toolbar" className="rounded-full">
+          <Plus aria-hidden strokeWidth={2} className="size-4" />
+          {t('create')}
+        </Button>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-navy/50 backdrop-blur-[2px]" />
+        <Dialog.Content className="m-wipe-down fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-2xl bg-surface p-6 shadow-card focus:outline-none">
+          <div className="flex items-start justify-between">
+            <Dialog.Title className="text-lg font-black text-brand">{t('createTitle')}</Dialog.Title>
+            <Dialog.Close asChild>
+              <Button variant="ghost" size="icon" aria-label={t('cancel')}>
+                <X aria-hidden className="size-4" />
+              </Button>
+            </Dialog.Close>
+          </div>
+          <Dialog.Description className="text-sm text-muted">{t('createLead')}</Dialog.Description>
+          <SpringyInput
+            label={t('name')}
+            value={name}
+            maxLength={120}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <SpringyInput label={t('aliases')} value={aliases} onChange={(e) => setAliases(e.target.value)} />
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold text-muted">{t('category')}</span>
+            <CategoryPicker categories={categories} value={category} onChange={setCategory} />
+          </div>
+          {error ? <Alert tone="error">{error}</Alert> : null}
+          <Button
+            type="button"
+            disabled={create.isPending || !name.trim() || !category}
+            onClick={() => create.mutate()}
+          >
+            {t('createSubmit')}
+          </Button>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
+/** 공유 기술 목록 관리(FR-003b, 관리자): 추가·편집·관계·병합. 화면 높이에 맞춘 페이지(docs/guides/loading-states.md) */
 export function TechnologyTable({ categories }: { categories: CategoryOption[] }) {
   const t = useTranslations('taxonomy.technology')
+  const problem = useProblemMessage()
   const client = useQueryClient()
   const [draft, setDraft] = useState('')
   const [q, setQ] = useState('')
   const [includeInactive, setIncludeInactive] = useState(false)
   const [page, setPage] = useState(1)
+  const boxRef = useRef<HTMLDivElement>(null)
+  const { limit, rowStyle } = useFitRows(boxRef, 'technologies')
+  const pageSize = limit ?? 10
+  const filters = `${q}|${includeInactive}|${page}`
   const list = useQuery({
-    queryKey: ['technologies', 'admin', q, includeInactive, page],
+    queryKey: ['technologies', 'admin', q, includeInactive, page, pageSize],
+    enabled: limit !== null,
     placeholderData: keepPreviousData,
     queryFn: () =>
       unwrap(
         api.GET('/api/v1/technologies', {
-          params: { query: { ...(q ? { q } : {}), includeInactive, page, limit: PAGE } },
+          params: { query: { ...(q ? { q } : {}), includeInactive, page, limit: pageSize } },
         }),
       ),
   })
+  // 검색·페이지를 바꿀 때만 스켈레톤(행 수만 바뀌면 기존 행 유지)
+  const shownFor = useRef(filters)
+  if (list.data && !list.isPlaceholderData) shownFor.current = filters
+  const loading =
+    !list.isError &&
+    (limit === null || list.isPending || (list.isPlaceholderData && shownFor.current !== filters))
   const refresh = () => client.invalidateQueries({ queryKey: ['technologies'] })
-  const items = list.data?.items ?? []
+  const items = loading ? [] : (list.data?.items ?? [])
   const total = list.data?.total ?? 0
-  const from = total > 0 ? (page - 1) * PAGE + 1 : 0
+  const pageCount = Math.max(1, Math.ceil(total / pageSize))
+  const from = total > 0 ? (page - 1) * pageSize + 1 : 0
+  const to = Math.min(total, page * pageSize)
   return (
-    <div className="grid gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <form
           role="search"
@@ -398,8 +500,11 @@ export function TechnologyTable({ categories }: { categories: CategoryOption[] }
           />
           {t('includeInactive')}
         </label>
+        <span className="ml-auto">
+          <CreateDialog categories={categories} onDone={() => void refresh()} />
+        </span>
       </div>
-      <div className="overflow-hidden rounded-xl border bg-background">
+      <div ref={boxRef} className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1">
         <table className="w-full table-fixed text-[13px]">
           <thead className="border-b bg-surface text-left text-xs text-muted">
             <tr className="h-11">
@@ -412,12 +517,24 @@ export function TechnologyTable({ categories }: { categories: CategoryOption[] }
               <th scope="col" className="w-40 px-4 font-medium">
                 {t('columns.status')}
               </th>
-              <th scope="col" className="w-72 px-4" />
+              <th scope="col" className="w-[23rem] px-4" />
             </tr>
           </thead>
           <tbody className="divide-y">
+            {loading ? (
+              <SkeletonRows
+                rows={limit ?? 0}
+                rowStyle={rowStyle}
+                columns={[
+                  'title',
+                  { kind: 'text', className: 'hidden md:table-cell', widths: ['w-[96px]', 'w-[132px]'] },
+                  { kind: 'text', widths: ['w-[40px]'] },
+                  { kind: 'pill', widths: ['w-[180px]'] },
+                ]}
+              />
+            ) : null}
             {items.map((tech) => (
-              <tr key={tech.id} className="h-14 hover:bg-surface">
+              <tr key={tech.id} className="h-14 hover:bg-surface" style={rowStyle}>
                 <td className="px-4">
                   <span className="block truncate font-medium">{tech.name}</span>
                   {tech.aliases.length > 0 ? (
@@ -435,7 +552,7 @@ export function TechnologyTable({ categories }: { categories: CategoryOption[] }
                       : t('inactive')}
                 </td>
                 <td className="px-4">
-                  <span className="flex justify-end gap-1">
+                  <span className="flex justify-end gap-1 whitespace-nowrap [&_button]:whitespace-nowrap">
                     <EditDialog tech={tech} categories={categories} onDone={() => void refresh()} />
                     <RelationsDialog tech={tech} onDone={() => void refresh()} />
                     <MergeDialog tech={tech} onDone={() => void refresh()} />
@@ -445,18 +562,24 @@ export function TechnologyTable({ categories }: { categories: CategoryOption[] }
             ))}
           </tbody>
         </table>
-        {list.data && items.length === 0 ? (
+        {loading ? (
+          <LoadingStatus />
+        ) : list.error ? (
+          <div className="px-4 py-6">
+            <Alert tone="error">{problem(list.error)}</Alert>
+          </div>
+        ) : items.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
         ) : null}
       </div>
-      {total > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[13px] text-muted tabular-nums">
-            {t('range', { from, to: Math.min(total, page * PAGE), total })}
-          </p>
-          <Pagination page={page} pageCount={Math.max(1, Math.ceil(total / PAGE))} onChange={setPage} />
-        </div>
-      ) : null}
+      <ListFooter
+        total={list.data ? total : null}
+        totalLabel={t('total', { total })}
+        rangeLabel={t('rangeShort', { from, to })}
+        page={page}
+        pageCount={pageCount}
+        onChange={setPage}
+      />
       <p className="text-xs text-muted">{t('note')}</p>
     </div>
   )
