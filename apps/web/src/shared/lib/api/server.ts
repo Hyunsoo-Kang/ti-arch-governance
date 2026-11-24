@@ -8,7 +8,7 @@ export async function serverApi() {
   const cookieHeader = (await cookies()).toString()
   const incoming = await headers()
   const forwarded = incoming.get('x-forwarded-for')?.split(',')[0]?.trim()
-  return createApiClient({
+  const client = createApiClient({
     baseUrl: apiOrigin,
     headers: {
       cookie: cookieHeader,
@@ -17,4 +17,12 @@ export async function serverApi() {
     },
     cache: 'no-store',
   })
+  // 서버 오류(5xx)는 "데이터 없음"(404 화면)으로 오해되지 않게 던져서 오류 화면(error.tsx)으로 보낸다
+  client.use({
+    onResponse({ response }) {
+      if (response.status >= 500) throw new Error(`API 서버 오류 ${response.status} ${response.url}`)
+      return undefined
+    },
+  })
+  return client
 }

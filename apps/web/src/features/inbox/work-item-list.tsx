@@ -93,7 +93,7 @@ export function WorkItemList() {
     )
 
   return (
-    <ul className="-mr-2 grid max-h-[460px] grid-cols-[minmax(0,1fr)] gap-2 overflow-y-auto pr-2">
+    <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
       {items.map((item) => {
         const { icon: Icon, tone } = KINDS[item.kind] ?? {
           icon: CalendarClock,
