@@ -310,7 +310,7 @@ export function DecisionTimeline({
   )
 }
 
-const ROTATE_MS = 3200
+const ROTATE_MS = 2000
 const CLOUD_SKELETON = ['w-[160px]', 'w-[90px]', 'w-[120px]', 'w-[70px]', 'w-[110px]', 'w-[80px]'] as const
 
 /**
@@ -364,8 +364,12 @@ function TargetPicker({
     return () => window.cancelAnimationFrame(id)
   }, [picking, items.length])
 
-  // 문장 속 대상은 순위 줄의 진행선이 끝날 때마다 다음 순위로 넘어간다(onAnimationEnd).
-  // 마우스를 올리면 진행선이 멈추고, 움직임 줄이기 설정이면 진행선이 없어 넘어가지 않는다
+  // 문장 속 대상을 1위부터 차례로 넘긴다. 마우스를 올리면 멈추고, 움직임 줄이기 설정이면 넘기지 않는다
+  useEffect(() => {
+    if (paused || items.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const id = window.setTimeout(() => setFeatured((f) => f + 1), ROTATE_MS)
+    return () => window.clearTimeout(id)
+  }, [featured, paused, items.length])
   const rows = Math.ceil(items.length / 2)
 
   return (
@@ -496,12 +500,12 @@ function TargetPicker({
                     {/* 건수만큼 차오르는 막대. 처음에는 0에서 차례로 늘어난다 */}
                     <span
                       aria-hidden
-                      className="relative col-start-2 col-end-4 mt-2 block h-1 overflow-hidden rounded-full bg-surface-2"
+                      className="col-start-2 col-end-4 mt-2 block h-1 overflow-hidden rounded-full bg-surface-2"
                     >
                       <span
                         className={cn(
                           'block h-full rounded-full',
-                          on ? 'bg-link/30' : 'bg-brand/25 group-hover:bg-link/60',
+                          on ? 'bg-link' : 'bg-brand/25 group-hover:bg-link/60',
                         )}
                         style={{
                           width: grown ? `${Math.max(6, (item.count / max) * 100)}%` : '0%',
@@ -509,18 +513,6 @@ function TargetPicker({
                           transition: `width 700ms cubic-bezier(.2,.8,.2,1) ${grown ? i * 70 : 0}ms, background-color 150ms`,
                         }}
                       />
-                      {/* 진행선: 지금 문장에 나온 순위에서 끝까지 차오르면 다음 순위로 넘어간다 */}
-                      {on && items.length > 1 ? (
-                        <span
-                          key={`${picking}-${featured}`}
-                          className="timeline-progress absolute inset-0 origin-left rounded-full bg-link"
-                          style={{
-                            animationDuration: `${ROTATE_MS}ms`,
-                            animationPlayState: paused ? 'paused' : 'running',
-                          }}
-                          onAnimationEnd={() => setFeatured((f) => f + 1)}
-                        />
-                      ) : null}
                     </span>
                   </button>
                 </li>
