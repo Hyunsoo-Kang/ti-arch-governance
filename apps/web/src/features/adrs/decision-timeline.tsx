@@ -330,6 +330,7 @@ function TargetPicker({
   const [picking, setPicking] = useState<'system' | 'technology'>('technology')
   const [featured, setFeatured] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [grown, setGrown] = useState(false)
   const recent = useQuery({
     queryKey: ['adr-timeline-suggestions'],
     staleTime: 60_000,
@@ -354,6 +355,14 @@ function TargetPicker({
   const items = picking === 'technology' ? tally((i) => i.technologies) : tally((i) => i.systems)
   const current = items.length > 0 ? items[featured % items.length] : undefined
   const max = Math.max(1, ...items.map((i) => i.count))
+
+  // 막대는 목록이 보일 때(대상 종류를 바꿀 때마다) 0에서 차오른다
+  useEffect(() => {
+    if (items.length === 0) return
+    setGrown(false)
+    const id = window.requestAnimationFrame(() => window.requestAnimationFrame(() => setGrown(true)))
+    return () => window.cancelAnimationFrame(id)
+  }, [picking, items.length])
 
   // 문장 속 대상 이름을 돌린다. 마우스를 올리거나 움직임 줄이기면 멈춘다
   useEffect(() => {
@@ -437,7 +446,7 @@ function TargetPicker({
         </section>
       </div>
 
-      {/* 단어 지도: 결정이 많을수록 글자가 크다. 문장에 나온 대상은 함께 강조된다 */}
+      {/* 순위 막대: 결정이 많은 순. 문장에 나온 대상은 함께 강조된다 */}
       <section aria-labelledby="cloud-title" className="border-t pt-8">
         <h3 id="cloud-title" className="text-xs font-bold text-muted">
           {picking === 'system' ? t('topSystems') : t('topTechnologies')}
@@ -451,9 +460,8 @@ function TargetPicker({
         ) : items.length === 0 ? (
           <p className="mt-4 text-sm text-muted">{t('noSuggestions')}</p>
         ) : (
-          <ul className="mt-5 flex flex-wrap items-baseline gap-x-8 gap-y-3">
+          <ol className="mt-5 grid gap-x-12 gap-y-1 md:grid-cols-2">
             {items.map((item, i) => {
-              const weight = item.count / max
               const on = current?.id === item.id
               return (
                 <li key={`${picking}-${item.id}`}>
@@ -465,22 +473,44 @@ function TargetPicker({
                       setPaused(true)
                     }}
                     onMouseLeave={() => setPaused(false)}
-                    style={{ fontSize: `${1 + weight * 1.25}rem` }}
-                    className={cn(
-                      'group inline-flex items-baseline gap-1.5 leading-none font-black tracking-tight transition-colors',
-                      on ? 'text-link' : 'text-brand/55 hover:text-brand',
-                    )}
+                    className="group grid w-full grid-cols-[2.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 rounded-lg px-2 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
-                    <span className="underline-offset-[6px] group-hover:underline">{item.name}</span>
-                    <sup className="font-mono text-[11px] font-bold text-muted tabular-nums">
-                      {item.count}
-                    </sup>
-                    <span className="sr-only">{t('decisions', { count: item.count })}</span>
+                    <span className="font-mono text-xs font-bold text-muted tabular-nums">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span
+                      className={cn(
+                        'truncate text-[15px] font-bold transition-colors',
+                        on ? 'text-link' : 'text-foreground group-hover:text-link',
+                      )}
+                    >
+                      {item.name}
+                    </span>
+                    <span className="text-xs text-muted tabular-nums">
+                      {t('decisions', { count: item.count })}
+                    </span>
+                    {/* 건수만큼 차오르는 막대. 처음에는 0에서 차례로 늘어난다 */}
+                    <span
+                      aria-hidden
+                      className="col-start-2 col-end-4 mt-2 block h-1 overflow-hidden rounded-full bg-surface-2"
+                    >
+                      <span
+                        className={cn(
+                          'block h-full rounded-full',
+                          on ? 'bg-link' : 'bg-brand/25 group-hover:bg-link/60',
+                        )}
+                        style={{
+                          width: grown ? `${Math.max(6, (item.count / max) * 100)}%` : '0%',
+                          // 차오를 때만 차례로 늦추고, 강조 색은 바로 바뀐다
+                          transition: `width 700ms cubic-bezier(.2,.8,.2,1) ${grown ? i * 70 : 0}ms, background-color 150ms`,
+                        }}
+                      />
+                    </span>
                   </button>
                 </li>
               )
             })}
-          </ul>
+          </ol>
         )}
       </section>
     </div>
