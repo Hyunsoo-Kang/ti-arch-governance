@@ -58,7 +58,7 @@ export function NewBaselineForm({
 
   return (
     <form
-      className="mx-auto flex max-w-xl flex-col gap-6 rounded-2xl border bg-surface p-6 shadow-card"
+      className="flex w-full flex-col gap-6 rounded-2xl border bg-surface p-6 shadow-card"
       onSubmit={(event) => {
         event.preventDefault()
         if (ready) void submit()

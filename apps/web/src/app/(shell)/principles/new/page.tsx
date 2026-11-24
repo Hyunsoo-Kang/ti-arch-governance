@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { NewDocumentShell } from '@/shared/ui/new-document-shell'
 import { NewPrincipleForm } from '@/features/principles/new-principle-form'
 import { AdminForbidden, AdminHeading } from '../../admin/admin-heading'
 import { principleOptions } from '../principle-options'
@@ -13,7 +14,9 @@ export default async function NewPrinciplePage() {
     <main>
       <AdminHeading eyebrow={t('eyebrow')} image="/images/kv-data.jpg" title={t('title')} lead={t('lead')} />
       <div className="px-4 pb-10 sm:px-6 lg:px-8">
-        <NewPrincipleForm writable={Object.fromEntries(writable)} divisions={divisions} />
+        <NewDocumentShell tips={t.raw('tips') as string[]}>
+          <NewPrincipleForm writable={Object.fromEntries(writable)} divisions={divisions} />
+        </NewDocumentShell>
       </div>
     </main>
   )

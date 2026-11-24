@@ -243,7 +243,7 @@ export function AdrEditor({
   }
 
   return (
-    <div className="flex max-w-5xl flex-col gap-8">
+    <div className="flex w-full flex-col gap-8">
       <div className="sticky top-16 z-20 flex flex-wrap items-center gap-3 border-b bg-background/90 py-3 backdrop-blur">
         <span className="font-mono text-sm font-bold text-brand">{version.citation}</span>
         <AdrStatusBadge status={version.displayStatus} />

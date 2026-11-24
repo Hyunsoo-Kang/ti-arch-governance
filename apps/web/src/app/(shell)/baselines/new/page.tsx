@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { NewDocumentShell } from '@/shared/ui/new-document-shell'
 import { NewBaselineForm } from '@/features/baselines/new-baseline-form'
 import { AdminForbidden, AdminHeading } from '../../admin/admin-heading'
 import { baselineOptions } from '../baseline-options'
@@ -13,7 +14,9 @@ export default async function NewBaselinePage() {
     <main>
       <AdminHeading eyebrow={t('eyebrow')} image="/images/kv-city.jpg" title={t('title')} lead={t('lead')} />
       <div className="px-4 pb-10 sm:px-6 lg:px-8">
-        <NewBaselineForm writable={Object.fromEntries(writable)} divisions={divisions} />
+        <NewDocumentShell tips={t.raw('tips') as string[]}>
+          <NewBaselineForm writable={Object.fromEntries(writable)} divisions={divisions} />
+        </NewDocumentShell>
       </div>
     </main>
   )

@@ -9,6 +9,20 @@ import type { NavGroup } from './nav-items'
 import { useOverHero } from './topbar-frame'
 import { cn } from '@/shared/lib/cn'
 
+/** 마지막 경로로 하위 화면 이름을 정한다(그 밖은 "상세") */
+function subpageOf(pathname: string) {
+  const last = pathname.split('/').at(-1)
+  return last === 'new'
+    ? 'crumb.new'
+    : last === 'edit'
+      ? 'crumb.edit'
+      : last === 'compare'
+        ? 'crumb.compare'
+        : last === 'graph'
+          ? 'crumb.graph'
+          : 'detail'
+}
+
 export function Breadcrumb({ groups }: { groups: NavGroup[] }) {
   const t = useTranslations('nav')
   const pathname = usePathname()
@@ -23,7 +37,7 @@ export function Breadcrumb({ groups }: { groups: NavGroup[] }) {
   const crumbs: { label: string; href?: string }[] = [
     ...(found.item.exact ? [] : [{ label: found.group.label }]),
     { label: found.item.label, href: found.item.href },
-    ...(detail ? [{ label: t('detail') }] : []),
+    ...(detail ? [{ label: t(subpageOf(pathname)) }] : []),
   ]
 
   return (

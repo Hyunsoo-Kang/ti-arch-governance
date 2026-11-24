@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { NewDocumentShell } from '@/shared/ui/new-document-shell'
 import { NewAdrForm } from '@/features/adrs/new-adr-form'
 import { AdminForbidden, AdminHeading } from '../../admin/admin-heading'
 import { adrOptions } from '../adr-options'
@@ -15,7 +16,9 @@ export default async function NewAdrPage() {
     <main>
       <AdminHeading eyebrow={t('eyebrow')} image="/images/kv-data.jpg" title={t('title')} lead={t('lead')} />
       <div className="px-4 pb-10 sm:px-6 lg:px-8">
-        <NewAdrForm writable={Object.fromEntries(writable)} proposer={proposer} divisions={divisions} />
+        <NewDocumentShell tips={t.raw('tips') as string[]}>
+          <NewAdrForm writable={Object.fromEntries(writable)} proposer={proposer} divisions={divisions} />
+        </NewDocumentShell>
       </div>
     </main>
   )

@@ -90,7 +90,7 @@ export default async function AdrComparePage({
   const decisionChanged = left.decision?.optionNo !== right.decision?.optionNo
   return (
     <main className="px-4 pt-8 pb-16 sm:px-6 lg:px-8">
-      <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <header className="flex flex-col gap-2">
           <Link
             href={`/adrs/${code}`}

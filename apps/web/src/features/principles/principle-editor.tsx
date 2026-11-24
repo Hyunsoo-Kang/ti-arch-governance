@@ -258,7 +258,7 @@ export function PrincipleEditor({
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
 
   return (
-    <div className="flex max-w-4xl flex-col gap-8">
+    <div className="flex w-full flex-col gap-8">
       <div className="sticky top-16 z-10 flex flex-wrap items-center gap-3 border-b bg-background/90 py-3 backdrop-blur">
         <span className="font-mono text-sm font-bold text-brand">{version.citation}</span>
         <StatusBadge status={version.status} />
