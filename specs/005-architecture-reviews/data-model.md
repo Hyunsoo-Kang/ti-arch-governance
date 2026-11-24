@@ -38,7 +38,7 @@
 | active | boolean | 사용 중지 시 새 리뷰 불가 |
 | nextItemNo | int | 체크리스트 항목 번호, 1부터, 줄지 않음 |
 
-감사: `review_gate.created|updated|reordered|deactivated`. 리뷰가 있으면 삭제 불가.
+감사: `review_gate.created|updated|reordered|deactivated`. 삭제하지 않는다(사용 중지만, 헌장 물리 삭제 금지).
 
 ### ReviewChecklistVersion
 
@@ -113,7 +113,7 @@
 | title | varchar(120) | |
 | body | text | 서식 있는 텍스트 ≤5,000 |
 | severity | enum high·medium·low | |
-| grounds | jsonb | `[{ code, versionNo, itemNo? }]` 만들 때 승인 버전 고정 |
+| grounds | jsonb | `[{ code, versionNo, itemNo? }]` 만들 때 승인(대체·폐기 아님) 버전만, 버전 고정 |
 | checklistItemNos | int[] | 리뷰 현재 버전 항목 번호 |
 | assigneeId | uuid | 리뷰를 볼 수 있는 수행팀·아키텍트 |
 | dueOn | date, null | KST 날짜 |
@@ -177,6 +177,9 @@ open|resolved ──결재자: 수용(사유)──▶ accepted
 | 필수 항목 미응답, 설계 요약 비어 있음, 앞 게이트 미통과 | 사전 검사 | 422 `not-ready`(`data.problems`) |
 | 단계 결재자 미지정·자격 없음·중복 | 결재 요청 | 422 `stage-unfilled`·`stage-reviewer-invalid` |
 | 현재 단계 아님 | 결정 | 409 `not-your-turn` |
+| 현재 단계 결재자가 자격 상실 | 결정 | 409 `stage-reviewer-ineligible` + 요청자 할 일 |
+| 근거 중 대체·폐기된 버전 | 결재 요청·단계 승인 | 422 `grounds-retired`(`data.citations`) |
+| 회차 조회 권한 없음 | 회차 | 403 |
 | conditional인데 열린 지적사항 0, 열린 high인데 pass | 마지막 승인 | 422 `result-invalid` |
 | 지적사항 담당자가 리뷰를 볼 수 없음 | 지적사항 | 422 `validation` |
 | 영업의 REV 일반 API 접근 | 정책 | 403 |

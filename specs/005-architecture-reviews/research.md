@@ -54,7 +54,7 @@
     승인하면 다음 단계 결재자에게 할 일·알림을 만든다. 처음 요청 시에는 1단계에만 할 일을 만든다.
   - 반려는 기존 규칙대로 요청을 닫는다(어느 단계든). 재요청은 새 요청이므로 모든 단계 승인이 초기화된다(FR-019).
   - 마지막 단계 승인에 영역 입력(결과)이 필요하므로 `decide` 입력에 `extra?: unknown`을 더하고
-    `ReviewProfile.checkFinal?(version, code, extra, openFindings)`가 검증, `afterApproved`에 `extra`를 넘긴다.
+    `ReviewProfile.checkFinal?(version, code, extra)`가 검증(열린 지적사항은 프로필이 조회), `afterApproved`에 `extra`를 넘긴다.
   - 결재자 재지정: 아직 차례가 오지 않은 단계 또는 자격을 잃은 결재자만(`replaceStageReviewer`).
 - **Rationale**: 댓글 확인·자기 승인 금지·철회·자격 상실·할 일·감사를 다시 구현하지 않는다. 원칙·기준선·ADR은 `approvalStages`가
   없어 동작이 그대로다(회귀로 확인).

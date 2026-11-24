@@ -179,7 +179,7 @@ paths:
                   items: { type: object, required: [order, userId], properties: { order: { type: integer }, userId: { type: string, format: uuid } } }
       responses:
         '204': { description: 'in_review, 1단계 결재자에게 할 일' }
-        '422': { description: not-ready · stage-unfilled · stage-reviewer-invalid }
+        '422': { description: not-ready · stage-unfilled · stage-reviewer-invalid · grounds-retired }
     delete:
       tags: [reviews]
       summary: 결재 요청 철회 (FR-020)
@@ -219,8 +219,8 @@ paths:
                 result: { type: string, enum: [pass, conditional], description: 마지막 단계 승인 시 필수 }
       responses:
         '204': { description: 다음 단계로 / 승인 / 반려 }
-        '409': { description: not-your-turn }
-        '422': { description: result-invalid · unresolved-comments }
+        '409': { description: 'not-your-turn · stage-reviewer-ineligible(자격 상실 — 재지정 필요)' }
+        '422': { description: result-invalid · unresolved-comments · grounds-retired(data.citations) }
 
   /reviews/{code}/revision:
     parameters: [{ $ref: '#/components/parameters/ReviewCode' }]
@@ -325,8 +325,9 @@ paths:
     parameters: [{ name: systemId, in: path, required: true, schema: { type: string, format: uuid } }]
     get:
       tags: [review-cycles]
-      summary: 시스템의 리뷰 회차 (최근 순)
+      summary: 시스템의 리뷰 회차 (최근 순). 시스템 부문 권한자·관리자·감사자만, 영업은 결재 요청 이후 리뷰가 있는 회차만
       responses:
+        '403': { description: 그 부문 권한 없음 }
         '200': { description: 회차, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Cycle' } } } } }
 
   /review-cycles/{cycleId}:
@@ -397,18 +398,12 @@ paths:
     parameters: [{ name: gateId, in: path, required: true, schema: { type: string, format: uuid } }]
     patch:
       tags: [review-gates]
-      summary: 게이트 고치기·사용 중지 (관리자)
+      summary: 게이트 고치기·사용 중지 (관리자). 삭제는 없다(헌장 물리 삭제 금지)
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/GateInput' } } }
       responses:
         '200': { description: 갱신 }
-    delete:
-      tags: [review-gates]
-      summary: 리뷰가 없는 게이트 삭제
-      responses:
-        '204': { description: 삭제 }
-        '409': { description: 리뷰가 있어 사용 중지만 가능 }
 
   /review-gates/{gateId}/checklist:
     parameters: [{ name: gateId, in: path, required: true, schema: { type: string, format: uuid } }]
