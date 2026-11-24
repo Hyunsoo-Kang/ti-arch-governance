@@ -51,7 +51,10 @@ const catalog: Record<ErrorCode | 'internal', { status: number; title: string }>
   'not-your-turn': { status: 409, title: '앞 단계 결재가 끝난 뒤에 결정할 수 있습니다' },
   'stage-unfilled': { status: 422, title: '결재선 단계마다 결재자를 지정해 주세요' },
   'stage-reviewer-invalid': { status: 422, title: '이 단계를 맡을 수 없는 결재자입니다' },
-  'stage-reviewer-ineligible': { status: 409, title: '결재자가 자격을 잃었습니다. 결재자를 다시 지정해 주세요' },
+  'stage-reviewer-ineligible': {
+    status: 409,
+    title: '결재자가 자격을 잃었습니다. 결재자를 다시 지정해 주세요',
+  },
   'grounds-retired': { status: 422, title: '근거 중 대체·폐기된 산출물이 있습니다' },
   'result-invalid': { status: 422, title: '리뷰 결과를 확인해 주세요' },
   'review-exists': { status: 409, title: '이 회차·게이트의 리뷰가 이미 있습니다' },
