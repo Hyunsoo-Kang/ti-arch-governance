@@ -1795,7 +1795,7 @@
       "emptyHint": "이 대상이 관련 기술·대상 시스템으로 들어간 승인 ADR이 생기면 여기에 쌓입니다",
       "replacedBy": "대체",
       "revision": "v{versionNo} 개정",
-      "pickHint": "직접 검색하거나 오른쪽에서 결정이 많은 대상을 바로 고르세요",
+      "pickHint": "기술이나 시스템을 고르면 그 대상을 다룬 결정이 언제 승인되고, 무엇으로 대체됐는지 시간순으로 보여 드려요",
       "topTechnologies": "결정이 많은 기술",
       "topSystems": "결정이 많은 시스템",
       "noSuggestions": "아직 승인된 결정이 없습니다",
@@ -1807,7 +1807,10 @@
         "approved": "승인 {count}",
         "superseded": "대체 {count}",
         "deprecated": "폐기 {count}"
-      }
+      },
+      "pickEyebrow": "DECISION TIMELINE",
+      "pickTitle": "어떤 결정의 흐름을 따라갈까요?",
+      "decisionUnit": "건"
     },
     "print": {
       "eyebrow": "TI ARCHITECTURE DECISIONS · 내부용",

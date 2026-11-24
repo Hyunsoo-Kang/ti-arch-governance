@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { Archive, ArrowRight, CheckCircle2, Cpu, GitBranch, type LucideIcon, Server } from 'lucide-react'
+import { Archive, ArrowRight, CheckCircle2, GitBranch, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
@@ -11,6 +11,8 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDate, formatKstDateTime, formatKstTime, formatRelative } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
+import { FlapText } from '@/shared/ui/flap'
+import { DotSphere } from '@/shared/ui/motion/dot-sphere'
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 import { SystemCombobox } from '@/shared/ui/system-combobox'
 import { type CategoryOption, TechnologyCombobox } from '@/shared/ui/technology-combobox'
@@ -309,7 +311,26 @@ export function DecisionTimeline({
   )
 }
 
-/** 대상 고르기: 직접 검색하거나, 결정이 많은 기술·시스템을 바로 누른다 */
+/** 공항 코드처럼 세 글자: 단어 첫 글자를 모으고 모자라면 마지막 단어 글자로 채운다(한글 이름은 순번) */
+function boardCode(name: string, index: number): string {
+  const words = name
+    .toUpperCase()
+    .split(/[^A-Z0-9]+/)
+    .filter(Boolean)
+  if (words.length === 0) return `T${String(index + 1).padStart(2, '0')}`
+  let code = words
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 3)
+  const last = words[words.length - 1] ?? ''
+  for (let i = 1; code.length < 3 && i < last.length; i++) code += last.charAt(i)
+  return code.padEnd(3, 'X')
+}
+
+/**
+ * 대상 고르기: 왼쪽에서 직접 검색하고, 오른쪽 출발 안내판(홈과 같은 플랩)에서 결정이 많은 기술·시스템을 바로 고른다.
+ * 안내판 줄이 차례로 뒤집히며 나타나고, 줄을 누르면 그 대상의 타임라인으로 간다.
+ */
 function TargetPicker({
   categories,
   systemDivisions,
@@ -342,24 +363,23 @@ function TargetPicker({
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
       .slice(0, SUGGESTIONS)
   }
-  const groups = [
-    {
-      kind: 'technology' as const,
-      icon: Cpu,
-      title: t('topTechnologies'),
-      items: tally((i) => i.technologies),
-    },
-    { kind: 'system' as const, icon: Server, title: t('topSystems'), items: tally((i) => i.systems) },
-  ]
+  const items = picking === 'technology' ? tally((i) => i.technologies) : tally((i) => i.systems)
 
   return (
-    <div className="grid w-full items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-      <section className="flex flex-col gap-4 rounded-2xl border bg-surface p-6">
-        <div>
-          <h2 className="text-base font-black text-brand">{t('pick')}</h2>
-          <p className="mt-1 text-xs text-muted">{t('pickHint')}</p>
+    <div className="grid w-full items-stretch gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <section className="flex flex-col justify-center gap-6 py-4">
+        {/* 장식: 점 구가 천천히 돌다가 ADR을 쓰고 다시 구로 돌아간다 */}
+        <div aria-hidden className="pointer-events-none -my-4 size-48 text-link">
+          <DotSphere text="ADR" label="" />
         </div>
-        <div role="radiogroup" aria-label={t('pick')} className="flex gap-2">
+        <div>
+          <p className="font-mono text-xs font-bold tracking-[0.3em] text-link">{t('pickEyebrow')}</p>
+          <h2 className="mt-3 text-3xl leading-tight font-black tracking-tight text-brand lg:text-4xl">
+            {t('pickTitle')}
+          </h2>
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">{t('pickHint')}</p>
+        </div>
+        <div role="radiogroup" aria-label={t('pick')} className="flex gap-6">
           {TARGET_KINDS.map((kind) => (
             <button
               key={kind}
@@ -368,84 +388,99 @@ function TargetPicker({
               aria-checked={picking === kind}
               onClick={() => setPicking(kind)}
               className={cn(
-                'inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-sm font-bold transition-colors',
+                'border-b-2 pb-1 text-base font-black transition-colors',
                 picking === kind
-                  ? 'border-primary bg-primary text-white'
-                  : 'bg-background hover:bg-surface-2',
+                  ? 'border-brand text-brand'
+                  : 'border-transparent text-muted hover:text-foreground',
               )}
             >
-              {kind === 'system' ? (
-                <Server aria-hidden className="size-4" />
-              ) : (
-                <Cpu aria-hidden className="size-4" />
-              )}
               {kind === 'system' ? t('system') : t('technology')}
             </button>
           ))}
         </div>
-        {picking === 'system' ? (
-          <SystemCombobox
-            value={[]}
-            max={1}
-            divisions={systemDivisions}
-            onChange={(next) => {
-              const picked = next.at(-1)
-              if (picked) onPick({ kind: 'system', id: picked.id, name: picked.name })
-            }}
-          />
-        ) : (
-          <TechnologyCombobox
-            value={null}
-            categories={categories}
-            disabled={false}
-            label={t('pickTechnology')}
-            onChange={(pick) => onPick({ kind: 'technology', id: pick.id, name: pick.name })}
-          />
-        )}
+        <div className="max-w-md">
+          {picking === 'system' ? (
+            <SystemCombobox
+              value={[]}
+              max={1}
+              divisions={systemDivisions}
+              onChange={(next) => {
+                const picked = next.at(-1)
+                if (picked) onPick({ kind: 'system', id: picked.id, name: picked.name })
+              }}
+            />
+          ) : (
+            <TechnologyCombobox
+              value={null}
+              categories={categories}
+              disabled={false}
+              label={t('pickTechnology')}
+              onChange={(pick) => onPick({ kind: 'technology', id: pick.id, name: pick.name })}
+            />
+          )}
+        </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {groups.map(({ kind, icon: Icon, title, items }) => (
-          <section key={kind} className="flex flex-col gap-3 rounded-2xl border bg-surface p-5">
-            <h2 className="flex items-center gap-1.5 text-sm font-black text-brand">
-              <Icon aria-hidden className="size-4" />
-              {title}
-            </h2>
-            {recent.isPending ? (
-              <ul className="flex flex-col gap-2" aria-hidden>
-                {[0, 1, 2, 3].map((i) => (
-                  <li
-                    key={i}
-                    className="flex h-10 items-center justify-between rounded-xl border bg-background px-3"
-                  >
-                    <Skeleton className={i % 2 ? 'h-3 w-[96px]' : 'h-3 w-[128px]'} />
-                    <Skeleton className="h-5 w-8" />
-                  </li>
-                ))}
-              </ul>
-            ) : items.length === 0 ? (
-              <p className="text-xs text-muted">{t('noSuggestions')}</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {items.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => onPick({ kind, id: item.id, name: item.name })}
-                      className="flex h-10 w-full items-center justify-between gap-3 rounded-xl border bg-background px-3 text-left text-sm font-bold transition-colors hover:border-primary hover:text-link"
-                    >
-                      <span className="truncate">{item.name}</span>
-                      <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-link tabular-nums">
-                        {t('decisions', { count: item.count })}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
-      </div>
+      <section
+        aria-labelledby="board-title"
+        className="overflow-hidden rounded-2xl bg-navy text-white shadow-card"
+      >
+        <div className="flex items-baseline gap-3 border-b border-white/10 px-6 py-5">
+          <h2 id="board-title" className="text-lg font-black">
+            {picking === 'system' ? t('topSystems') : t('topTechnologies')}
+          </h2>
+          <span className="font-mono text-[11px] tracking-[0.35em] text-cyan">DECISIONS</span>
+        </div>
+        {recent.isPending ? (
+          <ul aria-hidden className="divide-y divide-white/10">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <li key={i} className="flex items-center gap-5 px-6 py-4">
+                <span className="h-9 w-[87px] animate-pulse rounded bg-white/10" />
+                <span
+                  className={cn(
+                    'h-3 animate-pulse rounded-full bg-white/15',
+                    i % 2 ? 'w-[120px]' : 'w-[170px]',
+                  )}
+                />
+                <span className="ml-auto h-7 w-[46px] animate-pulse rounded bg-white/10" />
+              </li>
+            ))}
+          </ul>
+        ) : items.length === 0 ? (
+          <p className="px-6 py-10 text-sm text-white/70">{t('noSuggestions')}</p>
+        ) : (
+          <ul className="divide-y divide-white/10">
+            {items.map((item, i) => (
+              <li key={`${picking}-${item.id}`}>
+                <button
+                  type="button"
+                  onClick={() => onPick({ kind: picking, id: item.id, name: item.name })}
+                  className="group flex w-full items-center gap-5 px-6 py-3.5 text-left transition-colors hover:bg-white/6 focus-visible:bg-white/8 focus-visible:outline-none"
+                >
+                  <FlapText text={boardCode(item.name, i)} delay={200 + i * 120} decorative />
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-[#E3EFFD] group-hover:text-white">
+                    {item.name}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <FlapText
+                      text={String(item.count).padStart(2, '0')}
+                      size="sm"
+                      delay={400 + i * 120}
+                      decorative
+                    />
+                    <span className="text-xs text-white/60">{t('decisionUnit')}</span>
+                  </span>
+                  <ArrowRight
+                    aria-hidden
+                    className="size-4 text-white/40 transition-transform group-hover:translate-x-1 group-hover:text-cyan"
+                  />
+                  <span className="sr-only">{t('decisions', { count: item.count })}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   )
 }
