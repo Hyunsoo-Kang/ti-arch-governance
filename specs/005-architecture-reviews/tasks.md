@@ -97,7 +97,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 - [X] T024 [US1] 리뷰·회차 컨트롤러와 DTO(`POST /reviews`, `GET·PUT /reviews/{code}/versions/{versionNo}`, `/systems/{id}/review-cycles`, `PATCH /review-cycles/{id}`): `apps/api/src/modules/gate-reviews/presentation/reviews.controller.ts`, `apps/api/src/modules/gate-reviews/presentation/cycles.controller.ts`, `apps/api/src/modules/gate-reviews/presentation/dto/review.dto.ts`
 - [X] T025 [US1] OpenAPI·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [X] T026 [US1] 새 리뷰 화면(시스템 콤보박스 → 회차 고르기/새로 만들기 → 게이트 고르기, 이미 있으면 기존 리뷰 안내): `apps/web/src/app/(shell)/reviews/new/page.tsx`, `apps/web/src/features/reviews/new-review-form.tsx`
-- [ ] T027 [US1] 리뷰 편집기(설계 요약 마크다운, 주요 사용 기술, 근거 선택기(시스템 ADR 맨 위), 첨부 링크, 자동 저장·충돌 대화상자 공용 사용): `apps/web/src/app/(shell)/reviews/[code]/edit/page.tsx`, `apps/web/src/features/reviews/review-editor.tsx`, `apps/web/src/features/reviews/review-grounds-picker.tsx`, `apps/web/src/features/reviews/link-list-editor.tsx`
+- [X] T027 [US1] 리뷰 편집기(설계 요약 마크다운, 주요 사용 기술, 근거 선택기(시스템 ADR 맨 위), 첨부 링크, 자동 저장·충돌 대화상자 공용 사용): `apps/web/src/app/(shell)/reviews/[code]/edit/page.tsx`, `apps/web/src/features/reviews/review-editor.tsx`, `apps/web/src/features/reviews/review-grounds-picker.tsx`, `apps/web/src/features/reviews/link-list-editor.tsx`
 
 **Checkpoint**: 리뷰 초안을 만들고 쓸 수 있다.
 
@@ -118,7 +118,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 
 - [X] T030 [US2] 응답 규칙·사전 검사 도메인과 응답 요약 — data-model `rev@1.answers`·`ReviewChecklistVersion.items`(required·evidenceRequired): `apps/api/src/modules/gate-reviews/domain/readiness.ts`
 - [X] T031 [US2] 사전 검사 서비스·엔드포인트(기준선 대비는 `BaselineConformance.check`, 시스템 부문)(R9): `apps/api/src/modules/gate-reviews/application/review-readiness.ts`, `apps/api/src/modules/gate-reviews/presentation/reviews.controller.ts`
-- [ ] T032 [US2] 체크리스트 응답 표(항목별 질문·근거 인용·필수·증빙 표시, 충족/미충족/해당 없음 키보드 선택, 설명·증빙 링크, 응답 요약 막대)와 사전 검사 패널(막는 문제·경고·기준선 어긋남): `apps/web/src/features/reviews/checklist-answers.tsx`, `apps/web/src/features/reviews/readiness-panel.tsx`
+- [X] T032 [US2] 체크리스트 응답 표(항목별 질문·근거 인용·필수·증빙 표시, 충족/미충족/해당 없음 키보드 선택, 설명·증빙 링크, 응답 요약 막대)와 사전 검사 패널(막는 문제·경고·기준선 어긋남): `apps/web/src/features/reviews/checklist-answers.tsx`, `apps/web/src/features/reviews/readiness-panel.tsx`
 
 **Checkpoint**: 체크리스트에 응답하고 요청 가능 여부를 확인한다.
 

@@ -2,7 +2,6 @@ import { getTranslations } from 'next-intl/server'
 import { NewReviewForm } from '@/features/reviews/new-review-form'
 import { serverApi } from '@/shared/lib/api/server'
 import { HERO } from '@/shared/ui/hero-images'
-import { NewDocumentShell } from '@/shared/ui/new-document-shell'
 import { AdminForbidden, AdminHeading } from '../../admin/admin-heading'
 import { adrOptions } from '../../adrs/adr-options'
 
@@ -24,16 +23,22 @@ export default async function NewReviewPage({
   return (
     <main>
       <AdminHeading eyebrow={t('eyebrow')} image={HERO.reviewNew} title={t('title')} lead={t('lead')} />
-      <div className="px-4 pb-10 sm:px-6 lg:px-8">
-        <NewDocumentShell tips={t.raw('tips') as string[]}>
-          <NewReviewForm
-            gates={(gates ?? [])
-              .filter((g) => g.active)
-              .map((g) => ({ id: g.id, name: g.name, description: g.description, skippable: g.skippable }))}
-            systemDivisions={systemDivisions}
-            initialSystem={systemId && systemName ? { id: systemId, name: systemName } : null}
-          />
-        </NewDocumentShell>
+      <div className="px-4 pb-12 sm:px-6 lg:px-8">
+        <NewReviewForm
+          gates={(gates ?? [])
+            .filter((g) => g.active)
+            .map((g) => ({
+              id: g.id,
+              name: g.name,
+              description: g.description,
+              skippable: g.skippable,
+              checklistVersionNo: g.checklistVersionNo,
+              approvalLineVersionNo: g.approvalLineVersionNo,
+            }))}
+          systemDivisions={systemDivisions}
+          initialSystem={systemId && systemName ? { id: systemId, name: systemName } : null}
+          tips={t.raw('tips') as string[]}
+        />
       </div>
     </main>
   )
