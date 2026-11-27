@@ -42,7 +42,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 
 - [X] T001 ADR-0022(검토 공통 모듈의 단계 결재 확장)를 Proposed로 쓰고 색인에 더한다: `docs/adr/0022-sequential-approval-stages.md`, `docs/adr/README.md`
 - [X] T002 [P] `gate-reviews` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/gate-reviews/gate-reviews.module.ts`, `apps/api/src/modules/gate-reviews/index.ts`, `apps/api/src/app.module.ts`
-- [ ] T003 [P] 웹 메시지 네임스페이스 `reviews`와 사이드바 "리뷰" 그룹(목록), 리뷰 화면의 사이드바 주 버튼 "새 리뷰"(`prefix: '/reviews'`, 권한 `review.create`), 관리 메뉴 "리뷰 게이트": `apps/web/src/messages/ko.json`, `apps/web/src/app/(shell)/nav-items.ts`, `apps/web/src/app/(shell)/sidebar.tsx`
+- [X] T003 [P] 웹 메시지 네임스페이스 `reviews`와 사이드바 "리뷰" 그룹(목록), 리뷰 화면의 사이드바 주 버튼 "새 리뷰"(`prefix: '/reviews'`, 권한 `review.create`), 관리 메뉴 "리뷰 게이트": `apps/web/src/messages/ko.json`, `apps/web/src/app/(shell)/nav-items.ts`, `apps/web/src/app/(shell)/sidebar.tsx`
 
 ---
 
@@ -96,7 +96,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 - [X] T023 [US1] 리뷰 저장소와 작성 서비스(생성: 커널 산출물 REV + 부문 = 시스템 소속 부문 + `review` 행, 저장: 본문·근거 커널 참조·`ReviewGroundItem`, 기본 제목 "시스템 · 게이트") — data-model `Review.artifactId`·`Review.systemId`·`Review.cycleId`·`Review.gateId`·`Review.nextFindingNo`, 본문 data-model `rev@1.summary`·`rev@1.technologyIds`·`rev@1.links`·`rev@1.templates`·`rev@1.answers`(R2·R3·R10): `apps/api/src/modules/gate-reviews/infrastructure/prisma-review.repository.ts`, `apps/api/src/modules/gate-reviews/application/review-writer.ts`
 - [X] T024 [US1] 리뷰·회차 컨트롤러와 DTO(`POST /reviews`, `GET·PUT /reviews/{code}/versions/{versionNo}`, `/systems/{id}/review-cycles`, `PATCH /review-cycles/{id}`): `apps/api/src/modules/gate-reviews/presentation/reviews.controller.ts`, `apps/api/src/modules/gate-reviews/presentation/cycles.controller.ts`, `apps/api/src/modules/gate-reviews/presentation/dto/review.dto.ts`
 - [X] T025 [US1] OpenAPI·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T026 [US1] 새 리뷰 화면(시스템 콤보박스 → 회차 고르기/새로 만들기 → 게이트 고르기, 이미 있으면 기존 리뷰 안내): `apps/web/src/app/(shell)/reviews/new/page.tsx`, `apps/web/src/features/reviews/new-review-form.tsx`
+- [X] T026 [US1] 새 리뷰 화면(시스템 콤보박스 → 회차 고르기/새로 만들기 → 게이트 고르기, 이미 있으면 기존 리뷰 안내): `apps/web/src/app/(shell)/reviews/new/page.tsx`, `apps/web/src/features/reviews/new-review-form.tsx`
 - [ ] T027 [US1] 리뷰 편집기(설계 요약 마크다운, 주요 사용 기술, 근거 선택기(시스템 ADR 맨 위), 첨부 링크, 자동 저장·충돌 대화상자 공용 사용): `apps/web/src/app/(shell)/reviews/[code]/edit/page.tsx`, `apps/web/src/features/reviews/review-editor.tsx`, `apps/web/src/features/reviews/review-grounds-picker.tsx`, `apps/web/src/features/reviews/link-list-editor.tsx`
 
 **Checkpoint**: 리뷰 초안을 만들고 쓸 수 있다.
@@ -188,7 +188,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 - [X] T049 [US5] 컨트롤러 경로(`GET /reviews`, `GET /reviews/{code}`, `/compare`, `/export`, `/review-cycles/{id}/gates`)와 반출 감사(FR-038): `apps/api/src/modules/gate-reviews/presentation/reviews.controller.ts`, `apps/api/src/modules/gate-reviews/application/review-exports.ts`
 - [X] T050 [US5] ⌘K에 REV(볼 수 있는 리뷰, 영업은 결재 요청 이후 ID·제목만): `apps/api/src/modules/search/application/search.query.ts`
 - [X] T051 [US5] OpenAPI·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T052 [US5] 리뷰 목록 화면(한 줄 툴바 필터, 결재 진행 n/m·결과·열린 지적사항 수 열, 화면 높이 맞춤 행·스켈레톤·`ListFooter` — `docs/guides/loading-states.md`): `apps/web/src/app/(shell)/reviews/page.tsx`, `apps/web/src/features/reviews/review-list.tsx`, `apps/web/src/features/reviews/review-filters.ts`
+- [X] T052 [US5] 리뷰 목록 화면(한 줄 툴바 필터, 결재 진행 n/m·결과·열린 지적사항 수 열, 화면 높이 맞춤 행·스켈레톤·`ListFooter` — `docs/guides/loading-states.md`): `apps/web/src/app/(shell)/reviews/page.tsx`, `apps/web/src/features/reviews/review-list.tsx`, `apps/web/src/features/reviews/review-filters.ts`
 - [ ] T053 [US5] 리뷰 상세 화면(맨 위 상태·결과·결재 진행 레일·재검토 필요, 설계 요약·기술·근거·첨부, 체크리스트 응답 요약·항목, 지적사항, 버전 이력, 댓글, 인용 복사 `REV-…@vN`·`F-n`), 영업용 진행 화면, 버전 주소·비교: `apps/web/src/app/(shell)/reviews/[code]/page.tsx`, `apps/web/src/app/(shell)/reviews/[code]/v/[versionNo]/page.tsx`, `apps/web/src/app/(shell)/reviews/[code]/compare/page.tsx`, `apps/web/src/features/reviews/review-detail.tsx`, `apps/web/src/features/reviews/review-progress-view.tsx`
 - [ ] T054 [US5] 시스템 게이트 현황 화면(회차 선택, 게이트를 진행 레일 그래픽으로 — 통과·조건부·결재 중 n/m·앞 게이트 대기·미요청, 열린 지적사항 수, 누르면 리뷰로), ADR 타임라인·시스템 콤보박스에서 이동: `apps/web/src/app/(shell)/systems/[id]/reviews/page.tsx`, `apps/web/src/features/reviews/gate-progress.tsx`
 - [ ] T055 [P] [US5] 인쇄 화면(요청 내용·체크리스트 응답·결재 기록·지적사항, 워터마크): `apps/web/src/app/(print)/reviews/[code]/print/page.tsx`
@@ -255,7 +255,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 - [ ] T068 리뷰 승인 E2E: 수행팀 요청 → 체크리스트 응답 → 2단계 지정 → 1단계 승인 → 2단계 지적사항(기준선 후보)·조건부 통과 → 조치함 → 종결 → 자동 통과, 영업은 진행만, axe 라이트·다크: `apps/web/e2e/reviews.spec.ts`
 - [ ] T069 [P] 접근성 E2E 셸 목록에 `/reviews`, 시스템 게이트 현황, `/admin/review-gates` 추가: `apps/web/e2e/a11y.spec.ts`
 - [ ] T070 [P] 홈 화면에 리뷰 진입(내 결재 차례·기한 임박 지적사항, 거버넌스 보드의 REV 행 OPEN): `apps/web/src/app/(shell)/page.tsx`
-- [ ] T071 [P] 헤더 이미지 키 추가(reviews, reviewNew, reviewDetail, reviewEdit, systemGates, reviewGates): `apps/web/src/shared/ui/hero-images.ts`
+- [X] T071 [P] 헤더 이미지 키 추가(reviews, reviewNew, reviewDetail, reviewEdit, systemGates, reviewGates): `apps/web/src/shared/ui/hero-images.ts`
 - [ ] T072 ADR-0022를 Accepted로 바꾸고 색인을 갱신한다: `docs/adr/0022-sequential-approval-stages.md`, `docs/adr/README.md`
 - [ ] T073 운영 반영: 사용자가 `0021`·`0022` 마이그레이션을 적용하고 `seed:reviews`를 실행한 뒤 배포, quickstart에 기록: `specs/005-architecture-reviews/quickstart.md`
 - [ ] T074 전체 회귀(단위·통합·E2E): 002~005

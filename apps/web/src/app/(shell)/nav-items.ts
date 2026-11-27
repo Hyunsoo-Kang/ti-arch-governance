@@ -9,6 +9,8 @@ export type NavIcon =
   | 'radar'
   | 'adrs'
   | 'timeline'
+  | 'reviews'
+  | 'gates'
 
 export interface NavItem {
   href: string

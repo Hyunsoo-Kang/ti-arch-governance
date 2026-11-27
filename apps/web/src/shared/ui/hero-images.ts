@@ -21,6 +21,13 @@ export const HERO = {
   adrDetail: '/images/hero/iso-airline.jpg',
   adrEdit: '/images/hero/iso-airport.jpg',
   adrGraph: '/images/hero/iso-transport.jpg',
+  // 리뷰: 공정·현장 일러스트(설계·건설·운영 단계를 거치는 리뷰의 성격)
+  reviews: '/images/hero/iso-construction.jpg',
+  reviewNew: '/images/hero/iso-transport.jpg',
+  reviewDetail: '/images/hero/deep-blue.jpg',
+  reviewEdit: '/images/hero/cloud-net.jpg',
+  systemGates: '/images/hero/chart-lines.jpg',
+  reviewGates: '/images/hero/ring.jpg',
   users: '/images/hero/station.jpg',
   userDetail: '/images/hero/station.jpg',
   audit: '/images/hero/soft-light.jpg',

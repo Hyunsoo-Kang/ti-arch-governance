@@ -25,6 +25,9 @@ export default async function ShellLayout({ children }: { children: ReactNode })
     ...(me.permissions.includes('audit.read')
       ? [{ href: '/admin/audit', label: t('audit'), icon: 'audit' as const }]
       : []),
+    ...(me.permissions.includes('review.template.edit')
+      ? [{ href: '/admin/review-gates', label: t('reviewGates'), icon: 'gates' as const }]
+      : []),
   ]
   const groups: NavGroup[] = [
     { label: t('groupMenu'), items: [{ href: '/', label: t('home'), icon: 'home', exact: true }] },
@@ -49,6 +52,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
         { href: '/adrs/timeline', label: t('adrTimeline'), icon: 'timeline' },
       ],
     },
+    { label: t('reviewGroup'), items: [{ href: '/reviews', label: t('reviews'), icon: 'reviews' }] },
     ...(admin.length > 0 ? [{ label: t('groupAdmin'), items: admin }] : []),
   ]
 
@@ -69,6 +73,9 @@ export default async function ShellLayout({ children }: { children: ReactNode })
             : []),
           ...(me.permissions.includes('adr.create') || me.permissions.includes('adr.propose')
             ? [{ href: '/adrs/new', label: t('newAdr'), prefix: '/adrs' }]
+            : []),
+          ...(me.permissions.includes('review.create')
+            ? [{ href: '/reviews/new', label: t('newReview'), prefix: '/reviews' }]
             : []),
         ]}
       />

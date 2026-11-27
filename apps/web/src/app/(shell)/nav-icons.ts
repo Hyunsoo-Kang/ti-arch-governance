@@ -1,5 +1,7 @@
 import {
   BookOpenText,
+  ClipboardCheck,
+  ListChecks,
   GitBranch,
   History,
   House,
@@ -24,4 +26,6 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   radar: LayoutGrid,
   adrs: GitBranch,
   timeline: History,
+  reviews: ClipboardCheck,
+  gates: ListChecks,
 }
