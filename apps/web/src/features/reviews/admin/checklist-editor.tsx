@@ -1,7 +1,18 @@
 'use client'
 
 import type { Schemas } from '@tig/api-client'
-import { AlertTriangle, ArrowDown, ArrowUp, Plus, Sparkles, Trash2 } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  Asterisk,
+  BookMarked,
+  ListChecks,
+  Paperclip,
+  Plus,
+  Sparkles,
+  Trash2,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
@@ -11,7 +22,7 @@ import { cn } from '@/shared/lib/cn'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { type GroundPick, ReviewGroundsPicker } from '../review-grounds-picker'
-import { Toggle } from './gate-table'
+import { Toggle } from './toggle'
 
 type Version = Schemas['ChecklistVersionDto']
 
@@ -133,8 +144,58 @@ export function ChecklistEditor({
     }
   }
 
+  const stats = [
+    { key: 'items', icon: ListChecks, n: items.length, of: 50, tone: 'bg-primary' },
+    {
+      key: 'requiredCount',
+      icon: Asterisk,
+      n: items.filter((i) => i.required).length,
+      of: items.length,
+      tone: 'bg-link',
+    },
+    {
+      key: 'evidenceCount',
+      icon: Paperclip,
+      n: items.filter((i) => i.evidenceRequired).length,
+      of: items.length,
+      tone: 'bg-st-review',
+    },
+    {
+      key: 'groundedCount',
+      icon: BookMarked,
+      n: items.filter((i) => i.grounds.length > 0).length,
+      of: items.length,
+      tone: 'bg-st-accepted',
+    },
+  ] as const
+
   return (
     <div className="flex flex-col gap-4">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {stats.map(({ key, icon: Icon, n, of, tone }) => (
+          <div key={key} className="rounded-2xl border bg-background p-3">
+            <dt className="flex items-center gap-1.5 text-[11px] font-bold text-muted">
+              <Icon aria-hidden className="size-3.5" />
+              {t(`stat.${key}`)}
+            </dt>
+            <dd className="mt-1 flex items-baseline gap-1">
+              <span
+                key={n}
+                className="text-2xl font-black text-foreground tabular-nums animate-in fade-in slide-in-from-bottom-1"
+              >
+                {n}
+              </span>
+              <span className="text-xs text-muted tabular-nums">/ {of}</span>
+            </dd>
+            <div aria-hidden className="mt-2 h-1 overflow-hidden rounded-full bg-surface-2">
+              <span
+                className={cn('block h-full rounded-full transition-[width] duration-500 ease-out', tone)}
+                style={{ width: `${of === 0 ? 0 : (n / of) * 100}%` }}
+              />
+            </div>
+          </div>
+        ))}
+      </dl>
       <ol className="flex flex-col gap-2">
         {items.map((item, index) => {
           const expanded = open === item.key
@@ -142,7 +203,9 @@ export function ChecklistEditor({
             <li
               key={item.key}
               className={cn(
-                'group rounded-2xl border bg-background p-3 transition-all duration-300 animate-in fade-in slide-in-from-bottom-1',
+                'group relative overflow-hidden rounded-2xl border bg-background p-3 pl-4 transition-all duration-300 animate-in fade-in slide-in-from-bottom-1',
+                'before:absolute before:inset-y-0 before:left-0 before:w-1 before:transition-colors',
+                item.required ? 'before:bg-primary' : 'before:bg-surface-2',
                 expanded && 'border-primary/40 shadow-card',
               )}
             >
@@ -318,8 +381,8 @@ export function PublishBar({
   return (
     <div
       className={cn(
-        'sticky bottom-4 z-10 flex items-center gap-3 rounded-2xl border p-3 pl-4 backdrop-blur transition-all duration-500',
-        dirty ? 'border-primary/40 bg-surface/95 shadow-card' : 'bg-surface/70',
+        'z-10 flex items-center gap-3 rounded-2xl border p-3 pl-4 backdrop-blur transition-all duration-500',
+        dirty ? 'sticky bottom-4 border-primary/40 bg-surface/95 shadow-card' : 'bg-surface/70',
       )}
     >
       <span className="relative flex size-2.5">
