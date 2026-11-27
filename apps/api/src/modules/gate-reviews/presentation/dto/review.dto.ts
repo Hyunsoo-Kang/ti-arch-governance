@@ -361,7 +361,7 @@ export class AnswerSummaryDto {
   @ApiProperty() unanswered: number
 }
 
-export class TechnologyRefDto {
+export class ReviewTechnologyRefDto {
   @ApiProperty({ format: 'uuid' }) id: string
   @ApiProperty() name: string
 }
@@ -374,7 +374,7 @@ export class ReviewVersionDto {
   @ApiProperty() title: string
   @ApiProperty({ type: RevBodyDto }) body: RevBodyDto
   @ApiProperty({ type: [CitationDto] }) grounds: CitationDto[]
-  @ApiProperty({ type: [TechnologyRefDto] }) technologies: TechnologyRefDto[]
+  @ApiProperty({ type: [ReviewTechnologyRefDto] }) technologies: ReviewTechnologyRefDto[]
   @ApiProperty({ type: ChecklistVersionDto }) checklist: ChecklistVersionDto
   @ApiProperty({ type: ApprovalLineVersionDto }) approvalLine: ApprovalLineVersionDto
   @ApiProperty({ type: AnswerSummaryDto }) answerSummary: AnswerSummaryDto
@@ -394,7 +394,7 @@ export class StageProgressDto {
   @ApiProperty({ type: String, nullable: true, format: 'date-time' }) decidedAt: string | null
 }
 
-export class SystemRefDto {
+export class ReviewSystemRefDto {
   @ApiProperty({ format: 'uuid' }) id: string
   @ApiProperty() name: string
   @ApiProperty() division: string
@@ -421,7 +421,7 @@ export class ReviewProgressDto {
   @ApiProperty() code: string
   @ApiProperty() title: string
   @ApiProperty() versionNo: number
-  @ApiProperty({ type: SystemRefDto }) system: SystemRefDto
+  @ApiProperty({ type: ReviewSystemRefDto }) system: ReviewSystemRefDto
   @ApiProperty({ type: CycleDto }) cycle: CycleDto
   @ApiProperty({ type: GateRefDto }) gate: GateRefDto
   @ApiProperty({ enum: PROGRESS_STATUSES }) status: (typeof PROGRESS_STATUSES)[number]
@@ -614,7 +614,7 @@ export class GroundCandidatesQueryDto {
   @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() systemId?: string
 }
 
-export class GroundCandidateDto {
+export class ReviewGroundCandidateDto {
   @ApiProperty() code: string
   @ApiProperty({ enum: ['PRN', 'BSL', 'ADR'] }) type: 'PRN' | 'BSL' | 'ADR'
   @ApiProperty() versionNo: number

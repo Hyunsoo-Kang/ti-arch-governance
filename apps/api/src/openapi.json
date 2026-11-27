@@ -8254,7 +8254,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/GroundCandidateDto"
+                    "$ref": "#/components/schemas/ReviewGroundCandidateDto"
                   }
                 }
               }
@@ -16283,34 +16283,39 @@
       "GroundCandidateDto": {
         "type": "object",
         "properties": {
-          "code": {
+          "citation": {
             "type": "string"
           },
-          "type": {
-            "type": "string",
-            "enum": [
-              "PRN",
-              "BSL",
-              "ADR"
-            ]
+          "code": {
+            "type": "string"
           },
           "versionNo": {
             "type": "number"
           },
-          "title": {
+          "name": {
             "type": "string"
           },
-          "forSystem": {
-            "type": "boolean",
-            "description": "이 리뷰 시스템을 대상으로 한 ADR"
+          "kind": {
+            "type": "string",
+            "enum": [
+              "principle",
+              "baseline"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CitableItemDto"
+            }
           }
         },
         "required": [
+          "citation",
           "code",
-          "type",
           "versionNo",
-          "title",
-          "forSystem"
+          "name",
+          "kind",
+          "items"
         ]
       },
       "SupersedeCandidateDto": {
@@ -16391,6 +16396,26 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "ReviewSystemRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "division": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "division"
         ]
       },
       "CycleDto": {
@@ -16683,6 +16708,22 @@
           "retired"
         ]
       },
+      "ReviewTechnologyRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "ChecklistItemDto": {
         "type": "object",
         "properties": {
@@ -16870,7 +16911,7 @@
           "technologies": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TechnologyRefDto"
+              "$ref": "#/components/schemas/ReviewTechnologyRefDto"
             }
           },
           "checklist": {
@@ -16991,7 +17032,7 @@
             "type": "number"
           },
           "system": {
-            "$ref": "#/components/schemas/SystemRefDto"
+            "$ref": "#/components/schemas/ReviewSystemRefDto"
           },
           "cycle": {
             "$ref": "#/components/schemas/CycleDto"
@@ -17102,7 +17143,7 @@
             "type": "number"
           },
           "system": {
-            "$ref": "#/components/schemas/SystemRefDto"
+            "$ref": "#/components/schemas/ReviewSystemRefDto"
           },
           "cycle": {
             "$ref": "#/components/schemas/CycleDto"
@@ -17261,6 +17302,39 @@
         },
         "required": [
           "code"
+        ]
+      },
+      "ReviewGroundCandidateDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "PRN",
+              "BSL",
+              "ADR"
+            ]
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "forSystem": {
+            "type": "boolean",
+            "description": "이 리뷰 시스템을 대상으로 한 ADR"
+          }
+        },
+        "required": [
+          "code",
+          "type",
+          "versionNo",
+          "title",
+          "forSystem"
         ]
       },
       "GroundRefDto": {

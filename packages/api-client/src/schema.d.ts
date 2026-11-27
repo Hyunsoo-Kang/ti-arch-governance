@@ -3248,13 +3248,13 @@ export interface components {
             versionLabel: string;
         };
         GroundCandidateDto: {
+            citation: string;
             code: string;
-            /** @enum {string} */
-            type: "PRN" | "BSL" | "ADR";
             versionNo: number;
-            title: string;
-            /** @description 이 리뷰 시스템을 대상으로 한 ADR */
-            forSystem: boolean;
+            name: string;
+            /** @enum {string} */
+            kind: "principle" | "baseline";
+            items: components["schemas"]["CitableItemDto"][];
         };
         SupersedeCandidateDto: {
             code: string;
@@ -3275,6 +3275,12 @@ export interface components {
         };
         AdrClearNeedsReviewDto: {
             reason: string;
+        };
+        ReviewSystemRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            division: string;
         };
         CycleDto: {
             /** Format: uuid */
@@ -3344,6 +3350,11 @@ export interface components {
             /** @description 대체·폐기되어 더는 현재 버전이 아님 */
             retired: boolean;
         };
+        ReviewTechnologyRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         ChecklistItemDto: {
             no: number;
             question: string;
@@ -3392,7 +3403,7 @@ export interface components {
             title: string;
             body: components["schemas"]["RevBodyDto"];
             grounds: components["schemas"]["CitationDto"][];
-            technologies: components["schemas"]["TechnologyRefDto"][];
+            technologies: components["schemas"]["ReviewTechnologyRefDto"][];
             checklist: components["schemas"]["ChecklistVersionDto"];
             approvalLine: components["schemas"]["ApprovalLineVersionDto"];
             answerSummary: components["schemas"]["AnswerSummaryDto"];
@@ -3421,7 +3432,7 @@ export interface components {
             code: string;
             title: string;
             versionNo: number;
-            system: components["schemas"]["SystemRefDto"];
+            system: components["schemas"]["ReviewSystemRefDto"];
             cycle: components["schemas"]["CycleDto"];
             gate: components["schemas"]["GateRefDto"];
             /** @enum {string} */
@@ -3446,7 +3457,7 @@ export interface components {
             code: string;
             title: string;
             versionNo: number;
-            system: components["schemas"]["SystemRefDto"];
+            system: components["schemas"]["ReviewSystemRefDto"];
             cycle: components["schemas"]["CycleDto"];
             gate: components["schemas"]["GateRefDto"];
             /** @enum {string} */
@@ -3489,6 +3500,15 @@ export interface components {
         };
         CreatedReviewDto: {
             code: string;
+        };
+        ReviewGroundCandidateDto: {
+            code: string;
+            /** @enum {string} */
+            type: "PRN" | "BSL" | "ADR";
+            versionNo: number;
+            title: string;
+            /** @description 이 리뷰 시스템을 대상으로 한 ADR */
+            forSystem: boolean;
         };
         GroundRefDto: {
             /** @description PRN-·BSL-·ADR- 코드 */
@@ -9618,7 +9638,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroundCandidateDto"][];
+                    "application/json": components["schemas"]["ReviewGroundCandidateDto"][];
                 };
             };
             /** @description RFC 9457 Problem Details */

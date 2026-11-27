@@ -42,7 +42,7 @@ import {
   FindingInputDto,
   FindingTransitionDto,
   GateStatusDto,
-  GroundCandidateDto,
+  ReviewGroundCandidateDto,
   GroundCandidatesQueryDto,
   ListReviewsQueryDto,
   ReadinessDto,
@@ -108,7 +108,7 @@ export class ReviewsController {
 
   @Get('reviews/ground-candidates')
   @ApiOkResponse({
-    type: [GroundCandidateDto],
+    type: [ReviewGroundCandidateDto],
     description: '근거 후보(승인 원칙·기준선·ADR, 시스템 ADR 우선) (FR-010)',
   })
   @ApiProblems(400, 401)
