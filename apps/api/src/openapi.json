@@ -18035,15 +18035,17 @@
           },
           "startsOn": {
             "type": [
-              "object",
+              "string",
               "null"
-            ]
+            ],
+            "description": "연-월(YYYY-MM)"
           },
           "endsOn": {
             "type": [
-              "object",
+              "string",
               "null"
-            ]
+            ],
+            "description": "연-월(YYYY-MM)"
           },
           "status": {
             "type": "string",
@@ -18148,7 +18150,7 @@
           },
           "description": {
             "type": [
-              "object",
+              "string",
               "null"
             ],
             "maxLength": 500
@@ -18185,7 +18187,7 @@
           },
           "description": {
             "type": [
-              "object",
+              "string",
               "null"
             ],
             "maxLength": 500
@@ -18212,7 +18214,7 @@
           },
           "guide": {
             "type": [
-              "object",
+              "string",
               "null"
             ],
             "maxLength": 1000

@@ -3683,8 +3683,10 @@ export interface components {
         };
         UpdateCycleDto: {
             name?: string;
-            startsOn?: Record<string, never> | null;
-            endsOn?: Record<string, never> | null;
+            /** @description 연-월(YYYY-MM) */
+            startsOn?: string | null;
+            /** @description 연-월(YYYY-MM) */
+            endsOn?: string | null;
             /** @enum {string} */
             status?: "open" | "closed";
         };
@@ -3707,7 +3709,7 @@ export interface components {
         };
         CreateGateDto: {
             name: string;
-            description?: Record<string, never> | null;
+            description?: string | null;
             skippable?: boolean;
         };
         ReorderGatesDto: {
@@ -3715,7 +3717,7 @@ export interface components {
         };
         UpdateGateDto: {
             name?: string;
-            description?: Record<string, never> | null;
+            description?: string | null;
             skippable?: boolean;
             /** @description false면 사용 중지(삭제는 없음) */
             active?: boolean;
@@ -3724,7 +3726,7 @@ export interface components {
             /** @description 기존 항목이면 번호 유지, 새 항목은 생략 */
             no?: number;
             question: string;
-            guide?: Record<string, never> | null;
+            guide?: string | null;
             required: boolean;
             evidenceRequired: boolean;
             grounds?: components["schemas"]["GroundRefDto"][];

@@ -211,7 +211,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 
 - [X] T057 [US7] 게이트·템플릿 컨트롤러(`/review-gates`, `/order`, `/{id}` PATCH(삭제 없음), `/{id}/checklist`, `/{id}/approval-line`): `apps/api/src/modules/gate-reviews/presentation/gates.controller.ts`
 - [X] T058 [US7] OpenAPI·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T059 [US7] 관리 화면(게이트 목록 끌어서 순서·건너뛸 수 있음·사용 여부, 게이트별 체크리스트 편집기(항목 추가·순서·근거 인용)와 결재선 틀 편집기, 버전 표시): `apps/web/src/app/(shell)/admin/review-gates/page.tsx`, `apps/web/src/features/reviews/admin/gate-table.tsx`, `apps/web/src/features/reviews/admin/checklist-editor.tsx`, `apps/web/src/features/reviews/admin/approval-line-editor.tsx`
+- [X] T059 [US7] 관리 화면(게이트 목록 끌어서 순서·건너뛸 수 있음·사용 여부, 게이트별 체크리스트 편집기(항목 추가·순서·근거 인용)와 결재선 틀 편집기, 버전 표시): `apps/web/src/app/(shell)/admin/review-gates/page.tsx`, `apps/web/src/features/reviews/admin/gate-table.tsx`, `apps/web/src/features/reviews/admin/checklist-editor.tsx`, `apps/web/src/features/reviews/admin/approval-line-editor.tsx`
 
 **Checkpoint**: 기준 데이터를 화면에서 관리한다.
 

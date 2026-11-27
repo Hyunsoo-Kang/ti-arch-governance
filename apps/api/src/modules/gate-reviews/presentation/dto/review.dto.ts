@@ -108,7 +108,7 @@ export class GateDto {
 export class CreateGateDto {
   @ApiProperty({ maxLength: 40 }) @IsString() @MaxLength(40) name: string
 
-  @ApiPropertyOptional({ maxLength: 500, nullable: true })
+  @ApiPropertyOptional({ type: String, maxLength: 500, nullable: true })
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -120,7 +120,7 @@ export class CreateGateDto {
 export class UpdateGateDto {
   @ApiPropertyOptional({ maxLength: 40 }) @IsOptional() @IsString() @MaxLength(40) name?: string
 
-  @ApiPropertyOptional({ maxLength: 500, nullable: true })
+  @ApiPropertyOptional({ type: String, maxLength: 500, nullable: true })
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -149,7 +149,7 @@ export class ChecklistItemInputDto {
 
   @ApiProperty({ maxLength: 500 }) @IsString() @MaxLength(500) question: string
 
-  @ApiPropertyOptional({ maxLength: 1000, nullable: true })
+  @ApiPropertyOptional({ type: String, maxLength: 1000, nullable: true })
   @IsOptional()
   @IsString()
   @MaxLength(1000)
@@ -267,8 +267,8 @@ export class NewCycleDto {
 export class UpdateCycleDto {
   @ApiPropertyOptional({ maxLength: 60 }) @IsOptional() @IsString() @MaxLength(60) name?: string
 
-  @ApiPropertyOptional({ nullable: true }) @IsOptional() @Matches(MONTH) startsOn?: string | null
-  @ApiPropertyOptional({ nullable: true }) @IsOptional() @Matches(MONTH) endsOn?: string | null
+  @ApiPropertyOptional({ type: String, nullable: true, description: '연-월(YYYY-MM)' }) @IsOptional() @Matches(MONTH) startsOn?: string | null
+  @ApiPropertyOptional({ type: String, nullable: true, description: '연-월(YYYY-MM)' }) @IsOptional() @Matches(MONTH) endsOn?: string | null
   @ApiPropertyOptional({ enum: ['open', 'closed'] }) @IsOptional() @IsIn(['open', 'closed']) status?:
     'open' | 'closed'
 }

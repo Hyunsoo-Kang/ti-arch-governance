@@ -1,0 +1,265 @@
+'use client'
+
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Schemas } from '@tig/api-client'
+import { ClipboardCheck, Users } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { useState } from 'react'
+import { api } from '@/shared/lib/api/client'
+import { unwrap } from '@/shared/lib/api/unwrap'
+import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { cn } from '@/shared/lib/cn'
+import { Alert } from '@/shared/ui/field'
+import { Skeleton } from '@/shared/ui/skeleton'
+import { ApprovalLineEditor } from './approval-line-editor'
+import { ChecklistEditor } from './checklist-editor'
+import { GateTable } from './gate-table'
+
+type Gate = Schemas['GateDto']
+type Tab = 'checklist' | 'line'
+const TABS = [
+  { key: 'checklist', icon: ClipboardCheck },
+  { key: 'line', icon: Users },
+] as const
+
+/** 리뷰 게이트 관리(005 US7): 왼쪽 게이트 노선, 오른쪽 고른 게이트의 체크리스트·결재선 틀 */
+export function ReviewGatesAdmin({
+  initial,
+  canManage,
+  canEditTemplates,
+}: {
+  initial: Gate[]
+  canManage: boolean
+  canEditTemplates: boolean
+}) {
+  const t = useTranslations('reviews.admin')
+  const problem = useProblemMessage()
+  const queryClient = useQueryClient()
+  const gates = useQuery({
+    queryKey: ['review-gates'],
+    initialData: initial,
+    queryFn: () => unwrap(api.GET('/api/v1/review-gates')),
+  })
+  const list = gates.data
+  const [selectedId, setSelectedId] = useState<string | null>(initial[0]?.id ?? null)
+  const [tab, setTab] = useState<Tab>('checklist')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const selected = list.find((g) => g.id === selectedId) ?? null
+
+  const run = async (work: () => Promise<unknown>) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await work()
+      await queryClient.invalidateQueries({ queryKey: ['review-gates'] })
+      return true
+    } catch (cause) {
+      setError(problem(cause))
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const checklist = useQuery({
+    queryKey: ['review-gate-checklist', selectedId, selected?.checklistVersionNo],
+    enabled: selectedId !== null,
+    queryFn: async () => {
+      if (!selected?.checklistVersionNo) return null
+      return unwrap(
+        api.GET('/api/v1/review-gates/{gateId}/checklist', { params: { path: { gateId: selected.id } } }),
+      )
+    },
+  })
+  const line = useQuery({
+    queryKey: ['review-gate-line', selectedId, selected?.approvalLineVersionNo],
+    enabled: selectedId !== null,
+    queryFn: async () => {
+      if (!selected?.approvalLineVersionNo) return null
+      return unwrap(
+        api.GET('/api/v1/review-gates/{gateId}/approval-line', { params: { path: { gateId: selected.id } } }),
+      )
+    },
+  })
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['review-gates'] })
+
+  return (
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
+      <div className="flex flex-col gap-3 lg:sticky lg:top-20">
+        <GateTable
+          gates={list}
+          selectedId={selectedId}
+          canManage={canManage}
+          busy={busy}
+          onSelect={setSelectedId}
+          onReorder={(gateIds) => {
+            // 화면을 먼저 바꾸고 서버에 보낸다
+            queryClient.setQueryData<Gate[]>(['review-gates'], (old) =>
+              gateIds.flatMap((id) => old?.find((g) => g.id === id) ?? []),
+            )
+            void run(() => unwrap(api.PUT('/api/v1/review-gates/order', { body: { gateIds } })))
+          }}
+          onPatch={(gateId, patch) =>
+            void run(() =>
+              unwrap(
+                api.PATCH('/api/v1/review-gates/{gateId}', { params: { path: { gateId } }, body: patch }),
+              ),
+            )
+          }
+          onCreate={async (name) => {
+            return run(async () => {
+              const created = await unwrap(api.POST('/api/v1/review-gates', { body: { name } }))
+              setSelectedId(created.id)
+            })
+          }}
+        />
+        {error ? <Alert tone="error">{error}</Alert> : null}
+      </div>
+
+      {selected ? (
+        <section
+          key={selected.id}
+          aria-labelledby="gate-panel"
+          className="flex min-w-0 flex-col gap-5 animate-in fade-in slide-in-from-right-2"
+        >
+          <GateHeader
+            gate={selected}
+            canManage={canManage}
+            onSave={(patch) =>
+              run(() =>
+                unwrap(
+                  api.PATCH('/api/v1/review-gates/{gateId}', {
+                    params: { path: { gateId: selected.id } },
+                    body: patch,
+                  }),
+                ),
+              )
+            }
+          />
+
+          <div
+            role="tablist"
+            aria-label={t('templates')}
+            className="relative flex w-fit rounded-full bg-surface-2 p-1"
+          >
+            <span
+              aria-hidden
+              className={cn(
+                'absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full bg-background shadow transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)]',
+                tab === 'line' ? 'translate-x-full' : 'translate-x-0',
+              )}
+            />
+            {TABS.map(({ key, icon: Icon }) => {
+              const n = key === 'checklist' ? selected.checklistVersionNo : selected.approvalLineVersionNo
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === key}
+                  onClick={() => setTab(key)}
+                  className={cn(
+                    'relative z-10 inline-flex h-9 w-40 items-center justify-center gap-1.5 rounded-full text-sm font-black transition-colors',
+                    tab === key ? 'text-brand' : 'text-muted hover:text-foreground',
+                  )}
+                >
+                  <Icon aria-hidden className="size-4" />
+                  {key === 'checklist' ? t('checklist') : t('line')}
+                  <span className="font-mono text-[11px] font-bold text-muted">
+                    {n ? t('version', { n }) : '—'}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div role="tabpanel" className="min-w-0">
+            {tab === 'checklist' ? (
+              checklist.isPending ? (
+                <PanelSkeleton />
+              ) : (
+                <ChecklistEditor
+                  key={`${selected.id}-${checklist.data?.versionNo ?? 0}`}
+                  gateId={selected.id}
+                  initial={checklist.data ?? null}
+                  canEdit={canEditTemplates}
+                  onPublished={refresh}
+                />
+              )
+            ) : line.isPending ? (
+              <PanelSkeleton />
+            ) : (
+              <ApprovalLineEditor
+                key={`${selected.id}-${line.data?.versionNo ?? 0}`}
+                gateId={selected.id}
+                initial={line.data ?? null}
+                canEdit={canEditTemplates}
+                onPublished={refresh}
+              />
+            )}
+          </div>
+        </section>
+      ) : (
+        <p className="rounded-2xl border border-dashed p-10 text-center text-sm text-muted">{t('select')}</p>
+      )}
+    </div>
+  )
+}
+
+function PanelSkeleton() {
+  return (
+    <div className="flex flex-col gap-2">
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} className="h-16 rounded-2xl" />
+      ))}
+    </div>
+  )
+}
+
+/** 게이트 이름·설명: 관리자는 그 자리에서 고친다(벗어나면 저장) */
+function GateHeader({
+  gate,
+  canManage,
+  onSave,
+}: {
+  gate: Gate
+  canManage: boolean
+  onSave: (patch: { name?: string; description?: string | null }) => Promise<boolean>
+}) {
+  const t = useTranslations('reviews.admin')
+  const [name, setName] = useState(gate.name)
+  const [description, setDescription] = useState(gate.description ?? '')
+  const field =
+    'w-full rounded-lg border border-transparent bg-transparent px-2 outline-none transition-colors hover:border-surface-2 focus-visible:border-primary focus-visible:bg-background disabled:hover:border-transparent'
+  return (
+    <div className="-mx-2 flex flex-col gap-1">
+      <input
+        id="gate-panel"
+        aria-label={t('gateName')}
+        disabled={!canManage}
+        maxLength={40}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        onBlur={() => {
+          if (name.trim() && name.trim() !== gate.name) void onSave({ name: name.trim() })
+          else setName(gate.name)
+        }}
+        className={cn(field, 'h-11 text-2xl font-black text-brand')}
+      />
+      <input
+        aria-label={t('description')}
+        placeholder={canManage ? t('descriptionPlaceholder') : ''}
+        disabled={!canManage}
+        maxLength={500}
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        onBlur={() => {
+          if (description.trim() !== (gate.description ?? ''))
+            void onSave({ description: description.trim() || null })
+        }}
+        className={cn(field, 'h-8 text-sm text-muted')}
+      />
+    </div>
+  )
+}

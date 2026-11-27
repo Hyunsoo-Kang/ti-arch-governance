@@ -31,12 +31,18 @@ export function ReviewGroundsPicker({
   value,
   disabled,
   max = 30,
+  headingId = 'review-grounds',
+  hint,
   onChange,
 }: {
-  systemId: string
+  systemId?: string
   value: GroundPick[]
   disabled: boolean
   max?: number
+  /** 한 화면에 여럿 둘 때 제목 id */
+  headingId?: string
+  /** 없으면 기본 안내(시스템 ADR 우선) */
+  hint?: string | null
   onChange: (next: GroundPick[]) => void
 }) {
   const t = useTranslations('reviews.editor')
@@ -49,7 +55,7 @@ export function ReviewGroundsPicker({
     queryFn: () =>
       unwrap(
         api.GET('/api/v1/reviews/ground-candidates', {
-          params: { query: { systemId, ...(term ? { q: term } : {}) } },
+          params: { query: { ...(systemId ? { systemId } : {}), ...(term ? { q: term } : {}) } },
         }),
       ),
   })
@@ -57,11 +63,11 @@ export function ReviewGroundsPicker({
   const list = (candidates.data ?? []).filter((c) => !picked.has(c.code))
 
   return (
-    <section aria-labelledby="review-grounds" className="flex flex-col gap-2">
-      <h2 id="review-grounds" className="text-sm font-black text-brand">
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <h2 id={headingId} className="text-sm font-black text-brand">
         {t('grounds')}
       </h2>
-      <p className="-mt-1 text-xs text-muted">{t('groundsHint')}</p>
+      {hint === null ? null : <p className="-mt-1 text-xs text-muted">{hint ?? t('groundsHint')}</p>}
       {value.length > 0 ? (
         <ul className="flex flex-wrap gap-2">
           {value.map((g) => (
