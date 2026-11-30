@@ -245,6 +245,15 @@ export class ReviewViews {
           artifact.snapshot.lifecycle === 'active' &&
           isDivisionArchitect(actor, division),
         clearNeedsReview: isDivisionArchitect(actor, division),
+        // 댓글(최신 버전): 확정 전 버전에만, 작성자·담당자·편집자·결재자·부문 아키텍트(REV 댓글 정책과 같음)
+        comment:
+          latest !== undefined &&
+          latest.approvedAt === null &&
+          ['draft', 'in_review', 'rejected'].includes(latest.status) &&
+          (editable ||
+            approverIds.has(actor.userId) ||
+            artifact.snapshot.ownerId === actor.userId ||
+            isDivisionArchitect(actor, division)),
         export: actor.active && (hasRole(actor, 'admin') || hasRole(actor, 'architect')),
       },
     }

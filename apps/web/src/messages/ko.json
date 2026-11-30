@@ -2230,7 +2230,12 @@
       "progressOnlyLead": "설계 요약·체크리스트 응답·지적사항 내용은 이 리뷰의 부문 담당자만 봅니다.",
       "needsReview": "근거가 바뀌어 재검토가 필요합니다",
       "none": "없음",
-      "toDetail": "상세 보기"
+      "toDetail": "상세 보기",
+      "newerVersion": "이 리뷰에는 v{versionNo}가 진행 중입니다.",
+      "openVersion": "v{versionNo} 보기",
+      "retired": "대체·폐기됨",
+      "wholeReview": "리뷰 전체",
+      "openFindings": "열린 지적사항"
     },
     "actions": {
       "revise": "재리뷰 시작",
@@ -2259,7 +2264,9 @@
       "removed": "빠짐",
       "noChange": "바뀐 내용이 없습니다",
       "before": "이전",
-      "after": "이후"
+      "after": "이후",
+      "fieldTitle": "제목",
+      "note": "설명"
     },
     "gates": {
       "eyebrow": "GATE PROGRESS",

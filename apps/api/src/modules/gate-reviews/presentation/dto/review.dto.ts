@@ -449,6 +449,7 @@ export class ReviewPermissionsDto {
   @ApiProperty() revise: boolean
   @ApiProperty() discard: boolean
   @ApiProperty() clearNeedsReview: boolean
+  @ApiProperty({ description: '최신 버전에 댓글 쓰기' }) comment: boolean
   @ApiProperty() export: boolean
 }
 

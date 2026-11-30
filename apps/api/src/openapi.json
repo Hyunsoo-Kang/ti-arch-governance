@@ -17062,6 +17062,10 @@
           "clearNeedsReview": {
             "type": "boolean"
           },
+          "comment": {
+            "type": "boolean",
+            "description": "최신 버전에 댓글 쓰기"
+          },
           "export": {
             "type": "boolean"
           }
@@ -17075,6 +17079,7 @@
           "revise",
           "discard",
           "clearNeedsReview",
+          "comment",
           "export"
         ]
       },

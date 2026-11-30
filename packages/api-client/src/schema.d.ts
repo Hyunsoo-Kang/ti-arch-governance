@@ -3444,6 +3444,8 @@ export interface components {
             revise: boolean;
             discard: boolean;
             clearNeedsReview: boolean;
+            /** @description 최신 버전에 댓글 쓰기 */
+            comment: boolean;
             export: boolean;
         };
         ReviewDetailDto: {
