@@ -1,0 +1,1224 @@
+openapi: 3.1.0
+info:
+  title: TI Architecture Governance API - 아키텍처 컴플라이언스(CMP)
+  version: 0.6.0
+  description: |
+    설계 단계 계약이다. 001~005 contracts/openapi.yaml에 더해지는 경로만 적는다(001~005 정의 재사용).
+    공통 응답(Problem, UserRef, Link, VersionStatus)은 001 정의를, 댓글 모양은 002 정의를 쓴다.
+    결재 경로(stage-candidates, review-request, stages/{order}/reviewer, decisions)는 005 /reviews 단계 방식(ADR-0022)과 같은 모양이다.
+    마지막 단계 승인은 결과 입력이 없고, 예외 승인 항목이 있으면 버전 상태가 waived가 된다(research C10).
+    영업은 목록·상세·현황판·시스템 화면에서 AssessmentProgress 모양만 받는다(research C15).
+    초안 저장은 자가 점검(self-check)과 판정(judgment)으로 나뉘고 같은 버전 ETag(If-Match)를 쓴다(research C5).
+    구현 후에는 @nestjs/swagger가 생성한 apps/api/src/openapi.json이 기준이다.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+tags:
+  - name: compliance-assessments
+  - name: compliance-actions
+  - name: compliance-campaigns
+  - name: compliance-templates
+  - name: compliance-dashboard
+
+paths:
+  /compliance/assessments:
+    get:
+      tags: [compliance-assessments]
+      summary: 평가 목록 (FR-040·FR-041)
+      parameters:
+        - { name: campaignId, in: query, schema: { type: string, description: 'uuid 또는 adhoc(수시)' } }
+        - { name: division, in: query, schema: { type: string } }
+        - { name: systemId, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AssessmentStage' } }
+        - { name: grade, in: query, schema: { type: string, enum: [compliant, partial, noncompliant, none] } }
+        - { name: needsReview, in: query, schema: { type: boolean } }
+        - { name: openActions, in: query, schema: { type: boolean } }
+        - { name: overdue, in: query, schema: { type: boolean } }
+        - { name: groundCode, in: query, schema: { type: string }, description: 현황판 미준수 상위 근거에서 이동(FR-043) }
+        - { name: groundItemNo, in: query, schema: { type: integer } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: ID·시스템 이름 }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 권한 범위 안의 평가(영업은 결재 요청 이후만)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, limit]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/AssessmentProgress' } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
+    post:
+      tags: [compliance-assessments]
+      summary: 수시 평가 만들기 (FR-008) — 시스템 부문 아키텍트
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [systemId, templateId]
+              properties:
+                systemId: { type: string, format: uuid }
+                templateId: { type: string, format: uuid, description: 사용 중 평가표. 현재 버전 고정 }
+                selfCheckerId: { type: [string, 'null'], format: uuid }
+                title: { type: string, maxLength: 120 }
+      responses:
+        '201': { description: v1 draft, content: { application/json: { schema: { $ref: '#/components/schemas/AssessmentVersion' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { description: validation(사용 중지 평가표·시스템), $ref: '#/components/responses/Problem' }
+
+  /compliance/assessments/{code}:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }]
+    get:
+      tags: [compliance-assessments]
+      summary: 평가 상세 (FR-042). 영업은 AssessmentProgress, 결재 요청 전이면 404
+      responses:
+        '200':
+          description: 현재 승인본(없으면 최신)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: '#/components/schemas/AssessmentDetail' }
+                  - { $ref: '#/components/schemas/AssessmentProgress' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /compliance/assessments/{code}/assignees:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }]
+    patch:
+      tags: [compliance-assessments]
+      summary: 평가 담당·자가 점검 담당 변경 (FR-009) — 평가 담당, 같은 부문 아키텍트·관리자
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                assessorId: { type: string, format: uuid }
+                selfCheckerId: { type: [string, 'null'], format: uuid }
+      responses:
+        '204': { description: 변경(새 담당에게 할 일) }
+        '422': { description: validation(부문 아키텍트·수행팀 아님) }
+
+  /compliance/assessments/{code}/versions/{versionNo}:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    get:
+      tags: [compliance-assessments]
+      summary: 특정 버전
+      responses:
+        '200': { description: 버전, content: { application/json: { schema: { $ref: '#/components/schemas/AssessmentVersion' } } } }
+
+  /compliance/assessments/{code}/versions/{versionNo}/self-check:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    patch:
+      tags: [compliance-assessments]
+      summary: 자가 점검 저장 (자동 저장, If-Match 필수) (FR-010·FR-015·FR-019)
+      description: 자가 점검 담당(없으면 평가 담당)만. items[].self와 사용 기술만 덮어쓰고, 서버가 기준선 대조 항목을 다시 계산한다.
+      parameters: [{ $ref: '#/components/parameters/IfMatch' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [key, self]
+                    properties:
+                      key: { $ref: '#/components/schemas/ItemKey' }
+                      self: { $ref: '#/components/schemas/SelfCheck' }
+                technologies: { $ref: '#/components/schemas/TechnologyChange' }
+      responses:
+        '200': { description: 저장됨(새 ETag), content: { application/json: { schema: { $ref: '#/components/schemas/AssessmentVersion' } } } }
+        '409': { description: 충돌(최신 내용 포함) · self-check-locked(제출 후) }
+        '422': { description: validation(data.items — 설명 필수·증빙 필요) }
+
+  /compliance/assessments/{code}/versions/{versionNo}/self-check/submission:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    post:
+      tags: [compliance-assessments]
+      summary: 자가 점검 제출 (FR-011) — 응답 잠금, 평가 담당에게 할 일
+      responses:
+        '204': { description: 제출됨 }
+        '422': { description: not-ready(data.problems — 필수 미응답 항목 번호) }
+
+  /compliance/assessments/{code}/versions/{versionNo}/self-check/return:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    post:
+      tags: [compliance-assessments]
+      summary: 자가 점검 보완 요청 (FR-011, US2-4) — 평가 담당
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReasonInput' } } }
+      responses:
+        '204': { description: 제출 해제, 자가 점검 담당에게 할 일 }
+
+  /compliance/assessments/{code}/versions/{versionNo}/judgment:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    patch:
+      tags: [compliance-assessments]
+      summary: 판정 저장 (자동 저장, If-Match 필수) (FR-013·FR-014·FR-021·FR-023)
+      description: 평가 담당과 같은 부문 아키텍트. 자가 점검 제출 후(또는 자가 점검 담당 없음). items[].judgment·exception과 사용 기술만 덮어쓴다.
+      parameters: [{ $ref: '#/components/parameters/IfMatch' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [key]
+                    properties:
+                      key: { $ref: '#/components/schemas/ItemKey' }
+                      judgment: { $ref: '#/components/schemas/Judgment' }
+                      exception: { $ref: '#/components/schemas/ExceptionInput' }
+                technologies: { $ref: '#/components/schemas/TechnologyChange' }
+      responses:
+        '200': { description: 저장됨(새 ETag), content: { application/json: { schema: { $ref: '#/components/schemas/AssessmentVersion' } } } }
+        '409': { description: 충돌(최신 내용 포함) · self-check-pending(제출 전) }
+        '422': { description: 'validation(의견 10자 미만, 예외 근거 없음, 만료일 > 승인일+12개월)' }
+
+  /compliance/assessments/{code}/versions/{versionNo}/evidence-candidates:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    get:
+      tags: [compliance-assessments]
+      summary: 항목별 참고 증빙 (FR-016·FR-017·FR-026, US3) — 볼 수 있는 리뷰·ADR만
+      parameters: [{ name: key, in: query, schema: { $ref: '#/components/schemas/ItemKey' }, description: 없으면 전체 항목 }]
+      responses:
+        '200':
+          description: 같은 근거의 리뷰 응답·지적사항, ADR 예외, 직전 평가 예외
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [key, checklist, findings, adrs]
+                  properties:
+                    key: { $ref: '#/components/schemas/ItemKey' }
+                    checklist:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          citation: { type: string, description: 'REV-0012@v1 C-3' }
+                          question: { type: string }
+                          answer: { type: [string, 'null'], enum: [met, unmet, na, null] }
+                          note: { type: string }
+                          grounds: { type: array, items: { $ref: '#/components/schemas/Citation' } }
+                    findings:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          citation: { type: string, description: 'REV-0012@v1 F-2' }
+                          title: { type: string }
+                          severity: { type: string, enum: [high, medium, low] }
+                          status: { type: string, enum: [open, resolved, closed, accepted] }
+                    adrs:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          citation: { type: string, description: 'ADR-0046@v2' }
+                          title: { type: string }
+                          exceptionReason: { type: [string, 'null'] }
+                    previousException:
+                      type: [object, 'null']
+                      properties:
+                        from: { type: string, description: 직전 평가 인용 }
+                        kind: { type: string, enum: [adr, own] }
+                        expiresOn: { type: [string, 'null'], format: date }
+                        expired: { type: boolean }
+
+  /compliance/assessments/{code}/readiness:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }]
+    get:
+      tags: [compliance-assessments]
+      summary: 사전 검사와 준수율·등급 미리보기 (FR-027·FR-033)
+      responses:
+        '200':
+          description: 막는 문제·경고·점수 미리보기·예외 결재자 요건
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [problems, warnings, score]
+                properties:
+                  problems: { type: array, items: { $ref: '#/components/schemas/ReadinessItem' } }
+                  warnings: { type: array, items: { $ref: '#/components/schemas/ReadinessItem' } }
+                  score: { $ref: '#/components/schemas/Score' }
+                  requirements:
+                    type: array
+                    description: FR-024 예외 근거 영역·범위 결재자 요건
+                    items:
+                      type: object
+                      properties:
+                        key: { type: string }
+                        label: { type: string }
+                        area: { type: string, enum: [AA, TA, DA] }
+                        divisions: { type: array, items: { type: string } }
+                        met: { type: boolean }
+
+  /compliance/assessments/{code}/versions/{versionNo}/stage-candidates:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    get:
+      tags: [compliance-assessments]
+      summary: 단계별 결재자 후보 (FR-028) — 평가 담당·편집자·자가 점검 담당 제외
+      responses:
+        '200':
+          description: 단계마다 후보
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [order, name, candidates]
+                  properties:
+                    order: { type: integer }
+                    name: { type: string }
+                    area: { type: [string, 'null'], enum: [AA, TA, DA, null] }
+                    candidates: { type: array, items: { $ref: '#/components/schemas/UserRef' } }
+
+  /compliance/assessments/{code}/versions/{versionNo}/review-request:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    post:
+      tags: [compliance-assessments]
+      summary: 결재 요청 (FR-027·FR-028) — 평가 담당
+      parameters: [{ name: If-Match, in: header, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stages]
+              properties:
+                stages:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items: { type: object, required: [order, userId], properties: { order: { type: integer }, userId: { type: string, format: uuid } } }
+      responses:
+        '204': { description: 'in_review, 1단계 결재자에게 할 일' }
+        '422': { description: not-ready · stage-unfilled · stage-reviewer-invalid · reviewer-requirements-unmet · grounds-retired }
+    delete:
+      tags: [compliance-assessments]
+      summary: 결재 요청 철회 (FR-028)
+      responses:
+        '204': { description: 'draft로, 진행된 승인 초기화' }
+
+  /compliance/assessments/{code}/versions/{versionNo}/stages/{order}/reviewer:
+    parameters:
+      - { $ref: '#/components/parameters/AssessmentCode' }
+      - { $ref: '#/components/parameters/VersionNo' }
+      - { name: order, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [compliance-assessments]
+      summary: 단계 결재자 재지정 (FR-028) — 차례 전 단계 또는 자격 잃은 결재자만
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [userId], properties: { userId: { type: string, format: uuid } } } } }
+      responses:
+        '204': { description: 교체됨 }
+
+  /compliance/assessments/{code}/versions/{versionNo}/decisions:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }, { $ref: '#/components/parameters/VersionNo' }]
+    post:
+      tags: [compliance-assessments]
+      summary: 현재 단계 결재 (FR-028~FR-030) — 마지막 단계 승인 시 재검사 후 approved 또는 waived
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, reject] }
+                comment: { type: string, maxLength: 2000, description: 반려 시 10자 이상 }
+                acknowledgeUnresolved: { type: boolean }
+      responses:
+        '204': { description: 다음 단계로 / 승인(준수율·등급 저장) / 반려 }
+        '409': { description: 'not-your-turn · stage-reviewer-ineligible · assessment-stale(새 어긋남 — 평가 담당에게 돌려보냄)' }
+        '422': { description: unresolved-comments · reviewer-requirements-unmet · grounds-retired(data.citations) }
+
+  /compliance/assessments/{code}/revision:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }]
+    post:
+      tags: [compliance-assessments]
+      summary: 재평가 — 새 버전 초안, 응답·판정·기술·예외 복사, 기준선 대조 재계산 (FR-038)
+      responses:
+        '201': { description: 새 버전, content: { application/json: { schema: { $ref: '#/components/schemas/AssessmentVersion' } } } }
+
+  /compliance/assessments/{code}/discard:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }]
+    post:
+      tags: [compliance-assessments]
+      summary: 미승인 평가 폐기 (FR-039) — 시스템 부문 아키텍트
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReasonInput' } } }
+      responses:
+        '204': { description: 폐기됨((회차, 시스템)에 새 평가 가능) }
+        '409': { description: 승인 이력 있음 }
+
+  /compliance/assessments/{code}/review-completion:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }]
+    post:
+      tags: [compliance-assessments]
+      summary: 재검토 완료 (FR-037)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [versionNo, comment], properties: { versionNo: { type: integer }, comment: { type: string, minLength: 10, maxLength: 2000 } } } } }
+      responses:
+        '204': { description: 재검토 필요 해제 }
+
+  /compliance/assessments/{code}/compare:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }]
+    get:
+      tags: [compliance-assessments]
+      summary: 버전 비교 또는 같은 시스템의 다른 평가와 비교 (FR-042)
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: integer }, description: 이 평가의 버전 }
+        - { name: to, in: query, schema: { type: integer }, description: 이 평가의 버전 }
+        - { name: other, in: query, schema: { type: string, pattern: '^CMP-\d{4,}$' }, description: 같은 시스템 다른 회차 평가(현재 승인본) }
+      responses:
+        '200':
+          description: 항목 판정 변화·준수율 변화
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, items]
+                properties:
+                  from: { type: object, properties: { citation: { type: string }, score: { $ref: '#/components/schemas/Score' } } }
+                  to: { type: object, properties: { citation: { type: string }, score: { $ref: '#/components/schemas/Score' } } }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key: { type: string }
+                        question: { type: string }
+                        before: { type: [string, 'null'] }
+                        after: { type: [string, 'null'] }
+                        change: { type: string, enum: [same, changed, added, removed] }
+                  technologies: { type: object, properties: { added: { type: array, items: { type: string } }, removed: { type: array, items: { type: string } } } }
+
+  /compliance/assessments/{code}/export:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }]
+    post:
+      tags: [compliance-assessments]
+      summary: 인쇄용 반출 기록 (FR-050) — 아키텍트·관리자
+      responses:
+        '201': { description: 반출 기록(워터마크 문구), content: { application/json: { schema: { $ref: '#/components/schemas/ExportStamp' } } } }
+
+  /compliance/assessments/{code}/actions:
+    parameters: [{ $ref: '#/components/parameters/AssessmentCode' }]
+    get:
+      tags: [compliance-actions]
+      summary: 시정 조치 목록 (상태별)
+      responses:
+        '200': { description: 시정 조치, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Action' } } } } }
+    post:
+      tags: [compliance-actions]
+      summary: 시정 조치 만들기 (FR-034) — 판정자·결재자, 미준수 항목에만
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ActionInput' } } }
+      responses:
+        '201': { description: A-n, content: { application/json: { schema: { $ref: '#/components/schemas/Action' } } } }
+        '422': { description: validation(관련 항목이 미준수 아님, 담당자가 평가를 볼 수 없음) }
+
+  /compliance/assessments/{code}/actions/{no}:
+    parameters:
+      - { $ref: '#/components/parameters/AssessmentCode' }
+      - { name: no, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [compliance-actions]
+      summary: 시정 조치 하나(이력 포함)
+      responses:
+        '200': { description: 시정 조치, content: { application/json: { schema: { $ref: '#/components/schemas/Action' } } } }
+    patch:
+      tags: [compliance-actions]
+      summary: 시정 조치 고치기 · 담당자·기한 변경 (열림 상태에서 만든 사람·평가 담당)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ActionInput' } } }
+      responses:
+        '200': { description: 갱신, content: { application/json: { schema: { $ref: '#/components/schemas/Action' } } } }
+
+  /compliance/assessments/{code}/actions/{no}/transitions:
+    parameters:
+      - { $ref: '#/components/parameters/AssessmentCode' }
+      - { name: no, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [compliance-actions]
+      summary: 조치함 · 종결 · 다시 열기 (FR-035·FR-036)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [resolve, close, reopen] }
+                note: { type: string, maxLength: 2000, description: 'resolve ≥10자, reopen 사유 필수' }
+                links: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/LinkRef' } }
+      responses:
+        '200': { description: 갱신(모두 종결이면 actionsDone true), content: { application/json: { schema: { $ref: '#/components/schemas/Action' } } } }
+
+  /compliance/campaigns:
+    get:
+      tags: [compliance-campaigns]
+      summary: 평가 회차 목록 (최근 순)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [draft, open, closed] } }
+        - { name: division, in: query, schema: { type: string } }
+      responses:
+        '200': { description: 회차, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Campaign' } } } } }
+    post:
+      tags: [compliance-campaigns]
+      summary: 회차 만들기 (FR-005) — 관리자, 아키텍트(자기 부문)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CampaignInput' } } }
+      responses:
+        '201': { description: draft 회차, content: { application/json: { schema: { $ref: '#/components/schemas/Campaign' } } } }
+        '409': { description: 이름 중복 }
+
+  /compliance/campaigns/{id}:
+    parameters: [{ $ref: '#/components/parameters/CampaignId' }]
+    get:
+      tags: [compliance-campaigns]
+      summary: 회차 상세(대상·평가 진행)
+      responses:
+        '200': { description: 회차, content: { application/json: { schema: { $ref: '#/components/schemas/Campaign' } } } }
+    patch:
+      tags: [compliance-campaigns]
+      summary: 회차 고치기 — draft는 전부, open은 이름·마감일만
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CampaignInput' } } }
+      responses:
+        '200': { description: 갱신, content: { application/json: { schema: { $ref: '#/components/schemas/Campaign' } } } }
+
+  /compliance/campaigns/{id}/start:
+    parameters: [{ $ref: '#/components/parameters/CampaignId' }]
+    post:
+      tags: [compliance-campaigns]
+      summary: 회차 시작 (FR-006·FR-007) — 대상마다 CMP v1 생성, 평가표·결재선 틀 버전 고정, 멱등
+      responses:
+        '200': { description: 생성 결과, content: { application/json: { schema: { $ref: '#/components/schemas/StartResult' } } } }
+        '422': { description: validation(대상 없음, 사용 중지 평가표) }
+
+  /compliance/campaigns/{id}/targets:
+    parameters: [{ $ref: '#/components/parameters/CampaignId' }]
+    post:
+      tags: [compliance-campaigns]
+      summary: 대상 시스템 더하기 (FR-006) — open이면 그 대상만 평가 생성(회차 고정 버전), 기존 평가는 건너뜀(US1-2)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targets]
+              properties:
+                targets: { type: array, minItems: 1, maxItems: 200, items: { $ref: '#/components/schemas/TargetInput' } }
+      responses:
+        '200': { description: 생성 결과, content: { application/json: { schema: { $ref: '#/components/schemas/StartResult' } } } }
+
+  /compliance/campaigns/{id}/close:
+    parameters: [{ $ref: '#/components/parameters/CampaignId' }]
+    post:
+      tags: [compliance-campaigns]
+      summary: 회차 종료 — 관리자. 미승인 평가는 계속 진행 가능, 현황판은 "기한 내 미완료"로 집계
+      responses:
+        '204': { description: closed }
+
+  /compliance/campaigns/{id}/summary:
+    parameters: [{ $ref: '#/components/parameters/CampaignId' }]
+    get:
+      tags: [compliance-campaigns]
+      summary: 회차 요약 인쇄 데이터 (FR-050) — 부문별 등급·준수율 표
+      responses:
+        '200':
+          description: 부문별 요약과 평가별 행
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [campaign, divisions, rows]
+                properties:
+                  campaign: { $ref: '#/components/schemas/Campaign' }
+                  divisions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        division: { type: string }
+                        grades: { $ref: '#/components/schemas/GradeCounts' }
+                        averageRate: { type: [integer, 'null'], description: 천분율 }
+                  rows: { type: array, items: { $ref: '#/components/schemas/AssessmentProgress' } }
+                  stamp: { $ref: '#/components/schemas/ExportStamp' }
+
+  /compliance/templates:
+    get:
+      tags: [compliance-templates]
+      summary: 평가표 목록
+      responses:
+        '200': { description: 평가표, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Template' } } } } }
+    post:
+      tags: [compliance-templates]
+      summary: 평가표 만들기 (FR-001·FR-002) — 관리자·아키텍트
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, items, stages]
+              properties:
+                name: { type: string, maxLength: 60 }
+                description: { type: [string, 'null'], maxLength: 500 }
+                items: { type: array, minItems: 1, maxItems: 50, items: { $ref: '#/components/schemas/TemplateItemInput' } }
+                passThreshold: { type: integer, minimum: 500, maximum: 1000, default: 900 }
+                stages: { type: array, minItems: 1, maxItems: 5, items: { $ref: '#/components/schemas/StageInput' } }
+      responses:
+        '201': { description: v1, content: { application/json: { schema: { $ref: '#/components/schemas/Template' } } } }
+        '409': { description: 이름 중복 }
+
+  /compliance/templates/{id}:
+    parameters: [{ $ref: '#/components/parameters/TemplateId' }]
+    get:
+      tags: [compliance-templates]
+      summary: 평가표 상세(현재 평가표 버전·결재선 틀 버전, 근거 변경 표시)
+      parameters: [{ name: versionNo, in: query, schema: { type: integer } }]
+      responses:
+        '200': { description: 평가표, content: { application/json: { schema: { $ref: '#/components/schemas/Template' } } } }
+    patch:
+      tags: [compliance-templates]
+      summary: 이름·설명·사용 여부 (FR-002) — 삭제 없음
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: { type: string, maxLength: 60 }
+                description: { type: [string, 'null'], maxLength: 500 }
+                active: { type: boolean }
+      responses:
+        '200': { description: 갱신, content: { application/json: { schema: { $ref: '#/components/schemas/Template' } } } }
+
+  /compliance/templates/{id}/versions:
+    parameters: [{ $ref: '#/components/parameters/TemplateId' }]
+    post:
+      tags: [compliance-templates]
+      summary: 평가표 항목 저장 = 새 버전 (FR-001·FR-002·FR-032) — 근거는 승인 버전으로 고정
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items: { type: array, minItems: 1, maxItems: 50, items: { $ref: '#/components/schemas/TemplateItemInput' } }
+                passThreshold: { type: integer, minimum: 500, maximum: 1000 }
+      responses:
+        '201': { description: 새 버전, content: { application/json: { schema: { $ref: '#/components/schemas/TemplateVersion' } } } }
+        '422': { description: grounds-retired · validation }
+
+  /compliance/templates/{id}/approval-line:
+    parameters: [{ $ref: '#/components/parameters/TemplateId' }]
+    post:
+      tags: [compliance-templates]
+      summary: 결재선 틀 저장 = 새 버전 (FR-003)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stages]
+              properties:
+                stages: { type: array, minItems: 1, maxItems: 5, items: { $ref: '#/components/schemas/StageInput' } }
+      responses:
+        '201': { description: 새 버전, content: { application/json: { schema: { $ref: '#/components/schemas/ApprovalLineVersion' } } } }
+
+  /compliance/dashboard:
+    get:
+      tags: [compliance-dashboard]
+      summary: 현황판 (FR-043) — 볼 수 있는 평가만 집계, 영업은 숫자만
+      parameters:
+        - { name: campaignId, in: query, schema: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string, format: date }, description: campaignId 없을 때 수시 평가 기간 }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: division, in: query, schema: { type: string } }
+      responses:
+        '200': { description: 현황, content: { application/json: { schema: { $ref: '#/components/schemas/Dashboard' } } } }
+
+  /compliance/grounds/{code}/judgments:
+    parameters: [{ name: code, in: path, required: true, schema: { type: string, pattern: '^(PRN|BSL)-' } }]
+    get:
+      tags: [compliance-dashboard]
+      summary: 원칙·기준선 항목 역조회 (FR-047) — 현재 승인 평가 중 미준수·예외 승인 판정
+      parameters:
+        - { name: itemNo, in: query, schema: { type: integer }, description: 기준선 항목 }
+        - { name: value, in: query, schema: { type: string, enum: [noncompliant, exception] } }
+      responses:
+        '200':
+          description: 건수와 평가 목록
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [noncompliant, exception, items]
+                properties:
+                  noncompliant: { type: integer }
+                  exception: { type: integer }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        assessment: { $ref: '#/components/schemas/AssessmentProgress' }
+                        itemKey: { type: string }
+                        value: { type: string, enum: [noncompliant, exception] }
+                        groundVersionNo: { type: integer }
+
+  /systems/{systemId}/compliance:
+    parameters: [{ name: systemId, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      tags: [compliance-dashboard]
+      summary: 시스템 컴플라이언스 (FR-044) — 회차별 추이·유효 예외·열린 시정 조치(병합 시스템 포함)
+      responses:
+        '200':
+          description: 시스템 현황
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [trend, exceptions, actions]
+                properties:
+                  trend: { type: array, items: { $ref: '#/components/schemas/AssessmentProgress' } }
+                  exceptions: { type: array, items: { $ref: '#/components/schemas/ExceptionRow' } }
+                  actions: { type: array, items: { $ref: '#/components/schemas/ActionRow' } }
+        '403': { description: 그 부문 권한 없음 }
+
+  /internal/cron/compliance-deadlines:
+    get:
+      tags: [compliance-campaigns]
+      summary: 회차 마감·시정 조치 기한·예외 만료 알림 (Vercel Cron, CRON_SECRET, 멱등) (FR-026·FR-048)
+      security: []
+      responses:
+        '204': { description: 처리 }
+
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: tig_session, description: 001 정의와 같음 }
+  parameters:
+    AssessmentCode: { name: code, in: path, required: true, schema: { type: string, pattern: '^CMP-\d{4,}$' } }
+    VersionNo: { name: versionNo, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    CampaignId: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    TemplateId: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    IfMatch: { name: If-Match, in: header, required: true, schema: { type: string } }
+  responses:
+    Problem: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/responses/Problem' }
+
+  schemas:
+    UserRef: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/UserRef' }
+    VersionStatus: { $ref: '../../001-common-foundation/contracts/openapi.yaml#/components/schemas/VersionStatus' }
+
+    ProblemType:
+      description: |
+        이 영역이 더하는 RFC 9457 type(data-model 검증 규칙 요약). 공통 type은 001·005 정의를 쓴다.
+        - 409 self-check-locked: 제출 후 자가 점검 수정
+        - 409 self-check-pending: 제출 전 판정
+        - 409 assessment-stale: 마지막 승인 직전 새 어긋남·대체 근거(평가 담당에게 돌려보냄)
+        - 409 not-your-turn, stage-reviewer-ineligible (005)
+        - 422 not-ready (data.problems, data.warnings)
+        - 422 validation (data.items)
+        - 422 stage-unfilled, stage-reviewer-invalid (005)
+        - 422 reviewer-requirements-unmet (004)
+        - 422 grounds-retired (data.citations)
+      type: string
+      enum: [self-check-locked, self-check-pending, assessment-stale, not-your-turn, stage-reviewer-ineligible, not-ready, validation, stage-unfilled, stage-reviewer-invalid, reviewer-requirements-unmet, grounds-retired]
+
+    LinkRef:
+      type: object
+      required: [name, url]
+      properties:
+        name: { type: string, maxLength: 80 }
+        url: { type: string, maxLength: 500, pattern: '^https?://' }
+
+    GroundRef:
+      type: object
+      required: [code, versionNo]
+      properties:
+        code: { type: string, description: PRN-·BSL- }
+        versionNo: { type: integer }
+        itemNo: { type: integer, description: 기준선 항목 }
+
+    Citation:
+      allOf:
+        - { $ref: '#/components/schemas/GroundRef' }
+        - type: object
+          properties:
+            label: { type: string, description: '예 BSL-TA-0003@v2 #7 PostgreSQL' }
+            latestVersionNo: { type: integer }
+            visible: { type: boolean }
+            retired: { type: boolean }
+
+    CitationRef:
+      description: 증빙 인용(research C7). 리뷰 버전·체크리스트 항목·지적사항, ADR 버전
+      type: object
+      required: [code, versionNo, target]
+      properties:
+        code: { type: string, pattern: '^(REV|ADR)-\d{4,}$' }
+        versionNo: { type: integer }
+        target: { type: string, enum: [version, checklist, finding] }
+        no: { type: integer, description: 'checklist C-n · finding F-n' }
+        label: { type: string, readOnly: true, description: 'REV-0012@v1 F-2 종결' }
+        currentStatus: { type: string, readOnly: true, description: 지적사항 현재 상태 }
+
+    ItemKey: { type: string, pattern: '^[KB]-\d+$' }
+
+    SelfCheck:
+      type: object
+      required: [answer]
+      properties:
+        answer: { type: [string, 'null'], enum: [met, unmet, na, null] }
+        note: { type: string, maxLength: 2000 }
+        links: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/LinkRef' } }
+        citations: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/CitationRef' } }
+
+    Judgment:
+      type: object
+      required: [value]
+      properties:
+        value: { type: [string, 'null'], enum: [compliant, noncompliant, exception, na, null] }
+        note: { type: string, maxLength: 2000, description: '미준수·예외·해당 없음은 10자 이상' }
+        citations: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/CitationRef' } }
+
+    ExceptionInput:
+      description: 판정 exception일 때 필수(FR-023)
+      oneOf:
+        - type: 'null'
+        - type: object
+          required: [kind, adr]
+          properties:
+            kind: { const: adr }
+            adr: { $ref: '#/components/schemas/CitationRef' }
+        - type: object
+          required: [kind, reason, expiresOn]
+          properties:
+            kind: { const: own }
+            reason: { type: string, minLength: 10, maxLength: 2000 }
+            expiresOn: { type: string, format: date, description: 승인일 + 12개월 이내 }
+
+    TechnologyChange:
+      type: object
+      additionalProperties: false
+      properties:
+        add: { type: array, maxItems: 60, items: { type: string, format: uuid } }
+        remove:
+          type: array
+          items:
+            type: object
+            required: [technologyId, reason]
+            properties:
+              technologyId: { type: string, format: uuid }
+              reason: { type: string, minLength: 5, maxLength: 500 }
+
+    ReasonInput:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 10, maxLength: 2000 }
+
+    AssessmentItem:
+      type: object
+      required: [key, kind, required, grounds, self, judgment]
+      properties:
+        key: { $ref: '#/components/schemas/ItemKey' }
+        kind: { type: string, enum: [template, baseline] }
+        question: { type: string }
+        guide: { type: [string, 'null'] }
+        required: { type: boolean, description: B-n은 항상 true }
+        evidenceRequired: { type: boolean }
+        area: { type: [string, 'null'], enum: [AA, TA, DA, null] }
+        grounds: { type: array, items: { $ref: '#/components/schemas/Citation' } }
+        technology: { type: [object, 'null'], properties: { id: { type: string }, name: { type: string } }, description: B-n }
+        level: { type: [string, 'null'], enum: [prohibited, sunset, null] }
+        adrCandidate: { type: [string, 'null'], description: '예외 후보 ADR-0046@v2' }
+        self: { $ref: '#/components/schemas/SelfCheck' }
+        judgment: { $ref: '#/components/schemas/Judgment' }
+        exception: { $ref: '#/components/schemas/ExceptionInput' }
+        differs: { type: boolean, description: 자가 점검과 판정 차이 }
+        groundChanged: { type: boolean }
+        prefill: { type: [object, 'null'], properties: { from: { type: string }, expired: { type: boolean } } }
+
+    Score:
+      type: object
+      required: [counts]
+      properties:
+        rate: { type: [integer, 'null'], description: '천분율(875 = 87.5%). 판정 대상 0이면 null' }
+        grade: { type: [string, 'null'], enum: [compliant, partial, noncompliant, null] }
+        counts:
+          type: object
+          properties:
+            compliant: { type: integer }
+            noncompliant: { type: integer }
+            exception: { type: integer }
+            na: { type: integer }
+            total: { type: integer }
+        passThreshold: { type: integer }
+
+    AssessmentStage:
+      type: string
+      enum: [draft, self_submitted, in_review, approved, waived, rejected, superseded, discarded]
+
+    StageProgress:
+      type: object
+      required: [order, name, decision]
+      properties:
+        order: { type: integer }
+        name: { type: string }
+        reviewer: { $ref: '#/components/schemas/UserRef' }
+        decision: { type: string, enum: [pending, approved, rejected, waiting] }
+        decidedAt: { type: [string, 'null'], format: date-time }
+
+    AssessmentProgress:
+      description: 영업에게도 주는 진행 모양(응답·판정 의견·예외 사유·시정 조치 내용·증빙·댓글 없음)
+      type: object
+      required: [code, title, system, stage, actionCounts]
+      properties:
+        code: { type: string }
+        title: { type: string }
+        versionNo: { type: integer }
+        system: { type: object, properties: { id: { type: string }, name: { type: string }, division: { type: string }, originalName: { type: [string, 'null'] } } }
+        campaign: { type: [object, 'null'], properties: { id: { type: string }, name: { type: string }, dueOn: { type: string, format: date } }, description: null = 수시 }
+        stage: { $ref: '#/components/schemas/AssessmentStage' }
+        currentStage: { type: [integer, 'null'] }
+        stageCount: { type: integer }
+        stages: { type: array, items: { $ref: '#/components/schemas/StageProgress' } }
+        rate: { type: [integer, 'null'] }
+        grade: { type: [string, 'null'], enum: [compliant, partial, noncompliant, null] }
+        exceptionCount: { type: integer }
+        needsReview: { type: boolean }
+        overdue: { type: boolean }
+        actionCounts: { type: object, properties: { open: { type: integer }, total: { type: integer } } }
+        actionsDone: { type: boolean, description: 시정 완료(FR-036) }
+        updatedAt: { type: string, format: date-time }
+
+    AssessmentVersion:
+      type: object
+      required: [code, versionNo, status, title, items, technologies, template, approvalLine, selfCheck]
+      properties:
+        code: { type: string }
+        versionNo: { type: integer }
+        status: { $ref: '#/components/schemas/VersionStatus' }
+        title: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/AssessmentItem' } }
+        technologies:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              source: { type: string, enum: [adr, review, manual] }
+              from: { type: [string, 'null'] }
+        removedTechnologies: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string }, reason: { type: string } } } }
+        template: { type: object, properties: { id: { type: string }, name: { type: string }, versionNo: { type: integer } } }
+        approvalLine: { $ref: '#/components/schemas/ApprovalLineVersion' }
+        selfCheck:
+          type: object
+          properties:
+            submittedAt: { type: [string, 'null'], format: date-time }
+            submittedBy: { $ref: '#/components/schemas/UserRef' }
+            byArchitect: { type: boolean }
+        score: { $ref: '#/components/schemas/Score' }
+        needsReviewCauses: { type: array, items: { type: string } }
+        etag: { type: string }
+        editable: { type: object, properties: { selfCheck: { type: boolean }, judgment: { type: boolean } } }
+
+    AssessmentDetail:
+      allOf:
+        - { $ref: '#/components/schemas/AssessmentProgress' }
+        - type: object
+          required: [version, versions, permissions]
+          properties:
+            version: { $ref: '#/components/schemas/AssessmentVersion' }
+            versions: { type: array, items: { type: object, properties: { versionNo: { type: integer }, status: { type: string }, approvedAt: { type: [string, 'null'] } } } }
+            assessor: { $ref: '#/components/schemas/UserRef' }
+            selfChecker: { $ref: '#/components/schemas/UserRef' }
+            exceptions: { type: array, items: { $ref: '#/components/schemas/ExceptionRow' } }
+            actions: { type: array, items: { $ref: '#/components/schemas/Action' } }
+            permissions:
+              type: object
+              properties:
+                selfCheck: { type: boolean }
+                judge: { type: boolean }
+                request: { type: boolean }
+                decide: { type: boolean }
+                addAction: { type: boolean }
+                revise: { type: boolean }
+                discard: { type: boolean }
+                reassign: { type: boolean }
+                export: { type: boolean }
+
+    ReadinessItem:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, description: 'self-not-submitted, unjudged, note-missing, evidence-missing, exception-missing, exception-too-long, action-missing, reviewers-unset, requirement-unmet, grounds-retired, technologies-empty, self-judgment-differs' }
+        message: { type: string }
+        itemKeys: { type: array, items: { type: string } }
+
+    ExceptionRow:
+      type: object
+      required: [assessmentCode, itemKey, kind, valid]
+      properties:
+        assessmentCode: { type: string }
+        versionNo: { type: integer }
+        itemKey: { type: string }
+        kind: { type: string, enum: [adr, own] }
+        adr: { type: [string, 'null'] }
+        reason: { type: [string, 'null'], description: 영업 응답에는 없음 }
+        expiresOn: { type: [string, 'null'], format: date }
+        valid: { type: boolean }
+        expiringSoon: { type: boolean, description: 30일 이내 }
+
+    ActionInput:
+      type: object
+      required: [title, itemKeys, assigneeId, dueOn]
+      properties:
+        title: { type: string, maxLength: 120 }
+        body: { type: string, maxLength: 5000 }
+        itemKeys: { type: array, minItems: 1, items: { $ref: '#/components/schemas/ItemKey' } }
+        assigneeId: { type: string, format: uuid }
+        dueOn: { type: string, format: date }
+
+    Action:
+      type: object
+      required: [no, title, status, itemKeys, assignee, dueOn, events]
+      properties:
+        no: { type: integer }
+        citation: { type: string, description: 'CMP-0031@v1 A-1 제목' }
+        title: { type: string }
+        body: { type: string }
+        itemKeys: { type: array, items: { type: string } }
+        status: { type: string, enum: [open, resolved, closed] }
+        assignee: { $ref: '#/components/schemas/UserRef' }
+        dueOn: { type: string, format: date }
+        overdue: { type: boolean }
+        createdBy: { $ref: '#/components/schemas/UserRef' }
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              kind: { type: string, enum: [created, updated, resolved, closed, reopened, reassigned] }
+              actor: { $ref: '#/components/schemas/UserRef' }
+              note: { type: [string, 'null'] }
+              links: { type: array, items: { $ref: '#/components/schemas/LinkRef' } }
+              at: { type: string, format: date-time }
+        actionsDone: { type: boolean, description: 전이 응답에서 평가의 시정 완료 반영 }
+
+    ActionRow:
+      type: object
+      properties:
+        assessmentCode: { type: string }
+        no: { type: integer }
+        title: { type: string, description: 영업 응답에는 없음 }
+        status: { type: string, enum: [open, resolved, closed] }
+        assignee: { $ref: '#/components/schemas/UserRef' }
+        dueOn: { type: string, format: date }
+        overdue: { type: boolean }
+
+    TargetInput:
+      type: object
+      required: [systemId, assessorId]
+      properties:
+        systemId: { type: string, format: uuid }
+        assessorId: { type: string, format: uuid }
+        selfCheckerId: { type: [string, 'null'], format: uuid }
+
+    CampaignInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        dueOn: { type: string, format: date }
+        templateId: { type: string, format: uuid }
+        divisionCodes: { type: array, minItems: 1, items: { type: string } }
+        targets: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/TargetInput' }, description: draft에서만 전체 교체 }
+
+    Campaign:
+      type: object
+      required: [id, name, dueOn, status, template, divisionCodes]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        dueOn: { type: string, format: date }
+        status: { type: string, enum: [draft, open, closed] }
+        template: { type: object, properties: { id: { type: string }, name: { type: string }, versionNo: { type: [integer, 'null'], description: 시작 시 고정 } } }
+        divisionCodes: { type: array, items: { type: string } }
+        targets:
+          type: array
+          items:
+            allOf:
+              - { $ref: '#/components/schemas/TargetInput' }
+              - type: object
+                properties:
+                  systemName: { type: string }
+                  assessmentCode: { type: [string, 'null'] }
+        progress: { type: object, additionalProperties: { type: integer }, description: AssessmentStage별 건수 }
+        startedAt: { type: [string, 'null'], format: date-time }
+        closedAt: { type: [string, 'null'], format: date-time }
+
+    StartResult:
+      type: object
+      required: [created, skipped]
+      properties:
+        created: { type: array, items: { type: object, properties: { systemId: { type: string }, code: { type: string } } } }
+        skipped: { type: array, items: { type: object, properties: { systemId: { type: string }, code: { type: string }, reason: { type: string, enum: [exists, inactive] } } } }
+
+    TemplateItemInput:
+      type: object
+      required: [question, required, evidenceRequired]
+      properties:
+        no: { type: integer, description: '기존 항목이면 번호 유지, 새 항목은 생략' }
+        question: { type: string, maxLength: 500 }
+        guide: { type: string, maxLength: 1000 }
+        required: { type: boolean }
+        evidenceRequired: { type: boolean }
+        area: { type: [string, 'null'], enum: [AA, TA, DA, null] }
+        grounds: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/GroundRef' } }
+
+    TemplateVersion:
+      type: object
+      required: [id, templateId, versionNo, items, passThreshold]
+      properties:
+        id: { type: string, format: uuid }
+        templateId: { type: string, format: uuid }
+        versionNo: { type: integer }
+        passThreshold: { type: integer }
+        items:
+          type: array
+          items:
+            allOf:
+              - { $ref: '#/components/schemas/TemplateItemInput' }
+              - type: object
+                required: [no]
+                properties:
+                  grounds: { type: array, items: { $ref: '#/components/schemas/Citation' } }
+                  groundChanged: { type: boolean }
+
+    StageInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 40 }
+        area: { type: [string, 'null'], enum: [AA, TA, DA, null] }
+
+    ApprovalLineVersion:
+      type: object
+      required: [id, templateId, versionNo, stages]
+      properties:
+        id: { type: string, format: uuid }
+        templateId: { type: string, format: uuid }
+        versionNo: { type: integer }
+        stages:
+          type: array
+          items:
+            allOf:
+              - { $ref: '#/components/schemas/StageInput' }
+              - { type: object, required: [order], properties: { order: { type: integer } } }
+
+    Template:
+      type: object
+      required: [id, name, active, version, approvalLine]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        active: { type: boolean }
+        version: { $ref: '#/components/schemas/TemplateVersion' }
+        approvalLine: { $ref: '#/components/schemas/ApprovalLineVersion' }
+        groundChanged: { type: boolean }
+
+    GradeCounts:
+      type: object
+      properties:
+        compliant: { type: integer }
+        partial: { type: integer }
+        noncompliant: { type: integer }
+        none: { type: integer, description: 평가 대상 없음 }
+
+    Dashboard:
+      type: object
+      required: [progress, grades, topGrounds, expiringExceptions, overdueActions]
+      properties:
+        progress: { type: object, additionalProperties: { type: integer }, description: AssessmentStage별 건수(종료 회차는 "기한 내 미완료" 포함) }
+        incompleteAtClose: { type: integer }
+        grades: { $ref: '#/components/schemas/GradeCounts' }
+        averageRate: { type: [integer, 'null'], description: 천분율 }
+        byDivision:
+          type: array
+          items:
+            type: object
+            properties:
+              division: { type: string }
+              progress: { type: object, additionalProperties: { type: integer } }
+              grades: { $ref: '#/components/schemas/GradeCounts' }
+              averageRate: { type: [integer, 'null'] }
+        topGrounds:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            properties:
+              code: { type: string }
+              itemNo: { type: [integer, 'null'] }
+              label: { type: string, description: 'BSL-TA-0003 #7' }
+              count: { type: integer }
+        expiringExceptions: { type: array, items: { $ref: '#/components/schemas/ExceptionRow' } }
+        overdueActions: { type: array, items: { $ref: '#/components/schemas/ActionRow' } }
+
+    ExportStamp:
+      type: object
+      required: [exportedBy, exportedAt, watermark]
+      properties:
+        exportedBy: { $ref: '#/components/schemas/UserRef' }
+        exportedAt: { type: string, format: date-time }
+        watermark: { type: string }
