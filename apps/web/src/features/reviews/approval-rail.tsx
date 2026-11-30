@@ -115,6 +115,14 @@ export function ApprovalRail({
               {t(stage.decision)}
               {stage.decidedAt ? ` · ${formatKstDate(stage.decidedAt)}` : ''}
             </span>
+            {stage.comment ? (
+              <q
+                title={stage.comment}
+                className="mt-1.5 line-clamp-3 max-w-full text-xs break-words whitespace-pre-wrap text-muted"
+              >
+                {stage.comment}
+              </q>
+            ) : null}
             {stageAction?.(stage)}
           </li>
         )

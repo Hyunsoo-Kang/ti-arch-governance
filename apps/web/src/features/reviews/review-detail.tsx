@@ -133,11 +133,6 @@ export async function ReviewDetailView({
   const isLatest = latest?.versionNo === version.versionNo
   const byNo = new Map(version.body.answers.map((a) => [a.itemNo, a]))
   const summary = version.answerSummary
-  const retired = version.grounds.filter((g) => g.retired)
-  const needsReviewCauses =
-    retired.length > 0
-      ? retired.map((g) => t('needsReview.cause', { label: g.label, title: g.title ?? '' }))
-      : [t('needsReview.unknownCause')]
 
   return (
     <div className="grid gap-8 px-4 pt-2 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-8">
@@ -172,7 +167,7 @@ export async function ReviewDetailView({
               area="reviews"
               code={version.code}
               versionNo={version.versionNo}
-              causes={needsReviewCauses}
+              causes={version.needsReviewCauses}
               canClear={detail.permissions?.clearNeedsReview ?? false}
             />
           ) : null}

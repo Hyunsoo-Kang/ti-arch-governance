@@ -2251,9 +2251,7 @@
         "reason": "판단 의견",
         "reasonHint": "10자 이상",
         "submit": "재검토 완료",
-        "done": "재검토 완료를 남겼어요",
-        "cause": "{label} {title} — 대체·폐기됨",
-        "unknownCause": "인용한 근거의 새 버전이 승인되었습니다"
+        "done": "재검토 완료를 남겼어요"
       },
       "none": "없음",
       "toDetail": "상세 보기",
@@ -2377,6 +2375,7 @@
       "reviewer": "결재자",
       "decision": "결정",
       "decidedAt": "결정 시각",
+      "comment": "의견",
       "noApproval": "아직 결재를 요청하지 않았습니다.",
       "olderVersion": "결재 기록은 최신 버전 인쇄본에만 담깁니다.",
       "assignee": "조치 담당",

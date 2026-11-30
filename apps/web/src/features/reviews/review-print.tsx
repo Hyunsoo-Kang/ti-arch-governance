@@ -206,7 +206,8 @@ export function ReviewPrint({ code, versionNo }: { code: string; versionNo: numb
                   <th className="py-1.5 pr-2">{t('print.stage')}</th>
                   <th className="py-1.5 pr-2">{t('print.reviewer')}</th>
                   <th className="w-20 py-1.5 pr-2">{t('print.decision')}</th>
-                  <th className="w-40 py-1.5">{t('print.decidedAt')}</th>
+                  <th className="w-40 py-1.5 pr-2">{t('print.decidedAt')}</th>
+                  <th className="py-1.5">{t('print.comment')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -216,9 +217,10 @@ export function ReviewPrint({ code, versionNo }: { code: string; versionNo: numb
                     <td className="py-2 pr-2 font-bold">{s.name}</td>
                     <td className="py-2 pr-2">{s.reviewer?.name ?? '—'}</td>
                     <td className="py-2 pr-2">{t(`stage.${s.decision}`)}</td>
-                    <td className="py-2 tabular-nums">
+                    <td className="py-2 pr-2 tabular-nums">
                       {s.decidedAt ? `${formatKstDateTime(s.decidedAt)} KST` : '—'}
                     </td>
+                    <td className="py-2 whitespace-pre-wrap">{s.comment ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>
