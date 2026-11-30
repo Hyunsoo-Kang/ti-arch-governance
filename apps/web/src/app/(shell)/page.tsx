@@ -1,20 +1,34 @@
 import { getTranslations } from 'next-intl/server'
-import { ArrowRight, CheckCircle2, History } from 'lucide-react'
+import { AlarmClock, ArrowRight, CheckCircle2, History, Stamp } from 'lucide-react'
+import type { Route } from 'next'
 import Link from 'next/link'
-import { Suspense } from 'react'
+import { type ReactNode, Suspense } from 'react'
 import { WorkItemList } from '@/features/inbox/work-item-list'
 import { FlapText } from '@/shared/ui/flap'
 import { WordReveal } from '@/shared/ui/motion/word-reveal'
 import { formatRelative } from '@/shared/lib/datetime'
 import { serverApi } from '@/shared/lib/api/server'
+import { cn } from '@/shared/lib/cn'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { getMe } from './me'
+
+/** 리뷰 할 일 종류(005): 결재 차례와 지적사항 조치 */
+const TURN_KINDS: readonly string[] = ['rev_review', 'rev_stage_turn', 'rev_reviewer_needed']
+const FINDING_KINDS: readonly string[] = ['rev_finding_due', 'rev_finding_assigned', 'rev_finding_reopened']
+/** 이 날수 안에 기한이 오면 "임박" */
+const DUE_WINDOW_DAYS = 7
+const DAY_MS = 86_400_000
+const SHOWN = 3
+const LANES = {
+  turn: { id: 'review-desk-turn', tone: 'bg-st-review/12 text-st-review' },
+  due: { id: 'review-desk-due', tone: 'bg-st-needs/14 text-st-needs' },
+} as const
 
 const AREAS: readonly { code: string; key: string; href?: string }[] = [
   { code: 'PRN', key: 'principles', href: '/principles' },
   { code: 'BSL', key: 'baseline', href: '/baselines' },
   { code: 'ADR', key: 'adr', href: '/adrs' },
-  { code: 'REV', key: 'review' },
+  { code: 'REV', key: 'review', href: '/reviews' },
   { code: 'CMP', key: 'compliance' },
 ]
 
@@ -113,6 +127,12 @@ export default async function HomePage() {
           </section>
         </div>
 
+        {me.unassigned ? null : (
+          <Suspense fallback={null}>
+            <ReviewDesk />
+          </Suspense>
+        )}
+
         <section aria-labelledby="decisions-title" className="rounded-2xl border bg-surface p-5 shadow-card">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <h2 id="decisions-title" className="text-base font-black text-brand">
@@ -141,6 +161,153 @@ export default async function HomePage() {
         </section>
       </main>
     </>
+  )
+}
+
+type WorkItem = {
+  id: string
+  kind: string
+  reason: string
+  source: string | null
+  link: string | null
+  dueAt: string | null
+}
+
+/**
+ * 리뷰 데스크(005 T070): 내 결재 차례와 기한 임박 지적사항을 할 일에서 골라 보인다.
+ * 둘 다 비면 그리지 않는다(리뷰와 무관한 사용자에게 빈 상자를 보이지 않음).
+ */
+async function ReviewDesk() {
+  const [t, api] = await Promise.all([getTranslations('home.reviews'), serverApi()])
+  const { data } = await api.GET('/api/v1/inbox/work-items', { params: { query: { limit: 100 } } })
+  const items: WorkItem[] = data?.items ?? []
+  // 서버 컴포넌트는 요청마다 한 번 그린다 — 기한 계산의 기준 시각
+  const now = Date.now()
+  const daysLeft = (iso: string) => Math.ceil((new Date(iso).getTime() - now) / DAY_MS)
+  const turns = items.filter((i) => TURN_KINDS.includes(i.kind))
+  const seen = new Set<string>()
+  const dues = items
+    .filter((i) => FINDING_KINDS.includes(i.kind) && i.dueAt && daysLeft(i.dueAt) <= DUE_WINDOW_DAYS)
+    .sort((a, b) => (a.dueAt ?? '').localeCompare(b.dueAt ?? ''))
+    // 같은 지적사항의 배정·임박 할 일이 겹치면 하나만
+    .filter((i) => {
+      const key = i.link ?? i.id
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+  if (turns.length === 0 && dues.length === 0) return null
+
+  const lane = (
+    id: string,
+    title: string,
+    icon: ReactNode,
+    tone: string,
+    list: WorkItem[],
+    empty: string,
+    badge: (item: WorkItem) => ReactNode,
+  ) => (
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <span className={cn('relative grid size-11 shrink-0 place-items-center rounded-2xl', tone)}>
+          {list.length > 0 ? (
+            <span
+              aria-hidden
+              className="absolute inset-0 rounded-2xl bg-current opacity-20 motion-safe:animate-ping"
+            />
+          ) : null}
+          {icon}
+        </span>
+        <h3 id={id} className="text-sm font-black text-brand">
+          {title}
+        </h3>
+        <span className="m-value-roll ml-auto text-2xl leading-none font-black text-brand tabular-nums">
+          {list.length}
+        </span>
+      </div>
+      {list.length === 0 ? (
+        <p className="rounded-xl border border-dashed px-4 py-3 text-xs text-muted">{empty}</p>
+      ) : (
+        <ul aria-labelledby={id} className="flex flex-col gap-1.5">
+          {list.slice(0, SHOWN).map((item, i) => (
+            <li key={item.id} className="m-wipe-right" style={{ animationDelay: `${200 + i * 90}ms` }}>
+              <Link
+                href={(item.link ?? '/reviews') as Route}
+                className="group flex items-center gap-2.5 rounded-xl border bg-background px-3 py-2 transition-colors hover:border-primary"
+              >
+                {item.source ? (
+                  <span className="shrink-0 rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] font-bold">
+                    {item.source}
+                  </span>
+                ) : null}
+                <span className="min-w-0 flex-1 truncate text-sm font-bold">{item.reason}</span>
+                {badge(item)}
+                <ArrowRight
+                  aria-hidden
+                  className="size-3.5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
+                />
+              </Link>
+            </li>
+          ))}
+          {list.length > SHOWN ? (
+            <li className="px-1 text-xs text-muted">{t('more', { count: list.length - SHOWN })}</li>
+          ) : null}
+        </ul>
+      )}
+    </div>
+  )
+
+  return (
+    <section
+      aria-labelledby="review-desk-title"
+      className="relative overflow-hidden rounded-2xl border bg-surface p-5 shadow-card"
+    >
+      <span aria-hidden className="m-dash-flow absolute inset-x-0 top-0 h-1 text-st-review/50" />
+      <div className="mb-4 flex items-center gap-3">
+        <h2 id="review-desk-title" className="text-base font-black text-brand">
+          {t('title')}
+        </h2>
+        <Link
+          href="/reviews"
+          className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-full border bg-background px-3 text-xs font-bold text-link hover:border-primary"
+        >
+          {t('all')}
+          <ArrowRight aria-hidden className="size-3.5" />
+        </Link>
+      </div>
+      <div className="grid gap-6 md:grid-cols-2 md:divide-x md:[&>*+*]:pl-6">
+        {lane(
+          LANES.turn.id,
+          t('turn'),
+          <Stamp aria-hidden className="relative size-5" />,
+          LANES.turn.tone,
+          turns,
+          t('turnEmpty'),
+          () => null,
+        )}
+        {lane(
+          LANES.due.id,
+          t('due'),
+          <AlarmClock aria-hidden className="relative size-5" />,
+          LANES.due.tone,
+          dues,
+          t('dueEmpty'),
+          (item) => {
+            const days = daysLeft(item.dueAt ?? '')
+            return (
+              <span
+                className={cn(
+                  'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black tabular-nums',
+                  days < 0 ? 'bg-st-rejected/12 text-st-rejected' : 'bg-st-needs/14 text-st-needs',
+                )}
+              >
+                {days < 0 ? t('overdue') : days === 0 ? t('today') : t('dday', { days })}
+              </span>
+            )
+          },
+        )}
+      </div>
+    </section>
   )
 }
 

@@ -127,6 +127,19 @@
       "all": "ADR 전체",
       "empty": "아직 승인된 결정이 없습니다",
       "chosen": "결정: {name}"
+    },
+    "reviews": {
+      "title": "리뷰 데스크",
+      "all": "리뷰 전체",
+      "turn": "내 결재 차례",
+      "turnEmpty": "결재할 리뷰가 없습니다",
+      "due": "기한 임박 지적사항",
+      "dueEmpty": "기한이 다가오는 지적사항이 없습니다",
+      "count": "{count}건",
+      "dday": "D-{days}",
+      "today": "오늘 마감",
+      "overdue": "기한 초과",
+      "more": "외 {count}건"
     }
   },
   "role": {
@@ -2343,7 +2356,7 @@
       "lineHint": "결재자는 그 시스템 부문의 아키텍트 중에서 지정합니다. 영역을 정하면 그 영역 아키텍트만 후보가 됩니다.",
       "routeEyebrow": "GATE ROUTE",
       "routeTitle": "게이트 {total}개 · 사용 중 {active}",
-      "stationLabel": "{n}번 게이트 {name}",
+      "stationLabel": "{n} {name} 게이트",
       "skipTag": "SKIP",
       "stat": {
         "items": "항목",
