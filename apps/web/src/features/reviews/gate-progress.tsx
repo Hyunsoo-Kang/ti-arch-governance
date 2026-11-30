@@ -94,7 +94,7 @@ export function GateProgress({
         </div>
       </div>
 
-      <ol aria-label={t('title')} className="mt-8 flex gap-0 overflow-x-auto pb-2">
+      <ol aria-label={t('title')} className="mt-3 flex gap-0 overflow-x-auto pt-5 pb-3">
         {gates.map((g, index) => {
           const next = gates[index + 1]
           const filled = PASSED.includes(g.state)

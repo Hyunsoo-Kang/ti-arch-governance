@@ -82,7 +82,7 @@ export function GateRoute({
 
       <ol
         className={cn(
-          'relative mt-6 flex overflow-x-auto pt-3 pb-1 transition-opacity',
+          'relative mt-2 flex overflow-x-auto pt-7 pb-4 transition-opacity',
           busy && 'opacity-70',
         )}
       >
