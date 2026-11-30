@@ -94,11 +94,11 @@ export function MonthRangePicker({
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-[11px] font-medium text-muted">{label}</span>
             <span className="flex items-center gap-2 font-mono text-sm font-bold tabular-nums">
-              <span className={start ? 'text-foreground' : 'text-muted/70'}>
+              <span className={start ? 'text-foreground' : 'text-muted'}>
                 {formatYearMonth(start) || t('start')}
               </span>
               <span aria-hidden className="h-px w-5 bg-muted/50" />
-              <span className={end ? 'text-foreground' : 'text-muted/70'}>
+              <span className={end ? 'text-foreground' : 'text-muted'}>
                 {formatYearMonth(end) || t('end')}
               </span>
             </span>

@@ -177,7 +177,6 @@ export function GateProgress({
               {review ? (
                 <Link
                   href={`/reviews/${review.code}`}
-                  aria-label={`${g.gate.name} · ${ts(g.state)} · ${review.code}`}
                   className="group flex flex-col items-center rounded-2xl px-2 pb-2 outline-none"
                 >
                   {body}

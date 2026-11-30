@@ -252,7 +252,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 ## Phase 11: Polish & Cross-Cutting Concerns
 
 - [X] T067 [P] 시연·성능 데이터(`seed:reviews demo`: 회차·게이트별 리뷰·지적사항 / `seed:reviews perf 1000 200`: 리뷰 1,000·시스템 200·지적사항 5,000)와 성능 확인(목록·게이트 현황 2초 SC-003 — 결과를 quickstart에 기록): `apps/api/scripts/seed-reviews.ts`, `specs/005-architecture-reviews/quickstart.md`
-- [ ] T068 리뷰 승인 E2E: 수행팀 요청 → 체크리스트 응답 → 2단계 지정 → 1단계 승인 → 2단계 지적사항(기준선 후보)·조건부 통과 → 조치함 → 종결 → 자동 통과, 영업은 진행만, axe 라이트·다크: `apps/web/e2e/reviews.spec.ts`
+- [X] T068 리뷰 승인 E2E: 수행팀 요청 → 체크리스트 응답 → 2단계 지정 → 1단계 승인 → 2단계 지적사항(기준선 후보)·조건부 통과 → 조치함 → 종결 → 자동 통과, 영업은 진행만, axe 라이트·다크: `apps/web/e2e/reviews.spec.ts`
 - [ ] T069 [P] 접근성 E2E 셸 목록에 `/reviews`, 시스템 게이트 현황, `/admin/review-gates` 추가: `apps/web/e2e/a11y.spec.ts`
 - [ ] T070 [P] 홈 화면에 리뷰 진입(내 결재 차례·기한 임박 지적사항, 거버넌스 보드의 REV 행 OPEN): `apps/web/src/app/(shell)/page.tsx`
 - [X] T071 [P] 헤더 이미지 키 추가(reviews, reviewNew, reviewDetail, reviewEdit, systemGates, reviewGates): `apps/web/src/shared/ui/hero-images.ts`
