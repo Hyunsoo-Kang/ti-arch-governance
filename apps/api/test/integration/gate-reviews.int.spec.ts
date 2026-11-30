@@ -233,9 +233,8 @@ describe('아키텍처 리뷰 (005)', () => {
   describe('US2 체크리스트·사전 검사', () => {
     it('필수 미응답·설명 없는 미충족·증빙 없는 충족을 막고, 모두 채우면 통과한다', async () => {
       const code = await create(delivery)
-      let r = (await call('get', `/reviews/${code}/readiness`, delivery).expect(200)).body as {
-        problems: { code: string }[]
-      }
+      type Readiness = { problems: { code: string }[] }
+      let r = (await call('get', `/reviews/${code}/readiness`, delivery).expect(200)).body as Readiness
       expect(r.problems.map((p) => p.code)).toEqual(['summary-empty', 'required-unanswered'])
       const v = await version(delivery, code)
       await call('put', `/reviews/${code}/versions/1`, delivery)
@@ -252,13 +251,13 @@ describe('아키텍처 리뷰 (005)', () => {
           grounds: [],
         })
         .expect(200)
-      r = (await call('get', `/reviews/${code}/readiness`, delivery).expect(200)).body
+      r = (await call('get', `/reviews/${code}/readiness`, delivery).expect(200)).body as Readiness
       expect(r.problems.map((p) => p.code)).toEqual(['note-missing', 'evidence-missing'])
       expect((await request(code, delivery).expect(422)).body).toMatchObject({
-        type: expect.stringContaining('not-ready'),
+        type: expect.stringContaining('not-ready') as string,
       })
       await fill(delivery, code)
-      r = (await call('get', `/reviews/${code}/readiness`, delivery).expect(200)).body
+      r = (await call('get', `/reviews/${code}/readiness`, delivery).expect(200)).body as Readiness
       expect(r.problems).toEqual([])
     })
   })
