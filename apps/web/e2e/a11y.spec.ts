@@ -20,6 +20,8 @@ const SHELL = [
   { path: '/baselines/radar', heading: '기술 기준표' },
   { path: '/adrs', heading: '아키텍처 결정(ADR)' },
   { path: '/adrs/timeline', heading: '결정 타임라인' },
+  { path: '/reviews', heading: '아키텍처 리뷰' },
+  { path: '/admin/review-gates', heading: '리뷰 게이트' },
 ]
 
 test.describe('접근성', () => {
@@ -77,6 +79,16 @@ test.describe('접근성', () => {
       for (const { path, heading } of SHELL) {
         await page.goto(path)
         await expect(page.getByRole('heading', { name: heading }).first()).toBeVisible()
+        await expectNoA11yViolations(page)
+      }
+      // 시스템 게이트 현황(005 FR-033): 아무 시스템이나 하나 골라 연다
+      const systems = (await (await page.request.get('/api/v1/systems?limit=1')).json()) as {
+        items: { id: string; name: string }[]
+      }
+      const system = systems.items[0]
+      if (system) {
+        await page.goto(`/systems/${system.id}/reviews?name=${encodeURIComponent(system.name)}`)
+        await expect(page.getByRole('heading', { name: system.name }).first()).toBeVisible()
         await expectNoA11yViolations(page)
       }
       await page.goto('/admin/users')
