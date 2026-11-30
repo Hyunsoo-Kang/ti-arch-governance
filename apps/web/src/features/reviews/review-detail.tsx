@@ -9,6 +9,7 @@ import {
   Link2,
   Minus,
   Pencil,
+  Printer,
   Route,
   X,
 } from 'lucide-react'
@@ -60,7 +61,7 @@ export function groundHref(g: Pick<Citation, 'code' | 'versionNo'>): string {
 export const heroButton =
   'rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20'
 
-/** 머리 영역 동작: 편집·비교 */
+/** 머리 영역 동작: 비교·게이트 현황·인쇄·편집 */
 export async function ReviewHeroActions({ detail, versionNo }: { detail: Detail; versionNo: number }) {
   const t = await getTranslations('reviews.detail')
   const latest = detail.versions?.at(-1)?.versionNo
@@ -83,6 +84,14 @@ export async function ReviewHeroActions({ detail, versionNo }: { detail: Detail;
           {t('gateStatus')}
         </Link>
       </Button>
+      {detail.permissions?.export ? (
+        <Button asChild variant="outline" className={heroButton}>
+          <Link href={`/reviews/${detail.code}/print?v=${versionNo}`}>
+            <Printer aria-hidden strokeWidth={1.75} className="size-4" />
+            {t('print')}
+          </Link>
+        </Button>
+      ) : null}
       {editable ? (
         <Button asChild className="rounded-full">
           <Link href={`/reviews/${detail.code}/edit`}>

@@ -2337,6 +2337,24 @@
         "evidenceCount": "증빙 필요",
         "groundedCount": "근거 인용"
       }
+    },
+    "print": {
+      "eyebrow": "TI ARCHITECTURE REVIEWS · 내부용",
+      "preparing": "반출 기록을 남기고 인쇄본을 준비하는 중…",
+      "watermark": "내부용 · 반출자 {name} · {at} KST · 반출 번호 {id}",
+      "answerSummary": "충족 {met} · 미충족 {unmet} · 해당 없음 {na} · 미응답 {unanswered}",
+      "question": "항목",
+      "answer": "응답",
+      "approval": "결재 기록",
+      "stage": "단계",
+      "reviewer": "결재자",
+      "decision": "결정",
+      "decidedAt": "결정 시각",
+      "noApproval": "아직 결재를 요청하지 않았습니다.",
+      "olderVersion": "결재 기록은 최신 버전 인쇄본에만 담깁니다.",
+      "assignee": "조치 담당",
+      "dueOn": "기한",
+      "items": "항목"
     }
   },
   "monthRange": {
