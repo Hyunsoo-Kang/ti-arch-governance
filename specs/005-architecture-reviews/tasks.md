@@ -231,7 +231,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 
 - [X] T061 [US6] 재리뷰(`POST /reviews/{code}/revision`: 커널 `revise` + `alignAnswers`), 폐기(`/discard`: 커널 폐기 + `Review.discardedAt`), 재검토 완료(`/review-completion`) — data-model `Review.discardedAt`(R12): `apps/api/src/modules/gate-reviews/application/review-writer.ts`, `apps/api/src/modules/gate-reviews/presentation/reviews.controller.ts`
 - [X] T062 [US6] 템플릿 근거 변경 구독(`artifact.version_approved`·`artifact.deprecated` → 현재 템플릿에 인용 있으면 `review.template_ground_changed` 관리자 할 일)(R10): `apps/api/src/modules/gate-reviews/application/template-grounds.listener.ts`
-- [ ] T063 [US6] 웹: 재검토 필요 패널(공용 `needs-review-panel`, area `reviews`), 재리뷰·폐기 동작, 템플릿 항목 "근거 변경" 표시: `apps/web/src/shared/review/review-area.ts`, `apps/web/src/features/reviews/review-actions.tsx`
+- [X] T063 [US6] 웹: 재검토 필요 패널(공용 `needs-review-panel`, area `reviews`), 재리뷰·폐기 동작, 템플릿 항목 "근거 변경" 표시: `apps/web/src/shared/review/review-area.ts`, `apps/web/src/features/reviews/review-actions.tsx`
 
 **Checkpoint**: 근거 변경이 리뷰에 반영된다.
 

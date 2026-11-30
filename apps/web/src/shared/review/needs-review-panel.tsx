@@ -4,13 +4,12 @@ import { AlertTriangle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
+import { type NeedsReviewArea, reviewApi } from './review-area'
 
-/** 재검토 필요 원인과 재검토 완료(003 FR-016, 004 FR-022). 기준선·ADR 공용 */
+/** 재검토 필요 원인과 재검토 완료(003 FR-016, 004 FR-022, 005 FR-027). 기준선·ADR·리뷰 공용 */
 export function NeedsReviewPanel({
   area = 'baselines',
   code,
@@ -18,7 +17,7 @@ export function NeedsReviewPanel({
   causes,
   canClear,
 }: {
-  area?: 'baselines' | 'adrs'
+  area?: NeedsReviewArea
   code: string
   versionNo: number
   causes: string[]
@@ -67,12 +66,8 @@ export function NeedsReviewPanel({
             onClick={() => {
               setBusy(true)
               setError(null)
-              const options = { params: { path: { code, versionNo } }, body: { reason: reason.trim() } }
-              void unwrap(
-                area === 'adrs'
-                  ? api.DELETE('/api/v1/adrs/{code}/versions/{versionNo}/needs-review', options)
-                  : api.DELETE('/api/v1/baselines/{code}/versions/{versionNo}/needs-review', options),
-              )
+              void reviewApi
+                .clearNeedsReview(area, { code, versionNo }, reason.trim())
                 .then(() => router.refresh())
                 .catch((cause: unknown) => setError(problem(cause)))
                 .finally(() => setBusy(false))

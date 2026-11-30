@@ -20,11 +20,13 @@ import { cn } from '@/shared/lib/cn'
 import { formatKstDate } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
 import { Citation } from '@/shared/ui/citation'
+import { NeedsReviewPanel } from '@/shared/review/needs-review-panel'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { NeedsReviewBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
 import { AnswerSummaryBar } from './checklist-answers'
 import { FindingsPanel } from './findings-panel'
+import { DiscardReviewDialog, ReviseReviewButton } from './review-actions'
 import { ResultBadge, ReviewStatusBadge } from './review-badges'
 import { ReviewApproval } from './review-approval'
 
@@ -61,7 +63,7 @@ export function groundHref(g: Pick<Citation, 'code' | 'versionNo'>): string {
 export const heroButton =
   'rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20'
 
-/** 머리 영역 동작: 비교·게이트 현황·인쇄·편집 */
+/** 머리 영역 동작: 비교·게이트 현황·인쇄·재리뷰·폐기·편집 */
 export async function ReviewHeroActions({ detail, versionNo }: { detail: Detail; versionNo: number }) {
   const t = await getTranslations('reviews.detail')
   const latest = detail.versions?.at(-1)?.versionNo
@@ -92,6 +94,10 @@ export async function ReviewHeroActions({ detail, versionNo }: { detail: Detail;
           </Link>
         </Button>
       ) : null}
+      {detail.permissions?.revise && latest === versionNo ? (
+        <ReviseReviewButton code={detail.code} className={heroButton} />
+      ) : null}
+      {detail.permissions?.discard ? <DiscardReviewDialog code={detail.code} className={heroButton} /> : null}
       {editable ? (
         <Button asChild className="rounded-full">
           <Link href={`/reviews/${detail.code}/edit`}>
@@ -127,6 +133,11 @@ export async function ReviewDetailView({
   const isLatest = latest?.versionNo === version.versionNo
   const byNo = new Map(version.body.answers.map((a) => [a.itemNo, a]))
   const summary = version.answerSummary
+  const retired = version.grounds.filter((g) => g.retired)
+  const needsReviewCauses =
+    retired.length > 0
+      ? retired.map((g) => t('needsReview.cause', { label: g.label, title: g.title ?? '' }))
+      : [t('needsReview.unknownCause')]
 
   return (
     <div className="grid gap-8 px-4 pt-2 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-8">
@@ -157,12 +168,13 @@ export async function ReviewDetailView({
             </p>
           ) : null}
           {version.needsReviewSince ? (
-            <p
-              role="status"
-              className="rounded-xl border border-st-needs/40 bg-st-needs/8 px-4 py-2.5 text-sm"
-            >
-              {t('needsReview')}
-            </p>
+            <NeedsReviewPanel
+              area="reviews"
+              code={version.code}
+              versionNo={version.versionNo}
+              causes={needsReviewCauses}
+              canClear={detail.permissions?.clearNeedsReview ?? false}
+            />
           ) : null}
         </div>
 
@@ -255,6 +267,11 @@ export async function ReviewDetailView({
                       <span className="mr-1.5 text-muted tabular-nums">#{item.no}</span>
                       {item.question}
                       {item.required ? <span className="ml-1 text-danger">*</span> : null}
+                      {item.groundChanged ? (
+                        <span className="ml-2 rounded-full bg-st-needs/14 px-2 py-0.5 text-[11px] font-bold text-st-needs">
+                          {t('groundChanged')}
+                        </span>
+                      ) : null}
                     </p>
                     <p className="mt-0.5 text-xs font-bold text-muted">
                       {a?.answer ? ta(a.answer) : ta('none')}

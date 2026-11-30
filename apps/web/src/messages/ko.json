@@ -2230,14 +2230,24 @@
       "gateStatus": "시스템 게이트 현황",
       "progressOnly": "진행 상태만 볼 수 있습니다",
       "progressOnlyLead": "설계 요약·체크리스트 응답·지적사항 내용은 이 리뷰의 부문 담당자만 봅니다.",
-      "needsReview": "근거가 바뀌어 재검토가 필요합니다",
+      "needsReview": {
+        "title": "재검토 필요",
+        "lead": "이 리뷰가 인용한 근거가 개정·대체·폐기되었습니다. 판단이 여전히 유효하면 의견을 남겨 재검토 완료로 표시하고, 아니면 재리뷰를 시작하세요",
+        "reason": "판단 의견",
+        "reasonHint": "10자 이상",
+        "submit": "재검토 완료",
+        "done": "재검토 완료를 남겼어요",
+        "cause": "{label} {title} — 대체·폐기됨",
+        "unknownCause": "인용한 근거의 새 버전이 승인되었습니다"
+      },
       "none": "없음",
       "toDetail": "상세 보기",
       "newerVersion": "이 리뷰에는 v{versionNo}가 진행 중입니다.",
       "openVersion": "v{versionNo} 보기",
       "retired": "대체·폐기됨",
       "wholeReview": "리뷰 전체",
-      "openFindings": "열린 지적사항"
+      "openFindings": "열린 지적사항",
+      "groundChanged": "근거 변경됨"
     },
     "actions": {
       "revise": "재리뷰 시작",
@@ -2254,7 +2264,9 @@
       "clearLead": "근거 변경이 이 리뷰에 영향이 없는지 판단을 남깁니다.",
       "comment": "의견(10자 이상)",
       "replace": "결재자 바꾸기",
-      "withdrawConfirm": "결재 요청을 철회하면 작성 중으로 돌아갑니다"
+      "withdrawConfirm": "결재 요청을 철회하면 작성 중으로 돌아갑니다",
+      "reviseLead": "승인본을 복사해 새 버전 초안을 엽니다. 체크리스트·결재선은 게이트의 최신 틀로 맞추고 새 항목은 미응답으로 둡니다.",
+      "reasonCount": "{n}/{min}자"
     },
     "compare": {
       "title": "버전 비교",
