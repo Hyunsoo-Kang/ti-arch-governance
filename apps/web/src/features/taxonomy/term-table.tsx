@@ -9,6 +9,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { SlidingMark } from '@/shared/ui/motion/sliding-mark'
 import { SpecTemplateEditor } from './spec-template-editor'
 import { SystemTable } from './system-table'
 import { TechnologyTable } from './technology-table'
@@ -339,6 +340,7 @@ export function TermTable() {
   const client = useQueryClient()
   const message = useProblemMessage()
   const [tab, setTab] = useState<Tab>('tech_category')
+  const tabsRef = useRef<HTMLDivElement>(null)
   const scheme: Scheme = tab === 'architect_area' ? 'architect_area' : 'tech_category'
   const [error, setError] = useState<string | null>(null)
   const query = (s: Scheme) => ({
@@ -386,7 +388,18 @@ export function TermTable() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="radiogroup" aria-label={t('scheme')} className="flex rounded-full border bg-surface p-1">
+        <div
+          ref={tabsRef}
+          role="radiogroup"
+          aria-label={t('scheme')}
+          className="relative flex rounded-full border bg-surface p-1"
+        >
+          <SlidingMark
+            container={tabsRef}
+            selector='[aria-checked="true"]'
+            watch={tab}
+            className="rounded-full bg-action shadow-sm"
+          />
           {TABS.map((value) => (
             <button
               key={value}
@@ -398,8 +411,8 @@ export function TermTable() {
                 setError(null)
               }}
               className={cn(
-                'flex h-8 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
-                tab === value ? 'bg-action text-white' : 'text-muted hover:text-foreground',
+                'relative z-10 flex h-8 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+                tab === value ? 'text-white' : 'text-muted hover:text-foreground',
               )}
             >
               {t(`schemes.${value}`)}
