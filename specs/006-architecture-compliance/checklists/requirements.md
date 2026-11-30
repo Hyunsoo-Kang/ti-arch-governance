@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -32,5 +32,5 @@
 ## Notes
 
 - 1차 검증 15/16. 공통 모듈·기존 spec(001~005)·ADR 번호 참조는 이 저장소 spec들의 관례(재사용 규칙 지목)이며 기술 스택 서술이 아니다.
-- 남은 [NEEDS CLARIFICATION] 3건(US1 평가 단위·주기, US2 평가·결재 주체, US3 리뷰 게이트와의 관계)은 사용자 확인 후
-  Clarifications에 기록하고 마커를 지운다. 현재 본문과 가정은 각 질문의 권장안을 기본값으로 쓴다.
+- 2026-11-30 사용자 확인으로 [NEEDS CLARIFICATION] 3건(US1 평가 단위·주기, US2 평가·결재 주체, US3 리뷰 게이트와의 관계)을
+  Clarifications에 기록하고 마커를 지웠다(세 질문 모두 권장안 채택). 2차 검증 16/16.
