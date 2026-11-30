@@ -28,10 +28,13 @@ export function ReviewGatesAdmin({
   initial,
   canManage,
   canEditTemplates,
+  initialGateId,
 }: {
   initial: Gate[]
   canManage: boolean
   canEditTemplates: boolean
+  /** 할 일 링크(`?gate=`)로 들어오면 그 게이트를 먼저 고른다 */
+  initialGateId?: string
 }) {
   const t = useTranslations('reviews.admin')
   const problem = useProblemMessage()
@@ -42,7 +45,11 @@ export function ReviewGatesAdmin({
     queryFn: () => unwrap(api.GET('/api/v1/review-gates')),
   })
   const list = gates.data
-  const [selectedId, setSelectedId] = useState<string | null>(initial[0]?.id ?? null)
+  const [selectedId, setSelectedId] = useState<string | null>(
+    (initialGateId && initial.some((g) => g.id === initialGateId) ? initialGateId : null) ??
+      initial[0]?.id ??
+      null,
+  )
   const [tab, setTab] = useState<Tab>('checklist')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

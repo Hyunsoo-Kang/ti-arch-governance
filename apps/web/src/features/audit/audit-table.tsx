@@ -30,6 +30,13 @@ const TONES: Record<string, string> = {
   technology: 'bg-st-draft/12 text-st-draft',
   adr: 'bg-primary/10 text-link',
   system: 'bg-st-draft/12 text-st-draft',
+  rev: 'bg-st-review/12 text-st-review',
+  review: 'bg-st-accepted/12 text-st-accepted',
+  review_finding: 'bg-st-needs/14 text-st-needs',
+  review_gate: 'bg-st-superseded/12 text-st-superseded',
+  review_checklist: 'bg-st-superseded/12 text-st-superseded',
+  review_approval_line: 'bg-st-superseded/12 text-st-superseded',
+  review_cycle: 'bg-st-waiver/12 text-st-waiver',
 }
 
 function urlOf(period: Period, kind: Kind, actor: string): string {

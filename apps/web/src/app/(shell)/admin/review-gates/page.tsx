@@ -5,8 +5,13 @@ import { HERO } from '@/shared/ui/hero-images'
 import { getMe } from '../../me'
 import { AdminForbidden, AdminHeading } from '../admin-heading'
 
-export default async function ReviewGatesPage() {
-  const [me, t] = await Promise.all([getMe(), getTranslations('reviews.admin')])
+export default async function ReviewGatesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[]>>
+}) {
+  const [me, t, query] = await Promise.all([getMe(), getTranslations('reviews.admin'), searchParams])
+  const gate = query['gate']
   if (!me.permissions.includes('review.template.edit')) return <AdminForbidden message={t('forbidden')} />
   const { data: gates } = await (await serverApi()).GET('/api/v1/review-gates')
   return (
@@ -17,6 +22,7 @@ export default async function ReviewGatesPage() {
           initial={gates ?? []}
           canManage={me.permissions.includes('review.gate.manage')}
           canEditTemplates={me.permissions.includes('review.template.edit')}
+          {...(typeof gate === 'string' ? { initialGateId: gate } : {})}
         />
       </div>
     </main>

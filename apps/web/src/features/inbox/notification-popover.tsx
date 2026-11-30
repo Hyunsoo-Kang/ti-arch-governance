@@ -3,18 +3,25 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import {
+  AlarmClock,
   Archive,
+  BadgeCheck,
   Bell,
   CheckCheck,
   CheckCircle2,
   ClipboardCheck,
+  Flag,
   GitBranch,
   Lightbulb,
+  ListChecks,
   MessageSquare,
   Moon,
   RefreshCcw,
+  RotateCcw,
+  Stamp,
   UserPlus,
   Users,
+  Wrench,
   XCircle,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -59,6 +66,18 @@ const KINDS: Record<string, { icon: typeof Bell; tone: string }> = {
   baseline_approved: { icon: CheckCircle2, tone: 'bg-st-accepted/14 text-st-accepted' },
   principle_approved: { icon: CheckCircle2, tone: 'bg-st-accepted/14 text-st-accepted' },
   comment_added: { icon: MessageSquare, tone: 'bg-st-review/14 text-st-review' },
+  rev_review: { icon: ClipboardCheck, tone: 'bg-st-review/14 text-st-review' },
+  rev_stage_turn: { icon: Stamp, tone: 'bg-st-review/14 text-st-review' },
+  rev_rejected: { icon: XCircle, tone: 'bg-st-rejected/14 text-st-rejected' },
+  rev_reviewer_needed: { icon: Users, tone: 'bg-st-needs/14 text-st-needs' },
+  rev_approved: { icon: CheckCircle2, tone: 'bg-st-accepted/14 text-st-accepted' },
+  rev_deprecation_review: { icon: Archive, tone: 'bg-st-deprecated/14 text-st-deprecated' },
+  rev_finding_assigned: { icon: Flag, tone: 'bg-st-needs/14 text-st-needs' },
+  rev_finding_resolved: { icon: Wrench, tone: 'bg-st-review/14 text-st-review' },
+  rev_finding_reopened: { icon: RotateCcw, tone: 'bg-st-rejected/14 text-st-rejected' },
+  rev_finding_due: { icon: AlarmClock, tone: 'bg-st-needs/14 text-st-needs' },
+  rev_auto_passed: { icon: BadgeCheck, tone: 'bg-st-accepted/14 text-st-accepted' },
+  rev_template_ground_changed: { icon: ListChecks, tone: 'bg-st-needs/14 text-st-needs' },
 }
 
 function readFocus(): string | null {

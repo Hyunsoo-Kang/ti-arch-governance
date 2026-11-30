@@ -245,7 +245,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 
 - [X] T064 [P] [US8] 통합 테스트: 할 일·알림 생성과 처리 후 정리, 기한 cron(3일 전 1회·두 번 호출해도 1건, CRON_SECRET 없으면 401), 기한 지난 지적사항 할 일 `dueAt`: `apps/api/test/integration/gate-reviews.int.spec.ts`
 - [X] T065 [US8] 기한 cron(`/internal/cron/finding-deadlines`, `ReviewFinding.remindedAt` 멱등, 담당자 할 일 `dueAt` = 기한) — data-model `ReviewFinding.dueOn`·`ReviewFinding.remindedAt`(R11): `apps/api/src/modules/gate-reviews/application/finding-deadlines.ts`, `apps/api/src/modules/gate-reviews/presentation/cron.controller.ts`, `apps/api/vercel.json`
-- [ ] T066 [US8] 웹 할 일·알림 종류 이름·아이콘·링크(`review.*`), 감사 이력 행위 이름·색: `apps/web/src/messages/ko.json`, `apps/web/src/features/inbox/`, `apps/web/src/features/audit/`
+- [X] T066 [US8] 웹 할 일·알림 종류 이름·아이콘·링크(`review.*`), 감사 이력 행위 이름·색: `apps/web/src/messages/ko.json`, `apps/web/src/features/inbox/`, `apps/web/src/features/audit/`
 
 ---
 

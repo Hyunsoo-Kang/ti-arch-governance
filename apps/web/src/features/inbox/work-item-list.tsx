@@ -2,16 +2,23 @@
 
 import { useQuery } from '@tanstack/react-query'
 import {
+  AlarmClock,
   Archive,
+  BadgeCheck,
   CalendarClock,
   CheckCircle2,
   CircleCheckBig,
   ClipboardCheck,
+  Flag,
   GitBranch,
   Lightbulb,
+  ListChecks,
   RefreshCcw,
+  RotateCcw,
+  Stamp,
   UserPlus,
   Users,
+  Wrench,
   XCircle,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -45,6 +52,18 @@ const KINDS: Record<string, { icon: typeof RefreshCcw; tone: string }> = {
   adr_approved: { icon: CheckCircle2, tone: 'bg-st-accepted/12 text-st-accepted' },
   adr_superseded: { icon: GitBranch, tone: 'bg-st-superseded/12 text-st-superseded' },
   adr_proposal_waiting: { icon: Lightbulb, tone: 'bg-st-waiver/12 text-st-waiver' },
+  rev_review: { icon: ClipboardCheck, tone: 'bg-st-review/12 text-st-review' },
+  rev_stage_turn: { icon: Stamp, tone: 'bg-st-review/12 text-st-review' },
+  rev_rejected: { icon: XCircle, tone: 'bg-st-rejected/12 text-st-rejected' },
+  rev_reviewer_needed: { icon: Users, tone: 'bg-st-needs/12 text-st-needs' },
+  rev_approved: { icon: CheckCircle2, tone: 'bg-st-accepted/12 text-st-accepted' },
+  rev_deprecation_review: { icon: Archive, tone: 'bg-st-deprecated/12 text-st-deprecated' },
+  rev_finding_assigned: { icon: Flag, tone: 'bg-st-needs/12 text-st-needs' },
+  rev_finding_resolved: { icon: Wrench, tone: 'bg-st-review/12 text-st-review' },
+  rev_finding_reopened: { icon: RotateCcw, tone: 'bg-st-rejected/12 text-st-rejected' },
+  rev_finding_due: { icon: AlarmClock, tone: 'bg-st-needs/12 text-st-needs' },
+  rev_auto_passed: { icon: BadgeCheck, tone: 'bg-st-accepted/12 text-st-accepted' },
+  rev_template_ground_changed: { icon: ListChecks, tone: 'bg-st-needs/12 text-st-needs' },
 }
 
 export function WorkItemList() {

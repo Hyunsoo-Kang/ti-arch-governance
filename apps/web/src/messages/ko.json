@@ -448,7 +448,8 @@
       "review_approval_line_published": "결재선 틀 발행",
       "review_cycle_created": "회차 생성",
       "review_cycle_updated": "회차 수정",
-      "review_cycle_closed": "회차 종료"
+      "review_cycle_closed": "회차 종료",
+      "rev_reviewer_added": "결재자 추가"
     },
     "total": "총 {total}건",
     "range": "{from}–{to}"
@@ -508,6 +509,7 @@
       "rev_rejected": "리뷰 반려됨",
       "rev_reviewer_needed": "결재자 다시 지정",
       "rev_approved": "리뷰 승인",
+      "rev_deprecation_review": "리뷰 폐기 검토",
       "rev_finding_assigned": "지적사항 배정",
       "rev_finding_resolved": "지적사항 조치 확인",
       "rev_finding_reopened": "지적사항 다시 열림",
