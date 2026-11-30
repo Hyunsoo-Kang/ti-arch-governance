@@ -3327,6 +3327,8 @@ export interface components {
             decision: "pending" | "approved" | "rejected" | "waiting";
             /** Format: date-time */
             decidedAt: string | null;
+            /** @description 결재 의견(상세 kind = detail에만, 영업 진행 모양·목록에는 없음) */
+            comment?: string | null;
         };
         SeverityCountsDto: {
             high: number;
@@ -3425,6 +3427,8 @@ export interface components {
             answerSummary: components["schemas"]["AnswerSummaryDto"];
             /** Format: date-time */
             needsReviewSince: string | null;
+            /** @description 재검토 이유(인용 근거의 개정·대체·폐기) */
+            needsReviewCauses: string[];
             etag: string;
             editable: boolean;
         };

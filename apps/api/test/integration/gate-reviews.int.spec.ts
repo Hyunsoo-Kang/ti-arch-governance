@@ -3,7 +3,13 @@ import { createTestApp, TEST_CRON_SECRET, TEST_ORIGIN, type TestApp } from '../s
 import { ownerDb, resetDatabase } from '../support/db.js'
 import { createUser, type TestUser } from '../support/session.js'
 
-type Item = { no: number; question: string; required: boolean; evidenceRequired: boolean }
+type Item = {
+  no: number
+  question: string
+  required: boolean
+  evidenceRequired: boolean
+  groundChanged?: boolean
+}
 type Version = {
   code: string
   versionNo: number
@@ -16,6 +22,8 @@ type Version = {
     answers: { itemNo: number; answer: string | null; note: string; evidence: unknown[] }[]
   }
   checklist: { versionNo: number; items: Item[] }
+  needsReviewSince: string | null
+  needsReviewCauses: string[]
   approvalLine: { stages: { order: number; name: string }[] }
 }
 type Progress = {
@@ -25,7 +33,7 @@ type Progress = {
   needsReview: boolean
   currentStage: number | null
   stageCount: number
-  stages: { order: number; decision: string; reviewer: { id: string } | null }[]
+  stages: { order: number; decision: string; reviewer: { id: string } | null; comment?: string | null }[]
   findingCounts: { open: { high: number; medium: number; low: number }; total: number }
 }
 
@@ -308,7 +316,9 @@ describe('아키텍처 리뷰 (005)', () => {
       await request(code, delivery).expect(204)
       await decide(code, finTA, { decision: 'approve' }).expect(204)
       await decide(code, finAA, { decision: 'reject', comment: '연계 설계가 빠졌습니다' }).expect(204)
-      expect((await detail(delivery, code)).status).toBe('rejected')
+      const rejected = await detail(delivery, code)
+      expect(rejected.status).toBe('rejected')
+      expect(rejected.stages.map((s) => s.comment)).toEqual([null, '연계 설계가 빠졌습니다'])
       expect(await openItems(delivery.id, 'rev_rejected')).toBe(1)
       await fill(delivery, code)
       await request(code, delivery).expect(204)
@@ -444,6 +454,8 @@ describe('아키텍처 리뷰 (005)', () => {
       await call('post', `/reviews/${code}/findings`, finTA)
         .send({ title: '비밀 내용', severity: 'medium', assigneeId: delivery.id })
         .expect(201)
+      await decide(code, finTA, { decision: 'approve', comment: '비밀 결재 의견' }).expect(204)
+      expect((await detail(delivery, code)).stages[0]?.comment).toBe('비밀 결재 의견')
       const page = (await call('get', '/reviews', sales).expect(200)).body as { items: Progress[] }
       expect(page.items.map((i) => i.code)).toEqual([code])
       const d = await detail(sales, code)
@@ -451,6 +463,9 @@ describe('아키텍처 리뷰 (005)', () => {
       expect(d).not.toHaveProperty('version')
       expect(d.findingCounts.open.medium).toBe(1)
       expect(JSON.stringify(d)).not.toContain('비밀 내용')
+      expect(JSON.stringify(d)).not.toContain('비밀 결재 의견')
+      for (const stage of d.stages) expect(stage).not.toHaveProperty('comment')
+      expect(JSON.stringify(page)).not.toContain('비밀 결재 의견')
       expect(JSON.stringify(d)).not.toContain('스트리밍')
       await call('get', `/reviews/${code}/findings`, sales).expect(404)
       await call('get', `/reviews/${code}/versions/1`, sales).expect(404)
@@ -569,7 +584,18 @@ describe('아키텍처 리뷰 (005)', () => {
         versionNo: number
       }[]
       expect(candidates).toEqual([expect.objectContaining({ code: prn, versionNo: 1 })])
+      await call('post', `/review-gates/${gates['착수']}/checklist`, admin)
+        .send({
+          items: [
+            { question: '근거 있는 질문', required: true, evidenceRequired: false, grounds },
+            { question: '근거 없는 질문', required: true, evidenceRequired: false },
+          ],
+        })
+        .expect(201)
       const approved = await create(delivery)
+      const before = await version(delivery, approved)
+      expect(before.checklist.items.map((i) => i.groundChanged)).toEqual([false, false])
+      expect(before.needsReviewCauses).toEqual([])
       await fill(delivery, approved, 1, { grounds })
       expect((await version(delivery, approved)).body).toBeTruthy()
       await request(approved, delivery).expect(204)
@@ -587,6 +613,9 @@ describe('아키텍처 리뷰 (005)', () => {
         .expect(200)
 
       expect((await detail(delivery, approved)).needsReview).toBe(true)
+      const after = await version(delivery, approved)
+      expect(after.needsReviewCauses).toEqual([`근거 원칙 ${prn}이 v2로 개정됨`])
+      expect(after.checklist.items.map((i) => i.groundChanged)).toEqual([true, false])
       const blocked = await request(pending, delivery).expect(422)
       expect(JSON.stringify(blocked.body)).toContain('grounds-retired')
       await call('post', `/reviews/${approved}/review-completion`, delivery)

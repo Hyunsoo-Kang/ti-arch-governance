@@ -140,7 +140,7 @@ export class ReviewViews {
   }
 
   /** 진행 모양(목록 줄·영업 상세·게이트 현황) */
-  async progress(sources: readonly ProgressSource[]) {
+  async progress(sources: readonly ProgressSource[], options: { comments?: boolean } = {}) {
     const latest = sources.flatMap((s) => {
       const last = s.versions.at(-1)
       return last ? [last] : []
@@ -160,7 +160,9 @@ export class ReviewViews {
       const approved = s.versions.find((v) => v.versionNo === s.approvedVersionNo)
       const line = lines.get(parseBody(version.body).templates.approvalLineVersionId)
       const last = requests.filter((r) => r.versionId === version.id && r.kind === 'approve').at(-1)
-      const stages = this.stagesOf(line?.stages ?? [], last, users)
+      const stages = this.stagesOf(line?.stages ?? [], last, users).map(({ comment, ...stage }) =>
+        options.comments ? { ...stage, comment } : stage,
+      )
       const open = review.findings.filter((f) => isOpenStatus(f.status))
       return [
         {
@@ -204,7 +206,8 @@ export class ReviewViews {
     if (!source) throw new DomainError('not-found', '리뷰 없음')
     const access = this.access(actor, source)
     if (!access) throw new DomainError('not-found', '리뷰 없음')
-    const [progress] = await this.progress([source])
+    // 결재 의견은 전체 열람자에게만(영업 진행 모양엔 리뷰 내용 없음, SC-007)
+    const [progress] = await this.progress([source], { comments: access === 'full' })
     if (access === 'progress') return { ...progress, kind: 'progress' as const }
     const { artifact, versions } = await this.reader.visible(actor, code)
     const shown = versions.find((v) => v.versionNo === artifact.snapshot.approvedVersionNo) ?? versions.at(-1)
@@ -263,14 +266,16 @@ export class ReviewViews {
   async versionView(actor: Subject, code: string, versionNo: number) {
     const { artifact, version } = await this.writer.load(actor, code, versionNo)
     const body = parseBody(version.body)
-    const [checklist, line, grounds, technologies] = await Promise.all([
+    const refs = await this.writer.groundsOf(version.id)
+    const [checklist, line, grounds, technologies, causes] = await Promise.all([
       this.gates.checklist(body.templates.checklistVersionId),
       this.gates.line(body.templates.approvalLineVersionId),
-      this.writer.groundsOf(version.id).then((g) => this.citations.views(g)),
+      this.citations.views(refs),
       this.db.client.technology.findMany({
         where: { id: { in: body.technologyIds } },
         select: { id: true, name: true },
       }),
+      version.needsReviewSince ? this.citations.causes(refs) : Promise.resolve([]),
     ])
     if (!checklist || !line) throw new DomainError('not-found', '템플릿 없음')
     const byId = new Map(technologies.map((t) => [t.id, t]))
@@ -289,15 +294,16 @@ export class ReviewViews {
         ...checklist,
         createdAt: checklist.createdAt.toISOString(),
         items: await Promise.all(
-          checklist.items.map(async (item) => ({
-            ...item,
-            grounds: await this.citations.views(item.grounds),
-          })),
+          checklist.items.map(async (item) => {
+            const itemGrounds = await this.citations.views(item.grounds)
+            return { ...item, grounds: itemGrounds, groundChanged: itemGrounds.some((g) => g.retired) }
+          }),
         ),
       },
       approvalLine: { ...line, createdAt: line.createdAt.toISOString() },
       answerSummary: answerSummary(body.answers),
       needsReviewSince: version.needsReviewSince?.toISOString() ?? null,
+      needsReviewCauses: causes,
       etag: etagOf(version.lock),
       editable:
         this.writer.canEdit(actor, artifact) &&
@@ -424,6 +430,7 @@ export class ReviewViews {
         reviewer: r ? userRef(users, r.userId) : null,
         decision,
         decidedAt: r?.decidedAt?.toISOString() ?? null,
+        comment: r?.comment ?? null,
       }
     })
   }

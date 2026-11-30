@@ -16581,6 +16581,13 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "결재 의견(상세 kind = detail에만, 영업 진행 모양·목록에는 없음)"
           }
         },
         "required": [
@@ -16984,6 +16991,13 @@
             ],
             "format": "date-time"
           },
+          "needsReviewCauses": {
+            "description": "재검토 이유(인용 근거의 개정·대체·폐기)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "etag": {
             "type": "string"
           },
@@ -17003,6 +17017,7 @@
           "approvalLine",
           "answerSummary",
           "needsReviewSince",
+          "needsReviewCauses",
           "etag",
           "editable"
         ]

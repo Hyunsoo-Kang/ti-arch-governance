@@ -66,7 +66,38 @@ export class Citations {
       }),
     )
   }
+
+  /**
+   * 재검토 이유(ADR needsReviewCauses와 같은 말투): 인용한 근거 중 폐기·대체되었거나 새 승인 버전이 있는 것. 코드당 한 번
+   */
+  async causes(grounds: readonly GroundRef[]): Promise<string[]> {
+    const seen = new Set<string>()
+    const result: string[] = []
+    for (const g of grounds) {
+      if (seen.has(g.code)) continue
+      const target = await this.reader.unchecked(g.code).catch(() => null)
+      const pinned = target?.versions.find((v) => v.versionNo === g.versionNo)
+      const latest = target?.artifact.approved?.versionNo ?? null
+      const deprecated =
+        !target || target.artifact.snapshot.lifecycle === 'deprecated' || pinned?.status === 'deprecated'
+      const newer = latest !== null && latest > g.versionNo
+      if (!deprecated && !newer && pinned?.status !== 'superseded') continue
+      seen.add(g.code)
+      const kind = groundKind(g.code)
+      result.push(
+        deprecated
+          ? `${kind} ${g.code}이 폐기됨`
+          : newer
+            ? `${kind} ${g.code}이 v${latest}로 개정됨`
+            : `${kind} ${g.code}이 대체됨`,
+      )
+    }
+    return result
+  }
 }
+
+const groundKind = (code: string): string =>
+  code.startsWith('PRN-') ? '근거 원칙' : code.startsWith('BSL-') ? '근거 기준선' : '근거 ADR'
 
 function invalid(field: string, message: string): DomainError {
   return new DomainError('validation', message, { errors: [{ field, message }] })

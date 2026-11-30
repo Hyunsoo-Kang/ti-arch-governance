@@ -385,6 +385,8 @@ export class ReviewVersionDto {
   @ApiProperty({ type: ApprovalLineVersionDto }) approvalLine: ApprovalLineVersionDto
   @ApiProperty({ type: AnswerSummaryDto }) answerSummary: AnswerSummaryDto
   @ApiProperty({ type: String, nullable: true, format: 'date-time' }) needsReviewSince: string | null
+  @ApiProperty({ type: [String], description: '재검토 이유(인용 근거의 개정·대체·폐기)' })
+  needsReviewCauses: string[]
   @ApiProperty() etag: string
   @ApiProperty() editable: boolean
 }
@@ -398,6 +400,12 @@ export class StageProgressDto {
   @ApiProperty({ enum: ['pending', 'approved', 'rejected', 'waiting'] })
   decision: 'pending' | 'approved' | 'rejected' | 'waiting'
   @ApiProperty({ type: String, nullable: true, format: 'date-time' }) decidedAt: string | null
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: '결재 의견(상세 kind = detail에만, 영업 진행 모양·목록에는 없음)',
+  })
+  comment?: string | null
 }
 
 export class ReviewSystemRefDto {
