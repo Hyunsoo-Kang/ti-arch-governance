@@ -76,7 +76,9 @@ export async function ReviewHeroActions({ detail, versionNo }: { detail: Detail;
         </Button>
       ) : null}
       <Button asChild variant="outline" className={heroButton}>
-        <Link href={`/systems/${detail.system.id}/reviews?cycle=${detail.cycle.id}`}>
+        <Link
+          href={`/systems/${detail.system.id}/reviews?cycle=${detail.cycle.id}&name=${encodeURIComponent(detail.system.name)}`}
+        >
           <Route aria-hidden strokeWidth={1.75} className="size-4" />
           {t('gateStatus')}
         </Link>

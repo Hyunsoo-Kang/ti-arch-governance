@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { Search } from 'lucide-react'
+import { Route, Search } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
@@ -130,6 +130,15 @@ export function ReviewList({
           />
           {t('openFindings')}
         </label>
+        {filters.systemId ? (
+          <Link
+            href={`/systems/${filters.systemId}/reviews${items[0] ? `?name=${encodeURIComponent(items[0].system.name)}` : ''}`}
+            className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-bold text-link hover:bg-surface"
+          >
+            <Route aria-hidden className="size-4" />
+            {t('gateStatus')}
+          </Link>
+        ) : null}
       </div>
 
       <div ref={boxRef} className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1">

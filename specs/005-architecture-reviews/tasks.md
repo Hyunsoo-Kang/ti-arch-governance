@@ -190,7 +190,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 - [X] T051 [US5] OpenAPI·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [X] T052 [US5] 리뷰 목록 화면(한 줄 툴바 필터, 결재 진행 n/m·결과·열린 지적사항 수 열, 화면 높이 맞춤 행·스켈레톤·`ListFooter` — `docs/guides/loading-states.md`): `apps/web/src/app/(shell)/reviews/page.tsx`, `apps/web/src/features/reviews/review-list.tsx`, `apps/web/src/features/reviews/review-filters.ts`
 - [X] T053 [US5] 리뷰 상세 화면(맨 위 상태·결과·결재 진행 레일·재검토 필요, 설계 요약·기술·근거·첨부, 체크리스트 응답 요약·항목, 지적사항, 버전 이력, 댓글, 인용 복사 `REV-…@vN`·`F-n`), 영업용 진행 화면, 버전 주소·비교: `apps/web/src/app/(shell)/reviews/[code]/page.tsx`, `apps/web/src/app/(shell)/reviews/[code]/v/[versionNo]/page.tsx`, `apps/web/src/app/(shell)/reviews/[code]/compare/page.tsx`, `apps/web/src/features/reviews/review-detail.tsx`, `apps/web/src/features/reviews/review-progress-view.tsx`
-- [ ] T054 [US5] 시스템 게이트 현황 화면(회차 선택, 게이트를 진행 레일 그래픽으로 — 통과·조건부·결재 중 n/m·앞 게이트 대기·미요청, 열린 지적사항 수, 누르면 리뷰로), ADR 타임라인·시스템 콤보박스에서 이동: `apps/web/src/app/(shell)/systems/[id]/reviews/page.tsx`, `apps/web/src/features/reviews/gate-progress.tsx`
+- [X] T054 [US5] 시스템 게이트 현황 화면(회차 선택, 게이트를 진행 레일 그래픽으로 — 통과·조건부·결재 중 n/m·앞 게이트 대기·미요청, 열린 지적사항 수, 누르면 리뷰로), ADR 타임라인·시스템 콤보박스에서 이동: `apps/web/src/app/(shell)/systems/[id]/reviews/page.tsx`, `apps/web/src/features/reviews/gate-progress.tsx`
 - [ ] T055 [P] [US5] 인쇄 화면(요청 내용·체크리스트 응답·결재 기록·지적사항, 워터마크): `apps/web/src/app/(print)/reviews/[code]/print/page.tsx`
 
 **Checkpoint**: MVP(US1~US5) — 요청하고, 응답하고, 순차 결재로 통과시키고, 지적사항을 닫고, 현황을 본다.

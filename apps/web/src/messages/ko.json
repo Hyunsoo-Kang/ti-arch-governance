@@ -1864,7 +1864,8 @@
       "decisionUnit": "건",
       "pickSentence": "결정은 어떻게 흘러왔을까요?",
       "openTimeline": "{name} 결정 타임라인 보기",
-      "pickParticle": "의"
+      "pickParticle": "의",
+      "gateStatus": "게이트 현황"
     },
     "print": {
       "eyebrow": "TI ARCHITECTURE DECISIONS · 내부용",
@@ -2002,7 +2003,8 @@
       },
       "findings": "열림 {open}건",
       "noFindings": "—",
-      "stageOf": "{current}/{total}"
+      "stageOf": "{current}/{total}",
+      "gateStatus": "게이트 현황"
     },
     "new": {
       "eyebrow": "NEW REVIEW",
@@ -2276,7 +2278,9 @@
       "noCycles": "아직 리뷰 회차가 없습니다",
       "open": "열린 지적사항 {count}건",
       "go": "리뷰 보기",
-      "start": "리뷰 만들기"
+      "start": "리뷰 만들기",
+      "passed": "게이트 {total}개 중 {passed}개 통과",
+      "closed": "종료된 회차"
     },
     "admin": {
       "eyebrow": "REVIEW GATES",

@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { Archive, ArrowRight, CheckCircle2, GitBranch, type LucideIcon } from 'lucide-react'
+import { Archive, ArrowRight, CheckCircle2, GitBranch, type LucideIcon, Route } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { type CSSProperties, useEffect, useState } from 'react'
@@ -122,6 +122,15 @@ export function DecisionTimeline({
             >
               {t('change')}
             </button>
+            {target.kind === 'system' ? (
+              <Link
+                href={`/systems/${target.id}/reviews?name=${encodeURIComponent(target.name)}`}
+                className="inline-flex items-center gap-1 text-sm font-bold text-link underline-offset-4 hover:underline"
+              >
+                <Route aria-hidden className="size-4" />
+                {t('gateStatus')}
+              </Link>
+            ) : null}
           </h2>
           <p className="mt-2 text-sm text-muted tabular-nums">
             {events.isPending ? (
