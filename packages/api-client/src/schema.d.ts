@@ -3421,6 +3421,8 @@ export interface components {
         ReviewPermissionsDto: {
             edit: boolean;
             request: boolean;
+            /** @description 결재 요청 철회·단계 결재자 재지정 (FR-020) */
+            manageRequest: boolean;
             decide: boolean;
             addFinding: boolean;
             revise: boolean;

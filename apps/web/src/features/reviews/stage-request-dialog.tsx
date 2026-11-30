@@ -1,7 +1,8 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { Check, Send, X } from 'lucide-react'
+import type { Schemas } from '@tig/api-client'
+import { Check, Repeat, RotateCcw, Send, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
 import { type ReactNode, useState } from 'react'
@@ -187,5 +188,213 @@ export function StageRequestDialog({
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  )
+}
+
+/**
+ * 단계 결재자 재지정(005 FR-020, ADR-0022): 아직 차례가 오지 않은 단계는 언제든, 차례가 온 단계는
+ * 결재자가 자격을 잃었을 때만 바꾼다. 다른 단계 결재자는 고를 수 없다.
+ */
+export function StageReassignDialog({
+  code,
+  versionNo,
+  stage,
+  takenIds,
+  onDone,
+}: {
+  code: string
+  versionNo: number
+  stage: Schemas['StageProgressDto']
+  takenIds: string[]
+  onDone: () => void
+}) {
+  const t = useTranslations('reviews.reassign')
+  const problem = useProblemMessage()
+  const [open, setOpen] = useState(false)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [state, setState] = useState<LoadingState>('idle')
+  const [error, setError] = useState<string | null>(null)
+  const candidates = useQuery({
+    queryKey: ['stage-candidates', code, versionNo],
+    enabled: open,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/reviews/{code}/versions/{versionNo}/stage-candidates', {
+          params: { path: { code, versionNo } },
+        }),
+      ),
+  })
+  const line = candidates.data?.find((s) => s.order === stage.order)
+  const holderId = stage.reviewer?.id
+  const holderEligible = line?.candidates.some((c) => c.id === holderId) ?? false
+  const locked = stage.decision === 'pending' && holderEligible
+  const taken = new Set(takenIds)
+  const options = (line?.candidates ?? []).filter((c) => c.id !== holderId)
+
+  async function submit() {
+    if (!picked) return
+    setState('loading')
+    setError(null)
+    try {
+      await unwrap(
+        api.PUT('/api/v1/reviews/{code}/versions/{versionNo}/stages/{order}/reviewer', {
+          params: { path: { code, versionNo, order: stage.order } },
+          body: { userId: picked },
+        }),
+      )
+      setState('success')
+      window.setTimeout(() => {
+        setOpen(false)
+        setState('idle')
+        setPicked(null)
+        onDone()
+      }, 500)
+    } catch (cause) {
+      setState('idle')
+      setError(problem(cause))
+    }
+  }
+
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (!next) {
+          setError(null)
+          setPicked(null)
+        }
+      }}
+    >
+      <Dialog.Trigger asChild>
+        <button
+          type="button"
+          aria-label={t('trigger', { stage: stage.name })}
+          className="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold text-link hover:bg-surface-2"
+        >
+          <Repeat aria-hidden className="size-3" />
+          {t('short')}
+        </button>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-navy/50 backdrop-blur-[2px]" />
+        <Dialog.Content className="m-wipe-down fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-2xl bg-surface p-6 shadow-card focus:outline-none">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <Dialog.Title className="text-lg font-black text-brand">
+                {t('title', { stage: stage.name })}
+              </Dialog.Title>
+              <Dialog.Description className="mt-1 text-sm leading-relaxed text-muted">
+                {t('lead', { name: stage.reviewer?.name ?? '—' })}
+              </Dialog.Description>
+            </div>
+            <Dialog.Close asChild>
+              <Button variant="ghost" size="icon" aria-label={t('close')}>
+                <X aria-hidden className="size-4" />
+              </Button>
+            </Dialog.Close>
+          </div>
+
+          {candidates.isPending ? (
+            <SkeletonList rows={2} itemClassName="p-3" />
+          ) : locked ? (
+            <Alert tone="info">{t('locked')}</Alert>
+          ) : options.length === 0 ? (
+            <p className="text-sm font-bold text-danger">{t('none')}</p>
+          ) : (
+            <div role="radiogroup" aria-label={t('pick')} className="flex flex-wrap gap-1.5">
+              {options.map((c) => {
+                const on = picked === c.id
+                const elsewhere = taken.has(c.id)
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    disabled={elsewhere}
+                    title={elsewhere ? t('alreadyPicked') : undefined}
+                    onClick={() => setPicked(c.id)}
+                    className={cn(
+                      'h-8 rounded-full border px-3 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+                      on ? 'border-primary bg-primary text-white' : 'bg-background hover:bg-surface-2',
+                    )}
+                  >
+                    {c.name}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {error ? <Alert tone="error">{error}</Alert> : null}
+          <LoadingButton
+            type="button"
+            state={state}
+            successLabel={t('done')}
+            disabled={!picked || locked}
+            onClick={() => void submit()}
+          >
+            <Repeat aria-hidden className="size-4" />
+            {t('submit')}
+          </LoadingButton>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
+/** 결재 요청 철회(005 FR-020): 작성 중으로 돌아가고 남은 결재 할 일이 닫힌다 */
+export function WithdrawRequestButton({
+  code,
+  versionNo,
+  onDone,
+}: {
+  code: string
+  versionNo: number
+  onDone: () => void
+}) {
+  const t = useTranslations('reviews.actions')
+  const problem = useProblemMessage()
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  if (!confirming)
+    return (
+      <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(true)}>
+        <RotateCcw aria-hidden className="size-4" />
+        {t('withdraw')}
+      </Button>
+    )
+  return (
+    <span role="group" aria-label={t('withdraw')} className="flex flex-wrap items-center gap-2">
+      <span className="text-xs text-muted">{t('withdrawConfirm')}</span>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        aria-busy={busy}
+        disabled={busy}
+        className="border-st-rejected/40 text-st-rejected hover:bg-st-rejected/8"
+        onClick={() => {
+          setBusy(true)
+          setError(null)
+          void unwrap(
+            api.DELETE('/api/v1/reviews/{code}/versions/{versionNo}/review-request', {
+              params: { path: { code, versionNo } },
+            }),
+          )
+            .then(onDone)
+            .catch((cause: unknown) => setError(problem(cause)))
+            .finally(() => setBusy(false))
+        }}
+      >
+        {t('withdraw')}
+      </Button>
+      <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
+        {t('cancel')}
+      </Button>
+      {error ? <span className="w-full text-xs text-danger">{error}</span> : null}
+    </span>
   )
 }

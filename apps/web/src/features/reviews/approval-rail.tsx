@@ -3,6 +3,7 @@
 import type { Schemas } from '@tig/api-client'
 import { Check, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDate } from '@/shared/lib/datetime'
 
@@ -39,7 +40,16 @@ export function StageDots({ stages }: { stages: Stage[] }) {
  * 결재 진행 레일(005 FR-017·FR-032): 결재선 단계를 역처럼 잇는다. 지난 구간은 차오르고, 결재 차례인 역은 숨 쉬듯 빛난다.
  * 화면 읽기는 순서 있는 목록으로 읽힌다.
  */
-export function ApprovalRail({ stages, label }: { stages: Stage[]; label: string }) {
+export function ApprovalRail({
+  stages,
+  label,
+  stageAction,
+}: {
+  stages: Stage[]
+  label: string
+  /** 역 아래에 붙는 단계별 동작(결재자 바꾸기 등) */
+  stageAction?: (stage: Stage) => ReactNode
+}) {
   const t = useTranslations('reviews.stage')
   const ta = useTranslations('reviews.rail')
   if (stages.length === 0) return <p className="text-sm text-muted">{ta('notRequested')}</p>
@@ -105,6 +115,7 @@ export function ApprovalRail({ stages, label }: { stages: Stage[]; label: string
               {t(stage.decision)}
               {stage.decidedAt ? ` · ${formatKstDate(stage.decidedAt)}` : ''}
             </span>
+            {stageAction?.(stage)}
           </li>
         )
       })}

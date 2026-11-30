@@ -267,8 +267,14 @@ export class NewCycleDto {
 export class UpdateCycleDto {
   @ApiPropertyOptional({ maxLength: 60 }) @IsOptional() @IsString() @MaxLength(60) name?: string
 
-  @ApiPropertyOptional({ type: String, nullable: true, description: '연-월(YYYY-MM)' }) @IsOptional() @Matches(MONTH) startsOn?: string | null
-  @ApiPropertyOptional({ type: String, nullable: true, description: '연-월(YYYY-MM)' }) @IsOptional() @Matches(MONTH) endsOn?: string | null
+  @ApiPropertyOptional({ type: String, nullable: true, description: '연-월(YYYY-MM)' })
+  @IsOptional()
+  @Matches(MONTH)
+  startsOn?: string | null
+  @ApiPropertyOptional({ type: String, nullable: true, description: '연-월(YYYY-MM)' })
+  @IsOptional()
+  @Matches(MONTH)
+  endsOn?: string | null
   @ApiPropertyOptional({ enum: ['open', 'closed'] }) @IsOptional() @IsIn(['open', 'closed']) status?:
     'open' | 'closed'
 }
@@ -437,6 +443,7 @@ export class ReviewProgressDto {
 export class ReviewPermissionsDto {
   @ApiProperty() edit: boolean
   @ApiProperty() request: boolean
+  @ApiProperty({ description: '결재 요청 철회·단계 결재자 재지정 (FR-020)' }) manageRequest: boolean
   @ApiProperty() decide: boolean
   @ApiProperty() addFinding: boolean
   @ApiProperty() revise: boolean

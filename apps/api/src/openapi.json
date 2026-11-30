@@ -16989,6 +16989,10 @@
           "request": {
             "type": "boolean"
           },
+          "manageRequest": {
+            "type": "boolean",
+            "description": "결재 요청 철회·단계 결재자 재지정 (FR-020)"
+          },
           "decide": {
             "type": "boolean"
           },
@@ -17011,6 +17015,7 @@
         "required": [
           "edit",
           "request",
+          "manageRequest",
           "decide",
           "addFinding",
           "revise",

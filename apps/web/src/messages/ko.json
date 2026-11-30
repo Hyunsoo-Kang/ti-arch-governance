@@ -2117,6 +2117,19 @@
       "submitting": "요청 중",
       "alreadyPicked": "다른 단계에서 지정됨"
     },
+    "reassign": {
+      "short": "바꾸기",
+      "trigger": "{stage} 결재자 바꾸기",
+      "title": "{stage} 결재자 바꾸기",
+      "lead": "지금 결재자: {name}. 아직 결정하지 않은 단계만 바꿀 수 있습니다.",
+      "locked": "결재 차례가 온 결재자는 자격을 잃었을 때만 바꿀 수 있습니다",
+      "none": "바꿀 수 있는 다른 후보가 없습니다",
+      "pick": "새 결재자",
+      "alreadyPicked": "다른 단계에서 지정됨",
+      "submit": "결재자 바꾸기",
+      "done": "바꿈",
+      "close": "닫기"
+    },
     "decision": {
       "yourTurn": "결재 차례입니다",
       "waitingTurn": "앞 단계 결재를 기다리는 중입니다",
@@ -2130,7 +2143,9 @@
       "submitting": "처리 중",
       "passHint": "열린 높음 지적사항이 있으면 통과를 고를 수 없습니다",
       "conditionalHint": "열린 지적사항이 모두 닫히면 자동으로 통과가 됩니다",
-      "unresolved": "해결 안 된 댓글이 있어도 결정합니다"
+      "unresolved": "해결 안 된 댓글이 있어도 결정합니다",
+      "cancel": "취소",
+      "noOpenFindings": "열린 지적사항이 없어 조건부 통과는 고를 수 없습니다"
     },
     "rail": {
       "title": "결재 진행",
@@ -2219,7 +2234,8 @@
       "clearTitle": "재검토 완료",
       "clearLead": "근거 변경이 이 리뷰에 영향이 없는지 판단을 남깁니다.",
       "comment": "의견(10자 이상)",
-      "replace": "결재자 바꾸기"
+      "replace": "결재자 바꾸기",
+      "withdrawConfirm": "결재 요청을 철회하면 작성 중으로 돌아갑니다"
     },
     "compare": {
       "title": "버전 비교",

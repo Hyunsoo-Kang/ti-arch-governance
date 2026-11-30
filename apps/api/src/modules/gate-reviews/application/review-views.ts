@@ -231,6 +231,7 @@ export class ReviewViews {
       permissions: {
         edit: editable && latest !== undefined && ['draft', 'rejected'].includes(latest.status),
         request: editable && latest !== undefined && ['draft', 'rejected'].includes(latest.status),
+        manageRequest: editable && latest?.status === 'in_review',
         decide:
           progress?.stages.some((s) => s.decision === 'pending' && s.reviewer?.id === actor.userId) ?? false,
         addFinding:

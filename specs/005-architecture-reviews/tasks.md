@@ -142,7 +142,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 - [X] T036 [US3] 리뷰 검토 프로필 등록: `approvalStages`(고정된 결재선 틀 버전, 단계 요건 = 영역 + 시스템 부문 아키텍트), `checkReady`(사전 검사), `checkFinal`(결과), `afterApproved`(`Review.result`·`Review.resultAt` 기록), `beforeApproved`·`checkReady`에서 근거 대체·폐기 확인(FR-019a, 422 `grounds-retired`), 할 일 종류 `review.*`, 링크 `/reviews/{code}` — data-model `Review.result`·`Review.resultAt`(R5·R6·R14): `apps/api/src/modules/gate-reviews/application/review-profile.ts`
 - [X] T037 [US3] 결재 경로(stage-candidates, review-request POST·DELETE, stages/{order}/reviewer PUT, decisions)를 검토 공통 워크플로에 연결: `apps/api/src/modules/gate-reviews/presentation/reviews.controller.ts`
 - [X] T038 [US3] OpenAPI·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T039 [US3] 단계별 결재자 지정 대화상자(단계마다 후보, 같은 사람 중복 방지), 결재 진행 레일(단계 이름·결재자·결정·시각, 현재 단계 강조 애니메이션), 결정 패널(현재 단계만 단추, 마지막 단계 결과 선택 통과/조건부 통과), 재지정·철회: `apps/web/src/features/reviews/stage-request-dialog.tsx`, `apps/web/src/features/reviews/approval-rail.tsx`, `apps/web/src/features/reviews/stage-decision-panel.tsx`
+- [X] T039 [US3] 단계별 결재자 지정 대화상자(단계마다 후보, 같은 사람 중복 방지), 결재 진행 레일(단계 이름·결재자·결정·시각, 현재 단계 강조 애니메이션), 결정 패널(현재 단계만 단추, 마지막 단계 결과 선택 통과/조건부 통과), 재지정·철회: `apps/web/src/features/reviews/stage-request-dialog.tsx`, `apps/web/src/features/reviews/approval-rail.tsx`, `apps/web/src/features/reviews/stage-decision-panel.tsx`
 
 **Checkpoint**: 리뷰가 순차 결재로 통과·조건부 통과·반려된다.
 
