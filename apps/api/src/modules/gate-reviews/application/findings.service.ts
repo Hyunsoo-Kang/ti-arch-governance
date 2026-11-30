@@ -66,6 +66,24 @@ export class FindingsService {
     return this.views(await this.findings.list(review.artifactId))
   }
 
+  /** 조치 담당자 후보(FR-022): 그 리뷰 부문의 활성 수행팀·아키텍트. 공통 부문이면 모든 부문 */
+  async assigneeCandidates(actor: Subject, code: string) {
+    const loaded = await this.reader.visible(actor, code)
+    await this.reviewOf(loaded)
+    const division = loaded.artifact.snapshot.divisionCodes[0]
+    const rows = await this.db.client.roleAssignment.findMany({
+      where: {
+        role: { in: ['delivery', 'architect'] },
+        revokedAt: null,
+        user: { status: 'active' },
+        ...(division && division !== 'COMMON' ? { division: { code: division } } : {}),
+      },
+      select: { userId: true, user: { select: { name: true } } },
+      orderBy: [{ user: { name: 'asc' } }],
+    })
+    return [...new Map(rows.map((r) => [r.userId, { id: r.userId, name: r.user.name }])).values()]
+  }
+
   async create(actor: Subject, code: string, input: FindingDraft) {
     return this.db.transaction(async () => {
       const loaded = await this.reader.visible(actor, code)

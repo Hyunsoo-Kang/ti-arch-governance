@@ -375,6 +375,13 @@ describe('아키텍처 리뷰 (005)', () => {
       await call('post', `/reviews/${code}/findings`, finTA)
         .send({ title: 'x', severity: 'low', assigneeId: airDelivery.id })
         .expect(400)
+      const assignees = (await call('get', `/reviews/${code}/finding-assignees`, finTA).expect(200)).body as {
+        id: string
+      }[]
+      expect(assignees.map((u) => u.id)).toEqual(expect.arrayContaining([delivery.id, finTA.id, finAA.id]))
+      expect(assignees.map((u) => u.id)).not.toContain(airDelivery.id)
+      expect(assignees.map((u) => u.id)).not.toContain(sales.id)
+      await call('get', `/reviews/${code}/finding-assignees`, sales).expect(404)
       await call('post', `/reviews/${code}/findings`, finTA)
         .send({ title: '로그 보존 기간', severity: 'low', assigneeId: delivery.id, dueOn: '2099-01-01' })
         .expect(201)

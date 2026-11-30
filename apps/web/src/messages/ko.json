@@ -2168,7 +2168,9 @@
         "items": "관련 체크리스트 항목",
         "submit": "남기기",
         "save": "저장",
-        "cancel": "취소"
+        "cancel": "취소",
+        "owner": "리뷰 담당자",
+        "pickAssignee": "담당자를 고르세요"
       },
       "actions": {
         "resolve": "조치함",
@@ -2180,7 +2182,10 @@
           "reopen": "다시 여는 사유(10자 이상)",
           "accept": "수용 사유(10자 이상)",
           "close": "확인 의견(선택)"
-        }
+        },
+        "noteCount": "{n}/{min}자 이상",
+        "evidence": "증빙 링크",
+        "addEvidence": "증빙 추가"
       },
       "due": "기한 {date}",
       "overdue": "기한 초과",
@@ -2195,7 +2200,14 @@
         "accepted": "수용"
       },
       "counts": "열림 높음 {high} · 중간 {medium} · 낮음 {low}",
-      "assigneeSelf": "리뷰 담당자"
+      "assigneeSelf": "리뷰 담당자",
+      "group": {
+        "open": "열림",
+        "resolved": "조치함 — 확인 대기",
+        "done": "닫힘"
+      },
+      "edit": "고치기",
+      "conflictTitle": "{technology} — 기준선 {level, select, prohibited {금지} other {퇴출 예정}} 기술 사용"
     },
     "detail": {
       "cycle": "회차",

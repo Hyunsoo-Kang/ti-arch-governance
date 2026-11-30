@@ -24,6 +24,7 @@ import {
 } from '@nestjs/swagger'
 import type { Response } from 'express'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
+import { UserRefDto } from '../../artifacts/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { CyclesService } from '../application/cycles.service.js'
@@ -332,6 +333,14 @@ export class ReviewsController {
   @ApiProblems(401, 404)
   findingsOf(@CurrentSubject() subject: Subject, @Param('code') code: string) {
     return this.findings.list(subject, code)
+  }
+
+  @Get('reviews/:code/finding-assignees')
+  @ApiParam(REV_CODE)
+  @ApiOkResponse({ type: [UserRefDto], description: '지적사항 조치 담당자 후보 (FR-022)' })
+  @ApiProblems(401, 404)
+  findingAssignees(@CurrentSubject() subject: Subject, @Param('code') code: string) {
+    return this.findings.assigneeCandidates(subject, code)
   }
 
   @Post('reviews/:code/findings')

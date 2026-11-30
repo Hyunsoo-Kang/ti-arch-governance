@@ -3,15 +3,22 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { ResultBadge, ReviewStatusBadge } from '@/features/reviews/review-badges'
+import { FindingsPanel } from '@/features/reviews/findings-panel'
 import { ReviewApproval } from '@/features/reviews/review-approval'
 import { serverApi } from '@/shared/lib/api/server'
 import { Button } from '@/shared/ui/button'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../admin/admin-heading'
+import { getMe } from '../../me'
 
-/** 리뷰 상세(005 FR-032) — 결재 진행·결정. 본문·응답·지적사항 구역은 T053에서 더한다 */
+/** 리뷰 상세(005 FR-032) — 결재 진행·결정·지적사항. 본문·응답·버전 이력 구역은 T053에서 더한다 */
 export default async function ReviewPage({ params }: { params: Promise<{ code: string }> }) {
-  const [{ code }, t, api] = await Promise.all([params, getTranslations('reviews.detail'), serverApi()])
+  const [{ code }, t, api, me] = await Promise.all([
+    params,
+    getTranslations('reviews.detail'),
+    serverApi(),
+    getMe(),
+  ])
   const { data: detail } = await api.GET('/api/v1/reviews/{code}', { params: { path: { code } } })
   if (!detail) notFound()
   const editable = detail.kind === 'detail' && (detail.permissions?.edit ?? false)
@@ -46,6 +53,18 @@ export default async function ReviewPage({ params }: { params: Promise<{ code: s
           ) : null}
         </div>
         <ReviewApproval detail={detail} />
+        {detail.kind === 'detail' && detail.version ? (
+          <FindingsPanel
+            code={detail.code}
+            systemId={detail.system.id}
+            ownerId={detail.owner?.id ?? ''}
+            meId={me.id}
+            reviewerIds={detail.stages.flatMap((s) => (s.reviewer ? [s.reviewer.id] : []))}
+            canAdd={detail.permissions?.addFinding ?? false}
+            items={detail.version.checklist.items}
+            technologies={detail.version.technologies}
+          />
+        ) : null}
         {detail.kind === 'progress' ? (
           <section className="rounded-2xl border bg-surface p-5">
             <h2 className="text-base font-black text-brand">{t('progressOnly')}</h2>

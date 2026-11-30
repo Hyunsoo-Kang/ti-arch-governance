@@ -165,7 +165,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 - [X] T043 [US4] 지적사항 저장소·서비스(생성·수정·전이·이력, 자동 통과 `review.result_auto_passed`, 할 일·알림 `review.finding_*`·`review.auto_passed`) — data-model `ReviewFinding.no`·`Review.nextFindingNo`·`ReviewFindingEvent.kind`·`ReviewFindingEvent.actorId`·`ReviewFindingEvent.note`·`ReviewFindingEvent.evidence`·`ReviewFindingEvent.at`(R6·R7): `apps/api/src/modules/gate-reviews/infrastructure/prisma-finding.repository.ts`, `apps/api/src/modules/gate-reviews/application/findings.service.ts`
 - [X] T044 [US4] 지적사항 컨트롤러(`/reviews/{code}/findings`, `/{no}`, `/{no}/transitions`): `apps/api/src/modules/gate-reviews/presentation/findings.controller.ts`
 - [X] T045 [US4] OpenAPI·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T046 [US4] 지적사항 패널(상태별 묶음, 심각도 표시, 기한·초과, 이력 타임라인)·폼(근거·체크리스트 항목·담당자·기한)·조치 대화상자, 기준선 어긋남 후보 → 지적사항 만들기: `apps/web/src/features/reviews/findings-panel.tsx`, `apps/web/src/features/reviews/finding-form.tsx`, `apps/web/src/features/reviews/finding-action-dialog.tsx`
+- [X] T046 [US4] 지적사항 패널(상태별 묶음, 심각도 표시, 기한·초과, 이력 타임라인)·폼(근거·체크리스트 항목·담당자·기한)·조치 대화상자, 기준선 어긋남 후보 → 지적사항 만들기: `apps/web/src/features/reviews/findings-panel.tsx`, `apps/web/src/features/reviews/finding-form.tsx`, `apps/web/src/features/reviews/finding-action-dialog.tsx`
 
 **Checkpoint**: 조건부 통과가 지적사항 종결로 통과가 된다.
 
