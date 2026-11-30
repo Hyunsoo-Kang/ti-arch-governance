@@ -256,7 +256,7 @@ description: "아키텍처 리뷰 관리 구현 작업 목록"
 - [ ] T069 [P] 접근성 E2E 셸 목록에 `/reviews`, 시스템 게이트 현황, `/admin/review-gates` 추가: `apps/web/e2e/a11y.spec.ts`
 - [ ] T070 [P] 홈 화면에 리뷰 진입(내 결재 차례·기한 임박 지적사항, 거버넌스 보드의 REV 행 OPEN): `apps/web/src/app/(shell)/page.tsx`
 - [X] T071 [P] 헤더 이미지 키 추가(reviews, reviewNew, reviewDetail, reviewEdit, systemGates, reviewGates): `apps/web/src/shared/ui/hero-images.ts`
-- [ ] T072 ADR-0022를 Accepted로 바꾸고 색인을 갱신한다: `docs/adr/0022-sequential-approval-stages.md`, `docs/adr/README.md`
+- [X] T072 ADR-0022를 Accepted로 바꾸고 색인을 갱신한다: `docs/adr/0022-sequential-approval-stages.md`, `docs/adr/README.md`
 - [ ] T073 운영 반영: 사용자가 `0021`·`0022` 마이그레이션을 적용하고 `seed:reviews`를 실행한 뒤 배포, quickstart에 기록: `specs/005-architecture-reviews/quickstart.md`
 - [ ] T074 전체 회귀(단위·통합·E2E): 002~005
 - [ ] T075 quickstart 수동 시나리오 1~10 확인(사용자 작업): `specs/005-architecture-reviews/quickstart.md`
