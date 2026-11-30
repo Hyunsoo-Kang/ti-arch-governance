@@ -981,6 +981,7 @@
       "next": "다음",
       "position": "{current} / {total}",
       "areaTab": "{area} · {count}",
+      "eyebrowOf": "{area} · No.{n}",
       "search": "원칙 검색 (이름·내용·ID)",
       "noMatch": "\"{q}\"에 맞는 원칙이 없습니다"
     },

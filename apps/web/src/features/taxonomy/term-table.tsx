@@ -340,7 +340,6 @@ export function TermTable() {
   const client = useQueryClient()
   const message = useProblemMessage()
   const [tab, setTab] = useState<Tab>('tech_category')
-  const tabsRef = useRef<HTMLDivElement>(null)
   const scheme: Scheme = tab === 'architect_area' ? 'architect_area' : 'tech_category'
   const [error, setError] = useState<string | null>(null)
   const query = (s: Scheme) => ({
@@ -389,13 +388,11 @@ export function TermTable() {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
-          ref={tabsRef}
           role="radiogroup"
           aria-label={t('scheme')}
           className="relative flex rounded-full border bg-surface p-1"
         >
           <SlidingMark
-            container={tabsRef}
             selector='[aria-checked="true"]'
             watch={tab}
             className="rounded-full bg-action shadow-sm"
