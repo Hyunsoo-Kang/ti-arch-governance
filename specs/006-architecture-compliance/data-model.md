@@ -78,7 +78,8 @@
 | name | varchar(60) | `lower(name)` 고유 |
 | dueOn | date | KST 날짜 |
 | templateId | uuid | FK, 사용 중 평가표 |
-| templateVersionId, lineVersionId | uuid, null | 시작 시 고정 |
+| templateVersionId | uuid, null | 시작 시 고정 |
+| lineVersionId | uuid, null | 시작 시 고정 |
 | divisionCodes | text[] | 1개 이상. 아키텍트가 만들면 자기 부문만 |
 | status | enum draft·open·closed | |
 | createdBy, createdAt, startedAt, closedAt | | 감사 `cmp_campaign.created`, `updated`, `started`, `target_added`, `closed` |
@@ -117,7 +118,8 @@
 | versionId | uuid | PK, FK ArtifactVersion |
 | templateVersionId | uuid | 고정 |
 | lineVersionId | uuid | 고정 |
-| selfSubmittedAt, selfSubmittedBy | timestamptz·uuid, null | 제출 상태. 보완 요청 시 null |
+| selfSubmittedAt | timestamptz, null | 제출 상태. 보완 요청 시 null |
+| selfSubmittedBy | uuid, null | 제출한 사람 |
 | selfByArchitect | boolean | 자가 점검 담당이 없어 평가 담당이 작성 |
 | rate | int, null | 천분율. 승인 시 저장 |
 | grade | enum compliant·partial·noncompliant, null | 승인 시 저장 |
@@ -174,7 +176,7 @@ CitationRef = { code, versionNo, target: 'version'|'checklist'|'finding', no? }
 
 고유 키는 (versionId, referenceId, itemKey, part, target, targetNo)다.
 
-### ComplianceJudgment · ComplianceJudgmentGround (승인 시 조회용 행, C12)
+### ComplianceJudgment (승인 시 조회용 행, C12)
 
 | 필드 | 타입 | 규칙 |
 | --- | --- | --- |
@@ -182,9 +184,14 @@ CitationRef = { code, versionNo, target: 'version'|'checklist'|'finding', no? }
 | value | enum compliant·noncompliant·exception·na | |
 | required | boolean | B-n은 항상 true |
 
+### ComplianceJudgmentGround (승인 시 조회용 행, C12)
+
 | 필드 | 타입 | 규칙 |
 | --- | --- | --- |
-| versionId, itemKey, groundArtifactId, groundVersionNo, groundItemNo | | PK(groundItemNo 없으면 0) |
+| versionId, itemKey | | PK 일부 |
+| groundArtifactId | uuid | PK 일부, 근거 원칙·기준선 |
+| groundVersionNo | int | PK 일부 |
+| groundItemNo | int | PK 일부, 기준선 항목 번호(원칙은 0) |
 
 인덱스는 judgment(value), judgment_ground(groundArtifactId, groundItemNo)다.
 
@@ -201,7 +208,8 @@ CitationRef = { code, versionNo, target: 'version'|'checklist'|'finding', no? }
 | adrArtifactId, adrVersionNo | null | kind = adr |
 | reason | text, null | kind = own |
 | expiresOn | date, null | kind = own. 승인일 + 12개월 이내 |
-| expiringNotifiedAt, expiredAt | timestamptz, null | cron 멱등 |
+| expiringNotifiedAt | timestamptz, null | 만료 30일 전 알림 1회(cron 멱등) |
+| expiredAt | timestamptz, null | 만료일 할 일 1회(cron 멱등) |
 
 인덱스는 (assessmentId), (expiresOn)이다.
 
@@ -218,7 +226,8 @@ CitationRef = { code, versionNo, target: 'version'|'checklist'|'finding', no? }
 | assigneeId | uuid | 평가를 볼 수 있는 수행팀·아키텍트 |
 | dueOn | date | 필수 |
 | status | enum open·resolved·closed | |
-| remindedAt, overdueAt | timestamptz, null | cron 멱등 |
+| remindedAt | timestamptz, null | 기한 3일 전 알림 1회(cron 멱등) |
+| overdueAt | timestamptz, null | 기한 지남 할 일 1회(cron 멱등) |
 | createdBy, createdAt, updatedAt | | |
 
 인덱스는 (assessmentId, status), (assigneeId, status), (status, dueOn)이다.
