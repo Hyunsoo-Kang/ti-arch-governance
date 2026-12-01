@@ -2559,6 +2559,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/advisor/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Attachments_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/attachments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Attachments_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/attachments/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Attachments_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5399,9 +5447,18 @@ export interface components {
             rows: components["schemas"]["AssessmentProgressDto"][];
             stamp: components["schemas"]["ExportStampDto"];
         };
+        AttachmentUseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            sendMode: "original" | "masked_text";
+            /** @description 그림·개인정보 원본 전송 확인(FR-001b) */
+            confirmedUnmasked: boolean;
+        };
         CreateAdviceDto: {
             /** @enum {string} */
             kind: "advice";
+            attachments?: components["schemas"]["AttachmentUseDto"][];
             requirement?: string;
             /** @enum {string|null} */
             divisionCode?: "COMMON" | "FIN" | "AIR" | "LOG" | "MOB" | null;
@@ -5468,6 +5525,23 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        /** @enum {string} */
+        AttachmentMediaType: "pdf" | "docx" | "pptx" | "png" | "jpeg";
+        AttachmentDto: {
+            /** Format: uuid */
+            id: string;
+            fileName: string;
+            mediaType: components["schemas"]["AttachmentMediaType"];
+            sizeBytes: number;
+            pageCount: number | null;
+            hasImages: boolean;
+            textRedactions: components["schemas"]["RedactionsDto"];
+            /** @description PDF 원본 전송 시 가릴 수 없는 개인정보가 있음 */
+            pdfTextHasPersonalData: boolean;
+            /** @enum {string} */
+            status: "uploaded" | "ready" | "rejected";
+            rejectReason: string | null;
         };
         ClaimTechnologyDto: {
             id: string | null;
@@ -5555,6 +5629,7 @@ export interface components {
             requirement: string;
             redactions: components["schemas"]["RedactionsDto"];
             system: components["schemas"]["AiSystemRefDto"] | null;
+            attachments: components["schemas"]["AttachmentDto"][];
             /** @enum {string|null} */
             providerNote: "fallback" | null;
             limitReached: boolean;
@@ -5584,6 +5659,19 @@ export interface components {
             truncated: boolean;
             durationMs: number;
             error: string | null;
+        };
+        IssueAttachmentDto: {
+            fileName: string;
+            mediaType: components["schemas"]["AttachmentMediaType"];
+            sizeBytes: number;
+        };
+        IssuedAttachmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description 브라우저가 PUT으로 직접 올린다 */
+            uploadUrl: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
     };
     responses: never;
@@ -16402,6 +16490,162 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ToolCallDto"][];
                 };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Attachments_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueAttachmentDto"];
+            };
+        };
+        responses: {
+            /** @description 업로드 준비 — 서명 업로드 URL(FR-001a, research R4) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedAttachmentDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Attachments_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 올린 뒤 확인: 형식·크기·쪽 수·암호 검사, 가림 개수 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Attachments_download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 원본 서명 URL(5분)로 이동 — 업로더·감사자만(FR-001b) */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description RFC 9457 Problem Details */
             401: {

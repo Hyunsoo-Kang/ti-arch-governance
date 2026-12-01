@@ -142,7 +142,7 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Tests for User Story 1
 
-- [ ] T024 [P] [US1] 에이전트 실행기 단위 테스트(R2, 각본 모델 가짜 저장소): 범위 확인 단계는 범위 도구만 허용, 범위가 주어지면 건너뜀, 도구 30회·120초 한도 → 제출만 허용한 마지막 단계와 `AiRequest.limit_reached`, 제출 없음·스키마 실패 → 한 번 되돌려 보내고 다시 실패면 `AiRequest.failure = invalid_output`, 도구 오류는 에이전트에 오류로 돌려주고 호출 수에 포함: `apps/api/src/modules/advisor/application/agent-runner.spec.ts`
+- [X] T024 [P] [US1] 에이전트 실행기 단위 테스트(R2, 각본 모델 가짜 저장소): 범위 확인 단계는 범위 도구만 허용, 범위가 주어지면 건너뜀, 도구 30회·120초 한도 → 제출만 허용한 마지막 단계와 `AiRequest.limit_reached`, 제출 없음·스키마 실패 → 한 번 되돌려 보내고 다시 실패면 `AiRequest.failure = invalid_output`, 도구 오류는 에이전트에 오류로 돌려주고 호출 수에 포함: `apps/api/src/modules/advisor/application/agent-runner.spec.ts`
 - [X] T025 [P] [US1] 기술 판정 후처리 단위 테스트(FR-003): AI "권장" + 기준선 금지 → `basis=baseline`·`conflict=true`, 기준선에 없는 기술 → `basis=ai_opinion`, 기한 지난 퇴출 예정 → avoid 쪽 판정: `apps/api/src/modules/advisor/application/technology-review.spec.ts`
 - [X] T026 [US1] 통합 테스트(US1): `apps/api/test/integration/advisor.int.spec.ts`
   - 범위 없이 요청 → 202 → `awaiting_scope`와 `proposedScope` → 범위 확인 → `completed`, 결과 다섯 구역
@@ -242,8 +242,8 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Tests
 
-- [ ] T046 [P] [US1] 추출기 단위 테스트(고정 파일): PPTX 슬라이드별 텍스트(도형 안 글)·내장 그림·슬라이드 수, DOCX 단락·그림, PDF 텍스트·쪽 수, 암호 걸린 파일·손상 파일 탐지, 매직 바이트로 형식 확인(`AiAttachment.media_type`): `apps/api/src/modules/advisor/infrastructure/extractors/extractors.spec.ts`, `apps/api/test/fixtures/advisor/`
-- [ ] T047 [US1] 통합 테스트(첨부·제공자): `apps/api/test/integration/advisor.int.spec.ts`
+- [X] T046 [P] [US1] 추출기 단위 테스트(고정 파일): PPTX 슬라이드별 텍스트(도형 안 글)·내장 그림·슬라이드 수, DOCX 단락·그림, PDF 텍스트·쪽 수, 암호 걸린 파일·손상 파일 탐지, 매직 바이트로 형식 확인(`AiAttachment.media_type`): `apps/api/src/modules/advisor/infrastructure/extractors/extractors.spec.ts`, `apps/api/test/fixtures/advisor/`
+- [X] T047 [US1] 통합 테스트(첨부·제공자): `apps/api/test/integration/advisor.int.spec.ts`
   - 업로드 준비 → 로컬 업로드 → 확인: 형식·크기(`AiAttachment.size_bytes`)·쪽 수(`AiAttachment.page_count` ≤ 100)·암호 거부 422 `attachment-rejected`, 요청당 5개 초과 422
   - 그림 있음(`AiAttachment.has_images`)인데 `AiAttachment.confirmed_unmasked=false` → 422, PDF 개인정보 → `AiAttachment.send_mode` 선택 필요
   - `masked_text` 모드는 원본 파트를 보내지 않음(각본 모델이 받은 파트로 확인)
@@ -255,19 +255,19 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Implementation
 
-- [ ] T048 [P] [US1] 추출기(R7): PDF(`unpdf` 텍스트·쪽 수·암호), PPTX·DOCX(`fflate`+`fast-xml-parser` 텍스트·내장 png/jpg·슬라이드 번호), 형식 판별: `apps/api/src/modules/advisor/infrastructure/extractors/pdf.ts`, `pptx.ts`, `docx.ts`, `detect.ts`
-- [ ] T049 [US1] 첨부 서비스·컨트롤러
+- [X] T048 [P] [US1] 추출기(R7): PDF(`unpdf` 텍스트·쪽 수·암호), PPTX·DOCX(`fflate`+`fast-xml-parser` 텍스트·내장 png/jpg·슬라이드 번호), 형식 판별: `apps/api/src/modules/advisor/infrastructure/extractors/pdf.ts`, `pptx.ts`, `docx.ts`, `detect.ts`
+- [X] T049 [US1] 첨부 서비스·컨트롤러
   - 업로드 준비(서명 URL)·확인(검사·`AiAttachment.text_redactions`·`AiAttachment.status`·`AiAttachment.reject_reason`)·내려받기(302 서명 URL 5분)·미연결 정리
   - 요청 생성 시 `AttachmentUse`(전송 방식·확인) 검증과 연결, `AiAttachment.file_name` 200자
   - 파일: `apps/api/src/modules/advisor/application/attachments.service.ts`, `apps/api/src/modules/advisor/presentation/attachments.controller.ts`
-- [ ] T050 [P] [US1] Supabase Storage 어댑터(R4, REST `fetch`, 비공개 버킷 `advisor-attachments`): `apps/api/src/modules/advisor/infrastructure/supabase-storage.ts`
-- [ ] T051 [US1] 모델 입력 파트 구성: PDF·이미지 원본 파트, PPTX·DOCX 슬라이드별 텍스트(가림)+그림 파트, `[파일명 p.N]` 머리표, 결과 `sourceRefs` 검증: `apps/api/src/modules/advisor/application/input-parts.ts`, `apps/api/src/modules/advisor/application/agent-runner.ts`
-- [ ] T052 [US1] 실제 제공자(R1·R3)
+- [X] T050 [P] [US1] Supabase Storage 어댑터(R4, REST `fetch`, 비공개 버킷 `advisor-attachments`): `apps/api/src/modules/advisor/infrastructure/supabase-storage.ts`
+- [X] T051 [US1] 모델 입력 파트 구성: PDF·이미지 원본 파트, PPTX·DOCX 슬라이드별 텍스트(가림)+그림 파트, `[파일명 p.N]` 머리표, 결과 `sourceRefs` 검증: `apps/api/src/modules/advisor/application/input-parts.ts`, `apps/api/src/modules/advisor/application/agent-runner.ts`
+- [X] T052 [US1] 실제 제공자(R1·R3)
   - AI SDK 어댑터: 설정(`AiSettings.primary_provider`·`AiSettings.primary_model`·`AiSettings.fallback_provider`·`AiSettings.fallback_model`)으로 Claude·Gemini 선택, 실패 시 대체 한 번, 실제 응답 제공자·모델 기록
   - `VercelRunner`(`waitUntil`), api 함수 `maxDuration` 300
   - 파일: `apps/api/src/modules/advisor/infrastructure/ai-sdk-model.ts`, `apps/api/src/modules/advisor/infrastructure/vercel-runner.ts`, `apps/api/vercel.json`
-- [ ] T053 [P] [US1] 스모크 스크립트 `advisor:smoke`(키 있을 때만, 고정 요구사항 3개 → 상태·확인률·소요 출력, CI 제외): `apps/api/scripts/advisor-smoke.ts`, `apps/api/package.json`
-- [ ] T054 [US1] 웹 첨부: 끌어 놓기·파일 고르기, 서명 URL로 직접 PUT(진행률), 확인 결과(쪽 수·거부 사유), 그림 원본 전송 확인 대화상자, PDF 전송 방식 선택, "도형 구성도는 PDF로" 안내, 결과의 "자료 p.N" 표시·원본 열기: `apps/web/src/features/advisor/attachment-picker.tsx`, `attachment-confirm-dialog.tsx`, `request-form.tsx`, `claim-item.tsx`
+- [X] T053 [P] [US1] 스모크 스크립트 `advisor:smoke`(키 있을 때만, 고정 요구사항 3개 → 상태·확인률·소요 출력, CI 제외): `apps/api/scripts/advisor-smoke.ts`, `apps/api/package.json`
+- [X] T054 [US1] 웹 첨부: 끌어 놓기·파일 고르기, 서명 URL로 직접 PUT(진행률), 확인 결과(쪽 수·거부 사유), 그림 원본 전송 확인 대화상자, PDF 전송 방식 선택, "도형 구성도는 PDF로" 안내, 결과의 "자료 p.N" 표시·원본 열기: `apps/web/src/features/advisor/attachment-picker.tsx`, `attachment-confirm-dialog.tsx`, `request-form.tsx`, `claim-item.tsx`
 
 **Checkpoint**: P1 MVP 완성 — 파일까지 넣어 실제 Claude 권고를 받는다.
 

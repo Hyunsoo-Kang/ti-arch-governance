@@ -3498,7 +3498,8 @@
       "areas": "관심 영역(선택)",
       "usage": "오늘 {used}/{limit}회 사용",
       "submit": "권고 받기",
-      "sent": "요청했습니다"
+      "sent": "요청했습니다",
+      "files": "자료 파일(선택)"
     },
     "request": {
       "title": "아키텍처 권고",
@@ -3541,7 +3542,9 @@
         "get_system": "시스템 읽기",
         "check_technologies": "기준선 대조"
       },
-      "lead": "요구사항에 맞춰 승인된 거버넌스 데이터를 근거로 정리한 권고입니다. 공식 기록 반영은 사람이 확인해서 합니다."
+      "lead": "요구사항에 맞춰 승인된 거버넌스 데이터를 근거로 정리한 권고입니다. 공식 기록 반영은 사람이 확인해서 합니다.",
+      "pages": "{n}쪽",
+      "files": "보낸 자료"
     },
     "scope": {
       "title": "부문·프로젝트를 확인해 주세요",
@@ -3641,6 +3644,26 @@
         "status": "상태",
         "verified": "확인률"
       }
+    },
+    "attach": {
+      "drop": "RFP·제안 자료를 끌어 놓거나 눌러서 고르세요",
+      "limits": "PDF·Word·PowerPoint·PNG·JPG · 5개까지 · 파일당 20MB · 100쪽까지",
+      "shapesHint": "도형으로 그린 구성도는 PDF로 내보내 올리면 더 정확하게 읽습니다.",
+      "uploading": "올리는 중",
+      "pages": "{n}쪽",
+      "masked": "가린 항목 {n}개",
+      "remove": "{name} 빼기",
+      "sendMode": "보내는 방식",
+      "mode": {
+        "original": "원본(그림 포함)",
+        "masked_text": "가린 글만"
+      },
+      "consent": "그림을 가리지 않고 원본으로 보내는 데 동의",
+      "consentImages": "파일 속 그림·스캔 이미지는 자동으로 가릴 수 없습니다. 원본 그대로 AI 제공자에게 보냅니다.",
+      "consentPersonal": "PDF 안에 개인정보로 보이는 글이 있습니다. 원본을 보내면 가리지 못합니다. 가린 글만 보내려면 위에서 바꾸세요.",
+      "tooBig": "20MB가 넘습니다",
+      "badType": "지원하지 않는 형식입니다",
+      "uploadFailed": "올리지 못했습니다"
     }
   },
   "projects": {

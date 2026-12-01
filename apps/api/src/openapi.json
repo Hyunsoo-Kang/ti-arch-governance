@@ -14905,6 +14905,190 @@
           "advisor"
         ]
       }
+    },
+    "/api/v1/advisor/attachments": {
+      "post": {
+        "operationId": "Attachments_issue",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueAttachmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "업로드 준비 — 서명 업로드 URL(FR-001a, research R4)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedAttachmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/attachments/{id}/confirm": {
+      "post": {
+        "operationId": "Attachments_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "올린 뒤 확인: 형식·크기·쪽 수·암호 검사, 가림 개수",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/attachments/{id}/download": {
+      "get": {
+        "operationId": "Attachments_download",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "원본 서명 URL(5분)로 이동 — 업로더·감사자만(FR-001b)"
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
     }
   },
   "info": {
@@ -26612,6 +26796,31 @@
           "stamp"
         ]
       },
+      "AttachmentUseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sendMode": {
+            "type": "string",
+            "enum": [
+              "original",
+              "masked_text"
+            ]
+          },
+          "confirmedUnmasked": {
+            "type": "boolean",
+            "description": "그림·개인정보 원본 전송 확인(FR-001b)"
+          }
+        },
+        "required": [
+          "id",
+          "sendMode",
+          "confirmedUnmasked"
+        ]
+      },
       "CreateAdviceDto": {
         "type": "object",
         "properties": {
@@ -26620,6 +26829,13 @@
             "enum": [
               "advice"
             ]
+          },
+          "attachments": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttachmentUseDto"
+            }
           },
           "requirement": {
             "type": "string",
@@ -26906,6 +27122,80 @@
         "required": [
           "id",
           "name"
+        ]
+      },
+      "AttachmentMediaType": {
+        "type": "string",
+        "enum": [
+          "pdf",
+          "docx",
+          "pptx",
+          "png",
+          "jpeg"
+        ]
+      },
+      "AttachmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "mediaType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttachmentMediaType"
+              }
+            ]
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "pageCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hasImages": {
+            "type": "boolean"
+          },
+          "textRedactions": {
+            "$ref": "#/components/schemas/RedactionsDto"
+          },
+          "pdfTextHasPersonalData": {
+            "type": "boolean",
+            "description": "PDF 원본 전송 시 가릴 수 없는 개인정보가 있음"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "uploaded",
+              "ready",
+              "rejected"
+            ]
+          },
+          "rejectReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "fileName",
+          "mediaType",
+          "sizeBytes",
+          "pageCount",
+          "hasImages",
+          "textRedactions",
+          "pdfTextHasPersonalData",
+          "status",
+          "rejectReason"
         ]
       },
       "ClaimTechnologyDto": {
@@ -27303,6 +27593,12 @@
               }
             ]
           },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttachmentDto"
+            }
+          },
           "providerNote": {
             "type": [
               "string",
@@ -27367,6 +27663,7 @@
           "requirement",
           "redactions",
           "system",
+          "attachments",
           "providerNote",
           "limitReached",
           "excludedByPolicy",
@@ -27456,6 +27753,54 @@
           "truncated",
           "durationMs",
           "error"
+        ]
+      },
+      "IssueAttachmentDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "mediaType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttachmentMediaType"
+              }
+            ]
+          },
+          "sizeBytes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20971520
+          }
+        },
+        "required": [
+          "fileName",
+          "mediaType",
+          "sizeBytes"
+        ]
+      },
+      "IssuedAttachmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "description": "브라우저가 PUT으로 직접 올린다"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "uploadUrl",
+          "expiresAt"
         ]
       }
     }

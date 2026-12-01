@@ -13,6 +13,7 @@ import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
+import { AttachmentPicker, needsConsent, type PickedAttachment } from './attachment-picker'
 
 const MAX = 30_000
 const AUTO = '__auto__'
@@ -28,6 +29,7 @@ export function RequestForm({ divisions }: { divisions: { code: string; name: st
   const [division, setDivision] = useState<string>(AUTO)
   const [project, setProject] = useState<string | null>(null)
   const [areas, setAreas] = useState<(typeof AREAS)[number][]>([])
+  const [files, setFiles] = useState<PickedAttachment[]>([])
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
   const usage = useQuery({
@@ -35,7 +37,12 @@ export function RequestForm({ divisions }: { divisions: { code: string; name: st
     queryFn: () => unwrap(api.GET('/api/v1/advisor/requests', { params: { query: { limit: 1 } } })),
   })
   const left = MAX - requirement.length
-  const ready = requirement.trim().length > 0 && left >= 0
+  const readyFiles = files.filter((f) => f.state === 'ready' && f.attachment)
+  const ready =
+    (requirement.trim().length > 0 || readyFiles.length > 0) &&
+    left >= 0 &&
+    !files.some((f) => f.state === 'uploading') &&
+    !files.some((f) => needsConsent(f) && !f.confirmed)
 
   async function submit() {
     setState('loading')
@@ -45,10 +52,19 @@ export function RequestForm({ divisions }: { divisions: { code: string; name: st
         api.POST('/api/v1/advisor/requests', {
           body: {
             kind: 'advice',
-            requirement: requirement.trim(),
+            ...(requirement.trim() ? { requirement: requirement.trim() } : {}),
             ...(division !== AUTO ? { divisionCode: division as DivisionCode } : {}),
             ...(project ? { projectCode: project } : {}),
             ...(areas.length > 0 ? { areas } : {}),
+            ...(readyFiles.length > 0
+              ? {
+                  attachments: readyFiles.map((f) => ({
+                    id: f.attachment?.id ?? '',
+                    sendMode: f.sendMode,
+                    confirmedUnmasked: f.confirmed,
+                  })),
+                }
+              : {}),
           },
         }),
       )
@@ -86,6 +102,11 @@ export function RequestForm({ divisions }: { divisions: { code: string; name: st
           {t('left', { n: left.toLocaleString() })}
         </span>
       </label>
+
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-black text-brand">{t('files')}</span>
+        <AttachmentPicker value={files} onChange={setFiles} />
+      </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <SpringDropdown

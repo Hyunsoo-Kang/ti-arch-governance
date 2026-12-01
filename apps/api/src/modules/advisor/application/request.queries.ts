@@ -9,6 +9,7 @@ import { displayId, isStalled, type RequestStatus } from '../domain/request.js'
 import { AdvisorStore, type RequestRow, requestSelect } from '../infrastructure/advisor.store.js'
 import { kstDayStart } from '../domain/quota.js'
 import type { Prisma } from '../../../generated/prisma/client.js'
+import { AttachmentsService } from './attachments.service.js'
 import { RequestService } from './request.service.js'
 
 export interface ClaimView extends Omit<StoredClaim, 'citations'> {
@@ -30,6 +31,7 @@ export class RequestQueries {
     @Inject(AdvisorStore) private readonly store: AdvisorStore,
     @Inject(RequestService) private readonly requests: RequestService,
     @Inject(Database) private readonly db: Database,
+    @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
   ) {}
 
   async detail(actor: Subject, id: string) {
@@ -51,6 +53,7 @@ export class RequestQueries {
       requirement: request.requirementText,
       redactions: { ...emptyRedactions(), ...(request.redactions as Partial<Redactions>) },
       system: request.system,
+      attachments: await this.attachments.views(id),
       providerNote: request.fallbackUsed ? 'fallback' : null,
       limitReached: request.limitReached,
       excludedByPolicy: request.excludedByPolicy,

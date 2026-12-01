@@ -15,7 +15,10 @@ import { RequestQueries } from './application/request.queries.js'
 import { RequestService } from './application/request.service.js'
 import { TechnologyReview } from './application/technology-review.js'
 import { TransferPolicy } from './application/transfer-policy.js'
+import { AttachmentsService } from './application/attachments.service.js'
 import { AdvisorStore } from './infrastructure/advisor.store.js'
+import { SupabaseStorage } from './infrastructure/supabase-storage.js'
+import { AttachmentsController } from './presentation/attachments.controller.js'
 import { AdvisorController } from './presentation/advisor.controller.js'
 import { APP_CONFIG } from '../../shared/config/config.module.js'
 import type { AppConfig } from '../../shared/config/config.schema.js'
@@ -23,7 +26,8 @@ import { ADVISOR_MODEL, BACKGROUND_RUNNER, OBJECT_STORAGE } from './application/
 import { InlineRunner } from './infrastructure/inline-runner.js'
 import { LocalStorage, NoStorage } from './infrastructure/local-storage.js'
 import { ScriptedModel } from './infrastructure/scripted-model.js'
-import { UnconfiguredModel } from './infrastructure/unconfigured-model.js'
+import { AiSdkModel } from './infrastructure/ai-sdk-model.js'
+import { VercelRunner } from './infrastructure/vercel-runner.js'
 import { DevStorageController } from './presentation/dev-storage.controller.js'
 
 /** AI 아키텍처 권고·초안 점검(007): 요청·에이전트 조사·인용 검증·첨부·출처·설정 */
@@ -37,9 +41,10 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     TaxonomyModule,
     UsersModule,
   ],
-  controllers: [AdvisorController, DevStorageController],
+  controllers: [AdvisorController, AttachmentsController, DevStorageController],
   providers: [
     AdvisorStore,
+    AttachmentsService,
     AdvisorTools,
     AgentRunner,
     ArtifactDigests,
@@ -55,15 +60,28 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
       provide: ADVISOR_MODEL,
       inject: [APP_CONFIG, ScriptedModel],
       useFactory: (config: AppConfig, scripted: ScriptedModel) =>
-        config.AI_PROVIDER === 'scripted' ? scripted : new UnconfiguredModel(),
+        config.AI_PROVIDER === 'scripted'
+          ? scripted
+          : new AiSdkModel({
+              anthropic: config.ANTHROPIC_API_KEY,
+              google: config.GOOGLE_GENERATIVE_AI_API_KEY,
+            }),
     },
     {
       provide: OBJECT_STORAGE,
       inject: [APP_CONFIG],
       useFactory: (config: AppConfig) =>
-        config.OBJECT_STORAGE === 'local' ? new LocalStorage(config) : new NoStorage(),
+        config.OBJECT_STORAGE === 'local'
+          ? new LocalStorage(config)
+          : config.OBJECT_STORAGE === 'supabase' && config.SUPABASE_URL && config.SUPABASE_SERVICE_ROLE_KEY
+            ? new SupabaseStorage(config.SUPABASE_URL, config.SUPABASE_SERVICE_ROLE_KEY)
+            : new NoStorage(),
     },
-    { provide: BACKGROUND_RUNNER, useExisting: InlineRunner },
+    {
+      provide: BACKGROUND_RUNNER,
+      inject: [InlineRunner],
+      useFactory: (inline: InlineRunner) => (process.env['VERCEL'] ? new VercelRunner() : inline),
+    },
   ],
 })
 export class AdvisorModule {}

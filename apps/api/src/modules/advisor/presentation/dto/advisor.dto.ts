@@ -3,6 +3,7 @@ import { Type } from 'class-transformer'
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -14,6 +15,7 @@ import {
   MaxLength,
   Min,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator'
 import { DIVISION_CODES } from '../../../../shared/authz/index.js'
 import { PROJECT_KEY } from '../../../../shared/http/project-key.js'
@@ -31,8 +33,63 @@ const STATUSES = [
 ] as const
 const AREAS = ['AA', 'TA', 'DA'] as const
 
+const MEDIA = ['pdf', 'docx', 'pptx', 'png', 'jpeg'] as const
+
+export class RedactionsDto {
+  @ApiProperty() phone: number
+  @ApiProperty() email: number
+  @ApiProperty() rrn: number
+  @ApiProperty() card: number
+  @ApiProperty() account: number
+}
+
+export class AttachmentUseDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() id: string
+  @ApiProperty({ enum: ['original', 'masked_text'] }) @IsIn(['original', 'masked_text']) sendMode:
+    'original' | 'masked_text'
+  @ApiProperty({ description: '그림·개인정보 원본 전송 확인(FR-001b)' })
+  @IsBoolean()
+  confirmedUnmasked: boolean
+}
+
+export class IssueAttachmentDto {
+  @ApiProperty({ maxLength: 200 }) @IsString() @Length(1, 200) fileName: string
+  @ApiProperty({ enum: MEDIA, enumName: 'AttachmentMediaType' })
+  @IsIn(MEDIA)
+  mediaType: (typeof MEDIA)[number]
+  @ApiProperty({ minimum: 1, maximum: 20971520 }) @IsInt() @Min(1) @Max(20971520) sizeBytes: number
+}
+
+export class IssuedAttachmentDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty({ description: '브라우저가 PUT으로 직접 올린다' }) uploadUrl: string
+  @ApiProperty({ format: 'date-time' }) expiresAt: string
+}
+
+export class AttachmentDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty() fileName: string
+  @ApiProperty({ enum: MEDIA, enumName: 'AttachmentMediaType' }) mediaType: string
+  @ApiProperty() sizeBytes: number
+  @ApiProperty({ type: Number, nullable: true }) pageCount: number | null
+  @ApiProperty() hasImages: boolean
+  @ApiProperty({ type: RedactionsDto }) textRedactions: RedactionsDto
+  @ApiProperty({ description: 'PDF 원본 전송 시 가릴 수 없는 개인정보가 있음' })
+  pdfTextHasPersonalData: boolean
+  @ApiProperty({ enum: ['uploaded', 'ready', 'rejected'] }) status: string
+  @ApiProperty({ type: String, nullable: true }) rejectReason: string | null
+}
+
 export class CreateAdviceDto {
   @ApiProperty({ enum: ['advice'] }) @IsIn(['advice']) kind: 'advice'
+
+  @ApiPropertyOptional({ type: [AttachmentUseDto], maxItems: 5 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @ValidateNested({ each: true })
+  @Type(() => AttachmentUseDto)
+  attachments?: AttachmentUseDto[]
 
   @ApiPropertyOptional({ maxLength: 30000 })
   @IsOptional()
@@ -86,14 +143,6 @@ export class FeedbackDto {
   @ApiProperty({ enum: ['helpful', 'not_helpful'] }) @IsIn(['helpful', 'not_helpful']) rating:
     'helpful' | 'not_helpful'
   @ApiPropertyOptional({ maxLength: 500 }) @IsOptional() @IsString() @Length(0, 500) comment?: string
-}
-
-export class RedactionsDto {
-  @ApiProperty() phone: number
-  @ApiProperty() email: number
-  @ApiProperty() rrn: number
-  @ApiProperty() card: number
-  @ApiProperty() account: number
 }
 
 export class AiProgressDto {
@@ -200,6 +249,7 @@ export class AiRequestDto extends AiRequestSummaryDto {
   @ApiProperty({ description: '가린 요구사항(요청자·감사자만)' }) requirement: string
   @ApiProperty({ type: RedactionsDto }) redactions: RedactionsDto
   @ApiProperty({ type: AiSystemRefDto, nullable: true }) system: AiSystemRefDto | null
+  @ApiProperty({ type: [AttachmentDto] }) attachments: AttachmentDto[]
   @ApiProperty({ type: String, nullable: true, enum: ['fallback'] }) providerNote: string | null
   @ApiProperty() limitReached: boolean
   @ApiProperty() excludedByPolicy: number

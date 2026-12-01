@@ -5,6 +5,7 @@ import {
   type ScriptContext,
   ScriptedModel,
 } from '../../src/modules/advisor/infrastructure/scripted-model.js'
+import { docx, pdf, pptx } from '../fixtures/advisor/documents.js'
 import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import { ownerDb, resetDatabase } from '../support/db.js'
 import { createUser, type TestUser } from '../support/session.js'
@@ -473,6 +474,156 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
       await ownerDb().aiSettings.update({ where: { id: 1 }, data: { enabled: false } })
       await ask(finTA, { requirement: '꺼짐 후', divisionCode: 'FIN' }, 503)
       await read(finTA, id)
+    })
+  })
+
+  describe('US1 첨부·멀티모달과 대체 제공자 (Phase 6)', () => {
+    const upload = async (user: TestUser, fileName: string, mediaType: string, bytes: Uint8Array) => {
+      const issued = (
+        await call('post', '/advisor/attachments', user)
+          .send({ fileName, mediaType, sizeBytes: bytes.length })
+          .expect(201)
+      ).body as { id: string; uploadUrl: string }
+      await t
+        .http()
+        .put(issued.uploadUrl)
+        .set('Origin', TEST_ORIGIN)
+        .set('Cookie', user.cookie)
+        .set('Content-Type', 'application/octet-stream')
+        .send(Buffer.from(bytes))
+        .expect(204)
+      return issued.id
+    }
+    const confirm = (user: TestUser, id: string, status = 200) =>
+      call('post', `/advisor/attachments/${id}/confirm`, user).expect(status)
+
+    it('PPTX를 올려 확인하고, 그림이 있으면 원본 전송 확인이 필요하며 슬라이드 파트가 모델에 간다', async () => {
+      const id = await upload(
+        finTA,
+        'RFP.pptx',
+        'pptx',
+        pptx([{ text: ['구성도 WAS→DB', '담당 010-9999-8888'], image: true }, { text: ['일정'] }]),
+      )
+      const ready = (await confirm(finTA, id)).body as {
+        status: string
+        pageCount: number
+        hasImages: boolean
+        textRedactions: { phone: number }
+      }
+      expect(ready).toMatchObject({
+        status: 'ready',
+        pageCount: 2,
+        hasImages: true,
+        textRedactions: { phone: 1 },
+      })
+
+      await ask(
+        finTA,
+        { divisionCode: 'FIN', attachments: [{ id, sendMode: 'original', confirmedUnmasked: false }] },
+        400,
+      )
+      scripted.next({
+        steps: [
+          {
+            tool: 'submit_advice',
+            input: {
+              summary: '첨부',
+              principles: [],
+              technologies: [],
+              decisions: [],
+              similar: [],
+              risks: [
+                {
+                  statement: '자료 1쪽 구성도',
+                  rationale: 'r',
+                  confidence: 'low',
+                  citations: [],
+                  sourceRefs: [
+                    { attachmentId: id, page: 1 },
+                    { attachmentId: id, page: 9 },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      })
+      const created = await ask(finTA, {
+        divisionCode: 'FIN',
+        attachments: [{ id, sendMode: 'original', confirmedUnmasked: true }],
+      })
+      const result = await read(finTA, created.id)
+      expect(result.status).toBe('completed')
+      const sent = scripted.calls.at(-1)?.parts ?? []
+      expect(sent.some((p) => p.type === 'file' && p.mediaType === 'image/png')).toBe(true)
+      const texts = sent.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n')
+      expect(texts).toContain(`[파일 ${id} "RFP.pptx" p.2]`)
+      expect(texts).not.toContain('9999-8888')
+      expect(
+        (result.advice?.sections.risks[0] as unknown as { sourceRefs: { page: number }[] }).sourceRefs,
+      ).toEqual([{ attachmentId: id, page: 1 }])
+      await ask(
+        finTA,
+        { divisionCode: 'FIN', attachments: [{ id, sendMode: 'original', confirmedUnmasked: true }] },
+        400,
+      )
+
+      const audit = await ownerDb().auditEntry.findFirstOrThrow({
+        where: { action: 'advisor.requested', targetId: created.id },
+      })
+      expect(JSON.stringify(audit.after)).toContain('RFP.pptx')
+    })
+
+    it('가린 글만 보내면 그림 파트를 보내지 않는다(DOCX)', async () => {
+      const id = await upload(finTA, '요구사항.docx', 'docx', docx(['요구사항 본문'], true))
+      await confirm(finTA, id)
+      await ask(finTA, {
+        divisionCode: 'FIN',
+        attachments: [{ id, sendMode: 'masked_text', confirmedUnmasked: false }],
+      })
+      await runner.settle()
+      const sent = scripted.calls.at(-1)?.parts ?? []
+      expect(sent.some((p) => p.type === 'file')).toBe(false)
+      expect(sent.some((p) => p.type === 'text' && p.text.includes('요구사항 본문'))).toBe(true)
+    })
+
+    it('형식이 다르거나 암호가 걸렸거나 100쪽이 넘으면 거부하고, 원본은 업로더·감사자만 받는다', async () => {
+      const fake = await upload(finTA, 'a.pdf', 'pdf', new TextEncoder().encode('not a pdf'))
+      expect((await confirm(finTA, fake, 422)).body).toMatchObject({ reason: 'type' })
+      const ole = await upload(finTA, 'old.pptx', 'pptx', new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 1, 2]))
+      expect((await confirm(finTA, ole, 422)).body).toMatchObject({ reason: 'encrypted' })
+      const big = await upload(
+        finTA,
+        'big.pptx',
+        'pptx',
+        pptx(Array.from({ length: 101 }, () => ({ text: ['x'] }))),
+      )
+      expect((await confirm(finTA, big, 422)).body).toMatchObject({ reason: 'pages' })
+
+      const ok = await upload(finTA, 'rfp.pdf', 'pdf', pdf(['RFP page one']))
+      expect((await confirm(finTA, ok)).body).toMatchObject({ pageCount: 1, status: 'ready' })
+      await confirm(delivery, ok, 404)
+      await call('get', `/advisor/attachments/${ok}/download`, finTA).expect(302)
+      await call('get', `/advisor/attachments/${ok}/download`, delivery).expect(404)
+      await call('get', `/advisor/attachments/${ok}/download`, auditor).expect(302)
+    })
+
+    it('기본 제공자가 실패하면 대체 제공자로 끝내고, 대체가 없으면 provider_error', async () => {
+      await ownerDb().aiSettings.update({
+        where: { id: 1 },
+        data: { fallbackProvider: 'google', fallbackModel: 'gemini-test' },
+      })
+      const ok = await ask(finTA, { requirement: '대체 #scenario:provider-down', divisionCode: 'FIN' })
+      expect(await read(finTA, ok.id)).toMatchObject({ status: 'completed', providerNote: 'fallback' })
+      await ownerDb().aiSettings.update({
+        where: { id: 1 },
+        data: { fallbackProvider: null, fallbackModel: null },
+      })
+      const failed = await ask(finTA, {
+        requirement: '대체 없음 #scenario:provider-down',
+        divisionCode: 'FIN',
+      })
+      expect(await read(finTA, failed.id)).toMatchObject({ status: 'failed', failure: 'provider_error' })
     })
   })
 

@@ -325,7 +325,11 @@ function AdviceView({ request, advice }: { request: AiRequest; advice: NonNullab
               ) : (
                 <ol className="divide-y">
                   {claims.map((c) => (
-                    <ClaimItem key={c.key} claim={c} />
+                    <ClaimItem
+                      key={c.key}
+                      claim={c}
+                      attachmentName={(id) => request.attachments.find((a) => a.id === id)?.fileName ?? id}
+                    />
                   ))}
                 </ol>
               )}
@@ -365,16 +369,40 @@ function Requirement({ request }: { request: AiRequest }) {
   const t = useTranslations('advisor.request')
   const masked = Object.values(request.redactions).reduce((a, b) => a + b, 0)
   return (
-    <details className="group rounded-2xl border bg-background p-5">
-      <summary className="cursor-pointer text-sm font-bold text-foreground">
-        {t('requirement')}
-        {masked > 0 ? (
-          <span className="ml-2 text-xs font-medium text-muted">{t('masked', { n: masked })}</span>
-        ) : null}
-      </summary>
-      <p className="mt-3 max-h-96 overflow-y-auto text-sm leading-7 whitespace-pre-line text-muted">
-        {request.requirement}
-      </p>
-    </details>
+    <div className="flex flex-col gap-3">
+      {request.attachments.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold text-muted">{t('files')}</span>
+          <ul className="flex flex-wrap gap-2">
+            {request.attachments.map((a) => (
+              <li key={a.id}>
+                <a
+                  href={`/api/v1/advisor/attachments/${a.id}/download`}
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold text-foreground hover:border-primary hover:text-primary"
+                >
+                  {a.fileName}
+                  {a.pageCount ? (
+                    <span className="font-medium text-muted">{t('pages', { n: a.pageCount })}</span>
+                  ) : null}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {request.requirement ? (
+        <details className="group rounded-2xl border bg-background p-5">
+          <summary className="cursor-pointer text-sm font-bold text-foreground">
+            {t('requirement')}
+            {masked > 0 ? (
+              <span className="ml-2 text-xs font-medium text-muted">{t('masked', { n: masked })}</span>
+            ) : null}
+          </summary>
+          <p className="mt-3 max-h-96 overflow-y-auto text-sm leading-7 whitespace-pre-line text-muted">
+            {request.requirement}
+          </p>
+        </details>
+      ) : null}
+    </div>
   )
 }

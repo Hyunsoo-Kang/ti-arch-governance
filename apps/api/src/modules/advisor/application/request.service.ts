@@ -9,11 +9,13 @@ import { redact } from '../domain/redaction.js'
 import { REQUIREMENT_MAX, REUSE_WINDOW_MS } from '../domain/request.js'
 import { AdvisorStore } from '../infrastructure/advisor.store.js'
 import { AgentRunner } from './agent-runner.js'
+import { type AttachmentUse, AttachmentsService } from './attachments.service.js'
 import { ADVISOR_MODEL, type AdvisorModel, BACKGROUND_RUNNER, type BackgroundRunner } from './ports.js'
 import { PROMPT_VERSION } from './prompts.js'
 
 export interface AdviceInput {
   requirement?: string | undefined
+  attachments?: AttachmentUse[] | undefined
   divisionCode?: string | null | undefined
   projectCode?: string | null | undefined
   systemId?: string | null | undefined
@@ -34,6 +36,7 @@ export class RequestService {
     @Inject(ProjectService) private readonly projects: ProjectService,
     @Inject(SystemService) private readonly systems: SystemService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
   ) {}
 
   /** 기능 사용 가능 여부(설정·제공자 키) */
@@ -51,7 +54,8 @@ export class RequestService {
   ): Promise<{ id: string; reused: boolean }> {
     await this.requireAvailable()
     const raw = input.requirement?.trim() ?? ''
-    if (!raw) throw invalid('requirement', '요구사항을 넣어 주세요')
+    const attachments = await this.attachments.checkUses(actor, input.attachments ?? [])
+    if (!raw && attachments.length === 0) throw invalid('requirement', '요구사항을 넣거나 파일을 올려 주세요')
     if (raw.length > REQUIREMENT_MAX)
       throw invalid('requirement', `요구사항은 ${REQUIREMENT_MAX.toLocaleString()}자까지입니다`)
     const scope = await this.resolveScope(actor, input)
@@ -61,14 +65,14 @@ export class RequestService {
     const hash = inputHash({
       kind: 'advice',
       requirement: text,
-      attachments: [],
+      attachments: attachments.map((a) => ({ sha256: a.sha256, sendMode: a.sendMode })),
       divisionCode: scope.divisionCode,
       projectKey: scope.projectKey,
       systemId: scope.systemId,
       areas: input.areas ?? [],
       target: null,
     })
-    if (!options.regenerateOf) {
+    if (!options.regenerateOf && attachments.length === 0) {
       const reused = await this.store.reusable(actor.userId, hash, new Date(now.getTime() - REUSE_WINDOW_MS))
       if (reused) return { id: reused, reused: true }
     }
@@ -91,6 +95,7 @@ export class RequestService {
       regenerateOfId: options.regenerateOf ?? null,
       promptVersion: PROMPT_VERSION,
     })
+    await this.attachments.link(id, attachments)
     await this.audit.record({
       action: 'advisor.requested',
       targetType: 'ai_request',
@@ -102,6 +107,12 @@ export class RequestService {
         systemId: scope.systemId,
         areas: input.areas ?? [],
         redactions,
+        attachments: attachments.map((a) => ({
+          name: a.fileName,
+          size: a.sizeBytes,
+          sha256: a.sha256,
+          sendMode: a.sendMode,
+        })),
         regenerateOf: options.regenerateOf ?? null,
       },
     })

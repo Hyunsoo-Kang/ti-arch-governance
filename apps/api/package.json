@@ -29,7 +29,8 @@
     "seed:compliance": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-compliance.ts",
     "seed:principles": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-principles.ts",
     "seed:reference": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-reference.ts",
-    "seed:projects": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-projects.ts"
+    "seed:projects": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-projects.ts",
+    "advisor:smoke": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/advisor-smoke.ts"
   },
   "prisma": {
     "seed": "node --import @swc-node/register/esm-register prisma/seed.ts"
@@ -49,7 +50,6 @@
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
     "cookie-parser": "1.4.7",
-    "fast-xml-parser": "5.12.1",
     "fflate": "0.8.3",
     "nodemailer": "10.6.0",
     "pg": "8.23.1",

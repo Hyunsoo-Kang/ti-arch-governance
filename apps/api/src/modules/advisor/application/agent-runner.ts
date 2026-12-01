@@ -7,6 +7,7 @@ import { adviceSubmission, citationStats, skeletonOf } from '../domain/advice.js
 import { REQUIREMENT_MAX } from '../domain/request.js'
 import { AdvisorStore, type RequestRow, type Settings } from '../infrastructure/advisor.store.js'
 import { AdvisorTools } from './advisor-tools.js'
+import { AttachmentsService } from './attachments.service.js'
 import { CitationVerifier } from './citation-verifier.js'
 import {
   ADVISOR_MODEL,
@@ -45,6 +46,7 @@ export class AgentRunner {
     @Inject(RequestNotifier) private readonly notifier: RequestNotifier,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(SUBJECT_READER) private readonly subjects: SubjectReader,
+    @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
   ) {}
 
   async run(requestId: string): Promise<void> {
@@ -94,7 +96,7 @@ export class AgentRunner {
     }
     const result = await this.model.run({
       instructions: SCOPING_INSTRUCTIONS,
-      parts: this.parts(request),
+      parts: [...(await this.parts(request)), ...(await this.attachments.parts(request.id)).parts],
       tools: [...this.tools.scoping(ctx, this.recorder(request.id, 'scoping'))],
       submitTool: 'propose_scope',
       maxToolCalls: AGENT_LIMITS.scopingToolCalls,
@@ -158,9 +160,10 @@ export class AgentRunner {
       ...this.tools.research(ctx, this.recorder(request.id, 'research')),
       this.tools.submitAdvice(),
     ]
+    const files = await this.attachments.parts(request.id)
     const result = await this.model.run({
       instructions: ADVICE_INSTRUCTIONS,
-      parts: this.parts(request),
+      parts: [...(await this.parts(request)), ...files.parts],
       tools,
       submitTool: 'submit_advice',
       maxToolCalls: AGENT_LIMITS.maxToolCalls,
@@ -180,7 +183,7 @@ export class AgentRunner {
     const advice = skeletonOf(parsed.data)
     const seen = await this.store.seen(request.id)
     await this.technology.apply(advice, { divisionCode, requirement: request.requirementText, seen })
-    await this.verifier.verify(advice, { actor, seen, attachments: [] })
+    await this.verifier.verify(advice, { actor, seen, attachments: files.pages })
     const stats = citationStats(advice)
     await this.store.saveAdvice(request.id, advice, stats)
     if (!(await this.store.move(request.id, ['verifying'], 'completed', { finishedAt: new Date() }))) return
@@ -200,7 +203,7 @@ export class AgentRunner {
   }
 
   /** 요구사항·범위를 데이터 블록으로(research R13) */
-  private parts(request: RequestRow): AgentPart[] {
+  private async parts(request: RequestRow): Promise<AgentPart[]> {
     const scope = [
       request.division ? `부문: ${request.division.name}(${request.division.code})` : '부문: 미정',
       request.project
@@ -209,10 +212,14 @@ export class AgentRunner {
       request.system ? `시스템: ${request.system.name}` : null,
       request.areas.length > 0 ? `관심 영역: ${request.areas.join(', ')}` : null,
     ].filter(Boolean)
+    const files = await this.attachments.forRequest(request.id)
+    const list = files.map(
+      (f) => `- ${f.id} "${f.fileName}"(${f.mediaType}${f.pageCount ? `, ${f.pageCount}쪽` : ''})`,
+    )
     return [
       {
         type: 'text',
-        text: `<scope>\n${scope.join('\n')}\n</scope>\n<requirement>\n${request.requirementText.slice(0, REQUIREMENT_MAX)}\n</requirement>`,
+        text: `${list.length > 0 ? `<attachments>\n${list.join('\n')}\n</attachments>\n` : ''}<scope>\n${scope.join('\n')}\n</scope>\n<requirement>\n${request.requirementText.slice(0, REQUIREMENT_MAX)}\n</requirement>`,
       },
     ]
   }
