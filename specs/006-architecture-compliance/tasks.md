@@ -692,7 +692,7 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
   - 내 자가 점검·결재 차례·임박 시정 조치
   - 파일: `apps/web/src/app/(shell)/page.tsx`
 - [X] T087 [P] 헤더 이미지 키 추가(compliance, complianceList, complianceDetail, complianceCampaigns, complianceTemplates, systemCompliance): `apps/web/src/shared/ui/hero-images.ts`
-- [ ] T088 운영 반영
+- [X] T088 운영 반영
   - 운영 DB에 `0023`·`0024` 마이그레이션을 적용하고 `prisma migrate diff`로 차이가 없는지 확인한다.
   - `seed:compliance`를 실행하고 배포한다.
   - quickstart에 기록한다.

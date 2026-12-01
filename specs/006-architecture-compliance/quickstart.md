@@ -81,3 +81,12 @@ pnpm --filter api seed:compliance perf      # 평가 3,000·시스템 200·회�
 1. 운영 DB에 마이그레이션 0023~을 적용하고 `prisma migrate diff`로 차이가 없는지 확인한다.
 2. `seed:compliance`(기본 평가표·결재선 틀)를 실행한다. `demo`·`perf`는 운영에서 실행하지 않는다.
 3. `vercel.json`에 cron이 추가된 배포 후 첫 실행 로그를 확인한다.
+
+## 운영 반영 기록 (T088)
+
+- 2026-12-01 운영 DB(Supabase)에 `0023_reference_evidence`·`0024_compliance` 적용(`prisma migrate deploy`, 사용자 요청). 추가만 있는
+  마이그레이션(enum 값·새 테이블·인덱스·제약)이고, 적용 후 `prisma migrate diff` 결과 스키마 차이 없음.
+- 같은 날 `seed:compliance`(기본) 실행 — 평가표 "운영 시스템 정기 점검" 10항목과 결재선 틀(TA → 영역 무관) v1. 운영에 승인된
+  원칙·기준선이 아직 없어 항목 근거는 비어 있다(평가표 관리 화면에서 나중에 인용). 앱 역할(`app_rw`)로 읽기 확인.
+  demo·perf는 운영에 넣지 않는다(스크립트가 production에서 거부).
+- 이후 `main` fast-forward 병합·push로 배포. 배포 후 Vercel Cron `compliance-deadlines`(매일 08:20 KST) 첫 실행 로그를 확인한다.
