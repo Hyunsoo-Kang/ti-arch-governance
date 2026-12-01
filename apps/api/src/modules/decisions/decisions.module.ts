@@ -22,6 +22,7 @@ import { UsersModule } from '../users/index.js'
 import { Database } from '../../shared/prisma/transaction.js'
 import { canEditAreaDocument } from '../../shared/authz/index.js'
 import { ADR_REPOSITORY } from './application/adr.repository.js'
+import { AdrExceptions } from './application/adr-exceptions.js'
 import { AdrExports } from './application/adr-exports.js'
 import { AdrQueries } from './application/adr-queries.js'
 import { AdrReview } from './application/adr-review.js'
@@ -40,8 +41,10 @@ import { AdrsController } from './presentation/adrs.controller.js'
     AdrReview,
     AdrQueries,
     AdrExports,
+    AdrExceptions,
     { provide: ADR_REPOSITORY, useClass: PrismaAdrRepository },
   ],
+  exports: [AdrExceptions],
 })
 export class DecisionsModule implements OnModuleInit {
   constructor(

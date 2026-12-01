@@ -59,6 +59,15 @@ const catalog: Record<ErrorCode | 'internal', { status: number; title: string }>
   'result-invalid': { status: 422, title: '리뷰 결과를 확인해 주세요' },
   'review-exists': { status: 409, title: '이 회차·게이트의 리뷰가 이미 있습니다' },
   'not-ready': { status: 422, title: '결재를 요청하려면 필요한 내용을 채워 주세요' },
+  'self-check-locked': {
+    status: 409,
+    title: '자가 점검을 제출해 더는 고칠 수 없습니다. 보완 요청을 받은 뒤 고쳐 주세요',
+  },
+  'self-check-pending': { status: 409, title: '수행팀이 자가 점검을 제출한 뒤에 판정할 수 있습니다' },
+  'assessment-stale': {
+    status: 409,
+    title: '결재 요청 이후 기준선 대조 결과가 바뀌었습니다. 평가 담당에게 돌려보냈습니다',
+  },
   'rate-limited': { status: 429, title: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요' },
   internal: { status: 500, title: '일시적인 오류가 발생했습니다' },
 }

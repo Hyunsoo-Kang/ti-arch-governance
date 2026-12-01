@@ -4,6 +4,7 @@ import { AuditModule } from './modules/audit/index.js'
 import { AuthModule } from './modules/auth/index.js'
 import { InboxModule } from './modules/inbox/index.js'
 import { BaselinesModule } from './modules/baselines/index.js'
+import { ComplianceModule } from './modules/compliance/index.js'
 import { DecisionsModule } from './modules/decisions/index.js'
 import { GateReviewsModule } from './modules/gate-reviews/index.js'
 import { PrinciplesModule } from './modules/principles/index.js'
@@ -38,6 +39,7 @@ import { TraceMiddleware } from './shared/request-context/trace.middleware.js'
     BaselinesModule,
     DecisionsModule,
     GateReviewsModule,
+    ComplianceModule,
   ],
 })
 export class AppModule implements NestModule {

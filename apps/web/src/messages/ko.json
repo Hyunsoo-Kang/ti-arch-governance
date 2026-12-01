@@ -63,7 +63,10 @@
     "grounds-retired": "근거 중 대체·폐기된 산출물이 있습니다. 근거를 현재 버전으로 바꿔 주세요",
     "result-invalid": "리뷰 결과를 확인해 주세요",
     "review-exists": "이 회차·게이트의 리뷰가 이미 있습니다",
-    "not-ready": "결재를 요청하려면 필요한 내용을 채워 주세요"
+    "not-ready": "결재를 요청하려면 필요한 내용을 채워 주세요",
+    "self-check-locked": "자가 점검을 제출해 더는 고칠 수 없습니다. 보완 요청을 받은 뒤 고쳐 주세요",
+    "self-check-pending": "수행팀이 자가 점검을 제출한 뒤에 판정할 수 있습니다",
+    "assessment-stale": "결재 요청 이후 기준선 대조 결과가 바뀌었습니다. 평가 담당에게 돌려보냈습니다"
   },
   "auth": {
     "signupTitle": "회원가입",
@@ -216,7 +219,13 @@
     "reviewGroup": "리뷰",
     "reviews": "리뷰 목록",
     "newReview": "새 리뷰",
-    "reviewGates": "리뷰 게이트"
+    "reviewGates": "리뷰 게이트",
+    "complianceGroup": "컴플라이언스",
+    "complianceDashboard": "현황판",
+    "complianceAssessments": "평가",
+    "complianceCampaigns": "회차",
+    "complianceTemplates": "평가표",
+    "newCampaign": "새 회차"
   },
   "area": {
     "AA": "애플리케이션(AA)",
@@ -2396,5 +2405,12 @@
     "monthShort": "{month}월",
     "months": "{n}개월",
     "clear": "지우기"
+  },
+  "compliance": {
+    "links": {
+      "evidence": "증빙으로 인용",
+      "grounds": "근거로 인용",
+      "citedBy": "이 산출물을 인용한 평가"
+    }
   }
 }

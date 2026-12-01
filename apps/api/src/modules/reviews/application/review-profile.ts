@@ -73,6 +73,22 @@ export interface ReviewProfile {
     version: { id: string; title: string; body: unknown; versionNo: number },
     code: string,
   ): Promise<ReviewerRequirement[]>
+  /**
+   * 승인 확정 상태(006 C10). 없으면 approved. 예외 승인 항목이 있는 평가는 waived(커널 승인 효력 상태)다.
+   * 승인 전이·감사·알림 문구가 이 값을 쓴다.
+   */
+  approvedStatus?(
+    version: { id: string; title: string; body: unknown; versionNo: number },
+    code: string,
+  ): Promise<'approved' | 'waived'>
+  /**
+   * 요청자·편집자와 함께 결재자 후보에서 빼는 사용자(006 FR-028: 자가 점검 담당).
+   * 후보 계산·요청 검증·결재자 재지정이 이 사용자를 뺀다.
+   */
+  excludedReviewers?(
+    version: { id: string; title: string; body: unknown; versionNo: number },
+    code: string,
+  ): Promise<string[]>
 }
 
 @Injectable()

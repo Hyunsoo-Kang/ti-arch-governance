@@ -172,6 +172,7 @@ export class CommentsService {
     if (type === 'BSL') return `/baselines/${code}`
     if (type === 'ADR') return `/adrs/${code}`
     if (type === 'REV') return `/reviews/${code}`
+    if (type === 'CMP') return `/compliance/${code}`
     return `/artifacts/${code}`
   }
 }

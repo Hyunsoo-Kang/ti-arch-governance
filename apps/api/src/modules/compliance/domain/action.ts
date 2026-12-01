@@ -1,0 +1,106 @@
+import { DomainError } from '../../../shared/errors/domain-error.js'
+import { type Link, linkSchema } from './cmp-body.js'
+
+/** data-model ComplianceAction.title·body */
+export const ACTION_TITLE_MAX = 120
+export const ACTION_BODY_MAX = 5_000
+const NOTE_MIN = 10
+const NOTE_MAX = 2_000
+const LINKS_MAX = 5
+
+export type ActionStatus = 'open' | 'resolved' | 'closed'
+export type ActionMove = 'resolve' | 'close' | 'reopen'
+export type ActionEventKind = 'resolved' | 'closed' | 'reopened'
+
+export interface ActionActor {
+  isAssignee: boolean
+  /** 평가 담당·그 버전 결재자(종결·다시 열기, research C14) */
+  isOverseer: boolean
+}
+
+function invalid(field: string, message: string): DomainError {
+  return new DomainError('validation', message, { errors: [{ field, message }] })
+}
+
+/**
+ * 시정 조치 전이(data-model ComplianceAction.status, FR-034):
+ * 열림 → 조치함(조치 담당자, 조치 내용 10자 이상) → 종결(평가 담당·결재자),
+ * 조치함·종결 → 다시 열림(평가 담당·결재자, 사유 10자 이상).
+ */
+export function moveAction(
+  status: ActionStatus,
+  move: ActionMove,
+  actor: ActionActor,
+  note: string | undefined,
+): { status: ActionStatus; kind: ActionEventKind; note: string | null } {
+  const text = note?.trim() ?? ''
+  const needNote = (message: string) => {
+    if (text.length < NOTE_MIN || text.length > NOTE_MAX) throw invalid('note', message)
+  }
+  const deny = (message: string) => new DomainError('forbidden', message)
+  const conflict = () => new DomainError('conflict', '지금 상태에서는 할 수 없는 동작')
+  switch (move) {
+    case 'resolve':
+      if (status !== 'open') throw conflict()
+      if (!actor.isAssignee) throw deny('조치 담당자만 조치함으로 올릴 수 있음')
+      needNote(`조치 내용을 ${NOTE_MIN}자 이상 적어 주세요`)
+      return { status: 'resolved', kind: 'resolved', note: text }
+    case 'close':
+      if (status !== 'resolved') throw conflict()
+      if (!actor.isOverseer) throw deny('평가 담당이나 결재자만 종결할 수 있음')
+      return { status: 'closed', kind: 'closed', note: text || null }
+    case 'reopen':
+      if (status === 'open') throw conflict()
+      if (!actor.isOverseer) throw deny('평가 담당이나 결재자만 다시 열 수 있음')
+      needNote(`다시 여는 사유를 ${NOTE_MIN}자 이상 적어 주세요`)
+      return { status: 'open', kind: 'reopened', note: text }
+  }
+}
+
+export interface ActionInput {
+  title: string
+  body?: string | undefined
+  itemKeys: readonly string[]
+  dueOn: string
+}
+
+/**
+ * 시정 조치 입력(data-model ComplianceAction.title·body·itemKeys·dueOn). 관련 항목은 그 버전에서 미준수로 판정된
+ * 항목이어야 한다.
+ */
+export function checkAction(
+  input: ActionInput,
+  noncompliantKeys: ReadonlySet<string>,
+): { title: string; body: string; itemKeys: string[]; dueOn: string } {
+  const title = input.title.trim()
+  if (title.length === 0 || title.length > ACTION_TITLE_MAX)
+    throw invalid('title', `제목은 1~${ACTION_TITLE_MAX}자로 적어 주세요`)
+  const body = input.body?.trim() ?? ''
+  if (body.length > ACTION_BODY_MAX) throw invalid('body', `내용은 ${ACTION_BODY_MAX}자까지입니다`)
+  const itemKeys = [...new Set(input.itemKeys)]
+  if (itemKeys.length === 0) throw invalid('itemKeys', '관련 항목을 하나 이상 골라 주세요')
+  const wrong = itemKeys.filter((k) => !noncompliantKeys.has(k))
+  if (wrong.length > 0)
+    throw invalid('itemKeys', `미준수로 판정된 항목만 고를 수 있습니다: ${wrong.join(', ')}`)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dueOn) || Number.isNaN(Date.parse(input.dueOn)))
+    throw invalid('dueOn', '기한 날짜가 올바르지 않습니다')
+  return { title, body, itemKeys, dueOn: input.dueOn }
+}
+
+/** data-model ComplianceActionEvent.links: 조치 증빙 링크 5개까지 */
+export function checkActionLinks(links: readonly unknown[] | undefined): Link[] {
+  const list = links ?? []
+  if (list.length > LINKS_MAX) throw invalid('links', `링크는 ${LINKS_MAX}개까지입니다`)
+  return list.map((l, i) => {
+    const parsed = linkSchema.safeParse(l)
+    if (!parsed.success) throw invalid(`links.${i}`, '링크 이름과 http(s) 주소를 확인해 주세요')
+    return parsed.data
+  })
+}
+
+/** 시정 완료(FR-036): 조치가 1건 이상이고 모두 종결이면 true. 저장하지 않고 조회할 때 계산한다 */
+export function remediated(statuses: readonly ActionStatus[]): boolean {
+  return statuses.length > 0 && statuses.every((s) => s === 'closed')
+}
+
+export const isOpenAction = (status: ActionStatus): boolean => status !== 'closed'

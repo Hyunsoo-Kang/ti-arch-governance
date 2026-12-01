@@ -27,6 +27,8 @@ enum ReferenceRelation {
   supersedes
   relates
   extends
+  /// 006 증빙 인용(평가 → 리뷰·ADR 버전, research C7)
+  evidence
 }
 
 model Artifact {
@@ -47,18 +49,19 @@ model Artifact {
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 
-  divisions          ArtifactDivision[]
-  principle          Principle?          @relation("principle")
-  baseline           Baseline?           @relation("baseline")
-  adr                Adr?                @relation("adr")
-  review             Review?             @relation("review")
-  supersedingAdrs    Adr[]               @relation("adr_superseded_by")
-  replacingBaselines Baseline[]          @relation("baseline_replacement")
-  replacing          Principle[]         @relation("principle_replacement")
-  versions           ArtifactVersion[]
-  referredBy         ArtifactReference[] @relation("target")
-  terms              ArtifactTerm[]
-  tags               ArtifactTag[]
+  divisions            ArtifactDivision[]
+  principle            Principle?            @relation("principle")
+  baseline             Baseline?             @relation("baseline")
+  adr                  Adr?                  @relation("adr")
+  review               Review?               @relation("review")
+  complianceAssessment ComplianceAssessment? @relation("compliance_assessment")
+  supersedingAdrs      Adr[]                 @relation("adr_superseded_by")
+  replacingBaselines   Baseline[]            @relation("baseline_replacement")
+  replacing            Principle[]           @relation("principle_replacement")
+  versions             ArtifactVersion[]
+  referredBy           ArtifactReference[]   @relation("target")
+  terms                ArtifactTerm[]
+  tags                 ArtifactTag[]
 
   @@index([type], map: "artifact_type_idx")
   @@index([searchTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_search_title_trgm")
@@ -109,6 +112,7 @@ model ArtifactVersion {
   adrTechnologies   AdrTechnology[]         @relation("adr_technologies")
   adrSystems        AdrSystem[]             @relation("adr_systems")
   reviewGroundItems ReviewGroundItem[]      @relation("review_ground_items")
+  complianceVersion ComplianceVersion?      @relation("compliance_version")
 
   @@unique([artifactId, versionNo])
   @@map("artifact_version")
@@ -136,10 +140,12 @@ model ArtifactReference {
   createdBy     String            @map("created_by") @db.Uuid
   createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz
 
-  from              ArtifactVersion    @relation("from", fields: [fromVersionId], references: [id])
-  to                Artifact           @relation("target", fields: [toArtifactId], references: [id])
-  adrGroundItems    AdrGroundItem[]
-  reviewGroundItems ReviewGroundItem[]
+  from                  ArtifactVersion        @relation("from", fields: [fromVersionId], references: [id])
+  to                    Artifact               @relation("target", fields: [toArtifactId], references: [id])
+  adrGroundItems        AdrGroundItem[]
+  reviewGroundItems     ReviewGroundItem[]
+  complianceGroundItems ComplianceGroundItem[] @relation("compliance_ground_items")
+  complianceCitations   ComplianceCitation[]   @relation("compliance_citations")
 
   @@unique([fromVersionId, toArtifactId, relation])
   @@index([toArtifactId], map: "artifact_reference_target_idx")

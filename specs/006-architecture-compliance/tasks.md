@@ -43,8 +43,8 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
 
 **Purpose**: 뼈대
 
-- [ ] T001 [P] `compliance` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/compliance/compliance.module.ts`, `apps/api/src/modules/compliance/index.ts`, `apps/api/src/app.module.ts`
-- [ ] T002 [P] 웹 사이드바·메시지 뼈대
+- [X] T001 [P] `compliance` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/compliance/compliance.module.ts`, `apps/api/src/modules/compliance/index.ts`, `apps/api/src/app.module.ts`
+- [X] T002 [P] 웹 사이드바·메시지 뼈대
   - 메시지 네임스페이스 `compliance`
   - 사이드바 "컴플라이언스" 그룹(현황판 `/compliance`, 평가 `/compliance/assessments`, 회차 `/compliance/campaigns`)
   - 관리 메뉴 "평가표"
@@ -61,14 +61,14 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
 
 ### Tests
 
-- [ ] T003 [P] 정책 단위 테스트(C15)
+- [X] T003 [P] 정책 단위 테스트(C15)
   - 그 부문에서 영업 역할만 가진 사용자는 CMP를 읽을 수 없다.
   - 같은 부문 수행팀·아키텍트·감사자는 읽는다.
   - 영업이면서 아키텍트인 사용자는 읽는다.
   - REV 규칙은 그대로다.
   - 파일: `apps/api/src/shared/authz/policy.spec.ts`
-- [ ] T004 [P] 검토 전이 단위 테스트: `in_review → waived` 허용, `draft → waived` 거부(C10): `apps/api/src/modules/reviews/domain/reviewed-transition.spec.ts`
-- [ ] T005 [P] 평가표 도메인 단위 테스트
+- [X] T004 [P] 검토 전이 단위 테스트: `in_review → waived` 허용, `draft → waived` 거부(C10): `apps/api/src/modules/reviews/domain/reviewed-transition.spec.ts`
+- [X] T005 [P] 평가표 도메인 단위 테스트
   - 항목 번호 `K-n`: 1~50개, 지운 번호를 다시 쓰지 않는다.
   - 근거는 승인 버전만 받는다. 원칙은 itemNo 없음, 기준선은 itemNo 선택.
   - 기준값 500~1000
@@ -76,7 +76,7 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
   - 평가표 이름 고유
   - data-model 인용: `ComplianceTemplate.name`·`ComplianceTemplate.nextItemNo`·`ComplianceTemplateVersion.items`·`ComplianceTemplateVersion.passThreshold`·`ComplianceApprovalLineVersion.stages`
   - 파일: `apps/api/src/modules/compliance/domain/templates.spec.ts`
-- [ ] T006 [P] 통합 테스트(커널·공통 변경)
+- [X] T006 [P] 통합 테스트(커널·공통 변경)
   - 가짜 프로필로 검토 공통 훅을 확인한다.
     - `approvedStatus`가 `waived`를 주면 승인 상태가 waived다(`APPROVING_STATUSES`로 승인 효력).
     - `excludedReviewers`의 사용자는 단계 후보에서 빠지고, 요청하면 422 `stage-reviewer-invalid`다.
@@ -88,21 +88,21 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
 
 ### Implementation
 
-- [ ] T007 커널 참조 종류 `evidence` 스키마·마이그레이션 `0023_reference_evidence`(C7)
+- [X] T007 커널 참조 종류 `evidence` 스키마·마이그레이션 `0023_reference_evidence`(C7)
   - 하류 조회 응답·DTO에 relation `evidence` 노출
   - 웹 링크 패널 문구 "증빙으로 인용"
   - 파일: `apps/api/prisma/schema/artifacts.prisma`, `apps/api/prisma/migrations/0023_reference_evidence/migration.sql`, `apps/api/src/modules/artifacts/presentation/dto/`, `apps/web/src/messages/ko.json`
-- [ ] T008 정책 `canRead`에 CMP 영업 좁힘을 넣는다. REV 규칙을 `type ∈ {REV, CMP}`로 넓힌다(C15).
+- [X] T008 정책 `canRead`에 CMP 영업 좁힘을 넣는다. REV 규칙을 `type ∈ {REV, CMP}`로 넓힌다(C15).
   - 일반 산출물 API의 CMP 생성 차단
   - `users/get-me` 권한 이름 `compliance.campaign.manage`·`compliance.template.edit`·`compliance.adhoc`
   - 파일: `apps/api/src/shared/authz/policy.ts`, `apps/api/src/modules/artifacts/presentation/artifacts.controller.ts`, `apps/api/src/modules/users/application/get-me.query.ts`
-- [ ] T009 검토 공통 선택 훅(C10)
+- [X] T009 검토 공통 선택 훅(C10)
   - `ReviewProfile.approvedStatus?`: 승인 전이·감사·알림 문구에 사용
   - `ReviewProfile.excludedReviewers?`: 단계 후보·요청 검증·결재자 재지정
   - `checkReviewedTransition`에 `in_review → waived`
   - 파일: `apps/api/src/modules/reviews/application/review-profile.ts`, `apps/api/src/modules/reviews/application/review-workflow.ts`, `apps/api/src/modules/reviews/domain/reviewed-transition.ts`
-- [ ] T010 단계 방식 요청의 `reviewerRequirements` 검사 확인·보완(C10, FR-024). T006 결과가 실패할 때만 고친다. 단계 요청 경로에서 `requireRequirements`를 호출하고, 미충족 요건을 `data`로 돌려준다: `apps/api/src/modules/reviews/application/review-workflow.ts`
-- [ ] T011 컴플라이언스 스키마·마이그레이션 `0024_compliance`
+- [X] T010 단계 방식 요청의 `reviewerRequirements` 검사 확인·보완(C10, FR-024). T006 결과가 실패할 때만 고친다. 단계 요청 경로에서 `requireRequirements`를 호출하고, 미충족 요건을 `data`로 돌려준다: `apps/api/src/modules/reviews/application/review-workflow.ts`
+- [X] T011 컴플라이언스 스키마·마이그레이션 `0024_compliance`
   - data-model 전 엔터티: `ComplianceTemplate`·`ComplianceTemplateVersion`·`ComplianceApprovalLineVersion`·`ComplianceCampaign`·`ComplianceCampaignTarget`·`ComplianceAssessment`·`ComplianceVersion`·`ComplianceGroundItem`·`ComplianceCitation`·`ComplianceJudgment`·`ComplianceJudgmentGround`·`ComplianceException`·`ComplianceAction`·`ComplianceActionEvent`
   - 특히 다음 제약을 넣는다.
     - `ComplianceTemplate.name`·`ComplianceCampaign.name`: 대소문자 무시 고유
@@ -112,32 +112,32 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
     - `ComplianceCitation` 고유 키
     - data-model 인덱스 전부
   - 파일: `apps/api/prisma/schema/compliance.prisma`, `apps/api/prisma/migrations/0024_compliance/migration.sql`
-- [ ] T012 평가표 도메인(C1·C19)
+- [X] T012 평가표 도메인(C1·C19)
   - 항목 번호·검증·근거 키, 결재선 단계 검증, 기준값 기본 900
   - data-model 인용: `ComplianceTemplate.name`·`ComplianceTemplate.description`·`ComplianceTemplate.active`·`ComplianceTemplate.nextItemNo`·`ComplianceTemplateVersion.items`·`ComplianceTemplateVersion.passThreshold`·`ComplianceApprovalLineVersion.stages`
   - 평가표는 삭제하지 않고 사용 중지만 한다.
   - 파일: `apps/api/src/modules/compliance/domain/templates.ts`
-- [ ] T013 평가표 저장소·응용 서비스
+- [X] T013 평가표 저장소·응용 서비스
   - 현재 버전 조회, 버전 발행(data-model `ComplianceTemplateVersion.versionNo`·`ComplianceApprovalLineVersion.versionNo`)
   - 감사 `cmp_template.*`·`cmp_approval_line.published`
   - 항목 근거 인용 고정: 승인 버전만. 기준선 항목은 `BaselineConformance.citableItems`
   - 파일: `apps/api/src/modules/compliance/infrastructure/prisma-template.repository.ts`, `apps/api/src/modules/compliance/application/templates.service.ts`
-- [ ] T014 [P] 리뷰 공개 서비스 `ReviewEvidence`(C8)
+- [X] T014 [P] 리뷰 공개 서비스 `ReviewEvidence`(C8)
   - `forSystem(systemId, viewer)`: 게이트별 최신 승인 버전의 체크리스트 응답(템플릿 근거 포함)·지적사항(현재 상태)·주요 사용 기술. 볼 수 있는 것만.
   - `resolve(citations)`: 인용의 현재 표시값
   - 단위·통합 테스트를 같은 작업에 포함한다.
   - 파일: `apps/api/src/modules/gate-reviews/application/review-evidence.ts`, `apps/api/src/modules/gate-reviews/index.ts`, `apps/api/src/modules/gate-reviews/gate-reviews.module.ts`, `apps/api/test/integration/gate-reviews.int.spec.ts`
-- [ ] T015 [P] ADR 공개 서비스 `AdrExceptions.forSystem(systemId)`(C8·C9)
+- [X] T015 [P] ADR 공개 서비스 `AdrExceptions.forSystem(systemId)`(C8·C9)
   - 시스템 대상 승인 ADR 버전의 관련 기술·예외 사유·conflicts. `adr_system`·`adr_technology` 사용.
   - 통합 테스트 포함
   - 파일: `apps/api/src/modules/decisions/application/adr-exceptions.ts`, `apps/api/src/modules/decisions/index.ts`, `apps/api/src/modules/decisions/decisions.module.ts`, `apps/api/test/integration/decisions.int.spec.ts`
-- [ ] T016 기본 평가표·결재선 틀 시드(C22, FR-004)
+- [X] T016 기본 평가표·결재선 틀 시드(C22, FR-004)
   - `seed:compliance`: "운영 시스템 정기 점검" 10항목. 근거는 운영에 승인 원칙·기준선이 있으면 인용하고, 없으면 비운다.
   - 결재선: 1단계 TA, 2단계 영역 무관
   - 멱등
   - 파일: `apps/api/scripts/seed-compliance.ts`, `apps/api/package.json`
-- [ ] T017 OpenAPI 생성·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T018 002~005 회귀(단위·통합·E2E)를 돌린다. 검토 공통 훅·정책·`evidence` 관계가 원칙·기준선·ADR·리뷰 동작을 바꾸지 않았는지 확인한다.
+- [X] T017 OpenAPI 생성·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T018 002~005 회귀(단위·통합·E2E)를 돌린다. 검토 공통 훅·정책·`evidence` 관계가 원칙·기준선·ADR·리뷰 동작을 바꾸지 않았는지 확인한다.
 
 **Checkpoint**: 다음이 갖춰지고 기존 기능 회귀가 없다.
 
@@ -160,20 +160,20 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
 
 ### Tests for User Story 1
 
-- [ ] T019 [P] [US1] `cmp@1` 본문 단위 테스트
+- [X] T019 [P] [US1] `cmp@1` 본문 단위 테스트
   - K 키 집합 = 평가표 항목 집합
   - 링크 http/https, 길이 제한
   - 인용 ≤5
   - 예외 모양(adr·own)
   - data-model 인용: `cmp@1.technologies`·`cmp@1.removedTechnologies`·`cmp@1.items`·`cmp@1.baselineItems`
   - 파일: `apps/api/src/modules/compliance/domain/cmp-body.spec.ts`
-- [ ] T020 [P] [US1] 회차 도메인 단위 테스트
+- [X] T020 [P] [US1] 회차 도메인 단위 테스트
   - 상태 전이 draft → open → closed
   - 대상 부문 소속
   - 아키텍트는 자기 부문만
   - data-model 인용: `ComplianceCampaign.status`·`ComplianceCampaign.divisionCodes`·`ComplianceCampaignTarget.systemId`
   - 파일: `apps/api/src/modules/compliance/domain/campaign.spec.ts`
-- [ ] T021 [P] [US1] 통합 테스트
+- [X] T021 [P] [US1] 통합 테스트
   - 회차 생성·시작
     - 평가 3건, 버전 고정
     - 근거 커널 참조 복사(`grounds`, `ComplianceGroundItem`)
@@ -190,13 +190,13 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
 
 ### Implementation for User Story 1
 
-- [ ] T022 [P] [US1] `cmp@1` zod 본문과 평가표 맞춤 함수 `alignItems`(C2)
+- [X] T022 [P] [US1] `cmp@1` zod 본문과 평가표 맞춤 함수 `alignItems`(C2)
   - data-model 인용: `cmp@1.technologies`·`cmp@1.removedTechnologies`·`cmp@1.baselineItems`·`cmp@1.items`
   - 파일: `apps/api/src/modules/compliance/domain/cmp-body.ts`
-- [ ] T023 [P] [US1] 회차 도메인(C16)
+- [X] T023 [P] [US1] 회차 도메인(C16)
   - data-model 인용: `ComplianceCampaign.name`·`ComplianceCampaign.dueOn`·`ComplianceCampaign.templateId`·`ComplianceCampaign.templateVersionId`·`ComplianceCampaign.lineVersionId`·`ComplianceCampaign.divisionCodes`·`ComplianceCampaign.status`·`ComplianceCampaignTarget.assessorId`·`ComplianceCampaignTarget.selfCheckerId`
   - 파일: `apps/api/src/modules/compliance/domain/campaign.ts`
-- [ ] T024 [US1] 평가 저장소와 생성 서비스(C3·C4·C6)
+- [X] T024 [US1] 평가 저장소와 생성 서비스(C3·C4·C6)
   - 생성 순서
     1. 커널 산출물 CMP를 만든다(부문 = 시스템 소속 부문).
     2. 평가 행, v1 초안, `ComplianceVersion`(고정 버전)을 만든다.
@@ -205,7 +205,7 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
   - 감사 `cmp_assessment.created`
   - data-model 인용: `ComplianceAssessment.artifactId`·`ComplianceAssessment.systemId`·`ComplianceAssessment.campaignId`·`ComplianceAssessment.templateId`·`ComplianceAssessment.assessorId`·`ComplianceAssessment.selfCheckerId`·`ComplianceAssessment.nextActionNo`·`ComplianceVersion.templateVersionId`·`ComplianceVersion.lineVersionId`·`ComplianceGroundItem.itemNo`
   - 파일: `apps/api/src/modules/compliance/infrastructure/prisma-assessment.repository.ts`, `apps/api/src/modules/compliance/application/assessment-writer.ts`
-- [ ] T025 [US1] 회차 서비스(C16)
+- [X] T025 [US1] 회차 서비스(C16)
   - 생성·수정·대상 지정·시작·대상 추가·종료
   - 시작은 50개 단위로 끊어 처리하고 멱등이다.
   - 담당 기본값: 부문 아키텍트, 최신 리뷰 요청자
@@ -213,13 +213,13 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
   - 수시 평가 생성(FR-008), 담당 변경(FR-009)
   - 시스템 병합 시 resolve
   - 파일: `apps/api/src/modules/compliance/application/campaigns.service.ts`, `apps/api/src/modules/compliance/infrastructure/prisma-campaign.repository.ts`
-- [ ] T026 [US1] 컨트롤러와 DTO
+- [X] T026 [US1] 컨트롤러와 DTO
   - `/compliance/campaigns`·`{id}`·`start`·`targets`·`close`
   - `POST /compliance/assessments`(수시)
   - `PATCH …/assignees`
   - `GET …/versions/{versionNo}`
   - 파일: `apps/api/src/modules/compliance/presentation/campaigns.controller.ts`, `apps/api/src/modules/compliance/presentation/assessments.controller.ts`, `apps/api/src/modules/compliance/presentation/dto/`
-- [ ] T027 [US1] OpenAPI·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T027 [US1] OpenAPI·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [ ] T028 [US1] 회차 화면
   - 목록
   - 상세: 대상 배정 표에서 부문 시스템을 일괄 선택하고, 담당 콤보박스·시작 버튼을 둔다.
@@ -243,7 +243,7 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
 
 ### Tests for User Story 2
 
-- [ ] T030 [P] [US2] 자가 점검·판정 규칙 단위 테스트
+- [X] T030 [P] [US2] 자가 점검·판정 규칙 단위 테스트
   - 자가 점검
     - 미충족·해당 없음은 설명 필수
     - 증빙 필요 항목을 충족으로 답하면 링크·인용 ≥1
@@ -253,7 +253,7 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
     - 차이 판정: 충족 ↔ 미준수 등
   - data-model 인용: `cmp@1.items`, `ComplianceTemplateVersion.items`(required·evidenceRequired)
   - 파일: `apps/api/src/modules/compliance/domain/answers.spec.ts`
-- [ ] T031 [P] [US2] 통합 테스트
+- [X] T031 [P] [US2] 통합 테스트
   - 역할별 저장 범위: 자가 점검 담당이 판정 칸을 보내도 무시되거나 403이다. 판정자는 자가 점검 칸을 바꾸지 못한다.
   - 제출 후 자가 점검 저장 409 `self-check-locked`
   - 제출 전 판정 409 `self-check-pending`
@@ -265,10 +265,10 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
 
 ### Implementation for User Story 2
 
-- [ ] T032 [P] [US2] 자가 점검·판정 규칙 도메인과 차이 계산(C5)
+- [X] T032 [P] [US2] 자가 점검·판정 규칙 도메인과 차이 계산(C5)
   - data-model 인용: `cmp@1.items`·`ComplianceVersion.selfSubmittedAt`·`ComplianceVersion.selfByArchitect`
   - 파일: `apps/api/src/modules/compliance/domain/answers.ts`
-- [ ] T033 [US2] 작성 서비스의 역할별 저장(C5)
+- [X] T033 [US2] 작성 서비스의 역할별 저장(C5)
   - `saveSelfCheck`·`saveJudgment`
   - 받은 범위만 덮어쓰고, 같은 버전 etag로 낙관적 락
   - 제출 `submitSelfCheck`: 할 일 `cmp_self_submitted`
@@ -276,11 +276,11 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
   - 감사: 편집자별 첫 저장, 제출, 보완 요청
   - data-model 인용: `ComplianceVersion.selfSubmittedAt`·`ComplianceVersion.selfSubmittedBy`
   - 파일: `apps/api/src/modules/compliance/application/assessment-writer.ts`
-- [ ] T034 [US2] 엔드포인트
+- [X] T034 [US2] 엔드포인트
   - `PATCH …/self-check`, `POST …/self-check/submission`, `POST …/self-check/return`, `PATCH …/judgment`
   - 문제 코드 `self-check-locked`·`self-check-pending`을 API·웹에 등록한다.
   - 파일: `apps/api/src/modules/compliance/presentation/assessments.controller.ts`, `apps/api/src/shared/problem/problem.ts`, `apps/web/src/shared/lib/api/problem.ts`
-- [ ] T035 [US2] OpenAPI·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T035 [US2] OpenAPI·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [ ] T036 [US2] 항목 응답 표(공용)
   - 항목별 질문·안내·근거 인용·필수·증빙 표시
   - 충족/미충족/해당 없음 키보드 선택
@@ -312,13 +312,13 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
 
 ### Tests for User Story 4
 
-- [ ] T038 [P] [US4] 기준선 대조 번호 맞춤 단위 테스트
+- [X] T038 [P] [US4] 기준선 대조 번호 맞춤 단위 테스트
   - (기술, 인용) 쌍이 같으면 번호·판정을 유지한다.
   - 사라진 쌍은 버리고, 새 쌍은 다음 번호를 받는다. 번호는 줄지 않는다.
   - ADR 후보가 있으면 판정 초기값을 채우되, 이미 판정했으면 덮어쓰지 않는다.
   - data-model 인용: `cmp@1.baselineItems`·`cmp@1.items`
   - 파일: `apps/api/src/modules/compliance/domain/baseline-items.spec.ts`
-- [ ] T039 [P] [US4] 통합 테스트
+- [X] T039 [P] [US4] 통합 테스트
   - 생성 시 사용 기술 초기값(ADR·리뷰 출처)
   - 기술 추가·삭제(삭제 사유 필수) → `B-n` 재계산
   - 근거 기준선 항목 커널 참조
@@ -328,10 +328,10 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
 
 ### Implementation for User Story 4
 
-- [ ] T040 [P] [US4] 기준선 대조 도메인 `reconcileBaselineItems`(C9)
+- [X] T040 [P] [US4] 기준선 대조 도메인 `reconcileBaselineItems`(C9)
   - data-model 인용: `cmp@1.baselineItems`·`cmp@1.items`
   - 파일: `apps/api/src/modules/compliance/domain/baseline-items.ts`
-- [ ] T041 [US4] 사용 기술·대조 서비스(C8·C9)
+- [X] T041 [US4] 사용 기술·대조 서비스(C8·C9)
   - 초기값 = `AdrExceptions` 관련 기술 ∪ `ReviewEvidence` 주요 사용 기술
   - 저장할 때 `BaselineConformance.check`(시스템 부문)로 재계산하고, `B-n` 근거를 커널 `grounds`와 `ComplianceGroundItem`으로 동기화한다.
   - 예외 후보 채움
@@ -359,7 +359,7 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
 
 ### Tests for User Story 3
 
-- [ ] T043 [P] [US3] 통합 테스트
+- [X] T043 [P] [US3] 통합 테스트
   - `GET …/evidence-candidates`: 같은 근거 키 매칭, 다른 버전 응답은 버전 표시, 볼 수 없는 리뷰 제외
   - 인용 저장: 커널 `evidence` 참조와 `ComplianceCitation`, 대체·폐기 대상 422
   - 인용한 지적사항이 종결되면 현재 상태가 갱신된다.
@@ -368,16 +368,16 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
 
 ### Implementation for User Story 3
 
-- [ ] T044 [US3] 증빙 후보 서비스(C8)
+- [X] T044 [US3] 증빙 후보 서비스(C8)
   - `ReviewEvidence.forSystem`과 `AdrExceptions.forSystem`을 항목 근거 키로 묶는다.
   - 직전 승인 평가의 유효 예외 후보를 더한다(C13 미리 채우기와 같은 함수).
   - 파일: `apps/api/src/modules/compliance/application/evidence.ts`
-- [ ] T045 [US3] 인용 동기화(C7)
+- [X] T045 [US3] 인용 동기화(C7)
   - 저장할 때 `items[].self.citations`·`judgment.citations`·ADR형 `exception`을 커널 `evidence` 참조와 `ComplianceCitation`으로 맞춘다.
   - 상세 응답에 `ReviewEvidence.resolve`의 현재 상태를 붙인다.
   - data-model 인용: `ComplianceCitation.itemKey`·`ComplianceCitation.part`·`ComplianceCitation.target`·`ComplianceCitation.targetNo`
   - 파일: `apps/api/src/modules/compliance/application/citations.ts`, `apps/api/src/modules/compliance/application/assessment-writer.ts`
-- [ ] T046 [US3] 엔드포인트 `GET …/evidence-candidates`, OpenAPI·클라이언트 재생성: `apps/api/src/modules/compliance/presentation/assessments.controller.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T046 [US3] 엔드포인트 `GET …/evidence-candidates`, OpenAPI·클라이언트 재생성: `apps/api/src/modules/compliance/presentation/assessments.controller.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [ ] T047 [US3] 증빙 후보 서랍
   - 항목 옆 "참고 증빙 n"
   - 리뷰 응답·지적사항(심각도·상태)·ADR 예외
@@ -401,14 +401,14 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
 
 ### Tests for User Story 5
 
-- [ ] T048 [P] [US5] 점수 단위 테스트(C11, 헌장 IV "점수 계산")
+- [X] T048 [P] [US5] 점수 단위 테스트(C11, 헌장 IV "점수 계산")
   - 기본 계산: 87.5% 사례, 반올림, 천분율
   - 분모 0이면 null
   - 필수 미준수가 있으면 noncompliant(B-n 포함)
   - 기준값 경계: 899·900
   - data-model 인용: `ComplianceVersion.rate`·`ComplianceVersion.grade`·`ComplianceVersion.counts`·`ComplianceTemplateVersion.passThreshold`
   - 파일: `apps/api/src/modules/compliance/domain/score.spec.ts`
-- [ ] T049 [P] [US5] 사전 검사·예외 단위 테스트
+- [X] T049 [P] [US5] 사전 검사·예외 단위 테스트
   - 막는 문제(FR-027 목록)
     - 자가 점검 미제출
     - 판정 누락
@@ -419,7 +419,7 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
   - 경고: 기술 0, 차이 있음
   - data-model 인용: `cmp@1.items`(exception)·`ComplianceException.expiresOn`
   - 파일: `apps/api/src/modules/compliance/domain/readiness.spec.ts`
-- [ ] T050 [P] [US5] 통합 테스트
+- [X] T050 [P] [US5] 통합 테스트
   - `readiness`: problems·warnings·점수 미리보기
   - 단계 후보: 요건 영역·시스템 부문, 평가 담당·편집자·자가 점검 담당 제외
   - 자체 예외가 있는데 근거 영역 아키텍트가 없으면 요청 422
@@ -436,9 +436,9 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
 
 ### Implementation for User Story 5
 
-- [ ] T051 [P] [US5] 점수 도메인 `scoreOf`(C11): `apps/api/src/modules/compliance/domain/score.ts`
-- [ ] T052 [P] [US5] 사전 검사·예외 기한 도메인(C13, FR-023·FR-027): `apps/api/src/modules/compliance/domain/readiness.ts`, `apps/api/src/modules/compliance/domain/exception.ts`
-- [ ] T053 [US5] 컴플라이언스 검토 프로필(C10)
+- [X] T051 [P] [US5] 점수 도메인 `scoreOf`(C11): `apps/api/src/modules/compliance/domain/score.ts`
+- [X] T052 [P] [US5] 사전 검사·예외 기한 도메인(C13, FR-023·FR-027): `apps/api/src/modules/compliance/domain/readiness.ts`, `apps/api/src/modules/compliance/domain/exception.ts`
+- [X] T053 [US5] 컴플라이언스 검토 프로필(C10)
   - `approvalStages`: 고정 결재선, 시스템 부문
   - `excludedReviewers`: 자가 점검 담당
   - `checkReady`
@@ -449,7 +449,7 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
   - 할 일 종류 `cmp_review`·`cmp_stage_turn`·`cmp_rejected`·`cmp_approved`·`cmp_reviewer_needed`
   - data-model 인용: `ComplianceVersion.rate`·`ComplianceVersion.grade`·`ComplianceVersion.counts`·`ComplianceVersion.approvedAt`·`ComplianceJudgment.value`·`ComplianceJudgment.required`·`ComplianceJudgmentGround.groundItemNo`·`ComplianceException.kind`·`ComplianceException.groundKey`·`ComplianceException.reason`·`ComplianceException.expiresOn`
   - 파일: `apps/api/src/modules/compliance/application/compliance-profile.ts`, `apps/api/src/modules/compliance/application/assessment-readiness.ts`, `apps/api/src/modules/compliance/compliance.module.ts`
-- [ ] T054 [US5] 결재 엔드포인트(005 단계 방식과 같은 모양)
+- [X] T054 [US5] 결재 엔드포인트(005 단계 방식과 같은 모양)
   - `readiness`, `stage-candidates`, `review-request`, `stages/{order}/reviewer`, `decisions`
   - 문제 코드 `assessment-stale` 등록
   - OpenAPI·클라이언트 재생성
@@ -482,13 +482,13 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
 
 ### Tests for User Story 6
 
-- [ ] T057 [P] [US6] 시정 조치 전이 단위 테스트
+- [X] T057 [P] [US6] 시정 조치 전이 단위 테스트
   - open → resolved(조치 내용 ≥10자) → closed
   - 다시 열기(사유)
   - 관련 항목은 미준수여야 한다.
   - data-model 인용: `ComplianceAction.status`·`ComplianceAction.itemKeys`·`ComplianceActionEvent.kind`·`ComplianceActionEvent.note`
   - 파일: `apps/api/src/modules/compliance/domain/action.spec.ts`
-- [ ] T058 [P] [US6] 통합 테스트
+- [X] T058 [P] [US6] 통합 테스트
   - 생성 권한: 판정자는 초안, 결재자는 결재 중·승인 후. 그 외 403.
   - 담당자 검증: 평가를 볼 수 있는 사람만
   - 번호 `A-n`, 할 일·알림
@@ -500,19 +500,19 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
 
 ### Implementation for User Story 6
 
-- [ ] T059 [P] [US6] 시정 조치 도메인(C14): `apps/api/src/modules/compliance/domain/action.ts`
-- [ ] T060 [US6] 시정 조치 저장소·서비스
+- [X] T059 [P] [US6] 시정 조치 도메인(C14): `apps/api/src/modules/compliance/domain/action.ts`
+- [X] T060 [US6] 시정 조치 저장소·서비스
   - 생성·수정·전이·이력
   - 할 일 `cmp_action_assigned`·`cmp_action_resolved`·`cmp_action_reopened`
   - 감사
   - data-model 인용: `ComplianceAction.no`·`ComplianceAction.title`·`ComplianceAction.body`·`ComplianceAction.assigneeId`·`ComplianceAction.dueOn`·`ComplianceAssessment.nextActionNo`·`ComplianceActionEvent.links`
   - 파일: `apps/api/src/modules/compliance/infrastructure/prisma-action.repository.ts`, `apps/api/src/modules/compliance/application/actions.service.ts`
-- [ ] T061 [US6] 예외 미리 채우기(C13)
+- [X] T061 [US6] 예외 미리 채우기(C13)
   - 회차 시작·수시 생성·재평가 때 직전 승인 평가의 `ComplianceException.groundKey`로 맞춘다.
   - 만료 여부: `ComplianceException.expiresOn` ≥ 오늘(KST)
   - 본문에 `cmp@1.items` prefill을 기록한다.
   - 파일: `apps/api/src/modules/compliance/application/evidence.ts`, `apps/api/src/modules/compliance/application/assessment-writer.ts`
-- [ ] T062 [US6] 시정 조치 엔드포인트(`/actions`·`{no}`·`transitions`), OpenAPI·클라이언트 재생성: `apps/api/src/modules/compliance/presentation/actions.controller.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T062 [US6] 시정 조치 엔드포인트(`/actions`·`{no}`·`transitions`), OpenAPI·클라이언트 재생성: `apps/api/src/modules/compliance/presentation/actions.controller.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [ ] T063 [US6] 시정 조치 패널·폼·이력
   - 상세 하단
   - 진행률 띠, "시정 완료" 배지

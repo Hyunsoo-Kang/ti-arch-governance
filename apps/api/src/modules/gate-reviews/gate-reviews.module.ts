@@ -28,6 +28,7 @@ import { FindingsService } from './application/findings.service.js'
 import { GATE_REPOSITORY } from './application/gate.repository.js'
 import { GatesService } from './application/gates.service.js'
 import { REVIEW_STORE } from './application/review.store.js'
+import { ReviewEvidence } from './application/review-evidence.js'
 import { RevReview } from './application/review-profile.js'
 import { ReviewQueries } from './application/review-queries.js'
 import { ReviewReadiness } from './application/review-readiness.js'
@@ -58,10 +59,12 @@ import { ReviewsController } from './presentation/reviews.controller.js'
     FindingsService,
     FindingDeadlines,
     TemplateGroundsListener,
+    ReviewEvidence,
     { provide: GATE_REPOSITORY, useClass: PrismaGateRepository },
     { provide: REVIEW_STORE, useClass: PrismaReviewStore },
     { provide: FINDING_STORE, useClass: PrismaFindingStore },
   ],
+  exports: [ReviewEvidence],
 })
 export class GateReviewsModule implements OnModuleInit {
   constructor(

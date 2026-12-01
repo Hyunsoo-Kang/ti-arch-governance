@@ -1,5 +1,8 @@
 import {
   BookOpenText,
+  CalendarRange,
+  ClipboardList,
+  Gauge,
   ClipboardCheck,
   ListChecks,
   GitBranch,
@@ -10,6 +13,7 @@ import {
   Layers,
   type LucideIcon,
   ScrollText,
+  ShieldCheck,
   Tags,
   UsersRound,
 } from 'lucide-react'
@@ -28,4 +32,8 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   timeline: History,
   reviews: ClipboardCheck,
   gates: ListChecks,
+  compliance: Gauge,
+  assessments: ShieldCheck,
+  campaigns: CalendarRange,
+  templates: ClipboardList,
 }

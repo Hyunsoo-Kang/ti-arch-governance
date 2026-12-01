@@ -17,6 +17,8 @@ export const ADMIN_ACTIONS = [
   'system.manage',
   'review.gate.manage',
   'review.template.edit',
+  'compliance.campaign.manage',
+  'compliance.template.edit',
 ] as const
 export type AdminAction = (typeof ADMIN_ACTIONS)[number]
 

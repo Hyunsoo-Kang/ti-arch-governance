@@ -1,0 +1,321 @@
+/// 006 아키텍처 컴플라이언스 평가(data-model). 평가표·결재선 틀·회차는 컴플라이언스 모듈 기준 데이터(research C1)
+
+enum ComplianceCampaignStatus {
+  draft
+  open
+  closed
+}
+
+enum ComplianceGrade {
+  compliant
+  partial
+  noncompliant
+}
+
+enum ComplianceCitationPart {
+  self
+  judgment
+  exception
+}
+
+enum ComplianceCitationTarget {
+  version
+  checklist
+  finding
+}
+
+enum ComplianceJudgmentValue {
+  compliant
+  noncompliant
+  exception
+  na
+}
+
+enum ComplianceExceptionKind {
+  adr
+  own
+}
+
+enum ComplianceActionStatus {
+  open
+  resolved
+  closed
+}
+
+enum ComplianceActionEventKind {
+  created
+  updated
+  resolved
+  closed
+  reopened
+  reassigned
+}
+
+/// 평가표(data-model ComplianceTemplate). 삭제하지 않고 사용 중지만 한다. lower(name) 고유는 마이그레이션의 식 인덱스
+model ComplianceTemplate {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String   @db.VarChar(60)
+  description String?  @db.VarChar(500)
+  active      Boolean  @default(true)
+  nextItemNo  Int      @default(1) @map("next_item_no")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  versions      ComplianceTemplateVersion[]
+  approvalLines ComplianceApprovalLineVersion[]
+  campaigns     ComplianceCampaign[]
+  assessments   ComplianceAssessment[]
+
+  @@map("compliance_template")
+}
+
+/// 평가표 버전(data-model ComplianceTemplateVersion)
+model ComplianceTemplateVersion {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  templateId    String   @map("template_id") @db.Uuid
+  versionNo     Int      @map("version_no")
+  items         Json
+  passThreshold Int      @default(900) @map("pass_threshold")
+  createdBy     String   @map("created_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  template  ComplianceTemplate   @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  campaigns ComplianceCampaign[]
+  versions  ComplianceVersion[]
+
+  @@unique([templateId, versionNo], map: "compliance_template_version_template_version_key")
+  @@map("compliance_template_version")
+}
+
+/// 결재선 틀 버전(data-model ComplianceApprovalLineVersion)
+model ComplianceApprovalLineVersion {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  templateId String   @map("template_id") @db.Uuid
+  versionNo  Int      @map("version_no")
+  stages     Json
+  createdBy  String   @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  template  ComplianceTemplate   @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  campaigns ComplianceCampaign[]
+  versions  ComplianceVersion[]
+
+  @@unique([templateId, versionNo], map: "compliance_approval_line_version_template_version_key")
+  @@map("compliance_approval_line_version")
+}
+
+/// 평가 회차(data-model ComplianceCampaign). lower(name) 고유는 마이그레이션의 식 인덱스
+model ComplianceCampaign {
+  id                String                   @id @default(uuid(7)) @db.Uuid
+  name              String                   @db.VarChar(60)
+  dueOn             DateTime                 @map("due_on") @db.Date
+  templateId        String                   @map("template_id") @db.Uuid
+  templateVersionId String?                  @map("template_version_id") @db.Uuid
+  lineVersionId     String?                  @map("line_version_id") @db.Uuid
+  divisionCodes     String[]                 @map("division_codes")
+  status            ComplianceCampaignStatus @default(draft)
+  createdBy         String                   @map("created_by") @db.Uuid
+  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz
+  startedAt         DateTime?                @map("started_at") @db.Timestamptz
+  closedAt          DateTime?                @map("closed_at") @db.Timestamptz
+
+  template        ComplianceTemplate             @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  templateVersion ComplianceTemplateVersion?     @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  lineVersion     ComplianceApprovalLineVersion? @relation(fields: [lineVersionId], references: [id], onDelete: Restrict)
+  targets         ComplianceCampaignTarget[]
+  assessments     ComplianceAssessment[]
+
+  @@index([status], map: "compliance_campaign_status_idx")
+  @@map("compliance_campaign")
+}
+
+/// 회차 대상(data-model ComplianceCampaignTarget)
+model ComplianceCampaignTarget {
+  campaignId    String  @map("campaign_id") @db.Uuid
+  systemId      String  @map("system_id") @db.Uuid
+  assessorId    String  @map("assessor_id") @db.Uuid
+  selfCheckerId String? @map("self_checker_id") @db.Uuid
+
+  campaign ComplianceCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  system   System             @relation(fields: [systemId], references: [id], onDelete: Restrict)
+
+  @@id([campaignId, systemId])
+  @@map("compliance_campaign_target")
+}
+
+/// 평가 영역 행(data-model ComplianceAssessment). (campaign_id, system_id) 부분 고유는 회차 평가 중 폐기되지 않은 것만
+model ComplianceAssessment {
+  artifactId    String    @id @map("artifact_id") @db.Uuid
+  systemId      String    @map("system_id") @db.Uuid
+  campaignId    String?   @map("campaign_id") @db.Uuid
+  templateId    String    @map("template_id") @db.Uuid
+  assessorId    String    @map("assessor_id") @db.Uuid
+  selfCheckerId String?   @map("self_checker_id") @db.Uuid
+  nextActionNo  Int       @default(1) @map("next_action_no")
+  dueRemindedAt DateTime? @map("due_reminded_at") @db.Timestamptz
+  discardedAt   DateTime? @map("discarded_at") @db.Timestamptz
+
+  artifact   Artifact              @relation("compliance_assessment", fields: [artifactId], references: [id], onDelete: Restrict)
+  system     System                @relation(fields: [systemId], references: [id], onDelete: Restrict)
+  campaign   ComplianceCampaign?   @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  template   ComplianceTemplate    @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  exceptions ComplianceException[]
+  actions    ComplianceAction[]
+
+  @@unique([campaignId, systemId], map: "compliance_assessment_campaign_system_key", where: raw("campaign_id IS NOT NULL AND discarded_at IS NULL"))
+  @@index([systemId], map: "compliance_assessment_system_idx")
+  @@index([campaignId], map: "compliance_assessment_campaign_idx")
+  @@index([assessorId], map: "compliance_assessment_assessor_idx")
+  @@index([selfCheckerId], map: "compliance_assessment_self_checker_idx")
+  @@map("compliance_assessment")
+}
+
+/// 평가 버전 행(data-model ComplianceVersion): 고정 버전·자가 점검 제출·승인 시점 결과
+model ComplianceVersion {
+  versionId         String           @id @map("version_id") @db.Uuid
+  templateVersionId String           @map("template_version_id") @db.Uuid
+  lineVersionId     String           @map("line_version_id") @db.Uuid
+  selfSubmittedAt   DateTime?        @map("self_submitted_at") @db.Timestamptz
+  selfSubmittedBy   String?          @map("self_submitted_by") @db.Uuid
+  selfByArchitect   Boolean          @default(false) @map("self_by_architect")
+  rate              Int?
+  grade             ComplianceGrade?
+  counts            Json?
+  approvedAt        DateTime?        @map("approved_at") @db.Timestamptz
+
+  version         ArtifactVersion               @relation("compliance_version", fields: [versionId], references: [id], onDelete: Restrict)
+  templateVersion ComplianceTemplateVersion     @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  lineVersion     ComplianceApprovalLineVersion @relation(fields: [lineVersionId], references: [id], onDelete: Restrict)
+  groundItems     ComplianceGroundItem[]
+  citations       ComplianceCitation[]
+  judgments       ComplianceJudgment[]
+  judgmentGrounds ComplianceJudgmentGround[]
+
+  @@map("compliance_version")
+}
+
+/// 근거 기준선 항목 번호(data-model ComplianceGroundItem, research C6)
+model ComplianceGroundItem {
+  versionId   String @map("version_id") @db.Uuid
+  referenceId String @map("reference_id") @db.Uuid
+  itemNo      Int    @map("item_no")
+
+  version   ComplianceVersion @relation(fields: [versionId], references: [versionId], onDelete: Restrict)
+  reference ArtifactReference @relation("compliance_ground_items", fields: [referenceId], references: [id], onDelete: Cascade)
+
+  @@id([versionId, referenceId, itemNo])
+  @@map("compliance_ground_item")
+}
+
+/// 증빙 세부 인용(data-model ComplianceCitation, research C7). 고유 키는 마이그레이션의 식 인덱스(target_no NULL 포함)
+model ComplianceCitation {
+  id          String                   @id @default(uuid(7)) @db.Uuid
+  versionId   String                   @map("version_id") @db.Uuid
+  referenceId String                   @map("reference_id") @db.Uuid
+  itemKey     String                   @map("item_key") @db.VarChar(8)
+  part        ComplianceCitationPart
+  target      ComplianceCitationTarget
+  targetNo    Int?                     @map("target_no")
+
+  version   ComplianceVersion @relation(fields: [versionId], references: [versionId], onDelete: Restrict)
+  reference ArtifactReference @relation("compliance_citations", fields: [referenceId], references: [id], onDelete: Cascade)
+
+  @@index([versionId], map: "compliance_citation_version_idx")
+  @@map("compliance_citation")
+}
+
+/// 승인 시점 항목 판정(data-model ComplianceJudgment, research C12)
+model ComplianceJudgment {
+  versionId String                  @map("version_id") @db.Uuid
+  itemKey   String                  @map("item_key") @db.VarChar(8)
+  value     ComplianceJudgmentValue
+  required  Boolean
+
+  version ComplianceVersion @relation(fields: [versionId], references: [versionId], onDelete: Restrict)
+
+  @@id([versionId, itemKey])
+  @@index([value], map: "compliance_judgment_value_idx")
+  @@map("compliance_judgment")
+}
+
+/// 승인 시점 항목 × 근거(data-model ComplianceJudgmentGround, research C12). 원칙은 ground_item_no = 0
+model ComplianceJudgmentGround {
+  versionId        String @map("version_id") @db.Uuid
+  itemKey          String @map("item_key") @db.VarChar(8)
+  groundArtifactId String @map("ground_artifact_id") @db.Uuid
+  groundVersionNo  Int    @map("ground_version_no")
+  groundItemNo     Int    @map("ground_item_no")
+
+  version ComplianceVersion @relation(fields: [versionId], references: [versionId], onDelete: Restrict)
+
+  @@id([versionId, itemKey, groundArtifactId, groundVersionNo, groundItemNo])
+  @@index([groundArtifactId, groundItemNo], map: "compliance_judgment_ground_artifact_idx")
+  @@map("compliance_judgment_ground")
+}
+
+/// 승인된 예외(data-model ComplianceException, research C13)
+model ComplianceException {
+  id                 String                  @id @default(uuid(7)) @db.Uuid
+  assessmentId       String                  @map("assessment_id") @db.Uuid
+  versionId          String                  @map("version_id") @db.Uuid
+  itemKey            String                  @map("item_key") @db.VarChar(8)
+  groundKey          String                  @map("ground_key") @db.VarChar(80)
+  kind               ComplianceExceptionKind
+  adrArtifactId      String?                 @map("adr_artifact_id") @db.Uuid
+  adrVersionNo       Int?                    @map("adr_version_no")
+  reason             String?
+  expiresOn          DateTime?               @map("expires_on") @db.Date
+  expiringNotifiedAt DateTime?               @map("expiring_notified_at") @db.Timestamptz
+  expiredAt          DateTime?               @map("expired_at") @db.Timestamptz
+
+  assessment ComplianceAssessment @relation(fields: [assessmentId], references: [artifactId], onDelete: Restrict)
+
+  @@unique([versionId, itemKey], map: "compliance_exception_version_item_key")
+  @@index([assessmentId], map: "compliance_exception_assessment_idx")
+  @@index([expiresOn], map: "compliance_exception_expires_idx")
+  @@map("compliance_exception")
+}
+
+/// 시정 조치(data-model ComplianceAction, research C14). 버전에 묶지 않고 평가에 속한다
+model ComplianceAction {
+  id           String                 @id @default(uuid(7)) @db.Uuid
+  assessmentId String                 @map("assessment_id") @db.Uuid
+  no           Int
+  title        String                 @db.VarChar(120)
+  body         String                 @default("")
+  itemKeys     String[]               @map("item_keys")
+  assigneeId   String                 @map("assignee_id") @db.Uuid
+  dueOn        DateTime               @map("due_on") @db.Date
+  status       ComplianceActionStatus @default(open)
+  remindedAt   DateTime?              @map("reminded_at") @db.Timestamptz
+  overdueAt    DateTime?              @map("overdue_at") @db.Timestamptz
+  createdBy    String                 @map("created_by") @db.Uuid
+  createdAt    DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime               @updatedAt @map("updated_at") @db.Timestamptz
+
+  assessment ComplianceAssessment    @relation(fields: [assessmentId], references: [artifactId], onDelete: Restrict)
+  events     ComplianceActionEvent[]
+
+  @@unique([assessmentId, no], map: "compliance_action_assessment_no_key")
+  @@index([assessmentId, status], map: "compliance_action_assessment_status_idx")
+  @@index([assigneeId, status], map: "compliance_action_assignee_idx")
+  @@index([status, dueOn], map: "compliance_action_due_idx")
+  @@map("compliance_action")
+}
+
+/// 시정 조치 이력(data-model ComplianceActionEvent)
+model ComplianceActionEvent {
+  id       String                    @id @default(uuid(7)) @db.Uuid
+  actionId String                    @map("action_id") @db.Uuid
+  kind     ComplianceActionEventKind
+  actorId  String                    @map("actor_id") @db.Uuid
+  note     String?                   @db.VarChar(2000)
+  links    Json                      @default("[]")
+  at       DateTime                  @default(now()) @db.Timestamptz
+
+  action ComplianceAction @relation(fields: [actionId], references: [id], onDelete: Restrict)
+
+  @@index([actionId, at], map: "compliance_action_event_action_idx")
+  @@map("compliance_action_event")
+}

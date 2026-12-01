@@ -41,6 +41,9 @@ const ADMIN_ACTION_ROLES: Record<AdminAction, readonly Role[]> = {
   // 005: 게이트는 관리자, 체크리스트·결재선 틀은 관리자·아키텍트(FR-001~FR-003)
   'review.gate.manage': ['admin'],
   'review.template.edit': ['admin', 'architect'],
+  // 006: 회차·평가표·결재선 틀은 관리자·아키텍트(FR-001·FR-005). 아키텍트 회차는 자기 부문만(모듈이 검사)
+  'compliance.campaign.manage': ['admin', 'architect'],
+  'compliance.template.edit': ['admin', 'architect'],
 }
 
 function rolesIn(subject: Subject, division: DivisionCode): Assignment[] {
@@ -65,13 +68,16 @@ function isDivisionArchitect(subject: Subject, divisions: readonly DivisionCode[
   return rolesInAny(subject, divisions).some((a) => a.role === 'architect')
 }
 
+/** 영업에게 본문을 보이지 않는 유형: 리뷰(005 R8)·컴플라이언스 평가(006 C15) */
+const PROGRESS_ONLY_TYPES: readonly ArtifactType[] = ['REV', 'CMP']
+
 /**
- * 리뷰(REV)는 영업에게 본문을 보이지 않는다(005 FR-031, research R8). 그 부문에서 영업 역할만 가진 사용자는 일반 산출물 API로
- * 읽을 수 없고, 리뷰 모듈의 진행 응답만 받는다.
+ * 리뷰(REV)·컴플라이언스 평가(CMP)는 영업에게 본문을 보이지 않는다(005 FR-031, 006 FR-041). 그 부문에서 영업 역할만 가진
+ * 사용자는 일반 산출물 API로 읽을 수 없고, 영역 모듈의 진행 응답만 받는다.
  */
 function readsReviewOnlyAsSales(subject: Subject, resource: ArtifactResource): boolean {
   return (
-    resource.type === 'REV' &&
+    PROGRESS_ONLY_TYPES.includes(resource.type) &&
     !isInvolved(subject, resource) &&
     seesReviewProgressOnly(subject, resource.divisionCodes)
   )

@@ -129,12 +129,14 @@ model System {
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  division     Division      @relation(fields: [divisionId], references: [id], onDelete: Restrict)
-  mergedInto   System?       @relation("system_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
-  mergedFrom   System[]      @relation("system_merge")
-  adrSystems   AdrSystem[]
-  reviewCycles ReviewCycle[]
-  reviews      Review[]
+  division              Division                   @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+  mergedInto            System?                    @relation("system_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedFrom            System[]                   @relation("system_merge")
+  adrSystems            AdrSystem[]
+  reviewCycles          ReviewCycle[]
+  reviews               Review[]
+  complianceAssessments ComplianceAssessment[]
+  complianceTargets     ComplianceCampaignTarget[]
 
   @@index([normalizedAliases], type: Gin, map: "system_normalized_aliases_idx")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "system_name_trgm")

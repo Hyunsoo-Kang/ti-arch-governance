@@ -23,9 +23,10 @@ describe('커널 확장 (002 Foundational)', () => {
 
   it('여러 부문 산출물은 부문 중 하나라도 권한이 있으면 보이고 부문을 바꾸면 노출도 바뀐다', async () => {
     const architect = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
-    const finSales = await createUser({ grants: [{ role: 'sales', division: 'FIN' }] })
-    const airSales = await createUser({ grants: [{ role: 'sales', division: 'AIR' }] })
-    const logSales = await createUser({ grants: [{ role: 'sales', division: 'LOG' }] })
+    // 영업은 CMP를 일반 API로 못 읽으므로(006 C15) 승인본 열람이 같은 수행팀으로 본다
+    const finSales = await createUser({ grants: [{ role: 'delivery', division: 'FIN' }] })
+    const airSales = await createUser({ grants: [{ role: 'delivery', division: 'AIR' }] })
+    const logSales = await createUser({ grants: [{ role: 'delivery', division: 'LOG' }] })
     const actor = await subjectOf(t, architect.id)
     const kernel = kernelOf(t)
     const { code } = await kernel.create(actor, {
@@ -60,7 +61,8 @@ describe('커널 확장 (002 Foundational)', () => {
 
   it('본문 검색은 초안을 볼 수 있을 때만 초안 본문을, 아니면 승인본 본문을 찾는다', async () => {
     const architect = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
-    const sales = await createUser({ grants: [{ role: 'sales', division: 'FIN' }] })
+    // 초안은 못 보고 승인본만 보는 사용자(영업은 CMP를 못 읽으므로 수행팀, 006 C15)
+    const sales = await createUser({ grants: [{ role: 'delivery', division: 'FIN' }] })
     const actor = await subjectOf(t, architect.id)
     const kernel = kernelOf(t)
     const { code } = await kernel.create(

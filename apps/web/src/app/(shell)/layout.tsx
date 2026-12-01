@@ -28,6 +28,15 @@ export default async function ShellLayout({ children }: { children: ReactNode })
     ...(me.permissions.includes('review.template.edit')
       ? [{ href: '/admin/review-gates', label: t('reviewGates'), icon: 'gates' as const }]
       : []),
+    ...(me.permissions.includes('compliance.template.edit')
+      ? [
+          {
+            href: '/admin/compliance-templates',
+            label: t('complianceTemplates'),
+            icon: 'templates' as const,
+          },
+        ]
+      : []),
   ]
   const groups: NavGroup[] = [
     { label: t('groupMenu'), items: [{ href: '/', label: t('home'), icon: 'home', exact: true }] },
@@ -53,6 +62,14 @@ export default async function ShellLayout({ children }: { children: ReactNode })
       ],
     },
     { label: t('reviewGroup'), items: [{ href: '/reviews', label: t('reviews'), icon: 'reviews' }] },
+    {
+      label: t('complianceGroup'),
+      items: [
+        { href: '/compliance', label: t('complianceDashboard'), icon: 'compliance', exact: true },
+        { href: '/compliance/assessments', label: t('complianceAssessments'), icon: 'assessments' },
+        { href: '/compliance/campaigns', label: t('complianceCampaigns'), icon: 'campaigns' },
+      ],
+    },
     ...(admin.length > 0 ? [{ label: t('groupAdmin'), items: admin }] : []),
   ]
 
@@ -76,6 +93,15 @@ export default async function ShellLayout({ children }: { children: ReactNode })
             : []),
           ...(me.permissions.includes('review.create')
             ? [{ href: '/reviews/new', label: t('newReview'), prefix: '/reviews' }]
+            : []),
+          ...(me.permissions.includes('compliance.campaign.manage')
+            ? [
+                {
+                  href: '/compliance/campaigns?new=1',
+                  label: t('newCampaign'),
+                  prefix: '/compliance/campaigns',
+                },
+              ]
             : []),
         ]}
       />

@@ -175,6 +175,12 @@ export class ReviewWorkflow implements OnModuleInit {
         const stages = [...assignment]
           .sort((a, b) => a.order - b.order)
           .map((a) => ({ userId: a.userId, stage: a.order }))
+        await this.requireRequirements(
+          profile,
+          version,
+          code,
+          stages.map((s) => s.userId),
+        )
         await this.reviews.createRequest({
           versionId: version.id,
           kind: 'approve',
@@ -606,7 +612,8 @@ export class ReviewWorkflow implements OnModuleInit {
           code,
           request.reviewers.filter((r) => !r.removedAt).map((r) => r.userId),
         )
-        await this.kernel.transition(actor, code, versionNo, 'approved')
+        const status = (await profile.approvedStatus?.(version, code)) ?? 'approved'
+        await this.kernel.transition(actor, code, versionNo, status)
         await profile.afterApproved(
           actor,
           code,
@@ -618,7 +625,7 @@ export class ReviewWorkflow implements OnModuleInit {
           await this.inbox.notify({
             recipientId: userId,
             kind: profile.kinds.approved,
-            title: `${formatCitation(code, versionNo)} ${profile.noun}이 승인되었습니다`,
+            title: `${formatCitation(code, versionNo)} ${profile.noun}이 ${status === 'waived' ? '예외 승인' : '승인'}되었습니다`,
             link: profile.link(code),
           })
         return
@@ -829,8 +836,9 @@ export class ReviewWorkflow implements OnModuleInit {
     const area = await this.areaOf(profile, artifact)
     const scope = profile.scopeOf(version.body)
     const editors = (await this.reviews.editors([version.id])).get(version.id) ?? []
-    const excluded = new Set(exclude ?? [version.createdBy, ...editors])
     const code = artifact.snapshot.code
+    const others = (await profile.excludedReviewers?.(version, code)) ?? []
+    const excluded = new Set([...(exclude ?? [version.createdBy, ...editors]), ...others])
     const requirements = (await profile.reviewerRequirements?.(version, code)) ?? []
     // 요건을 채우는 다른 영역 아키텍트도 후보가 된다(예: TA 기준선과 어긋난 AA 결정)
     const members = await Promise.all(
@@ -900,7 +908,8 @@ export class ReviewWorkflow implements OnModuleInit {
     if (!profile.approvalStages) throw new DomainError('conflict', '단계 결재를 쓰지 않는 산출물')
     const { stages, divisions } = await profile.approvalStages(version, code)
     const editors = (await this.reviews.editors([version.id])).get(version.id) ?? []
-    const excluded = new Set([version.createdBy, ...editors, ...exclude])
+    const others = (await profile.excludedReviewers?.(version, code)) ?? []
+    const excluded = new Set([version.createdBy, ...editors, ...others, ...exclude])
     return Promise.all(
       stages.map(async (stage) => {
         const found = new Map<string, Awaited<ReturnType<ArchitectDirectory['architects']>>[number]>()

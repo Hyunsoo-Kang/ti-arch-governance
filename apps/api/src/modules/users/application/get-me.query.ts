@@ -27,6 +27,11 @@ export function permissionsOf(subject: Subject): string[] {
     ...(architect || roles.includes('delivery') ? ['review.create'] : []),
     ...(roles.includes('admin') ? ['review.gate.manage'] : []),
     ...(architect || roles.includes('admin') ? ['review.template.edit'] : []),
+    // 006: 회차 관리·평가표 편집(관리자·아키텍트), 수시 평가(아키텍트)
+    ...(architect || roles.includes('admin')
+      ? ['compliance.campaign.manage', 'compliance.template.edit']
+      : []),
+    ...(architect ? ['compliance.adhoc'] : []),
   ]
 }
 

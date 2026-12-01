@@ -254,8 +254,33 @@ describe('권한 정책 (contracts/kernel.md)', () => {
       ).toBe(true)
     })
 
-    it('영업 가림은 리뷰에만 적용된다', () => {
+    it('영업 가림은 리뷰·컴플라이언스 평가에만 적용된다', () => {
       expect(authorize(subject([as('sales', 'FIN')]), 'artifact.read', approved())).toBe(true)
+    })
+  })
+
+  describe('컴플라이언스 평가(CMP) 영업 가림 (006 FR-041, C15)', () => {
+    const assessment = (overrides: Partial<ArtifactResource> = {}) =>
+      approved({ type: 'CMP', architectArea: null, ...overrides })
+
+    it('그 부문에서 영업 역할만 가진 사용자는 CMP를 읽을 수 없다', () => {
+      expect(authorize(subject([as('sales', 'FIN')]), 'artifact.read', assessment())).toBe(false)
+      expect(authorize(subject([as('sales', 'FIN')]), 'artifact.export', assessment())).toBe(false)
+    })
+
+    it('같은 부문 수행팀·아키텍트·감사자, 영업이면서 아키텍트인 사용자는 읽는다', () => {
+      expect(authorize(subject([as('delivery', 'FIN')]), 'artifact.read', assessment())).toBe(true)
+      expect(authorize(subject([as('architect', 'FIN', 'TA')]), 'artifact.read', assessment())).toBe(true)
+      expect(authorize(subject([as('auditor')]), 'artifact.read', assessment())).toBe(true)
+      expect(
+        authorize(subject([as('sales', 'FIN'), as('architect', 'FIN', 'AA')]), 'artifact.read', assessment()),
+      ).toBe(true)
+    })
+
+    it('REV 규칙은 그대로다', () => {
+      const review = approved({ type: 'REV', architectArea: null })
+      expect(authorize(subject([as('sales', 'FIN')]), 'artifact.read', review)).toBe(false)
+      expect(authorize(subject([as('delivery', 'FIN')]), 'artifact.read', review)).toBe(true)
     })
   })
 })

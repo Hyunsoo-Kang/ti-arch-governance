@@ -45,6 +45,9 @@ export type ErrorCode =
   | 'result-invalid'
   | 'review-exists'
   | 'not-ready'
+  | 'self-check-locked'
+  | 'self-check-pending'
+  | 'assessment-stale'
 
 export interface FieldError {
   field: string

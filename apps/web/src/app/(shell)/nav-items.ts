@@ -11,6 +11,10 @@ export type NavIcon =
   | 'timeline'
   | 'reviews'
   | 'gates'
+  | 'compliance'
+  | 'assessments'
+  | 'campaigns'
+  | 'templates'
 
 export interface NavItem {
   href: string

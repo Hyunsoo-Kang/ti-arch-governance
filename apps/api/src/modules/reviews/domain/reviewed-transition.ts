@@ -5,7 +5,8 @@ export type VersionStatus =
 
 const ALLOWED: Partial<Record<VersionStatus, readonly VersionStatus[]>> = {
   draft: ['in_review'],
-  in_review: ['draft', 'approved', 'rejected'],
+  // waived: 예외 승인 확정(006 C10). 프로필의 approvedStatus가 고른다
+  in_review: ['draft', 'approved', 'waived', 'rejected'],
   rejected: ['draft', 'in_review'],
 }
 
