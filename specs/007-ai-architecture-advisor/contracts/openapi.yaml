@@ -1,0 +1,595 @@
+openapi: 3.1.0
+info:
+  title: TI Architecture Governance API - AI 아키텍처 권고(advisor)·프로젝트
+  version: 0.7.0
+  description: |
+    설계 단계 계약이다. 001~006 contracts/openapi.yaml에 더해지는 경로만 적는다(공통 Problem·UserRef·DivisionRef·SystemRef 재사용).
+    권고는 비동기다: 요청 생성은 202, 진행은 GET으로 조회한다(research R3). 결과 본문 스키마는 data-model `advice@1`.
+    인용 검증 결과 removed인 인용은 응답에 ref를 싣지 않고 개수만 싣는다(존재 여부 비노출, research R5).
+    새 문제 유형: ai-disabled(503), ai-quota-exceeded(429), ai-unavailable(503), attachment-rejected(422), scope-required(409).
+    구현 후에는 @nestjs/swagger가 생성한 apps/api/src/openapi.json이 기준이다.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+tags:
+  - name: advisor
+  - name: advisor-admin
+  - name: projects
+
+paths:
+  /advisor/attachments:
+    post:
+      tags: [advisor]
+      summary: 업로드 준비 — 서명 업로드 URL 발급 (FR-001a, research R4)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileName, mediaType, sizeBytes]
+              properties:
+                fileName: { type: string, maxLength: 200 }
+                mediaType: { $ref: '#/components/schemas/AttachmentMediaType' }
+                sizeBytes: { type: integer, minimum: 1, maximum: 20971520 }
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, uploadUrl, expiresAt]
+                properties:
+                  id: { type: string, format: uuid }
+                  uploadUrl: { type: string, description: 브라우저가 PUT으로 직접 올린다 }
+                  expiresAt: { type: string, format: date-time }
+        '422': { $ref: '#/components/responses/Problem' }
+        '503': { description: ai-disabled, $ref: '#/components/responses/Problem' }
+  /advisor/attachments/{id}/confirm:
+    post:
+      tags: [advisor]
+      summary: 업로드 완료 확인 — 형식·크기·쪽 수·암호 검사, 텍스트 가림 개수 계산 (Edge Case)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Attachment' } } } }
+        '422': { description: attachment-rejected(data.reason = type|size|pages|encrypted|corrupt), $ref: '#/components/responses/Problem' }
+  /advisor/attachments/{id}/download:
+    get:
+      tags: [advisor]
+      summary: 원본 내려받기 — 업로더·audit.read만 (FR-001b). 서명 다운로드 URL로 302
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '302': { description: 서명 URL(5분) }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /advisor/requests:
+    post:
+      tags: [advisor]
+      summary: 권고·초안 점검 요청 (FR-001, FR-014). 같은 입력이 10분 안에 끝났으면 그 요청을 돌려준다(reused)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/AdviceRequestInput'
+                - $ref: '#/components/schemas/DraftCheckInput'
+              discriminator: { propertyName: kind }
+      responses:
+        '202':
+          content: { application/json: { schema: { $ref: '#/components/schemas/AiRequest' } } }
+        '200':
+          description: 중복 입력 — 기존 요청(reused=true)
+          content: { application/json: { schema: { $ref: '#/components/schemas/AiRequest' } } }
+        '403': { description: 초안 편집 권한 없음, $ref: '#/components/responses/Problem' }
+        '422': { description: validation(빈 요구사항·3만 자 초과·첨부 5개 초과·확인 안 된 그림 첨부), $ref: '#/components/responses/Problem' }
+        '429': { description: ai-quota-exceeded(data.resetAt), $ref: '#/components/responses/Problem' }
+        '503': { description: ai-disabled | ai-unavailable, $ref: '#/components/responses/Problem' }
+    get:
+      tags: [advisor]
+      summary: 내 권고 이력 (FR-020). mine=false는 audit.read만
+      parameters:
+        - { name: kind, in: query, schema: { $ref: '#/components/schemas/AiRequestKind' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AiRequestStatus' } }
+        - { name: feedback, in: query, schema: { type: string, enum: [helpful, not_helpful, none] } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: 요구사항 일부·부문·프로젝트 }
+        - { name: requesterId, in: query, schema: { type: string, format: uuid }, description: audit.read만 }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, limit, todayUsed, dailyLimit]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/AiRequestSummary' } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
+                  todayUsed: { type: integer }
+                  dailyLimit: { type: integer }
+  /advisor/requests/{id}:
+    get:
+      tags: [advisor]
+      summary: 요청 상세 — 진행 상태·범위 제안·결과(폴링 대상, FR-027). 멈춘 running은 읽을 때 failed(timeout)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AiRequest' } } } }
+        '404': { description: 요청자·audit.read 외, 또는 요청자 권한 회수, $ref: '#/components/responses/Problem' }
+  /advisor/requests/{id}/scope:
+    post:
+      tags: [advisor]
+      summary: 에이전트가 제안한 범위 확인·수정 → 조사 시작 (US1-1)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [divisionCode]
+              properties:
+                divisionCode: { type: string }
+                projectCode: { type: string, nullable: true }
+                systemId: { type: string, format: uuid, nullable: true }
+      responses:
+        '202': { content: { application/json: { schema: { $ref: '#/components/schemas/AiRequest' } } } }
+        '409': { description: scope-required 상태가 아님, $ref: '#/components/responses/Problem' }
+  /advisor/requests/{id}/cancel:
+    post:
+      tags: [advisor]
+      summary: 범위 확인 대기 중 취소
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: 취소됨 }
+  /advisor/requests/{id}/regenerate:
+    post:
+      tags: [advisor]
+      summary: 다시 생성 — 같은 입력으로 새 요청(regenerateOf). 한도에 포함 (FR-004)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '202': { content: { application/json: { schema: { $ref: '#/components/schemas/AiRequest' } } } }
+        '429': { $ref: '#/components/responses/Problem' }
+  /advisor/requests/{id}/trace:
+    get:
+      tags: [advisor]
+      summary: 조사 기록(도구 호출) — 요청자·audit.read (FR-013, SC-004)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ToolCall' } }
+  /advisor/requests/{id}/feedback:
+    put:
+      tags: [advisor]
+      summary: 평가 남기기·고치기 — 요청자 (FR-021)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { type: string, enum: [helpful, not_helpful] }
+                comment: { type: string, maxLength: 500 }
+      responses:
+        '204': { description: 저장 }
+  /advisor/requests/{id}/findings/{seq}:
+    patch:
+      tags: [advisor]
+      summary: 초안 점검 지적 처리 — 무시(dismissed). 근거 추가는 applications로 (FR-016)
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: seq, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution]
+              properties:
+                resolution: { type: string, enum: [dismissed, open] }
+      responses:
+        '204': { description: 저장 }
+  /advisor/requests/{id}/applications:
+    post:
+      tags: [advisor]
+      summary: 출처 기록 — 화면이 기존 근거 추가 API(If-Match) 성공 뒤 부른다 (FR-018·FR-019)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, target]
+              properties:
+                action: { type: string, enum: [ground_added] }
+                target: { type: string, description: 'CODE@vN — 근거를 넣은 초안 버전' }
+                citation: { type: string, description: 추가한 근거 인용(verified였던 것만) }
+                claimKeys: { type: array, items: { type: string } }
+                findingSeq: { type: integer, description: 초안 점검 지적이면 applied로 바꾼다 }
+      responses:
+        '201': { description: 기록 }
+        '422': { description: 권고에 verified로 없는 인용, 또는 대상 초안에 그 근거가 실제로 없음, $ref: '#/components/responses/Problem' }
+  /advisor/requests/{id}/adr-draft-preview:
+    get:
+      tags: [advisor]
+      summary: ADR 초안 미리보기 — 권고에서 결정적으로 만든다, 아무것도 만들지 않음 (US5-1)
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: claims, in: query, required: true, schema: { type: array, items: { type: string } }, style: form, explode: false }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AdrDraftPreview' } } } }
+  /advisor/requests/{id}/adr-draft:
+    post:
+      tags: [advisor]
+      summary: 확인한 미리보기로 ADR 초안 만들기 — 004 생성 규칙·권한 그대로 (FR-017)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AdrDraftPreview' } } }
+      responses:
+        '201':
+          content:
+            application/json:
+              schema: { type: object, required: [code, versionNo], properties: { code: { type: string }, versionNo: { type: integer } } }
+        '403': { $ref: '#/components/responses/Problem' }
+  /advisor/drafts/{code}/v/{versionNo}/last-check:
+    get:
+      tags: [advisor]
+      summary: 초안의 마지막 AI 점검 시각·남은 지적 수 — 초안을 볼 수 있는 사람 (FR-015, US4-4)
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+        - { name: versionNo, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requestId: { type: string, format: uuid, nullable: true }
+                  checkedAt: { type: string, format: date-time, nullable: true }
+                  openFindings: { type: integer }
+
+  /admin/ai/settings:
+    get:
+      tags: [advisor-admin]
+      summary: AI 설정 (FR-023) — 관리자
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AiSettings' } } } }
+    put:
+      tags: [advisor-admin]
+      summary: AI 설정 변경 — If-Match, 감사 전후 값 (FR-026)
+      parameters: [{ name: If-Match, in: header, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AiSettingsInput' } } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AiSettings' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { description: 키가 설정되지 않은 제공자 지정, $ref: '#/components/responses/Problem' }
+  /admin/ai/metrics:
+    get:
+      tags: [advisor-admin]
+      summary: 품질 지표 — 관리자·아키텍트, 원문 없음 (FR-022)
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AiMetrics' } } } }
+
+  /projects:
+    get:
+      tags: [projects]
+      summary: 프로젝트 목록 — 부문 읽기 권한 범위 (FR-030)
+      parameters:
+        - { name: division, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [active, closed] } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, limit]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Project' } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
+    post:
+      tags: [projects]
+      summary: 프로젝트 등록 — project.manage
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProjectInput' } } }
+      responses:
+        '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Project' } } } }
+        '409': { description: 부문 안 코드 중복, $ref: '#/components/responses/Problem' }
+  /projects/{id}:
+    get:
+      tags: [projects]
+      summary: 프로젝트 상세 — ADR·리뷰·관련 시스템 평가 모아 보기 (FR-031)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDetail' } } } }
+    patch:
+      tags: [projects]
+      summary: 수정·종료 — project.manage, If-Match
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProjectInput' } } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Project' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: tig_session }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Problem:
+      description: RFC 9457
+      content: { application/problem+json: { schema: { type: object } } }
+  schemas:
+    AttachmentMediaType: { type: string, enum: [pdf, docx, pptx, png, jpeg] }
+    Attachment:
+      type: object
+      required: [id, fileName, mediaType, sizeBytes, hasImages, textRedactions, status]
+      properties:
+        id: { type: string, format: uuid }
+        fileName: { type: string }
+        mediaType: { $ref: '#/components/schemas/AttachmentMediaType' }
+        sizeBytes: { type: integer }
+        pageCount: { type: integer, nullable: true }
+        hasImages: { type: boolean }
+        textRedactions: { $ref: '#/components/schemas/Redactions' }
+        pdfTextHasPersonalData: { type: boolean, description: PDF 원본 전송 시 가릴 수 없는 개인정보가 있음 → sendMode 선택 필요 }
+        status: { type: string, enum: [uploaded, ready, rejected] }
+    AttachmentUse:
+      type: object
+      required: [id, sendMode, confirmedUnmasked]
+      properties:
+        id: { type: string, format: uuid }
+        sendMode: { type: string, enum: [original, masked_text] }
+        confirmedUnmasked: { type: boolean, description: 그림·개인정보 원본 전송 확인(FR-001b). 필요한데 false면 422 }
+    Redactions:
+      type: object
+      properties:
+        phone: { type: integer }
+        email: { type: integer }
+        rrn: { type: integer }
+        card: { type: integer }
+        account: { type: integer }
+    AiRequestKind: { type: string, enum: [advice, draft_check] }
+    AiRequestStatus:
+      type: string
+      enum: [queued, scoping, awaiting_scope, researching, verifying, completed, failed, canceled]
+    AdviceRequestInput:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, const: advice }
+        requirement: { type: string, maxLength: 30000, description: 비우려면 첨부가 1개 이상 }
+        attachments: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/AttachmentUse' } }
+        divisionCode: { type: string, nullable: true, description: 비우면 에이전트가 추정해 awaiting_scope }
+        projectCode: { type: string, nullable: true }
+        systemId: { type: string, format: uuid, nullable: true }
+        areas: { type: array, items: { type: string, enum: [AA, TA, DA] } }
+    DraftCheckInput:
+      type: object
+      required: [kind, target]
+      properties:
+        kind: { type: string, const: draft_check }
+        target: { type: string, description: 'REV·ADR 초안 버전 CODE@vN' }
+    AiRequestSummary:
+      type: object
+      required: [id, displayId, kind, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        displayId: { type: string, example: AI-01a2b3c4 }
+        kind: { $ref: '#/components/schemas/AiRequestKind' }
+        status: { $ref: '#/components/schemas/AiRequestStatus' }
+        excerpt: { type: string, description: 가린 요구사항 앞 120자 또는 대상 초안 인용 }
+        division: { type: string, nullable: true }
+        project: { $ref: '#/components/schemas/ProjectRef' }
+        verifiedRate: { type: number, nullable: true }
+        feedback: { type: string, enum: [helpful, not_helpful], nullable: true }
+        createdAt: { type: string, format: date-time }
+    AiRequest:
+      allOf:
+        - $ref: '#/components/schemas/AiRequestSummary'
+        - type: object
+          properties:
+            reused: { type: boolean }
+            failure: { type: string, enum: [timeout, provider_error, invalid_output], nullable: true }
+            progress:
+              type: object
+              properties:
+                toolCalls: { type: integer }
+                examined: { type: integer, description: 지금까지 살펴본 산출물 수 }
+                lastTool: { type: string, nullable: true }
+            proposedScope:
+              type: object
+              nullable: true
+              properties:
+                divisionCode: { type: string }
+                projectCode: { type: string, nullable: true }
+                newProjectName: { type: string, nullable: true }
+                reason: { type: string }
+            requirement: { type: string, description: 가린 텍스트 — 요청자·audit.read만 }
+            redactions: { $ref: '#/components/schemas/Redactions' }
+            attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
+            system: { type: object, nullable: true }
+            target: { type: string, nullable: true }
+            providerNote: { type: string, nullable: true, description: '"대체 제공자로 응답" 등' }
+            limitReached: { type: boolean }
+            excludedByPolicy: { type: integer }
+            groundsAsOf: { type: string, format: date-time, nullable: true }
+            advice: { $ref: '#/components/schemas/AdviceView' }
+            findings: { type: array, items: { $ref: '#/components/schemas/DraftFinding' } }
+            applications: { type: array, items: { type: object } }
+            regenerateOf: { type: string, format: uuid, nullable: true }
+            feedbackComment: { type: string, nullable: true }
+    AdviceView:
+      type: object
+      nullable: true
+      description: data-model advice@1. removed 인용은 ref 없이 sections[].claims[].removedCount로만
+      properties:
+        summary: { type: string }
+        scopeNote: { type: string, nullable: true }
+        noVerifiedGrounds: { type: boolean }
+        citationTotal: { type: integer }
+        citationVerified: { type: integer }
+        citationRemoved: { type: integer }
+        sections: { type: object, additionalProperties: { type: array, items: { $ref: '#/components/schemas/ClaimView' } } }
+    ClaimView:
+      type: object
+      properties:
+        key: { type: string }
+        statement: { type: string }
+        rationale: { type: string }
+        confidence: { type: string, enum: [high, medium, low] }
+        stance: { type: string, enum: [recommend, avoid, consider], nullable: true }
+        technology: { type: object, nullable: true }
+        basis: { type: string, enum: [baseline, ai_opinion], nullable: true }
+        baselineVerdict: { type: object, nullable: true }
+        conflict: { type: boolean }
+        scope: { type: object, nullable: true }
+        grounded: { type: boolean }
+        citations:
+          type: array
+          items:
+            type: object
+            properties:
+              ref: { type: string }
+              verdict: { type: string, enum: [verified, superseded] }
+              currentVersionNo: { type: integer, nullable: true }
+              title: { type: string }
+        removedCount: { type: integer }
+        sourceRefs: { type: array, items: { type: object, properties: { attachmentId: { type: string }, fileName: { type: string }, page: { type: integer } } } }
+        changedSince: { type: boolean, description: 근거가 그사이 개정·폐기됨(US1-5) }
+    DraftFinding:
+      type: object
+      properties:
+        seq: { type: integer }
+        category: { type: string, enum: [baseline_conflict, missing_ground, weak_answer, design_mismatch, weak_alternatives] }
+        source: { type: string, enum: [system, ai] }
+        location: { type: string }
+        message: { type: string }
+        citations: { type: array, items: { type: object } }
+        suggestedGround: { type: string, nullable: true }
+        resolution: { type: string, enum: [open, applied, dismissed] }
+    ToolCall:
+      type: object
+      properties:
+        seq: { type: integer }
+        phase: { type: string, enum: [scoping, research] }
+        tool: { type: string }
+        args: { type: object }
+        returnedCitations: { type: array, items: { type: string } }
+        excludedByPolicy: { type: integer }
+        truncated: { type: boolean }
+        durationMs: { type: integer }
+        error: { type: string, nullable: true }
+    AdrDraftPreview:
+      type: object
+      required: [title, divisionCodes, context, options, decision, grounds]
+      properties:
+        title: { type: string, maxLength: 120 }
+        divisionCodes: { type: array, items: { type: string } }
+        projectCode: { type: string, nullable: true }
+        systemIds: { type: array, items: { type: string, format: uuid } }
+        context: { type: string }
+        options: { type: array, items: { type: object, properties: { name: { type: string }, pros: { type: string }, cons: { type: string } } } }
+        decision: { type: string, description: 결정 후보 — 초안에는 "제안"으로 들어간다 }
+        grounds: { type: array, items: { type: string }, description: verified 인용만 }
+        claimKeys: { type: array, items: { type: string } }
+    AiSettings:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        primaryProvider: { type: string, enum: [anthropic, google] }
+        primaryModel: { type: string }
+        fallbackProvider: { type: string, enum: [anthropic, google], nullable: true }
+        fallbackModel: { type: string, nullable: true }
+        dailyLimit: { type: integer, minimum: 1, maximum: 200 }
+        configuredProviders: { type: array, items: { type: string }, description: 키가 있는 제공자 }
+        divisions: { type: array, items: { type: object, properties: { code: { type: string }, name: { type: string }, externalTransfer: { type: boolean } } } }
+        etag: { type: string }
+    AiSettingsInput:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        primaryProvider: { type: string, enum: [anthropic, google] }
+        primaryModel: { type: string, maxLength: 80 }
+        fallbackProvider: { type: string, enum: [anthropic, google], nullable: true }
+        fallbackModel: { type: string, maxLength: 80, nullable: true }
+        dailyLimit: { type: integer, minimum: 1, maximum: 200 }
+        divisions: { type: array, items: { type: object, required: [code, externalTransfer], properties: { code: { type: string }, externalTransfer: { type: boolean } } } }
+    AiMetrics:
+      type: object
+      properties:
+        requests: { type: integer }
+        byKind: { type: object }
+        failureRateByProvider: { type: object, additionalProperties: { type: number } }
+        fallbackRate: { type: number }
+        verifiedRate: { type: number }
+        helpfulRate: { type: number, nullable: true }
+        conversionRate: { type: number, description: 초안 만들기·근거 넣기로 이어진 권고 비율 }
+        daily: { type: array, items: { type: object, properties: { date: { type: string }, requests: { type: integer }, verifiedRate: { type: number } } } }
+    ProjectRef:
+      type: object
+      nullable: true
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        division: { type: string }
+    Project:
+      allOf:
+        - $ref: '#/components/schemas/ProjectRef'
+        - type: object
+          properties:
+            description: { type: string, nullable: true }
+            startsOn: { type: string, format: date, nullable: true }
+            endsOn: { type: string, format: date, nullable: true }
+            status: { type: string, enum: [active, closed] }
+            systems: { type: array, items: { type: object } }
+            counts: { type: object, properties: { adrs: { type: integer }, reviews: { type: integer } } }
+            etag: { type: string }
+    ProjectInput:
+      type: object
+      properties:
+        divisionCode: { type: string, description: 등록 때만 }
+        code: { type: string, pattern: '^[A-Z0-9][A-Z0-9-]{1,19}$' }
+        name: { type: string, maxLength: 80 }
+        description: { type: string, maxLength: 500, nullable: true }
+        startsOn: { type: string, format: date, nullable: true }
+        endsOn: { type: string, format: date, nullable: true }
+        status: { type: string, enum: [active, closed] }
+        systemIds: { type: array, items: { type: string, format: uuid } }
+    ProjectDetail:
+      allOf:
+        - $ref: '#/components/schemas/Project'
+        - type: object
+          properties:
+            adrs: { type: array, items: { type: object }, description: 001 ArtifactSummary }
+            reviews: { type: array, items: { type: object }, description: 영업은 Progress 모양 }
+            assessments: { type: array, items: { type: object }, description: 관련 시스템의 최신 평가(006 AssessmentProgress) }
