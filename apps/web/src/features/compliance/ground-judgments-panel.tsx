@@ -8,6 +8,7 @@ import { useId, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
+import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 import { listHref } from './dashboard/list-filters'
 
@@ -49,21 +50,18 @@ export function GroundJudgmentsPanel({
         {t('title')}
       </h2>
       {items.length > 0 ? (
-        <label className="flex flex-col gap-1 text-xs text-muted">
-          {t('item')}
-          <select
-            value={itemNo ?? ''}
-            onChange={(event) => setItemNo(event.target.value ? Number(event.target.value) : null)}
-            className="h-9 rounded-lg border bg-background px-2.5 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-          >
-            <option value="">{t('allItems')}</option>
-            {items.map((item) => (
-              <option key={item.no} value={item.no}>
-                {`#${item.no} ${item.label}`}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SpringDropdown
+          size="sm"
+          maxRows={8}
+          label={t('item')}
+          placeholder={t('allItems')}
+          value={itemNo === null ? 'all' : String(itemNo)}
+          options={[
+            { value: 'all', label: t('allItems') },
+            ...items.map((item) => ({ value: String(item.no), label: `#${item.no} ${item.label}` })),
+          ]}
+          onChange={(value) => setItemNo(value === 'all' ? null : Number(value))}
+        />
       ) : null}
       {!data ? (
         <div aria-busy className="flex flex-col gap-2">

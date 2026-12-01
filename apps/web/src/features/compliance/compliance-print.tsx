@@ -66,7 +66,12 @@ function Sheet({
             <div className={`mt-1 text-sm ${MUTED}`}>{meta}</div>
             <p className={`mt-2 text-xs ${MUTED}`}>{mark}</p>
           </div>
-          <Button type="button" size="sm" className="print:hidden" onClick={() => window.print()}>
+          <Button
+            type="button"
+            size="sm"
+            className="shrink-0 whitespace-nowrap print:hidden"
+            onClick={() => window.print()}
+          >
             <Printer aria-hidden className="size-4" />
             {t('print')}
           </Button>

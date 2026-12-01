@@ -1,9 +1,11 @@
 import { CommentThread } from '@/features/comments/comment-thread'
+import { getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { AssessmentDetailView, AssessmentHeroActions } from '@/features/compliance/assessment-detail'
 import { AssessmentProgressView } from '@/features/compliance/assessment-progress'
 import { serverApi } from '@/shared/lib/api/server'
 import { HERO } from '@/shared/ui/hero-images'
+import { headLead } from '@/features/compliance/head-lead'
 import { AdminHeading } from '../../admin/admin-heading'
 import { getMe } from '../../me'
 
@@ -14,8 +16,9 @@ export default async function AssessmentPage({ params }: { params: Promise<{ cod
     params: { path: { code } },
   })
   if (!detail) notFound()
-  const lead = [detail.system.name, detail.campaign?.name].filter(Boolean).join(' · ')
   const version = detail.kind === 'detail' ? detail.version : undefined
+  const t = await getTranslations('compliance.detail')
+  const lead = headLead(t, detail, version)
   const latestNo = detail.latestVersionNo ?? detail.versions?.at(-1)?.versionNo
   // 보이는 버전(승인본)이 최신이 아니면 최신 버전도 읽는다 — 시정 조치 관련 항목은 최신 판정에서 고른다
   const latest =

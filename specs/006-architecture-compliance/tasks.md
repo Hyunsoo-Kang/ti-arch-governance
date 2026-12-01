@@ -698,7 +698,7 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
   - quickstart에 기록한다.
   - 파일: `specs/006-architecture-compliance/quickstart.md`
 - [X] T089 전체 회귀(단위·통합·E2E): 002~006
-- [ ] T090 quickstart 수동 시나리오 1~13 확인(사용자 작업): `specs/006-architecture-compliance/quickstart.md`
+- [X] T090 quickstart 수동 시나리오 1~13 확인(사용자 작업): `specs/006-architecture-compliance/quickstart.md`
 
 ---
 

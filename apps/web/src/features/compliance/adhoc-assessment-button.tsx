@@ -69,7 +69,12 @@ export function AdhocAssessmentButton({ systemId, canCreate }: { systemId: strin
       }}
     >
       <Dialog.Trigger asChild>
-        <Button variant="outline" size="toolbar" className="rounded-full">
+        {/* 이미지 머리 위에 놓이므로 다른 머리 동작과 같은 유리 단추로 그린다 */}
+        <Button
+          variant="outline"
+          size="toolbar"
+          className="rounded-full border-white/30 bg-white/10 whitespace-nowrap text-white backdrop-blur hover:bg-white/20"
+        >
           <ClipboardPlus aria-hidden className="size-4" />
           {t('button')}
         </Button>

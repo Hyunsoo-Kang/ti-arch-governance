@@ -3040,7 +3040,8 @@
         "reasonHint": "10자 이상",
         "submit": "재검토 완료",
         "done": "재검토 완료를 남겼어요"
-      }
+      },
+      "due": "{date} 마감"
     },
     "editor": {
       "save": {

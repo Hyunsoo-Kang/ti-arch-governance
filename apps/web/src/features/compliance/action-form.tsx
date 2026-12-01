@@ -14,6 +14,7 @@ import { cn } from '@/shared/lib/cn'
 import { MarkdownField } from '@/shared/review/markdown-field'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
+import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 
@@ -221,40 +222,29 @@ export function ActionFormDialog({
           />
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-sm font-black text-brand">
-              {t('assignee')}
-              <select
-                value={draft.assigneeId}
-                onChange={(event) => set('assigneeId', event.target.value)}
-                disabled={options.isPending}
-                aria-invalid={fieldErrors['assigneeId'] ? true : undefined}
-                className="h-10 rounded-xl border bg-background px-3 text-sm font-normal text-foreground focus:border-primary focus:outline-none"
-              >
-                <option value="">{t('pickAssignee')}</option>
-                {current ? <option value={current.id}>{current.name}</option> : null}
-                {architects.length > 0 ? (
-                  <optgroup label={t('architects')}>
-                    {architects.map((u) => (
-                      <option key={u.id} value={u.id} disabled={!u.active}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ) : null}
-                {delivery.length > 0 ? (
-                  <optgroup label={t('delivery')}>
-                    {delivery.map((u) => (
-                      <option key={u.id} value={u.id} disabled={!u.active}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ) : null}
-              </select>
-              {fieldErrors['assigneeId'] ? (
-                <span className="text-xs font-bold text-danger">{fieldErrors['assigneeId']}</span>
-              ) : null}
-            </label>
+            {/* 앱 공통 드롭다운. 사람이 많으면 6줄 높이로 스크롤하고, 역할은 줄 앞 표시로 구분한다 */}
+            <SpringDropdown
+              label={t('assignee')}
+              placeholder={options.isPending ? '…' : t('pickAssignee')}
+              maxRows={6}
+              disabled={options.isPending}
+              value={draft.assigneeId || undefined}
+              error={fieldErrors['assigneeId']}
+              options={[
+                ...(current &&
+                !architects.some((u) => u.id === current.id) &&
+                !delivery.some((u) => u.id === current.id)
+                  ? [{ value: current.id, label: current.name }]
+                  : []),
+                ...architects
+                  .filter((u) => u.active || u.id === current?.id)
+                  .map((u) => ({ value: u.id, label: u.name, adornment: roleMark(t('architects')) })),
+                ...delivery
+                  .filter((u) => (u.active || u.id === current?.id) && !architects.some((a) => a.id === u.id))
+                  .map((u) => ({ value: u.id, label: u.name, adornment: roleMark(t('delivery')) })),
+              ]}
+              onChange={(value) => set('assigneeId', value)}
+            />
             <label className="flex flex-col gap-1.5 text-sm font-black text-brand">
               {t('dueOn')}
               <input
@@ -275,22 +265,31 @@ export function ActionFormDialog({
           {error ? <Alert tone="error">{error}</Alert> : null}
           <div className="flex justify-end gap-2">
             <Dialog.Close asChild>
-              <Button type="button" variant="ghost">
+              <Button type="button" variant="ghost" className="shrink-0 whitespace-nowrap">
                 {t('cancel')}
               </Button>
             </Dialog.Close>
-            <LoadingButton
-              type="button"
-              state={state}
-              successLabel={action ? t('save') : t('submit')}
-              disabled={!ready}
-              onClick={() => void submit()}
-            >
-              {action ? t('save') : t('submit')}
-            </LoadingButton>
+            <div className="w-32">
+              <LoadingButton
+                type="button"
+                state={state}
+                successLabel={action ? t('save') : t('submit')}
+                disabled={!ready}
+                onClick={() => void submit()}
+              >
+                {action ? t('save') : t('submit')}
+              </LoadingButton>
+            </div>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  )
+}
+
+/** 담당자 후보 줄 앞에 붙이는 역할 표시 */
+function roleMark(label: string) {
+  return (
+    <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-black text-muted">{label}</span>
   )
 }

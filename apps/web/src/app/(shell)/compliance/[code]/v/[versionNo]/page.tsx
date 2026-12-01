@@ -1,8 +1,10 @@
+import { getTranslations } from 'next-intl/server'
 import { CommentThread } from '@/features/comments/comment-thread'
 import { notFound, redirect } from 'next/navigation'
 import { AssessmentDetailView, AssessmentHeroActions } from '@/features/compliance/assessment-detail'
 import { serverApi } from '@/shared/lib/api/server'
 import { HERO } from '@/shared/ui/hero-images'
+import { headLead } from '@/features/compliance/head-lead'
 import { AdminHeading } from '../../../../admin/admin-heading'
 import { getMe } from '../../../../me'
 
@@ -24,13 +26,14 @@ export default async function AssessmentVersionPage({
     params: { path: { code, versionNo } },
   })
   if (!version) notFound()
+  const t = await getTranslations('compliance.detail')
   return (
     <main>
       <AdminHeading
         eyebrow={`${code}@v${versionNo}`}
         image={HERO.complianceDetail}
         title={version.title}
-        lead={[detail.system.name, detail.campaign?.name].filter(Boolean).join(' · ')}
+        lead={headLead(t, detail, version)}
         action={<AssessmentHeroActions detail={detail} versionNo={versionNo} />}
       />
       <AssessmentDetailView
