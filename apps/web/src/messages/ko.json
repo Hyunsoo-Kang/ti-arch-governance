@@ -2760,7 +2760,7 @@
         "search": "시스템 찾기",
         "selectAll": "검색된 시스템 모두 고르기(모든 쪽)",
         "selectRow": "{name} 고르기",
-        "selected": "{n}개 고름",
+        "selected": "<num>{n}</num>개 고름",
         "col": {
           "system": "시스템",
           "division": "부문",

@@ -401,9 +401,12 @@ function TargetPicker({
                   type="button"
                   onClick={() => onPick({ kind: picking, id: current.id, name: current.name })}
                   className="inline text-link decoration-[3px] underline-offset-[10px] hover:underline focus-visible:underline focus-visible:outline-none"
-                  aria-label={t('openTimeline', { name: current.name })}
                 >
-                  <DynamicText text={current.name} />
+                  {/* 이름이 글자 단위로 바뀌는 동안에도 이름과 보이는 글이 어긋나지 않게 낭독용 글을 따로 둔다 */}
+                  <span className="sr-only">{t('openTimeline', { name: current.name })}</span>
+                  <span aria-hidden>
+                    <DynamicText text={current.name} />
+                  </span>
                 </button>
               ) : (
                 <span className="text-link">{picking === 'system' ? t('system') : t('technology')}</span>

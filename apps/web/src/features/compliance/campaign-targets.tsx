@@ -5,7 +5,7 @@ import type { Schemas } from '@tig/api-client'
 import { AlertTriangle, Play, Rocket, Search, UserX } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
@@ -14,6 +14,8 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { Pagination } from '@/shared/ui/pagination'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { RollingNumber } from '@/shared/ui/motion/rolling-number'
+import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { PersonSelect } from './campaigns/person-select'
@@ -158,10 +160,6 @@ export function CampaignTargets({
     .map((e) => ({ systemId: e.id, ...rowOf(e.id) }))
   const allOn = selectable.length > 0 && selectable.every((e) => rowOf(e.id).selected)
   const someOn = selectable.some((e) => rowOf(e.id).selected)
-  const headRef = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    if (headRef.current) headRef.current.indeterminate = someOn && !allOn
-  }, [someOn, allOn])
 
   // 준비 중: 고른 행 전체가 저장 대상. 진행 중: 새로 고른 행과 아직 평가가 없는 대상 중 담당을 바꾼 행
   const savedSig = signature(campaign.targets)
@@ -265,12 +263,15 @@ export function CampaignTargets({
         </div>
         <div className="flex items-center gap-3">
           {editable ? (
-            <span
-              key={selectedRows.length}
-              className="text-xs font-bold text-muted tabular-nums animate-in fade-in slide-in-from-bottom-1"
-              aria-live="polite"
-            >
-              {t('selected', { n: selectedRows.length })}
+            <span className="text-xs font-bold text-muted" aria-live="polite">
+              {t.rich('selected', {
+                n: selectedRows.length,
+                num: () => (
+                  <span className="text-foreground">
+                    <RollingNumber value={selectedRows.length} />
+                  </span>
+                ),
+              })}
             </span>
           ) : null}
           <div className="w-full sm:w-60">
@@ -295,15 +296,12 @@ export function CampaignTargets({
             <tr className="h-11">
               <th scope="col" className="w-12 px-4 py-2.5">
                 {editable ? (
-                  <input
-                    ref={headRef}
-                    type="checkbox"
-                    aria-label={t('selectAll')}
-                    className="size-4 accent-[var(--primary)]"
+                  <SpringCheckbox
+                    label={t('selectAll')}
                     checked={allOn}
+                    indeterminate={someOn}
                     disabled={selectable.length === 0 || loading}
-                    onChange={() => {
-                      const next = !allOn
+                    onCheckedChange={(next) => {
                       setDraft((current) => {
                         const copy = { ...current }
                         for (const e of selectable)
@@ -365,13 +363,11 @@ export function CampaignTargets({
                         )}
                       />
                       {editable ? (
-                        <input
-                          type="checkbox"
-                          aria-label={t('selectRow', { name: entry.name })}
-                          className="size-4 accent-[var(--primary)]"
+                        <SpringCheckbox
+                          label={t('selectRow', { name: entry.name })}
                           checked={row.selected}
                           disabled={fixedSelection(entry.id)}
-                          onChange={(event) => setRow(entry.id, { selected: event.target.checked })}
+                          onCheckedChange={(selected) => setRow(entry.id, { selected })}
                         />
                       ) : null}
                     </td>
