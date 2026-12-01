@@ -11304,6 +11304,66 @@
         ]
       }
     },
+    "/api/v1/compliance/campaigns/{id}/target-options": {
+      "get": {
+        "operationId": "ComplianceCampaigns_targetOptions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "대상 배정 표 선택지(부문 시스템·담당 후보·기본 담당)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetOptionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "compliance-campaigns"
+        ]
+      }
+    },
     "/api/v1/compliance/campaigns/{id}/start": {
       "post": {
         "operationId": "ComplianceCampaigns_start",
@@ -22548,6 +22608,92 @@
           "delivery",
           "defaultAssessorId",
           "defaultSelfCheckerId"
+        ]
+      },
+      "DivisionPeopleDto": {
+        "type": "object",
+        "properties": {
+          "division": {
+            "type": "string"
+          },
+          "architects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRefDto"
+            }
+          },
+          "delivery": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRefDto"
+            }
+          }
+        },
+        "required": [
+          "division",
+          "architects",
+          "delivery"
+        ]
+      },
+      "TargetSystemOptionDto": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "systemName": {
+            "type": "string"
+          },
+          "division": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "defaultAssessorId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "defaultSelfCheckerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "systemId",
+          "systemName",
+          "division",
+          "active",
+          "defaultAssessorId",
+          "defaultSelfCheckerId"
+        ]
+      },
+      "TargetOptionsDto": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "description": "부문별 아키텍트(평가 담당)·수행팀(자가 점검 담당)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DivisionPeopleDto"
+            }
+          },
+          "systems": {
+            "description": "대상 부문의 사용 중 시스템 + 이미 대상인 시스템",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TargetSystemOptionDto"
+            }
+          }
+        },
+        "required": [
+          "people",
+          "systems"
         ]
       },
       "StartCreatedDto": {

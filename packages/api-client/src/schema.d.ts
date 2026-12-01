@@ -1951,6 +1951,22 @@ export interface paths {
         patch: operations["ComplianceCampaigns_update"];
         trace?: never;
     };
+    "/api/v1/compliance/campaigns/{id}/target-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ComplianceCampaigns_targetOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compliance/campaigns/{id}/start": {
         parameters: {
             query?: never;
@@ -4516,6 +4532,26 @@ export interface components {
             delivery: components["schemas"]["UserRefDto"][];
             defaultAssessorId: string | null;
             defaultSelfCheckerId: string | null;
+        };
+        DivisionPeopleDto: {
+            division: string;
+            architects: components["schemas"]["UserRefDto"][];
+            delivery: components["schemas"]["UserRefDto"][];
+        };
+        TargetSystemOptionDto: {
+            /** Format: uuid */
+            systemId: string;
+            systemName: string;
+            division: string;
+            active: boolean;
+            defaultAssessorId: string | null;
+            defaultSelfCheckerId: string | null;
+        };
+        TargetOptionsDto: {
+            /** @description 부문별 아키텍트(평가 담당)·수행팀(자가 점검 담당) */
+            people: components["schemas"]["DivisionPeopleDto"][];
+            /** @description 대상 부문의 사용 중 시스템 + 이미 대상인 시스템 */
+            systems: components["schemas"]["TargetSystemOptionDto"][];
         };
         StartCreatedDto: {
             systemId: string;
@@ -13398,6 +13434,55 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ComplianceCampaigns_targetOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 대상 배정 표 선택지(부문 시스템·담당 후보·기본 담당) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetOptionsDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

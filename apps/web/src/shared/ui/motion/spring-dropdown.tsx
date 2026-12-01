@@ -35,6 +35,8 @@ export function SpringDropdown<V extends string>({
   onBlur,
   disabled = false,
   size = 'md',
+  maxRows,
+  hideLabel = false,
 }: {
   label: string
   options: readonly DropdownOption<V>[]
@@ -46,6 +48,10 @@ export function SpringDropdown<V extends string>({
   onBlur?: () => void
   disabled?: boolean
   size?: 'md' | 'sm'
+  /** 이보다 많으면 메뉴 높이를 이만큼으로 두고 스크롤한다(사람 목록처럼 긴 선택지) */
+  maxRows?: number
+  /** 작은 크기(sm)에서 단추 안 라벨을 숨기고 화면 읽기에만 남긴다(표 안처럼 열 제목이 라벨을 대신할 때) */
+  hideLabel?: boolean
 }) {
   const ROW = ROWS[size]
   const compact = size === 'sm'
@@ -62,7 +68,9 @@ export function SpringDropdown<V extends string>({
   const typeahead = useRef({ text: '', at: 0 })
 
   const optionCount = options.length
-  const menuHeight = PAD * 2 + ROW * optionCount
+  const fullHeight = PAD * 2 + ROW * optionCount
+  const limited = maxRows !== undefined && optionCount > maxRows
+  const menuHeight = limited ? PAD * 2 + ROW * maxRows : fullHeight
   const selectedIndex = options.findIndex((o) => o.value === value)
   const selected = options[selectedIndex]
 
@@ -142,7 +150,8 @@ export function SpringDropdown<V extends string>({
             row.to(next ? 1 : 0)
             kick()
           },
-          next ? 50 + i * 45 : (count - 1 - i) * 20,
+          // 선택지가 많아도 1초 안에 다 펼쳐지게 순차 지연에 상한을 둔다
+          next ? 50 + Math.min(i, 12) * 45 : Math.min(count - 1 - i, 12) * 20,
         )
       })
       if (next) highlight(selectedIndex >= 0 ? selectedIndex : 0, true)
@@ -271,7 +280,7 @@ export function SpringDropdown<V extends string>({
           )}
         >
           {compact ? (
-            <span id={labelId} className="text-muted">
+            <span id={labelId} className={hideLabel ? 'sr-only' : 'text-muted'}>
               {label}
             </span>
           ) : null}
@@ -311,7 +320,8 @@ export function SpringDropdown<V extends string>({
           onPointerDown={(event) => event.preventDefault()}
           style={{ height: 0, visibility: 'hidden', pointerEvents: open ? 'auto' : 'none' }}
           className={cn(
-            'absolute top-[calc(100%+8px)] z-30 origin-top overflow-hidden rounded-xl border bg-background shadow-[0_12px_40px_rgb(5_20_105/0.18)]',
+            'absolute top-[calc(100%+8px)] z-30 origin-top rounded-xl border bg-background shadow-[0_12px_40px_rgb(5_20_105/0.18)]',
+            limited ? 'overflow-x-hidden overflow-y-auto overscroll-contain' : 'overflow-hidden',
             compact ? 'left-0 w-max min-w-44' : 'inset-x-0',
           )}
         >
@@ -328,6 +338,7 @@ export function SpringDropdown<V extends string>({
               ))}
             </div>
           ) : null}
+          {limited ? <div aria-hidden style={{ height: fullHeight }} /> : null}
           <span
             ref={highlightRef}
             aria-hidden

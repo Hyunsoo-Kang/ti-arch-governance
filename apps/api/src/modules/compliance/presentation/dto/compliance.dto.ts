@@ -432,6 +432,34 @@ export class AssigneeOptionDto {
   @ApiProperty({ type: String, nullable: true }) defaultSelfCheckerId: string | null
 }
 
+export class DivisionPeopleDto {
+  @ApiProperty() division: string
+  @ApiProperty({ type: [UserRefDto] }) architects: UserRefDto[]
+  @ApiProperty({ type: [UserRefDto] }) delivery: UserRefDto[]
+}
+
+export class TargetSystemOptionDto {
+  @ApiProperty({ format: 'uuid' }) systemId: string
+  @ApiProperty() systemName: string
+  @ApiProperty() division: string
+  @ApiProperty() active: boolean
+  @ApiProperty({ type: String, nullable: true }) defaultAssessorId: string | null
+  @ApiProperty({ type: String, nullable: true }) defaultSelfCheckerId: string | null
+}
+
+export class TargetOptionsDto {
+  @ApiProperty({
+    type: [DivisionPeopleDto],
+    description: '부문별 아키텍트(평가 담당)·수행팀(자가 점검 담당)',
+  })
+  people: DivisionPeopleDto[]
+  @ApiProperty({
+    type: [TargetSystemOptionDto],
+    description: '대상 부문의 사용 중 시스템 + 이미 대상인 시스템',
+  })
+  systems: TargetSystemOptionDto[]
+}
+
 /* ---------- 평가 ---------- */
 
 export class CreateAdhocDto {

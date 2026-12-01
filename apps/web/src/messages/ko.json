@@ -2758,7 +2758,7 @@
         "leadOpen": "진행 중인 회차입니다. 새로 고른 시스템은 더하는 즉시 평가가 생깁니다.",
         "caption": "대상 시스템과 담당",
         "search": "시스템 찾기",
-        "selectAll": "보이는 시스템 모두 고르기",
+        "selectAll": "검색된 시스템 모두 고르기(모든 쪽)",
         "selectRow": "{name} 고르기",
         "selected": "{n}개 고름",
         "col": {
@@ -2790,7 +2790,8 @@
         "startHint": "시작하면 평가표·결재선 틀이 지금 버전으로 고정되고 대상 {count}개에 평가가 생깁니다.",
         "startNeedsSave": "배정을 먼저 저장하세요",
         "startNeedsTargets": "대상 시스템을 하나 이상 저장하세요",
-        "createRemaining": "남은 대상 평가 만들기"
+        "createRemaining": "남은 대상 평가 만들기",
+        "range": "{total}개 중 {from}–{to}"
       },
       "start": {
         "title": "평가를 만드는 중",

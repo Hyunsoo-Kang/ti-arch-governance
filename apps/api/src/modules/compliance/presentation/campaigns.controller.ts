@@ -12,6 +12,7 @@ import {
   CampaignInputDto,
   CampaignQueryDto,
   StartResultDto,
+  TargetOptionsDto,
 } from './dto/compliance.dto.js'
 
 /** 평가 회차와 배정(US1, FR-005~FR-009) */
@@ -52,6 +53,16 @@ export class ComplianceCampaignsController {
   @ApiProblems(401, 403, 404)
   get(@CurrentSubject() subject: Subject, @Param('id', ParseUUIDPipe) id: string) {
     return this.campaigns.get(subject, id)
+  }
+
+  @Get('campaigns/:id/target-options')
+  @ApiOkResponse({
+    type: TargetOptionsDto,
+    description: '대상 배정 표 선택지(부문 시스템·담당 후보·기본 담당)',
+  })
+  @ApiProblems(401, 403, 404)
+  targetOptions(@CurrentSubject() subject: Subject, @Param('id', ParseUUIDPipe) id: string) {
+    return this.campaigns.targetOptions(subject, id)
   }
 
   @Patch('campaigns/:id')

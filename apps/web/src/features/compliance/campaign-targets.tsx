@@ -12,6 +12,7 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
+import { Pagination } from '@/shared/ui/pagination'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
@@ -19,7 +20,16 @@ import { PersonSelect } from './campaigns/person-select'
 import { StartFlow } from './campaigns/start-flow'
 
 type Campaign = Schemas['CampaignDto']
-type Option = Schemas['AssigneeOptionDto']
+type TargetOptions = Schemas['TargetOptionsDto']
+type Person = TargetOptions['people'][number]['architects'][number]
+interface Option {
+  division: string
+  active: boolean
+  defaultAssessorId: string | null
+  defaultSelfCheckerId: string | null
+  architects: Person[]
+  delivery: Person[]
+}
 type StartResult = Schemas['StartResultDto']
 
 interface Row {
@@ -43,30 +53,8 @@ interface Flow {
 
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms))
 
-/** 부문 시스템 전부(사용 중인 것만). 시스템 목록 API는 100개씩이라 끝까지 넘긴다 */
-async function divisionSystems(divisionCodes: readonly string[]): Promise<Entry[]> {
-  const out: Entry[] = []
-  for (let page = 1; page <= 50; page++) {
-    const res = await unwrap(api.GET('/api/v1/systems', { params: { query: { page, limit: 100 } } }))
-    for (const s of res.items)
-      if (s.active && divisionCodes.includes(s.division.code))
-        out.push({ id: s.id, name: s.name, division: s.division.code })
-    if (res.items.length === 0 || page * res.limit >= res.total) break
-  }
-  return out.sort((a, b) => a.name.localeCompare(b.name, 'ko'))
-}
-
-/** 담당 후보·기본값(서버는 한 번에 200개까지) */
-async function assigneeOptions(ids: readonly string[]): Promise<Option[]> {
-  const chunks: string[][] = []
-  for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100))
-  const parts = await Promise.all(
-    chunks.map((systemId) =>
-      unwrap(api.GET('/api/v1/compliance/assignee-options', { params: { query: { systemId } } })),
-    ),
-  )
-  return parts.flat()
-}
+/** 한 쪽에 보이는 대상 행 수(부문 시스템이 수백 개여도 표는 가볍게 그린다) */
+const PAGE_SIZE = 20
 
 const signature = (rows: { systemId: string; assessorId: string | null; selfCheckerId: string | null }[]) =>
   JSON.stringify(
@@ -99,29 +87,43 @@ export function CampaignTargets({
   const isDraft = campaign.status === 'draft'
   const targetOf = new Map(campaign.targets.map((target) => [target.systemId, target]))
 
-  const systems = useQuery({
-    queryKey: ['cmp-division-systems', campaign.divisionCodes],
+  // 부문 시스템·담당 후보·기본 담당을 한 번에 받는다(서버가 쿼리 몇 번으로 모은다)
+  const options = useQuery({
+    queryKey: ['cmp-target-options', campaign.id],
     enabled: editable,
     staleTime: 60_000,
-    queryFn: () => divisionSystems(campaign.divisionCodes),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/compliance/campaigns/{id}/target-options', {
+          params: { path: { id: campaign.id } },
+        }),
+      ),
   })
-  // 대상(사용 중지됐어도) + 부문 시스템
+  const peopleOf = new Map((options.data?.people ?? []).map((p) => [p.division, p]))
+  const optionOf = new Map<string, Option>(
+    (options.data?.systems ?? []).map((sys) => [
+      sys.systemId,
+      {
+        division: sys.division,
+        active: sys.active,
+        defaultAssessorId: sys.defaultAssessorId,
+        defaultSelfCheckerId: sys.defaultSelfCheckerId,
+        architects: peopleOf.get(sys.division)?.architects ?? [],
+        delivery: peopleOf.get(sys.division)?.delivery ?? [],
+      },
+    ]),
+  )
+  // 대상(사용 중지됐어도) 먼저, 그다음 대상이 아닌 부문 시스템
   const entries: Entry[] = [
     ...campaign.targets.map((target) => ({
       id: target.systemId,
       name: target.systemName,
-      division: systems.data?.find((s) => s.id === target.systemId)?.division ?? null,
+      division: optionOf.get(target.systemId)?.division ?? null,
     })),
-    ...(editable ? (systems.data ?? []) : []).filter((s) => !targetOf.has(s.id)),
+    ...(editable ? (options.data?.systems ?? []) : [])
+      .filter((sys) => !targetOf.has(sys.systemId) && sys.active)
+      .map((sys) => ({ id: sys.systemId, name: sys.systemName, division: sys.division })),
   ]
-  const ids = entries.map((e) => e.id)
-  const options = useQuery({
-    queryKey: ['cmp-assignee-options', ids],
-    enabled: editable && systems.isSuccess && ids.length > 0,
-    staleTime: 60_000,
-    queryFn: () => assigneeOptions(ids),
-  })
-  const optionOf = new Map((options.data ?? []).map((o) => [o.systemId, o]))
 
   const [draft, setDraft] = useState<Record<string, Row>>(() =>
     Object.fromEntries(
@@ -146,6 +148,10 @@ export function CampaignTargets({
   const [q, setQ] = useState('')
   const term = q.trim().toLowerCase()
   const visible = term ? entries.filter((e) => e.name.toLowerCase().includes(term)) : entries
+  const [page, setPage] = useState(1)
+  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
+  const shownPage = Math.min(page, pageCount)
+  const pageRows = visible.slice((shownPage - 1) * PAGE_SIZE, shownPage * PAGE_SIZE)
   const selectable = visible.filter((e) => !fixedSelection(e.id))
   const selectedRows = entries
     .filter((e) => rowOf(e.id).selected)
@@ -243,8 +249,8 @@ export function CampaignTargets({
         ),
     )
 
-  const loading = editable && (systems.isPending || (ids.length > 0 && options.isPending))
-  const loadError = systems.error ?? options.error
+  const loading = editable && options.isPending
+  const loadError = options.error
 
   return (
     <section aria-labelledby="campaign-targets" className="flex flex-col gap-4">
@@ -272,14 +278,17 @@ export function CampaignTargets({
               size="sm"
               label={t('search')}
               value={q}
-              onChange={(event) => setQ(event.target.value)}
+              onChange={(event) => {
+                setQ(event.target.value)
+                setPage(1)
+              }}
               trailing={<Search aria-hidden className="size-4 text-muted" />}
             />
           </div>
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border bg-background">
+      <div className="overflow-x-auto rounded-xl border bg-background lg:overflow-visible">
         <table className="w-full min-w-[640px] table-fixed text-[13px]">
           <caption className="sr-only">{t('caption')}</caption>
           <thead className="border-b bg-surface text-left text-xs text-muted">
@@ -332,7 +341,7 @@ export function CampaignTargets({
                 ]}
               />
             ) : (
-              visible.map((entry, index) => {
+              pageRows.map((entry, index) => {
                 const row = rowOf(entry.id)
                 const target = targetOf.get(entry.id)
                 const option = optionOf.get(entry.id)
@@ -395,7 +404,6 @@ export function CampaignTargets({
                           placeholder={t('pickAssessor')}
                           inactiveLabel={t('inactiveUser')}
                           currentName={target?.assessorName}
-                          invalid={row.selected && !row.assessorId}
                           disabled={!row.selected}
                           onChange={(assessorId) => setRow(entry.id, { assessorId })}
                         />
@@ -449,6 +457,18 @@ export function CampaignTargets({
           <p className="px-4 py-10 text-center text-sm text-muted">{t('noMatch')}</p>
         ) : null}
       </div>
+      {!loading && pageCount > 1 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs text-muted tabular-nums">
+            {t('range', {
+              total: visible.length,
+              from: (shownPage - 1) * PAGE_SIZE + 1,
+              to: Math.min(shownPage * PAGE_SIZE, visible.length),
+            })}
+          </span>
+          <Pagination page={shownPage} pageCount={pageCount} onChange={setPage} />
+        </div>
+      ) : null}
 
       {error ? <Alert tone="error">{error}</Alert> : null}
 
