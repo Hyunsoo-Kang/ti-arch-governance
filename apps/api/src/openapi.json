@@ -22459,10 +22459,15 @@
             }
           },
           "targets": {
+            "description": "목록 응답에서는 비어 있다(targetCount로 수를 본다)",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CampaignTargetDto"
             }
+          },
+          "targetCount": {
+            "type": "number",
+            "description": "대상 시스템 수"
           },
           "progress": {
             "type": "object",
@@ -22497,6 +22502,7 @@
           "template",
           "divisionCodes",
           "targets",
+          "targetCount",
           "progress",
           "startedAt",
           "closedAt",

@@ -68,6 +68,8 @@ test.describe('접근성', () => {
 
   for (const scheme of ['light', 'dark'] as const) {
     test(`셸 화면 전체에 axe 위반이 없다 (${scheme})`, async ({ page }) => {
+      // 셸 화면 20여 개를 axe로 차례로 검사한다(006에서 컴플라이언스 화면 5개 추가). 기본 60초로는 빠듯하다
+      test.setTimeout(120_000)
       const email = uniqueEmail(`e2e-a11y-${scheme}`)
       // 같은 DB에서 라이트·다크·재시도가 겹쳐도 링크 이름이 하나만 잡히도록 이름을 고유하게 한다
       const name = `접근성관리자${scheme}${Date.now().toString(36)}`

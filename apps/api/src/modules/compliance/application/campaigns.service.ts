@@ -73,7 +73,13 @@ export class CampaignsService {
     const rows = (await this.campaigns.list(filter)).filter((c) =>
       c.divisionCodes.some((d) => seesDivision(actor, d)),
     )
-    return Promise.all(rows.map((row) => this.view(actor, row, false)))
+    const counts = await this.campaigns.targetCounts(rows.map((r) => r.id))
+    return Promise.all(
+      rows.map(async (row) => ({
+        ...(await this.view(actor, row, false)),
+        targetCount: counts.get(row.id) ?? 0,
+      })),
+    )
   }
 
   async get(actor: Subject, id: string) {
@@ -468,7 +474,7 @@ export class CampaignsService {
       closedAt: row.closedAt,
       canManage: canManageCampaign(actor, row.divisionCodes),
     }
-    if (!withTargets) return { ...base, targets: [] }
+    if (!withTargets) return { ...base, targets: [], targetCount: 0 }
     const targets = await this.campaigns.targets(row.id)
     const users = await this.db.client.user.findMany({
       where: {
@@ -484,6 +490,7 @@ export class CampaignsService {
     const systemName = new Map(systems.map((s) => [s.id, s.name]))
     return {
       ...base,
+      targetCount: targets.length,
       targets: targets.map((t) => ({
         systemId: t.systemId,
         systemName: systemName.get(t.systemId) ?? '',

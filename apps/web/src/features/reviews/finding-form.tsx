@@ -14,6 +14,7 @@ import { cn } from '@/shared/lib/cn'
 import { MarkdownField } from '@/shared/review/markdown-field'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
+import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { SEVERITY_TONE } from './review-badges'
@@ -216,28 +217,20 @@ export function FindingFormDialog({
           />
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-sm font-black text-brand">
-              {t('assignee')}
-              <select
-                value={draft.assigneeId}
-                onChange={(event) => set('assigneeId', event.target.value)}
-                disabled={assignees.isPending}
-                className="h-10 rounded-xl border bg-background px-3 text-sm font-normal text-foreground focus:border-primary focus:outline-none"
-              >
-                {(assignees.data ?? []).map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                    {u.id === ownerId ? ` · ${t('owner')}` : ''}
-                  </option>
-                ))}
-                {assignees.data && !assignees.data.some((u) => u.id === draft.assigneeId) ? (
-                  <option value="">{t('pickAssignee')}</option>
-                ) : null}
-              </select>
-              {fieldErrors['assigneeId'] ? (
-                <span className="text-xs font-bold text-danger">{fieldErrors['assigneeId']}</span>
-              ) : null}
-            </label>
+            {/* 앱 공통 드롭다운(사람이 많으면 6줄 높이로 스크롤) */}
+            <SpringDropdown
+              label={t('assignee')}
+              placeholder={assignees.isPending ? '…' : t('pickAssignee')}
+              maxRows={6}
+              disabled={assignees.isPending}
+              value={draft.assigneeId || undefined}
+              error={fieldErrors['assigneeId']}
+              options={(assignees.data ?? []).map((u) => ({
+                value: u.id,
+                label: u.id === ownerId ? `${u.name} · ${t('owner')}` : u.name,
+              }))}
+              onChange={(value) => set('assigneeId', value)}
+            />
             <label className="flex flex-col gap-1.5 text-sm font-black text-brand">
               {t('dueOn')}
               <input

@@ -386,7 +386,12 @@ export class CampaignDto {
   @ApiProperty({ enum: CAMPAIGN_STATUSES }) status: string
   @ApiProperty({ type: CampaignTemplateRefDto }) template: CampaignTemplateRefDto
   @ApiProperty({ type: [String] }) divisionCodes: string[]
-  @ApiProperty({ type: [CampaignTargetDto] }) targets: CampaignTargetDto[]
+  @ApiProperty({
+    type: [CampaignTargetDto],
+    description: '목록 응답에서는 비어 있다(targetCount로 수를 본다)',
+  })
+  targets: CampaignTargetDto[]
+  @ApiProperty({ description: '대상 시스템 수' }) targetCount: number
   @ApiProperty({ type: 'object', additionalProperties: { type: 'integer' }, description: '단계별 건수' })
   progress: Record<string, number>
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) startedAt: string | null

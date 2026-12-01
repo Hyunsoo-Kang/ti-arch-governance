@@ -6,7 +6,7 @@ import { cn } from '@/shared/lib/cn'
 import { pageWindow } from '@/shared/lib/page-window'
 
 const cell =
-  'grid size-9 place-items-center rounded-full text-sm font-bold tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
+  'grid h-9 min-w-9 place-items-center rounded-full px-1.5 text-sm font-bold tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
 
 export function Pagination({
   page,

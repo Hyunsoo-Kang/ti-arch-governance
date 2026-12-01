@@ -106,7 +106,12 @@ export function AdrPrint({
             </p>
             <p className="mt-2 text-xs text-[#476996]">{mark}</p>
           </div>
-          <Button type="button" size="sm" className="print:hidden" onClick={() => window.print()}>
+          <Button
+            type="button"
+            size="sm"
+            className="shrink-0 whitespace-nowrap print:hidden"
+            onClick={() => window.print()}
+          >
             <Printer aria-hidden className="size-4" />
             {t('print.print')}
           </Button>

@@ -4493,7 +4493,10 @@ export interface components {
             status: "draft" | "open" | "closed";
             template: components["schemas"]["CampaignTemplateRefDto"];
             divisionCodes: string[];
+            /** @description 목록 응답에서는 비어 있다(targetCount로 수를 본다) */
             targets: components["schemas"]["CampaignTargetDto"][];
+            /** @description 대상 시스템 수 */
+            targetCount: number;
             /** @description 단계별 건수 */
             progress: {
                 [key: string]: number;

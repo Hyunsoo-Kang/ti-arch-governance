@@ -115,9 +115,10 @@ export function SpecTemplateEditor({
       }}
     >
       <Dialog.Trigger asChild>
-        <Button type="button" variant="ghost" size="toolbar">
+        <Button type="button" variant="ghost" size="toolbar" className="shrink-0 whitespace-nowrap">
           <SlidersHorizontal aria-hidden strokeWidth={1.75} className="size-4" />
-          {t('button')}
+          {/* 좁은 화면에서는 아이콘·개수만 보이고 이름은 화면 읽기에 남긴다 */}
+          <span className="sr-only sm:not-sr-only">{t('button')}</span>
           <span className="text-xs text-muted tabular-nums">{term.specTemplate.length}</span>
         </Button>
       </Dialog.Trigger>

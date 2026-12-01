@@ -206,8 +206,8 @@ function TermRow({
   return (
     <li
       className={cn(
-        'group flex min-h-[60px] items-center gap-3 px-4 py-2.5 transition-colors duration-300',
-        depth > 0 && 'min-h-[52px] bg-surface/30 pl-12',
+        'group flex min-h-[60px] items-center gap-2 px-3 py-2.5 transition-colors duration-300 sm:gap-3 sm:px-4',
+        depth > 0 && 'min-h-[52px] bg-surface/30 pl-6 sm:pl-12',
         arming ? 'bg-danger/6' : 'hover:bg-surface-2/40',
         leaving && 'm-row-delete pointer-events-none',
       )}
@@ -265,7 +265,8 @@ function TermRow({
         </form>
       ) : (
         <>
-          <p className="flex min-w-0 flex-1 items-baseline gap-2">
+          {/* 좁은 화면에서도 이름이 보이게 최소 폭을 두고, 코드는 넓은 화면에서만 보인다 */}
+          <p className="flex min-w-24 flex-1 items-baseline gap-2">
             <span
               className={cn(
                 'truncate text-sm font-bold transition-colors',
@@ -275,7 +276,10 @@ function TermRow({
               {term.label}
             </span>
             <span
-              className={cn('truncate text-xs', arming ? 'font-bold text-danger/80' : 'font-mono text-muted')}
+              className={cn(
+                'truncate text-xs',
+                arming ? 'font-bold text-danger/80' : 'hidden font-mono text-muted sm:inline',
+              )}
             >
               {arming ? t('holding') : term.code}
             </span>
@@ -390,7 +394,7 @@ export function TermTable() {
         <div
           role="radiogroup"
           aria-label={t('scheme')}
-          className="relative flex rounded-full border bg-surface p-1"
+          className="relative flex max-w-full overflow-x-auto rounded-full border bg-surface p-1"
         >
           <SlidingMark
             selector='[aria-checked="true"]'
@@ -408,7 +412,7 @@ export function TermTable() {
                 setError(null)
               }}
               className={cn(
-                'relative z-10 flex h-8 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+                'relative z-10 flex h-8 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-bold whitespace-nowrap transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
                 tab === value ? 'text-white' : 'text-muted hover:text-foreground',
               )}
             >

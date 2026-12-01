@@ -65,7 +65,13 @@ function EditDialog({
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
-        <Button type="button" variant="ghost" size="toolbar" disabled={tech.mergedInto !== null}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="toolbar"
+          className="shrink-0 whitespace-nowrap"
+          disabled={tech.mergedInto !== null}
+        >
           <Pencil aria-hidden strokeWidth={1.75} className="size-4" />
           {t('edit')}
         </Button>
@@ -138,7 +144,13 @@ function MergeDialog({ tech, onDone }: { tech: Tech; onDone: () => void }) {
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
-        <Button type="button" variant="ghost" size="toolbar" disabled={tech.mergedInto !== null}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="toolbar"
+          className="shrink-0 whitespace-nowrap"
+          disabled={tech.mergedInto !== null}
+        >
           <GitMerge aria-hidden strokeWidth={1.75} className="size-4" />
           {t('merge')}
         </Button>
@@ -242,7 +254,13 @@ function RelationsDialog({ tech, onDone }: { tech: Tech; onDone: () => void }) {
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
-        <Button type="button" variant="ghost" size="toolbar" disabled={tech.mergedInto !== null}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="toolbar"
+          className="shrink-0 whitespace-nowrap"
+          disabled={tech.mergedInto !== null}
+        >
           <Link2 aria-hidden strokeWidth={1.75} className="size-4" />
           {t('button')}
           {/* 건수가 없어도 자리를 잡아 행마다 버튼 위치가 맞게 한다 */}

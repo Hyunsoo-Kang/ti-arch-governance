@@ -144,7 +144,7 @@ export function CampaignList({
                       ? t('templateVersion', { name: c.template.name, n: c.template.versionNo })
                       : c.template.name}
                     {' · '}
-                    {t('targetsCount', { n: c.targets.length })}
+                    {t('targetsCount', { n: c.targetCount })}
                   </span>
                 </td>
                 <td className="hidden truncate px-4 py-3 md:table-cell">

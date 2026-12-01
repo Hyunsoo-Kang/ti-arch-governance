@@ -108,6 +108,16 @@ export class CampaignRepository {
     return rowOf(await this.db.client.complianceCampaign.update({ where: { id }, data: patch, select }))
   }
 
+  /** 회차별 대상 수(목록 화면) */
+  async targetCounts(campaignIds: readonly string[]): Promise<Map<string, number>> {
+    const rows = await this.db.client.complianceCampaignTarget.groupBy({
+      by: ['campaignId'],
+      where: { campaignId: { in: [...campaignIds] } },
+      _count: { _all: true },
+    })
+    return new Map(rows.map((r) => [r.campaignId, r._count._all]))
+  }
+
   targets(campaignId: string): Promise<TargetRow[]> {
     return this.db.client.complianceCampaignTarget.findMany({ where: { campaignId } })
   }
