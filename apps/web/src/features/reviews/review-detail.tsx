@@ -20,6 +20,7 @@ import { cn } from '@/shared/lib/cn'
 import { formatKstDate } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
 import { Citation } from '@/shared/ui/citation'
+import { LinksPanel } from '@/shared/review/links-panel'
 import { NeedsReviewPanel } from '@/shared/review/needs-review-panel'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { NeedsReviewBadge } from '@/shared/ui/status-badge'
@@ -392,6 +393,7 @@ export async function ReviewDetailView({
             })}
           </ol>
         </section>
+        <LinksPanel code={detail.code} />
       </aside>
     </div>
   )

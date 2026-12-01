@@ -14,8 +14,10 @@ export interface ReviewableVersion {
   permissions: { decide: boolean; manageReview: boolean }
 }
 
-/** 재검토 필요(근거 변경)를 표시하는 영역. 리뷰(005)는 결재 흐름은 따로지만 재검토 완료는 같은 모양이다. */
-export type NeedsReviewArea = 'baselines' | 'adrs' | 'reviews'
+/**
+ * 재검토 필요(근거 변경)를 표시하는 영역. 리뷰(005)·컴플라이언스 평가(006)는 결재 흐름은 따로지만 재검토 완료는 같은 모양이다.
+ */
+export type NeedsReviewArea = 'baselines' | 'adrs' | 'reviews' | 'compliance'
 
 type Path = { code: string; versionNo: number }
 type Decide = Schemas['DecideDto']
@@ -113,23 +115,28 @@ export const reviewApi = {
           ? api.POST('/api/v1/baselines/{code}/deprecation-request', { params: { path: { code } }, body })
           : api.POST('/api/v1/principles/{code}/deprecation-request', { params: { path: { code } }, body }),
     ),
-  /** 재검토 완료(의견 10자 이상, 003 FR-016·004 FR-022·005 FR-027) */
+  /** 재검토 완료(의견 10자 이상, 003 FR-016·004 FR-022·005 FR-027·006 FR-037) */
   clearNeedsReview: (area: NeedsReviewArea, path: Path, reason: string) =>
     unwrap(
-      area === 'reviews'
-        ? api.POST('/api/v1/reviews/{code}/review-completion', {
+      area === 'compliance'
+        ? api.POST('/api/v1/compliance/assessments/{code}/review-completion', {
             params: { path: { code: path.code } },
             body: { versionNo: path.versionNo, comment: reason },
           })
-        : area === 'adrs'
-          ? api.DELETE('/api/v1/adrs/{code}/versions/{versionNo}/needs-review', {
-              params: { path },
-              body: { reason },
+        : area === 'reviews'
+          ? api.POST('/api/v1/reviews/{code}/review-completion', {
+              params: { path: { code: path.code } },
+              body: { versionNo: path.versionNo, comment: reason },
             })
-          : api.DELETE('/api/v1/baselines/{code}/versions/{versionNo}/needs-review', {
-              params: { path },
-              body: { reason },
-            }),
+          : area === 'adrs'
+            ? api.DELETE('/api/v1/adrs/{code}/versions/{versionNo}/needs-review', {
+                params: { path },
+                body: { reason },
+              })
+            : api.DELETE('/api/v1/baselines/{code}/versions/{versionNo}/needs-review', {
+                params: { path },
+                body: { reason },
+              }),
     ),
   /** 대체 대상 검색(승인된 같은 영역 문서) */
   searchApproved: async (area: ReviewArea, q: string): Promise<{ code: string; name: string }[]> => {

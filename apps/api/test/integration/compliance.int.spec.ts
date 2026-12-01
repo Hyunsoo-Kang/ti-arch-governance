@@ -27,6 +27,7 @@ type Version = {
   selfCheck: { submittedAt: string | null; byArchitect: boolean }
   score: { rate: number | null; grade: string | null; counts: Record<string, number> }
   editable: { selfCheck: boolean; judgment: boolean }
+  needsReviewCauses: string[]
 }
 type Detail = {
   kind: string

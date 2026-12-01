@@ -37,6 +37,12 @@ const TONES: Record<string, string> = {
   review_checklist: 'bg-st-superseded/12 text-st-superseded',
   review_approval_line: 'bg-st-superseded/12 text-st-superseded',
   review_cycle: 'bg-st-waiver/12 text-st-waiver',
+  cmp: 'bg-st-review/12 text-st-review',
+  cmp_assessment: 'bg-st-accepted/12 text-st-accepted',
+  cmp_action: 'bg-st-needs/14 text-st-needs',
+  cmp_campaign: 'bg-st-waiver/12 text-st-waiver',
+  cmp_template: 'bg-st-superseded/12 text-st-superseded',
+  cmp_approval_line: 'bg-st-superseded/12 text-st-superseded',
 }
 
 function urlOf(period: Period, kind: Kind, actor: string): string {

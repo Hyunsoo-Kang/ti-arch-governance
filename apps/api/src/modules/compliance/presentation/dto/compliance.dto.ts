@@ -118,7 +118,7 @@ export class ReasonInputDto {
   reason: string
 }
 
-export class ReadinessItemDto {
+export class CmpReadinessItemDto {
   @ApiProperty() code: string
   @ApiProperty() message: string
   @ApiPropertyOptional({ type: [String] }) itemKeys?: string[]
@@ -173,7 +173,7 @@ export class TemplateItemInputDto {
   grounds?: CmpGroundRefDto[]
 }
 
-export class StageInputDto {
+export class CmpStageInputDto {
   @ApiProperty({ maxLength: 40 }) @IsString() @MaxLength(40) name: string
 
   @ApiProperty({ type: String, enum: ARCHITECT_AREAS, nullable: true })
@@ -205,13 +205,13 @@ export class CreateTemplateDto {
   @Max(1000)
   passThreshold?: number
 
-  @ApiProperty({ type: [StageInputDto] })
+  @ApiProperty({ type: [CmpStageInputDto] })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(5)
   @ValidateNested({ each: true })
-  @Type(() => StageInputDto)
-  stages: StageInputDto[]
+  @Type(() => CmpStageInputDto)
+  stages: CmpStageInputDto[]
 }
 
 export class UpdateTemplateDto {
@@ -247,13 +247,13 @@ export class PublishTemplateDto {
 }
 
 export class PublishLineDto {
-  @ApiProperty({ type: [StageInputDto] })
+  @ApiProperty({ type: [CmpStageInputDto] })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(5)
   @ValidateNested({ each: true })
-  @Type(() => StageInputDto)
-  stages: StageInputDto[]
+  @Type(() => CmpStageInputDto)
+  stages: CmpStageInputDto[]
 }
 
 export class TemplateItemDto {
@@ -276,7 +276,7 @@ export class TemplateVersionDto {
   @ApiProperty({ type: [TemplateItemDto] }) items: TemplateItemDto[]
 }
 
-export class StageDto {
+export class CmpStageDto {
   @ApiProperty() order: number
   @ApiProperty() name: string
   @ApiProperty({ type: String, enum: ARCHITECT_AREAS, nullable: true }) area: string | null
@@ -286,7 +286,7 @@ export class ApprovalLineDto {
   @ApiProperty({ format: 'uuid' }) id: string
   @ApiProperty({ format: 'uuid' }) templateId: string
   @ApiProperty() versionNo: number
-  @ApiProperty({ type: [StageDto] }) stages: StageDto[]
+  @ApiProperty({ type: [CmpStageDto] }) stages: CmpStageDto[]
 }
 
 export class TemplateVersionNoDto {
@@ -627,7 +627,7 @@ export class PrefillDto {
   @ApiProperty() expired: boolean
 }
 
-export class TechnologyRefDto {
+export class CmpTechnologyRefDto {
   @ApiProperty() id: string
   @ApiProperty() name: string
 }
@@ -641,7 +641,7 @@ export class AssessmentItemDto {
   @ApiProperty() evidenceRequired: boolean
   @ApiProperty({ type: String, enum: ARCHITECT_AREAS, nullable: true }) area: string | null
   @ApiProperty({ type: [CmpGroundDto] }) grounds: CmpGroundDto[]
-  @ApiProperty({ type: TechnologyRefDto, nullable: true }) technology: TechnologyRefDto | null
+  @ApiProperty({ type: CmpTechnologyRefDto, nullable: true }) technology: CmpTechnologyRefDto | null
   @ApiProperty({ type: String, enum: ['prohibited', 'sunset'], nullable: true }) level: string | null
   @ApiProperty({ type: String, nullable: true }) versionLabel: string | null
   @ApiProperty({ type: String, nullable: true, description: '예외 후보 ADR-0046@v2' }) adrCandidate:
@@ -704,7 +704,7 @@ export class AssessmentVersionDto {
   @ApiProperty({ type: EditableDto }) editable: EditableDto
 }
 
-export class StageProgressDto {
+export class CmpStageProgressDto {
   @ApiProperty() order: number
   @ApiProperty() name: string
   @ApiProperty({ type: String, enum: ARCHITECT_AREAS, nullable: true }) area: string | null
@@ -743,7 +743,7 @@ export class AssessmentProgressDto {
   @ApiProperty({ enum: STAGES }) stage: string
   @ApiProperty({ type: Number, nullable: true }) currentStage: number | null
   @ApiProperty() stageCount: number
-  @ApiProperty({ type: [StageProgressDto] }) stages: StageProgressDto[]
+  @ApiProperty({ type: [CmpStageProgressDto] }) stages: CmpStageProgressDto[]
   @ApiProperty({ type: Number, nullable: true }) rate: number | null
   @ApiProperty({ type: String, enum: GRADES, nullable: true }) grade: string | null
   @ApiProperty() exceptionCount: number
@@ -807,8 +807,8 @@ export class RequirementDto {
 }
 
 export class AssessmentReadinessDto {
-  @ApiProperty({ type: [ReadinessItemDto] }) problems: ReadinessItemDto[]
-  @ApiProperty({ type: [ReadinessItemDto] }) warnings: ReadinessItemDto[]
+  @ApiProperty({ type: [CmpReadinessItemDto] }) problems: CmpReadinessItemDto[]
+  @ApiProperty({ type: [CmpReadinessItemDto] }) warnings: CmpReadinessItemDto[]
   @ApiProperty({ type: ScoreDto }) score: ScoreDto
   @ApiProperty({ type: [RequirementDto] }) requirements: RequirementDto[]
 }
@@ -980,6 +980,17 @@ export class ListAssessmentsQueryDto {
   @ApiPropertyOptional() @IsOptional() @Transform(toBool) @IsBoolean() needsReview?: boolean
   @ApiPropertyOptional() @IsOptional() @Transform(toBool) @IsBoolean() openActions?: boolean
   @ApiPropertyOptional() @IsOptional() @Transform(toBool) @IsBoolean() overdue?: boolean
+  @ApiPropertyOptional({ description: '기한 지난 시정 조치가 있는 평가' })
+  @IsOptional()
+  @Transform(toBool)
+  @IsBoolean()
+  overdueActions?: boolean
+  @ApiPropertyOptional({ format: 'date', description: '만든 날짜 시작(수시 기간)' })
+  @IsOptional()
+  @IsString()
+  @Matches(DAY)
+  from?: string
+  @ApiPropertyOptional({ format: 'date' }) @IsOptional() @IsString() @Matches(DAY) to?: string
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) groundCode?: string
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(0) groundItemNo?: number
   @ApiPropertyOptional({ maxLength: 100 }) @IsOptional() @IsString() @MaxLength(100) q?: string
@@ -1009,7 +1020,7 @@ export class AssessmentPageDto {
   @ApiProperty() limit: number
 }
 
-export class CompareQueryDto {
+export class CmpCompareQueryDto {
   @ApiProperty() @Type(() => Number) @IsInt() @Min(1) from: number
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(1) to?: number
   @ApiPropertyOptional({ pattern: '^CMP-\\d{4,}$' })
@@ -1089,7 +1100,10 @@ export class DashboardDto {
 }
 
 export class DashboardQueryDto {
-  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() campaignId?: string
+  @ApiPropertyOptional({ description: 'uuid 또는 adhoc(수시)' })
+  @IsOptional()
+  @Matches(/^(adhoc|[0-9a-f-]{36})$/)
+  campaignId?: string
   @ApiPropertyOptional({ format: 'date' }) @IsOptional() @IsString() @Matches(DAY) from?: string
   @ApiPropertyOptional({ format: 'date' }) @IsOptional() @IsString() @Matches(DAY) to?: string
   @ApiPropertyOptional() @IsOptional() @IsString() division?: string
@@ -1117,6 +1131,7 @@ export class GroundJudgmentsDto {
 }
 
 export class SystemComplianceDto {
+  @ApiProperty({ type: ProgressSystemDto }) system: ProgressSystemDto
   @ApiProperty({ type: [AssessmentProgressDto] }) trend: AssessmentProgressDto[]
   @ApiProperty({ type: [AssessmentProgressDto], description: '진행 중(미승인) 평가' })
   inProgress: AssessmentProgressDto[]

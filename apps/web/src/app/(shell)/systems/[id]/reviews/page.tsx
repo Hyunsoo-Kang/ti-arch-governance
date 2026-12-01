@@ -2,6 +2,7 @@ import { CalendarRange, Lock } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
+import { SystemTabs } from '@/features/compliance/system-compliance'
 import { GateProgress } from '@/features/reviews/gate-progress'
 import { serverApi } from '@/shared/lib/api/server'
 import { cn } from '@/shared/lib/cn'
@@ -42,6 +43,11 @@ export default async function SystemGatesPage({
     <main>
       <AdminHeading eyebrow={t('eyebrow')} image={HERO.reviews} title={systemName} lead={t('lead')} />
       <div className="flex flex-col gap-6 px-4 pb-16 sm:px-6 lg:px-8">
+        <SystemTabs
+          systemId={id}
+          active="reviews"
+          name={named ?? (systemName === t('title') ? null : systemName)}
+        />
         {cycles.length === 0 ? (
           <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted">
             {t('noCycles')}

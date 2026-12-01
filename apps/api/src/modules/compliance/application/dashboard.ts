@@ -77,6 +77,7 @@ export class ComplianceDashboard {
           (b.versions.find((v) => v.versionNo === b.approvedVersionNo)?.approvedAt?.getTime() ?? 0),
       )
     return {
+      system: { id: system.id, name: system.name, division: system.divisionCode, originalName: null },
       trend: await this.views.progress(approved),
       inProgress: await this.views.progress(sources.filter((s) => s.approvedVersionNo === null)),
       exceptions: (await this.exceptions(sources, { expiringOnly: false, withReason: !salesOnly })).filter(

@@ -28,6 +28,13 @@ export const HERO = {
   reviewEdit: '/images/hero/cloud-net.jpg',
   systemGates: '/images/hero/chart-lines.jpg',
   reviewGates: '/images/hero/ring.jpg',
+  // 컴플라이언스: 점검·측정 분위기(차트·파동·데이터)
+  compliance: '/images/hero/wave.jpg',
+  complianceList: '/images/hero/chart-lines.jpg',
+  complianceDetail: '/images/kv-tech.jpg',
+  complianceCampaigns: '/images/hero/iso-finance.jpg',
+  complianceTemplates: '/images/hero/soft-light.jpg',
+  systemCompliance: '/images/kv-data.jpg',
   users: '/images/hero/station.jpg',
   userDetail: '/images/hero/station.jpg',
   audit: '/images/hero/soft-light.jpg',

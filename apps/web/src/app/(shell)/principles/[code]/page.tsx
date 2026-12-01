@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { AdminHeading } from '../../admin/admin-heading'
 import { CommentThread } from '@/features/comments/comment-thread'
+import { GroundJudgmentsPanel } from '@/features/compliance/ground-judgments-panel'
 import { DeprecateDialog, ReviseButton } from '@/shared/review/lifecycle-actions'
 import { MetadataEditor } from '@/shared/review/metadata-editor'
 import { RequestReviewButton } from '@/shared/review/request-review-button'
@@ -203,6 +204,7 @@ export default async function PrinciplePage({
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
           <ReviewPanel version={version} divisionNames={divisionNames} />
+          <GroundJudgmentsPanel code={code} />
           <section
             aria-labelledby="meta-title"
             className="flex flex-col gap-3 rounded-2xl border bg-surface p-5"

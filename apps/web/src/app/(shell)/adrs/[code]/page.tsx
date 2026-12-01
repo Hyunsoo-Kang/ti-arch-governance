@@ -19,6 +19,7 @@ import { ReturnProposalDialog, SupersedeButton, TakeoverButton } from '@/feature
 import { AdrStatusBadge } from '@/features/adrs/adr-status-badge'
 import { CommentThread } from '@/features/comments/comment-thread'
 import { DeprecateDialog, ReviseButton } from '@/shared/review/lifecycle-actions'
+import { LinksPanel } from '@/shared/review/links-panel'
 import { MetadataEditor } from '@/shared/review/metadata-editor'
 import { NeedsReviewPanel } from '@/shared/review/needs-review-panel'
 import { RequestReviewButton } from '@/shared/review/request-review-button'
@@ -560,6 +561,7 @@ export default async function AdrPage({
               ))}
             </ol>
           </section>
+          <LinksPanel code={code} />
         </aside>
       </div>
     </main>

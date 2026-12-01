@@ -220,13 +220,13 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
   - `GET …/versions/{versionNo}`
   - 파일: `apps/api/src/modules/compliance/presentation/campaigns.controller.ts`, `apps/api/src/modules/compliance/presentation/assessments.controller.ts`, `apps/api/src/modules/compliance/presentation/dto/`
 - [X] T027 [US1] OpenAPI·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T028 [US1] 회차 화면
+- [X] T028 [US1] 회차 화면
   - 목록
   - 상세: 대상 배정 표에서 부문 시스템을 일괄 선택하고, 담당 콤보박스·시작 버튼을 둔다.
   - 시작 진행 애니메이션: 시스템마다 평가가 생기는 흐름
   - 이미 있는 평가 안내
   - 파일: `apps/web/src/app/(shell)/compliance/campaigns/page.tsx`, `apps/web/src/app/(shell)/compliance/campaigns/[id]/page.tsx`, `apps/web/src/features/compliance/campaign-targets.tsx`, `apps/web/src/features/compliance/campaign-form.tsx`
-- [ ] T029 [US1] 시스템 화면의 "수시 평가" 버튼과 담당 변경 대화상자: `apps/web/src/features/compliance/adhoc-assessment-button.tsx`, `apps/web/src/features/compliance/assignees-dialog.tsx`
+- [X] T029 [US1] 시스템 화면의 "수시 평가" 버튼과 담당 변경 대화상자: `apps/web/src/features/compliance/adhoc-assessment-button.tsx`, `apps/web/src/features/compliance/assignees-dialog.tsx`
 
 **Checkpoint**: 회차를 시작하면 평가가 배정된다.
 
@@ -281,14 +281,14 @@ description: "아키텍처 컴플라이언스 평가 구현 작업 목록"
   - 문제 코드 `self-check-locked`·`self-check-pending`을 API·웹에 등록한다.
   - 파일: `apps/api/src/modules/compliance/presentation/assessments.controller.ts`, `apps/api/src/shared/problem/problem.ts`, `apps/web/src/shared/lib/api/problem.ts`
 - [X] T035 [US2] OpenAPI·클라이언트 재생성: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T036 [US2] 항목 응답 표(공용)
+- [X] T036 [US2] 항목 응답 표(공용)
   - 항목별 질문·안내·근거 인용·필수·증빙 표시
   - 충족/미충족/해당 없음 키보드 선택
   - 설명·증빙 링크
   - 응답 진행 막대
   - 자가 점검 편집 화면: 자동 저장·충돌 대화상자 공용, 제출 확인
   - 파일: `apps/web/src/features/compliance/item-answers.tsx`, `apps/web/src/app/(shell)/compliance/[code]/self-check/page.tsx`, `apps/web/src/features/compliance/self-check-editor.tsx`
-- [ ] T037 [US2] 판정 편집 화면
+- [X] T037 [US2] 판정 편집 화면
   - 자가 점검 값은 읽기 전용으로 옆에 둔다.
   - 판정 4종 선택과 의견
   - 차이 표시 "자가 점검: 충족 / 판정: 미준수"
@@ -338,7 +338,7 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
   - 감사 `cmp_assessment.technologies_changed`
   - data-model 인용: `cmp@1.technologies`·`cmp@1.removedTechnologies`
   - 파일: `apps/api/src/modules/compliance/application/technologies.ts`, `apps/api/src/modules/compliance/application/assessment-writer.ts`
-- [ ] T042 [US4] 사용 기술 편집기(출처 배지 ADR·리뷰·직접, 삭제 사유)와 기준선 대조 패널
+- [X] T042 [US4] 사용 기술 편집기(출처 배지 ADR·리뷰·직접, 삭제 사유)와 기준선 대조 패널
   - 금지·퇴출 예정 띠
   - 예외 후보 ADR 칩
   - 재계산 시 항목이 들어오고 나가는 애니메이션
@@ -378,7 +378,7 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
   - data-model 인용: `ComplianceCitation.itemKey`·`ComplianceCitation.part`·`ComplianceCitation.target`·`ComplianceCitation.targetNo`
   - 파일: `apps/api/src/modules/compliance/application/citations.ts`, `apps/api/src/modules/compliance/application/assessment-writer.ts`
 - [X] T046 [US3] 엔드포인트 `GET …/evidence-candidates`, OpenAPI·클라이언트 재생성: `apps/api/src/modules/compliance/presentation/assessments.controller.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T047 [US3] 증빙 후보 서랍
+- [X] T047 [US3] 증빙 후보 서랍
   - 항목 옆 "참고 증빙 n"
   - 리뷰 응답·지적사항(심각도·상태)·ADR 예외
   - 한 번에 인용하고, 인용 칩에 현재 상태를 표시한다.
@@ -454,12 +454,12 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
   - 문제 코드 `assessment-stale` 등록
   - OpenAPI·클라이언트 재생성
   - 파일: `apps/api/src/modules/compliance/presentation/assessments.controller.ts`, `apps/api/src/shared/problem/problem.ts`, `apps/web/src/shared/lib/api/problem.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T055 [US5] 사전 검사 패널(막는 문제·경고·점수 미리보기)과 예외 입력
+- [X] T055 [US5] 사전 검사 패널(막는 문제·경고·점수 미리보기)과 예외 입력
   - ADR 인용 또는 사유·만료일
   - 만료일 선택기 최대 12개월
   - 결재 요청 대화상자: 공용 단계 결재자 지정, 예외 근거 결재자 요건 안내
   - 파일: `apps/web/src/features/compliance/readiness-panel.tsx`, `apps/web/src/features/compliance/exception-input.tsx`, `apps/web/src/features/compliance/request-dialog.tsx`
-- [ ] T056 [US5] 평가 상세 화면
+- [X] T056 [US5] 평가 상세 화면
   - 머리: 원형 준수율 다이얼(애니메이션 채움)·등급·상태·공용 결재 진행 레일·재검토 필요
   - 항목: 자가 점검·판정·근거·증빙
   - 기준선 대조, 사용 기술, 예외
@@ -513,7 +513,7 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
   - 본문에 `cmp@1.items` prefill을 기록한다.
   - 파일: `apps/api/src/modules/compliance/application/evidence.ts`, `apps/api/src/modules/compliance/application/assessment-writer.ts`
 - [X] T062 [US6] 시정 조치 엔드포인트(`/actions`·`{no}`·`transitions`), OpenAPI·클라이언트 재생성: `apps/api/src/modules/compliance/presentation/actions.controller.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T063 [US6] 시정 조치 패널·폼·이력
+- [X] T063 [US6] 시정 조치 패널·폼·이력
   - 상세 하단
   - 진행률 띠, "시정 완료" 배지
   - 조치함·종결·다시 열기 대화상자
@@ -566,26 +566,26 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
   - ⌘K: ID·시스템·회차 이름, 영업은 결재 요청 이후 ID·제목
   - OpenAPI·클라이언트 재생성
   - 파일: `apps/api/src/modules/compliance/presentation/assessments.controller.ts`, `apps/api/src/modules/compliance/presentation/dashboard.controller.ts`, `apps/api/src/modules/search/`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T069 [US7] 현황판 화면
+- [X] T069 [US7] 현황판 화면
   - 부문별 등급 분포 띠(애니메이션), 준수율 게이지
   - 상위 근거 막대
   - 만료 임박 예외·기한 지난 조치 목록
   - 숫자를 누르면 필터된 목록으로 간다.
   - 파일: `apps/web/src/app/(shell)/compliance/page.tsx`, `apps/web/src/features/compliance/dashboard/`
-- [ ] T070 [US7] 평가 목록
+- [X] T070 [US7] 평가 목록
   - 한 줄 툴바 필터는 주소에 남는다.
   - 투명 표, 번호 페이지네이션
   - 진행 단계·등급·준수율·열린 조치
   - 파일: `apps/web/src/app/(shell)/compliance/assessments/page.tsx`, `apps/web/src/features/compliance/assessment-list.tsx`
-- [ ] T071 [US7] 시스템 컴플라이언스 탭
+- [X] T071 [US7] 시스템 컴플라이언스 탭
   - 회차 추이 선, 유효 예외, 열린 조치
   - 리뷰 게이트 현황과 서로 오가는 탭
   - 파일: `apps/web/src/app/(shell)/systems/[id]/compliance/page.tsx`, `apps/web/src/features/compliance/system-compliance.tsx`
-- [ ] T072 [US7] 영업 결과 화면, 인용 복사, 비교 화면
+- [X] T072 [US7] 영업 결과 화면, 인용 복사, 비교 화면
   - 인용 복사: 평가·항목·조치
   - 비교 화면: 항목 판정 변화·준수율 변화
   - 파일: `apps/web/src/features/compliance/assessment-progress.tsx`, `apps/web/src/features/compliance/citation-copy.tsx`, `apps/web/src/app/(shell)/compliance/[code]/compare/page.tsx`
-- [ ] T073 [P] [US7] 인쇄 화면(평가·회차 요약, 워터마크)과 원칙·기준선 상세 역조회 패널("이 항목을 미준수·예외 판정한 평가 n건"): `apps/web/src/app/(print)/compliance/[code]/print/page.tsx`, `apps/web/src/app/(print)/compliance/campaigns/[id]/print/page.tsx`, `apps/web/src/features/compliance/compliance-print.tsx`, `apps/web/src/features/principles/`, `apps/web/src/features/baselines/`
+- [X] T073 [P] [US7] 인쇄 화면(평가·회차 요약, 워터마크)과 원칙·기준선 상세 역조회 패널("이 항목을 미준수·예외 판정한 평가 n건"): `apps/web/src/app/(print)/compliance/[code]/print/page.tsx`, `apps/web/src/app/(print)/compliance/campaigns/[id]/print/page.tsx`, `apps/web/src/features/compliance/compliance-print.tsx`, `apps/web/src/features/principles/`, `apps/web/src/features/baselines/`
 
 **Checkpoint**: 부문·회차·시스템 단위로 컴플라이언스 현황을 본다.
 
@@ -604,7 +604,7 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
   - 기존 회차 불변
   - 파일: `apps/api/test/integration/compliance.int.spec.ts`
 - [X] T075 [US9] 평가표 엔드포인트(`/compliance/templates`·`{id}`·`versions`·`approval-line`), OpenAPI·클라이언트 재생성: `apps/api/src/modules/compliance/presentation/templates.controller.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T076 [US9] 평가표 관리 화면
+- [X] T076 [US9] 평가표 관리 화면
   - 항목 끌어서 순서 바꾸기(`@dnd-kit`)
   - 근거 선택기: 원칙·기준선 항목
   - 필수·증빙·영역
@@ -636,7 +636,7 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
   - 재검토 원인은 커널 needs-review causes를 사용한다(005 후속과 같은 방식).
   - data-model 인용: `ComplianceAssessment.discardedAt`
   - 파일: `apps/api/src/modules/compliance/application/assessment-writer.ts`, `apps/api/src/modules/compliance/application/template-grounds.listener.ts`
-- [ ] T079 [US8] 엔드포인트(`revision`·`review-completion`·`discard`)와 웹 버튼
+- [X] T079 [US8] 엔드포인트(`revision`·`review-completion`·`discard`)와 웹 버튼
   - 상세 머리에 재평가·폐기 버튼
   - 공용 `NeedsReviewPanel area="compliance"`
   - 파일: `apps/api/src/modules/compliance/presentation/assessments.controller.ts`, `apps/web/src/features/compliance/assessment-actions.tsx`, `apps/web/src/shared/review/review-area.ts`
@@ -667,17 +667,17 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
   - 경로 `/internal/cron/compliance-deadlines`(`20 23 * * *`)
   - 멱등 열(data-model 인용): `ComplianceAssessment.dueRemindedAt`·`ComplianceAction.remindedAt`·`ComplianceAction.overdueAt`·`ComplianceException.expiringNotifiedAt`·`ComplianceException.expiredAt`
   - 파일: `apps/api/src/modules/compliance/application/deadlines.ts`, `apps/api/src/modules/compliance/presentation/cron.controller.ts`, `apps/api/vercel.json`
-- [ ] T082 [US10] 웹 할 일·알림 종류 이름·아이콘·링크(`cmp_*`, C18)와 감사 이력 행위 이름·색(`cmp_*`): `apps/web/src/messages/ko.json`, `apps/web/src/features/inbox/work-item-list.tsx`, `apps/web/src/features/inbox/notification-popover.tsx`, `apps/web/src/features/audit/audit-table.tsx`
+- [X] T082 [US10] 웹 할 일·알림 종류 이름·아이콘·링크(`cmp_*`, C18)와 감사 이력 행위 이름·색(`cmp_*`): `apps/web/src/messages/ko.json`, `apps/web/src/features/inbox/work-item-list.tsx`, `apps/web/src/features/inbox/notification-popover.tsx`, `apps/web/src/features/audit/audit-table.tsx`
 
 ---
 
 ## Phase 13: Polish & Cross-Cutting Concerns
 
-- [ ] T083 [P] 시연·성능 데이터와 성능 확인(목록·현황판 2초 SC-003, 결과를 quickstart에 기록)
+- [X] T083 [P] 시연·성능 데이터와 성능 확인(목록·현황판 2초 SC-003, 결과를 quickstart에 기록)
   - `seed:compliance demo`: 회차 1·평가 3(준수·부분·미준수)·예외·시정 조치
   - `seed:compliance perf`: 평가 3,000·시스템 200·회차 20, 운영에서 거부
   - 파일: `apps/api/scripts/seed-compliance.ts`, `specs/006-architecture-compliance/quickstart.md`
-- [ ] T084 컴플라이언스 평가 E2E(헌장 IV)
+- [X] T084 컴플라이언스 평가 E2E(헌장 IV)
   - 흐름
     1. 관리자가 회차를 시작한다.
     2. 수행팀이 자가 점검을 제출한다(증빙 인용 1회).
@@ -686,18 +686,18 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
     5. 영업은 결과만 본다.
   - axe 라이트·다크
   - 파일: `apps/web/e2e/compliance.spec.ts`
-- [ ] T085 [P] 접근성 E2E 셸 목록에 `/compliance`, `/compliance/assessments`, `/compliance/campaigns`, `/admin/compliance-templates`, 시스템 컴플라이언스 탭 추가: `apps/web/e2e/a11y.spec.ts`
-- [ ] T086 [P] 홈 화면 연결
+- [X] T085 [P] 접근성 E2E 셸 목록에 `/compliance`, `/compliance/assessments`, `/compliance/campaigns`, `/admin/compliance-templates`, 시스템 컴플라이언스 탭 추가: `apps/web/e2e/a11y.spec.ts`
+- [X] T086 [P] 홈 화면 연결
   - 거버넌스 보드의 CMP 행 OPEN(`href: '/compliance'`)
   - 내 자가 점검·결재 차례·임박 시정 조치
   - 파일: `apps/web/src/app/(shell)/page.tsx`
-- [ ] T087 [P] 헤더 이미지 키 추가(compliance, complianceList, complianceDetail, complianceCampaigns, complianceTemplates, systemCompliance): `apps/web/src/shared/ui/hero-images.ts`
+- [X] T087 [P] 헤더 이미지 키 추가(compliance, complianceList, complianceDetail, complianceCampaigns, complianceTemplates, systemCompliance): `apps/web/src/shared/ui/hero-images.ts`
 - [ ] T088 운영 반영
   - 운영 DB에 `0023`·`0024` 마이그레이션을 적용하고 `prisma migrate diff`로 차이가 없는지 확인한다.
   - `seed:compliance`를 실행하고 배포한다.
   - quickstart에 기록한다.
   - 파일: `specs/006-architecture-compliance/quickstart.md`
-- [ ] T089 전체 회귀(단위·통합·E2E): 002~006
+- [X] T089 전체 회귀(단위·통합·E2E): 002~006
 - [ ] T090 quickstart 수동 시나리오 1~13 확인(사용자 작업): `specs/006-architecture-compliance/quickstart.md`
 
 ---

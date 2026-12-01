@@ -6,6 +6,7 @@ import { AdminHeading } from '../../admin/admin-heading'
 import { EffectiveItemsTable } from '@/features/baselines/effective-items-table'
 import { NeedsReviewPanel } from '@/shared/review/needs-review-panel'
 import { CommentThread } from '@/features/comments/comment-thread'
+import { GroundJudgmentsPanel } from '@/features/compliance/ground-judgments-panel'
 import { DeprecateDialog, ReviseButton } from '@/shared/review/lifecycle-actions'
 import { MetadataEditor } from '@/shared/review/metadata-editor'
 import { RequestReviewButton } from '@/shared/review/request-review-button'
@@ -301,6 +302,12 @@ export default async function BaselinePage({
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
           <ReviewPanel area="baselines" version={version} divisionNames={divisionNames} />
+          <GroundJudgmentsPanel
+            code={code}
+            items={version.items
+              .filter((item) => item.origin !== 'inherited')
+              .map((item) => ({ no: item.no, label: item.technology.name }))}
+          />
           <section
             aria-labelledby="meta-title"
             className="flex flex-col gap-3 rounded-2xl border bg-surface p-5"

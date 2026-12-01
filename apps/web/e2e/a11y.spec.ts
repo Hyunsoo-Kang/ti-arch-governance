@@ -22,6 +22,10 @@ const SHELL = [
   { path: '/adrs/timeline', heading: '결정 타임라인' },
   { path: '/reviews', heading: '아키텍처 리뷰' },
   { path: '/admin/review-gates', heading: '리뷰 게이트' },
+  { path: '/compliance', heading: '컴플라이언스 현황판' },
+  { path: '/compliance/assessments', heading: '컴플라이언스 평가' },
+  { path: '/compliance/campaigns', heading: '평가 회차' },
+  { path: '/admin/compliance-templates', heading: '평가표' },
 ]
 
 test.describe('접근성', () => {
@@ -88,6 +92,10 @@ test.describe('접근성', () => {
       const system = systems.items[0]
       if (system) {
         await page.goto(`/systems/${system.id}/reviews?name=${encodeURIComponent(system.name)}`)
+        await expect(page.getByRole('heading', { name: system.name }).first()).toBeVisible()
+        await expectNoA11yViolations(page)
+        // 시스템 컴플라이언스 탭(006 FR-044)
+        await page.goto(`/systems/${system.id}/compliance`)
         await expect(page.getByRole('heading', { name: system.name }).first()).toBeVisible()
         await expectNoA11yViolations(page)
       }

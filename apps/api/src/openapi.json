@@ -11624,6 +11624,34 @@
             }
           },
           {
+            "name": "overdueActions",
+            "required": false,
+            "in": "query",
+            "description": "기한 지난 시정 조치가 있는 평가",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "만든 날짜 시작(수시 기간)",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
             "name": "groundCode",
             "required": false,
             "in": "query",
@@ -13717,8 +13745,8 @@
             "name": "campaignId",
             "required": false,
             "in": "query",
+            "description": "uuid 또는 adhoc(수시)",
             "schema": {
-              "format": "uuid",
               "type": "string"
             }
           },
@@ -21964,6 +21992,34 @@
           "items"
         ]
       },
+      "CmpStageDto": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "AA",
+              "TA",
+              "DA",
+              null
+            ]
+          }
+        },
+        "required": [
+          "order",
+          "name",
+          "area"
+        ]
+      },
       "ApprovalLineDto": {
         "type": "object",
         "properties": {
@@ -21981,7 +22037,7 @@
           "stages": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StageDto"
+              "$ref": "#/components/schemas/CmpStageDto"
             }
           }
         },
@@ -22123,6 +22179,31 @@
           "evidenceRequired"
         ]
       },
+      "CmpStageInputDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "area": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "AA",
+              "TA",
+              "DA",
+              null
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "area"
+        ]
+      },
       "CreateTemplateDto": {
         "type": "object",
         "properties": {
@@ -22152,7 +22233,7 @@
           "stages": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StageInputDto"
+              "$ref": "#/components/schemas/CmpStageInputDto"
             }
           }
         },
@@ -22207,7 +22288,7 @@
           "stages": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StageInputDto"
+              "$ref": "#/components/schemas/CmpStageInputDto"
             }
           }
         },
@@ -22589,6 +22670,70 @@
           "dueOn"
         ]
       },
+      "CmpStageProgressDto": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "AA",
+              "TA",
+              "DA",
+              null
+            ]
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "waiting"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "결재 의견(전체 열람자에게만)"
+          }
+        },
+        "required": [
+          "order",
+          "name",
+          "area",
+          "reviewer",
+          "decision",
+          "decidedAt"
+        ]
+      },
       "ActionCountsDto": {
         "type": "object",
         "properties": {
@@ -22655,7 +22800,7 @@
           "stages": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StageProgressDto"
+              "$ref": "#/components/schemas/CmpStageProgressDto"
             }
           },
           "rate": {
@@ -22785,6 +22930,21 @@
         },
         "required": [
           "code"
+        ]
+      },
+      "CmpTechnologyRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ]
       },
       "CmpLinkDto": {
@@ -23031,7 +23191,7 @@
           "technology": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/TechnologyRefDto"
+                "$ref": "#/components/schemas/CmpTechnologyRefDto"
               },
               {
                 "type": "null"
@@ -23570,7 +23730,7 @@
           "stages": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StageProgressDto"
+              "$ref": "#/components/schemas/CmpStageProgressDto"
             }
           },
           "rate": {
@@ -24152,6 +24312,27 @@
           "previousException"
         ]
       },
+      "CmpReadinessItemDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "itemKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
       "RequirementDto": {
         "type": "object",
         "properties": {
@@ -24189,13 +24370,13 @@
           "problems": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ReadinessItemDto"
+              "$ref": "#/components/schemas/CmpReadinessItemDto"
             }
           },
           "warnings": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ReadinessItemDto"
+              "$ref": "#/components/schemas/CmpReadinessItemDto"
             }
           },
           "score": {
@@ -24905,7 +25086,7 @@
           "stages": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StageProgressDto"
+              "$ref": "#/components/schemas/CmpStageProgressDto"
             }
           },
           "rate": {
@@ -25019,6 +25200,9 @@
       "SystemComplianceDto": {
         "type": "object",
         "properties": {
+          "system": {
+            "$ref": "#/components/schemas/ProgressSystemDto"
+          },
           "trend": {
             "type": "array",
             "items": {
@@ -25046,6 +25230,7 @@
           }
         },
         "required": [
+          "system",
           "trend",
           "inProgress",
           "exceptions",

@@ -4374,13 +4374,19 @@ export interface components {
             createdAt: string;
             items: components["schemas"]["TemplateItemDto"][];
         };
+        CmpStageDto: {
+            order: number;
+            name: string;
+            /** @enum {string|null} */
+            area: "AA" | "TA" | "DA" | null;
+        };
         ApprovalLineDto: {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             templateId: string;
             versionNo: number;
-            stages: components["schemas"]["StageDto"][];
+            stages: components["schemas"]["CmpStageDto"][];
         };
         TemplateVersionNoDto: {
             versionNo: number;
@@ -4416,13 +4422,18 @@ export interface components {
             area?: "AA" | "TA" | "DA" | null;
             grounds?: components["schemas"]["CmpGroundRefDto"][];
         };
+        CmpStageInputDto: {
+            name: string;
+            /** @enum {string|null} */
+            area: "AA" | "TA" | "DA" | null;
+        };
         CreateTemplateDto: {
             name: string;
             description?: string | null;
             items: components["schemas"]["TemplateItemInputDto"][];
             /** @default 900 */
             passThreshold: number;
-            stages: components["schemas"]["StageInputDto"][];
+            stages: components["schemas"]["CmpStageInputDto"][];
         };
         UpdateTemplateDto: {
             name?: string;
@@ -4435,7 +4446,7 @@ export interface components {
             passThreshold?: number;
         };
         PublishLineDto: {
-            stages: components["schemas"]["StageInputDto"][];
+            stages: components["schemas"]["CmpStageInputDto"][];
         };
         CampaignTemplateRefDto: {
             /** Format: uuid */
@@ -4536,6 +4547,19 @@ export interface components {
             /** Format: date */
             dueOn: string;
         };
+        CmpStageProgressDto: {
+            order: number;
+            name: string;
+            /** @enum {string|null} */
+            area: "AA" | "TA" | "DA" | null;
+            reviewer: components["schemas"]["UserRefDto"] | null;
+            /** @enum {string} */
+            decision: "pending" | "approved" | "rejected" | "waiting";
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** @description 결재 의견(전체 열람자에게만) */
+            comment?: string | null;
+        };
         ActionCountsDto: {
             open: number;
             total: number;
@@ -4551,7 +4575,7 @@ export interface components {
             stage: "draft" | "self_submitted" | "in_review" | "approved" | "waived" | "rejected" | "superseded" | "discarded";
             currentStage: number | null;
             stageCount: number;
-            stages: components["schemas"]["StageProgressDto"][];
+            stages: components["schemas"]["CmpStageProgressDto"][];
             rate: number | null;
             /** @enum {string|null} */
             grade: "compliant" | "partial" | "noncompliant" | null;
@@ -4583,6 +4607,10 @@ export interface components {
         };
         CreatedAssessmentDto: {
             code: string;
+        };
+        CmpTechnologyRefDto: {
+            id: string;
+            name: string;
         };
         CmpLinkDto: {
             name: string;
@@ -4641,7 +4669,7 @@ export interface components {
             /** @enum {string|null} */
             area: "AA" | "TA" | "DA" | null;
             grounds: components["schemas"]["CmpGroundDto"][];
-            technology: components["schemas"]["TechnologyRefDto"] | null;
+            technology: components["schemas"]["CmpTechnologyRefDto"] | null;
             /** @enum {string|null} */
             level: "prohibited" | "sunset" | null;
             versionLabel: string | null;
@@ -4760,7 +4788,7 @@ export interface components {
             stage: "draft" | "self_submitted" | "in_review" | "approved" | "waived" | "rejected" | "superseded" | "discarded";
             currentStage: number | null;
             stageCount: number;
-            stages: components["schemas"]["StageProgressDto"][];
+            stages: components["schemas"]["CmpStageProgressDto"][];
             rate: number | null;
             /** @enum {string|null} */
             grade: "compliant" | "partial" | "noncompliant" | null;
@@ -4902,6 +4930,11 @@ export interface components {
             adrs: components["schemas"]["EvidenceAdrDto"][];
             previousException: components["schemas"]["PreviousExceptionDto"] | null;
         };
+        CmpReadinessItemDto: {
+            code: string;
+            message: string;
+            itemKeys?: string[];
+        };
         RequirementDto: {
             key: string;
             label: string;
@@ -4910,8 +4943,8 @@ export interface components {
             divisions: string[];
         };
         AssessmentReadinessDto: {
-            problems: components["schemas"]["ReadinessItemDto"][];
-            warnings: components["schemas"]["ReadinessItemDto"][];
+            problems: components["schemas"]["CmpReadinessItemDto"][];
+            warnings: components["schemas"]["CmpReadinessItemDto"][];
             score: components["schemas"]["ScoreDto"];
             requirements: components["schemas"]["RequirementDto"][];
         };
@@ -5082,7 +5115,7 @@ export interface components {
             stage: "draft" | "self_submitted" | "in_review" | "approved" | "waived" | "rejected" | "superseded" | "discarded";
             currentStage: number | null;
             stageCount: number;
-            stages: components["schemas"]["StageProgressDto"][];
+            stages: components["schemas"]["CmpStageProgressDto"][];
             rate: number | null;
             /** @enum {string|null} */
             grade: "compliant" | "partial" | "noncompliant" | null;
@@ -5108,6 +5141,7 @@ export interface components {
             items: components["schemas"]["GroundJudgmentDto"][];
         };
         SystemComplianceDto: {
+            system: components["schemas"]["ProgressSystemDto"];
             trend: components["schemas"]["AssessmentProgressDto"][];
             /** @description 진행 중(미승인) 평가 */
             inProgress: components["schemas"]["AssessmentProgressDto"][];
@@ -13579,6 +13613,11 @@ export interface operations {
                 needsReview?: boolean;
                 openActions?: boolean;
                 overdue?: boolean;
+                /** @description 기한 지난 시정 조치가 있는 평가 */
+                overdueActions?: boolean;
+                /** @description 만든 날짜 시작(수시 기간) */
+                from?: string;
+                to?: string;
                 groundCode?: string;
                 groundItemNo?: number;
                 q?: string;
@@ -15119,6 +15158,7 @@ export interface operations {
     ComplianceDashboard_get: {
         parameters: {
             query?: {
+                /** @description uuid 또는 adhoc(수시) */
                 campaignId?: string;
                 from?: string;
                 to?: string;

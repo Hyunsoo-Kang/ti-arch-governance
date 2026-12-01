@@ -22,6 +22,7 @@ export interface ListFilter {
   needsReview?: boolean | undefined
   openActions?: boolean | undefined
   overdue?: boolean | undefined
+  overdueActions?: boolean | undefined
   groundCode?: string | undefined
   groundItemNo?: number | undefined
   q?: string | undefined
@@ -70,6 +71,14 @@ export class AssessmentQueries {
     }
     if (filter.needsReview)
       where.push({ versions: { some: { needsReviewSince: { not: null }, approvedAt: { not: null } } } })
+    if (filter.overdueActions)
+      where.push({
+        complianceAssessment: {
+          actions: {
+            some: { status: { not: 'closed' }, dueOn: { lt: new Date(`${kstToday()}T00:00:00.000Z`) } },
+          },
+        },
+      })
     if (filter.openActions)
       where.push({ complianceAssessment: { actions: { some: { status: { not: 'closed' } } } } })
     if (filter.from || filter.to)

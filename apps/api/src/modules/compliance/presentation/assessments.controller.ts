@@ -36,7 +36,7 @@ import {
   AssessmentCompareDto,
   AssessmentDetailDto,
   AssessmentPageDto,
-  CompareQueryDto,
+  CmpCompareQueryDto,
   ExportQueryDto,
   ExportStampDto,
   ListAssessmentsQueryDto,
@@ -108,6 +108,9 @@ export class ComplianceAssessmentsController {
       needsReview: query.needsReview,
       openActions: query.openActions,
       overdue: query.overdue,
+      overdueActions: query.overdueActions,
+      from: query.from,
+      to: query.to,
       groundCode: query.groundCode,
       groundItemNo: query.groundItemNo,
       q: query.q,
@@ -377,7 +380,7 @@ export class ComplianceAssessmentsController {
   compare(
     @CurrentSubject() subject: Subject,
     @Param('code') code: string,
-    @ValidQuery(CompareQueryDto) query: CompareQueryDto,
+    @ValidQuery(CmpCompareQueryDto) query: CmpCompareQueryDto,
   ) {
     return this.queries.compare(subject, code, query)
   }
