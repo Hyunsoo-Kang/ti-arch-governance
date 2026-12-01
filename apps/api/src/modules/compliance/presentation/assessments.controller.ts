@@ -25,6 +25,7 @@ import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
+import { AssessmentQueries } from '../application/assessment-queries.js'
 import { AssessmentViews } from '../application/assessment-views.js'
 import { AssessmentWriter, type JudgmentInput } from '../application/assessment-writer.js'
 import { CampaignsService } from '../application/campaigns.service.js'
@@ -32,7 +33,13 @@ import { ComplianceReview } from '../application/compliance-profile.js'
 import { EvidenceCandidates } from '../application/evidence.js'
 import type { CitationRef } from '../domain/cmp-body.js'
 import {
+  AssessmentCompareDto,
   AssessmentDetailDto,
+  AssessmentPageDto,
+  CompareQueryDto,
+  ExportQueryDto,
+  ExportStampDto,
+  ListAssessmentsQueryDto,
   AssessmentReadinessDto,
   AssessmentVersionDto,
   AssigneesDto,
@@ -82,7 +89,32 @@ export class ComplianceAssessmentsController {
     @Inject(CampaignsService) private readonly campaigns: CampaignsService,
     @Inject(ComplianceReview) private readonly review: ComplianceReview,
     @Inject(EvidenceCandidates) private readonly evidence: EvidenceCandidates,
+    @Inject(AssessmentQueries) private readonly queries: AssessmentQueries,
   ) {}
+
+  @Get()
+  @ApiOkResponse({ type: AssessmentPageDto, description: '평가 목록(영업은 결재 요청 이후 진행 모양만)' })
+  @ApiProblems(400, 401)
+  list(
+    @CurrentSubject() subject: Subject,
+    @ValidQuery(ListAssessmentsQueryDto) query: ListAssessmentsQueryDto,
+  ) {
+    return this.queries.search(subject, {
+      campaignId: query.campaignId,
+      division: query.division,
+      systemId: query.systemId,
+      stage: query.stage,
+      grade: query.grade,
+      needsReview: query.needsReview,
+      openActions: query.openActions,
+      overdue: query.overdue,
+      groundCode: query.groundCode,
+      groundItemNo: query.groundItemNo,
+      q: query.q,
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
+    })
+  }
 
   @Post()
   @ApiCreatedResponse({ type: CreatedAssessmentDto, description: '수시 평가 만들기 — 시스템 부문 아키텍트' })
@@ -336,6 +368,30 @@ export class ComplianceAssessmentsController {
       comment: body.comment,
       acknowledgeUnresolved: body.acknowledgeUnresolved,
     })
+  }
+
+  @Get(':code/compare')
+  @ApiParam(CMP_CODE)
+  @ApiOkResponse({ type: AssessmentCompareDto, description: '버전 비교 또는 같은 시스템 다른 평가와 비교' })
+  @ApiProblems(400, 401, 404)
+  compare(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @ValidQuery(CompareQueryDto) query: CompareQueryDto,
+  ) {
+    return this.queries.compare(subject, code, query)
+  }
+
+  @Post(':code/export')
+  @ApiParam(CMP_CODE)
+  @ApiCreatedResponse({ type: ExportStampDto, description: '인쇄용 반출 기록 — 아키텍트·관리자' })
+  @ApiProblems(401, 403, 404)
+  export(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @ValidQuery(ExportQueryDto) query: ExportQueryDto,
+  ) {
+    return this.queries.export(subject, code, query.versionNo)
   }
 
   @Post(':code/revision')

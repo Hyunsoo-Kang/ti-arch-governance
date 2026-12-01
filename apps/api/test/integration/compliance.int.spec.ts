@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
+import { createTestApp, TEST_CRON_SECRET, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import { ownerDb, resetDatabase } from '../support/db.js'
 import { createUser, type TestUser } from '../support/session.js'
 
@@ -734,6 +734,306 @@ describe('아키텍처 컴플라이언스 평가 (006)', () => {
     })
   })
 
+  /** 평가를 모두 같은 값으로 판정해 2단계로 승인한다(미준수면 시정 조치를 먼저 만든다) */
+  async function approveWith(code: string, values: string[]) {
+    await selfDone(code)
+    await saveJudgment(
+      finTA,
+      code,
+      values.map((value, i) => ({
+        key: `K-${i + 1}`,
+        judgment: { value, note: value === 'compliant' ? '' : NOTE },
+      })),
+    )
+    const bad = values.flatMap((v, i) => (v === 'noncompliant' ? [`K-${i + 1}`] : []))
+    if (bad.length > 0)
+      await call('post', `/compliance/assessments/${code}/actions`, finTA)
+        .send({ title: '시정', itemKeys: bad, assigneeId: delivery.id, dueOn: '2027-03-31' })
+        .expect(201)
+    await request(code).expect(204)
+    await decide(code, finTA2).expect(204)
+    await decide(code, finAA).expect(204)
+  }
+
+  describe('US7 현황', () => {
+    it('목록 필터·현황판 집계·상위 근거·역조회·시스템 화면, 영업은 결과만', async () => {
+      const prn = await approvedPrinciple()
+      const prnCode = prn.split('@')[0] ?? ''
+      templateId = await template('근거 평가표', [{ grounds: [{ code: prnCode, versionNo: 1 }] }, {}, {}])
+      const { id, codes } = await started(systems)
+      const [a = '', b = '', c = ''] = codes
+      await approveWith(a, ['compliant', 'compliant', 'compliant'])
+      await approveWith(b, ['compliant', 'compliant', 'na'])
+      await approveWith(c, ['noncompliant', 'compliant', 'compliant'])
+
+      type Page = { items: { code: string; grade: string | null; full: boolean }[]; total: number }
+      const list = (user: TestUser, query = '') =>
+        call('get', `/compliance/assessments?campaignId=${id}${query}`, user).expect(200)
+      expect(((await list(finTA)).body as Page).total).toBe(3)
+      expect(((await list(finTA, '&grade=noncompliant')).body as Page).items.map((i) => i.code)).toEqual([c])
+      expect(((await list(finTA, '&openActions=true')).body as Page).items.map((i) => i.code)).toEqual([c])
+      expect(((await list(finTA, `&groundCode=${prnCode}`)).body as Page).items.map((i) => i.code)).toEqual([
+        c,
+      ])
+      expect(((await list(finTA, '&q=카드')).body as Page).items.map((i) => i.code)).toEqual([b])
+      expect(((await list(finTA, '&limit=2&page=2')).body as Page).items).toHaveLength(1)
+      // 다른 부문은 아무것도 보지 못한다
+      expect(((await call('get', '/compliance/assessments', airTA).expect(200)).body as Page).total).toBe(0)
+
+      type Dashboard = {
+        grades: Record<string, number>
+        averageRate: number | null
+        topGrounds: { code: string; count: number }[]
+        overdueActions: { title: string | null }[]
+      }
+      const dash = (await call('get', `/compliance/dashboard?campaignId=${id}`, finTA).expect(200))
+        .body as Dashboard
+      expect(dash.grades).toMatchObject({ compliant: 2, noncompliant: 1 })
+      expect(dash.averageRate).toBe(Math.round((1000 + 1000 + 667) / 3))
+      expect(dash.topGrounds).toEqual([expect.objectContaining({ code: prnCode, count: 1 })])
+
+      const reverse = (await call('get', `/compliance/grounds/${prnCode}/judgments`, finTA).expect(200))
+        .body as {
+        noncompliant: number
+        items: { assessment: { code: string }; itemKey: string }[]
+      }
+      expect(reverse.noncompliant).toBe(1)
+      expect(reverse.items.map((i) => [i.assessment.code, i.itemKey])).toEqual([[c, 'K-1']])
+
+      const sys = (await call('get', `/systems/${systems[2]}/compliance`, finTA).expect(200)).body as {
+        trend: { code: string; grade: string }[]
+        actions: { title: string | null }[]
+      }
+      expect(sys.trend.map((x) => [x.code, x.grade])).toEqual([[c, 'noncompliant']])
+      expect(sys.actions[0]?.title).toBe('시정')
+      await call('get', `/systems/${systems[2]}/compliance`, airTA).expect(403)
+
+      // 영업: 진행 모양만, 내용 필드 없음
+      const salesPage = (await list(sales)).body as Page
+      expect(salesPage.total).toBe(3)
+      expect(salesPage.items.every((i) => !i.full)).toBe(true)
+      const salesDetail = (await call('get', `/compliance/assessments/${c}`, sales).expect(200))
+        .body as Record<string, unknown>
+      expect(salesDetail['kind']).toBe('progress')
+      expect(salesDetail['version']).toBeUndefined()
+      expect(salesDetail['permissions']).toBeUndefined()
+      const salesSys = (await call('get', `/systems/${systems[2]}/compliance`, sales).expect(200)).body as {
+        actions: { title: string | null }[]
+      }
+      expect(salesSys.actions[0]?.title).toBeNull()
+      await call('get', `/compliance/assessments/${c}/actions`, sales).expect(404)
+      await call('post', `/compliance/assessments/${c}/export`, sales).expect(403)
+      const stamp = (await call('post', `/compliance/assessments/${c}/export`, finTA).expect(201)).body as {
+        watermark: string
+      }
+      expect(stamp.watermark).toContain('금융 TA')
+      // ⌘K: 영업은 결재 요청 이후 평가를 ID·제목으로만
+      const hits = (await call('get', `/search?q=${encodeURIComponent('카드')}`, sales).expect(200)).body as {
+        code: string
+        href: string
+      }[]
+      expect(hits.map((h) => [h.code, h.href])).toContainEqual([b, `/compliance/${b}`])
+    })
+
+    it('결재 요청 전 평가는 영업에게 없는 것과 같고, 비교는 버전·다른 회차와 한다', async () => {
+      const first = await started()
+      const code = first.codes[0] ?? ''
+      await call('get', `/compliance/assessments/${code}`, sales).expect(404)
+      await approveWith(code, ['compliant', 'noncompliant', 'compliant'])
+      await call('post', `/compliance/campaigns/${first.id}/close`, admin).expect(204)
+      const second = await started()
+      const next = second.codes[0] ?? ''
+      await approveWith(next, ['compliant', 'compliant', 'compliant'])
+      const cmp = (
+        await call('get', `/compliance/assessments/${next}/compare?from=1&other=${code}`, finTA).expect(200)
+      ).body as { items: { key: string; before: string | null; after: string | null; change: string }[] }
+      expect(cmp.items.find((i) => i.key === 'K-2')).toMatchObject({
+        before: 'compliant',
+        after: 'noncompliant',
+        change: 'changed',
+      })
+    })
+  })
+
+  describe('US9 평가표 관리', () => {
+    it('저장하면 새 버전이고 근거는 승인 버전만, 수행팀·영업은 못 고치며 기존 회차는 그대로다', async () => {
+      const prn = await approvedPrinciple()
+      const prnCode = prn.split('@')[0] ?? ''
+      const { codes } = await started()
+      const published = (
+        await call('post', `/compliance/templates/${templateId}/versions`, finTA)
+          .send({
+            items: [
+              { no: 1, question: '질문 1', required: true, evidenceRequired: false },
+              {
+                question: '새 질문',
+                required: false,
+                evidenceRequired: true,
+                grounds: [{ code: prnCode, versionNo: 1 }],
+              },
+            ],
+            passThreshold: 850,
+          })
+          .expect(201)
+      ).body as { versionNo: number; items: { no: number }[]; passThreshold: number }
+      expect(published.versionNo).toBe(2)
+      expect(published.items.map((i) => i.no)).toEqual([1, 4])
+      await call('post', `/compliance/templates/${templateId}/versions`, finTA)
+        .send({
+          items: [
+            {
+              question: 'x',
+              required: true,
+              evidenceRequired: false,
+              grounds: [{ code: prnCode, versionNo: 9 }],
+            },
+          ],
+        })
+        .expect(422)
+      await call('post', `/compliance/templates/${templateId}/versions`, delivery)
+        .send({ items: [{ question: 'x', required: true, evidenceRequired: false }] })
+        .expect(403)
+      await call('post', `/compliance/templates/${templateId}/approval-line`, sales)
+        .send({ stages: [{ name: 'x', area: null }] })
+        .expect(403)
+      expect((await version(finTA, codes[0] ?? '')).items).toHaveLength(3)
+      const detail = (await call('get', `/compliance/templates/${templateId}`, finTA).expect(200)).body as {
+        version: { versionNo: number; passThreshold: number }
+        versions: unknown[]
+      }
+      expect(detail.version).toMatchObject({ versionNo: 2, passThreshold: 850 })
+      expect(detail.versions).toHaveLength(2)
+      await call('post', '/compliance/templates', admin)
+        .send({
+          name: '운영 시스템 정기 점검',
+          items: [{ question: 'x', required: true, evidenceRequired: false }],
+          stages: [{ name: 'x', area: null }],
+        })
+        .expect(409)
+    })
+  })
+
+  describe('US8 재검토·재평가·폐기', () => {
+    it('근거 기준선이 개정되면 재검토 필요가 붙고, 재검토 완료·재평가·평가표 근거 변경 할 일이 동작한다', async () => {
+      const prn = await approvedPrinciple()
+      const prnCode = prn.split('@')[0] ?? ''
+      templateId = await template('근거 평가표', [{ grounds: [{ code: prnCode, versionNo: 1 }] }])
+      const { codes } = await started()
+      const code = codes[0] ?? ''
+      await approveWith(code, ['compliant'])
+      // 근거 원칙 개정 승인
+      await call('post', `/principles/${prnCode}/revisions`, finTA).expect(201)
+      const pv = (await call('get', `/principles/${prnCode}/versions/2`, finTA).expect(200)).body as {
+        etag: string
+      }
+      await call('patch', `/principles/${prnCode}/versions/2`, finTA)
+        .set('If-Match', pv.etag)
+        .send({ statement: '바뀐 서술' })
+        .expect(200)
+      await call('post', `/principles/${prnCode}/versions/2/review-request`, finTA)
+        .send({ reviewerIds: [finTA2.id] })
+        .expect(201)
+      await call('post', `/principles/${prnCode}/versions/2/decisions`, finTA2)
+        .send({ decision: 'approve' })
+        .expect(200)
+      const flagged = await detail(finTA, code)
+      expect(flagged.version?.needsReviewCauses).toEqual([`근거 ${prnCode}이 v2로 개정됨`])
+      expect(await openItems(finTA.id, 'needs_review')).toBeGreaterThanOrEqual(0)
+      expect(await openItems(admin.id, 'cmp_template_ground_changed')).toBe(1)
+      await call('post', `/compliance/assessments/${code}/review-completion`, delivery)
+        .send({ versionNo: 1, comment: '근거 개정 내용을 확인했습니다' })
+        .expect(403)
+      await call('post', `/compliance/assessments/${code}/review-completion`, finTA)
+        .send({ versionNo: 1, comment: '짧음' })
+        .expect(400)
+      await call('post', `/compliance/assessments/${code}/review-completion`, finTA)
+        .send({ versionNo: 1, comment: '근거 개정 내용을 확인했습니다' })
+        .expect(204)
+      expect((await detail(finTA, code)).version?.needsReviewCauses).toEqual([])
+
+      // 재평가: 판정 복사, 평가표 고정 유지, 승인 시 직전 superseded
+      const revised = (await call('post', `/compliance/assessments/${code}/revision`, finTA).expect(201))
+        .body as {
+        versionNo: number
+      }
+      expect(revised.versionNo).toBe(2)
+      const v2 = await version(finTA, code, 2)
+      expect(v2.items[0]?.judgment.value).toBe('compliant')
+      expect(v2.template.versionNo).toBe(1)
+    })
+
+    it('미승인 평가만 사유와 함께 폐기하고, 폐기 후 같은 회차·시스템에 새 평가를 만들 수 있다', async () => {
+      const { id, codes } = await started()
+      const code = codes[0] ?? ''
+      await call('post', `/compliance/assessments/${code}/discard`, finTA)
+        .send({ reason: '짧음' })
+        .expect(400)
+      await call('post', `/compliance/assessments/${code}/discard`, finTA)
+        .send({ reason: '시스템 이관으로 이번 회차에서 제외' })
+        .expect(204)
+      expect((await detail(finTA, code)).stage).toBe('discarded')
+      const again = (
+        await call('post', `/compliance/campaigns/${id}/targets`, admin)
+          .send({ targets: [{ systemId: systems[0], assessorId: finTA.id, selfCheckerId: delivery.id }] })
+          .expect(200)
+      ).body as { created: { code: string }[] }
+      expect(again.created).toHaveLength(1)
+      await approveWith(again.created[0]?.code ?? '', ['compliant', 'compliant', 'compliant'])
+      await call('post', `/compliance/assessments/${again.created[0]?.code}/discard`, finTA)
+        .send({ reason: '승인된 평가는 폐기할 수 없음' })
+        .expect(409)
+    })
+  })
+
+  describe('US10 기한 알림 cron', () => {
+    it('회차 마감·시정 조치 기한·예외 만료 알림을 한 번만 보내고, CRON_SECRET이 없으면 401', async () => {
+      const today = inDays(0)
+      const id = await campaign(admin, systems.slice(0, 1), { dueOn: inDays(5) })
+      const res = await call('post', `/compliance/campaigns/${id}/start`, admin).expect(200)
+      const code = (res.body as { created: { code: string }[] }).created[0]?.code ?? ''
+      await selfDone(code)
+      await saveJudgment(finTA, code, [
+        { key: 'K-1', judgment: { value: 'noncompliant', note: NOTE } },
+        {
+          key: 'K-2',
+          judgment: { value: 'exception', note: NOTE },
+          exception: { kind: 'own', reason: '레거시 연계 일정 때문에 유예', expiresOn: inDays(10) },
+        },
+        { key: 'K-3', judgment: { value: 'compliant' } },
+      ])
+      await call('post', `/compliance/assessments/${code}/actions`, finTA)
+        .send({ title: '로그 중앙화', itemKeys: ['K-1'], assigneeId: delivery.id, dueOn: inDays(2) })
+        .expect(201)
+      const cron = () => t.http().get('/api/v1/internal/cron/compliance-deadlines')
+      await cron().expect(401)
+      const first = (await cron().set('Authorization', `Bearer ${TEST_CRON_SECRET}`).expect(200))
+        .body as Record<string, number>
+      expect(first).toMatchObject({ campaignDue: 1, actionDue: 1 })
+      const second = (await cron().set('Authorization', `Bearer ${TEST_CRON_SECRET}`).expect(200))
+        .body as Record<string, number>
+      expect(second).toMatchObject({ campaignDue: 0, actionDue: 0, exceptionExpiring: 0 })
+      expect(await ownerDb().notification.count({ where: { recipientId: finTA.id, kind: 'cmp_due' } })).toBe(
+        1,
+      )
+
+      // 승인 후 예외 만료 30일 전 알림, 기한 지난 조치 할 일
+      await request(code).expect(204)
+      await decide(code, finTA2).expect(204)
+      await decide(code, finAA).expect(204)
+      const third = (await cron().set('Authorization', `Bearer ${TEST_CRON_SECRET}`).expect(200))
+        .body as Record<string, number>
+      expect(third['exceptionExpiring']).toBe(1)
+      await ownerDb().complianceAction.updateMany({
+        data: { dueOn: new Date(`${inDays(-1)}T00:00:00.000Z`) },
+      })
+      const fourth = (await cron().set('Authorization', `Bearer ${TEST_CRON_SECRET}`).expect(200))
+        .body as Record<string, number>
+      expect(fourth).toMatchObject({ actionOverdue: 1, exceptionExpiring: 0 })
+      expect(await openItems(delivery.id, 'cmp_action_due')).toBe(1)
+      expect(today).toMatch(/^\d{4}/)
+    })
+  })
+
   /* ---------- 기준 데이터 도우미 ---------- */
 
   async function approvedPrinciple(area = 'TA') {
@@ -885,5 +1185,11 @@ describe('아키텍처 컴플라이언스 평가 (006)', () => {
 function inMonths(months: number): string {
   const d = new Date(Date.now() + 9 * 3_600_000)
   d.setUTCMonth(d.getUTCMonth() + months)
+  return d.toISOString().slice(0, 10)
+}
+
+function inDays(days: number): string {
+  const d = new Date(Date.now() + 9 * 3_600_000)
+  d.setUTCDate(d.getUTCDate() + days)
   return d.toISOString().slice(0, 10)
 }

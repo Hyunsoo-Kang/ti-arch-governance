@@ -998,8 +998,12 @@ export class ListAssessmentsQueryDto {
   limit?: number
 }
 
+export class AssessmentListItemDto extends AssessmentProgressDto {
+  @ApiProperty({ description: '전체 내용을 볼 수 있는지(영업이면 false)' }) full: boolean
+}
+
 export class AssessmentPageDto {
-  @ApiProperty({ type: [AssessmentProgressDto] }) items: AssessmentProgressDto[]
+  @ApiProperty({ type: [AssessmentListItemDto] }) items: AssessmentListItemDto[]
   @ApiProperty() total: number
   @ApiProperty() page: number
   @ApiProperty() limit: number
@@ -1038,6 +1042,10 @@ export class AssessmentCompareDto {
   @ApiProperty({ type: CompareSideDto }) to: CompareSideDto
   @ApiProperty({ type: [CompareItemDto] }) items: CompareItemDto[]
   @ApiProperty({ type: CompareTechnologiesDto }) technologies: CompareTechnologiesDto
+}
+
+export class ExportQueryDto {
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(1) versionNo?: number
 }
 
 export class ExportStampDto {
@@ -1110,6 +1118,8 @@ export class GroundJudgmentsDto {
 
 export class SystemComplianceDto {
   @ApiProperty({ type: [AssessmentProgressDto] }) trend: AssessmentProgressDto[]
+  @ApiProperty({ type: [AssessmentProgressDto], description: '진행 중(미승인) 평가' })
+  inProgress: AssessmentProgressDto[]
   @ApiProperty({ type: [ExceptionRowDto] }) exceptions: ExceptionRowDto[]
   @ApiProperty({ type: [ActionRowDto] }) actions: ActionRowDto[]
 }

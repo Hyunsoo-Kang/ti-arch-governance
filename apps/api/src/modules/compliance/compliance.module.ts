@@ -23,15 +23,19 @@ import { TaxonomyModule } from '../taxonomy/index.js'
 import { UsersModule } from '../users/index.js'
 import { isDivisionArchitect } from './application/access.js'
 import { ActionsService } from './application/actions.service.js'
+import { AssessmentQueries } from './application/assessment-queries.js'
 import { AssessmentReadiness } from './application/assessment-readiness.js'
 import { AssessmentViews } from './application/assessment-views.js'
 import { AssessmentWriter } from './application/assessment-writer.js'
 import { CampaignsService } from './application/campaigns.service.js'
+import { ComplianceDashboard } from './application/dashboard.js'
 import { EvidenceCitations } from './application/citations.js'
 import { ComplianceReview } from './application/compliance-profile.js'
+import { ComplianceDeadlines } from './application/deadlines.js'
 import { EvidenceCandidates } from './application/evidence.js'
 import { Grounds } from './application/grounds.js'
 import { Technologies } from './application/technologies.js'
+import { TemplateGroundsListener } from './application/template-grounds.listener.js'
 import { TemplatesService } from './application/templates.service.js'
 import { CMP_SCHEMA, parseBody, plainTextOf } from './domain/cmp-body.js'
 import { ActionRepository } from './infrastructure/prisma-action.repository.js'
@@ -41,6 +45,8 @@ import { TemplateRepository } from './infrastructure/prisma-template.repository.
 import { ComplianceActionsController } from './presentation/actions.controller.js'
 import { ComplianceAssessmentsController } from './presentation/assessments.controller.js'
 import { ComplianceCampaignsController } from './presentation/campaigns.controller.js'
+import { ComplianceCronController } from './presentation/cron.controller.js'
+import { ComplianceDashboardController } from './presentation/dashboard.controller.js'
 import { ComplianceTemplatesController } from './presentation/templates.controller.js'
 
 function stringsIn(value: unknown): string[] {
@@ -67,6 +73,8 @@ function stringsIn(value: unknown): string[] {
     ComplianceCampaignsController,
     ComplianceAssessmentsController,
     ComplianceActionsController,
+    ComplianceDashboardController,
+    ComplianceCronController,
   ],
   providers: [
     Grounds,
@@ -80,6 +88,10 @@ function stringsIn(value: unknown): string[] {
     ComplianceReview,
     EvidenceCandidates,
     ActionsService,
+    AssessmentQueries,
+    ComplianceDashboard,
+    ComplianceDeadlines,
+    TemplateGroundsListener,
     TemplateRepository,
     AssessmentRepository,
     CampaignRepository,

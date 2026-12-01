@@ -11538,6 +11538,174 @@
       }
     },
     "/api/v1/compliance/assessments": {
+      "get": {
+        "operationId": "ComplianceAssessments_list",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "description": "uuid 또는 adhoc(수시)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "division",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "systemId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "stage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "self_submitted",
+                "in_review",
+                "approved",
+                "waived",
+                "rejected",
+                "superseded",
+                "discarded"
+              ]
+            }
+          },
+          {
+            "name": "grade",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "compliant",
+                "partial",
+                "noncompliant",
+                "none"
+              ]
+            }
+          },
+          {
+            "name": "needsReview",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "openActions",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "overdue",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "groundCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groundItemNo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "평가 목록(영업은 결재 요청 이후 진행 모양만)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "compliance-assessments"
+        ]
+      },
       "post": {
         "operationId": "ComplianceAssessments_createAdhoc",
         "parameters": [],
@@ -12769,6 +12937,161 @@
         ]
       }
     },
+    "/api/v1/compliance/assessments/{code}/compare": {
+      "get": {
+        "operationId": "ComplianceAssessments_compare",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^CMP-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "other",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^CMP-\\d{4,}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "버전 비교 또는 같은 시스템 다른 평가와 비교",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentCompareDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "compliance-assessments"
+        ]
+      }
+    },
+    "/api/v1/compliance/assessments/{code}/export": {
+      "post": {
+        "operationId": "ComplianceAssessments_export",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^CMP-[0-9]{4,}$"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "인쇄용 반출 기록 — 아키텍트·관리자",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportStampDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "compliance-assessments"
+        ]
+      }
+    },
     "/api/v1/compliance/assessments/{code}/revision": {
       "post": {
         "operationId": "ComplianceAssessments_revise",
@@ -13383,6 +13706,284 @@
         },
         "tags": [
           "compliance-actions"
+        ]
+      }
+    },
+    "/api/v1/compliance/dashboard": {
+      "get": {
+        "operationId": "ComplianceDashboard_get",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "division",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "현황판 — 볼 수 있는 평가만 집계",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "compliance-dashboard"
+        ]
+      }
+    },
+    "/api/v1/compliance/grounds/{code}/judgments": {
+      "get": {
+        "operationId": "ComplianceDashboard_grounds",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^(PRN|BSL)-"
+            }
+          },
+          {
+            "name": "itemNo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "value",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "noncompliant",
+                "exception"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "원칙·기준선 항목 역조회",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroundJudgmentsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "compliance-dashboard"
+        ]
+      }
+    },
+    "/api/v1/systems/{systemId}/compliance": {
+      "get": {
+        "operationId": "ComplianceDashboard_system",
+        "parameters": [
+          {
+            "name": "systemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "시스템 컴플라이언스 — 추이·유효 예외·열린 시정 조치",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemComplianceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "compliance-dashboard"
+        ]
+      }
+    },
+    "/api/v1/compliance/campaigns/{id}/summary": {
+      "get": {
+        "operationId": "ComplianceDashboard_summary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "회차 요약 인쇄 데이터(반출 기록)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "compliance-dashboard"
         ]
       }
     }
@@ -21941,45 +22542,6 @@
           "targets"
         ]
       },
-      "CreateAdhocDto": {
-        "type": "object",
-        "properties": {
-          "systemId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "templateId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "selfCheckerId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string",
-            "maxLength": 120
-          }
-        },
-        "required": [
-          "systemId",
-          "templateId"
-        ]
-      },
-      "CreatedAssessmentDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code"
-        ]
-      },
       "ProgressSystemDto": {
         "type": "object",
         "properties": {
@@ -22040,6 +22602,189 @@
         "required": [
           "open",
           "total"
+        ]
+      },
+      "AssessmentListItemDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "system": {
+            "$ref": "#/components/schemas/ProgressSystemDto"
+          },
+          "campaign": {
+            "description": "null = 수시",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgressCampaignDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "self_submitted",
+              "in_review",
+              "approved",
+              "waived",
+              "rejected",
+              "superseded",
+              "discarded"
+            ]
+          },
+          "currentStage": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "stageCount": {
+            "type": "number"
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StageProgressDto"
+            }
+          },
+          "rate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "grade": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "compliant",
+              "partial",
+              "noncompliant",
+              null
+            ]
+          },
+          "exceptionCount": {
+            "type": "number"
+          },
+          "needsReview": {
+            "type": "boolean"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "actionCounts": {
+            "$ref": "#/components/schemas/ActionCountsDto"
+          },
+          "actionsDone": {
+            "type": "boolean",
+            "description": "시정 완료(FR-036)"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "full": {
+            "type": "boolean",
+            "description": "전체 내용을 볼 수 있는지(영업이면 false)"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "versionNo",
+          "system",
+          "campaign",
+          "stage",
+          "currentStage",
+          "stageCount",
+          "stages",
+          "rate",
+          "grade",
+          "exceptionCount",
+          "needsReview",
+          "overdue",
+          "actionCounts",
+          "actionsDone",
+          "updatedAt",
+          "full"
+        ]
+      },
+      "AssessmentPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentListItemDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
+      },
+      "CreateAdhocDto": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "templateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "selfCheckerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "systemId",
+          "templateId"
+        ]
+      },
+      "CreatedAssessmentDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "CmpLinkDto": {
@@ -23571,6 +24316,127 @@
           "decision"
         ]
       },
+      "CompareSideDto": {
+        "type": "object",
+        "properties": {
+          "citation": {
+            "type": "string"
+          },
+          "score": {
+            "$ref": "#/components/schemas/ScoreDto"
+          }
+        },
+        "required": [
+          "citation",
+          "score"
+        ]
+      },
+      "CompareItemDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "before": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "after": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "same",
+              "changed",
+              "added",
+              "removed"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "question",
+          "before",
+          "after",
+          "change"
+        ]
+      },
+      "CompareTechnologiesDto": {
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "added",
+          "removed"
+        ]
+      },
+      "AssessmentCompareDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/CompareSideDto"
+          },
+          "to": {
+            "$ref": "#/components/schemas/CompareSideDto"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompareItemDto"
+            }
+          },
+          "technologies": {
+            "$ref": "#/components/schemas/CompareTechnologiesDto"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "items",
+          "technologies"
+        ]
+      },
+      "ExportStampDto": {
+        "type": "object",
+        "properties": {
+          "exportedBy": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "watermark": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "exportedBy",
+          "exportedAt",
+          "watermark"
+        ]
+      },
       "RevisedDto": {
         "type": "object",
         "properties": {
@@ -23788,6 +24654,431 @@
         },
         "required": [
           "action"
+        ]
+      },
+      "GradeCountsDto": {
+        "type": "object",
+        "properties": {
+          "compliant": {
+            "type": "number"
+          },
+          "partial": {
+            "type": "number"
+          },
+          "noncompliant": {
+            "type": "number"
+          },
+          "none": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "compliant",
+          "partial",
+          "noncompliant",
+          "none"
+        ]
+      },
+      "DivisionSummaryDto": {
+        "type": "object",
+        "properties": {
+          "division": {
+            "type": "string"
+          },
+          "progress": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "grades": {
+            "$ref": "#/components/schemas/GradeCountsDto"
+          },
+          "averageRate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "division",
+          "progress",
+          "grades",
+          "averageRate"
+        ]
+      },
+      "TopGroundDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "itemNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "itemNo",
+          "label",
+          "title",
+          "count"
+        ]
+      },
+      "ActionRowDto": {
+        "type": "object",
+        "properties": {
+          "assessmentCode": {
+            "type": "string"
+          },
+          "no": {
+            "type": "number"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "영업 응답에는 없음"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "resolved",
+              "closed"
+            ]
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "assessmentCode",
+          "no",
+          "title",
+          "status",
+          "assignee",
+          "dueOn",
+          "overdue"
+        ]
+      },
+      "DashboardDto": {
+        "type": "object",
+        "properties": {
+          "progress": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "incompleteAtClose": {
+            "type": "number"
+          },
+          "grades": {
+            "$ref": "#/components/schemas/GradeCountsDto"
+          },
+          "averageRate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "byDivision": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DivisionSummaryDto"
+            }
+          },
+          "topGrounds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopGroundDto"
+            }
+          },
+          "expiringExceptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExceptionRowDto"
+            }
+          },
+          "overdueActions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionRowDto"
+            }
+          }
+        },
+        "required": [
+          "progress",
+          "total",
+          "incompleteAtClose",
+          "grades",
+          "averageRate",
+          "byDivision",
+          "topGrounds",
+          "expiringExceptions",
+          "overdueActions"
+        ]
+      },
+      "AssessmentProgressDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "system": {
+            "$ref": "#/components/schemas/ProgressSystemDto"
+          },
+          "campaign": {
+            "description": "null = 수시",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgressCampaignDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "self_submitted",
+              "in_review",
+              "approved",
+              "waived",
+              "rejected",
+              "superseded",
+              "discarded"
+            ]
+          },
+          "currentStage": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "stageCount": {
+            "type": "number"
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StageProgressDto"
+            }
+          },
+          "rate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "grade": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "compliant",
+              "partial",
+              "noncompliant",
+              null
+            ]
+          },
+          "exceptionCount": {
+            "type": "number"
+          },
+          "needsReview": {
+            "type": "boolean"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "actionCounts": {
+            "$ref": "#/components/schemas/ActionCountsDto"
+          },
+          "actionsDone": {
+            "type": "boolean",
+            "description": "시정 완료(FR-036)"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "versionNo",
+          "system",
+          "campaign",
+          "stage",
+          "currentStage",
+          "stageCount",
+          "stages",
+          "rate",
+          "grade",
+          "exceptionCount",
+          "needsReview",
+          "overdue",
+          "actionCounts",
+          "actionsDone",
+          "updatedAt"
+        ]
+      },
+      "GroundJudgmentDto": {
+        "type": "object",
+        "properties": {
+          "assessment": {
+            "$ref": "#/components/schemas/AssessmentProgressDto"
+          },
+          "itemKey": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "enum": [
+              "noncompliant",
+              "exception"
+            ]
+          },
+          "groundVersionNo": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "assessment",
+          "itemKey",
+          "value",
+          "groundVersionNo"
+        ]
+      },
+      "GroundJudgmentsDto": {
+        "type": "object",
+        "properties": {
+          "noncompliant": {
+            "type": "number"
+          },
+          "exception": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroundJudgmentDto"
+            }
+          }
+        },
+        "required": [
+          "noncompliant",
+          "exception",
+          "items"
+        ]
+      },
+      "SystemComplianceDto": {
+        "type": "object",
+        "properties": {
+          "trend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentProgressDto"
+            }
+          },
+          "inProgress": {
+            "description": "진행 중(미승인) 평가",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentProgressDto"
+            }
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExceptionRowDto"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionRowDto"
+            }
+          }
+        },
+        "required": [
+          "trend",
+          "inProgress",
+          "exceptions",
+          "actions"
+        ]
+      },
+      "CampaignSummaryDto": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "$ref": "#/components/schemas/CampaignDto"
+          },
+          "divisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DivisionSummaryDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentProgressDto"
+            }
+          },
+          "stamp": {
+            "$ref": "#/components/schemas/ExportStampDto"
+          }
+        },
+        "required": [
+          "campaign",
+          "divisions",
+          "rows",
+          "stamp"
         ]
       }
     }

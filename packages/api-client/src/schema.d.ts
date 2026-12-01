@@ -2006,7 +2006,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["ComplianceAssessments_list"];
         put?: never;
         post: operations["ComplianceAssessments_createAdhoc"];
         delete?: never;
@@ -2223,6 +2223,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/assessments/{code}/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ComplianceAssessments_compare"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/assessments/{code}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ComplianceAssessments_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compliance/assessments/{code}/revision": {
         parameters: {
             query?: never;
@@ -2313,6 +2345,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["ComplianceActions_transition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ComplianceDashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/grounds/{code}/judgments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ComplianceDashboard_grounds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/systems/{systemId}/compliance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ComplianceDashboard_system"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/campaigns/{id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ComplianceDashboard_summary"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4427,18 +4523,6 @@ export interface components {
         AddTargetsDto: {
             targets: components["schemas"]["TargetInputDto"][];
         };
-        CreateAdhocDto: {
-            /** Format: uuid */
-            systemId: string;
-            /** Format: uuid */
-            templateId: string;
-            /** Format: uuid */
-            selfCheckerId?: string | null;
-            title?: string;
-        };
-        CreatedAssessmentDto: {
-            code: string;
-        };
         ProgressSystemDto: {
             id: string;
             name: string;
@@ -4455,6 +4539,50 @@ export interface components {
         ActionCountsDto: {
             open: number;
             total: number;
+        };
+        AssessmentListItemDto: {
+            code: string;
+            title: string;
+            versionNo: number;
+            system: components["schemas"]["ProgressSystemDto"];
+            /** @description null = 수시 */
+            campaign: components["schemas"]["ProgressCampaignDto"] | null;
+            /** @enum {string} */
+            stage: "draft" | "self_submitted" | "in_review" | "approved" | "waived" | "rejected" | "superseded" | "discarded";
+            currentStage: number | null;
+            stageCount: number;
+            stages: components["schemas"]["StageProgressDto"][];
+            rate: number | null;
+            /** @enum {string|null} */
+            grade: "compliant" | "partial" | "noncompliant" | null;
+            exceptionCount: number;
+            needsReview: boolean;
+            overdue: boolean;
+            actionCounts: components["schemas"]["ActionCountsDto"];
+            /** @description 시정 완료(FR-036) */
+            actionsDone: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description 전체 내용을 볼 수 있는지(영업이면 false) */
+            full: boolean;
+        };
+        AssessmentPageDto: {
+            items: components["schemas"]["AssessmentListItemDto"][];
+            total: number;
+            page: number;
+            limit: number;
+        };
+        CreateAdhocDto: {
+            /** Format: uuid */
+            systemId: string;
+            /** Format: uuid */
+            templateId: string;
+            /** Format: uuid */
+            selfCheckerId?: string | null;
+            title?: string;
+        };
+        CreatedAssessmentDto: {
+            code: string;
         };
         CmpLinkDto: {
             name: string;
@@ -4814,6 +4942,34 @@ export interface components {
             /** @description 해결 안 된 댓글이 있어도 승인 */
             acknowledgeUnresolved?: boolean;
         };
+        CompareSideDto: {
+            citation: string;
+            score: components["schemas"]["ScoreDto"];
+        };
+        CompareItemDto: {
+            key: string;
+            question: string;
+            before: string | null;
+            after: string | null;
+            /** @enum {string} */
+            change: "same" | "changed" | "added" | "removed";
+        };
+        CompareTechnologiesDto: {
+            added: string[];
+            removed: string[];
+        };
+        AssessmentCompareDto: {
+            from: components["schemas"]["CompareSideDto"];
+            to: components["schemas"]["CompareSideDto"];
+            items: components["schemas"]["CompareItemDto"][];
+            technologies: components["schemas"]["CompareTechnologiesDto"];
+        };
+        ExportStampDto: {
+            exportedBy: components["schemas"]["UserRefDto"];
+            /** Format: date-time */
+            exportedAt: string;
+            watermark: string;
+        };
         RevisedDto: {
             versionNo: number;
             created: boolean;
@@ -4868,6 +5024,101 @@ export interface components {
             action: "resolve" | "close" | "reopen";
             note?: string;
             links?: components["schemas"]["CmpLinkDto"][];
+        };
+        GradeCountsDto: {
+            compliant: number;
+            partial: number;
+            noncompliant: number;
+            none: number;
+        };
+        DivisionSummaryDto: {
+            division: string;
+            progress: {
+                [key: string]: number;
+            };
+            grades: components["schemas"]["GradeCountsDto"];
+            averageRate: number | null;
+        };
+        TopGroundDto: {
+            code: string;
+            itemNo: number | null;
+            label: string;
+            title: string | null;
+            count: number;
+        };
+        ActionRowDto: {
+            assessmentCode: string;
+            no: number;
+            /** @description 영업 응답에는 없음 */
+            title: string | null;
+            /** @enum {string} */
+            status: "open" | "resolved" | "closed";
+            assignee: components["schemas"]["UserRefDto"] | null;
+            /** Format: date */
+            dueOn: string;
+            overdue: boolean;
+        };
+        DashboardDto: {
+            progress: {
+                [key: string]: number;
+            };
+            total: number;
+            incompleteAtClose: number;
+            grades: components["schemas"]["GradeCountsDto"];
+            averageRate: number | null;
+            byDivision: components["schemas"]["DivisionSummaryDto"][];
+            topGrounds: components["schemas"]["TopGroundDto"][];
+            expiringExceptions: components["schemas"]["ExceptionRowDto"][];
+            overdueActions: components["schemas"]["ActionRowDto"][];
+        };
+        AssessmentProgressDto: {
+            code: string;
+            title: string;
+            versionNo: number;
+            system: components["schemas"]["ProgressSystemDto"];
+            /** @description null = 수시 */
+            campaign: components["schemas"]["ProgressCampaignDto"] | null;
+            /** @enum {string} */
+            stage: "draft" | "self_submitted" | "in_review" | "approved" | "waived" | "rejected" | "superseded" | "discarded";
+            currentStage: number | null;
+            stageCount: number;
+            stages: components["schemas"]["StageProgressDto"][];
+            rate: number | null;
+            /** @enum {string|null} */
+            grade: "compliant" | "partial" | "noncompliant" | null;
+            exceptionCount: number;
+            needsReview: boolean;
+            overdue: boolean;
+            actionCounts: components["schemas"]["ActionCountsDto"];
+            /** @description 시정 완료(FR-036) */
+            actionsDone: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        GroundJudgmentDto: {
+            assessment: components["schemas"]["AssessmentProgressDto"];
+            itemKey: string;
+            /** @enum {string} */
+            value: "noncompliant" | "exception";
+            groundVersionNo: number;
+        };
+        GroundJudgmentsDto: {
+            noncompliant: number;
+            exception: number;
+            items: components["schemas"]["GroundJudgmentDto"][];
+        };
+        SystemComplianceDto: {
+            trend: components["schemas"]["AssessmentProgressDto"][];
+            /** @description 진행 중(미승인) 평가 */
+            inProgress: components["schemas"]["AssessmentProgressDto"][];
+            exceptions: components["schemas"]["ExceptionRowDto"][];
+            actions: components["schemas"]["ActionRowDto"][];
+        };
+        CampaignSummaryDto: {
+            campaign: components["schemas"]["CampaignDto"];
+            divisions: components["schemas"]["DivisionSummaryDto"][];
+            rows: components["schemas"]["AssessmentProgressDto"][];
+            stamp: components["schemas"]["ExportStampDto"];
         };
     };
     responses: never;
@@ -13316,6 +13567,59 @@ export interface operations {
             };
         };
     };
+    ComplianceAssessments_list: {
+        parameters: {
+            query?: {
+                /** @description uuid 또는 adhoc(수시) */
+                campaignId?: string;
+                division?: string;
+                systemId?: string;
+                stage?: "draft" | "self_submitted" | "in_review" | "approved" | "waived" | "rejected" | "superseded" | "discarded";
+                grade?: "compliant" | "partial" | "noncompliant" | "none";
+                needsReview?: boolean;
+                openActions?: boolean;
+                overdue?: boolean;
+                groundCode?: string;
+                groundItemNo?: number;
+                q?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 평가 목록(영업은 결재 요청 이후 진행 모양만) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentPageDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     ComplianceAssessments_createAdhoc: {
         parameters: {
             query?: never;
@@ -14234,6 +14538,110 @@ export interface operations {
             };
         };
     };
+    ComplianceAssessments_compare: {
+        parameters: {
+            query: {
+                from: number;
+                to?: number;
+                other?: string;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 버전 비교 또는 같은 시스템 다른 평가와 비교 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentCompareDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ComplianceAssessments_export: {
+        parameters: {
+            query?: {
+                versionNo?: number;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 인쇄용 반출 기록 — 아키텍트·관리자 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportStampDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     ComplianceAssessments_revise: {
         parameters: {
             query?: never;
@@ -14699,6 +15107,199 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ComplianceDashboard_get: {
+        parameters: {
+            query?: {
+                campaignId?: string;
+                from?: string;
+                to?: string;
+                division?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 현황판 — 볼 수 있는 평가만 집계 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ComplianceDashboard_grounds: {
+        parameters: {
+            query?: {
+                itemNo?: number;
+                value?: "noncompliant" | "exception";
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 원칙·기준선 항목 역조회 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroundJudgmentsDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ComplianceDashboard_system: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                systemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 시스템 컴플라이언스 — 추이·유효 예외·열린 시정 조치 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemComplianceDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ComplianceDashboard_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 회차 요약 인쇄 데이터(반출 기록) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignSummaryDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

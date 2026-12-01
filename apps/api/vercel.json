@@ -4,6 +4,7 @@
   "regions": ["hnd1"],
   "crons": [
     { "path": "/api/v1/internal/cron/baseline-sunsets", "schedule": "10 15 * * *" },
-    { "path": "/api/v1/internal/cron/finding-deadlines", "schedule": "0 23 * * *" }
+    { "path": "/api/v1/internal/cron/finding-deadlines", "schedule": "0 23 * * *" },
+    { "path": "/api/v1/internal/cron/compliance-deadlines", "schedule": "20 23 * * *" }
   ]
 }

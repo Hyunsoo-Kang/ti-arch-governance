@@ -535,7 +535,7 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
 
 ### Tests for User Story 7
 
-- [ ] T064 [P] [US7] 통합 테스트
+- [X] T064 [P] [US7] 통합 테스트
   - 목록 필터: 회차·부문·시스템·상태·등급·재검토·열린 조치·기한 초과·근거, 검색·페이지
   - 현황판 집계(볼 수 있는 평가만)
   - 미준수 상위 근거
@@ -551,17 +551,17 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
 
 ### Implementation for User Story 7
 
-- [ ] T065 [US7] 조회 서비스(C15·C20)
+- [X] T065 [US7] 조회 서비스(C15·C20)
   - 목록 쿼리
   - 상세 뷰: 전체 / 영업 `AssessmentProgress`
   - 시정 완료·기한 초과 계산
   - 버전·회차 비교
   - 파일: `apps/api/src/modules/compliance/application/assessment-queries.ts`, `apps/api/src/modules/compliance/application/assessment-views.ts`
-- [ ] T066 [US7] 현황판·시스템 화면·역조회 쿼리(C12·C20)
+- [X] T066 [US7] 현황판·시스템 화면·역조회 쿼리(C12·C20)
   - 진행률, 등급 분포, 평균 준수율, 상위 근거 10, 만료 임박 예외, 기한 지난 조치
   - 파일: `apps/api/src/modules/compliance/application/dashboard.ts`, `apps/api/src/modules/compliance/application/system-view.ts`
-- [ ] T067 [US7] 반출(C21): `POST …/export`, 회차 요약 `GET /compliance/campaigns/{id}/summary`, 감사·워터마크 정보: `apps/api/src/modules/compliance/application/exports.ts`
-- [ ] T068 [US7] 엔드포인트와 ⌘K CMP 등록
+- [X] T067 [US7] 반출(C21): `POST …/export`, 회차 요약 `GET /compliance/campaigns/{id}/summary`, 감사·워터마크 정보: `apps/api/src/modules/compliance/application/exports.ts`
+- [X] T068 [US7] 엔드포인트와 ⌘K CMP 등록
   - 엔드포인트: 목록·상세·compare·export·dashboard·grounds·`/systems/{id}/compliance`
   - ⌘K: ID·시스템·회차 이름, 영업은 결재 요청 이후 ID·제목
   - OpenAPI·클라이언트 재생성
@@ -597,13 +597,13 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
 
 **Independent Test**: 아키텍트로 항목 3개(기준선 항목 근거 2개)를 추가해 저장하면 새 버전이 된다. 그 뒤 연 회차의 평가에만 새 항목이 붙는다.
 
-- [ ] T074 [P] [US9] 통합 테스트
+- [X] T074 [P] [US9] 통합 테스트
   - 버전 발행, 근거 고정
   - 사용 중지 평가표로 회차 생성 422
   - 수행팀·영업 403
   - 기존 회차 불변
   - 파일: `apps/api/test/integration/compliance.int.spec.ts`
-- [ ] T075 [US9] 평가표 엔드포인트(`/compliance/templates`·`{id}`·`versions`·`approval-line`), OpenAPI·클라이언트 재생성: `apps/api/src/modules/compliance/presentation/templates.controller.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T075 [US9] 평가표 엔드포인트(`/compliance/templates`·`{id}`·`versions`·`approval-line`), OpenAPI·클라이언트 재생성: `apps/api/src/modules/compliance/presentation/templates.controller.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
 - [ ] T076 [US9] 평가표 관리 화면
   - 항목 끌어서 순서 바꾸기(`@dnd-kit`)
   - 근거 선택기: 원칙·기준선 항목
@@ -624,14 +624,14 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
 - 1분 안에 재검토 필요와 원인이 보인다.
 - 재검토 완료 의견으로 해제된다.
 
-- [ ] T077 [P] [US8] 통합 테스트
+- [X] T077 [P] [US8] 통합 테스트
   - 근거(기준선 개정)와 증빙(리뷰 재리뷰 승인·ADR 대체)으로 재검토가 필요해지고 평가 담당 할 일이 생긴다.
   - 재검토 완료: 의견 ≥10자, 부문 아키텍트만
   - 재평가: 본문 복사·`B-n` 재계산·평가표 고정 유지, 승인 시 직전 superseded
   - 평가표 근거 변경 시 관리자 할 일
   - 폐기: 미승인만, 사유. 폐기 후 같은 (회차, 시스템)으로 새 평가를 만들 수 있다.
   - 파일: `apps/api/test/integration/compliance.int.spec.ts`
-- [ ] T078 [US8] 재평가·재검토 완료·폐기 서비스와 평가표 근거 변경 리스너
+- [X] T078 [US8] 재평가·재검토 완료·폐기 서비스와 평가표 근거 변경 리스너
   - 할 일 `cmp_template_ground_changed`
   - 재검토 원인은 커널 needs-review causes를 사용한다(005 후속과 같은 방식).
   - data-model 인용: `ComplianceAssessment.discardedAt`
@@ -655,7 +655,7 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
 
 마감 7일 전 알림은 cron을 두 번 호출해도 1번만 생긴다.
 
-- [ ] T080 [P] [US10] 통합 테스트
+- [X] T080 [P] [US10] 통합 테스트
   - 종류별 할 일·알림 생성과 처리 후 정리
   - cron 멱등
     - 회차 마감 7일 전
@@ -663,7 +663,7 @@ US3(증빙)보다 먼저 한다. 예외 후보와 `B-n` 근거가 증빙 인용�
     - 예외 만료 30일 전·만료일
   - `CRON_SECRET` 없으면 401
   - 파일: `apps/api/test/integration/compliance.int.spec.ts`
-- [ ] T081 [US10] 기한 cron(C17)
+- [X] T081 [US10] 기한 cron(C17)
   - 경로 `/internal/cron/compliance-deadlines`(`20 23 * * *`)
   - 멱등 열(data-model 인용): `ComplianceAssessment.dueRemindedAt`·`ComplianceAction.remindedAt`·`ComplianceAction.overdueAt`·`ComplianceException.expiringNotifiedAt`·`ComplianceException.expiredAt`
   - 파일: `apps/api/src/modules/compliance/application/deadlines.ts`, `apps/api/src/modules/compliance/presentation/cron.controller.ts`, `apps/api/vercel.json`

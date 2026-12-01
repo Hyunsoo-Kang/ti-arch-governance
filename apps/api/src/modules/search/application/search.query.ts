@@ -37,10 +37,14 @@ export class SearchQuery {
     const codeMatch = Prisma.sql`a.code LIKE ${prefix}`
     const draftTitle = Prisma.sql`a.search_title ILIKE ${contains}`
     const approvedTitle = Prisma.sql`a.approved_title ILIKE ${contains}`
-    // 리뷰는 시스템 이름으로도 찾는다(005 FR-035)
-    const systemMatch = Prisma.sql`EXISTS (
+    // 리뷰·평가는 시스템 이름으로, 평가는 회차 이름으로도 찾는다(005 FR-035, 006 FR-046)
+    const systemMatch = Prisma.sql`(EXISTS (
       SELECT 1 FROM review r JOIN system s ON s.id = r.system_id
-      WHERE r.artifact_id = a.id AND s.name ILIKE ${contains})`
+      WHERE r.artifact_id = a.id AND s.name ILIKE ${contains})
+      OR EXISTS (
+      SELECT 1 FROM compliance_assessment ca JOIN system s ON s.id = ca.system_id
+      LEFT JOIN compliance_campaign cc ON cc.id = ca.campaign_id
+      WHERE ca.artifact_id = a.id AND (s.name ILIKE ${contains} OR cc.name ILIKE ${contains})))`
     const inDivisions = (codes: readonly string[]) => Prisma.sql`EXISTS (
       SELECT 1 FROM artifact_division ad JOIN division d ON d.id = ad.division_id
       WHERE ad.artifact_id = a.id AND d.code = ANY(${[...codes]}::text[]))`
@@ -60,9 +64,9 @@ export class SearchQuery {
               a.approved_version_no IS NOT NULL AND ${inDivisions(scope.approvedIn)}
               AND (${codeMatch} OR ${approvedTitle} OR ${systemMatch})
             ) OR (
-              a.type = 'REV' AND ${inDivisions(scope.approvedIn)}
+              a.type IN ('REV', 'CMP') AND ${inDivisions(scope.approvedIn)}
               AND EXISTS (SELECT 1 FROM artifact_version v WHERE v.artifact_id = a.id
-                AND v.status IN ('in_review', 'approved', 'rejected', 'superseded'))
+                AND v.status IN ('in_review', 'approved', 'waived', 'rejected', 'superseded'))
               AND (${codeMatch} OR ${draftTitle} OR ${systemMatch})
             )
           )`
@@ -100,20 +104,22 @@ export class SearchQuery {
                         ? `/adrs/${view.code}`
                         : view.type === 'REV'
                           ? `/reviews/${view.code}`
-                          : `/artifacts/${view.code}`,
+                          : view.type === 'CMP'
+                            ? `/compliance/${view.code}`
+                            : `/artifacts/${view.code}`,
               },
             ]
           : []
       })
   }
 
-  /** 영업은 결재 요청 이후 리뷰를 ID·제목·진행 상태로만 찾는다(005 FR-031·FR-035) */
+  /** 영업은 결재 요청 이후 리뷰·평가를 ID·제목·진행 상태로만 찾는다(005 FR-031·FR-035, 006 FR-046) */
   private reviewProgressHit(actor: Subject, row: Parameters<typeof summarizeArtifact>[1]) {
-    if (row.type !== 'REV') return null
+    if (row.type !== 'REV' && row.type !== 'CMP') return null
     const divisions = row.divisions.map((d) => d.division.code as DivisionCode)
     if (!seesReviewProgressOnly(actor, divisions)) return null
     const requested = row.versions.filter((v) =>
-      ['in_review', 'approved', 'rejected', 'superseded'].includes(v.status),
+      ['in_review', 'approved', 'waived', 'rejected', 'superseded'].includes(v.status),
     )
     const shown = requested.at(-1)
     if (!shown) return null
