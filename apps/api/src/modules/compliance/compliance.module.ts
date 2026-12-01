@@ -23,6 +23,7 @@ import { TaxonomyModule } from '../taxonomy/index.js'
 import { UsersModule } from '../users/index.js'
 import { isDivisionArchitect } from './application/access.js'
 import { ActionsService } from './application/actions.service.js'
+import { AssessmentDigests } from './application/assessment-digests.js'
 import { AssessmentQueries } from './application/assessment-queries.js'
 import { AssessmentReadiness } from './application/assessment-readiness.js'
 import { AssessmentViews } from './application/assessment-views.js'
@@ -96,7 +97,9 @@ function stringsIn(value: unknown): string[] {
     AssessmentRepository,
     CampaignRepository,
     ActionRepository,
+    AssessmentDigests,
   ],
+  exports: [AssessmentDigests],
 })
 export class ComplianceModule implements OnModuleInit {
   constructor(

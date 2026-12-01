@@ -50,6 +50,7 @@ export class ArtifactsController {
       needsReview: query.needsReview,
       termIds: query.termId,
       tags: query.tag?.map(normalizeTagName),
+      project: query.project,
       cursor: query.cursor,
       limit: query.limit ?? 20,
     })

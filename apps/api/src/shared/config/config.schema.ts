@@ -40,6 +40,15 @@ export const configSchema = z
     SMTP_PORT: z.coerce.number().int().positive().default(465),
     SMTP_USER: z.string().optional(),
     SMTP_PASSWORD: z.string().optional(),
+    /** 007 AI 권고: live = 실제 제공자(키가 없는 제공자는 쓸 수 없음), scripted = 각본 모델(테스트·E2E 전용) */
+    AI_PROVIDER: z.enum(['live', 'scripted']).default('live'),
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
+    /** 첨부 저장소. 비우면 첨부를 받지 않는다(텍스트 권고는 동작) */
+    OBJECT_STORAGE: z.enum(['supabase', 'local']).optional(),
+    SUPABASE_URL: z.url().optional(),
+    SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+    LOCAL_STORAGE_DIR: z.string().default('.local-storage'),
   })
   .superRefine((config, ctx) => {
     if (config.FIXED_CODE_EMAILS.length > 0 && !config.FIXED_CODE) {
@@ -78,6 +87,19 @@ export const configSchema = z
         code: 'custom',
         path: ['SMTP_USER'],
         message: 'smtp 사용 시 SMTP_USER와 SMTP_PASSWORD가 필요하다',
+      })
+    }
+    if (config.NODE_ENV === 'production' && config.AI_PROVIDER === 'scripted') {
+      ctx.addIssue({ code: 'custom', path: ['AI_PROVIDER'], message: 'production에서는 scripted를 쓸 수 없다' })
+    }
+    if (config.NODE_ENV === 'production' && config.OBJECT_STORAGE === 'local') {
+      ctx.addIssue({ code: 'custom', path: ['OBJECT_STORAGE'], message: 'production에서는 local을 쓸 수 없다' })
+    }
+    if (config.OBJECT_STORAGE === 'supabase' && (!config.SUPABASE_URL || !config.SUPABASE_SERVICE_ROLE_KEY)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SUPABASE_URL'],
+        message: 'supabase 저장소는 SUPABASE_URL과 SUPABASE_SERVICE_ROLE_KEY가 필요하다',
       })
     }
     if (config.MAIL_DRIVER === 'resend' && !config.RESEND_API_KEY) {

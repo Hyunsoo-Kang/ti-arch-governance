@@ -12,6 +12,7 @@ import {
   userRef,
   type UserRefView,
   type VersionStatus,
+  type ProjectRefView,
 } from '../../artifacts/index.js'
 import { BaselineConformance, type CitableItem } from '../../baselines/index.js'
 import { REVIEW_REPOSITORY, type ReviewRepository } from '../../reviews/index.js'
@@ -42,6 +43,8 @@ export interface AdrListFilter {
   tag?: string | undefined
   q?: string | undefined
   includeRetired?: boolean | undefined
+  /** 007: `{부문}/{코드}` 또는 none */
+  project?: string | undefined
   page: number
   limit: number
 }
@@ -58,6 +61,7 @@ export interface AdrSummaryView {
   technologies: Ref[]
   needsReview: boolean
   hasException: boolean
+  project: ProjectRefView | null
   updatedAt: string
 }
 
@@ -75,6 +79,7 @@ export interface AdrDetailView {
   code: string
   area: ArchitectArea
   owner: UserRefView
+  project: ProjectRefView | null
   lifecycle: 'active' | 'deprecated'
   supersededBy: string | null
   supersededByOthers: { code: string; title: string }[]
@@ -143,6 +148,7 @@ export class AdrQueries {
       tags: filter.tag ? [filter.tag] : undefined,
       includeDeprecated: filter.includeRetired ?? false,
       q: filter.q?.trim() || undefined,
+      project: filter.project,
     })
     const rows = await this.adrs.adrs(await this.idsOf(all.map((i) => i.code)))
     const idOf = await this.idMap(all.map((i) => i.code))
@@ -192,6 +198,7 @@ export class AdrQueries {
       code: s.code,
       area: row.architectArea,
       owner: meta.owner,
+      project: meta.project,
       lifecycle: s.lifecycle,
       supersededBy: row.supersededByArtifactId ? await this.reader.codeOf(row.supersededByArtifactId) : null,
       supersededByOthers: supersededByOthers.map((x) => ({
@@ -460,6 +467,7 @@ export class AdrQueries {
         })),
         needsReview: item.needsReview,
         hasException: Boolean(body.exception),
+        project: item.project,
         updatedAt: item.updatedAt,
       }
     })

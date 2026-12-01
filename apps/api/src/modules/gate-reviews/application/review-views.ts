@@ -4,7 +4,15 @@ import { authorize, type DivisionCode, hasRole, type Subject } from '../../../sh
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
-import { ArtifactReader, etagOf, formatCitation, userRef, type UserRefView } from '../../artifacts/index.js'
+import {
+  ArtifactReader,
+  etagOf,
+  formatCitation,
+  userRef,
+  type UserRefView,
+  projectRefOf,
+  projectSelect,
+} from '../../artifacts/index.js'
 import { REVIEW_REPOSITORY, type ReviewRepository, type ReviewRequestRow } from '../../reviews/index.js'
 import { isOpenStatus } from '../domain/finding.js'
 import { pendingPreviousGates } from '../domain/gate-order.js'
@@ -19,6 +27,7 @@ import { ReviewWriter } from './review-writer.js'
 /** 진행 표시에 필요한 리뷰 한 건(목록·상세·게이트 현황 공용) */
 export const progressInclude = {
   divisions: { select: { division: { select: { code: true } } } },
+  project: { select: projectSelect },
   versions: {
     orderBy: { versionNo: 'asc' },
     select: {
@@ -53,6 +62,13 @@ export interface ProgressSource {
   ownerId: string
   approvedVersionNo: number | null
   divisions: { division: { code: string } }[]
+  project: {
+    id: string
+    code: string
+    name: string
+    status: 'active' | 'closed'
+    division: { code: string }
+  } | null
   versions: {
     id: string
     versionNo: number
@@ -180,6 +196,7 @@ export class ReviewViews {
             endsOn: date(review.cycle.endsOn),
           },
           gate: review.gate,
+          project: projectRefOf(s.project),
           status: review.discardedAt ? 'discarded' : version.status,
           currentStage: stages.find((st) => st.decision === 'pending')?.order ?? null,
           stageCount: stages.length,

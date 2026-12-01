@@ -90,6 +90,7 @@ export class AdrsController {
       tag: query.tag ? normalizeTagName(query.tag) : undefined,
       q: query.q,
       includeRetired: query.includeRetired,
+      project: query.project,
       page: query.page ?? 1,
       limit: query.limit ?? 20,
     })
@@ -102,7 +103,12 @@ export class AdrsController {
   })
   @ApiProblems(400, 401, 403)
   create(@CurrentSubject() subject: Subject, @ValidBody(CreateAdrDto) body: CreateAdrDto) {
-    return this.writer.create(subject, { area: body.area, title: body.title, scope: toScope(body.scope) })
+    return this.writer.create(subject, {
+      area: body.area,
+      title: body.title,
+      scope: toScope(body.scope),
+      ...(body.projectCode ? { projectCode: body.projectCode } : {}),
+    })
   }
 
   @Post('adrs/exports')

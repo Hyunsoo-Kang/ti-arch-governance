@@ -11,17 +11,33 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
+import { ProjectSelect } from '@/shared/ui/project-select'
 import { TagInput } from '@/shared/ui/tag-input'
 
 type Detail = Pick<Schemas['PrincipleDetailDto'], 'code' | 'etag' | 'terms' | 'tags'>
 
-export function MetadataEditor({ detail, editable }: { detail: Detail; editable: boolean }) {
+type ProjectRef = { code: string; name: string; division: string } | null
+
+/**
+ * 분류·태그 편집. ADR·리뷰는 프로젝트(007 FR-031)도 고친다: `project`를 주면 칩과 고르기가 나온다.
+ */
+export function MetadataEditor({
+  detail,
+  editable,
+  project,
+}: {
+  detail: Detail
+  editable: boolean
+  project?: { current: ProjectRef; divisions: readonly string[] }
+}) {
   const t = useTranslations('principles.metadata')
   const problem = useProblemMessage()
   const router = useRouter()
   const [editing, setEditing] = useState(false)
   const [termIds, setTermIds] = useState(detail.terms.map((x) => x.id))
   const [tags, setTags] = useState(detail.tags.map((x) => x.name))
+  const currentKey = project?.current ? `${project.current.division}/${project.current.code}` : null
+  const [projectKey, setProjectKey] = useState<string | null>(currentKey)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const terms = useQuery({
@@ -38,7 +54,11 @@ export function MetadataEditor({ detail, editable }: { detail: Detail; editable:
       await unwrap(
         api.PATCH('/api/v1/artifacts/{code}/metadata', {
           params: { path: { code: detail.code }, header: { 'If-Match': detail.etag } },
-          body: { termIds, tags },
+          body: {
+            termIds,
+            tags,
+            ...(project && projectKey !== currentKey ? { projectCode: projectKey } : {}),
+          },
         }),
       )
       setEditing(false)
@@ -54,6 +74,14 @@ export function MetadataEditor({ detail, editable }: { detail: Detail; editable:
     return (
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap gap-1.5">
+          {project?.current ? (
+            <a
+              href={`/projects?q=${encodeURIComponent(project.current.code)}`}
+              className="rounded-full bg-action/10 px-2.5 py-0.5 text-xs font-bold text-action hover:underline"
+            >
+              {t('projectChip', { name: project.current.name })}
+            </a>
+          ) : null}
           {detail.terms.map((term) => (
             <span
               key={term.id}
@@ -70,7 +98,7 @@ export function MetadataEditor({ detail, editable }: { detail: Detail; editable:
               #{tag.name}
             </span>
           ))}
-          {detail.terms.length + detail.tags.length === 0 ? (
+          {detail.terms.length + detail.tags.length === 0 && !project?.current ? (
             <span className="text-xs text-muted">{t('none')}</span>
           ) : null}
         </div>
@@ -114,6 +142,9 @@ export function MetadataEditor({ detail, editable }: { detail: Detail; editable:
           })}
       </div>
       <TagInput value={tags} onChange={setTags} label={t('tags')} />
+      {project ? (
+        <ProjectSelect size="sm" divisions={project.divisions} value={projectKey} onChange={setProjectKey} />
+      ) : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       <div className="flex gap-2">
         <Button type="button" size="sm" disabled={busy} onClick={() => void save()}>

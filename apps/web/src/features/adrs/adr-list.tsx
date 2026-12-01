@@ -12,6 +12,7 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { formatRelative } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
 import { FilterSelect } from '@/shared/ui/filter-select'
+import { ProjectFilter } from '@/shared/ui/project-filter'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { ListFooter } from '@/shared/ui/list-footer'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
@@ -61,6 +62,7 @@ export function AdrList({
               ...(filters.system ? { systemId: filters.system.id } : {}),
               ...(filters.q ? { q: filters.q } : {}),
               ...(filters.includeRetired ? { includeRetired: true } : {}),
+              ...(filters.project !== 'all' ? { project: filters.project } : {}),
               page: filters.page,
               limit: pageSize,
             },
@@ -129,6 +131,7 @@ export function AdrList({
           options={divisionOptions}
           onChange={(division) => set({ division })}
         />
+        <ProjectFilter value={filters.project} onChange={(project) => set({ project })} />
         {filters.technology ? (
           <FilterChip
             label={`${t('technology')} · ${filters.technology.name}`}
@@ -222,6 +225,7 @@ export function AdrList({
                     {item.scope.kind === 'common'
                       ? t('common')
                       : (item.scope.codes ?? []).map((c) => divisionName[c] ?? c).join(', ')}
+                    {item.project ? ` · ${item.project.name}` : ''}
                     {item.technologies.length > 0
                       ? ` · ${item.technologies.map((x) => x.name).join(', ')}`
                       : ''}

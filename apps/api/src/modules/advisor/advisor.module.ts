@@ -1,0 +1,69 @@
+import { Module } from '@nestjs/common'
+import { ArtifactsModule } from '../artifacts/index.js'
+import { BaselinesModule } from '../baselines/index.js'
+import { ComplianceModule } from '../compliance/index.js'
+import { GateReviewsModule } from '../gate-reviews/index.js'
+import { InboxModule } from '../inbox/index.js'
+import { TaxonomyModule } from '../taxonomy/index.js'
+import { UsersModule } from '../users/index.js'
+import { AdvisorTools } from './application/advisor-tools.js'
+import { AgentRunner } from './application/agent-runner.js'
+import { ArtifactDigests } from './application/artifact-digest.js'
+import { CitationVerifier } from './application/citation-verifier.js'
+import { RequestNotifier } from './application/request-notifier.js'
+import { RequestQueries } from './application/request.queries.js'
+import { RequestService } from './application/request.service.js'
+import { TechnologyReview } from './application/technology-review.js'
+import { TransferPolicy } from './application/transfer-policy.js'
+import { AdvisorStore } from './infrastructure/advisor.store.js'
+import { AdvisorController } from './presentation/advisor.controller.js'
+import { APP_CONFIG } from '../../shared/config/config.module.js'
+import type { AppConfig } from '../../shared/config/config.schema.js'
+import { ADVISOR_MODEL, BACKGROUND_RUNNER, OBJECT_STORAGE } from './application/ports.js'
+import { InlineRunner } from './infrastructure/inline-runner.js'
+import { LocalStorage, NoStorage } from './infrastructure/local-storage.js'
+import { ScriptedModel } from './infrastructure/scripted-model.js'
+import { UnconfiguredModel } from './infrastructure/unconfigured-model.js'
+import { DevStorageController } from './presentation/dev-storage.controller.js'
+
+/** AI 아키텍처 권고·초안 점검(007): 요청·에이전트 조사·인용 검증·첨부·출처·설정 */
+@Module({
+  imports: [
+    ArtifactsModule,
+    BaselinesModule,
+    ComplianceModule,
+    GateReviewsModule,
+    InboxModule,
+    TaxonomyModule,
+    UsersModule,
+  ],
+  controllers: [AdvisorController, DevStorageController],
+  providers: [
+    AdvisorStore,
+    AdvisorTools,
+    AgentRunner,
+    ArtifactDigests,
+    CitationVerifier,
+    RequestNotifier,
+    RequestQueries,
+    RequestService,
+    TechnologyReview,
+    TransferPolicy,
+    ScriptedModel,
+    InlineRunner,
+    {
+      provide: ADVISOR_MODEL,
+      inject: [APP_CONFIG, ScriptedModel],
+      useFactory: (config: AppConfig, scripted: ScriptedModel) =>
+        config.AI_PROVIDER === 'scripted' ? scripted : new UnconfiguredModel(),
+    },
+    {
+      provide: OBJECT_STORAGE,
+      inject: [APP_CONFIG],
+      useFactory: (config: AppConfig) =>
+        config.OBJECT_STORAGE === 'local' ? new LocalStorage(config) : new NoStorage(),
+    },
+    { provide: BACKGROUND_RUNNER, useExisting: InlineRunner },
+  ],
+})
+export class AdvisorModule {}

@@ -35,6 +35,13 @@ export const HERO = {
   complianceCampaigns: '/images/hero/iso-finance.jpg',
   complianceTemplates: '/images/hero/soft-light.jpg',
   systemCompliance: '/images/kv-data.jpg',
+  // 007 프로젝트·AI 조언
+  projects: '/images/hero/together.jpg',
+  projectDetail: '/images/hero/iso-construction.jpg',
+  advisor: '/images/hero/deep-blue.jpg',
+  advisorNew: '/images/hero/cloud-net.jpg',
+  advisorDetail: '/images/kv-tech.jpg',
+  adminAi: '/images/hero/soft-light.jpg',
   users: '/images/hero/station.jpg',
   userDetail: '/images/hero/station.jpg',
   audit: '/images/hero/soft-light.jpg',

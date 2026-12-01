@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { createUser, expectNoA11yViolations, grantAdmin, lastSmsCode, uniqueEmail } from './support'
 
-async function tabTo(page: Page, target: Locator, limit = 40): Promise<void> {
+async function tabTo(page: Page, target: Locator, limit = 60): Promise<void> {
   for (let i = 0; i < limit; i++) {
     await page.keyboard.press('Tab')
     if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) return

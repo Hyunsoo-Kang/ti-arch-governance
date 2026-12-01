@@ -1,0 +1,264 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { Type } from 'class-transformer'
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateIf,
+} from 'class-validator'
+import { DIVISION_CODES } from '../../../../shared/authz/index.js'
+import { PROJECT_KEY } from '../../../../shared/http/project-key.js'
+import { ProjectRefDto } from '../../../taxonomy/index.js'
+
+const STATUSES = [
+  'queued',
+  'scoping',
+  'awaiting_scope',
+  'researching',
+  'verifying',
+  'completed',
+  'failed',
+  'canceled',
+] as const
+const AREAS = ['AA', 'TA', 'DA'] as const
+
+export class CreateAdviceDto {
+  @ApiProperty({ enum: ['advice'] }) @IsIn(['advice']) kind: 'advice'
+
+  @ApiPropertyOptional({ maxLength: 30000 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30000)
+  requirement?: string
+
+  @ApiPropertyOptional({ enum: DIVISION_CODES, enumName: 'DivisionCode', nullable: true, type: String })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsIn(DIVISION_CODES)
+  divisionCode?: string | null
+
+  @ApiPropertyOptional({ nullable: true, type: String, description: '`{부문}/{코드}`' })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @Matches(PROJECT_KEY)
+  projectCode?: string | null
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  systemId?: string | null
+
+  @ApiPropertyOptional({ enum: AREAS, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsIn(AREAS, { each: true })
+  areas?: (typeof AREAS)[number][]
+}
+
+export class ConfirmScopeDto {
+  @ApiProperty({ enum: DIVISION_CODES, enumName: 'DivisionCode' }) @IsIn(DIVISION_CODES) divisionCode: string
+
+  @ApiPropertyOptional({ nullable: true, type: String, description: '`{부문}/{코드}`' })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @Matches(PROJECT_KEY)
+  projectCode?: string | null
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  systemId?: string | null
+}
+
+export class FeedbackDto {
+  @ApiProperty({ enum: ['helpful', 'not_helpful'] }) @IsIn(['helpful', 'not_helpful']) rating:
+    'helpful' | 'not_helpful'
+  @ApiPropertyOptional({ maxLength: 500 }) @IsOptional() @IsString() @Length(0, 500) comment?: string
+}
+
+export class RedactionsDto {
+  @ApiProperty() phone: number
+  @ApiProperty() email: number
+  @ApiProperty() rrn: number
+  @ApiProperty() card: number
+  @ApiProperty() account: number
+}
+
+export class AiProgressDto {
+  @ApiProperty() toolCalls: number
+  @ApiProperty({ description: '지금까지 살펴본 산출물 수' }) examined: number
+  @ApiProperty({ type: String, nullable: true }) lastTool: string | null
+}
+
+export class ProposedScopeDto {
+  @ApiProperty() divisionCode: string
+  @ApiProperty({ type: String, nullable: true }) projectCode: string | null
+  @ApiProperty({ type: String, nullable: true }) newProjectName: string | null
+  @ApiProperty() reason: string
+}
+
+export class ClaimCitationDto {
+  @ApiProperty({ example: 'BSL-TA-0003@v2 #7' }) ref: string
+  @ApiProperty({ enum: ['verified', 'superseded'] }) verdict: 'verified' | 'superseded'
+  @ApiProperty({ type: Number, nullable: true }) currentVersionNo: number | null
+  @ApiProperty({ type: String, nullable: true }) title: string | null
+}
+
+export class BaselineVerdictDto {
+  @ApiProperty({ enum: ['standard', 'allowed', 'assess', 'sunset', 'sunset_overdue', 'forbidden'] })
+  status: string
+  @ApiProperty({ type: String, nullable: true }) item: string | null
+}
+
+export class SourceRefDto {
+  @ApiProperty() attachmentId: string
+  @ApiProperty() page: number
+}
+
+export class ClaimScopeDto {
+  @ApiProperty() divisionCode: string
+  @ApiProperty({ type: String, nullable: true }) projectCode: string | null
+}
+
+export class ClaimTechnologyDto {
+  @ApiProperty({ type: String, nullable: true }) id: string | null
+  @ApiProperty() name: string
+}
+
+export class ClaimDto {
+  @ApiProperty({ example: 'T-1' }) key: string
+  @ApiProperty() statement: string
+  @ApiProperty() rationale: string
+  @ApiProperty({ enum: ['high', 'medium', 'low'] }) confidence: string
+  @ApiPropertyOptional({ enum: ['recommend', 'avoid', 'consider'] }) stance?: string
+  @ApiPropertyOptional({ type: ClaimTechnologyDto }) technology?: ClaimTechnologyDto
+  @ApiPropertyOptional({ enum: ['baseline', 'ai_opinion'] }) basis?: string
+  @ApiPropertyOptional({ type: BaselineVerdictDto, nullable: true })
+  baselineVerdict?: BaselineVerdictDto | null
+  @ApiProperty() conflict: boolean
+  @ApiPropertyOptional({ type: ClaimScopeDto, nullable: true }) scope?: ClaimScopeDto | null
+  @ApiProperty({ type: [ClaimCitationDto] }) citations: ClaimCitationDto[]
+  @ApiProperty() removedCount: number
+  @ApiProperty() changedSince: boolean
+  @ApiProperty({ type: [SourceRefDto] }) sourceRefs: SourceRefDto[]
+  @ApiProperty() grounded: boolean
+}
+
+export class AdviceSectionsDto {
+  @ApiProperty({ type: [ClaimDto] }) principles: ClaimDto[]
+  @ApiProperty({ type: [ClaimDto] }) technologies: ClaimDto[]
+  @ApiProperty({ type: [ClaimDto] }) decisions: ClaimDto[]
+  @ApiProperty({ type: [ClaimDto] }) similar: ClaimDto[]
+  @ApiProperty({ type: [ClaimDto] }) risks: ClaimDto[]
+}
+
+export class AdviceViewDto {
+  @ApiProperty() summary: string
+  @ApiProperty({ type: String, nullable: true }) scopeNote: string | null
+  @ApiProperty() noVerifiedGrounds: boolean
+  @ApiProperty() citationTotal: number
+  @ApiProperty() citationVerified: number
+  @ApiProperty() citationRemoved: number
+  @ApiProperty({ type: AdviceSectionsDto }) sections: AdviceSectionsDto
+}
+
+export class AiRequestSummaryDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty({ example: 'AI-01a2b3c4' }) displayId: string
+  @ApiProperty({ enum: ['advice', 'draft_check'] }) kind: string
+  @ApiProperty({ enum: STATUSES, enumName: 'AiRequestStatus' }) status: string
+  @ApiProperty() excerpt: string
+  @ApiProperty({ type: String, nullable: true }) division: string | null
+  @ApiProperty({ type: ProjectRefDto, nullable: true }) project: ProjectRefDto | null
+  @ApiProperty({ type: Number, nullable: true }) verifiedRate: number | null
+  @ApiProperty({ enum: ['helpful', 'not_helpful'], nullable: true, type: String }) feedback: string | null
+  @ApiProperty({ format: 'date-time' }) createdAt: string
+}
+
+export class AiSystemRefDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty() name: string
+}
+
+export class AiRequestDto extends AiRequestSummaryDto {
+  @ApiProperty({ enum: ['timeout', 'provider_error', 'invalid_output'], nullable: true, type: String })
+  failure: string | null
+  @ApiProperty({ type: AiProgressDto }) progress: AiProgressDto
+  @ApiProperty({ type: ProposedScopeDto, nullable: true }) proposedScope: ProposedScopeDto | null
+  @ApiProperty({ description: '가린 요구사항(요청자·감사자만)' }) requirement: string
+  @ApiProperty({ type: RedactionsDto }) redactions: RedactionsDto
+  @ApiProperty({ type: AiSystemRefDto, nullable: true }) system: AiSystemRefDto | null
+  @ApiProperty({ type: String, nullable: true, enum: ['fallback'] }) providerNote: string | null
+  @ApiProperty() limitReached: boolean
+  @ApiProperty() excludedByPolicy: number
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) groundsAsOf: string | null
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) regenerateOf: string | null
+  @ApiProperty({ type: String, nullable: true }) feedbackComment: string | null
+  @ApiProperty({ type: AdviceViewDto, nullable: true }) advice: AdviceViewDto | null
+}
+
+export class CreatedAiRequestDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty({ description: '같은 입력이 10분 안에 끝나 기존 요청을 돌려줌' }) reused: boolean
+}
+
+export class ToolCallDto {
+  @ApiProperty() seq: number
+  @ApiProperty({ enum: ['scoping', 'research'] }) phase: string
+  @ApiProperty() tool: string
+  @ApiProperty({ type: Object }) args: unknown
+  @ApiProperty({ type: [String] }) returnedCitations: string[]
+  @ApiProperty() excludedByPolicy: number
+  @ApiProperty() truncated: boolean
+  @ApiProperty() durationMs: number
+  @ApiProperty({ type: String, nullable: true }) error: string | null
+}
+
+export class ListAiRequestsQueryDto {
+  @ApiPropertyOptional({ enum: ['advice', 'draft_check'] })
+  @IsOptional()
+  @IsIn(['advice', 'draft_check'])
+  kind?: 'advice' | 'draft_check'
+  @ApiPropertyOptional({ enum: STATUSES, enumName: 'AiRequestStatus' })
+  @IsOptional()
+  @IsIn(STATUSES)
+  status?: string
+  @ApiPropertyOptional({ enum: ['helpful', 'not_helpful', 'none'] })
+  @IsOptional()
+  @IsIn(['helpful', 'not_helpful', 'none'])
+  feedback?: 'helpful' | 'not_helpful' | 'none'
+  @ApiPropertyOptional({ maxLength: 100 }) @IsOptional() @IsString() @MaxLength(100) q?: string
+  @ApiPropertyOptional({ format: 'uuid', description: 'audit.read만' })
+  @IsOptional()
+  @IsUUID()
+  requesterId?: string
+  @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number
+  @ApiPropertyOptional({ default: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number
+}
+
+export class AiRequestPageDto {
+  @ApiProperty({ type: [AiRequestSummaryDto] }) items: AiRequestSummaryDto[]
+  @ApiProperty() total: number
+  @ApiProperty() page: number
+  @ApiProperty() limit: number
+  @ApiProperty({ description: '오늘(KST) 쓴 요청 수' }) todayUsed: number
+  @ApiProperty() dailyLimit: number
+}

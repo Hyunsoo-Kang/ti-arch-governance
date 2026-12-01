@@ -48,6 +48,11 @@ export type ErrorCode =
   | 'self-check-locked'
   | 'self-check-pending'
   | 'assessment-stale'
+  | 'ai-disabled'
+  | 'ai-quota-exceeded'
+  | 'ai-unavailable'
+  | 'attachment-rejected'
+  | 'scope-required'
 
 export interface FieldError {
   field: string

@@ -10,12 +10,14 @@ import {
   IsString,
   IsUUID,
   Length,
+  Matches,
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator'
 import { ARCHITECT_AREAS, DIVISION_CODES, type DivisionCode } from '../../../../shared/authz/index.js'
-import { TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
+import { ProjectRefDto, TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
 import { DivisionDto } from '../../../users/index.js'
 import { VERSION_STATUSES, type VersionStatus } from '../../domain/version-status.js'
 
@@ -42,6 +44,7 @@ export class ArtifactSummaryDto {
   @ApiProperty() needsReview: boolean
   @ApiProperty() latestVersionNo: number
   @ApiProperty({ type: Number, nullable: true }) approvedVersionNo: number | null
+  @ApiProperty({ type: ProjectRefDto, nullable: true }) project: ProjectRefDto | null
   @ApiProperty({ format: 'date-time' }) updatedAt: string
 }
 
@@ -72,6 +75,7 @@ export class ArtifactDetailDto {
   @ApiProperty({ type: [ArtifactVersionItemDto] }) versions: ArtifactVersionItemDto[]
   @ApiProperty({ type: [TaxonomyTermDto] }) terms: TaxonomyTermDto[]
   @ApiProperty({ type: [TagDto] }) tags: TagDto[]
+  @ApiProperty({ type: ProjectRefDto, nullable: true }) project: ProjectRefDto | null
   @ApiProperty({ description: '이전 부문 본인 작성 문서 등 수정할 수 없는 상태' }) readOnly: boolean
   @ApiProperty() etag: string
 }
@@ -158,6 +162,12 @@ export class ListArtifactsQueryDto {
   @MaxLength(50, { each: true })
   tag?: string[]
 
+  @ApiPropertyOptional({ description: '프로젝트 `{부문}/{코드}` 또는 none(프로젝트 없음) — 007' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^(none|[A-Z]+\/[A-Z0-9][A-Z0-9-]{1,19})$/)
+  project?: string
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -194,4 +204,14 @@ export class UpdateMetadataDto {
   @IsString({ each: true })
   @Length(1, 50, { each: true })
   tags?: string[]
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: '007 프로젝트 `{부문}/{코드}`(ADR·리뷰만), null이면 해제',
+  })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @Matches(/^[A-Z]+\/[A-Z0-9][A-Z0-9-]{1,19}$/)
+  projectCode?: string | null
 }

@@ -5,6 +5,7 @@ import { ArtifactReader } from '../../artifacts/index.js'
 import { TechnologyService } from '../../taxonomy/index.js'
 import { type Level, parseBody, scopeDivisions } from '../domain/baseline-body.js'
 import { type Conflict, type ConformanceSource, conformanceConflicts } from '../domain/conformance.js'
+import { buildRadar } from '../domain/radar.js'
 import { effectiveItems } from '../domain/effective-items.js'
 import { kstToday } from '../domain/kst-date.js'
 import { rangeLabel } from '../domain/version-range.js'
@@ -50,6 +51,53 @@ export class BaselineConformance {
       resolve: (id) => techs.get(id)?.id ?? id,
       today: kstToday(),
     })
+  }
+
+  /**
+   * 부문(전사 공통 포함)에서 기술마다 유효한 기준선 수준(007 FR-003). 기술 기준표와 같은 규칙으로 고르고, 부문 항목이 공통 항목보다
+   * 앞선다. 승인 기준선에 없는 기술은 빠진다.
+   */
+  async levels(input: {
+    divisionCode: DivisionCode
+    technologyIds: readonly string[]
+  }): Promise<
+    Map<
+      string,
+      { level: Level; citation: string; sunsetOn: string | null; sunsetPassed: boolean; versionLabel: string }
+    >
+  > {
+    if (input.technologyIds.length === 0) return new Map()
+    const sources = await this.sources()
+    const techs = await this.technologies.resolve([
+      ...input.technologyIds,
+      ...sources.flatMap((s) => s.items.map((i) => i.technologyId)),
+    ])
+    const resolve = (id: string) => techs.get(id)?.id ?? id
+    const today = kstToday()
+    const own =
+      input.divisionCode === 'COMMON'
+        ? []
+        : buildRadar(sources, { division: input.divisionCode, resolve, today })
+    const common = buildRadar(
+      sources.filter((s) => s.scope.includes('COMMON')),
+      { division: null, resolve, today },
+    )
+    const result = new Map<
+      string,
+      { level: Level; citation: string; sunsetOn: string | null; sunsetPassed: boolean; versionLabel: string }
+    >()
+    for (const id of input.technologyIds) {
+      const entry = [...own, ...common].find((e) => e.technologyId === resolve(id))
+      if (!entry) continue
+      result.set(id, {
+        level: entry.level,
+        citation: `${entry.source.code}@v${entry.source.versionNo} #${entry.source.itemNo}`,
+        sunsetOn: entry.sunsetOn,
+        sunsetPassed: entry.sunsetPassed,
+        versionLabel: entry.versionLabel,
+      })
+    }
+    return result
   }
 
   /**

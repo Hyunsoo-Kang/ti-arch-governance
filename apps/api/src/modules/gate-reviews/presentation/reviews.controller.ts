@@ -95,6 +95,7 @@ export class ReviewsController {
       needsReview: query.needsReview,
       openFindings: query.openFindings,
       q: query.q,
+      project: query.project,
       page: query.page ?? 1,
       limit: query.limit ?? 20,
     })

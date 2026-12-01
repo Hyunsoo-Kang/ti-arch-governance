@@ -1,0 +1,287 @@
+import { z } from 'zod'
+import type { ArchitectArea, DivisionCode } from '../../../../shared/authz/index.js'
+import type { ListArtifactsQuery } from '../../../artifacts/index.js'
+import type { BaselineConformance } from '../../../baselines/index.js'
+import type { AssessmentDigests } from '../../../compliance/index.js'
+import type { ReviewDigests } from '../../../gate-reviews/index.js'
+import type { ProjectService, SystemService, TechnologyService } from '../../../taxonomy/index.js'
+import { byScope } from '../../domain/scope.js'
+import type { ArtifactDigests } from '../artifact-digest.js'
+import { citationBase, divisionCode, RESULT_MAX, type ToolSpec } from './tool-kit.js'
+
+const TYPES = ['PRN', 'BSL', 'ADR', 'REV', 'CMP'] as const
+
+interface Hit {
+  citation: string
+  type: string
+  title: string
+  divisions: string[]
+  project: string | null
+  note?: string
+}
+
+const words = (query: string): string[] =>
+  [
+    ...new Set(
+      query
+        .trim()
+        .split(/\s+/)
+        .filter((w) => w.length >= 2),
+    ),
+  ].slice(0, 3)
+
+export function searchArtifacts(deps: {
+  list: ListArtifactsQuery
+  reviews: ReviewDigests
+  assessments: AssessmentDigests
+}): ToolSpec<{
+  query: string
+  types?: (typeof TYPES)[number][] | undefined
+  divisionCode?: string | undefined
+  projectCode?: string | undefined
+  area?: ArchitectArea | undefined
+  limit?: number | undefined
+}> {
+  return {
+    name: 'search_artifacts',
+    description:
+      '승인된 원칙(PRN)·기준선(BSL)·ADR·리뷰(REV)·컴플라이언스 평가(CMP) 검색. query는 짧은 낱말(빈 문자열이면 최근 것). ' +
+      'projectCode는 `{부문}/{코드}`. 결과 인용(citation)은 get_artifact로 자세히 본다',
+    input: z.object({
+      query: z.string().max(200),
+      types: z.array(z.enum(TYPES)).max(5).optional(),
+      divisionCode: divisionCode.optional(),
+      projectCode: z.string().max(40).optional(),
+      area: z.enum(['AA', 'TA', 'DA']).optional(),
+      limit: z.number().int().min(1).max(RESULT_MAX).optional(),
+    }),
+    run: async (input, ctx) => {
+      const limit = input.limit ?? RESULT_MAX
+      const types = input.types?.length ? input.types : [...TYPES]
+      const terms = words(input.query)
+      const queries = terms.length > 0 ? terms : [undefined]
+      const hits = new Map<string, Hit>()
+      for (const type of types.filter((t) => t === 'PRN' || t === 'BSL' || t === 'ADR'))
+        for (const q of queries) {
+          const page = await deps.list.execute(ctx.actor, {
+            type: type,
+            q,
+            ...(input.divisionCode ? { divisionAnyOf: [input.divisionCode as DivisionCode, 'COMMON'] } : {}),
+            ...(input.projectCode ? { project: input.projectCode } : {}),
+            ...(input.area ? { architectArea: input.area } : {}),
+            includeDeprecated: false,
+            limit: limit * 2,
+          })
+          for (const item of page.items)
+            if (item.approvedVersionNo !== null)
+              hits.set(item.code, {
+                citation: `${item.code}@v${item.approvedVersionNo}`,
+                type,
+                title: item.title,
+                divisions: item.divisions.map((d) => d.code),
+                project: item.project ? `${item.project.division}/${item.project.code}` : null,
+              })
+        }
+      if (types.includes('REV'))
+        for (const q of queries)
+          for (const r of await deps.reviews.search(ctx.actor, {
+            ...(q ? { q } : {}),
+            ...(input.projectCode ? { project: input.projectCode } : {}),
+            limit,
+          }))
+            hits.set(r.citation, {
+              citation: r.citation,
+              type: 'REV',
+              title: r.title,
+              divisions: [r.division],
+              project: r.project ? `${r.project.division}/${r.project.code}` : null,
+              note: `${r.system.name} · ${r.gate}${r.result ? ` · ${r.result}` : ''}`,
+            })
+      if (types.includes('CMP'))
+        for (const q of queries)
+          for (const a of await deps.assessments.search(ctx.actor, { ...(q ? { q } : {}), limit }))
+            hits.set(a.citation, {
+              citation: a.citation,
+              type: 'CMP',
+              title: a.title,
+              divisions: [a.division],
+              project: null,
+              note: `${a.system}${a.grade ? ` · ${a.grade}` : ''}`,
+            })
+      const all = [...hits.values()]
+      const allowed = all.filter((h) => !ctx.gate.blocked(h.divisions))
+      const ranked = byScope(
+        allowed.map((h) => ({
+          ...h,
+          projectId: h.project,
+          systemIds: [] as string[],
+          divisionCodes: h.divisions,
+        })),
+        { ...ctx.target, projectId: ctx.target.projectKey },
+      )
+      const shown = ranked
+        .slice(0, limit)
+        .map(({ projectId: _p, systemIds: _s, divisionCodes: _d, ...h }) => h)
+      return {
+        output: { items: shown },
+        citations: shown.map((h) => h.citation),
+        excluded: all.length - allowed.length,
+        truncated: ranked.length > shown.length,
+      }
+    },
+  }
+}
+
+export function getArtifact(digests: ArtifactDigests): ToolSpec<{ citation: string }> {
+  return {
+    name: 'get_artifact',
+    description:
+      '산출물 승인 버전 하나의 요약(원칙 내용, 기준선 항목 #n, ADR 결정, 리뷰 체크리스트 C-n·지적 F-n, 평가 항목 K-n·B-n). citation은 `CODE@vN`',
+    input: z.object({ citation: z.string().max(80) }),
+    run: async (input, ctx) => {
+      const digest = await digests.digest(ctx.actor, citationBase(input.citation.trim()))
+      if (!digest) return { output: { found: false }, citations: [] }
+      if (ctx.gate.blocked(digest.divisions))
+        return { output: { found: false, reason: '전송 정책으로 제외' }, citations: [], excluded: 1 }
+      const itemCitations =
+        digest.type === 'BSL'
+          ? ((digest.content as { items?: { citation: string }[] }).items ?? []).map((i) =>
+              citationBase(i.citation),
+            )
+          : []
+      return { output: digest, citations: [digest.citation, ...itemCitations] }
+    },
+  }
+}
+
+export function getProject(deps: {
+  projects: ProjectService
+  list: ListArtifactsQuery
+  reviews: ReviewDigests
+}): ToolSpec<{ divisionCode: string; projectCode: string }> {
+  return {
+    name: 'get_project',
+    description: '프로젝트 상세: 기간·관련 시스템과 그 프로젝트의 승인 ADR·리뷰 인용',
+    input: z.object({ divisionCode, projectCode: z.string().max(20) }),
+    run: async (input, ctx) => {
+      const project = await deps.projects.findByKey(ctx.actor, input.divisionCode, input.projectCode)
+      if (!project || ctx.gate.blocked([project.division]))
+        return { output: { found: false }, citations: [], excluded: project ? 1 : 0 }
+      const key = `${project.division}/${project.code}`
+      const adrs = await deps.list.execute(ctx.actor, { type: 'ADR', project: key, limit: RESULT_MAX })
+      const reviews = await deps.reviews.search(ctx.actor, { project: key, limit: RESULT_MAX })
+      const adrHits = adrs.items.flatMap((a) =>
+        a.approvedVersionNo !== null
+          ? [{ citation: `${a.code}@v${a.approvedVersionNo}`, title: a.title }]
+          : [],
+      )
+      const reviewHits = reviews.map((r) => ({ citation: r.citation, title: r.title, result: r.result }))
+      return {
+        output: {
+          project: {
+            key,
+            name: project.name,
+            description: project.description,
+            period: [project.startsOn, project.endsOn],
+            status: project.status,
+            systems: project.systems,
+          },
+          adrs: adrHits,
+          reviews: reviewHits,
+        },
+        citations: [...adrHits, ...reviewHits].map((h) => h.citation),
+      }
+    },
+  }
+}
+
+export function getSystem(deps: {
+  systems: SystemService
+  reviews: ReviewDigests
+  assessments: AssessmentDigests
+}): ToolSpec<{ name: string }> {
+  return {
+    name: 'get_system',
+    description: '시스템(이름·별칭으로 찾기)과 그 시스템의 승인 리뷰·컴플라이언스 평가 인용',
+    input: z.object({ name: z.string().min(1).max(80) }),
+    run: async (input, ctx) => {
+      const found = await deps.systems.search({ q: input.name, page: 1, limit: 1 })
+      const system = found.items[0]
+      if (!system) return { output: { found: false }, citations: [] }
+      if (ctx.gate.blocked([system.division.code]))
+        return { output: { found: false }, citations: [], excluded: 1 }
+      const reviews = await deps.reviews.search(ctx.actor, { systemId: system.id, limit: RESULT_MAX })
+      const assessments = (
+        await deps.assessments.search(ctx.actor, { q: system.name, limit: RESULT_MAX })
+      ).filter((a) => a.system === system.name)
+      return {
+        output: {
+          system: {
+            id: system.id,
+            name: system.name,
+            division: system.division.code,
+            aliases: system.aliases,
+          },
+          reviews: reviews.map((r) => ({
+            citation: r.citation,
+            title: r.title,
+            gate: r.gate,
+            result: r.result,
+          })),
+          assessments: assessments.map((a) => ({
+            citation: a.citation,
+            title: a.title,
+            grade: a.grade,
+            rate: a.rate,
+          })),
+        },
+        citations: [...reviews.map((r) => r.citation), ...assessments.map((a) => a.citation)],
+      }
+    },
+  }
+}
+
+export type TechVerdict =
+  'standard' | 'allowed' | 'assess' | 'sunset' | 'sunset_overdue' | 'forbidden' | 'unknown'
+
+export function verdictOf(entry: { level: string; sunsetPassed: boolean } | undefined): TechVerdict {
+  if (!entry) return 'unknown'
+  if (entry.level === 'prohibited') return 'forbidden'
+  if (entry.level === 'sunset') return entry.sunsetPassed ? 'sunset_overdue' : 'sunset'
+  return entry.level as TechVerdict
+}
+
+export function checkTechnologies(deps: {
+  technologies: TechnologyService
+  baselines: BaselineConformance
+}): ToolSpec<{ names: string[]; divisionCode?: string | undefined }> {
+  return {
+    name: 'check_technologies',
+    description:
+      '기술 이름들을 부문 기준선과 대조(시스템 판정). verdict: standard·allowed·assess·sunset·sunset_overdue·forbidden·unknown, item은 근거 기준선 항목',
+    input: z.object({
+      names: z.array(z.string().min(1).max(80)).min(1).max(30),
+      divisionCode: divisionCode.optional(),
+    }),
+    run: async (input, ctx) => {
+      const division = (input.divisionCode ?? ctx.target.divisionCode ?? 'COMMON') as DivisionCode
+      const matched = await deps.technologies.matchNames(input.names)
+      const ids = [...new Set([...matched.values()].map((t) => t.id))]
+      const levels = await deps.baselines.levels({ divisionCode: division, technologyIds: ids })
+      const results = input.names.map((name) => {
+        const tech = matched.get(name)
+        const entry = tech ? levels.get(tech.id) : undefined
+        return {
+          name: tech?.name ?? name,
+          verdict: verdictOf(entry),
+          item: entry?.citation ?? null,
+          ...(entry?.sunsetOn ? { sunsetOn: entry.sunsetOn } : {}),
+        }
+      })
+      return {
+        output: { division, results },
+        citations: results.flatMap((r) => (r.item ? [citationBase(r.item)] : [])),
+      }
+    },
+  }
+}

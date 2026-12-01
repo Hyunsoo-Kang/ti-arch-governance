@@ -1,6 +1,6 @@
 import type { Prisma } from '../../../generated/prisma/client.js'
 import { authorize, type DivisionCode, type Subject } from '../../../shared/authz/index.js'
-import type { ArtifactSummaryView } from './artifact-views.js'
+import { type ArtifactSummaryView, projectRefOf, projectSelect } from './artifact-views.js'
 
 export const summaryInclude = {
   divisions: {
@@ -13,6 +13,7 @@ export const summaryInclude = {
     },
   },
   tags: { select: { tag: { select: { id: true, name: true } } } },
+  project: { select: projectSelect },
   versions: {
     orderBy: { versionNo: 'asc' },
     select: {
@@ -58,6 +59,7 @@ export function summarizeArtifact(actor: Subject, row: SummaryRow): ArtifactSumm
       code: d.code as DivisionCode,
       name: d.name,
     })),
+    project: projectRefOf(row.project),
     title: shown.title,
     status: shown.status,
     needsReview: shown.needsReviewSince !== null,

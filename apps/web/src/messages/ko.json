@@ -236,7 +236,12 @@
     "complianceAssessments": "평가",
     "complianceCampaigns": "회차",
     "complianceTemplates": "평가표",
-    "newCampaign": "새 회차"
+    "newCampaign": "새 회차",
+    "advisorGroup": "AI 조언",
+    "advisorNew": "새 권고",
+    "advisorHistory": "내 권고",
+    "projects": "프로젝트",
+    "aiSettings": "AI 설정"
   },
   "area": {
     "AA": "애플리케이션(AA)",
@@ -519,7 +524,9 @@
       "cmp_action_reopened": "시정 조치 다시 열기"
     },
     "total": "총 {total}건",
-    "range": "{from}–{to}"
+    "range": "{from}–{to}",
+    "aiTrace": "AI 조사 기록",
+    "openAiRequest": "요청 상세·조사 기록 열기"
   },
   "palette": {
     "trigger": "검색 또는 이동",
@@ -992,7 +999,8 @@
       "tags": "태그",
       "save": "저장",
       "cancel": "취소",
-      "hint": "분류·태그는 버전을 올리지 않고 바뀌며 이력에 남습니다"
+      "hint": "분류·태그는 버전을 올리지 않고 바뀌며 이력에 남습니다",
+      "projectChip": "프로젝트 · {name}"
     },
     "compare": {
       "title": "v{a} ↔ v{b} 비교",
@@ -3472,6 +3480,244 @@
         },
         "all": "평가 목록에서 보기"
       }
+    }
+  },
+  "advisor": {
+    "title": "AI 조언",
+    "new": {
+      "eyebrow": "AI ADVISOR",
+      "title": "새 아키텍처 권고",
+      "lead": "RFP·요구사항을 넣으면 AI가 승인된 원칙·기준선·ADR·리뷰·평가를 찾아 근거가 붙은 권고를 만듭니다. 공식 기록 반영은 사람이 합니다.",
+      "requirement": "요구사항",
+      "requirementHint": "RFP 본문·설계 설명을 붙여 넣으세요. 휴대폰·이메일·주민번호 같은 개인정보는 보내기 전에 자동으로 가립니다.",
+      "placeholder": "예) 정산 배치를 리눅스 서버에서 돌리고, 주문 DB는 Oracle을 쓴다. 야간 배치 3시간 안에 끝나야 한다…",
+      "left": "{n}자 남음",
+      "division": "사업부문",
+      "divisionAuto": "AI가 제안(요구사항으로 추정)",
+      "autoHint": "부문·프로젝트를 비워 두면 AI가 요구사항을 읽고 제안합니다. 확인한 뒤 조사를 시작합니다.",
+      "areas": "관심 영역(선택)",
+      "usage": "오늘 {used}/{limit}회 사용",
+      "submit": "권고 받기",
+      "sent": "요청했습니다"
+    },
+    "request": {
+      "title": "아키텍처 권고",
+      "noScope": "범위 확인 전",
+      "runningLead": "승인된 거버넌스 데이터에서 근거를 찾고 있습니다. 다른 화면으로 가도 끝나면 알림이 옵니다.",
+      "progress": "도구 {calls}회 · 살펴본 산출물 {examined}건",
+      "lastTool": "최근: {tool}",
+      "canceled": "취소한 요청입니다.",
+      "failedTitle": "권고를 만들지 못했습니다",
+      "retry": "다시 시도",
+      "requirement": "보낸 요구사항(개인정보 가림)",
+      "masked": "가린 항목 {n}개",
+      "status": {
+        "queued": "대기",
+        "scoping": "범위 추정 중",
+        "awaiting_scope": "범위 확인 필요",
+        "researching": "근거 조사 중",
+        "verifying": "인용 확인 중",
+        "completed": "완료",
+        "failed": "실패",
+        "canceled": "취소"
+      },
+      "steps": {
+        "scoping": "범위",
+        "researching": "조사",
+        "verifying": "인용 확인",
+        "completed": "완료"
+      },
+      "failure": {
+        "timeout": "응답 시간이 지나 멈췄습니다. 다시 시도해 주세요.",
+        "provider_error": "AI 제공자 오류로 끝내지 못했습니다.",
+        "invalid_output": "AI 응답이 정해진 형식에 맞지 않아 결과를 꾸미지 않고 멈췄습니다."
+      },
+      "tools": {
+        "list_divisions": "부문 목록",
+        "find_projects": "프로젝트 찾기",
+        "search_artifacts": "산출물 검색",
+        "get_artifact": "산출물 읽기",
+        "get_project": "프로젝트 읽기",
+        "get_system": "시스템 읽기",
+        "check_technologies": "기준선 대조"
+      },
+      "lead": "요구사항에 맞춰 승인된 거버넌스 데이터를 근거로 정리한 권고입니다. 공식 기록 반영은 사람이 확인해서 합니다."
+    },
+    "scope": {
+      "title": "부문·프로젝트를 확인해 주세요",
+      "lead": "AI가 요구사항을 읽고 범위를 추정했습니다. 맞으면 확인을, 다르면 고친 뒤 확인을 누르세요.",
+      "proposed": "제안: {division}",
+      "newProject": "새 프로젝트 \"{name}\"",
+      "division": "사업부문",
+      "confirm": "이 범위로 조사",
+      "started": "조사를 시작합니다",
+      "cancel": "취소"
+    },
+    "result": {
+      "eyebrow": "RECOMMENDATION",
+      "dial": "근거 확인률",
+      "dialNote": "AI가 낸 인용 {total}개 중 {verified}개를 확인했습니다. 확인되지 않은 {removed}개는 링크로 보이지 않습니다.",
+      "noVerified": "검증된 근거가 하나도 없습니다. 요구사항을 보완하거나 다시 시도해 주세요.",
+      "limitReached": "조사 한도에 닿아 일부만 살펴봤습니다.",
+      "excluded": "정책으로 제외한 근거 {n}건",
+      "fallback": "대체 제공자로 응답했습니다.",
+      "sections": {
+        "principles": "적용할 원칙",
+        "technologies": "기술 권고",
+        "decisions": "참고할 결정",
+        "similar": "유사 리뷰·판정",
+        "risks": "리스크·확인할 질문"
+      },
+      "emptySection": "이 구역의 권고가 없습니다.",
+      "regenerate": "다시 생성",
+      "showTrace": "조사 기록 보기",
+      "hideTrace": "조사 기록 닫기"
+    },
+    "claim": {
+      "stance": {
+        "recommend": "권장",
+        "avoid": "피해야 함",
+        "consider": "검토"
+      },
+      "basis": {
+        "baseline": "기준선 근거",
+        "ai_opinion": "AI 의견"
+      },
+      "verdict": {
+        "standard": "표준",
+        "allowed": "허용",
+        "assess": "검토 중",
+        "sunset": "퇴출 예정",
+        "sunset_overdue": "기한 지난 퇴출 예정",
+        "forbidden": "금지"
+      },
+      "conflict": "AI 의견과 기준선이 다름(기준선 우선)",
+      "confidence": {
+        "high": "확신 높음",
+        "medium": "확신 보통",
+        "low": "확신 낮음"
+      },
+      "ungrounded": "근거 없음",
+      "changed": "근거가 바뀜",
+      "superseded": "현재 v{n}",
+      "source": "{file} p.{page}",
+      "file": "자료",
+      "removed": "확인되지 않은 인용 {n}개 제외"
+    },
+    "trace": {
+      "returned": "인용 {n}개",
+      "excluded": "정책 제외 {n}",
+      "truncated": "잘림",
+      "error": "오류",
+      "ms": "{n}ms"
+    },
+    "list": {
+      "eyebrow": "MY ADVICE",
+      "title": "내 권고",
+      "lead": "요청한 권고와 초안 점검을 최신순으로 봅니다.",
+      "new": "새 권고",
+      "all": "전체",
+      "caption": "내 권고 목록",
+      "loading": "권고를 불러오는 중",
+      "empty": "아직 요청한 권고가 없습니다.",
+      "total": "총 {total}건",
+      "range": "{from}–{to}",
+      "usage": "오늘 {used}/{limit}회",
+      "noText": "(초안 점검)",
+      "filter": {
+        "status": "상태",
+        "feedback": "평가"
+      },
+      "feedback": {
+        "all": "전체",
+        "helpful": "도움됨",
+        "not_helpful": "도움 안 됨",
+        "none": "평가 안 함"
+      },
+      "col": {
+        "id": "ID",
+        "requirement": "요구사항",
+        "scope": "범위",
+        "status": "상태",
+        "verified": "확인률"
+      }
+    }
+  },
+  "projects": {
+    "eyebrow": "PROJECTS",
+    "title": "프로젝트",
+    "lead": "ADR·리뷰를 부문·프로젝트 기준으로 묶어 봅니다. AI 권고는 같은 프로젝트의 근거를 먼저 씁니다.",
+    "new": "새 프로젝트",
+    "edit": "고치기",
+    "all": "전체",
+    "search": "이름·코드 찾기",
+    "caption": "프로젝트 목록",
+    "loading": "프로젝트를 불러오는 중",
+    "empty": "조건에 맞는 프로젝트가 없습니다.",
+    "total": "총 {total}개",
+    "range": "{from}–{to}",
+    "openEnded": "계속",
+    "filter": {
+      "division": "부문",
+      "status": "상태"
+    },
+    "status": {
+      "active": "진행",
+      "closed": "종료"
+    },
+    "col": {
+      "name": "프로젝트",
+      "systems": "관련 시스템",
+      "period": "기간",
+      "status": "상태"
+    },
+    "form": {
+      "createTitle": "새 프로젝트",
+      "editTitle": "프로젝트 고치기",
+      "lead": "부문 안에서 코드가 겹치지 않아야 합니다. 종료하면 새 ADR·리뷰에서 고를 수 없습니다.",
+      "division": "부문",
+      "divisionPlaceholder": "부문 고르기",
+      "code": "코드",
+      "codeHint": "영문 대문자·숫자·하이픈 2~20자",
+      "codeRule": "영문 대문자·숫자·하이픈 2~20자로 써 주세요",
+      "name": "이름",
+      "description": "설명",
+      "startsOn": "시작일",
+      "endsOn": "종료일",
+      "period": "종료일은 시작일 이후여야 합니다",
+      "systems": "관련 시스템",
+      "systemsHint": "다른 부문 시스템도 고를 수 있습니다.",
+      "required": "필수입니다",
+      "close": "닫기",
+      "cancel": "취소",
+      "create": "만들기",
+      "save": "저장",
+      "created": "만들었습니다",
+      "saved": "저장했습니다"
+    },
+    "detail": {
+      "lead": "관련 시스템 {n}개 · 이 프로젝트의 ADR·리뷰를 모아 봅니다.",
+      "status": "상태",
+      "period": "기간",
+      "key": "프로젝트 키",
+      "systems": "관련 시스템",
+      "noSystems": "관련 시스템이 없습니다.",
+      "adrs": "ADR",
+      "reviews": "리뷰",
+      "noAdrs": "이 프로젝트의 ADR이 없습니다.",
+      "noReviews": "이 프로젝트의 리뷰가 없습니다.",
+      "openList": "목록에서 보기"
+    },
+    "select": {
+      "label": "프로젝트",
+      "placeholder": "프로젝트 고르기",
+      "loading": "불러오는 중",
+      "none": "프로젝트 없음"
+    },
+    "filterSelect": {
+      "label": "프로젝트",
+      "all": "전체",
+      "none": "프로젝트 없음"
     }
   }
 }

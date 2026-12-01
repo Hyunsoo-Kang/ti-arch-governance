@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authorize, authorizeAdmin, type ArtifactResource, readScope } from './policy.js'
+import { authorize, authorizeAdmin, type ArtifactResource, canManageProject, readScope } from './policy.js'
 import type { Assignment, Subject } from './subject.js'
 
 const subject = (assignments: Assignment[], overrides: Partial<Subject> = {}): Subject => ({
@@ -283,4 +283,23 @@ describe('권한 정책 (contracts/kernel.md)', () => {
       expect(authorize(subject([as('delivery', 'FIN')]), 'artifact.read', review)).toBe(true)
     })
   })
+
+  describe('프로젝트·AI 관리 (007)', () => {
+    it('프로젝트는 관리자와 그 부문 아키텍트만 관리한다(research R9)', () => {
+      expect(canManageProject(subject([as('admin')]), 'FIN')).toBe(true)
+      expect(canManageProject(subject([as('architect', 'FIN', 'TA')]), 'FIN')).toBe(true)
+      expect(canManageProject(subject([as('architect', 'AIR', 'TA')]), 'FIN')).toBe(false)
+      expect(canManageProject(subject([as('delivery', 'FIN')]), 'FIN')).toBe(false)
+      expect(canManageProject(subject([as('admin')], { active: false }), 'FIN')).toBe(false)
+      expect(authorizeAdmin(subject([as('architect', 'FIN', 'TA')]), 'project.manage')).toBe(true)
+      expect(authorizeAdmin(subject([as('delivery', 'FIN')]), 'project.manage')).toBe(false)
+    })
+
+    it('AI 설정은 관리자만 바꾼다(FR-023)', () => {
+      expect(authorizeAdmin(subject([as('admin')]), 'ai.manage')).toBe(true)
+      expect(authorizeAdmin(subject([as('architect', 'FIN', 'TA')]), 'ai.manage')).toBe(false)
+      expect(authorizeAdmin(subject([as('auditor')]), 'ai.manage')).toBe(false)
+    })
+  })
 })
+

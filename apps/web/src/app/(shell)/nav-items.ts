@@ -15,6 +15,10 @@ export type NavIcon =
   | 'assessments'
   | 'campaigns'
   | 'templates'
+  | 'advisor'
+  | 'advisorHistory'
+  | 'projects'
+  | 'aiSettings'
 
 export interface NavItem {
   href: string

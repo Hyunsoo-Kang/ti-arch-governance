@@ -38,7 +38,24 @@ AI 권고와 프로젝트가 기존 모듈에 요구하는 변경이다. 권한�
 
 ## baselines
 
-변경 없음. `BaselineConformance`를 그대로 쓴다(도구 `check_technologies`, 결과 후처리).
+| 변경 | 내용 |
+| --- | --- |
+| `BaselineConformance.levels(divisionCode, technologyIds)` | 부문(전사 공통 포함)에서 기술마다 유효한 기준선 수준·근거 항목(표준·허용까지). 기술 기준표와 같은 규칙. 도구 `check_technologies`와 결과 후처리(FR-003)가 쓴다 |
+
+## taxonomy (추가)
+
+| 변경 | 내용 |
+| --- | --- |
+| `TechnologyService.matchNames(names)` | 이름·별칭 정규화 일치로 기술 찾기(병합 해석). 요구사항·AI 주장 속 기술 이름 판정 |
+
+## gate-reviews·compliance 공개 서비스(추가)
+
+영업 가림을 다시 구현하지 않도록 각 모듈이 요약 공개 서비스를 낸다(research R6).
+
+| 서비스 | 내용 |
+| --- | --- |
+| `ReviewDigests.search/digest` | 승인 리뷰 검색, 버전 요약(체크리스트 `C-n`·지적 `F-n`). 영업은 결과(통과·조건부)만 |
+| `AssessmentDigests.search/digest` | 승인 평가 검색, 버전 요약(판정 `K-n`·`B-n`). 영업은 등급·준수율만 |
 
 ## audit
 

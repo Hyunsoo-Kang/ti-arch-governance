@@ -16,6 +16,7 @@ import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-but
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { formatYearMonth, MonthRangePicker } from '@/shared/ui/month-range-picker'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { ProjectSelect } from '@/shared/ui/project-select'
 import { type SystemRef, SystemCombobox } from '@/shared/ui/system-combobox'
 
 type DivisionCode = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'
@@ -244,6 +245,7 @@ export function NewReviewForm({
   const [cycleName, setCycleName] = useState('')
   const [range, setRange] = useState<{ start: string; end: string }>({ start: '', end: '' })
   const [gateId, setGateId] = useState<string | null>(null)
+  const [projectCode, setProjectCode] = useState<string | null>(null)
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
   const [existing, setExisting] = useState<string | null>(null)
@@ -289,6 +291,7 @@ export function NewReviewForm({
           body: {
             systemId: system.id,
             gateId: gate.id,
+            ...(projectCode ? { projectCode } : {}),
             ...(chosen.kind === 'existing'
               ? { cycleId: chosen.id }
               : {
@@ -335,6 +338,11 @@ export function NewReviewForm({
               setError(null)
             }}
           />
+          {system ? (
+            <div className="mt-4 max-w-sm">
+              <ProjectSelect systemId={system.id} value={projectCode} onChange={setProjectCode} />
+            </div>
+          ) : null}
         </Step>
 
         <Step

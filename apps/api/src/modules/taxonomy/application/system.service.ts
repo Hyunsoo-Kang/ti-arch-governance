@@ -9,6 +9,7 @@ import {
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
+import { ProjectService } from './project.service.js'
 import {
   checkSystemAliases,
   checkSystemMerge,
@@ -65,6 +66,7 @@ export class SystemService {
   constructor(
     @Inject(Database) private readonly db: Database,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(ProjectService) private readonly projects: ProjectService,
   ) {}
 
   async search(input: {
@@ -208,6 +210,7 @@ export class SystemService {
         where: { id: fromId },
         data: { mergedIntoId: intoId, active: false },
       })
+      await this.projects.moveSystem(fromId, intoId)
       await this.audit.record({
         action: 'system.merged',
         targetType: 'system',

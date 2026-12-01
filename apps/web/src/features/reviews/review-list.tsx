@@ -12,6 +12,7 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { formatRelative } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
 import { FilterSelect } from '@/shared/ui/filter-select'
+import { ProjectFilter } from '@/shared/ui/project-filter'
 import { ListFooter } from '@/shared/ui/list-footer'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
@@ -61,6 +62,7 @@ export function ReviewList({
               ...(filters.systemId ? { systemId: filters.systemId } : {}),
               ...(filters.openFindings ? { openFindings: true } : {}),
               ...(filters.q ? { q: filters.q } : {}),
+              ...(filters.project !== 'all' ? { project: filters.project } : {}),
               page: filters.page,
               limit: pageSize,
             },
@@ -121,6 +123,7 @@ export function ReviewList({
           options={[{ value: 'all', label: t('all') }, ...gates.map((g) => ({ value: g.id, label: g.name }))]}
           onChange={(gateId) => set({ gateId })}
         />
+        <ProjectFilter value={filters.project} onChange={(project) => set({ project })} />
         <label className="ml-1 inline-flex h-9 items-center gap-2 text-[13px] text-muted">
           <input
             type="checkbox"
@@ -205,6 +208,7 @@ export function ReviewList({
                     <span className="mt-0.5 block truncate text-xs text-muted">
                       <span className="font-mono sm:hidden">{item.code} · </span>
                       {item.system.name} · {item.cycle.name}
+                      {item.project ? ` · ${item.project.name}` : ''}
                     </span>
                   </td>
                   <td className="hidden truncate px-4 py-3 font-bold text-brand md:table-cell">

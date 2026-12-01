@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { ProjectSelect } from '@/shared/ui/project-select'
 import { cn } from '@/shared/lib/cn'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
@@ -44,6 +45,7 @@ export function NewAdrForm({
       : { kind: 'common' }
   const [scope, setScope] = useState<Scope>(initialScope)
   const [name, setName] = useState('')
+  const [projectCode, setProjectCode] = useState<string | null>(null)
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
   const codes = scope.kind === 'divisions' ? scope.codes : []
@@ -53,7 +55,16 @@ export function NewAdrForm({
     setState('loading')
     setError(null)
     try {
-      const { code } = await unwrap(api.POST('/api/v1/adrs', { body: { area, title: name.trim(), scope } }))
+      const { code } = await unwrap(
+        api.POST('/api/v1/adrs', {
+          body: {
+            area,
+            title: name.trim(),
+            scope,
+            ...(projectCode && codes.includes(projectCode.split('/')[0] as ScopeCode) ? { projectCode } : {}),
+          },
+        }),
+      )
       setState('success')
       router.push(`/adrs/${code}/edit`)
     } catch (cause) {
@@ -145,6 +156,10 @@ export function NewAdrForm({
             })}
         </div>
       </fieldset>
+
+      {codes.length > 0 ? (
+        <ProjectSelect divisions={codes} value={projectCode} onChange={setProjectCode} />
+      ) : null}
 
       <SpringyInput
         label={t('titleField')}

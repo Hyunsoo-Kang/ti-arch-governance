@@ -15,6 +15,8 @@ export interface ReviewListFilter {
   needsReview?: boolean | undefined
   openFindings?: boolean | undefined
   q?: string | undefined
+  /** 007: `{부문}/{코드}` 또는 none */
+  project?: string | undefined
   page: number
   limit: number
 }
@@ -109,6 +111,11 @@ export class ReviewQueries {
     if (filter.systemId) review.systemId = { in: await this.store.systemFamily(filter.systemId) }
     where.push({ review })
     if (filter.division) where.push({ divisions: { some: { division: { code: filter.division } } } })
+    if (filter.project === 'none') where.push({ projectId: null })
+    else if (filter.project) {
+      const [division, code] = filter.project.split('/')
+      where.push({ project: { code: code ?? '', division: { code: division ?? '' } } })
+    }
     const q = filter.q?.trim()
     if (q)
       where.push({

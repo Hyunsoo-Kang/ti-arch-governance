@@ -1,5 +1,9 @@
 import {
   BookOpenText,
+  Bot,
+  FolderKanban,
+  MessagesSquare,
+  SlidersHorizontal,
   CalendarRange,
   ClipboardList,
   Gauge,
@@ -36,4 +40,8 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   assessments: ShieldCheck,
   campaigns: CalendarRange,
   templates: ClipboardList,
+  advisor: Bot,
+  advisorHistory: MessagesSquare,
+  projects: FolderKanban,
+  aiSettings: SlidersHorizontal,
 }

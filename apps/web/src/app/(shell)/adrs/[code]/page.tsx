@@ -507,7 +507,14 @@ export default async function AdrPage({
             <h2 id="meta-title" className="text-base font-black text-brand">
               {tm('title')}
             </h2>
-            <MetadataEditor detail={detail} editable={version.permissions.metadata} />
+            <MetadataEditor
+              detail={detail}
+              editable={version.permissions.metadata}
+              project={{
+                current: detail.project,
+                divisions: version.scope.kind === 'common' ? [] : (version.scope.codes ?? []),
+              }}
+            />
             {version.permissions.deprecate && isCurrent ? (
               <div className="border-t pt-3">
                 <DeprecateDialog area="adrs" version={version} approved={version.status === 'approved'} />

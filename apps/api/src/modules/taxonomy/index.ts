@@ -22,3 +22,11 @@ export {
 export { normalizeTechName } from './domain/technology.js'
 export { SystemService, type SystemView } from './application/system.service.js'
 export { SystemRefDto } from './presentation/dto/system.dto.js'
+export {
+  ProjectService,
+  projectEtag,
+  type ProjectRefView,
+  type ProjectView,
+} from './application/project.service.js'
+export { ProjectRefDto } from './presentation/dto/project.dto.js'
+export { parseProjectKey, projectKey } from './domain/project.js'

@@ -27,6 +27,8 @@ export interface ArtifactListFilter {
   needsReview?: boolean | undefined
   termIds?: string[] | undefined
   tags?: string[] | undefined
+  /** `{부문}/{코드}` 또는 `none`(프로젝트 없음) */
+  project?: string | undefined
   cursor?: string | undefined
   limit: number
 }
@@ -54,6 +56,11 @@ export class ListArtifactsQuery {
     if (filter.needsReview) where.push({ versions: { some: { needsReviewSince: { not: null } } } })
     for (const termId of filter.termIds ?? []) where.push({ terms: { some: { termId } } })
     for (const name of filter.tags ?? []) where.push({ tags: { some: { tag: { name } } } })
+    if (filter.project === 'none') where.push({ projectId: null })
+    else if (filter.project) {
+      const [division, code] = filter.project.split('/')
+      where.push({ project: { code: code ?? '', division: { code: division ?? '' } } })
+    }
     const draftVisible: Prisma.ArtifactWhereInput[] =
       scope.kind === 'scoped'
         ? [

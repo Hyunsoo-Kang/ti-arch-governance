@@ -1,4 +1,5 @@
 import { Inject, Module, type OnModuleInit } from '@nestjs/common'
+import { ReviewDigests } from './application/review-digests.js'
 import {
   ArtifactsModule,
   COMMENT_POLICIES,
@@ -48,6 +49,7 @@ import { ReviewsController } from './presentation/reviews.controller.js'
   imports: [ArtifactsModule, UsersModule, InboxModule, ReviewsModule, TaxonomyModule, BaselinesModule],
   controllers: [ReviewsController, GatesController, ReviewCronController],
   providers: [
+    ReviewDigests,
     Citations,
     GatesService,
     CyclesService,
@@ -64,7 +66,7 @@ import { ReviewsController } from './presentation/reviews.controller.js'
     { provide: REVIEW_STORE, useClass: PrismaReviewStore },
     { provide: FINDING_STORE, useClass: PrismaFindingStore },
   ],
-  exports: [ReviewEvidence],
+  exports: [ReviewEvidence, ReviewDigests],
 })
 export class GateReviewsModule implements OnModuleInit {
   constructor(

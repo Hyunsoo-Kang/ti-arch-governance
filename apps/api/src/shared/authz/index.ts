@@ -1,6 +1,7 @@
 export {
   authorize,
   authorizeAdmin,
+  canManageProject,
   readScope,
   requireAdmin,
   seesReviewProgressOnly,

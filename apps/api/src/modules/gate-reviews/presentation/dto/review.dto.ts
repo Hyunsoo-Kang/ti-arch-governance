@@ -1,4 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { PROJECT_FILTER, PROJECT_KEY } from '../../../../shared/http/project-key.js'
+import { ProjectRefDto } from '../../../taxonomy/index.js'
 import { Transform, Type } from 'class-transformer'
 import {
   ArrayMaxSize,
@@ -297,6 +299,10 @@ export class CreateReviewDto {
   newCycle?: NewCycleDto
 
   @ApiPropertyOptional({ maxLength: 120 }) @IsOptional() @IsString() @MaxLength(120) title?: string
+  @ApiPropertyOptional({ description: '007 프로젝트 `{부문}/{코드}`' })
+  @IsOptional()
+  @Matches(PROJECT_KEY)
+  projectCode?: string
 }
 
 export class CreatedReviewDto {
@@ -438,6 +444,7 @@ export class ReviewProgressDto {
   @ApiProperty({ type: ReviewSystemRefDto }) system: ReviewSystemRefDto
   @ApiProperty({ type: CycleDto }) cycle: CycleDto
   @ApiProperty({ type: GateRefDto }) gate: GateRefDto
+  @ApiProperty({ type: ProjectRefDto, nullable: true }) project: ProjectRefDto | null
   @ApiProperty({ enum: PROGRESS_STATUSES }) status: (typeof PROGRESS_STATUSES)[number]
   @ApiProperty({ type: Number, nullable: true }) currentStage: number | null
   @ApiProperty() stageCount: number
@@ -500,6 +507,10 @@ export class ListReviewsQueryDto {
   @ApiPropertyOptional() @IsOptional() @Transform(toBool) @IsBoolean() needsReview?: boolean
   @ApiPropertyOptional() @IsOptional() @Transform(toBool) @IsBoolean() openFindings?: boolean
   @ApiPropertyOptional({ maxLength: 100 }) @IsOptional() @IsString() @MaxLength(100) q?: string
+  @ApiPropertyOptional({ description: '007 프로젝트 `{부문}/{코드}` 또는 none' })
+  @IsOptional()
+  @Matches(PROJECT_FILTER)
+  project?: string
   @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number
   @ApiPropertyOptional({ default: 20 })
   @IsOptional()

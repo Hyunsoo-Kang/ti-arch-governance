@@ -45,3 +45,41 @@ export function parseCitation(value: string): Citation | null {
   if (!match?.[1] || !match[2] || !parseCode(match[1])) return null
   return { code: match[1], versionNo: Number(match[2]) }
 }
+
+/** 산출물 안의 항목 키 종류: 기준선 항목 `#n`, 리뷰 체크리스트 `C-n`·지적 `F-n`, 평가 항목 `K-n`·기준선 대조 `B-n`·시정 조치 `A-n` */
+export type ItemKind = '#' | 'C' | 'F' | 'K' | 'B' | 'A'
+
+const ITEM_KINDS: Record<ArtifactType, readonly ItemKind[]> = {
+  PRN: [],
+  BSL: ['#'],
+  ADR: [],
+  REV: ['C', 'F'],
+  CMP: ['K', 'B', 'A'],
+}
+
+const ITEM_CITATION = /^(\S+@v[1-9]\d*)(?: (?:#([1-9]\d*)|([CFKBA])-([1-9]\d*)))?$/
+
+export interface ItemCitation extends Citation {
+  item: { kind: ItemKind; no: number } | null
+}
+
+/** `CODE@vN`에 선택 항목 키를 붙인 인용(007 research R5). 산출물 종류에 없는 항목 키는 거부한다 */
+export function parseItemCitation(value: string): ItemCitation | null {
+  const match = ITEM_CITATION.exec(value.trim())
+  if (!match?.[1]) return null
+  const base = parseCitation(match[1])
+  if (!base) return null
+  const kind: ItemKind | null = match[2] ? '#' : ((match[3] as ItemKind | undefined) ?? null)
+  if (!kind) return { ...base, item: null }
+  const type = parseCode(base.code)?.type
+  if (!type || !ITEM_KINDS[type].includes(kind)) return null
+  return { ...base, item: { kind, no: Number(match[2] ?? match[4]) } }
+}
+
+export function formatItemCitation(citation: ItemCitation): string {
+  const base = formatCitation(citation.code, citation.versionNo)
+  if (!citation.item) return base
+  return citation.item.kind === '#'
+    ? `${base} #${citation.item.no}`
+    : `${base} ${citation.item.kind}-${citation.item.no}`
+}

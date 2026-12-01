@@ -1,0 +1,262 @@
+/// 007 AI 아키텍처 권고·초안 점검(data-model §3). 사람·행위자 열은 다른 모듈처럼 FK 없이 uuid로 둔다
+
+enum AiRequestKind {
+  advice
+  draft_check
+}
+
+enum AiRequestStatus {
+  queued
+  scoping
+  awaiting_scope
+  researching
+  verifying
+  completed
+  failed
+  canceled
+}
+
+enum AiFailure {
+  timeout
+  provider_error
+  invalid_output
+}
+
+enum AiFeedback {
+  helpful
+  not_helpful
+}
+
+enum AiMediaType {
+  pdf
+  docx
+  pptx
+  png
+  jpeg
+}
+
+enum AiSendMode {
+  original
+  masked_text
+}
+
+enum AiAttachmentStatus {
+  uploaded
+  ready
+  rejected
+}
+
+enum AiAgentPhase {
+  scoping
+  research
+}
+
+enum AiFindingCategory {
+  baseline_conflict
+  missing_ground
+  weak_answer
+  design_mismatch
+  weak_alternatives
+}
+
+enum AiFindingSource {
+  system
+  ai
+}
+
+enum AiFindingResolution {
+  open
+  applied
+  dismissed
+}
+
+enum AiApplicationAction {
+  adr_draft_created
+  ground_added
+}
+
+enum AiProvider {
+  anthropic
+  google
+}
+
+/// 권고·초안 점검 요청(data-model AiRequest)
+model AiRequest {
+  id               String          @id @default(uuid(7)) @db.Uuid
+  kind             AiRequestKind
+  requesterId      String          @map("requester_id") @db.Uuid
+  status           AiRequestStatus @default(queued)
+  failure          AiFailure?
+  requirementText  String          @default("") @map("requirement_text")
+  redactions       Json            @default("{}")
+  divisionId       String?         @map("division_id") @db.Uuid
+  projectId        String?         @map("project_id") @db.Uuid
+  systemId         String?         @map("system_id") @db.Uuid
+  areas            ArchitectArea[] @default([])
+  proposedScope    Json?           @map("proposed_scope")
+  targetVersionId  String?         @map("target_version_id") @db.Uuid
+  inputHash        String          @map("input_hash") @db.Char(64)
+  regenerateOfId   String?         @map("regenerate_of") @db.Uuid
+  provider         String?         @db.VarChar(20)
+  model            String?         @db.VarChar(80)
+  promptVersion    String          @default("") @map("prompt_version") @db.VarChar(20)
+  fallbackUsed     Boolean         @default(false) @map("fallback_used")
+  toolCallCount    Int             @default(0) @map("tool_call_count")
+  limitReached     Boolean         @default(false) @map("limit_reached")
+  groundsAsOf      DateTime?       @map("grounds_as_of") @db.Timestamptz
+  excludedByPolicy Int             @default(0) @map("excluded_by_policy")
+  lastProgressAt   DateTime        @default(now()) @map("last_progress_at") @db.Timestamptz
+  startedAt        DateTime?       @map("started_at") @db.Timestamptz
+  finishedAt       DateTime?       @map("finished_at") @db.Timestamptz
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  feedback         AiFeedback?
+  feedbackComment  String?         @map("feedback_comment") @db.VarChar(500)
+  feedbackAt       DateTime?       @map("feedback_at") @db.Timestamptz
+
+  division      Division?        @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+  project       Project?         @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  system        System?          @relation(fields: [systemId], references: [id], onDelete: Restrict)
+  targetVersion ArtifactVersion? @relation("ai_request_target", fields: [targetVersionId], references: [id], onDelete: Restrict)
+  regenerateOf  AiRequest?       @relation("ai_regenerate", fields: [regenerateOfId], references: [id], onDelete: Restrict)
+  regenerations AiRequest[]      @relation("ai_regenerate")
+  attachments   AiAttachment[]
+  toolCalls     AiToolCall[]
+  advice        AiAdvice?
+  findings      AiDraftFinding[]
+  applications  AiApplication[]
+
+  @@index([requesterId, createdAt(sort: Desc)], map: "ai_request_requester_idx")
+  @@index([targetVersionId, createdAt(sort: Desc)], map: "ai_request_target_idx")
+  @@index([inputHash, finishedAt], map: "ai_request_input_hash_idx")
+  @@index([status], map: "ai_request_active_idx", where: raw("finished_at IS NULL"))
+  @@map("ai_request")
+}
+
+/// 요구사항 첨부(data-model AiAttachment). 원본은 객체 저장소, 여기는 메타데이터만
+model AiAttachment {
+  id                String             @id @default(uuid(7)) @db.Uuid
+  requestId         String?            @map("request_id") @db.Uuid
+  uploaderId        String             @map("uploader_id") @db.Uuid
+  storageKey        String             @unique(map: "ai_attachment_storage_key_key") @map("storage_key")
+  fileName          String             @map("file_name") @db.VarChar(200)
+  mediaType         AiMediaType        @map("media_type")
+  sizeBytes         Int                @map("size_bytes")
+  pageCount         Int?               @map("page_count")
+  sha256            String?            @db.Char(64)
+  hasImages         Boolean            @default(false) @map("has_images")
+  textRedactions    Json               @default("{}") @map("text_redactions")
+  pdfTextPersonal   Boolean            @default(false) @map("pdf_text_personal")
+  sendMode          AiSendMode         @default(original) @map("send_mode")
+  confirmedUnmasked Boolean            @default(false) @map("confirmed_unmasked")
+  status            AiAttachmentStatus @default(uploaded)
+  rejectReason      String?            @map("reject_reason") @db.VarChar(40)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+
+  request AiRequest? @relation(fields: [requestId], references: [id], onDelete: Restrict)
+
+  @@index([requestId], map: "ai_attachment_request_idx")
+  @@index([uploaderId, createdAt], map: "ai_attachment_uploader_idx")
+  @@map("ai_attachment")
+}
+
+/// 에이전트 도구 호출(data-model AiToolCall). returned_citations가 인용 검증의 seen 집합
+model AiToolCall {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  requestId         String       @map("request_id") @db.Uuid
+  seq               Int
+  phase             AiAgentPhase
+  tool              String       @db.VarChar(40)
+  args              Json         @default("{}")
+  returnedCitations String[]     @default([]) @map("returned_citations")
+  excludedByPolicy  Int          @default(0) @map("excluded_by_policy")
+  truncated         Boolean      @default(false)
+  durationMs        Int          @default(0) @map("duration_ms")
+  error             String?      @db.VarChar(300)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  request AiRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, seq], map: "ai_tool_call_request_seq_key")
+  @@map("ai_tool_call")
+}
+
+/// 검증된 권고 결과(data-model AiAdvice, 본문 advice@1)
+model AiAdvice {
+  requestId        String @id @map("request_id") @db.Uuid
+  body             Json
+  citationTotal    Int    @default(0) @map("citation_total")
+  citationVerified Int    @default(0) @map("citation_verified")
+  citationRemoved  Int    @default(0) @map("citation_removed")
+
+  request AiRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("ai_advice")
+}
+
+/// 초안 점검 지적(data-model AiDraftFinding)
+model AiDraftFinding {
+  id              String              @id @default(uuid(7)) @db.Uuid
+  requestId       String              @map("request_id") @db.Uuid
+  seq             Int
+  category        AiFindingCategory
+  source          AiFindingSource
+  location        String              @db.VarChar(40)
+  message         String              @db.VarChar(800)
+  citations       Json                @default("[]")
+  suggestedGround String?             @map("suggested_ground")
+  resolution      AiFindingResolution @default(open)
+  resolvedBy      String?             @map("resolved_by") @db.Uuid
+  resolvedAt      DateTime?           @map("resolved_at") @db.Timestamptz
+
+  request AiRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, seq], map: "ai_draft_finding_request_seq_key")
+  @@map("ai_draft_finding")
+}
+
+/// AI 제안 반영 출처(data-model AiApplication, FR-019)
+model AiApplication {
+  id              String              @id @default(uuid(7)) @db.Uuid
+  requestId       String              @map("request_id") @db.Uuid
+  action          AiApplicationAction
+  targetVersionId String              @map("target_version_id") @db.Uuid
+  claimKeys       String[]            @default([]) @map("claim_keys")
+  citation        String?
+  actorId         String              @map("actor_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  request       AiRequest       @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  targetVersion ArtifactVersion @relation("ai_application_target", fields: [targetVersionId], references: [id], onDelete: Restrict)
+
+  @@index([targetVersionId], map: "ai_application_target_idx")
+  @@index([requestId], map: "ai_application_request_idx")
+  @@map("ai_application")
+}
+
+/// AI 설정 한 행(data-model AiSettings). 제공자 키는 환경 변수에만 둔다
+model AiSettings {
+  id               Int         @id @default(1)
+  enabled          Boolean     @default(true)
+  primaryProvider  AiProvider  @default(anthropic) @map("primary_provider")
+  primaryModel     String      @default("claude-sonnet-5-5") @map("primary_model") @db.VarChar(80)
+  fallbackProvider AiProvider? @map("fallback_provider")
+  fallbackModel    String?     @map("fallback_model") @db.VarChar(80)
+  dailyLimit       Int         @default(20) @map("daily_limit")
+  version          Int         @default(0)
+  updatedBy        String?     @map("updated_by") @db.Uuid
+  updatedAt        DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("ai_settings")
+}
+
+/// 부문별 외부 전송 허용(data-model AiDivisionPolicy). 행이 없으면 허용
+model AiDivisionPolicy {
+  divisionId       String   @id @map("division_id") @db.Uuid
+  externalTransfer Boolean  @default(true) @map("external_transfer")
+  updatedBy        String   @map("updated_by") @db.Uuid
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  division Division @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+
+  @@map("ai_division_policy")
+}

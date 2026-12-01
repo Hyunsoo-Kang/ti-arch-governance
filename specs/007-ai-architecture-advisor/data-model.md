@@ -52,7 +52,7 @@
 | kind | enum `ai_request_kind` (`advice`, `draft_check`) | |
 | requester_id | uuid → app_user | |
 | status | enum `ai_request_status` | 아래 상태 전이 |
-| failure | enum `ai_failure`? (`timeout`, `provider_error`, `invalid_output`, `no_grounds`) | `failed`일 때 |
+| failure | enum `ai_failure`? (`timeout`, `provider_error`, `invalid_output`) | `failed`일 때. 검증된 근거 0개는 실패가 아니라 `completed` + `noVerifiedGrounds` |
 | requirement_text | text | **가린 뒤**의 요구사항(최대 3만 자). draft_check는 빈 문자열 |
 | redactions | jsonb | `{ phone: n, email: n, rrn: n, card: n, account: n, image_unmasked: bool }` |
 | division_id | uuid? → division | 확정 범위. `awaiting_scope` 전에는 null 가능 |

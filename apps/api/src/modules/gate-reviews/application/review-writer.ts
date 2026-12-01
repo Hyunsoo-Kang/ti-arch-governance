@@ -4,7 +4,7 @@ import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
-import { ArtifactKernel, ArtifactReader, formatCitation } from '../../artifacts/index.js'
+import { ArtifactKernel, ArtifactReader, formatCitation, ArtifactProjects } from '../../artifacts/index.js'
 import { insideArea, REVIEW_REPOSITORY, type ReviewRepository } from '../../reviews/index.js'
 import { TechnologyService } from '../../taxonomy/index.js'
 import {
@@ -32,6 +32,8 @@ export interface CreateReviewInput {
   cycleId?: string | undefined
   newCycle?: CycleInput | undefined
   title?: string | undefined
+  /** 007 프로젝트 `{부문}/{코드}` */
+  projectCode?: string | undefined
 }
 
 export interface ReviewDraftChange {
@@ -74,6 +76,7 @@ export class ReviewWriter {
     @Inject(Citations) private readonly citations: Citations,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
+    @Inject(ArtifactProjects) private readonly projects: ArtifactProjects,
   ) {}
 
   /** 리뷰 초안(FR-006~FR-008): (회차, 게이트)당 하나, 게이트의 현재 템플릿을 고정한다 */
@@ -128,6 +131,7 @@ export class ReviewWriter {
           cycleId: cycle.id,
           gateId: gate.id,
         })
+        if (input.projectCode) await this.projects.assign(actor, code, input.projectCode)
         await this.reviews.addEditor(artifact.latest.id, actor.userId)
         await this.audit.record({
           action: 'rev.created',

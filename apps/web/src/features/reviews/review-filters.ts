@@ -8,6 +8,8 @@ export interface ReviewFilters {
   systemId: string | null
   openFindings: boolean
   q: string
+  /** 007: all · none · `{부문}/{코드}` */
+  project: string
   page: number
 }
 
@@ -28,6 +30,7 @@ export function filtersFrom(query: Record<string, string | string[] | undefined>
     systemId: one('system') ?? null,
     openFindings: one('open') === '1',
     q: one('q') ?? '',
+    project: one('project') ?? 'all',
     page: Number.isInteger(page) && page > 0 ? page : 1,
   }
 }
@@ -40,6 +43,7 @@ export function urlOf(f: ReviewFilters): string {
   if (f.systemId) params.set('system', f.systemId)
   if (f.openFindings) params.set('open', '1')
   if (f.q) params.set('q', f.q)
+  if (f.project !== 'all') params.set('project', f.project)
   if (f.page > 1) params.set('page', String(f.page))
   const query = params.toString()
   return query ? `/reviews?${query}` : '/reviews'

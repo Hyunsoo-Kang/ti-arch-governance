@@ -349,6 +349,29 @@ export class TechnologyService {
     })
   }
 
+  /**
+   * 이름·별칭(정규화 일치)으로 기술을 찾는다(007 에이전트 도구). 병합된 기술은 남는 기술로. 못 찾은 이름은 빠진다.
+   */
+  async matchNames(names: readonly string[]): Promise<Map<string, { id: string; name: string }>> {
+    const keys = new Map(
+      names.map((n) => [n, normalizeTechName(n.trim())] as const).filter(([, k]) => k.length > 0),
+    )
+    if (keys.size === 0) return new Map()
+    const wanted = [...new Set(keys.values())]
+    const fields = { id: true, name: true } as const
+    const rows = await this.db.client.technology.findMany({
+      where: { OR: [{ normalizedName: { in: wanted } }, { normalizedAliases: { hasSome: wanted } }] },
+      select: { ...fields, normalizedName: true, normalizedAliases: true, mergedInto: { select: fields } },
+    })
+    const result = new Map<string, { id: string; name: string }>()
+    for (const [name, key] of keys) {
+      const row =
+        rows.find((r) => r.normalizedName === key) ?? rows.find((r) => r.normalizedAliases.includes(key))
+      if (row) result.set(name, row.mergedInto ?? { id: row.id, name: row.name })
+    }
+    return result
+  }
+
   /** 기술 id들을 최종(병합 해석) 기술로 바꾼다. 모르는 id는 그대로 둔다. */
   async resolve(ids: readonly string[]): Promise<Map<string, ResolvedTechnology>> {
     const unique = [...new Set(ids)]

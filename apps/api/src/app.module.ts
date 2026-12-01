@@ -1,4 +1,5 @@
 import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common'
+import { AdvisorModule } from './modules/advisor/index.js'
 import { ArtifactsModule } from './modules/artifacts/index.js'
 import { AuditModule } from './modules/audit/index.js'
 import { AuthModule } from './modules/auth/index.js'
@@ -40,6 +41,7 @@ import { TraceMiddleware } from './shared/request-context/trace.middleware.js'
     DecisionsModule,
     GateReviewsModule,
     ComplianceModule,
+    AdvisorModule,
   ],
 })
 export class AppModule implements NestModule {

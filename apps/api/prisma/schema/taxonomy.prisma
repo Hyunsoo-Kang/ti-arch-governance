@@ -137,8 +137,53 @@ model System {
   reviews               Review[]
   complianceAssessments ComplianceAssessment[]
   complianceTargets     ComplianceCampaignTarget[]
+  projects              ProjectSystem[]
+  aiRequests            AiRequest[]
 
   @@index([normalizedAliases], type: Gin, map: "system_normalized_aliases_idx")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "system_name_trgm")
   @@map("system")
+}
+
+enum ProjectStatus {
+  active
+  closed
+}
+
+/// 007 프로젝트(data-model Project). 부문 안에서 코드가 고유한 기준 데이터, 지우지 않고 종료만 한다(research R9)
+model Project {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  divisionId  String        @map("division_id") @db.Uuid
+  code        String        @db.VarChar(20)
+  name        String        @db.VarChar(80)
+  description String?       @db.VarChar(500)
+  startsOn    DateTime?     @map("starts_on") @db.Date
+  endsOn      DateTime?     @map("ends_on") @db.Date
+  status      ProjectStatus @default(active)
+  version     Int           @default(0)
+  createdBy   String        @map("created_by") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  division   Division        @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+  systems    ProjectSystem[]
+  artifacts  Artifact[]
+  aiRequests AiRequest[]
+
+  @@unique([divisionId, code], map: "project_division_code_key")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "project_name_trgm")
+  @@map("project")
+}
+
+/// 프로젝트 관련 시스템(data-model ProjectSystem). 다른 부문 시스템도 된다
+model ProjectSystem {
+  projectId String @map("project_id") @db.Uuid
+  systemId  String @map("system_id") @db.Uuid
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  system  System  @relation(fields: [systemId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, systemId])
+  @@index([systemId], map: "project_system_system_idx")
+  @@map("project_system")
 }

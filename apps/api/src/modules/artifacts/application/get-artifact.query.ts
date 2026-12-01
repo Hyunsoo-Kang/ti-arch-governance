@@ -3,7 +3,7 @@ import type { Subject } from '../../../shared/authz/index.js'
 import { can, resourceOf } from './artifact-access.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { ArtifactReader, userRef } from './artifact-reader.js'
-import { type ArtifactDetailView, etagOf } from './artifact-views.js'
+import { type ArtifactDetailView, etagOf, projectRefOf, projectSelect } from './artifact-views.js'
 
 @Injectable()
 export class GetArtifactQuery {
@@ -16,7 +16,7 @@ export class GetArtifactQuery {
     const { artifact, versions } = await this.reader.visible(actor, code)
     const s = artifact.snapshot
     const latest = versions[versions.length - 1] ?? artifact.latest
-    const [users, divisions, terms, tags] = await Promise.all([
+    const [users, divisions, terms, tags, own] = await Promise.all([
       this.reader.users([s.authorId, s.ownerId]),
       this.reader.divisions(s.divisionCodes),
       this.db.client.artifactTerm.findMany({
@@ -28,6 +28,10 @@ export class GetArtifactQuery {
         where: { artifactId: s.id },
         select: { tag: { select: { id: true, name: true } } },
         orderBy: { tag: { name: 'asc' } },
+      }),
+      this.db.client.artifact.findUniqueOrThrow({
+        where: { id: s.id },
+        select: { project: { select: projectSelect } },
       }),
     ])
     const approvedVisible = versions.some((v) => v.versionNo === s.approvedVersionNo)
@@ -50,6 +54,7 @@ export class GetArtifactQuery {
       })),
       terms: terms.map((t) => t.term),
       tags: tags.map((t) => t.tag),
+      project: projectRefOf(own.project),
       readOnly: !can(actor, 'artifact.write', resourceOf(s, latest)),
       etag: etagOf(s.lock),
     }

@@ -33,6 +33,9 @@ model Division {
   assignments RoleAssignment[]
   artifacts   ArtifactDivision[]
   systems     System[]
+  projects    Project[]
+  aiPolicy    AiDivisionPolicy?
+  aiRequests  AiRequest[]
 
   @@map("division")
 }

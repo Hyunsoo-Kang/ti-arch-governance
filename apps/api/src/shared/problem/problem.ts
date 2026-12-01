@@ -68,6 +68,11 @@ const catalog: Record<ErrorCode | 'internal', { status: number; title: string }>
     status: 409,
     title: '결재 요청 이후 기준선 대조 결과가 바뀌었습니다. 평가 담당에게 돌려보냈습니다',
   },
+  'ai-disabled': { status: 503, title: 'AI 기능이 꺼져 있습니다. 기존 권고는 계속 볼 수 있습니다' },
+  'ai-quota-exceeded': { status: 429, title: '오늘 AI 요청 한도를 모두 썼습니다' },
+  'ai-unavailable': { status: 503, title: 'AI 제공자를 지금 쓸 수 없습니다. 잠시 후 다시 시도해 주세요' },
+  'attachment-rejected': { status: 422, title: '올릴 수 없는 파일입니다' },
+  'scope-required': { status: 409, title: '범위 확인을 기다리는 요청이 아닙니다' },
   'rate-limited': { status: 429, title: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요' },
   internal: { status: 500, title: '일시적인 오류가 발생했습니다' },
 }

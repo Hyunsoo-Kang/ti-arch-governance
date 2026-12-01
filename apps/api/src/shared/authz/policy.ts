@@ -44,6 +44,9 @@ const ADMIN_ACTION_ROLES: Record<AdminAction, readonly Role[]> = {
   // 006: 회차·평가표·결재선 틀은 관리자·아키텍트(FR-001·FR-005). 아키텍트 회차는 자기 부문만(모듈이 검사)
   'compliance.campaign.manage': ['admin', 'architect'],
   'compliance.template.edit': ['admin', 'architect'],
+  // 007: 프로젝트는 관리자·아키텍트(아키텍트는 자기 부문만, canManageProject), AI 설정은 관리자(FR-023)
+  'project.manage': ['admin', 'architect'],
+  'ai.manage': ['admin'],
 }
 
 function rolesIn(subject: Subject, division: DivisionCode): Assignment[] {
@@ -163,6 +166,12 @@ export function readScope(subject: Subject): ReadScope {
     approvedIn: [...approvedIn],
     unapprovedIn: [...unapprovedIn],
   }
+}
+
+/** 프로젝트 등록·수정·종료(007 FR-030): 관리자, 또는 그 부문의 아키텍트(영역 무관) */
+export function canManageProject(subject: Subject, divisionCode: DivisionCode): boolean {
+  if (!subject.active) return false
+  return hasRole(subject, 'admin') || isDivisionArchitect(subject, [divisionCode])
 }
 
 export function requireAdmin(subject: Subject, action: AdminAction): void {

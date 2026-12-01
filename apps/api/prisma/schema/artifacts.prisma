@@ -62,8 +62,11 @@ model Artifact {
   referredBy           ArtifactReference[]   @relation("target")
   terms                ArtifactTerm[]
   tags                 ArtifactTag[]
+  projectId            String?               @map("project_id") @db.Uuid
+  project              Project?              @relation(fields: [projectId], references: [id], onDelete: Restrict)
 
   @@index([type], map: "artifact_type_idx")
+  @@index([projectId], map: "artifact_project_idx")
   @@index([searchTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_search_title_trgm")
   @@index([approvedTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_approved_title_trgm")
   @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_search_text_trgm")
@@ -112,6 +115,8 @@ model ArtifactVersion {
   adrTechnologies   AdrTechnology[]         @relation("adr_technologies")
   adrSystems        AdrSystem[]             @relation("adr_systems")
   reviewGroundItems ReviewGroundItem[]      @relation("review_ground_items")
+  aiRequests        AiRequest[]             @relation("ai_request_target")
+  aiApplications    AiApplication[]         @relation("ai_application_target")
   complianceVersion ComplianceVersion?      @relation("compliance_version")
 
   @@unique([artifactId, versionNo])

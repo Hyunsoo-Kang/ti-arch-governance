@@ -46,13 +46,13 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 **Purpose**: 뼈대와 의존성
 
-- [ ] T001 [P] `advisor` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/advisor/advisor.module.ts`, `apps/api/src/modules/advisor/index.ts`, `apps/api/src/app.module.ts`
-- [ ] T002 [P] api 의존성과 설정(R1·R3·R4·R7)
+- [X] T001 [P] `advisor` 모듈 뼈대(빈 모듈·index)와 앱 모듈 등록: `apps/api/src/modules/advisor/advisor.module.ts`, `apps/api/src/modules/advisor/index.ts`, `apps/api/src/app.module.ts`
+- [X] T002 [P] api 의존성과 설정(R1·R3·R4·R7)
   - `ai`, `@ai-sdk/anthropic`, `@ai-sdk/google`, `@vercel/functions`, `unpdf`, `fflate`, `fast-xml-parser` 추가(정확한 버전 고정)
   - 설정 키: `AI_PROVIDER`(`live`·`scripted`), `ANTHROPIC_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `OBJECT_STORAGE`(`supabase`·`local`), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
   - Production에서 `scripted`·`local`이면 기동 거부, 키 값은 로그에 남기지 않음
   - 파일: `apps/api/package.json`, `apps/api/src/shared/config/`, `apps/api/.env.example`
-- [ ] T003 [P] 웹 사이드바·메시지 뼈대
+- [X] T003 [P] 웹 사이드바·메시지 뼈대
   - 메시지 네임스페이스 `advisor`, `projects`
   - 사이드바 "AI 조언" 그룹(새 권고 `/advisor/new`, 내 권고 `/advisor`), 관리 메뉴 "프로젝트"(`/projects`)·"AI 설정"(`/admin/ai`)
   - 파일: `apps/web/src/messages/ko.json`, `apps/web/src/app/(shell)/nav-items.ts`, `apps/web/src/app/(shell)/sidebar.tsx`
@@ -67,20 +67,20 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Tests
 
-- [ ] T004 [P] 정책 단위 테스트: `project.manage`는 관리자와 그 부문 아키텍트만, `ai.manage`는 관리자만. 기존 동작은 그대로: `apps/api/src/shared/authz/policy.spec.ts`
-- [ ] T005 [P] 항목 인용 파싱 단위 테스트(R5): `CODE@vN`, `#n`, `C-n`·`F-n`·`K-n`·`B-n`·`A-n`, 잘못된 키·영역과 안 맞는 키(PRN에 `#n` 등) 거부, 기존 `parseCitation` 회귀: `apps/api/src/modules/artifacts/domain/artifact-code.spec.ts`
-- [ ] T006 [P] 프로젝트 도메인 단위 테스트(R9)
+- [X] T004 [P] 정책 단위 테스트: `project.manage`는 관리자와 그 부문 아키텍트만, `ai.manage`는 관리자만. 기존 동작은 그대로: `apps/api/src/shared/authz/policy.spec.ts`
+- [X] T005 [P] 항목 인용 파싱 단위 테스트(R5): `CODE@vN`, `#n`, `C-n`·`F-n`·`K-n`·`B-n`·`A-n`, 잘못된 키·영역과 안 맞는 키(PRN에 `#n` 등) 거부, 기존 `parseCitation` 회귀: `apps/api/src/modules/artifacts/domain/artifact-code.spec.ts`
+- [X] T006 [P] 프로젝트 도메인 단위 테스트(R9)
   - data-model 인용: `Project.code`(형식·부문 안 고유)·`Project.name`·`Project.description`·`Project.ends_on`(시작일 이후)·`Project.status`(종료 시 새 연결 불가)
   - 산출물 규칙: ADR·REV만 프로젝트 가능, 프로젝트 부문 ∈ 산출물 부문(data-model §2)
   - 파일: `apps/api/src/modules/taxonomy/domain/project.spec.ts`, `apps/api/src/modules/artifacts/domain/artifact-project.spec.ts`
-- [ ] T007 [P] 가림 단위 테스트(R8): 휴대폰·일반 전화·이메일·주민·외국인등록번호(생년월일 검사)·카드(Luhn)·계좌(은행 키워드 근접) 탐지와 표지 치환, 오탐 예(날짜·버전 번호·ADR 코드)는 그대로, 종류별 개수가 `AiRequest.redactions` 키와 같음: `apps/api/src/modules/advisor/domain/redaction.spec.ts`
-- [ ] T008 [P] advisor 도메인 단위 테스트
+- [X] T007 [P] 가림 단위 테스트(R8): 휴대폰·일반 전화·이메일·주민·외국인등록번호(생년월일 검사)·카드(Luhn)·계좌(은행 키워드 근접) 탐지와 표지 치환, 오탐 예(날짜·버전 번호·ADR 코드)는 그대로, 종류별 개수가 `AiRequest.redactions` 키와 같음: `apps/api/src/modules/advisor/domain/redaction.spec.ts`
+- [X] T008 [P] advisor 도메인 단위 테스트
   - 상태 전이: `AiRequest.status`의 허용 전이만(data-model 상태도), `awaiting_scope`는 시간 초과 대상 아님, `AiRequest.failure`는 `failed`일 때만
   - 하루 한도: KST 자정 경계, `AiSettings.daily_limit`
   - 중복 해시: `AiRequest.input_hash`가 가린 요구사항·첨부 지문·범위·대상으로만 결정됨(순서 무관)
   - 범위 우선순위(FR-032): 같은 프로젝트 → 관련 시스템 → 같은 부문 → 전사
   - 파일: `apps/api/src/modules/advisor/domain/request.spec.ts`, `apps/api/src/modules/advisor/domain/quota.spec.ts`, `apps/api/src/modules/advisor/domain/scope.spec.ts`
-- [ ] T009 프로젝트 통합 테스트
+- [X] T009 프로젝트 통합 테스트
   - 등록·수정·종료 권한(관리자·부문 아키텍트 성공, 수행팀 403), 부문 안 코드 중복 409, `If-Match` 충돌 409
   - 영업·수행팀도 같은 부문 프로젝트 목록·상세를 읽음, 다른 부문은 목록에 없음
   - ADR·REV 생성·메타데이터 수정에 `projectCode`: 부문 불일치 422, PRN에 지정 422, 종료된 프로젝트 422, 변경 감사 전후 값
@@ -90,45 +90,45 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Implementation
 
-- [ ] T010 [P] ADR 2건(R15): ADR-0023 AI 제공자와 에이전트 실행(R1·R2·R3·R13), ADR-0024 객체 스토리지(R4), README 목록: `docs/adr/0023-ai-provider-and-agent-execution.md`, `docs/adr/0024-object-storage.md`, `docs/adr/README.md`
-- [ ] T011 프로젝트·커널 스키마와 마이그레이션 `0025_projects`
+- [X] T010 [P] ADR 2건(R15): ADR-0023 AI 제공자와 에이전트 실행(R1·R2·R3·R13), ADR-0024 객체 스토리지(R4), README 목록: `docs/adr/0023-ai-provider-and-agent-execution.md`, `docs/adr/0024-object-storage.md`, `docs/adr/README.md`
+- [X] T011 프로젝트·커널 스키마와 마이그레이션 `0025_projects`
   - data-model 인용: `Project.*`(enum `project_status`, `(division_id, code)` 고유, `version`), `ProjectSystem.*`(복합 PK), `artifact.project_id` + `artifact_project_idx`
   - 파일: `apps/api/prisma/schema/taxonomy.prisma`, `apps/api/prisma/schema/artifacts.prisma`, `apps/api/prisma/migrations/0025_projects/migration.sql`
-- [ ] T012 advisor 스키마와 마이그레이션 `0026_advisor`
+- [X] T012 advisor 스키마와 마이그레이션 `0026_advisor`
   - data-model §3 전 엔터티: `AiRequest`·`AiAttachment`·`AiToolCall`·`AiAdvice`·`AiDraftFinding`·`AiApplication`·`AiSettings`·`AiDivisionPolicy`
   - enum: `ai_request_kind`, `ai_request_status`, `ai_failure`, `ai_feedback`, `ai_media_type`, `ai_send_mode`, 지적 종류·처리·출처
   - 제약·인덱스: `AiToolCall.seq` 요청별 고유, `AiRequest` 인덱스 4개(data-model), `AiSettings.daily_limit` 1~200 CHECK, `AiRequest.requirement_text` 3만 자 CHECK, `AiAttachment.size_bytes` ≤ 20MB CHECK
   - `ai_settings` 기본 행 1개(data-model 기본값)를 마이그레이션에서 넣는다
   - 파일: `apps/api/prisma/schema/advisor.prisma`, `apps/api/prisma/migrations/0026_advisor/migration.sql`
-- [ ] T013 정책 관리 동작 `project.manage`·`ai.manage`와 `users/get-me` 권한 이름: `apps/api/src/shared/authz/actions.ts`, `apps/api/src/shared/authz/policy.ts`, `apps/api/src/modules/users/application/get-me.query.ts`
-- [ ] T014 프로젝트 도메인·서비스·컨트롤러(R9)
+- [X] T013 정책 관리 동작 `project.manage`·`ai.manage`와 `users/get-me` 권한 이름: `apps/api/src/shared/authz/actions.ts`, `apps/api/src/shared/authz/policy.ts`, `apps/api/src/modules/users/application/get-me.query.ts`
+- [X] T014 프로젝트 도메인·서비스·컨트롤러(R9)
   - 도메인 규칙(T006), `ProjectService`(공개: 목록·상세·찾기·코드로 조회), 등록·수정·종료(`If-Match`), 감사 `project.created`·`project.updated`
   - 상세: 그 프로젝트의 ADR·리뷰(영업은 Progress)와 관련 시스템의 최신 평가(006 공개 조회)
   - 시스템 병합 처리에 `project_system` 이동 추가
   - 파일: `apps/api/src/modules/taxonomy/domain/project.ts`, `apps/api/src/modules/taxonomy/application/project.service.ts`, `apps/api/src/modules/taxonomy/infrastructure/prisma-project.repository.ts`, `apps/api/src/modules/taxonomy/presentation/projects.controller.ts`, `apps/api/src/modules/taxonomy/presentation/dto/project.dto.ts`, `apps/api/src/modules/taxonomy/index.ts`
-- [ ] T015 커널 프로젝트 연결(kernel-changes artifacts 표)
+- [X] T015 커널 프로젝트 연결(kernel-changes artifacts 표)
   - 생성·메타데이터 수정의 `projectCode`, 도메인 규칙 `projectAllowed`·부문 포함 검사, 감사 전후 값
   - `ListArtifactsQuery` 필터 `projectCode`(`none` 포함), 요약·상세 응답 `project: ProjectRef?`
   - 파일: `apps/api/src/modules/artifacts/domain/artifact-project.ts`, `apps/api/src/modules/artifacts/application/list-artifacts.query.ts`, `apps/api/src/modules/artifacts/application/update-metadata.handler.ts`, `apps/api/src/modules/artifacts/application/artifact-summary.ts`, `apps/api/src/modules/artifacts/presentation/dto/`
-- [ ] T016 [P] 항목 인용 파서 `parseItemCitation`·`formatItemCitation`과 공개 export(T005): `apps/api/src/modules/artifacts/domain/artifact-code.ts`, `apps/api/src/modules/artifacts/index.ts`
-- [ ] T017 [P] advisor 도메인(T007·T008)
+- [X] T016 [P] 항목 인용 파서 `parseItemCitation`·`formatItemCitation`과 공개 export(T005): `apps/api/src/modules/artifacts/domain/artifact-code.ts`, `apps/api/src/modules/artifacts/index.ts`
+- [X] T017 [P] advisor 도메인(T007·T008)
   - `advice@1`·findings zod 스키마(data-model `AiAdvice.body`, `AiDraftFinding.*` — 제출 도구 입력용과 저장용을 나눔)
   - 상태 전이(`AiRequest.status`·`AiRequest.failure`), 한도, 입력 해시, 범위 우선순위, 가림
   - 파일: `apps/api/src/modules/advisor/domain/advice.ts`, `findings.ts`, `request.ts`, `quota.ts`, `input-hash.ts`, `scope.ts`, `redaction.ts`
-- [ ] T018 포트와 테스트용 어댑터(R1·R3·R4·R14)
+- [X] T018 포트와 테스트용 어댑터(R1·R3·R4·R14)
   - 포트: `AdvisorModel`(메시지·파트·도구 정의 → 단계별 도구 호출·제출), `ObjectStorage`(서명 업로드·다운로드 URL, 읽기, 삭제), `BackgroundRunner`(작업 맡기기)
   - 어댑터: `ScriptedModel`(각본 파일: 도구 호출 순서 → 제출, 오류·시간 초과 각본 포함), `LocalStorage`(파일 시스템 + 개발 전용 업로드 경로, Production 거부), `InlineRunner`(같은 프로세스 비동기)
   - 설정값으로 어댑터를 고르는 모듈 공급자
   - 파일: `apps/api/src/modules/advisor/application/ports.ts`, `apps/api/src/modules/advisor/infrastructure/scripted-model.ts`, `apps/api/src/modules/advisor/infrastructure/local-storage.ts`, `apps/api/src/modules/advisor/infrastructure/inline-runner.ts`, `apps/api/src/modules/advisor/presentation/dev-storage.controller.ts`, `apps/api/src/modules/advisor/advisor.module.ts`
-- [ ] T019 advisor Prisma 저장소(요청·첨부·도구 호출·결과·지적·출처·설정·부문 정책): `apps/api/src/modules/advisor/infrastructure/prisma-advisor.repository.ts`
-- [ ] T020 OpenAPI 재생성(프로젝트·커널 변경)과 생성 클라이언트 갱신: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T021 프로젝트 화면(웹)
+- [X] T019 advisor Prisma 저장소(요청·첨부·도구 호출·결과·지적·출처·설정·부문 정책): `apps/api/src/modules/advisor/infrastructure/prisma-advisor.repository.ts`
+- [X] T020 OpenAPI 재생성(프로젝트·커널 변경)과 생성 클라이언트 갱신: `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T021 프로젝트 화면(웹)
   - 목록(부문·상태 필터, 검색, 번호 페이지네이션)·상세(ADR·리뷰·평가 모음, 관련 시스템)·등록/수정 폼(`SpringDropdown`, 시스템 여러 개 선택)
   - 프로젝트 선택 드롭다운을 ADR·리뷰 작성·메타데이터 편집에 넣는다(부문에 따라 거름, "프로젝트 없음")
   - ADR·리뷰 목록 필터 "프로젝트"(없음 포함)와 목록·상세·인쇄의 프로젝트 칩
   - 파일: `apps/web/src/app/(shell)/projects/page.tsx`, `apps/web/src/app/(shell)/projects/[id]/page.tsx`, `apps/web/src/features/projects/`, `apps/web/src/features/adrs/adr-editor.tsx`, `apps/web/src/features/reviews/review-editor.tsx`, `apps/web/src/features/adrs/adr-list.tsx`, `apps/web/src/features/reviews/review-list.tsx`, `apps/web/src/messages/ko.json`
-- [ ] T022 [P] 프로젝트 시연 데이터 `seed:projects demo`(금융 부문 2개, 관련 시스템·기존 시연 ADR·리뷰 연결, 운영 거부 없음·멱등): `apps/api/scripts/seed-projects.ts`, `apps/api/package.json`
-- [ ] T023 회귀: 002~006 단위·통합·E2E(ADR·리뷰 작성 화면 프로젝트 칸 포함)
+- [X] T022 [P] 프로젝트 시연 데이터 `seed:projects demo`(금융 부문 2개, 관련 시스템·기존 시연 ADR·리뷰 연결, 운영 거부 없음·멱등): `apps/api/scripts/seed-projects.ts`, `apps/api/package.json`
+- [X] T023 회귀: 002~006 단위·통합·E2E(ADR·리뷰 작성 화면 프로젝트 칸 포함)
 
 **Checkpoint**: 프로젝트로 ADR·리뷰를 묶어 볼 수 있고, advisor 스키마·포트가 준비됐다.
 
@@ -143,8 +143,8 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 ### Tests for User Story 1
 
 - [ ] T024 [P] [US1] 에이전트 실행기 단위 테스트(R2, 각본 모델 가짜 저장소): 범위 확인 단계는 범위 도구만 허용, 범위가 주어지면 건너뜀, 도구 30회·120초 한도 → 제출만 허용한 마지막 단계와 `AiRequest.limit_reached`, 제출 없음·스키마 실패 → 한 번 되돌려 보내고 다시 실패면 `AiRequest.failure = invalid_output`, 도구 오류는 에이전트에 오류로 돌려주고 호출 수에 포함: `apps/api/src/modules/advisor/application/agent-runner.spec.ts`
-- [ ] T025 [P] [US1] 기술 판정 후처리 단위 테스트(FR-003): AI "권장" + 기준선 금지 → `basis=baseline`·`conflict=true`, 기준선에 없는 기술 → `basis=ai_opinion`, 기한 지난 퇴출 예정 → avoid 쪽 판정: `apps/api/src/modules/advisor/application/technology-review.spec.ts`
-- [ ] T026 [US1] 통합 테스트(US1): `apps/api/test/integration/advisor.int.spec.ts`
+- [X] T025 [P] [US1] 기술 판정 후처리 단위 테스트(FR-003): AI "권장" + 기준선 금지 → `basis=baseline`·`conflict=true`, 기준선에 없는 기술 → `basis=ai_opinion`, 기한 지난 퇴출 예정 → avoid 쪽 판정: `apps/api/src/modules/advisor/application/technology-review.spec.ts`
+- [X] T026 [US1] 통합 테스트(US1): `apps/api/test/integration/advisor.int.spec.ts`
   - 범위 없이 요청 → 202 → `awaiting_scope`와 `proposedScope` → 범위 확인 → `completed`, 결과 다섯 구역
   - 범위를 주면 범위 확인 없이 `researching`
   - `requirement` 빈 값·3만 자 초과 422(`AiRequest.requirement_text`), 종료된 프로젝트 422
@@ -157,25 +157,25 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Implementation for User Story 1
 
-- [ ] T027 [P] [US1] 영역별 산출물 요약기(R6): 승인본을 도구 출력 모양으로 줄인다. PRN(원칙·근거·함의), BSL(항목 `#n`), ADR(배경·대안·결정·결과·예외·대상 시스템), REV(체크리스트 `C-n`·지적 `F-n`, 영업은 Progress), CMP(`K-n`·`B-n`·등급, 영업은 Progress). 항목 키 목록도 돌려준다(인용 검증에서 재사용). 각 영역 공개 조회만 쓴다: `apps/api/src/modules/advisor/application/artifact-digest.ts`
-- [ ] T028 [US1] 조사 도구(contracts/agent-tools.md 표 전부, 제출 도구 `submit_findings` 제외)
+- [X] T027 [P] [US1] 영역별 산출물 요약기(R6): 승인본을 도구 출력 모양으로 줄인다. PRN(원칙·근거·함의), BSL(항목 `#n`), ADR(배경·대안·결정·결과·예외·대상 시스템), REV(체크리스트 `C-n`·지적 `F-n`, 영업은 Progress), CMP(`K-n`·`B-n`·등급, 영업은 Progress). 항목 키 목록도 돌려준다(인용 검증에서 재사용). 각 영역 공개 조회만 쓴다: `apps/api/src/modules/advisor/application/artifact-digest.ts`
+- [X] T028 [US1] 조사 도구(contracts/agent-tools.md 표 전부, 제출 도구 `submit_findings` 제외)
   - 요청자 `Subject`로 실행, 승인본만, 20건·12KB 자르기와 `AiToolCall.truncated`
   - 호출마다 `AiToolCall`(`tool`·`args`·`returned_citations`·`duration_ms`·`error`) 기록, `AiRequest.tool_call_count`·`AiRequest.last_progress_at` 갱신
   - `check_technologies`는 `BaselineConformance` 결과 그대로
   - 파일: `apps/api/src/modules/advisor/infrastructure/tools/` (`list-divisions.ts`, `find-projects.ts`, `propose-scope.ts`, `search-artifacts.ts`, `get-artifact.ts`, `get-project.ts`, `get-system.ts`, `check-technologies.ts`, `submit-advice.ts`, `registry.ts`)
-- [ ] T029 [P] [US1] 프롬프트(R13, agent-tools "프롬프트 골격"): 범위 확인·권고 시스템 프롬프트와 버전 문자열(`AiRequest.prompt_version`), 데이터 블록 형식: `apps/api/src/modules/advisor/infrastructure/prompts/scoping.md`, `advice.md`, `apps/api/src/modules/advisor/infrastructure/prompts/index.ts`
-- [ ] T030 [US1] 에이전트 실행기(T024): 2단계 루프, 한도, 제출 검증·한 번 되돌림, 단계별 상태 전이(`AiRequest.status`)와 `AiRequest.grounds_as_of`·`started_at`·`finished_at` 기록: `apps/api/src/modules/advisor/application/agent-runner.ts`
-- [ ] T031 [US1] 기술 판정 후처리(T025): 제출된 technologies 구역의 기술을 `BaselineConformance`로 다시 판정해 `basis`·`baselineVerdict`·`conflict` 채움: `apps/api/src/modules/advisor/application/technology-review.ts`
-- [ ] T032 [US1] 요청 서비스
+- [X] T029 [P] [US1] 프롬프트(R13, agent-tools "프롬프트 골격"): 범위 확인·권고 시스템 프롬프트와 버전 문자열(`AiRequest.prompt_version`), 데이터 블록 형식: `apps/api/src/modules/advisor/infrastructure/prompts/scoping.md`, `advice.md`, `apps/api/src/modules/advisor/infrastructure/prompts/index.ts`
+- [X] T030 [US1] 에이전트 실행기(T024): 2단계 루프, 한도, 제출 검증·한 번 되돌림, 단계별 상태 전이(`AiRequest.status`)와 `AiRequest.grounds_as_of`·`started_at`·`finished_at` 기록: `apps/api/src/modules/advisor/application/agent-runner.ts`
+- [X] T031 [US1] 기술 판정 후처리(T025): 제출된 technologies 구역의 기술을 `BaselineConformance`로 다시 판정해 `basis`·`baselineVerdict`·`conflict` 채움: `apps/api/src/modules/advisor/application/technology-review.ts`
+- [X] T032 [US1] 요청 서비스
   - 생성: 입력 검증(`AiRequest.requirement_text`·`AiRequest.areas`), 가림 적용 후 저장(`AiRequest.redactions`), 하루 한도(`AiSettings.daily_limit`), 중복(`AiRequest.input_hash`), 백그라운드 시작
   - 범위 확인·취소·다시 생성(`AiRequest.regenerate_of`)
   - 결과 저장: `AiAdvice.body`(인용 검증은 US2에서 끼움 — 그 전까지는 `seen` 검사만)
   - 상세·폴링 조회: 진행 요약(도구 수·살펴본 수·최근 도구), 읽을 때 시간 초과 처리
   - 파일: `apps/api/src/modules/advisor/application/request.service.ts`, `apps/api/src/modules/advisor/application/request.queries.ts`
-- [ ] T033 [US1] 컨트롤러·DTO·문제 유형(`ai-quota-exceeded`·`ai-disabled`·`ai-unavailable`·`scope-required`), OpenAPI 재생성: `apps/api/src/modules/advisor/presentation/advisor.controller.ts`, `apps/api/src/modules/advisor/presentation/dto/`, `apps/api/src/shared/problem/`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T034 [P] [US1] 완료·범위 확인 알림 `advisor.completed`·`advisor.scope_needed`(앱 안 알림, `InboxService.notify`): `apps/api/src/modules/advisor/application/request-notifier.ts`, `apps/web/src/messages/ko.json`
-- [ ] T035 [US1] 새 권고 화면: 요구사항 입력(남은 글자 수), 부문·프로젝트·시스템·영역 선택(비워 두면 "AI가 범위를 제안합니다" 안내), 오늘 남은 횟수: `apps/web/src/app/(shell)/advisor/new/page.tsx`, `apps/web/src/features/advisor/request-form.tsx`
-- [ ] T036 [US1] 요청 화면(진행·범위 확인·결과)
+- [X] T033 [US1] 컨트롤러·DTO·문제 유형(`ai-quota-exceeded`·`ai-disabled`·`ai-unavailable`·`scope-required`), OpenAPI 재생성: `apps/api/src/modules/advisor/presentation/advisor.controller.ts`, `apps/api/src/modules/advisor/presentation/dto/`, `apps/api/src/shared/problem/`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T034 [P] [US1] 완료·범위 확인 알림 `advisor.completed`·`advisor.scope_needed`(앱 안 알림, `InboxService.notify`): `apps/api/src/modules/advisor/application/request-notifier.ts`, `apps/web/src/messages/ko.json`
+- [X] T035 [US1] 새 권고 화면: 요구사항 입력(남은 글자 수), 부문·프로젝트·시스템·영역 선택(비워 두면 "AI가 범위를 제안합니다" 안내), 오늘 남은 횟수: `apps/web/src/app/(shell)/advisor/new/page.tsx`, `apps/web/src/features/advisor/request-form.tsx`
+- [X] T036 [US1] 요청 화면(진행·범위 확인·결과)
   - 진행: 2초 폴링, 단계 표시(`aria-live`), 살펴본 산출물이 궤도에 떠오르는 조사 그래픽
   - 범위 확인 카드: 제안 부문·프로젝트(또는 새 프로젝트 이름)·이유, 고쳐서 확인·취소
   - 결과: 요약, 다섯 구역 번호 목록(편집형 타이포그래피), 확신도·기준선 근거/AI 의견·충돌을 글자로, 인용 칩 → 오른쪽 서랍 미리보기, 근거 없음 구분, 다시 생성, 한도 도달 표시
@@ -194,14 +194,14 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Tests for User Story 2
 
-- [ ] T037 [P] [US2] 인용 판정 단위 테스트(가짜 조회): 형식 오류·`not_retrieved`·없음/권한 없음 같은 사유·승인 아님·항목 키 없음 → removed, 현재 승인 버전 아님 → superseded(`currentVersionNo`), `grounded`, 확인률·제거 수(`AiAdvice.citation_total`·`AiAdvice.citation_verified`·`AiAdvice.citation_removed`): `apps/api/src/modules/advisor/application/citation-verifier.spec.ts`
-- [ ] T038 [US2] 통합 테스트(US2): 위 사유별 각본 → 응답에 removed ref 없음·개수만, 감사·관리자 조사 기록에는 사유, 검증된 근거 0개 → `noVerifiedGrounds`, 완료 뒤 근거 개정 승인 → 다시 열면 `changedSince`, SC-002(링크 인용 100% 열림): `apps/api/test/integration/advisor.int.spec.ts`
+- [X] T037 [P] [US2] 인용 판정 단위 테스트(가짜 조회): 형식 오류·`not_retrieved`·없음/권한 없음 같은 사유·승인 아님·항목 키 없음 → removed, 현재 승인 버전 아님 → superseded(`currentVersionNo`), `grounded`, 확인률·제거 수(`AiAdvice.citation_total`·`AiAdvice.citation_verified`·`AiAdvice.citation_removed`): `apps/api/src/modules/advisor/application/citation-verifier.spec.ts`
+- [X] T038 [US2] 통합 테스트(US2): 위 사유별 각본 → 응답에 removed ref 없음·개수만, 감사·관리자 조사 기록에는 사유, 검증된 근거 0개 → `noVerifiedGrounds`, 완료 뒤 근거 개정 승인 → 다시 열면 `changedSince`, SC-002(링크 인용 100% 열림): `apps/api/test/integration/advisor.int.spec.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T039 [US2] 인용 검증기(R5): `seen`(요청의 `AiToolCall.returned_citations` 합집합) 검사 → 요청자 권한 재조회 → 승인 시점·현재 승인 → 항목 키(T027 항목 목록). 결과 저장 직전 요청 서비스에 연결: `apps/api/src/modules/advisor/application/citation-verifier.ts`, `apps/api/src/modules/advisor/application/request.service.ts`
-- [ ] T040 [US2] 상세 응답: removed는 `removedCount`로만, 근거 변경(`changedSince`) 계산, 요청자 아닌 감사 권한자에게만 제거 사유: `apps/api/src/modules/advisor/application/request.queries.ts`, `apps/api/src/modules/advisor/presentation/dto/`
-- [ ] T041 [US2] 웹: 결과 머리 근거 확인률 원형 다이얼·제거 수, "현재 승인 v{n} 있음" 배지, 근거 바뀜 표시, "검증된 근거 없음" 상태와 다시 시도 안내: `apps/web/src/features/advisor/advice-header.tsx`, `apps/web/src/features/advisor/claim-item.tsx`
+- [X] T039 [US2] 인용 검증기(R5): `seen`(요청의 `AiToolCall.returned_citations` 합집합) 검사 → 요청자 권한 재조회 → 승인 시점·현재 승인 → 항목 키(T027 항목 목록). 결과 저장 직전 요청 서비스에 연결: `apps/api/src/modules/advisor/application/citation-verifier.ts`, `apps/api/src/modules/advisor/application/request.service.ts`
+- [X] T040 [US2] 상세 응답: removed는 `removedCount`로만, 근거 변경(`changedSince`) 계산, 요청자 아닌 감사 권한자에게만 제거 사유: `apps/api/src/modules/advisor/application/request.queries.ts`, `apps/api/src/modules/advisor/presentation/dto/`
+- [X] T041 [US2] 웹: 결과 머리 근거 확인률 원형 다이얼·제거 수, "현재 승인 v{n} 있음" 배지, 근거 바뀜 표시, "검증된 근거 없음" 상태와 다시 시도 안내: `apps/web/src/features/advisor/advice-header.tsx`, `apps/web/src/features/advisor/claim-item.tsx`
 
 **Checkpoint**: 화면에 링크로 보이는 인용은 모두 실제로 열린다.
 
@@ -215,7 +215,7 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Tests for User Story 3
 
-- [ ] T042 [US3] 통합 테스트(US3): `apps/api/test/integration/advisor.int.spec.ts`
+- [X] T042 [US3] 통합 테스트(US3): `apps/api/test/integration/advisor.int.spec.ts`
   - 영업: 도구 결과(`AiToolCall`)·결과 화면에 REV 응답·지적·CMP 판정 의견 0건, 결과 수준만(SC-003)
   - 부문 전송 끔(`AiDivisionPolicy.external_transfer`) → 그 부문 산출물 없음, `AiRequest.excluded_by_policy` > 0, 전사 공통 산출물은 그대로
   - 개인정보 든 요구사항 → 저장된 `AiRequest.requirement_text`에 원문 없음, 가림 개수 응답
@@ -226,9 +226,9 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Implementation for User Story 3
 
-- [ ] T043 [US3] 전송 정책(R6): 도구 출력 직전 꺼진 부문 산출물 제거·개수(`AiToolCall.excluded_by_policy`, `AiRequest.excluded_by_policy`), 부문 정책 조회 캐시는 요청 단위: `apps/api/src/modules/advisor/application/transfer-policy.ts`, `apps/api/src/modules/advisor/infrastructure/tools/registry.ts`
-- [ ] T044 [US3] 감사(kernel-changes audit 표): `advisor.requested`·`advisor.completed`·`advisor.failed`, 조사 기록 API `GET /advisor/requests/{id}/trace`, 열람 권한(요청자의 현재 부문 읽기 권한 재확인 또는 `audit.read`): `apps/api/src/modules/advisor/application/request.service.ts`, `apps/api/src/modules/advisor/application/request.queries.ts`, `apps/api/src/modules/advisor/presentation/advisor.controller.ts`
-- [ ] T045 [US3] 웹: 가림 개수 안내, "정책으로 제외한 근거 n건", 조사 기록 보기(요청자·감사자), 감사 화면 `advisor.*` 줄 → 요청 상세: `apps/web/src/features/advisor/trace-view.tsx`, `apps/web/src/features/advisor/advice-header.tsx`, `apps/web/src/features/audit/`
+- [X] T043 [US3] 전송 정책(R6): 도구 출력 직전 꺼진 부문 산출물 제거·개수(`AiToolCall.excluded_by_policy`, `AiRequest.excluded_by_policy`), 부문 정책 조회 캐시는 요청 단위: `apps/api/src/modules/advisor/application/transfer-policy.ts`, `apps/api/src/modules/advisor/infrastructure/tools/registry.ts`
+- [X] T044 [US3] 감사(kernel-changes audit 표): `advisor.requested`·`advisor.completed`·`advisor.failed`, 조사 기록 API `GET /advisor/requests/{id}/trace`, 열람 권한(요청자의 현재 부문 읽기 권한 재확인 또는 `audit.read`): `apps/api/src/modules/advisor/application/request.service.ts`, `apps/api/src/modules/advisor/application/request.queries.ts`, `apps/api/src/modules/advisor/presentation/advisor.controller.ts`
+- [X] T045 [US3] 웹: 가림 개수 안내, "정책으로 제외한 근거 n건", 조사 기록 보기(요청자·감사자), 감사 화면 `advisor.*` 줄 → 요청 상세: `apps/web/src/features/advisor/trace-view.tsx`, `apps/web/src/features/advisor/advice-header.tsx`, `apps/web/src/features/audit/`
 
 **Checkpoint**: P1 세 스토리 완료 — 각본 모델로 안전한 권고가 끝까지 돈다.
 

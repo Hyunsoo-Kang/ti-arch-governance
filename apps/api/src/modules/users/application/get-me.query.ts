@@ -32,6 +32,9 @@ export function permissionsOf(subject: Subject): string[] {
       ? ['compliance.campaign.manage', 'compliance.template.edit']
       : []),
     ...(architect ? ['compliance.adhoc'] : []),
+    // 007: 프로젝트 관리(관리자·아키텍트, 아키텍트는 자기 부문), AI 설정(관리자)
+    ...(architect || roles.includes('admin') ? ['project.manage'] : []),
+    ...(roles.includes('admin') ? ['ai.manage'] : []),
   ]
 }
 

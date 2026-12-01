@@ -28,6 +28,17 @@ export {
   type TransitionContext,
   type TransitionRule,
 } from './domain/transition-rule.js'
-export { formatCitation, parseCitation, parseCode } from './domain/artifact-code.js'
+export {
+  formatCitation,
+  formatItemCitation,
+  parseCitation,
+  parseCode,
+  parseItemCitation,
+  type ItemCitation,
+  type ItemKind,
+} from './domain/artifact-code.js'
 export { VERSION_STATUSES, type VersionStatus } from './domain/version-status.js'
 export { summarizeArtifact, summaryInclude, type SummaryRow } from './application/artifact-summary.js'
+export { ArtifactProjects } from './application/artifact-projects.js'
+export { projectRefOf, projectSelect, type ProjectRefView } from './application/artifact-views.js'
+export { projectAllowed } from './domain/artifact-project.js'

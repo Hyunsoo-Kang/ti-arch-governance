@@ -16,10 +16,11 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator'
+import { PROJECT_FILTER, PROJECT_KEY } from '../../../../shared/http/project-key.js'
 import { ARCHITECT_AREAS, DIVISION_CODES } from '../../../../shared/authz/index.js'
 import { LinkDto, UserRefDto } from '../../../artifacts/index.js'
 import { ReviewRequestDto } from '../../../reviews/index.js'
-import { TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
+import { ProjectRefDto, TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
 
 const SCOPE_DIVISIONS = DIVISION_CODES.filter((c) => c !== 'COMMON')
 const STATUSES = ['draft', 'in_review', 'approved', 'rejected', 'waived', 'superseded', 'deprecated'] as const
@@ -66,6 +67,11 @@ export class CreateAdrDto {
   @ValidateNested()
   @Type(() => AdrScopeDto)
   scope: AdrScopeDto
+
+  @ApiPropertyOptional({ description: '007 프로젝트 `{부문}/{코드}`' })
+  @IsOptional()
+  @Matches(PROJECT_KEY)
+  projectCode?: string
 }
 
 export class OptionInputDto {
@@ -323,6 +329,11 @@ export class ListAdrsQueryDto {
   @IsBoolean()
   includeRetired?: boolean
 
+  @ApiPropertyOptional({ description: '007 프로젝트 `{부문}/{코드}` 또는 none' })
+  @IsOptional()
+  @Matches(PROJECT_FILTER)
+  project?: string
+
   @ApiPropertyOptional({ minimum: 1, default: 1 })
   @IsOptional()
   @Type(() => Number)
@@ -496,6 +507,7 @@ export class AdrDetailDto {
   @ApiProperty() code: string
   @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' }) area: string
   @ApiProperty({ type: UserRefDto }) owner: UserRefDto
+  @ApiProperty({ type: ProjectRefDto, nullable: true }) project: ProjectRefDto | null
   @ApiProperty({ enum: ['active', 'deprecated'] }) lifecycle: string
   @ApiProperty({ type: String, nullable: true, description: '이 ADR을 대체한 ADR' }) supersededBy:
     string | null
@@ -522,6 +534,7 @@ export class AdrSummaryDto {
   @ApiProperty({ type: [AdrRefDto] }) technologies: AdrRefDto[]
   @ApiProperty() needsReview: boolean
   @ApiProperty() hasException: boolean
+  @ApiProperty({ type: ProjectRefDto, nullable: true }) project: ProjectRefDto | null
   @ApiProperty({ format: 'date-time' }) updatedAt: string
 }
 

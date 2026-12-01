@@ -3,6 +3,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { ChevronRight, X } from 'lucide-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
 import { useEffect, useRef, useState } from 'react'
@@ -306,6 +307,19 @@ export function AuditTable({
                       {selected.targetType}
                       {selected.targetId ? ` · ${selected.targetId}` : ''}
                     </dd>
+                    {selected.targetType === 'ai_request' && selected.targetId ? (
+                      <>
+                        <dt className="text-muted">{t('aiTrace')}</dt>
+                        <dd>
+                          <Link
+                            href={`/advisor/${selected.targetId}`}
+                            className="text-xs font-bold text-link hover:underline"
+                          >
+                            {t('openAiRequest')}
+                          </Link>
+                        </dd>
+                      </>
+                    ) : null}
                     <dt className="text-muted">{t('trace')}</dt>
                     <dd className="font-mono text-xs break-all text-muted">{selected.traceId}</dd>
                   </dl>

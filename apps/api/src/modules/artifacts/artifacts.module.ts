@@ -10,6 +10,7 @@ import { GetLinksQuery } from './application/get-links.query.js'
 import { GetVersionQuery } from './application/get-version.query.js'
 import { ListArtifactsQuery } from './application/list-artifacts.query.js'
 import { OnVersionApproved } from './application/on-version-approved.js'
+import { ArtifactProjects } from './application/artifact-projects.js'
 import { UpdateMetadataHandler } from './application/update-metadata.handler.js'
 import { COMMENT_POLICIES, CommentPolicies } from './domain/comment-policy.js'
 import { PLAIN_TEXT, PlainTextExtractors } from './domain/plain-text.js'
@@ -32,6 +33,7 @@ import { CommentsController } from './presentation/comments.controller.js'
     ListArtifactsQuery,
     OnVersionApproved,
     UpdateMetadataHandler,
+    ArtifactProjects,
     { provide: TRANSITION_RULES, useValue: new TransitionRules() },
     { provide: PLAIN_TEXT, useValue: new PlainTextExtractors() },
     { provide: COMMENT_POLICIES, useValue: new CommentPolicies() },
@@ -50,6 +52,7 @@ import { CommentsController } from './presentation/comments.controller.js'
     GetArtifactQuery,
     ListArtifactsQuery,
     UpdateMetadataHandler,
+    ArtifactProjects,
   ],
 })
 export class ArtifactsModule {}

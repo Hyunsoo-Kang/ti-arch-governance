@@ -1,0 +1,244 @@
+import { Inject, Injectable, Logger } from '@nestjs/common'
+import type { Subject } from '../../../shared/authz/index.js'
+import { AuditRecorder } from '../../audit/index.js'
+import { ProjectService } from '../../taxonomy/index.js'
+import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
+import { adviceSubmission, citationStats, skeletonOf } from '../domain/advice.js'
+import { REQUIREMENT_MAX } from '../domain/request.js'
+import { AdvisorStore, type RequestRow, type Settings } from '../infrastructure/advisor.store.js'
+import { AdvisorTools } from './advisor-tools.js'
+import { CitationVerifier } from './citation-verifier.js'
+import {
+  ADVISOR_MODEL,
+  type AdvisorModel,
+  type AgentPart,
+  type AgentTool,
+  type ModelChoice,
+  ModelFailure,
+} from './ports.js'
+import { ADVICE_INSTRUCTIONS, SCOPING_INSTRUCTIONS } from './prompts.js'
+import { RequestNotifier } from './request-notifier.js'
+import { TechnologyReview } from './technology-review.js'
+import type { ToolContext } from './tools/tool-kit.js'
+import { proposeScopeInput } from './tools/scope-tools.js'
+import { TransferPolicy, type TransferGate } from './transfer-policy.js'
+
+/** 에이전트 한도(research R2) */
+export const AGENT_LIMITS = { maxToolCalls: 30, timeoutMs: 120_000, scopingToolCalls: 8 } as const
+
+/**
+ * 요청 하나를 끝까지 돌린다(research R2·R3): 범위 확인 → (사람 확인) → 조사 → 인용 검증 → 저장.
+ * 실패는 요청을 failed로 남기고 다시 던지지 않는다(백그라운드 실행).
+ */
+@Injectable()
+export class AgentRunner {
+  private readonly logger = new Logger('advisor')
+
+  constructor(
+    @Inject(AdvisorStore) private readonly store: AdvisorStore,
+    @Inject(ADVISOR_MODEL) private readonly model: AdvisorModel,
+    @Inject(AdvisorTools) private readonly tools: AdvisorTools,
+    @Inject(CitationVerifier) private readonly verifier: CitationVerifier,
+    @Inject(TechnologyReview) private readonly technology: TechnologyReview,
+    @Inject(TransferPolicy) private readonly transfer: TransferPolicy,
+    @Inject(ProjectService) private readonly projects: ProjectService,
+    @Inject(RequestNotifier) private readonly notifier: RequestNotifier,
+    @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(SUBJECT_READER) private readonly subjects: SubjectReader,
+  ) {}
+
+  async run(requestId: string): Promise<void> {
+    const request = await this.store.get(requestId)
+    if (!request) return
+    const started = Date.now()
+    try {
+      const actor = await this.subjects.load(request.requesterId)
+      if (!actor?.active) throw new ModelFailure('provider_error', '요청자를 읽을 수 없음')
+      const settings = await this.store.settings()
+      const gate = await this.transfer.load()
+      if (request.kind === 'advice' && !request.division) await this.scope(request, actor, settings, gate)
+      else if (request.kind === 'advice') await this.research(request, actor, settings, gate, started)
+    } catch (error) {
+      const failure =
+        error instanceof ModelFailure ? error : new ModelFailure('provider_error', String(error))
+      this.logger.warn(`AI 요청 ${requestId} 실패: ${failure.kind} ${failure.message}`)
+      const moved = await this.store.fail(requestId, failure.kind, { fallbackUsed: failure.fallbackUsed })
+      if (!moved) return
+      await this.audit.record({
+        action: 'advisor.failed',
+        targetType: 'ai_request',
+        targetId: requestId,
+        actorId: request.requesterId,
+        after: {
+          failure: failure.kind,
+          toolCalls: await this.store.toolCallCount(requestId),
+          ms: Date.now() - started,
+        },
+      })
+      await this.notifier.completed(requestId, request.requesterId, false)
+    }
+  }
+
+  private async scope(
+    request: RequestRow,
+    actor: Subject,
+    settings: Settings,
+    gate: TransferGate,
+  ): Promise<void> {
+    if (!(await this.store.move(request.id, ['queued'], 'scoping'))) return
+    const ctx: ToolContext = {
+      actor,
+      phase: 'scoping',
+      target: { divisionCode: null, projectId: null, projectKey: null, projectSystemIds: [] },
+      gate,
+    }
+    const result = await this.model.run({
+      instructions: SCOPING_INSTRUCTIONS,
+      parts: this.parts(request),
+      tools: [...this.tools.scoping(ctx, this.recorder(request.id, 'scoping'))],
+      submitTool: 'propose_scope',
+      maxToolCalls: AGENT_LIMITS.scopingToolCalls,
+      timeoutMs: AGENT_LIMITS.timeoutMs,
+      ...this.choices(settings),
+    })
+    const parsed = proposeScopeInput.safeParse(result.submitted)
+    if (!parsed.success)
+      throw new ModelFailure('invalid_output', '범위 제안 형식이 맞지 않음', result.fallbackUsed)
+    const readable = this.projects.readableDivisions(actor)
+    const division =
+      readable === null || readable.includes(parsed.data.divisionCode) ? parsed.data.divisionCode : null
+    const project =
+      division && parsed.data.projectCode
+        ? await this.projects.findByKey(actor, division, parsed.data.projectCode)
+        : null
+    await this.store.propose(request.id, {
+      divisionCode: division ?? readable?.find((d) => d !== 'COMMON') ?? 'COMMON',
+      projectCode: project?.status === 'active' ? project.code : null,
+      newProjectName: project ? null : (parsed.data.newProjectName ?? null),
+      reason: parsed.data.reason,
+    })
+    if (
+      await this.store.move(request.id, ['scoping'], 'awaiting_scope', {
+        provider: result.provider,
+        model: result.model,
+        fallbackUsed: result.fallbackUsed,
+      })
+    )
+      await this.notifier.scopeNeeded(request.id, request.requesterId)
+  }
+
+  private async research(
+    request: RequestRow,
+    actor: Subject,
+    settings: Settings,
+    gate: TransferGate,
+    started: number,
+  ): Promise<void> {
+    if (
+      !(await this.store.move(request.id, ['queued', 'researching'], 'researching', {
+        groundsAsOf: new Date(),
+        startedAt: new Date(),
+      }))
+    )
+      return
+    const divisionCode = request.division?.code ?? 'COMMON'
+    const projectKey = request.project ? `${request.project.division.code}/${request.project.code}` : null
+    const ctx: ToolContext = {
+      actor,
+      phase: 'research',
+      target: {
+        divisionCode,
+        projectId: projectKey,
+        projectKey,
+        projectSystemIds: request.projectId ? await this.store.projectSystems(request.projectId) : [],
+      },
+      gate,
+    }
+    const tools: AgentTool[] = [
+      ...this.tools.research(ctx, this.recorder(request.id, 'research')),
+      this.tools.submitAdvice(),
+    ]
+    const result = await this.model.run({
+      instructions: ADVICE_INSTRUCTIONS,
+      parts: this.parts(request),
+      tools,
+      submitTool: 'submit_advice',
+      maxToolCalls: AGENT_LIMITS.maxToolCalls,
+      timeoutMs: AGENT_LIMITS.timeoutMs,
+      ...this.choices(settings),
+    })
+    const parsed = adviceSubmission.safeParse(result.submitted)
+    if (!parsed.success)
+      throw new ModelFailure('invalid_output', '권고 형식이 맞지 않음', result.fallbackUsed)
+    const meta = {
+      provider: result.provider,
+      model: result.model,
+      fallbackUsed: result.fallbackUsed,
+      limitReached: result.limitReached,
+    }
+    if (!(await this.store.move(request.id, ['researching'], 'verifying', meta))) return
+    const advice = skeletonOf(parsed.data)
+    const seen = await this.store.seen(request.id)
+    await this.technology.apply(advice, { divisionCode, requirement: request.requirementText, seen })
+    await this.verifier.verify(advice, { actor, seen, attachments: [] })
+    const stats = citationStats(advice)
+    await this.store.saveAdvice(request.id, advice, stats)
+    if (!(await this.store.move(request.id, ['verifying'], 'completed', { finishedAt: new Date() }))) return
+    await this.audit.record({
+      action: 'advisor.completed',
+      targetType: 'ai_request',
+      targetId: request.id,
+      actorId: request.requesterId,
+      after: {
+        ...meta,
+        toolCalls: await this.store.toolCallCount(request.id),
+        citations: stats,
+        ms: Date.now() - started,
+      },
+    })
+    await this.notifier.completed(request.id, request.requesterId, true)
+  }
+
+  /** 요구사항·범위를 데이터 블록으로(research R13) */
+  private parts(request: RequestRow): AgentPart[] {
+    const scope = [
+      request.division ? `부문: ${request.division.name}(${request.division.code})` : '부문: 미정',
+      request.project
+        ? `프로젝트: ${request.project.name}(${request.project.division.code}/${request.project.code})`
+        : null,
+      request.system ? `시스템: ${request.system.name}` : null,
+      request.areas.length > 0 ? `관심 영역: ${request.areas.join(', ')}` : null,
+    ].filter(Boolean)
+    return [
+      {
+        type: 'text',
+        text: `<scope>\n${scope.join('\n')}\n</scope>\n<requirement>\n${request.requirementText.slice(0, REQUIREMENT_MAX)}\n</requirement>`,
+      },
+    ]
+  }
+
+  private choices(settings: Settings): { primary: ModelChoice; fallback: ModelChoice | null } {
+    return {
+      primary: { provider: settings.primaryProvider, model: settings.primaryModel },
+      fallback:
+        settings.fallbackProvider &&
+        settings.fallbackModel &&
+        this.model.configured(settings.fallbackProvider)
+          ? { provider: settings.fallbackProvider, model: settings.fallbackModel }
+          : null,
+    }
+  }
+
+  private recorder(requestId: string, phase: 'scoping' | 'research') {
+    let next: number | null = null
+    let chain = Promise.resolve()
+    return (call: Parameters<AdvisorStore['addToolCall']>[3]) => {
+      chain = chain.then(async () => {
+        next ??= await this.store.toolCallCount(requestId)
+        next += 1
+        await this.store.addToolCall(requestId, next, phase, call)
+      })
+      return chain
+    }
+  }
+}

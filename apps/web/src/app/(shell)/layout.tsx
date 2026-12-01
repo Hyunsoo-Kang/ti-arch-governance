@@ -28,6 +28,9 @@ export default async function ShellLayout({ children }: { children: ReactNode })
     ...(me.permissions.includes('review.template.edit')
       ? [{ href: '/admin/review-gates', label: t('reviewGates'), icon: 'gates' as const }]
       : []),
+    ...(me.permissions.includes('ai.manage')
+      ? [{ href: '/admin/ai', label: t('aiSettings'), icon: 'aiSettings' as const }]
+      : []),
     ...(me.permissions.includes('compliance.template.edit')
       ? [
           {
@@ -39,7 +42,13 @@ export default async function ShellLayout({ children }: { children: ReactNode })
       : []),
   ]
   const groups: NavGroup[] = [
-    { label: t('groupMenu'), items: [{ href: '/', label: t('home'), icon: 'home', exact: true }] },
+    {
+      label: t('groupMenu'),
+      items: [
+        { href: '/', label: t('home'), icon: 'home', exact: true },
+        { href: '/projects', label: t('projects'), icon: 'projects' },
+      ],
+    },
     {
       label: t('groupPrinciples'),
       items: [
@@ -68,6 +77,13 @@ export default async function ShellLayout({ children }: { children: ReactNode })
         { href: '/compliance', label: t('complianceDashboard'), icon: 'compliance', exact: true },
         { href: '/compliance/assessments', label: t('complianceAssessments'), icon: 'assessments' },
         { href: '/compliance/campaigns', label: t('complianceCampaigns'), icon: 'campaigns' },
+      ],
+    },
+    {
+      label: t('advisorGroup'),
+      items: [
+        { href: '/advisor/new', label: t('advisorNew'), icon: 'advisor' },
+        { href: '/advisor', label: t('advisorHistory'), icon: 'advisorHistory', exact: true },
       ],
     },
     ...(admin.length > 0 ? [{ label: t('groupAdmin'), items: admin }] : []),

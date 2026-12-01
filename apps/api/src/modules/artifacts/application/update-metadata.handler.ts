@@ -5,12 +5,15 @@ import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { TaxonomyService } from '../../taxonomy/index.js'
 import { can, resourceOf } from './artifact-access.js'
+import { ArtifactProjects } from './artifact-projects.js'
 import { ArtifactReader } from './artifact-reader.js'
 import { etagOf } from './artifact-views.js'
 
 export interface MetadataChange {
   termIds?: string[] | undefined
   tags?: string[] | undefined
+  /** 007: `{부문}/{코드}` 또는 null(해제) */
+  projectCode?: string | null | undefined
 }
 
 @Injectable()
@@ -20,6 +23,7 @@ export class UpdateMetadataHandler {
     @Inject(TaxonomyService) private readonly taxonomy: TaxonomyService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
+    @Inject(ArtifactProjects) private readonly projects: ArtifactProjects,
   ) {}
 
   async execute(
@@ -32,7 +36,7 @@ export class UpdateMetadataHandler {
       throw new DomainError('validation', 'If-Match 헤더가 필요합니다', {
         errors: [{ field: 'If-Match', message: '필요합니다' }],
       })
-    if (change.termIds === undefined && change.tags === undefined)
+    if (change.termIds === undefined && change.tags === undefined && change.projectCode === undefined)
       throw new DomainError('validation', '변경할 값이 없습니다', {
         errors: [{ field: 'termIds', message: '변경할 값이 없습니다' }],
       })
@@ -78,6 +82,8 @@ export class UpdateMetadataHandler {
         await db.artifactTag.deleteMany({ where: { artifactId: s.id } })
         await db.artifactTag.createMany({ data: tags.map((t) => ({ artifactId: s.id, tagId: t.id })) })
       }
+      if (change.projectCode !== undefined) await this.projects.assign(actor, code, change.projectCode)
+      if (!terms && !tags) return
       const before = {
         ...(terms ? { terms: currentTerms.map((t) => t.term.code).sort() } : {}),
         ...(tags ? { tags: currentTags.map((t) => t.tag.name).sort() } : {}),

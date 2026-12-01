@@ -13,6 +13,37 @@ export interface DivisionRefView {
   name: string
 }
 
+/** 007 산출물의 프로젝트(ADR·리뷰만) */
+export interface ProjectRefView {
+  id: string
+  code: string
+  name: string
+  division: string
+  status: 'active' | 'closed'
+}
+
+export const projectSelect = {
+  id: true,
+  code: true,
+  name: true,
+  status: true,
+  division: { select: { code: true } },
+} as const
+
+export function projectRefOf(
+  row: {
+    id: string
+    code: string
+    name: string
+    status: 'active' | 'closed'
+    division: { code: string }
+  } | null,
+): ProjectRefView | null {
+  return row
+    ? { id: row.id, code: row.code, name: row.name, status: row.status, division: row.division.code }
+    : null
+}
+
 export interface ArtifactSummaryView {
   code: string
   type: string
@@ -20,6 +51,7 @@ export interface ArtifactSummaryView {
   divisions: DivisionRefView[]
   terms: { id: string; scheme: string; code: string; label: string; active: boolean }[]
   tags: { id: string; name: string }[]
+  project: ProjectRefView | null
   title: string
   status: VersionStatus
   needsReview: boolean
@@ -47,6 +79,7 @@ export interface ArtifactDetailView {
   }[]
   terms: { id: string; scheme: string; code: string; label: string; active: boolean }[]
   tags: { id: string; name: string }[]
+  project: ProjectRefView | null
   readOnly: boolean
   etag: string
 }

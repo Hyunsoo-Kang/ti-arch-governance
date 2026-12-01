@@ -10,7 +10,13 @@ import {
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
-import { ArtifactKernel, ArtifactReader, formatCitation, parseCitation } from '../../artifacts/index.js'
+import {
+  ArtifactKernel,
+  ArtifactReader,
+  formatCitation,
+  parseCitation,
+  ArtifactProjects,
+} from '../../artifacts/index.js'
 import { BaselineConformance } from '../../baselines/index.js'
 import { InboxService } from '../../inbox/index.js'
 import { insideArea, REVIEW_REPOSITORY, type ReviewRepository } from '../../reviews/index.js'
@@ -48,6 +54,8 @@ export interface CreateAdrInput {
   area: ArchitectArea
   title: string
   scope: AdrScope
+  /** 007 프로젝트 `{부문}/{코드}` */
+  projectCode?: string
 }
 
 export interface AdrDraftChange {
@@ -103,6 +111,7 @@ export class AdrWriter {
     @Inject(InboxService) private readonly inbox: InboxService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
+    @Inject(ArtifactProjects) private readonly projects: ArtifactProjects,
   ) {}
 
   /** 아키텍트는 자기 영역·범위로, 공통개발·수행팀은 자기 부문에 제안으로 만든다(FR-001, ADR-0021). */
@@ -129,6 +138,7 @@ export class AdrWriter {
         })
         const { artifact } = await this.reader.visible(actor, code)
         await this.adrs.create(artifact.snapshot.id, input.area)
+        if (input.projectCode) await this.projects.assign(actor, code, input.projectCode)
         await this.reviews.addEditor(artifact.latest.id, actor.userId)
         await this.audit.record({
           action: 'adr.created',

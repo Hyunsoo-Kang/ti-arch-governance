@@ -1,0 +1,230 @@
+import { Inject, Injectable } from '@nestjs/common'
+import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
+import { DomainError } from '../../../shared/errors/domain-error.js'
+import { Database } from '../../../shared/prisma/transaction.js'
+import { parseItemCitation } from '../../artifacts/index.js'
+import { allClaims, SECTIONS, type StoredAdvice, type StoredClaim } from '../domain/advice.js'
+import { emptyRedactions, type Redactions } from '../domain/redaction.js'
+import { displayId, isStalled, type RequestStatus } from '../domain/request.js'
+import { AdvisorStore, type RequestRow, requestSelect } from '../infrastructure/advisor.store.js'
+import { kstDayStart } from '../domain/quota.js'
+import type { Prisma } from '../../../generated/prisma/client.js'
+import { RequestService } from './request.service.js'
+
+export interface ClaimView extends Omit<StoredClaim, 'citations'> {
+  citations: {
+    ref: string
+    verdict: 'verified' | 'superseded'
+    currentVersionNo: number | null
+    title: string | null
+  }[]
+  removedCount: number
+  /** 근거 산출물이 그사이 개정·폐기됨(US1-5) */
+  changedSince: boolean
+}
+
+/** 요청 상세·조사 기록(contracts/openapi.yaml AiRequest·ToolCall) */
+@Injectable()
+export class RequestQueries {
+  constructor(
+    @Inject(AdvisorStore) private readonly store: AdvisorStore,
+    @Inject(RequestService) private readonly requests: RequestService,
+    @Inject(Database) private readonly db: Database,
+  ) {}
+
+  async detail(actor: Subject, id: string) {
+    const request = await this.visible(actor, id)
+    const auditor = authorizeAdmin(actor, 'audit.read')
+    const advice = request.advice ? (request.advice.body as unknown as StoredAdvice) : null
+    const changed = advice ? await this.changedBases(advice) : new Set<string>()
+    const calls = await this.db.client.aiToolCall.findMany({
+      where: { requestId: id },
+      orderBy: { seq: 'desc' },
+      select: { tool: true, returnedCitations: true },
+    })
+    const examined = new Set(calls.flatMap((c) => c.returnedCitations)).size
+    return {
+      ...this.summary(request),
+      failure: request.failure,
+      progress: { toolCalls: request.toolCallCount, examined, lastTool: calls[0]?.tool ?? null },
+      proposedScope: request.proposedScope as Record<string, unknown> | null,
+      requirement: request.requirementText,
+      redactions: { ...emptyRedactions(), ...(request.redactions as Partial<Redactions>) },
+      system: request.system,
+      providerNote: request.fallbackUsed ? 'fallback' : null,
+      limitReached: request.limitReached,
+      excludedByPolicy: request.excludedByPolicy,
+      groundsAsOf: request.groundsAsOf?.toISOString() ?? null,
+      regenerateOf: request.regenerateOfId,
+      feedbackComment: request.feedbackComment,
+      advice:
+        advice && request.advice
+          ? {
+              summary: advice.summary,
+              scopeNote: advice.scopeNote,
+              noVerifiedGrounds: !allClaims(advice).some((c) => c.grounded),
+              citationTotal: request.advice.citationTotal,
+              citationVerified: request.advice.citationVerified,
+              citationRemoved: request.advice.citationRemoved,
+              sections: Object.fromEntries(
+                SECTIONS.map((s) => [s, advice.sections[s].map((c) => this.claimView(c, changed, auditor))]),
+              ),
+            }
+          : null,
+    }
+  }
+
+  /** 이력(FR-020): 본인 것만. requesterId는 audit.read만 */
+  async list(
+    actor: Subject,
+    filter: {
+      kind?: 'advice' | 'draft_check' | undefined
+      status?: string | undefined
+      feedback?: 'helpful' | 'not_helpful' | 'none' | undefined
+      q?: string | undefined
+      requesterId?: string | undefined
+      page: number
+      limit: number
+    },
+  ) {
+    if (filter.requesterId && filter.requesterId !== actor.userId && !authorizeAdmin(actor, 'audit.read'))
+      throw new DomainError('forbidden', '다른 사람의 이력은 감사 권한이 필요함')
+    const q = filter.q?.trim()
+    const where: Prisma.AiRequestWhereInput = {
+      requesterId: filter.requesterId ?? actor.userId,
+      ...(filter.kind ? { kind: filter.kind } : {}),
+      ...(filter.status ? { status: filter.status as RequestStatus } : {}),
+      ...(filter.feedback === 'none'
+        ? { feedback: null }
+        : filter.feedback
+          ? { feedback: filter.feedback }
+          : {}),
+      ...(q
+        ? {
+            OR: [
+              { requirementText: { contains: q, mode: 'insensitive' } },
+              { project: { name: { contains: q, mode: 'insensitive' } } },
+              { division: { name: { contains: q, mode: 'insensitive' } } },
+            ],
+          }
+        : {}),
+    }
+    const [total, rows, used, settings] = await Promise.all([
+      this.db.client.aiRequest.count({ where }),
+      this.db.client.aiRequest.findMany({
+        where,
+        select: requestSelect,
+        orderBy: { createdAt: 'desc' },
+        skip: (filter.page - 1) * filter.limit,
+        take: filter.limit,
+      }),
+      this.store.countSince(actor.userId, kstDayStart(new Date())),
+      this.store.settings(),
+    ])
+    return {
+      items: rows.map((r) => this.summary(r)),
+      total,
+      page: filter.page,
+      limit: filter.limit,
+      todayUsed: used,
+      dailyLimit: settings.dailyLimit,
+    }
+  }
+
+  async trace(actor: Subject, id: string) {
+    await this.visible(actor, id)
+    const rows = await this.store.toolCalls(id)
+    return rows.map((r) => ({
+      seq: r.seq,
+      phase: r.phase,
+      tool: r.tool,
+      args: r.args,
+      returnedCitations: r.returnedCitations,
+      excludedByPolicy: r.excludedByPolicy,
+      truncated: r.truncated,
+      durationMs: r.durationMs,
+      error: r.error,
+    }))
+  }
+
+  summary(request: RequestRow) {
+    const total = request.advice?.citationTotal ?? 0
+    return {
+      id: request.id,
+      displayId: displayId(request.id),
+      kind: request.kind,
+      status: request.status,
+      excerpt: request.requirementText.slice(0, 120),
+      division: request.division?.code ?? null,
+      project: request.project
+        ? {
+            id: request.project.id,
+            code: request.project.code,
+            name: request.project.name,
+            division: request.project.division.code,
+            status: request.project.status,
+          }
+        : null,
+      verifiedRate: request.advice && total > 0 ? request.advice.citationVerified / total : null,
+      feedback: request.feedback,
+      createdAt: request.createdAt.toISOString(),
+    }
+  }
+
+  /** 볼 수 있는 요청. 멈춘 실행은 여기서 failed(timeout)로 바꾼다(research R3) */
+  async visible(actor: Subject, id: string): Promise<RequestRow> {
+    let request = await this.store.get(id)
+    if (!request || !this.requests.canView(actor, request)) throw new DomainError('not-found', '요청 없음')
+    if (isStalled(request.status, request.lastProgressAt, new Date())) {
+      await this.store.fail(id, 'timeout')
+      request = (await this.store.get(id)) ?? request
+    }
+    return request
+  }
+
+  private claimView(
+    claim: StoredClaim,
+    changed: ReadonlySet<string>,
+    auditor: boolean,
+  ): ClaimView & { removed?: unknown } {
+    const shown = claim.citations.filter((c) => c.verdict !== 'removed')
+    return {
+      ...claim,
+      citations: shown.map((c) => ({
+        ref: c.ref,
+        verdict: c.verdict as 'verified' | 'superseded',
+        currentVersionNo: c.currentVersionNo ?? null,
+        title: c.title ?? null,
+      })),
+      removedCount: claim.citations.length - shown.length,
+      changedSince: shown.some((c) => changed.has(c.ref.split(' ')[0] ?? c.ref)),
+      ...(auditor
+        ? {
+            removed: claim.citations
+              .filter((c) => c.verdict === 'removed')
+              .map((c) => ({ ref: c.ref, reason: c.removedReason ?? null })),
+          }
+        : {}),
+    }
+  }
+
+  /** 저장 뒤 현재 승인 버전이 바뀌었거나 폐기된 근거 */
+  private async changedBases(advice: StoredAdvice): Promise<Set<string>> {
+    const bases = new Map<string, number>()
+    for (const c of allClaims(advice).flatMap((x) => x.citations))
+      if (c.verdict === 'verified') {
+        const parsed = parseItemCitation(c.ref)
+        if (parsed) bases.set(parsed.code, parsed.versionNo)
+      }
+    if (bases.size === 0) return new Set()
+    const rows = await this.db.client.artifact.findMany({
+      where: { code: { in: [...bases.keys()] } },
+      select: { code: true, approvedVersionNo: true, lifecycle: true },
+    })
+    return new Set(
+      rows
+        .filter((r) => r.lifecycle !== 'active' || r.approvedVersionNo !== bases.get(r.code))
+        .map((r) => `${r.code}@v${bases.get(r.code) ?? 0}`),
+    )
+  }
+}

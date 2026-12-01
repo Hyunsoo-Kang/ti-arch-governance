@@ -1411,6 +1411,15 @@
             }
           },
           {
+            "name": "project",
+            "required": false,
+            "in": "query",
+            "description": "프로젝트 `{부문}/{코드}` 또는 none(프로젝트 없음) — 007",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "cursor",
             "required": false,
             "in": "query",
@@ -3290,6 +3299,310 @@
         },
         "tags": [
           "systems"
+        ]
+      }
+    },
+    "/api/v1/projects": {
+      "get": {
+        "operationId": "Project_list",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "division",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/DivisionCode"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ProjectStatus"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "프로젝트 목록 — 부문 읽기 권한 범위 (007 FR-030)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      },
+      "post": {
+        "operationId": "Project_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "프로젝트 등록 — 관리자·그 부문 아키텍트. 코드 중복 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}": {
+      "get": {
+        "operationId": "Project_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "프로젝트 상세(관련 시스템). ADR·리뷰는 목록 API의 projectCode로",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      },
+      "patch": {
+        "operationId": "Project_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "프로젝트 etag",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "수정·종료 — If-Match(etag). 부문은 바꿀 수 없다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
         ]
       }
     },
@@ -6199,6 +6512,15 @@
             }
           },
           {
+            "name": "project",
+            "required": false,
+            "in": "query",
+            "description": "007 프로젝트 `{부문}/{코드}` 또는 none",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",
@@ -8085,6 +8407,15 @@
             "in": "query",
             "schema": {
               "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "project",
+            "required": false,
+            "in": "query",
+            "description": "007 프로젝트 `{부문}/{코드}` 또는 none",
+            "schema": {
               "type": "string"
             }
           },
@@ -14074,6 +14405,506 @@
           "compliance-dashboard"
         ]
       }
+    },
+    "/api/v1/advisor/requests": {
+      "post": {
+        "operationId": "Advisor_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAdviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "권고 요청(비동기, 007 FR-001). 같은 입력이 10분 안에 끝났으면 그 요청(reused)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAiRequestDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      },
+      "get": {
+        "operationId": "Advisor_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "advice",
+                "draft_check"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AiRequestStatus"
+            }
+          },
+          {
+            "name": "feedback",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "helpful",
+                "not_helpful",
+                "none"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "requesterId",
+            "required": false,
+            "in": "query",
+            "description": "audit.read만",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "내 권고 이력(FR-020)과 오늘 사용 수",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiRequestPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}": {
+      "get": {
+        "operationId": "Advisor_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "진행·범위 제안·결과(폴링, FR-027). 요청자·audit.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiRequestDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/scope": {
+      "post": {
+        "operationId": "Advisor_scope",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmScopeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "범위 확인·수정 → 조사 시작(US1-1)"
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/cancel": {
+      "post": {
+        "operationId": "Advisor_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "범위 확인 대기 중 취소"
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/regenerate": {
+      "post": {
+        "operationId": "Advisor_regenerate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "다시 생성(FR-004) — 한도에 포함",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAiRequestDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/trace": {
+      "get": {
+        "operationId": "Advisor_trace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "조사 기록(도구 호출, FR-013) — 요청자·audit.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ToolCallDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
     }
   },
   "info": {
@@ -15103,6 +15934,51 @@
           "name"
         ]
       },
+      "ProjectStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "closed"
+        ]
+      },
+      "ProjectRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "NGB"
+          },
+          "name": {
+            "type": "string",
+            "example": "차세대 정산"
+          },
+          "division": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DivisionCode"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "division",
+          "status"
+        ]
+      },
       "ArtifactSummaryDto": {
         "type": "object",
         "properties": {
@@ -15170,6 +16046,16 @@
               "null"
             ]
           },
+          "project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "updatedAt": {
             "type": "string",
             "format": "date-time"
@@ -15187,6 +16073,7 @@
           "needsReview",
           "latestVersionNo",
           "approvedVersionNo",
+          "project",
           "updatedAt"
         ]
       },
@@ -15339,6 +16226,16 @@
               "$ref": "#/components/schemas/TagDto"
             }
           },
+          "project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "readOnly": {
             "type": "boolean",
             "description": "이전 부문 본인 작성 문서 등 수정할 수 없는 상태"
@@ -15360,6 +16257,7 @@
           "versions",
           "terms",
           "tags",
+          "project",
           "readOnly",
           "etag"
         ]
@@ -15533,6 +16431,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "projectCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "007 프로젝트 `{부문}/{코드}`(ADR·리뷰만), null이면 해제"
           }
         }
       },
@@ -16253,6 +17158,243 @@
         "required": [
           "intoId"
         ]
+      },
+      "ProjectSystemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "division": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DivisionCode"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "division"
+        ]
+      },
+      "ProjectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "NGB"
+          },
+          "name": {
+            "type": "string",
+            "example": "차세대 정산"
+          },
+          "division": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DivisionCode"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectStatus"
+              }
+            ]
+          },
+          "divisionName": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "endsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectSystemDto"
+            }
+          },
+          "etag": {
+            "type": "string",
+            "description": "수정 시 If-Match"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "division",
+          "status",
+          "divisionName",
+          "description",
+          "startsOn",
+          "endsOn",
+          "systems",
+          "etag"
+        ]
+      },
+      "ProjectPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
+      },
+      "CreateProjectDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "startsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "endsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectStatus"
+              }
+            ]
+          },
+          "systemIds": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "divisionCode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DivisionCode"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9-]{1,19}$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "divisionCode",
+          "code",
+          "name"
+        ]
+      },
+      "UpdateProjectDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "startsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "endsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectStatus"
+              }
+            ]
+          },
+          "systemIds": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9-]{1,19}$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
       },
       "SearchHitDto": {
         "type": "object",
@@ -18653,6 +19795,16 @@
           "hasException": {
             "type": "boolean"
           },
+          "project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "updatedAt": {
             "type": "string",
             "format": "date-time"
@@ -18670,6 +19822,7 @@
           "technologies",
           "needsReview",
           "hasException",
+          "project",
           "updatedAt"
         ]
       },
@@ -18744,6 +19897,10 @@
           },
           "scope": {
             "$ref": "#/components/schemas/AdrScopeDto"
+          },
+          "projectCode": {
+            "type": "string",
+            "description": "007 프로젝트 `{부문}/{코드}`"
           }
         },
         "required": [
@@ -19592,6 +20749,16 @@
           "owner": {
             "$ref": "#/components/schemas/UserRefDto"
           },
+          "project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "lifecycle": {
             "type": "string",
             "enum": [
@@ -19654,6 +20821,7 @@
           "code",
           "area",
           "owner",
+          "project",
           "lifecycle",
           "supersededBy",
           "supersededByOthers",
@@ -20670,6 +21838,16 @@
           "gate": {
             "$ref": "#/components/schemas/GateRefDto"
           },
+          "project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -20749,6 +21927,7 @@
           "system",
           "cycle",
           "gate",
+          "project",
           "status",
           "currentStage",
           "stageCount",
@@ -20780,6 +21959,16 @@
           },
           "gate": {
             "$ref": "#/components/schemas/GateRefDto"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "type": "string",
@@ -20838,6 +22027,7 @@
           "system",
           "cycle",
           "gate",
+          "project",
           "status",
           "currentStage",
           "stageCount",
@@ -20916,6 +22106,10 @@
           "title": {
             "type": "string",
             "maxLength": 120
+          },
+          "projectCode": {
+            "type": "string",
+            "description": "007 프로젝트 `{부문}/{코드}`"
           }
         },
         "required": [
@@ -25416,6 +26610,852 @@
           "divisions",
           "rows",
           "stamp"
+        ]
+      },
+      "CreateAdviceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "advice"
+            ]
+          },
+          "requirement": {
+            "type": "string",
+            "maxLength": 30000
+          },
+          "divisionCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "COMMON",
+              "FIN",
+              "AIR",
+              "LOG",
+              "MOB",
+              null
+            ]
+          },
+          "projectCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`{부문}/{코드}`"
+          },
+          "systemId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "AA",
+                "TA",
+                "DA"
+              ]
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "CreatedAiRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reused": {
+            "type": "boolean",
+            "description": "같은 입력이 10분 안에 끝나 기존 요청을 돌려줌"
+          }
+        },
+        "required": [
+          "id",
+          "reused"
+        ]
+      },
+      "AiRequestStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "scoping",
+          "awaiting_scope",
+          "researching",
+          "verifying",
+          "completed",
+          "failed",
+          "canceled"
+        ]
+      },
+      "AiRequestSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayId": {
+            "type": "string",
+            "example": "AI-01a2b3c4"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "advice",
+              "draft_check"
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiRequestStatus"
+              }
+            ]
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "division": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verifiedRate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "feedback": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "helpful",
+              "not_helpful",
+              null
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "displayId",
+          "kind",
+          "status",
+          "excerpt",
+          "division",
+          "project",
+          "verifiedRate",
+          "feedback",
+          "createdAt"
+        ]
+      },
+      "AiRequestPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiRequestSummaryDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "todayUsed": {
+            "type": "number",
+            "description": "오늘(KST) 쓴 요청 수"
+          },
+          "dailyLimit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "todayUsed",
+          "dailyLimit"
+        ]
+      },
+      "AiProgressDto": {
+        "type": "object",
+        "properties": {
+          "toolCalls": {
+            "type": "number"
+          },
+          "examined": {
+            "type": "number",
+            "description": "지금까지 살펴본 산출물 수"
+          },
+          "lastTool": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "toolCalls",
+          "examined",
+          "lastTool"
+        ]
+      },
+      "ProposedScopeDto": {
+        "type": "object",
+        "properties": {
+          "divisionCode": {
+            "type": "string"
+          },
+          "projectCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "newProjectName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "divisionCode",
+          "projectCode",
+          "newProjectName",
+          "reason"
+        ]
+      },
+      "RedactionsDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "number"
+          },
+          "email": {
+            "type": "number"
+          },
+          "rrn": {
+            "type": "number"
+          },
+          "card": {
+            "type": "number"
+          },
+          "account": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "phone",
+          "email",
+          "rrn",
+          "card",
+          "account"
+        ]
+      },
+      "AiSystemRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ClaimTechnologyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "BaselineVerdictDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "allowed",
+              "assess",
+              "sunset",
+              "sunset_overdue",
+              "forbidden"
+            ]
+          },
+          "item": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "item"
+        ]
+      },
+      "ClaimScopeDto": {
+        "type": "object",
+        "properties": {
+          "divisionCode": {
+            "type": "string"
+          },
+          "projectCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "divisionCode",
+          "projectCode"
+        ]
+      },
+      "ClaimCitationDto": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "example": "BSL-TA-0003@v2 #7"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "superseded"
+            ]
+          },
+          "currentVersionNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ref",
+          "verdict",
+          "currentVersionNo",
+          "title"
+        ]
+      },
+      "SourceRefDto": {
+        "type": "object",
+        "properties": {
+          "attachmentId": {
+            "type": "string"
+          },
+          "page": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "attachmentId",
+          "page"
+        ]
+      },
+      "ClaimDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "T-1"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "stance": {
+            "type": "string",
+            "enum": [
+              "recommend",
+              "avoid",
+              "consider"
+            ]
+          },
+          "technology": {
+            "$ref": "#/components/schemas/ClaimTechnologyDto"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "baseline",
+              "ai_opinion"
+            ]
+          },
+          "baselineVerdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BaselineVerdictDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conflict": {
+            "type": "boolean"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimScopeDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimCitationDto"
+            }
+          },
+          "removedCount": {
+            "type": "number"
+          },
+          "changedSince": {
+            "type": "boolean"
+          },
+          "sourceRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceRefDto"
+            }
+          },
+          "grounded": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "statement",
+          "rationale",
+          "confidence",
+          "conflict",
+          "citations",
+          "removedCount",
+          "changedSince",
+          "sourceRefs",
+          "grounded"
+        ]
+      },
+      "AdviceSectionsDto": {
+        "type": "object",
+        "properties": {
+          "principles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimDto"
+            }
+          },
+          "technologies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimDto"
+            }
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimDto"
+            }
+          },
+          "similar": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimDto"
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimDto"
+            }
+          }
+        },
+        "required": [
+          "principles",
+          "technologies",
+          "decisions",
+          "similar",
+          "risks"
+        ]
+      },
+      "AdviceViewDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string"
+          },
+          "scopeNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "noVerifiedGrounds": {
+            "type": "boolean"
+          },
+          "citationTotal": {
+            "type": "number"
+          },
+          "citationVerified": {
+            "type": "number"
+          },
+          "citationRemoved": {
+            "type": "number"
+          },
+          "sections": {
+            "$ref": "#/components/schemas/AdviceSectionsDto"
+          }
+        },
+        "required": [
+          "summary",
+          "scopeNote",
+          "noVerifiedGrounds",
+          "citationTotal",
+          "citationVerified",
+          "citationRemoved",
+          "sections"
+        ]
+      },
+      "AiRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayId": {
+            "type": "string",
+            "example": "AI-01a2b3c4"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "advice",
+              "draft_check"
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiRequestStatus"
+              }
+            ]
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "division": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verifiedRate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "feedback": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "helpful",
+              "not_helpful",
+              null
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "failure": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "timeout",
+              "provider_error",
+              "invalid_output",
+              null
+            ]
+          },
+          "progress": {
+            "$ref": "#/components/schemas/AiProgressDto"
+          },
+          "proposedScope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposedScopeDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requirement": {
+            "type": "string",
+            "description": "가린 요구사항(요청자·감사자만)"
+          },
+          "redactions": {
+            "$ref": "#/components/schemas/RedactionsDto"
+          },
+          "system": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiSystemRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "providerNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "fallback",
+              null
+            ]
+          },
+          "limitReached": {
+            "type": "boolean"
+          },
+          "excludedByPolicy": {
+            "type": "number"
+          },
+          "groundsAsOf": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "regenerateOf": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "feedbackComment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "advice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdviceViewDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "displayId",
+          "kind",
+          "status",
+          "excerpt",
+          "division",
+          "project",
+          "verifiedRate",
+          "feedback",
+          "createdAt",
+          "failure",
+          "progress",
+          "proposedScope",
+          "requirement",
+          "redactions",
+          "system",
+          "providerNote",
+          "limitReached",
+          "excludedByPolicy",
+          "groundsAsOf",
+          "regenerateOf",
+          "feedbackComment",
+          "advice"
+        ]
+      },
+      "ConfirmScopeDto": {
+        "type": "object",
+        "properties": {
+          "divisionCode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DivisionCode"
+              }
+            ]
+          },
+          "projectCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`{부문}/{코드}`"
+          },
+          "systemId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "divisionCode"
+        ]
+      },
+      "ToolCallDto": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "number"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "scoping",
+              "research"
+            ]
+          },
+          "tool": {
+            "type": "string"
+          },
+          "args": {
+            "type": "object"
+          },
+          "returnedCitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludedByPolicy": {
+            "type": "number"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "phase",
+          "tool",
+          "args",
+          "returnedCitations",
+          "excludedByPolicy",
+          "truncated",
+          "durationMs",
+          "error"
         ]
       }
     }

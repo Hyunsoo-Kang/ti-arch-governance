@@ -32,6 +32,9 @@ export default defineConfig({
       env: {
         MAIL_DRIVER: 'capture',
         SMS_DRIVER: 'capture',
+        // 007: E2E는 각본 모델·로컬 저장소(research R14)
+        AI_PROVIDER: 'scripted',
+        OBJECT_STORAGE: 'local',
         ...(isolated ? { PORT: String(apiPort), ALLOWED_ORIGINS: webOrigin } : {}),
       },
       reuseExistingServer: false,
