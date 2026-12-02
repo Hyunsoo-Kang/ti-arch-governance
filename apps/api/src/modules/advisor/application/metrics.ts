@@ -76,8 +76,28 @@ export class AdvisorMetrics {
         ? ratedTurns.filter((r) => r.feedback === 'helpful').length / ratedTurns.length
         : null,
     }
+    const surfaces = await this.db.client.aiAdviceSurface.findMany({
+      where: { createdAt: { gte: from, lt: to } },
+      select: { fallback: true, fallbackReason: true, dropped: true },
+    })
+    const fallbackByReason: Record<string, number> = {}
+    const droppedByReason: Record<string, number> = {}
+    for (const row of surfaces) {
+      if (row.fallbackReason)
+        fallbackByReason[row.fallbackReason] = (fallbackByReason[row.fallbackReason] ?? 0) + 1
+      for (const [reason, n] of Object.entries(row.dropped as Record<string, number>))
+        droppedByReason[reason] = (droppedByReason[reason] ?? 0) + n
+    }
+    // AI 배치 묶음(009 FR-017)
+    const layout = {
+      surfaces: surfaces.length,
+      aiLayoutRate: surfaces.length ? surfaces.filter((r) => !r.fallback).length / surfaces.length : null,
+      fallbackByReason,
+      droppedByReason,
+    }
     return {
       chat,
+      layout,
       requests: rows.length,
       byKind: {
         advice: rows.filter((r) => r.kind === 'advice').length,

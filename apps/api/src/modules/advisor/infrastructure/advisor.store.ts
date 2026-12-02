@@ -55,6 +55,7 @@ export interface Settings {
   fallbackModel: string | null
   dailyLimit: number
   chatDailyLimit: number
+  layoutEnabled: boolean
   version: number
 }
 
@@ -103,6 +104,7 @@ export class AdvisorStore {
       fallbackModel: row.fallbackModel,
       dailyLimit: row.dailyLimit,
       chatDailyLimit: row.chatDailyLimit,
+      layoutEnabled: row.layoutEnabled,
       version: row.version,
     }
   }

@@ -129,6 +129,7 @@ model AiRequest {
   regenerations AiRequest[]      @relation("ai_regenerate")
   attachments   AiAttachment[]
   toolCalls     AiToolCall[]
+  surface       AiAdviceSurface?
   advice        AiAdvice?
   findings      AiDraftFinding[]
   applications  AiApplication[]
@@ -205,6 +206,35 @@ model AiAdvice {
   @@map("ai_advice")
 }
 
+enum AiSurfaceFallback {
+  disabled
+  empty
+  invalid
+  timeout
+  provider_error
+}
+
+/// 권고 결과 A2UI 화면 배치(009 data-model AiAdviceSurface). 내용은 저장하지 않고 조회 때 007 결과로 만든다
+model AiAdviceSurface {
+  requestId      String             @id @map("request_id") @db.Uuid
+  catalogId      String             @map("catalog_id") @db.VarChar(120)
+  catalogVersion String             @map("catalog_version") @db.VarChar(20)
+  components     Json               @default("[]")
+  fallback       Boolean            @default(false)
+  fallbackReason AiSurfaceFallback? @map("fallback_reason")
+  componentCount Int                @default(0) @map("component_count")
+  dropped        Json               @default("{}")
+  layoutMs       Int                @default(0) @map("layout_ms")
+  provider       AiProvider?
+  model          String?            @db.VarChar(80)
+  promptVersion  String             @map("prompt_version") @db.VarChar(20)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz
+
+  request AiRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("ai_advice_surface")
+}
+
 /// 초안 점검 지적(data-model AiDraftFinding)
 model AiDraftFinding {
   id              String              @id @default(uuid(7)) @db.Uuid
@@ -255,6 +285,7 @@ model AiSettings {
   fallbackModel    String?     @map("fallback_model") @db.VarChar(80)
   dailyLimit       Int         @default(20) @map("daily_limit")
   chatDailyLimit   Int         @default(50) @map("chat_daily_limit")
+  layoutEnabled    Boolean     @default(true) @map("layout_enabled")
   version          Int         @default(0)
   updatedBy        String?     @map("updated_by") @db.Uuid
   updatedAt        DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz

@@ -18,6 +18,7 @@ import {
   ValidateNested,
 } from 'class-validator'
 import { DIVISION_CODES } from '../../../../shared/authz/index.js'
+import { AdviceSurfaceDto, AiLayoutMetricsDto } from './surface.dto.js'
 import { PROJECT_KEY } from '../../../../shared/http/project-key.js'
 import { ProjectRefDto } from '../../../taxonomy/index.js'
 
@@ -266,6 +267,12 @@ export class AiRequestDto extends AiRequestSummaryDto {
   @ApiProperty({ type: String, format: 'uuid', nullable: true }) regenerateOf: string | null
   @ApiProperty({ type: String, nullable: true }) feedbackComment: string | null
   @ApiProperty({ type: AdviceViewDto, nullable: true }) advice: AdviceViewDto | null
+  @ApiProperty({
+    type: () => AdviceSurfaceDto,
+    nullable: true,
+    description: '009 A2UI 결과 화면(완료된 권고만)',
+  })
+  surface: AdviceSurfaceDto | null
 }
 
 export class CreatedAiRequestDto {
@@ -444,6 +451,7 @@ export class AiSettingsDto {
   @ApiProperty({ type: String, nullable: true }) fallbackModel: string | null
   @ApiProperty() dailyLimit: number
   @ApiProperty({ description: '사용자별 하루 채팅 질문 수(008 FR-023)' }) chatDailyLimit: number
+  @ApiProperty({ description: 'AI 배치 사용(009 FR-016)' }) layoutEnabled: boolean
   @ApiProperty({ type: [String], description: '키가 있는 제공자' }) configuredProviders: string[]
   @ApiProperty({ type: [AiDivisionPolicyDto] }) divisions: AiDivisionPolicyDto[]
   @ApiProperty() etag: string
@@ -484,6 +492,10 @@ export class UpdateAiSettingsDto {
   @Min(1)
   @Max(500)
   chatDailyLimit?: number
+  @ApiPropertyOptional({ description: 'AI 배치 사용(009)' })
+  @IsOptional()
+  @IsBoolean()
+  layoutEnabled?: boolean
   @ApiPropertyOptional({ type: [AiDivisionPolicyInputDto] })
   @IsOptional()
   @IsArray()
@@ -522,6 +534,8 @@ export class AiChatMetricsDto {
 
 export class AiMetricsDto {
   @ApiProperty({ type: AiChatMetricsDto, description: '채팅 묶음(008 FR-025)' }) chat: AiChatMetricsDto
+  @ApiProperty({ type: () => AiLayoutMetricsDto, description: 'AI 배치 묶음(009 FR-017)' })
+  layout: AiLayoutMetricsDto
   @ApiProperty() requests: number
   @ApiProperty({ type: AiKindCountDto }) byKind: AiKindCountDto
   @ApiProperty({ type: 'object', additionalProperties: { type: 'number' } }) failureRateByProvider: Record<

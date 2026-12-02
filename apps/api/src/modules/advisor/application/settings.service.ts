@@ -16,6 +16,7 @@ export interface SettingsInput {
   fallbackModel?: string | null | undefined
   dailyLimit?: number | undefined
   chatDailyLimit?: number | undefined
+  layoutEnabled?: boolean | undefined
   divisions?: { code: string; externalTransfer: boolean }[] | undefined
 }
 
@@ -30,6 +31,7 @@ const auditShape = (s: {
   fallbackModel: string | null
   dailyLimit: number
   chatDailyLimit: number
+  layoutEnabled: boolean
   divisions: { code: string; externalTransfer: boolean }[]
 }) => ({
   enabled: s.enabled,
@@ -39,6 +41,7 @@ const auditShape = (s: {
   fallbackModel: s.fallbackModel,
   dailyLimit: s.dailyLimit,
   chatDailyLimit: s.chatDailyLimit,
+  layoutEnabled: s.layoutEnabled,
   blockedDivisions: s.divisions.filter((d) => !d.externalTransfer).map((d) => d.code),
 })
 
@@ -101,6 +104,7 @@ export class SettingsService {
           fallbackModel: fallback ? (fallbackModel?.trim() ?? null) : null,
           ...(input.dailyLimit !== undefined ? { dailyLimit: input.dailyLimit } : {}),
           ...(input.chatDailyLimit !== undefined ? { chatDailyLimit: input.chatDailyLimit } : {}),
+          ...(input.layoutEnabled !== undefined ? { layoutEnabled: input.layoutEnabled } : {}),
           version: { increment: 1 },
           updatedBy: actor.userId,
         },
@@ -140,6 +144,7 @@ export class SettingsService {
       fallbackModel: settings.fallbackModel,
       dailyLimit: settings.dailyLimit,
       chatDailyLimit: settings.chatDailyLimit,
+      layoutEnabled: settings.layoutEnabled,
       configuredProviders: (['anthropic', 'google'] as const).filter((p) => this.model.configured(p)),
       divisions: divisions.map((d) => ({
         code: d.code,
