@@ -24,3 +24,6 @@ docs/design/motion/*
 !docs/design/motion/index.html
 !docs/design/motion/ti-theme.css
 .local-storage/
+
+# 에이전트 작업 공간(git worktree)
+.claude/worktrees/
