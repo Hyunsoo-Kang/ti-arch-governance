@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import {
   createUser,
   expectNoA11yViolations,
@@ -10,6 +10,14 @@ import {
 } from './support'
 
 const SHOT = process.env['E2E_SHOT_DIR']
+
+/** 009부터 결과는 AI 배치가 기본이다. 007 다섯 구역을 보려면 "기본 보기"로 바꾼다 */
+async function openBasicView(page: Page): Promise<void> {
+  const view = page.getByRole('radiogroup', { name: '결과 보기 방식' })
+  await expect(view).toBeVisible({ timeout: 60_000 })
+  await view.getByRole('radio', { name: '기본 보기' }).click()
+  await expect(page.getByRole('heading', { name: '기술 권고' })).toBeVisible()
+}
 
 test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
   test.describe.configure({ timeout: 180_000 })
@@ -37,7 +45,7 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
     await expectNoA11yViolations(page)
     await page.getByRole('button', { name: '이 범위로 조사' }).click()
 
-    await expect(page.getByRole('heading', { name: '기술 권고' })).toBeVisible({ timeout: 60_000 })
+    await openBasicView(page)
     await expect(page.getByText('근거 확인률')).toBeVisible()
     if (SHOT) await page.screenshot({ path: `${SHOT}/2-result.png`, fullPage: true })
     await expectNoA11yViolations(page)
@@ -71,7 +79,7 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
     await page.getByRole('option', { name: '금융' }).click()
     await page.getByRole('button', { name: '권고 받기' }).click()
     await page.waitForURL(/\/advisor\/[0-9a-f-]{36}$/)
-    await expect(page.getByRole('heading', { name: '기술 권고' })).toBeVisible({ timeout: 60_000 })
+    await openBasicView(page)
     await expect(page.getByRole('link', { name: /구성도\.png/ })).toBeVisible()
   })
 
@@ -86,7 +94,7 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
     await page.getByRole('combobox', { name: /^사업부문/ }).click()
     await page.getByRole('option', { name: '금융' }).click()
     await page.getByRole('button', { name: '권고 받기' }).click()
-    await expect(page.getByRole('heading', { name: '기술 권고' })).toBeVisible({ timeout: 60_000 })
+    await openBasicView(page)
 
     await page.getByRole('button', { name: 'ADR 초안 만들기' }).click()
     const dialog = page.getByRole('dialog')
@@ -133,7 +141,7 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
       await toggle(true)
     }
     await page.goto('/')
-    await expect(page.getByRole('link', { name: '새 권고' })).toBeVisible()
+    await expect(page.getByRole('link', { name: '새 권고' }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'AI 메뉴' })).toBeVisible()
     await page.goto('/admin/ai')
     await page.getByRole('radio', { name: '현황' }).click()

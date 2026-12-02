@@ -509,7 +509,6 @@ export function CatalogReader({
                 <button
                   type="button"
                   disabled={!prev}
-                  aria-label={t('prevOf')}
                   onClick={() => go(index - 1)}
                   className={cn(navButton, 'justify-start text-left')}
                 >
@@ -519,7 +518,11 @@ export function CatalogReader({
                   />
                   <span className="min-w-0">
                     <span className="block text-[11px] text-muted">{t('prevOf')}</span>
-                    <span className="hidden truncate text-[13px] font-semibold text-foreground sm:block">
+                    {/* 이름은 목차 단추와 접근 이름이 겹치지 않게 낭독에서 뺀다 */}
+                    <span
+                      aria-hidden
+                      className="hidden truncate text-[13px] font-semibold text-foreground sm:block"
+                    >
                       {prev?.name ?? ''}
                     </span>
                   </span>
@@ -541,13 +544,15 @@ export function CatalogReader({
                 <button
                   type="button"
                   disabled={!next}
-                  aria-label={t('nextOf')}
                   onClick={() => go(index + 1)}
                   className={cn(navButton, 'justify-end text-right')}
                 >
                   <span className="min-w-0">
                     <span className="block text-[11px] text-muted">{t('nextOf')}</span>
-                    <span className="hidden truncate text-[13px] font-semibold text-foreground sm:block">
+                    <span
+                      aria-hidden
+                      className="hidden truncate text-[13px] font-semibold text-foreground sm:block"
+                    >
                       {next?.name ?? ''}
                     </span>
                   </span>

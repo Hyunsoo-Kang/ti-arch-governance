@@ -67,7 +67,7 @@ test.describe('원칙 (002)', () => {
   test('아키텍트가 원칙 초안을 만들고 네 항목을 쓰면 자동 저장된다 (US1)', async ({ page }) => {
     await architect(page, '원칙작성자')
     await page.getByRole('link', { name: '원칙 목록' }).click()
-    await page.getByRole('link', { name: '새 원칙' }).click()
+    await page.getByRole('main').getByRole('link', { name: '새 원칙' }).click()
     await expect(page.getByRole('radio', { name: 'TA' })).toHaveAttribute('aria-checked', 'true')
     const name = `E2E 원칙 ${Date.now().toString(36)}`
     await page.getByLabel('원칙 이름').fill(name)
