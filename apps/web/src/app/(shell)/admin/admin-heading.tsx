@@ -16,6 +16,7 @@ export function AdminHeading({
   eyebrow = 'ADMIN',
   image = '/images/kv-tech.jpg',
   compact = false,
+  wrapTitle = false,
 }: {
   title: string
   lead?: string | undefined
@@ -25,6 +26,8 @@ export function AdminHeading({
   image?: string
   /** 데스크톱에서 낮은 히어로(한 화면에 본문을 담는 읽기 화면용). 모바일은 그대로 */
   compact?: boolean
+  /** 모바일에서 긴 제목을 두 줄까지 보이고 머리 높이를 내용에 맞춘다(상세 화면용) */
+  wrapTitle?: boolean
 }) {
   return (
     <section
@@ -32,6 +35,7 @@ export function AdminHeading({
       className={cn(
         'relative isolate -mt-16 h-[264px] shrink-0 overflow-hidden text-white',
         compact ? 'lg:h-[9.5rem]' : 'lg:h-60',
+        wrapTitle && 'max-md:h-auto max-md:min-h-[264px]',
       )}
     >
       <img
@@ -65,6 +69,7 @@ export function AdminHeading({
               className={cn(
                 'mt-2 truncate text-3xl font-black drop-shadow-sm',
                 compact && 'lg:mt-1 lg:text-2xl',
+                wrapTitle && 'max-md:line-clamp-2 max-md:text-2xl max-md:break-keep max-md:whitespace-normal',
               )}
             >
               <WordReveal text={title} />

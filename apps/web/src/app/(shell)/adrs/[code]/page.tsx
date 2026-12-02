@@ -1,21 +1,35 @@
 import {
-  ArrowRight,
-  CheckCircle2,
+  Archive,
+  CircleDot,
+  FileText,
   GitBranch,
   GitCompare,
   History,
-  Landmark,
-  Network,
   Layers,
+  Lightbulb,
+  Link2,
+  Network,
   Pencil,
   Printer,
   ShieldAlert,
+  Undo2,
 } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { AdminHeading } from '../../admin/admin-heading'
 import { ReturnProposalDialog, SupersedeButton, TakeoverButton } from '@/features/adrs/adr-actions'
+import {
+  Consequences,
+  DecisionLead,
+  FactStrip,
+  GroundChips,
+  LEVEL_TONE,
+  OptionsMatrix,
+  SectionHead,
+  SupersedeChain,
+  stagger,
+} from '@/features/adrs/adr-record'
 import { AdrStatusBadge } from '@/features/adrs/adr-status-badge'
 import { CommentThread } from '@/features/comments/comment-thread'
 import { DeprecateDialog, ReviseButton } from '@/shared/review/lifecycle-actions'
@@ -35,14 +49,25 @@ import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
 import { HERO } from '@/shared/ui/hero-images'
 
-const LEVEL_TONE: Record<string, string> = {
-  standard: 'text-st-accepted',
-  allowed: 'text-link',
-  sunset: 'text-st-needs',
-  prohibited: 'text-st-rejected',
+const VERSION_DOT: Record<string, string> = {
+  draft: 'bg-st-draft',
+  in_review: 'bg-st-review',
+  approved: 'bg-st-accepted',
+  rejected: 'bg-st-rejected',
+  superseded: 'bg-st-superseded',
+  deprecated: 'bg-st-deprecated',
 }
 
-/** ADR 상세(004 FR-018): 결정·배경·대안·결과, 근거와 대체 관계 양방향, 검토·이력 */
+const notice = 'flex items-start gap-2 rounded-xl px-4 py-2.5 text-sm'
+const linkCls = 'font-bold text-link underline-offset-4 hover:underline'
+const panel = 'flex flex-col gap-3 rounded-2xl bg-surface p-5'
+const chip =
+  'inline-flex items-center rounded-full bg-background px-2.5 py-1 text-xs font-bold shadow-[0_0_0_1px_var(--border)] transition-colors hover:text-primary hover:shadow-[0_0_0_1px_var(--primary)]'
+
+/**
+ * ADR 상세(004 FR-018): 결정 기록으로 읽는다. 머리(상태·요약 줄) → 결정(이유·동인) → 배경 →
+ * 대안 비교표 → 결과 → 근거 → 대체 사슬 → 댓글. 옆 칸(고정): 검토·버전 이력·연결·분류
+ */
 export default async function AdrPage({
   params,
   searchParams,
@@ -81,18 +106,24 @@ export default async function AdrPage({
       ? t('list.common')
       : (version.scope.codes ?? []).map((c) => divisionNames[c] ?? c).join(' · ')
   const isCurrent = version.versionNo === detail.current.versionNo
-  const chosen = version.decision?.optionNo
   const supersededBy =
     version.supersededBy ?? (detail.supersededBy ? { code: detail.supersededBy, title: '' } : null)
+  // 이 ADR이 대체한 결정: 이 버전이 선언한 것 + 승인으로 실제 대체된 것(중복 없이)
+  const before = [
+    ...version.supersedes.map((s) => ({ code: s.code, title: s.title })),
+    ...detail.supersededByOthers,
+  ].filter((item, i, all) => all.findIndex((x) => x.code === item.code) === i)
   const heroButton = 'rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20'
+  const history = [...detail.versions].reverse()
 
   return (
     <main>
       <AdminHeading
         eyebrow={version.citation}
         image={HERO.adrDetail}
+        compact
+        wrapTitle
         title={version.title}
-        lead={`${version.area} · ${scopeLabel}${version.systems.length > 0 ? ` · ${version.systems.map((s) => s.name).join(', ')}` : ''}`}
         action={
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline" className={heroButton}>
@@ -150,64 +181,93 @@ export default async function AdrPage({
           </div>
         }
       />
-      <div className="grid gap-8 px-4 pt-2 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-8">
+      <div className="grid gap-8 px-4 pt-3 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-8">
         <article className="flex min-w-0 flex-col gap-8">
-          <div className="flex flex-col gap-3">
+          <header className="m-fade-up flex flex-col gap-3" style={stagger(0)}>
             <div className="flex flex-wrap items-center gap-2">
               <Citation citation={version.citation} copyText={`${version.citation} ${version.title}`} />
-              <AdrStatusBadge status={version.displayStatus} supersededBy={supersededBy?.code ?? null} />
+              <AdrStatusBadge
+                status={version.displayStatus}
+                supersededBy={supersededBy?.code ?? null}
+                className="px-2.5 py-1 text-sm font-bold"
+              />
               {version.needsReview ? <NeedsReviewBadge /> : null}
             </div>
+            <FactStrip
+              area={version.area}
+              scope={scopeLabel}
+              project={detail.project}
+              decidedAt={version.approvedAt ? formatKstDate(version.approvedAt) : null}
+              owner={<UserRef user={detail.owner} />}
+              versions={
+                <span className="flex flex-wrap items-center gap-1">
+                  {detail.versions.map((v) => {
+                    const on = v.versionNo === version.versionNo
+                    return (
+                      <Link
+                        key={v.versionNo}
+                        href={`/adrs/${code}?v=${v.versionNo}`}
+                        aria-current={on ? 'page' : undefined}
+                        className={cn(
+                          'rounded-md px-1.5 py-0.5 font-mono text-xs font-bold transition-colors',
+                          on
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-surface-2 text-muted hover:text-primary',
+                        )}
+                      >
+                        {t('detail.versionLabel', { versionNo: v.versionNo })}
+                      </Link>
+                    )
+                  })}
+                </span>
+              }
+            />
             {supersededBy ? (
-              <p
-                role="status"
-                className="rounded-xl border border-st-superseded/40 bg-st-superseded/6 px-4 py-2.5 text-sm"
-              >
-                {t('detail.superseded', { code: supersededBy.code })}{' '}
-                <Link
-                  href={`/adrs/${supersededBy.code}`}
-                  className="font-bold text-link underline-offset-4 hover:underline"
-                >
-                  {supersededBy.code}
-                  {supersededBy.title ? ` ${supersededBy.title}` : ''}
-                </Link>
+              <p role="status" className={cn(notice, 'bg-st-superseded/10')}>
+                <GitBranch aria-hidden className="mt-0.5 size-4 shrink-0 text-st-superseded" />
+                <span>
+                  {t('detail.superseded', { code: supersededBy.code })}{' '}
+                  <Link href={`/adrs/${supersededBy.code}`} className={linkCls}>
+                    {supersededBy.code}
+                    {supersededBy.title ? ` ${supersededBy.title}` : ''}
+                  </Link>
+                </span>
               </p>
             ) : detail.lifecycle === 'deprecated' ? (
-              <p role="status" className="rounded-xl border bg-surface px-4 py-2.5 text-sm text-muted">
+              <p role="status" className={cn(notice, 'bg-surface text-muted')}>
+                <Archive aria-hidden className="mt-0.5 size-4 shrink-0" />
                 {t('detail.deprecated')}
               </p>
             ) : null}
             {!isCurrent && version.latestApprovedVersionNo && version.status === 'superseded' ? (
-              <p
-                role="status"
-                className="rounded-xl border border-st-needs/40 bg-st-needs/8 px-4 py-2.5 text-sm"
-              >
-                {t('detail.supersededVersion')}{' '}
-                <Link
-                  href={`/adrs/${code}`}
-                  className="font-bold text-link underline-offset-4 hover:underline"
-                >
-                  {t('detail.latest', { versionNo: version.latestApprovedVersionNo })}
-                </Link>
+              <p role="status" className={cn(notice, 'bg-st-needs/10')}>
+                <History aria-hidden className="mt-0.5 size-4 shrink-0 text-st-needs" />
+                <span>
+                  {t('detail.supersededVersion')}{' '}
+                  <Link href={`/adrs/${code}`} className={linkCls}>
+                    {t('detail.latest', { versionNo: version.latestApprovedVersionNo })}
+                  </Link>
+                </span>
               </p>
             ) : null}
             {detail.openDraftVersionNo && version.versionNo !== detail.openDraftVersionNo ? (
-              <p className="text-sm text-muted">
-                <Link
-                  href={`/adrs/${code}?v=${detail.openDraftVersionNo}`}
-                  className="font-bold text-link underline-offset-4 hover:underline"
-                >
+              <p className="flex items-center gap-2 text-sm text-muted">
+                <Pencil aria-hidden className="size-3.5" />
+                <Link href={`/adrs/${code}?v=${detail.openDraftVersionNo}`} className={linkCls}>
                   {t('detail.openDraft', { versionNo: detail.openDraftVersionNo })}
                 </Link>
               </p>
             ) : null}
             {version.proposal ? (
-              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-st-waiver/40 bg-st-waiver/6 px-4 py-2.5 text-sm text-st-waiver">
+              <div className={cn(notice, 'flex-wrap items-center bg-st-waiver/10 text-st-waiver')}>
+                <Lightbulb aria-hidden className="size-4 shrink-0" />
                 <span className="min-w-0 flex-1">{t('editor.proposal.waiting')}</span>
                 {version.permissions.returnProposal ? <ReturnProposalDialog code={code} /> : null}
               </div>
             ) : null}
-          </div>
+          </header>
+
+          <DecisionLead version={version} />
 
           {version.needsReview ? (
             <NeedsReviewPanel
@@ -219,31 +279,11 @@ export default async function AdrPage({
             />
           ) : null}
 
-          <section
-            aria-labelledby="decision-title"
-            className={cn(
-              'flex flex-col gap-2 rounded-2xl border p-5',
-              version.decision ? 'border-st-accepted/40 bg-st-accepted/5' : 'bg-surface',
-            )}
-          >
-            <h2 id="decision-title" className="flex items-center gap-2 text-sm font-black text-st-accepted">
-              <CheckCircle2 aria-hidden className="size-4" />
-              {t('detail.decision')}
-            </h2>
-            {version.decision ? (
-              <>
-                <p className="text-lg font-black text-foreground">{version.decision.optionName}</p>
-                {version.decision.rationale.trim() ? <Markdown source={version.decision.rationale} /> : null}
-              </>
-            ) : (
-              <p className="text-sm text-muted">{t('detail.noDecision')}</p>
-            )}
-          </section>
-
           {version.exception ? (
             <section
               aria-labelledby="exception-title"
-              className="flex flex-col gap-2 rounded-2xl border border-st-needs/40 bg-st-needs/6 p-5"
+              className="m-fade-up flex flex-col gap-2 rounded-2xl bg-st-needs/8 p-5"
+              style={stagger(1)}
             >
               <h2 id="exception-title" className="flex items-center gap-2 text-sm font-black text-st-needs">
                 <ShieldAlert aria-hidden className="size-4" />
@@ -251,9 +291,12 @@ export default async function AdrPage({
               </h2>
               <p className="text-xs text-muted">{t('detail.exceptionLead')}</p>
               <p className="text-sm whitespace-pre-wrap">{version.exception.reason}</p>
-              <ul className="flex flex-col gap-1 text-xs">
+              <ul className="flex flex-wrap gap-1.5 text-xs">
                 {version.exception.conflicts.map((c) => (
-                  <li key={`${c.citation}-${c.technology}`} className="flex flex-wrap gap-x-2">
+                  <li
+                    key={`${c.citation}-${c.technology}`}
+                    className="inline-flex flex-wrap items-center gap-x-2 rounded-lg bg-background px-2.5 py-1.5"
+                  >
                     <span className="font-bold">{c.technology}</span>
                     <span className={cn('font-bold', LEVEL_TONE[c.level])}>
                       {c.level in LEVEL_TONE ? tl(c.level as 'standard') : c.level}
@@ -270,222 +313,28 @@ export default async function AdrPage({
             </section>
           ) : null}
 
-          <section aria-labelledby="context-title">
-            <h2 id="context-title" className="text-base font-black text-brand">
-              {t('detail.context')}
-            </h2>
+          <section
+            aria-labelledby="context-title"
+            className="m-fade-up flex flex-col gap-2"
+            style={stagger(2)}
+          >
+            <SectionHead id="context-title" icon={FileText} title={t('detail.context')} />
             {version.context.trim() ? (
-              <Markdown source={version.context} className="mt-2" />
+              <Markdown source={version.context} className="max-w-[72ch]" />
             ) : (
-              <p className="mt-2 text-sm text-muted">{t('detail.none')}</p>
-            )}
-          </section>
-
-          {version.drivers.length > 0 ? (
-            <section aria-labelledby="drivers-title">
-              <h2 id="drivers-title" className="text-base font-black text-brand">
-                {t('detail.drivers')}
-              </h2>
-              <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm">
-                {version.drivers.map((d, i) => (
-                  <li key={i}>{d}</li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
-          <section aria-labelledby="options-title" className="flex flex-col gap-3">
-            <h2 id="options-title" className="text-base font-black text-brand">
-              {t('detail.options')}
-            </h2>
-            {version.options.length === 0 ? (
               <p className="text-sm text-muted">{t('detail.none')}</p>
-            ) : (
-              <ol className="grid gap-3 md:grid-cols-2">
-                {version.options.map((o) => {
-                  const on = o.no === chosen
-                  return (
-                    <li
-                      key={o.no}
-                      id={`option-${o.no}`}
-                      className={cn(
-                        'flex flex-col gap-2 rounded-2xl border bg-background p-4',
-                        on && 'border-st-accepted/60 ring-1 ring-st-accepted/30',
-                      )}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-black text-muted tabular-nums">
-                          {o.no}
-                        </span>
-                        <p className="min-w-0 flex-1 truncate font-bold">{o.name}</p>
-                        {on ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-st-accepted/40 bg-st-accepted/15 px-2 py-0.5 text-xs font-bold text-st-accepted">
-                            <CheckCircle2 aria-hidden className="size-3.5" />
-                            {t('detail.chosen')}
-                          </span>
-                        ) : null}
-                      </div>
-                      {o.description.trim() ? <Markdown source={o.description} className="text-sm" /> : null}
-                      <div className="grid gap-3 text-[13px] sm:grid-cols-2">
-                        <ProsCons title={t('detail.pros')} lines={o.pros} tone="bg-st-accepted" />
-                        <ProsCons title={t('detail.cons')} lines={o.cons} tone="bg-st-rejected" />
-                      </div>
-                    </li>
-                  )
-                })}
-              </ol>
             )}
           </section>
 
-          {version.consequences.positive.length +
-            version.consequences.negative.length +
-            version.consequences.risks.length >
-          0 ? (
-            <section aria-labelledby="consequences-title" className="flex flex-col gap-3">
-              <h2 id="consequences-title" className="text-base font-black text-brand">
-                {t('detail.consequences')}
-              </h2>
-              <div className="grid gap-3 md:grid-cols-3">
-                <ProsCons
-                  title={t('editor.consequences.positive')}
-                  lines={version.consequences.positive}
-                  tone="bg-st-accepted"
-                  boxed
-                />
-                <ProsCons
-                  title={t('editor.consequences.negative')}
-                  lines={version.consequences.negative}
-                  tone="bg-st-rejected"
-                  boxed
-                />
-                <ProsCons
-                  title={t('editor.consequences.risks')}
-                  lines={version.consequences.risks}
-                  tone="bg-st-needs"
-                  boxed
-                />
-              </div>
-            </section>
-          ) : null}
-
-          <section aria-labelledby="related-title" className="grid gap-3 md:grid-cols-2">
-            <h2 id="related-title" className="sr-only">
-              {t('detail.technologies')}
-            </h2>
-            <RefBox icon={Layers} title={t('detail.technologies')}>
-              {version.technologies.length === 0 ? (
-                <p className="text-xs text-muted">{t('detail.none')}</p>
-              ) : (
-                <ul className="flex flex-wrap gap-1.5">
-                  {version.technologies.map((tech) => (
-                    <li key={tech.id}>
-                      <Link
-                        href={`/adrs?technologyId=${tech.id}&technologyName=${encodeURIComponent(tech.name)}&includeRetired=true`}
-                        className="inline-flex rounded-full border bg-surface px-2.5 py-1 text-xs font-bold hover:border-primary hover:text-primary"
-                      >
-                        {tech.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </RefBox>
-            <RefBox icon={GitBranch} title={t('detail.systems')}>
-              {version.systems.length === 0 ? (
-                <p className="text-xs text-muted">{t('detail.none')}</p>
-              ) : (
-                <ul className="flex flex-wrap gap-1.5">
-                  {version.systems.map((s) => (
-                    <li key={s.id}>
-                      <Link
-                        href={`/adrs?systemId=${s.id}&systemName=${encodeURIComponent(s.name)}&includeRetired=true`}
-                        className="inline-flex rounded-full border bg-surface px-2.5 py-1 text-xs font-bold hover:border-primary hover:text-primary"
-                      >
-                        {s.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </RefBox>
-            <RefBox icon={Landmark} title={t('detail.grounds')} wide>
-              {version.grounds.length === 0 ? (
-                <p className="text-xs text-muted">{t('detail.none')}</p>
-              ) : (
-                <ul className="flex flex-col gap-1">
-                  {version.grounds.map((g) => (
-                    <li key={g.citation}>
-                      <Link
-                        href={
-                          g.kind === 'principle'
-                            ? `/principles/${g.code}?v=${g.versionNo}`
-                            : `/baselines/${g.code}?v=${g.versionNo}`
-                        }
-                        className="group flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-2 py-1.5 text-sm hover:bg-surface"
-                      >
-                        <span className="font-mono text-xs font-bold text-muted group-hover:text-primary">
-                          {g.citation}
-                        </span>
-                        <span className="min-w-0 truncate font-medium">{g.technology ?? g.name}</span>
-                        {g.level ? (
-                          <span className={cn('text-xs font-bold', LEVEL_TONE[g.level])}>
-                            {g.level in LEVEL_TONE ? tl(g.level as 'standard') : g.level}
-                          </span>
-                        ) : null}
-                        {g.state !== 'current' ? (
-                          <span className="text-xs font-medium text-st-needs">
-                            {t(`detail.refState.${g.state}`)}
-                          </span>
-                        ) : null}
-                        {g.latestVersionNo && g.latestVersionNo > g.versionNo ? (
-                          <span className="text-xs text-muted">
-                            {t('detail.latestRef', { version: g.latestVersionNo })}
-                          </span>
-                        ) : null}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </RefBox>
-          </section>
-
-          {version.supersedes.length > 0 || detail.supersededByOthers.length > 0 ? (
-            <section aria-labelledby="chain-title" className="flex flex-col gap-3">
-              <h2 id="chain-title" className="text-base font-black text-brand">
-                {t('graph.chain')}
-              </h2>
-              <div className="grid gap-3 md:grid-cols-2">
-                <RefBox icon={GitBranch} title={t('detail.supersedes')}>
-                  <ChainList items={version.supersedes} empty={t('detail.none')} />
-                </RefBox>
-                <RefBox icon={ArrowRight} title={t('detail.supersededBy')}>
-                  <ChainList items={detail.supersededByOthers} empty={t('detail.none')} />
-                </RefBox>
-              </div>
-            </section>
-          ) : null}
-
-          <section aria-labelledby="links-title" className="border-t pt-6">
-            <h2 id="links-title" className="text-base font-black text-brand">
-              {t('detail.referencedBy')}
-            </h2>
-            {detail.referencedBy.length === 0 ? (
-              <p className="mt-2 text-xs text-muted">{t('detail.none')}</p>
-            ) : (
-              <ul className="mt-2 flex flex-col gap-1.5">
-                {detail.referencedBy.map((link) => (
-                  <li key={link.citation} className="flex items-center gap-2 text-sm">
-                    <span className="font-mono text-xs font-bold">{link.citation}</span>
-                    <span className={cn('truncate', !link.accessible && 'text-muted italic')}>
-                      {link.accessible ? link.title : t('graph.hidden')}
-                    </span>
-                    {link.needsReview ? <NeedsReviewBadge /> : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <OptionsMatrix version={version} />
+          <Consequences version={version} />
+          <GroundChips grounds={version.grounds} />
+          <SupersedeChain
+            code={version.citation}
+            title={version.title}
+            before={before}
+            after={supersededBy}
+          />
 
           <CommentThread
             code={code}
@@ -499,13 +348,136 @@ export default async function AdrPage({
           />
         </article>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:pb-2">
           <ReviewPanel area="adrs" version={version} divisionNames={divisionNames} />
           <ProvenanceNote code={code} versionNo={version.versionNo} />
-          <section
-            aria-labelledby="meta-title"
-            className="flex flex-col gap-3 rounded-2xl border bg-surface p-5"
-          >
+
+          <section aria-labelledby="history-title" className={panel}>
+            <h2 id="history-title" className="flex items-center gap-2 text-base font-black text-brand">
+              <History aria-hidden className="size-4" />
+              {t('detail.history')}
+              <span className="font-mono text-xs font-bold text-muted">{detail.versions.length}</span>
+            </h2>
+            <ol className="relative flex flex-col">
+              {history.map((v, i) => {
+                const on = v.versionNo === version.versionNo
+                return (
+                  <li key={v.versionNo} className="relative flex gap-3 pb-3 last:pb-0">
+                    {i < history.length - 1 ? (
+                      <span aria-hidden className="absolute top-4 bottom-0 left-[5px] w-px bg-border" />
+                    ) : null}
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'relative mt-1.5 size-[11px] shrink-0 rounded-full ring-4 ring-surface',
+                        VERSION_DOT[v.status] ?? 'bg-muted',
+                      )}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={`/adrs/${code}?v=${v.versionNo}`}
+                        aria-current={on ? 'page' : undefined}
+                        className={cn(
+                          '-mx-1.5 flex flex-wrap items-center gap-2 rounded-lg px-1.5 py-0.5 text-sm hover:text-primary',
+                          on && 'bg-background font-bold',
+                        )}
+                      >
+                        <span className="font-mono text-xs">
+                          {t('detail.versionLabel', { versionNo: v.versionNo })}
+                        </span>
+                        <StatusBadge status={v.status} />
+                        <span className="text-xs text-muted">
+                          {formatKstDate(v.approvedAt ?? v.createdAt)}
+                        </span>
+                      </Link>
+                      {v.approvedBy.length > 0 ? (
+                        <p className="mt-0.5 text-xs text-muted">
+                          {t('detail.approvedBy', { names: v.approvedBy.map((u) => u.name).join(', ') })}
+                        </p>
+                      ) : null}
+                      {v.rejectionReasons.map((reason, ri) => (
+                        <p key={ri} className="mt-0.5 flex gap-1 text-xs text-st-rejected">
+                          <Undo2 aria-hidden className="mt-0.5 size-3 shrink-0" />
+                          {reason}
+                        </p>
+                      ))}
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+            {detail.versions.length > 1 ? (
+              <Link
+                href={`/adrs/${code}/compare`}
+                className="inline-flex items-center gap-1.5 self-start text-xs font-bold text-link hover:underline"
+              >
+                <GitCompare aria-hidden className="size-3.5" />
+                {t('detail.compare')}
+              </Link>
+            ) : null}
+          </section>
+
+          <section aria-labelledby="relations-title" className={panel}>
+            <h2 id="relations-title" className="flex items-center gap-2 text-base font-black text-brand">
+              <Link2 aria-hidden className="size-4" />
+              {t('detail.relations')}
+            </h2>
+            <RelationGroup icon={GitBranch} title={t('detail.systems')} empty={t('detail.none')}>
+              {version.systems.map((s) => (
+                <li key={s.id}>
+                  <Link
+                    href={`/adrs?systemId=${s.id}&systemName=${encodeURIComponent(s.name)}&includeRetired=true`}
+                    className={chip}
+                  >
+                    {s.name}
+                  </Link>
+                </li>
+              ))}
+            </RelationGroup>
+            <RelationGroup icon={Layers} title={t('detail.technologies')} empty={t('detail.none')}>
+              {version.technologies.map((tech) => (
+                <li key={tech.id}>
+                  <Link
+                    href={`/adrs?technologyId=${tech.id}&technologyName=${encodeURIComponent(tech.name)}&includeRetired=true`}
+                    className={chip}
+                  >
+                    {tech.name}
+                  </Link>
+                </li>
+              ))}
+            </RelationGroup>
+            <div className="flex flex-col gap-1.5">
+              <h3 className="flex items-center gap-1.5 text-xs font-bold text-muted">
+                <CircleDot aria-hidden className="size-3.5" />
+                {t('detail.referencedBy')}
+                <span className="font-mono">{detail.referencedBy.length}</span>
+              </h3>
+              {detail.referencedBy.length === 0 ? (
+                <p className="text-xs text-muted">{t('detail.none')}</p>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {detail.referencedBy.map((link) => (
+                    <li key={link.citation} className="flex min-w-0 items-center gap-2 text-sm">
+                      <span className="font-mono text-xs font-bold">{link.citation}</span>
+                      <span className={cn('min-w-0 truncate', !link.accessible && 'text-muted italic')}>
+                        {link.accessible ? link.title : t('graph.hidden')}
+                      </span>
+                      {link.needsReview ? <NeedsReviewBadge /> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <Link
+              href={`/adrs/${code}/graph`}
+              className="inline-flex items-center gap-1.5 self-start text-xs font-bold text-link hover:underline"
+            >
+              <Network aria-hidden className="size-3.5" />
+              {t('detail.graph')}
+            </Link>
+          </section>
+
+          <section aria-labelledby="meta-title" className={panel}>
             <h2 id="meta-title" className="text-base font-black text-brand">
               {tm('title')}
             </h2>
@@ -522,53 +494,11 @@ export default async function AdrPage({
                 <DeprecateDialog area="adrs" version={version} approved={version.status === 'approved'} />
               </div>
             ) : null}
-            <p className="text-xs text-muted">
-              {t('detail.owner')} <UserRef user={detail.owner} />
-            </p>
             {version.author.id !== detail.owner.id ? (
               <p className="text-xs text-muted">
                 {t('detail.author')} <UserRef user={version.author} />
               </p>
             ) : null}
-          </section>
-          <section
-            aria-labelledby="history-title"
-            className="flex flex-col gap-2 rounded-2xl border bg-surface p-5"
-          >
-            <h2 id="history-title" className="flex items-center gap-2 text-base font-black text-brand">
-              <History aria-hidden className="size-4" />
-              {t('detail.history')}
-            </h2>
-            <ol className="flex flex-col divide-y">
-              {[...detail.versions].reverse().map((v) => (
-                <li key={v.versionNo} className="py-2.5">
-                  <Link
-                    href={`/adrs/${code}?v=${v.versionNo}`}
-                    aria-current={v.versionNo === version.versionNo ? 'page' : undefined}
-                    className={cn(
-                      'flex flex-wrap items-center gap-2 rounded-lg text-sm hover:text-primary',
-                      v.versionNo === version.versionNo && 'font-bold',
-                    )}
-                  >
-                    <span className="font-mono text-xs">
-                      {t('detail.versionLabel', { versionNo: v.versionNo })}
-                    </span>
-                    <StatusBadge status={v.status} />
-                    <span className="text-xs text-muted">{formatKstDate(v.approvedAt ?? v.createdAt)}</span>
-                  </Link>
-                  {v.approvedBy.length > 0 ? (
-                    <p className="mt-1 text-xs text-muted">
-                      {t('detail.approvedBy', { names: v.approvedBy.map((u) => u.name).join(', ') })}
-                    </p>
-                  ) : null}
-                  {v.rejectionReasons.map((reason, i) => (
-                    <p key={i} className="mt-1 text-xs text-st-rejected">
-                      {reason}
-                    </p>
-                  ))}
-                </li>
-              ))}
-            </ol>
           </section>
           <LinksPanel code={code} />
         </aside>
@@ -577,78 +507,29 @@ export default async function AdrPage({
   )
 }
 
-function ProsCons({
-  title,
-  lines,
-  tone,
-  boxed,
-}: {
-  title: string
-  lines: string[]
-  tone: string
-  boxed?: boolean
-}) {
-  if (lines.length === 0 && !boxed) return null
-  return (
-    <div className={cn(boxed && 'rounded-xl border bg-background p-4')}>
-      <p className="text-xs font-bold text-muted">{title}</p>
-      {lines.length === 0 ? (
-        <p className="mt-1 text-xs text-muted">—</p>
-      ) : (
-        <ul className="mt-1 flex flex-col gap-1">
-          {lines.map((line, i) => (
-            <li key={i} className="flex gap-2">
-              <span aria-hidden className={cn('mt-[7px] size-1.5 shrink-0 rounded-full', tone)} />
-              <span>{line}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
-function RefBox({
+function RelationGroup({
   icon: Icon,
   title,
-  wide,
+  empty,
   children,
 }: {
   icon: typeof Layers
   title: string
-  wide?: boolean
-  children: React.ReactNode
+  empty: string
+  children: React.ReactNode[]
 }) {
   return (
-    <div className={cn('flex flex-col gap-3 rounded-xl border bg-background p-4', wide && 'md:col-span-2')}>
-      <div className="flex items-center gap-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-          <Icon aria-hidden strokeWidth={1.75} className="size-4" />
-        </span>
-        <h3 className="text-sm font-black text-brand">{title}</h3>
-      </div>
-      {children}
+    <div className="flex flex-col gap-1.5">
+      <h3 className="flex items-center gap-1.5 text-xs font-bold text-muted">
+        <Icon aria-hidden className="size-3.5" />
+        {title}
+        <span className="font-mono">{children.length}</span>
+      </h3>
+      {children.length === 0 ? (
+        <p className="text-xs text-muted">{empty}</p>
+      ) : (
+        <ul className="flex flex-wrap gap-1.5">{children}</ul>
+      )}
     </div>
-  )
-}
-
-function ChainList({ items, empty }: { items: { code: string; title: string }[]; empty: string }) {
-  if (items.length === 0) return <p className="text-xs text-muted">{empty}</p>
-  return (
-    <ul className="flex flex-col gap-1">
-      {items.map((item) => (
-        <li key={item.code}>
-          <Link
-            href={`/adrs/${item.code}`}
-            className="group flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-surface"
-          >
-            <span className="font-mono text-xs font-bold text-muted group-hover:text-primary">
-              {item.code}
-            </span>
-            <span className="min-w-0 truncate font-medium">{item.title}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
   )
 }
