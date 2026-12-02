@@ -216,6 +216,9 @@
         "lead": "지난 14일 ~ 앞으로 60일",
         "error": "이 정보를 불러오지 못했습니다",
         "empty": "60일 안에 다가오는 기한이 없습니다",
+        "beyond": "60일 넘어 잡힌 기한 {count}건",
+        "beyondNone": "잡혀 있는 기한이 없습니다",
+        "next": "그다음",
         "summary": "앞으로 {ahead}일 안 기한 {count}건, 지난 기한 {late}건",
         "kinds": {
           "work": "내 할 일",
@@ -912,13 +915,35 @@
       "all": "전체",
       "caption": "원칙 목록",
       "col": {
-        "code": "ID",
-        "name": "이름",
+        "area": "영역",
+        "name": "원칙",
         "scope": "적용 범위",
         "status": "상태",
-        "updated": "수정"
+        "version": "버전",
+        "updated": "수정",
+        "actions": "빠른 작업"
       },
-      "total": "총 {total}개"
+      "total": "총 {total}개",
+      "moreScopes": "+{count}",
+      "clearFilters": "조건 모두 지우기",
+      "density": {
+        "label": "표시 밀도",
+        "comfortable": "넉넉하게 보기",
+        "compact": "촘촘하게 보기"
+      },
+      "actions": {
+        "catalog": "{code} 카탈로그에서 읽기",
+        "compare": "{code} 버전 비교"
+      },
+      "summary": {
+        "label": "원칙 현황",
+        "area": "영역별",
+        "status": "상태별",
+        "hint": "누르면 그 조건으로 거릅니다",
+        "total": "{count}개",
+        "unit": "개"
+      },
+      "version": "v{n}"
     },
     "new": {
       "title": "새 원칙",
@@ -1159,7 +1184,18 @@
       "areaTab": "{area} · {count}",
       "eyebrowOf": "{area} · No.{n}",
       "search": "원칙 검색 (이름·내용·ID)",
-      "noMatch": "\"{q}\"에 맞는 원칙이 없습니다"
+      "noMatch": "\"{q}\"에 맞는 원칙이 없습니다",
+      "tocCount": "{count}개 원칙",
+      "uncategorized": "기타",
+      "no": "No.{n}",
+      "matchIn": "본문 일치",
+      "related": "관련",
+      "links": "참고 링크",
+      "sameArea": "같은 영역 원칙 목록",
+      "printOne": "이 원칙 인쇄",
+      "keys": "← → 키로 넘깁니다",
+      "prevOf": "이전 원칙",
+      "nextOf": "다음 원칙"
     },
     "order": {
       "eyebrow": "CATALOG ORDER",
@@ -3894,7 +3930,58 @@
       "chatDecrease": "채팅 한도 줄이기",
       "chatIncrease": "채팅 한도 늘리기",
       "layoutEnabled": "AI 배치 사용",
-      "layoutEnabledHint": "켜면 권고마다 AI가 결과 화면의 순서·강조를 정합니다. 끄면 배치 호출 없이 기본 배치로 보입니다. 내용은 어느 쪽이든 검증된 권고입니다."
+      "layoutEnabledHint": "켜면 권고마다 AI가 결과 화면의 순서·강조를 정합니다. 끄면 배치 호출 없이 기본 배치로 보입니다. 내용은 어느 쪽이든 검증된 권고입니다.",
+      "status": {
+        "label": "지금 적용 중인 상태",
+        "live": "저장된 설정 기준",
+        "ai": "AI 기능",
+        "on": "켜짐",
+        "off": "꺼짐",
+        "layout": "AI 배치 {state}",
+        "provider": "제공자 경로",
+        "primary": "기본",
+        "fallback": "대체",
+        "noFallback": "대체 없음",
+        "keyOk": "키 있음",
+        "keyMissing": "키 없음",
+        "today": "오늘 전사 사용",
+        "todayRequests": "권고·점검",
+        "todayChat": "채팅 {n}건",
+        "unit": "건",
+        "limits": "사용자별 한도 {advice}회 · 채팅 {chat}회",
+        "week": "최근 7일 하루 요청: {values}",
+        "transfer": "외부 전송",
+        "transferCount": "{on}/{total} 부문 허용",
+        "blockedList": "보내지 않음: {names}",
+        "allOpen": "모든 부문이 전송을 허용합니다",
+        "unknown": "—"
+      },
+      "sectionHint": {
+        "feature": "AI가 어떤 일을 맡을지 정합니다. 끄더라도 이미 만든 권고는 그대로 남습니다.",
+        "model": "먼저 부를 제공자와 모델, 실패했을 때 넘겨받을 대체 제공자를 고릅니다. 키가 설정된 제공자만 고를 수 있습니다.",
+        "limit": "사용자 한 명이 하루에 쓸 수 있는 횟수입니다. 한국 시간 자정에 초기화됩니다.",
+        "transfer": "끈 부문의 산출물은 AI 제공자에게 보내지 않습니다(전사 공통 제외)."
+      },
+      "retry": "기본 제공자가 실패하면 대체 제공자로 한 번 다시 시도",
+      "range": "허용 범위 {min}~{max}회",
+      "savedAt": "저장된 값 {n}",
+      "todayOrg": "오늘 전사 {n}건",
+      "todayOrgChat": "오늘 전사 채팅 {n}건",
+      "allowedHint": "산출물을 AI 제공자에게 보냄",
+      "blockedHint": "산출물을 밖으로 보내지 않음",
+      "transferColumns": {
+        "division": "부문",
+        "state": "상태",
+        "toggle": "전송"
+      },
+      "diff": {
+        "label": "바뀐 항목",
+        "more": "외 {n}건",
+        "entry": "{label}: {from} → {to}",
+        "on": "켬",
+        "off": "끔",
+        "empty": "비움"
+      }
     },
     "metrics": {
       "range": "기간",
@@ -3916,7 +4003,10 @@
         "failure": "실패율",
         "stopped": "멈춘 답",
         "avg": "평균 답 시간",
-        "seconds": "{n}초"
+        "seconds": "{n}초",
+        "completed": "끝난 답",
+        "failed": "실패",
+        "outcome": "답 결과"
       },
       "layout": {
         "group": "AI 배치",
@@ -3942,7 +4032,22 @@
           "duplicate_claim": "중복 주장",
           "limit": "한도 초과"
         }
-      }
+      },
+      "period": "기간",
+      "kpi": "핵심 지표",
+      "legendRequests": "요청 수",
+      "legendVerified": "근거 확인률(오른쪽 축)",
+      "chartSummary": "{days}일 동안 {total}건, 하루 최대 {max}건",
+      "chartTable": "일별 요청 표",
+      "date": "날짜",
+      "kind": {
+        "advice": "권고",
+        "draftCheck": "초안 점검"
+      },
+      "rates": "품질 비율",
+      "noValue": "—",
+      "count": "{n}건",
+      "unit": "건"
     },
     "surface": {
       "viewLabel": "결과 보기 방식",

@@ -71,6 +71,7 @@ export default async function CatalogPage({
           initialDivision={division ?? 'all'}
           initialCode={code}
           divisions={divisions}
+          canExport={canExport}
         />
       </div>
     </main>

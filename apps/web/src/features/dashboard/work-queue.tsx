@@ -46,7 +46,7 @@ export function WorkQueue({ rows }: { rows: readonly QueueRow[] }) {
 
   if (rows.length === 0)
     return (
-      <div className="flex items-center gap-4 rounded-xl border border-dashed px-5 py-6">
+      <div className="flex items-center gap-4 rounded-xl bg-st-accepted/6 px-5 py-6 xl:flex-1 xl:justify-center">
         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-st-accepted/12 text-st-accepted">
           <CircleCheckBig aria-hidden className="size-5" />
         </span>
@@ -77,7 +77,7 @@ export function WorkQueue({ rows }: { rows: readonly QueueRow[] }) {
   }
 
   return (
-    <div className="flex min-h-0 flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <Segment
         label={t('filter')}
         options={FILTERS}
@@ -85,88 +85,91 @@ export function WorkQueue({ rows }: { rows: readonly QueueRow[] }) {
         onChange={setFilter}
         text={(f) => t('filterCount', { label: t(`buckets.${f}`), count: count(f) })}
       />
-      <div className="-mx-1 max-h-[29rem] overflow-y-auto overscroll-contain px-1 pb-1">
-        {groups.map(({ bucket, list }) => (
-          <section key={bucket} aria-labelledby={`queue-${bucket}`} className="mt-2 first:mt-0">
-            <h3
-              id={`queue-${bucket}`}
-              className="sticky top-0 z-10 flex items-center gap-2 bg-surface py-1.5 text-[11px] font-black tracking-[0.18em] text-muted"
-            >
-              <span aria-hidden className={cn('size-1.5 rounded-full', BUCKET_DOT[bucket])} />
-              {t(`buckets.${bucket}`)}
-              <span className="font-mono tabular-nums">{list.length}</span>
-              <span aria-hidden className="h-px flex-1 bg-border" />
-            </h3>
-            {list.length === 0 ? (
-              <p className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted">
-                {t('groupEmpty')}
-              </p>
-            ) : (
-              <ul className="grid grid-cols-[minmax(0,1fr)] gap-1">
-                {list.map((row, i) => {
-                  const body = (
-                    <>
-                      <span
-                        aria-hidden
-                        className={cn('size-2 shrink-0 rounded-full', DOMAIN_FILL[row.domain])}
-                      />
-                      <span className="w-9 shrink-0 font-mono text-[11px] font-bold text-muted">
-                        {row.domain}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex min-w-0 items-center gap-2 text-xs">
-                          <span className="shrink-0 font-bold text-muted">
-                            {ti.has(`kinds.${row.kind}`) ? ti(`kinds.${row.kind}`) : row.kind}
+      {/* 넓은 화면: 목록 높이가 줄 높이를 밀어 올리지 않게 절대 배치로 패널 남은 칸만 채운다 */}
+      <div className="relative min-h-0 flex-1 xl:min-h-[20rem]">
+        <div className="-mx-1 max-h-[29rem] overflow-y-auto overscroll-contain px-1 pb-1 xl:absolute xl:inset-0 xl:max-h-none">
+          {groups.map(({ bucket, list }) => (
+            <section key={bucket} aria-labelledby={`queue-${bucket}`} className="mt-2 first:mt-0">
+              <h3
+                id={`queue-${bucket}`}
+                className="sticky top-0 z-10 flex items-center gap-2 bg-surface py-1.5 text-[11px] font-black tracking-[0.18em] text-muted"
+              >
+                <span aria-hidden className={cn('size-1.5 rounded-full', BUCKET_DOT[bucket])} />
+                {t(`buckets.${bucket}`)}
+                <span className="font-mono tabular-nums">{list.length}</span>
+                <span aria-hidden className="h-px flex-1 bg-border" />
+              </h3>
+              {list.length === 0 ? (
+                <p className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted">
+                  {t('groupEmpty')}
+                </p>
+              ) : (
+                <ul className="grid grid-cols-[minmax(0,1fr)] gap-1">
+                  {list.map((row, i) => {
+                    const body = (
+                      <>
+                        <span
+                          aria-hidden
+                          className={cn('size-2 shrink-0 rounded-full', DOMAIN_FILL[row.domain])}
+                        />
+                        <span className="w-9 shrink-0 font-mono text-[11px] font-bold text-muted">
+                          {row.domain}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex min-w-0 items-center gap-2 text-xs">
+                            <span className="shrink-0 font-bold text-muted">
+                              {ti.has(`kinds.${row.kind}`) ? ti(`kinds.${row.kind}`) : row.kind}
+                            </span>
+                            {row.source ? (
+                              <span className="truncate rounded bg-surface-2 px-1.5 py-px font-mono text-[11px] font-bold text-foreground">
+                                {row.source}
+                              </span>
+                            ) : null}
                           </span>
-                          {row.source ? (
-                            <span className="truncate rounded bg-surface-2 px-1.5 py-px font-mono text-[11px] font-bold text-foreground">
-                              {row.source}
+                          <span className="mt-0.5 block truncate text-sm font-bold text-foreground">
+                            {row.reason}
+                          </span>
+                        </span>
+                        <span
+                          className={cn(
+                            'inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] font-black tabular-nums',
+                            TONE[row.tone],
+                          )}
+                        >
+                          {row.tone === 'late' ? (
+                            <span aria-hidden className="relative flex size-1.5">
+                              <span className="absolute inset-0 rounded-full bg-current opacity-60 motion-safe:animate-ping" />
+                              <span className="relative size-1.5 rounded-full bg-current" />
                             </span>
                           ) : null}
+                          {slaText(row)}
                         </span>
-                        <span className="mt-0.5 block truncate text-sm font-bold text-foreground">
-                          {row.reason}
-                        </span>
-                      </span>
-                      <span
-                        className={cn(
-                          'inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] font-black tabular-nums',
-                          TONE[row.tone],
-                        )}
+                      </>
+                    )
+                    const className = cn(
+                      'group flex items-center gap-3 rounded-lg border border-transparent bg-background px-3 py-2.5 transition-colors hover:border-primary',
+                    )
+                    return (
+                      <li
+                        key={row.id}
+                        className="m-fade-up"
+                        style={{ '--d': `${Math.min(i, 8) * 40}ms` } as CSSProperties}
                       >
-                        {row.tone === 'late' ? (
-                          <span aria-hidden className="relative flex size-1.5">
-                            <span className="absolute inset-0 rounded-full bg-current opacity-60 motion-safe:animate-ping" />
-                            <span className="relative size-1.5 rounded-full bg-current" />
-                          </span>
-                        ) : null}
-                        {slaText(row)}
-                      </span>
-                    </>
-                  )
-                  const className = cn(
-                    'group flex items-center gap-3 rounded-lg border border-transparent bg-background px-3 py-2.5 transition-colors hover:border-primary',
-                  )
-                  return (
-                    <li
-                      key={row.id}
-                      className="m-fade-up"
-                      style={{ '--d': `${Math.min(i, 8) * 40}ms` } as CSSProperties}
-                    >
-                      {row.link ? (
-                        <Link href={row.link} className={className}>
-                          {body}
-                        </Link>
-                      ) : (
-                        <div className={className}>{body}</div>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </section>
-        ))}
+                        {row.link ? (
+                          <Link href={row.link} className={className}>
+                            {body}
+                          </Link>
+                        ) : (
+                          <div className={className}>{body}</div>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </section>
+          ))}
+        </div>
       </div>
     </div>
   )

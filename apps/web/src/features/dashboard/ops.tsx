@@ -49,19 +49,19 @@ export async function OpsPanel({
       : []),
   ]
   return (
-    <ul className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2">
+    <ul className="grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
       {cells.map(({ key, href, icon: Icon, value, tone }) => (
         <li key={key}>
           <Link
             href={href}
-            className="flex h-full items-center gap-3 rounded-lg border bg-background p-3 transition-colors hover:border-primary"
+            className="flex h-full items-center gap-2.5 rounded-lg bg-background px-2.5 py-2 transition-colors hover:bg-surface-2"
           >
-            <span className={cn('grid size-9 shrink-0 place-items-center rounded-lg bg-surface-2', tone)}>
+            <span className={cn('grid size-8 shrink-0 place-items-center rounded-md bg-surface-2', tone)}>
               <Icon aria-hidden className="size-4" />
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-[11px] font-bold text-muted">{t(key)}</span>
-              <span className="text-xl leading-tight font-black text-brand">
+              <span className="text-[11px] leading-snug font-bold break-keep text-muted">{t(key)}</span>
+              <span className="text-lg leading-tight font-black text-brand">
                 {value === null ? '—' : <CountUp value={value} />}
               </span>
             </span>
@@ -74,10 +74,10 @@ export async function OpsPanel({
 
 export function OpsSkeleton() {
   return (
-    <div aria-hidden className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2">
+    <div aria-hidden className="grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
       {[0, 1, 2].map((i) => (
-        <span key={i} className="flex items-center gap-3 rounded-lg border bg-background p-3">
-          <Skeleton className="size-9 shrink-0 rounded-lg" />
+        <span key={i} className="flex items-center gap-2.5 rounded-lg bg-background px-2.5 py-2">
+          <Skeleton className="size-8 shrink-0 rounded-md" />
           <span className="flex flex-col gap-1.5">
             <Skeleton className="h-2.5 w-[64px] opacity-60" />
             <Skeleton className="h-4 w-[28px]" />

@@ -36,17 +36,27 @@
   --flap-line: #051469;
   --flap-ink: #00cdff;
   --flap-dim: #a5bcd3;
+  /* 아키텍처 영역(AA·TA·DA) 색. 원칙 목록·카탈로그의 영역 배지·계기에 쓴다(흰 바탕 대비 4.5:1 이상) */
+  --area-aa: #0f766e;
+  --area-ta: #1d4ed8;
+  --area-da: #7c3aed;
 }
 :root[data-theme='dark'] {
   --action: #1e64dc;
   --action-hover: #2f74ea;
   --sky: #0c1640;
+  --area-aa: #2dd4bf;
+  --area-ta: #7fa9f5;
+  --area-da: #c4b5fd;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --action: #1e64dc;
     --action-hover: #2f74ea;
     --sky: #0c1640;
+    --area-aa: #2dd4bf;
+    --area-ta: #7fa9f5;
+    --area-da: #c4b5fd;
   }
 }
 
@@ -69,6 +79,9 @@
   --color-action: var(--action);
   --color-action-hover: var(--action-hover);
   --color-sky: var(--sky);
+  --color-area-aa: var(--area-aa);
+  --color-area-ta: var(--area-ta);
+  --color-area-da: var(--area-da);
   --color-navy: var(--navy);
   --color-cyan: var(--cyan);
   --color-flap: var(--flap);
@@ -257,5 +270,15 @@ body {
     animation: none;
     width: 100%;
     opacity: 0.6;
+  }
+}
+
+/* 표 행의 빠른 작업: 마우스가 있는 기기에서는 행에 올리거나 초점이 들어올 때만 보인다(터치 기기는 늘 보임) */
+.row-reveal {
+  transition: opacity var(--base) var(--ease);
+}
+@media (hover: hover) {
+  tr:not(:hover):not(:focus-within) .row-reveal {
+    opacity: 0;
   }
 }

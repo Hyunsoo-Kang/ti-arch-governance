@@ -1,138 +1,428 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import type { Schemas } from '@tig/api-client'
+import { FileSearch, LayoutTemplate, MessageSquareText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
+import { type CSSProperties, type ReactNode, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { FilterSelect } from '@/shared/ui/filter-select'
+import { RollingNumber } from '@/shared/ui/motion/rolling-number'
+import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
 import { LoadingStatus } from '@/shared/ui/skeleton'
+import { kstDay, percent, useAiMetrics } from './ai-admin-shared'
+import { DailyChart } from './daily-chart'
 
+type Metrics = Schemas['AiMetricsDto']
 const RANGES = ['7', '30', '90'] as const
-const day = (offset: number) =>
-  new Date(Date.now() + 9 * 3_600_000 - offset * 86_400_000).toISOString().slice(0, 10)
-const pct = (v: number | null | undefined) =>
-  v === null || v === undefined ? '—' : `${Math.round(v * 100)}%`
+/** 묶음마다 다른 색조: 권고=파랑, 채팅=청록, 배치=보라 */
+const HUE = {
+  advice: 'var(--primary)',
+  chat: 'var(--st-waiver)',
+  layout: 'var(--st-superseded)',
+} as const
 
 /** AI 현황(US6, FR-022): 요청 수·실패율·대체율·확인률·만족도·초안 전환율과 일별 흐름. 원문은 없다 */
 export function MetricsView() {
   const t = useTranslations('advisor.metrics')
   const [range, setRange] = useState<(typeof RANGES)[number]>('30')
-  const query = { from: day(Number(range) - 1), to: day(0) }
-  const metrics = useQuery({
-    queryKey: ['advisor-metrics', query],
-    queryFn: () => unwrap(api.GET('/api/v1/admin/ai/metrics', { params: { query } })),
-  })
+  const from = kstDay(Number(range) - 1)
+  const to = kstDay(0)
+  const metrics = useAiMetrics(from, to)
   const m = metrics.data
-  const tiles: [string, string][] = m
-    ? [
-        [t('requests'), String(m.requests)],
-        [t('verified'), pct(m.verifiedRate)],
-        [t('helpful'), pct(m.helpfulRate)],
-        [t('conversion'), pct(m.conversionRate)],
-        [t('fallback'), pct(m.fallbackRate)],
-        [
-          t('failure'),
-          Object.entries(m.failureRateByProvider)
-            .map(([k, v]) => `${k} ${pct(v)}`)
-            .join(' · ') || '—',
-        ],
-      ]
-    : []
-  const chatTiles: [string, string][] = m
-    ? [
-        [t('chat.turns'), String(m.chat.turns)],
-        [t('verified'), pct(m.chat.avgVerifiedRate)],
-        [t('helpful'), pct(m.chat.helpfulRate)],
-        [t('chat.failure'), pct(m.chat.failureRate)],
-        [t('chat.stopped'), String(m.chat.stopped)],
-        [
-          t('chat.avg'),
-          m.chat.avgMs === null ? '—' : t('chat.seconds', { n: (m.chat.avgMs / 1000).toFixed(1) }),
-        ],
-      ]
-    : []
-  const reasons = (counts: Record<string, number> | undefined) => {
-    const list = Object.entries(counts ?? {}).filter(([, n]) => n > 0)
-    return list.length === 0
-      ? t('layout.none')
-      : list.map(([k, n]) => `${t.has(`layout.reason.${k}`) ? t(`layout.reason.${k}`) : k} ${n}`).join(' · ')
-  }
-  const layoutTiles: [string, string][] = m
-    ? [
-        [t('layout.surfaces'), String(m.layout.surfaces)],
-        [t('layout.rate'), pct(m.layout.aiLayoutRate)],
-        [t('layout.fallback'), reasons(m.layout.fallbackByReason)],
-        [t('layout.dropped'), reasons(m.layout.droppedByReason)],
-      ]
-    : []
-  const max = Math.max(1, ...(m?.daily.map((d) => d.requests) ?? [1]))
+  const points = Array.from({ length: Number(range) }, (_, i) => {
+    const date = kstDay(Number(range) - 1 - i)
+    const hit = m?.daily.find((d) => d.date === date)
+    return { date, requests: hit?.requests ?? 0, verifiedRate: hit?.verifiedRate ?? null }
+  })
+
   return (
-    <div className="flex flex-col gap-6">
-      <FilterSelect
-        label={t('range')}
-        value={range}
-        options={RANGES.map((r) => ({ value: r, label: t('days', { n: r }) }))}
-        onChange={setRange}
-      />
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <SegmentedControl
+          label={t('period')}
+          size="sm"
+          tone="soft"
+          value={range}
+          options={RANGES.map((r) => ({ value: r, label: t('days', { n: r }) }))}
+          onChange={setRange}
+        />
+        <span className="font-mono text-xs text-muted tabular-nums">
+          {from.replaceAll('-', '.')} – {to.replaceAll('-', '.')}
+        </span>
+      </div>
+
       {!m ? (
         <LoadingStatus label={t('loading')} />
       ) : (
         <>
-          {[
-            [t('adviceGroup'), tiles],
-            [t('chat.group'), chatTiles],
-            [t('layout.group'), layoutTiles],
-          ].map(([title, list]) => (
-            <section key={title as string} className="flex flex-col gap-2">
-              <h3 className="text-sm font-black text-brand">{title as string}</h3>
-              <dl className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-3">
-                {(list as [string, string][]).map(([label, value]) => (
-                  <div key={label} className="flex flex-col gap-1 bg-background px-5 py-4">
-                    <dt className="text-xs font-bold text-muted">{label}</dt>
-                    <dd
-                      className={cn(
-                        'font-black text-foreground tabular-nums',
-                        // 사유별 목록처럼 긴 값은 작게 줄여 칸을 넘치지 않게 한다
-                        value.length > 12 ? 'text-sm leading-relaxed' : 'text-2xl',
-                      )}
-                    >
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
-          <figure className="flex flex-col gap-3 rounded-2xl border bg-background p-5">
-            <figcaption className="text-sm font-bold text-foreground">{t('daily')}</figcaption>
-            {m.daily.length === 0 ? (
-              <p className="text-sm text-muted">{t('empty')}</p>
-            ) : (
-              <ol className="flex h-40 items-end gap-1.5" aria-label={t('daily')}>
-                {m.daily.map((d) => (
-                  <li key={d.date} className="group relative flex h-full flex-1 flex-col justify-end">
-                    <span
-                      className="block rounded-t-md bg-primary/80 transition-all duration-700 group-hover:bg-primary"
-                      style={{ height: `${(d.requests / max) * 100}%` }}
-                    />
-                    <span className="sr-only">
-                      {t('dayValue', { date: d.date, n: d.requests, rate: pct(d.verifiedRate) })}
-                    </span>
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute -top-7 left-1/2 hidden -translate-x-1/2 rounded-md bg-navy px-2 py-0.5 text-[10px] whitespace-nowrap text-white group-hover:block"
-                    >
-                      {t('dayValue', { date: d.date.slice(5), n: d.requests, rate: pct(d.verifiedRate) })}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            )}
+          <Kpis m={m} />
+
+          <figure className="flex flex-col gap-4 rounded-2xl border bg-surface p-5 shadow-card sm:p-6">
+            <figcaption className="text-sm font-black text-brand">{t('daily')}</figcaption>
+            {m.requests === 0 ? <p className="text-sm text-muted">{t('empty')}</p> : null}
+            <DailyChart points={points} />
           </figure>
+
+          {/* 세 묶음을 한 줄에 같은 높이로 둬 빈 칸이 생기지 않게 한다 */}
+          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3 [&>*]:h-full">
+            <AdviceBand m={m} />
+            <ChatBand m={m} />
+            <LayoutBand m={m} />
+          </div>
         </>
       )}
     </div>
   )
 }
+
+/** 맨 위 핵심 지표 띠: 한 판을 칸으로 나눈다 */
+function Kpis({ m }: { m: Metrics }) {
+  const t = useTranslations('advisor.metrics')
+  const items: {
+    label: string
+    value: number | null
+    unit?: string
+    sub: ReactNode
+    hue: string
+    ring?: boolean
+  }[] = [
+    {
+      label: t('requests'),
+      value: m.requests,
+      unit: t('unit'),
+      sub: `${t('kind.advice')} ${m.byKind.advice} · ${t('kind.draftCheck')} ${m.byKind.draftCheck}`,
+      hue: HUE.advice,
+    },
+    {
+      label: t('verified'),
+      value: percent(m.verifiedRate),
+      unit: '%',
+      sub: `${t('chat.group')} ${pctText(percent(m.chat.avgVerifiedRate))}`,
+      hue: HUE.advice,
+      ring: true,
+    },
+    {
+      label: t('helpful'),
+      value: percent(m.helpfulRate),
+      unit: '%',
+      sub: `${t('chat.group')} ${pctText(percent(m.chat.helpfulRate))}`,
+      hue: HUE.advice,
+      ring: true,
+    },
+    {
+      label: t('chat.turns'),
+      value: m.chat.turns,
+      unit: t('unit'),
+      sub:
+        m.chat.avgMs === null
+          ? `${t('chat.avg')} —`
+          : `${t('chat.avg')} ${t('chat.seconds', { n: (m.chat.avgMs / 1000).toFixed(1) })}`,
+      hue: HUE.chat,
+    },
+  ]
+  return (
+    <section aria-label={t('kpi')} className="overflow-hidden rounded-2xl border bg-surface shadow-card">
+      <dl className="grid grid-cols-2 lg:grid-cols-4 [&>div]:border-border max-lg:[&>div:nth-child(-n+2)]:border-b max-lg:[&>div:nth-child(odd)]:border-r lg:[&>div:not(:last-child)]:border-r">
+        {items.map((k, i) => (
+          <div
+            key={k.label}
+            className="m-fade-up flex min-w-0 items-center justify-between gap-3 px-4 py-4 sm:px-5"
+            style={{ ['--d' as string]: `${i * 60}ms` }}
+          >
+            <div className="flex min-w-0 flex-col gap-1">
+              <dt className="text-xs font-bold text-muted">{k.label}</dt>
+              <dd className="flex items-baseline gap-0.5 font-mono text-2xl leading-none font-black text-foreground sm:text-3xl">
+                {k.value === null ? '—' : <RollingNumber value={k.value} />}
+                {k.value !== null && k.unit ? (
+                  <span className="font-sans text-sm font-bold text-muted">{k.unit}</span>
+                ) : null}
+              </dd>
+              <dd className="truncate text-[11px] text-muted">{k.sub}</dd>
+            </div>
+            {k.ring ? <Ring value={k.value} hue={k.hue} /> : null}
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
+/** 0~100 고리. 장식이며 값은 옆 글자가 알린다 */
+function Ring({ value, hue, size = 44 }: { value: number | null; hue: string; size?: number }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 36 36" className="shrink-0 -rotate-90">
+      <circle cx="18" cy="18" r="15" fill="none" stroke="var(--surface-2)" strokeWidth="4" />
+      {value !== null ? (
+        <circle
+          cx="18"
+          cy="18"
+          r="15"
+          fill="none"
+          stroke={hue}
+          strokeWidth="4"
+          strokeLinecap="round"
+          pathLength={100}
+          strokeDasharray={`${value} 100`}
+          className="transition-[stroke-dasharray] duration-700 ease-out"
+        />
+      ) : null}
+    </svg>
+  )
+}
+
+/** 묶음 판: 색조는 머리의 아이콘 칩과 왼쪽 위 옅은 번짐으로만 준다 */
+function Band({
+  icon,
+  title,
+  hue,
+  lead,
+  children,
+}: {
+  icon: ReactNode
+  title: string
+  hue: string
+  lead: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section
+      className="relative overflow-hidden rounded-2xl border bg-surface p-5 shadow-card sm:p-6"
+      style={{ '--hue': hue } as CSSProperties}
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_70%_at_0%_0%,color-mix(in_srgb,var(--hue)_12%,transparent),transparent_70%)]"
+      />
+      <div className="relative flex flex-col gap-5">
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden
+              className="grid size-9 place-items-center rounded-xl bg-[color-mix(in_srgb,var(--hue)_16%,transparent)] text-foreground [&>svg]:size-4.5"
+            >
+              {icon}
+            </span>
+            <h2 className="text-base font-black text-brand">{title}</h2>
+          </div>
+          {lead}
+        </header>
+        {children}
+      </div>
+    </section>
+  )
+}
+
+function BigCount({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="flex flex-col items-end">
+      <span className="font-mono text-3xl leading-none font-black text-foreground">
+        <RollingNumber value={value} />
+      </span>
+      <span className="mt-1 text-[11px] text-muted">{label}</span>
+    </div>
+  )
+}
+
+/** 비율 막대 한 줄 */
+function RateBar({ label, value, tone }: { label: string; value: number | null; tone?: 'danger' }) {
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
+      <span className="truncate text-xs font-bold text-foreground">{label}</span>
+      <span className="font-mono text-xs font-bold text-foreground tabular-nums">
+        {value === null ? '—' : `${value}%`}
+      </span>
+      <span aria-hidden className="col-span-2 h-1.5 overflow-hidden rounded-full bg-surface-2">
+        <span
+          className={cn(
+            'm-grow-x block h-full rounded-full',
+            tone === 'danger' ? 'bg-danger' : 'bg-[var(--hue)]',
+          )}
+          style={{ width: `${value ?? 0}%` }}
+        />
+      </span>
+    </li>
+  )
+}
+
+function AdviceBand({ m }: { m: Metrics }) {
+  const t = useTranslations('advisor.metrics')
+  const kinds = m.byKind.advice + m.byKind.draftCheck
+  const failures = Object.entries(m.failureRateByProvider)
+  return (
+    <Band
+      icon={<FileSearch />}
+      title={t('adviceGroup')}
+      hue={HUE.advice}
+      lead={<BigCount value={m.requests} label={t('requests')} />}
+    >
+      <div className="flex flex-col gap-2">
+        <span aria-hidden className="flex h-2.5 overflow-hidden rounded-full bg-surface-2">
+          {kinds > 0 ? (
+            <>
+              <span
+                className="m-grow-x h-full bg-primary"
+                style={{ width: `${(m.byKind.advice / kinds) * 100}%` }}
+              />
+              <span
+                className="m-grow-x h-full bg-accent"
+                style={{ width: `${(m.byKind.draftCheck / kinds) * 100}%`, ['--d' as string]: '120ms' }}
+              />
+            </>
+          ) : null}
+        </span>
+        <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted tabular-nums">
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="size-2 rounded-sm bg-primary" />
+            {t('kind.advice')} <b className="text-foreground">{m.byKind.advice}</b>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="size-2 rounded-sm bg-accent" />
+            {t('kind.draftCheck')} <b className="text-foreground">{m.byKind.draftCheck}</b>
+          </span>
+        </span>
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <h3 className="text-[11px] font-bold text-muted">{t('rates')}</h3>
+          <ul className="flex flex-col gap-3">
+            <RateBar label={t('verified')} value={percent(m.verifiedRate)} />
+            <RateBar label={t('helpful')} value={percent(m.helpfulRate)} />
+            <RateBar label={t('conversion')} value={percent(m.conversionRate)} />
+            <RateBar label={t('fallback')} value={percent(m.fallbackRate)} />
+          </ul>
+        </div>
+        <div className="flex flex-col gap-2">
+          <h3 className="text-[11px] font-bold text-muted">{t('failure')}</h3>
+          {failures.length === 0 ? (
+            <p className="text-xs text-muted">{t('noValue')}</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {failures.map(([provider, rate]) => (
+                <RateBar key={provider} label={provider} value={percent(rate)} tone="danger" />
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </Band>
+  )
+}
+
+function ChatBand({ m }: { m: Metrics }) {
+  const t = useTranslations('advisor.metrics')
+  const c = m.chat
+  const outcomes = [
+    { key: 'completed', label: t('chat.completed'), n: c.completed, color: 'bg-st-accepted' },
+    { key: 'stopped', label: t('chat.stopped'), n: c.stopped, color: 'bg-st-needs' },
+    { key: 'failed', label: t('chat.failed'), n: c.failed, color: 'bg-danger' },
+  ]
+  const sum = Math.max(
+    1,
+    outcomes.reduce((s, o) => s + o.n, 0),
+  )
+  const stats: [string, string][] = [
+    [t('chat.avg'), c.avgMs === null ? '—' : t('chat.seconds', { n: (c.avgMs / 1000).toFixed(1) })],
+    [t('verified'), pctText(percent(c.avgVerifiedRate))],
+    [t('helpful'), pctText(percent(c.helpfulRate))],
+    [t('chat.failure'), pctText(percent(c.failureRate))],
+  ]
+  return (
+    <Band
+      icon={<MessageSquareText />}
+      title={t('chat.group')}
+      hue={HUE.chat}
+      lead={<BigCount value={c.turns} label={t('chat.turns')} />}
+    >
+      <div className="flex flex-col gap-2">
+        <h3 className="text-[11px] font-bold text-muted">{t('chat.outcome')}</h3>
+        <span aria-hidden className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-surface-2">
+          {outcomes.map((o, i) =>
+            o.n > 0 ? (
+              <span
+                key={o.key}
+                className={cn('m-grow-x h-full', o.color)}
+                style={{ width: `${(o.n / sum) * 100}%`, ['--d' as string]: `${i * 100}ms` }}
+              />
+            ) : null,
+          )}
+        </span>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted tabular-nums">
+          {outcomes.map((o) => (
+            <li key={o.key} className="flex items-center gap-1.5">
+              <span aria-hidden className={cn('size-2 rounded-sm', o.color)} />
+              {o.label} <b className="text-foreground">{o.n}</b>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border ring-1 ring-border">
+        {stats.map(([label, value]) => (
+          <div key={label} className="flex flex-col gap-0.5 bg-background px-3.5 py-2.5">
+            <dt className="text-[11px] text-muted">{label}</dt>
+            <dd className="font-mono text-base font-black text-foreground tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Band>
+  )
+}
+
+function LayoutBand({ m }: { m: Metrics }) {
+  const t = useTranslations('advisor.metrics')
+  const l = m.layout
+  const rate = percent(l.aiLayoutRate)
+  const reasons = (counts: Record<string, number>) =>
+    Object.entries(counts)
+      .filter(([, n]) => n > 0)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, n]) => ({ label: t.has(`layout.reason.${k}`) ? t(`layout.reason.${k}`) : k, n }))
+  return (
+    <Band
+      icon={<LayoutTemplate />}
+      title={t('layout.group')}
+      hue={HUE.layout}
+      lead={<BigCount value={l.surfaces} label={t('layout.surfaces')} />}
+    >
+      <div className="flex items-center gap-3">
+        <Ring value={rate} hue={HUE.layout} size={52} />
+        <div className="flex flex-col">
+          <span className="font-mono text-xl font-black text-foreground tabular-nums">{pctText(rate)}</span>
+          <span className="text-xs text-muted">{t('layout.rate')}</span>
+        </div>
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <ReasonList title={t('layout.fallback')} items={reasons(l.fallbackByReason)} />
+        <ReasonList title={t('layout.dropped')} items={reasons(l.droppedByReason)} />
+      </div>
+    </Band>
+  )
+}
+
+function ReasonList({ title, items }: { title: string; items: { label: string; n: number }[] }) {
+  const t = useTranslations('advisor.metrics')
+  const top = Math.max(1, ...items.map((i) => i.n))
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-[11px] font-bold text-muted">{title}</h3>
+      {items.length === 0 ? (
+        <p className="text-xs text-muted">{t('layout.none')}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {items.map((r) => (
+            <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+              <span className="truncate text-xs text-foreground">{r.label}</span>
+              <span className="font-mono text-xs font-bold text-foreground tabular-nums">{r.n}</span>
+              <span aria-hidden className="col-span-2 h-1 overflow-hidden rounded-full bg-surface-2">
+                <span
+                  className="m-grow-x block h-full rounded-full bg-[var(--hue)]"
+                  style={{ width: `${(r.n / top) * 100}%` }}
+                />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+const pctText = (v: number | null) => (v === null ? '—' : `${v}%`)

@@ -18,10 +18,11 @@ export function FitRowsProvider({ value, children }: { value: Record<string, Fit
   return <FitContext.Provider value={value}>{children}</FitContext.Provider>
 }
 
-/** 표 상자 높이에 맞는 행 수와 행 높이. `key`는 표마다 다른 이름(쿠키에 기억) */
+/** 표 상자 높이에 맞는 행 수와 행 높이. `key`는 표마다 다른 이름(쿠키에 기억), `row`는 행의 최소 높이(기본 56px) */
 export function useFitRows(
   box: RefObject<HTMLElement | null>,
   key: string,
+  row: number = ROW,
 ): {
   limit: number | null
   rowStyle: { height: number } | undefined
@@ -39,7 +40,7 @@ export function useFitRows(
       let size: number | null = null
       if (window.matchMedia(WIDE).matches) {
         const space = el.clientHeight - HEAD
-        rows = Math.max(3, Math.floor(space / ROW))
+        rows = Math.max(3, Math.floor(space / row))
         size = Math.floor((space / rows) * 100) / 100
       }
       setLimit(rows)
@@ -50,7 +51,7 @@ export function useFitRows(
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [box, key])
+  }, [box, key, row])
 
   return { limit, rowStyle: height ? { height } : undefined }
 }

@@ -12,7 +12,7 @@ import type { DashboardScope } from './scope'
 import { kstDay } from './work-buckets'
 
 const WEEKS = 12
-const SHOWN = 6
+const SHOWN = 5
 
 const KIND = {
   approved: { icon: CheckCircle2, tone: 'text-st-accepted', ring: 'bg-st-accepted/14' },
@@ -42,7 +42,22 @@ export async function DecisionFeed({ scope }: { scope: DashboardScope }) {
   const nowDate = new Date(now)
 
   return (
-    <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_12rem]">
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-4 rounded-lg bg-st-review/6 px-3 py-2.5 text-st-review">
+        <span className="flex shrink-0 flex-col">
+          <span className="text-[11px] font-bold text-muted">{t('trendTitle')}</span>
+          <span className="flex items-baseline gap-1.5">
+            <span className="text-2xl leading-tight font-black text-brand tabular-nums">{recent}</span>
+            <span className="text-[11px] text-muted">{t('trendSub', { weeks: WEEKS })}</span>
+          </span>
+        </span>
+        <Sparkline
+          values={weekly}
+          label={t('trend', { weeks: WEEKS, values: weekly.join(', ') })}
+          className="h-12 min-w-0 flex-1"
+          delay={300}
+        />
+      </div>
       <ol className="relative flex flex-col">
         <span aria-hidden className="absolute top-2 bottom-2 left-[13px] w-px bg-border" />
         {log.slice(0, SHOWN).map((e, i) => {
@@ -82,26 +97,14 @@ export async function DecisionFeed({ scope }: { scope: DashboardScope }) {
           )
         })}
       </ol>
-      <div className="flex flex-col gap-3 self-start rounded-lg bg-background p-3 text-st-review">
-        <span className="flex flex-col">
-          <span className="text-[11px] font-bold text-muted">{t('trendTitle')}</span>
-          <span className="text-2xl font-black text-brand tabular-nums">{recent}</span>
-          <span className="text-[11px] text-muted">{t('trendSub', { weeks: WEEKS })}</span>
-        </span>
-        <Sparkline
-          values={weekly}
-          label={t('trend', { weeks: WEEKS, values: weekly.join(', ') })}
-          className="h-16"
-          delay={300}
-        />
-      </div>
     </div>
   )
 }
 
 export function DecisionSkeleton() {
   return (
-    <div aria-hidden className="grid gap-4 md:grid-cols-[minmax(0,1fr)_12rem]">
+    <div aria-hidden className="flex flex-col gap-3">
+      <Skeleton className="h-16 w-full rounded-lg opacity-60" />
       <div className="flex flex-col gap-3">
         {[0, 1, 2, 3].map((i) => (
           <span key={i} className="flex items-start gap-3">
@@ -113,7 +116,6 @@ export function DecisionSkeleton() {
           </span>
         ))}
       </div>
-      <Skeleton className="h-28 w-full rounded-lg opacity-60" />
     </div>
   )
 }

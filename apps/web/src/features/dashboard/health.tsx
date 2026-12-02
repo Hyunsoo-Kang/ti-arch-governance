@@ -88,7 +88,7 @@ export async function HealthBoard({ scope }: { scope: DashboardScope }) {
   ]
 
   return (
-    <ul className="divide-y">
+    <ul className="flex flex-1 flex-col divide-y">
       {rows.map((row, i) => {
         const counts = row.counts ?? {}
         const total = row.statuses.reduce((n, s) => n + (counts[s] ?? 0), 0)
@@ -102,7 +102,7 @@ export async function HealthBoard({ scope }: { scope: DashboardScope }) {
         return (
           <li
             key={row.code}
-            className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
+            className="grid flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
           >
             <span className="self-start pt-0.5">
               <FlapText text={row.code} size="sm" delay={300 + i * 140} />

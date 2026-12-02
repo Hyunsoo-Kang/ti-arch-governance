@@ -1,10 +1,11 @@
+import { CalendarCheck } from 'lucide-react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import type { CSSProperties } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { loadComplianceDashboard, loadSunsets, loadWorkItems } from './load'
-import { EmptyNote, WidgetError } from './panel'
+import { WidgetError } from './panel'
 import { type DashboardScope, withDivision } from './scope'
 import { daysUntil, kstDay } from './work-buckets'
 
@@ -12,7 +13,7 @@ import { daysUntil, kstDay } from './work-buckets'
 const PAST = 14
 const AHEAD = 60
 const SPAN = PAST + AHEAD
-const SHOWN = 6
+const SHOWN = 5
 
 const KINDS = ['work', 'action', 'exception', 'sunset'] as const
 type Kind = (typeof KINDS)[number]
@@ -98,6 +99,41 @@ export async function DeadlineTimeline({ scope }: { scope: DashboardScope }) {
   const when = (days: number) =>
     days < 0 ? t('late', { days: -days }) : days === 0 ? t('today') : t('dday', { days })
 
+  // 창 안에 기한이 없으면 빈 축 대신 한 줄 요약 + 창 너머 가장 가까운 기한(있으면)
+  if (inWindow.length === 0) {
+    const beyond = all.filter((d) => d.days > AHEAD).sort((a, b) => a.days - b.days)
+    const next = beyond[0]
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="flex items-center gap-3 rounded-lg bg-st-accepted/6 px-3 py-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-md bg-st-accepted/12 text-st-accepted">
+            <CalendarCheck aria-hidden className="size-4" />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-xs font-black text-foreground">{t('empty')}</span>
+            <span className="text-[11px] text-muted">
+              {beyond.length > 0 ? t('beyond', { count: beyond.length }) : t('beyondNone')}
+            </span>
+          </span>
+        </p>
+        {next ? (
+          <Link
+            href={next.href}
+            className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-surface-2"
+          >
+            <span className="shrink-0 text-[11px] font-bold text-muted">{t('next')}</span>
+            <span className="w-[4.5rem] shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-center font-mono text-[11px] font-black text-muted tabular-nums">
+              {when(next.days)}
+            </span>
+            <span aria-hidden className={cn('size-2 shrink-0 rounded-full', KIND_FILL[next.kind])} />
+            <span className="sr-only">{t(`kinds.${next.kind}`)}</span>
+            <span className="min-w-0 flex-1 truncate text-xs font-bold">{next.label}</span>
+          </Link>
+        ) : null}
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <figure
@@ -105,7 +141,7 @@ export async function DeadlineTimeline({ scope }: { scope: DashboardScope }) {
         aria-label={t('summary', { count: inWindow.length - late, late, ahead: AHEAD })}
         className="relative"
       >
-        <div aria-hidden className="relative h-[5.5rem]">
+        <div aria-hidden className="relative h-[4.5rem]">
           {/* 지난 구간 */}
           <span
             className="absolute inset-y-0 left-0 rounded-l-md bg-st-rejected/8"
@@ -115,7 +151,7 @@ export async function DeadlineTimeline({ scope }: { scope: DashboardScope }) {
             <span
               key={kind}
               className="absolute inset-x-0 h-px bg-border"
-              style={{ top: `${12 + lane * 20}px` }}
+              style={{ top: `${10 + lane * 16}px` }}
             />
           ))}
           {ticks.map((d) => (
@@ -135,7 +171,7 @@ export async function DeadlineTimeline({ scope }: { scope: DashboardScope }) {
               style={
                 {
                   left: `${x(d.days)}%`,
-                  top: `${12 + KINDS.indexOf(d.kind) * 20}px`,
+                  top: `${10 + KINDS.indexOf(d.kind) * 16}px`,
                   '--d': `${300 + i * 45}ms`,
                 } as CSSProperties
               }
@@ -172,39 +208,35 @@ export async function DeadlineTimeline({ scope }: { scope: DashboardScope }) {
         ))}
       </ul>
 
-      {inWindow.length === 0 ? (
-        <EmptyNote>{t('empty')}</EmptyNote>
-      ) : (
-        <ol className="flex flex-col gap-1">
-          {inWindow.slice(0, SHOWN).map((d) => (
-            <li key={d.id}>
-              <Link
-                href={d.href}
-                className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-surface-2"
+      <ol className="flex flex-col gap-0.5">
+        {inWindow.slice(0, SHOWN).map((d) => (
+          <li key={d.id}>
+            <Link
+              href={d.href}
+              className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-surface-2"
+            >
+              <span
+                className={cn(
+                  'w-[4.5rem] shrink-0 rounded px-1.5 py-0.5 text-center font-mono text-[11px] font-black tabular-nums',
+                  d.days < 0
+                    ? 'bg-st-rejected/12 text-st-rejected'
+                    : d.days <= 3
+                      ? 'bg-st-needs/14 text-st-needs'
+                      : 'bg-surface-2 text-muted',
+                )}
               >
-                <span
-                  className={cn(
-                    'w-[4.5rem] shrink-0 rounded px-1.5 py-0.5 text-center font-mono text-[11px] font-black tabular-nums',
-                    d.days < 0
-                      ? 'bg-st-rejected/12 text-st-rejected'
-                      : d.days <= 3
-                        ? 'bg-st-needs/14 text-st-needs'
-                        : 'bg-surface-2 text-muted',
-                  )}
-                >
-                  {when(d.days)}
-                </span>
-                <span aria-hidden className={cn('size-2 shrink-0 rounded-full', KIND_FILL[d.kind])} />
-                <span className="sr-only">{t(`kinds.${d.kind}`)}</span>
-                <span className="min-w-0 flex-1 truncate text-xs font-bold">{d.label}</span>
-                {d.code ? (
-                  <span className="hidden shrink-0 font-mono text-[11px] text-muted sm:inline">{d.code}</span>
-                ) : null}
-              </Link>
-            </li>
-          ))}
-        </ol>
-      )}
+                {when(d.days)}
+              </span>
+              <span aria-hidden className={cn('size-2 shrink-0 rounded-full', KIND_FILL[d.kind])} />
+              <span className="sr-only">{t(`kinds.${d.kind}`)}</span>
+              <span className="min-w-0 flex-1 truncate text-xs font-bold">{d.label}</span>
+              {d.code ? (
+                <span className="hidden shrink-0 font-mono text-[11px] text-muted sm:inline">{d.code}</span>
+              ) : null}
+            </Link>
+          </li>
+        ))}
+      </ol>
       {inWindow.length > SHOWN ? (
         <p className="-mt-2 px-1.5 text-[11px] text-muted">{t('more', { count: inWindow.length - SHOWN })}</p>
       ) : null}
@@ -215,7 +247,7 @@ export async function DeadlineTimeline({ scope }: { scope: DashboardScope }) {
 export function DeadlineSkeleton() {
   return (
     <div aria-hidden className="flex flex-col gap-4">
-      <Skeleton className="h-[5.5rem] w-full rounded-md opacity-60" />
+      <Skeleton className="h-[4.5rem] w-full rounded-md opacity-60" />
       <Skeleton className="h-2.5 w-[200px] opacity-60" />
       <div className="flex flex-col gap-2">
         {[0, 1, 2, 3].map((i) => (
