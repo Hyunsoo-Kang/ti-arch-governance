@@ -28050,6 +28050,10 @@
             "type": "number",
             "description": "사용자별 하루 채팅 질문 수(008 FR-023)"
           },
+          "layoutEnabled": {
+            "type": "boolean",
+            "description": "AI 배치 사용(009 FR-016)"
+          },
           "configuredProviders": {
             "description": "키가 있는 제공자",
             "type": "array",
@@ -28075,6 +28079,7 @@
           "fallbackModel",
           "dailyLimit",
           "chatDailyLimit",
+          "layoutEnabled",
           "configuredProviders",
           "divisions",
           "etag"
@@ -28144,6 +28149,10 @@
             "minimum": 1,
             "maximum": 500
           },
+          "layoutEnabled": {
+            "type": "boolean",
+            "description": "AI 배치 사용(009)"
+          },
           "divisions": {
             "type": "array",
             "items": {
@@ -28200,6 +28209,39 @@
           "helpfulRate"
         ]
       },
+      "AiLayoutMetricsDto": {
+        "type": "object",
+        "properties": {
+          "surfaces": {
+            "type": "number"
+          },
+          "aiLayoutRate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "AI 배치로 보인 비율"
+          },
+          "fallbackByReason": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "droppedByReason": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "surfaces",
+          "aiLayoutRate",
+          "fallbackByReason",
+          "droppedByReason"
+        ]
+      },
       "AiKindCountDto": {
         "type": "object",
         "properties": {
@@ -28248,6 +28290,14 @@
               }
             ]
           },
+          "layout": {
+            "description": "AI 배치 묶음(009 FR-017)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiLayoutMetricsDto"
+              }
+            ]
+          },
           "requests": {
             "type": "number"
           },
@@ -28290,6 +28340,7 @@
         },
         "required": [
           "chat",
+          "layout",
           "requests",
           "byKind",
           "failureRateByProvider",
@@ -29097,6 +29148,486 @@
           "sections"
         ]
       },
+      "PathBindingDto": {
+        "type": "object",
+        "properties": {
+          "@path": {
+            "type": "string",
+            "example": "/summary"
+          }
+        },
+        "required": [
+          "@path"
+        ]
+      },
+      "CreateSurfaceBodyDto": {
+        "type": "object",
+        "properties": {
+          "surfaceId": {
+            "type": "string"
+          },
+          "catalogId": {
+            "type": "string",
+            "example": "https://tig.local/a2ui/governance/v1"
+          }
+        },
+        "required": [
+          "surfaceId",
+          "catalogId"
+        ]
+      },
+      "CreateSurfaceMessageDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "enum": [
+              "1.0"
+            ]
+          },
+          "createSurface": {
+            "$ref": "#/components/schemas/CreateSurfaceBodyDto"
+          }
+        },
+        "required": [
+          "version",
+          "createSurface"
+        ]
+      },
+      "GovernanceComponentName": {
+        "type": "string",
+        "enum": [
+          "Column",
+          "Row",
+          "Tabs",
+          "Section",
+          "Summary",
+          "ScopeNote",
+          "VerifiedDial",
+          "ClaimList",
+          "TechVerdictTable",
+          "AlternativesCompare",
+          "DecisionList",
+          "SimilarList",
+          "RiskTable",
+          "Highlight",
+          "ActionBar",
+          "Button",
+          "Divider",
+          "RemainingClaims"
+        ]
+      },
+      "SurfaceTabDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "child": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "child"
+        ]
+      },
+      "SurfaceActionEventDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "open_adr_draft",
+              "add_ground",
+              "regenerate",
+              "feedback"
+            ]
+          },
+          "context": {
+            "type": "object",
+            "properties": {
+              "claims": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "SurfaceActionDto": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/SurfaceActionEventDto"
+          }
+        },
+        "required": [
+          "event"
+        ]
+      },
+      "GovernanceComponentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "root"
+          },
+          "component": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GovernanceComponentName"
+              }
+            ]
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "child": {
+            "type": "string"
+          },
+          "tabs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurfaceTabDto"
+            }
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "emphasis": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "default",
+              "subtle"
+            ]
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "info",
+              "warning",
+              "danger"
+            ]
+          },
+          "gap": {
+            "type": "string",
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          "wrap": {
+            "type": "boolean"
+          },
+          "text": {
+            "description": "Summary·ScopeNote는 경로, Highlight는 40자 이하 Label",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/PathBindingDto"
+              }
+            ]
+          },
+          "stats": {
+            "$ref": "#/components/schemas/PathBindingDto"
+          },
+          "claims": {
+            "description": "주장 key 목록",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "claim": {
+            "type": "string",
+            "description": "Highlight가 가리키는 주장 key"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "list",
+              "cards",
+              "compact",
+              "primary",
+              "default"
+            ]
+          },
+          "showQuestions": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "action": {
+            "$ref": "#/components/schemas/SurfaceActionDto"
+          }
+        },
+        "required": [
+          "id",
+          "component"
+        ]
+      },
+      "UpdateComponentsBodyDto": {
+        "type": "object",
+        "properties": {
+          "surfaceId": {
+            "type": "string"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GovernanceComponentDto"
+            }
+          }
+        },
+        "required": [
+          "surfaceId",
+          "components"
+        ]
+      },
+      "UpdateComponentsMessageDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "enum": [
+              "1.0"
+            ]
+          },
+          "updateComponents": {
+            "$ref": "#/components/schemas/UpdateComponentsBodyDto"
+          }
+        },
+        "required": [
+          "version",
+          "updateComponents"
+        ]
+      },
+      "SurfaceStatsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "verified": {
+            "type": "number"
+          },
+          "removed": {
+            "type": "number"
+          },
+          "rate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "total",
+          "verified",
+          "removed",
+          "rate"
+        ]
+      },
+      "AdviceSurfaceDataDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string"
+          },
+          "scopeNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stats": {
+            "$ref": "#/components/schemas/SurfaceStatsDto"
+          },
+          "claims": {
+            "type": "object",
+            "description": "주장 key → 007 ClaimDto + section",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ClaimDto"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "section"
+                  ],
+                  "properties": {
+                    "section": {
+                      "type": "string",
+                      "enum": [
+                        "principles",
+                        "technologies",
+                        "decisions",
+                        "similar",
+                        "risks"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "sections": {
+            "type": "object",
+            "properties": {
+              "principles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "technologies": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "decisions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "similar": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "risks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "principles",
+              "technologies",
+              "decisions",
+              "similar",
+              "risks"
+            ]
+          }
+        },
+        "required": [
+          "summary",
+          "scopeNote",
+          "stats",
+          "claims"
+        ]
+      },
+      "UpdateDataModelBodyDto": {
+        "type": "object",
+        "properties": {
+          "surfaceId": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "enum": [
+              "/"
+            ]
+          },
+          "value": {
+            "$ref": "#/components/schemas/AdviceSurfaceDataDto"
+          }
+        },
+        "required": [
+          "surfaceId",
+          "path",
+          "value"
+        ]
+      },
+      "UpdateDataModelMessageDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "enum": [
+              "1.0"
+            ]
+          },
+          "updateDataModel": {
+            "$ref": "#/components/schemas/UpdateDataModelBodyDto"
+          }
+        },
+        "required": [
+          "version",
+          "updateDataModel"
+        ]
+      },
+      "AdviceSurfaceDto": {
+        "type": "object",
+        "properties": {
+          "catalogId": {
+            "type": "string",
+            "example": "https://tig.local/a2ui/governance/v1"
+          },
+          "catalogVersion": {
+            "type": "string",
+            "example": "1.0.0"
+          },
+          "fallback": {
+            "type": "boolean"
+          },
+          "fallbackReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "disabled",
+              "empty",
+              "invalid",
+              "timeout",
+              "provider_error",
+              "legacy",
+              null
+            ]
+          },
+          "create": {
+            "$ref": "#/components/schemas/CreateSurfaceMessageDto"
+          },
+          "components": {
+            "$ref": "#/components/schemas/UpdateComponentsMessageDto"
+          },
+          "data": {
+            "$ref": "#/components/schemas/UpdateDataModelMessageDto"
+          }
+        },
+        "required": [
+          "catalogId",
+          "catalogVersion",
+          "fallback",
+          "fallbackReason",
+          "create",
+          "components",
+          "data"
+        ]
+      },
       "AiRequestDto": {
         "type": "object",
         "properties": {
@@ -29268,6 +29799,17 @@
                 "type": "null"
               }
             ]
+          },
+          "surface": {
+            "description": "009 A2UI 결과 화면(완료된 권고만)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdviceSurfaceDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -29296,7 +29838,8 @@
           "groundsAsOf",
           "regenerateOf",
           "feedbackComment",
-          "advice"
+          "advice",
+          "surface"
         ]
       },
       "ConfirmScopeDto": {

@@ -1,6 +1,5 @@
 import { ApiExtraModels, ApiProperty, ApiPropertyOptional, getSchemaPath } from '@nestjs/swagger'
 import { ACTIONS, CATALOG_ID, COMPONENT_NAMES } from '../../domain/surface/catalog.js'
-import { ClaimDto } from './advisor.dto.js'
 
 /** 009 권고 결과 A2UI v1.0 화면(contracts/governance-catalog.md). 엄격한 규칙은 서버 검사기가 지킨다 */
 
@@ -60,16 +59,37 @@ export class SurfaceStatsDto {
   @ApiProperty({ type: Number, nullable: true }) rate: number | null
 }
 
-export class SurfaceClaimDto extends ClaimDto {
-  @ApiProperty({ enum: ['principles', 'technologies', 'decisions', 'similar', 'risks'] }) section: string
+/** 007 ClaimDto + 구역. 순환 import를 피하려고 스키마 참조로만 잇는다 */
+export interface SurfaceClaim {
+  key: string
+  section: string
+  [field: string]: unknown
 }
 
 export class AdviceSurfaceDataDto {
   @ApiProperty() summary: string
   @ApiProperty({ type: String, nullable: true }) scopeNote: string | null
   @ApiProperty({ type: SurfaceStatsDto }) stats: SurfaceStatsDto
-  @ApiProperty({ type: 'object', additionalProperties: { $ref: '#/components/schemas/SurfaceClaimDto' } })
-  claims: Record<string, SurfaceClaimDto>
+  @ApiProperty({
+    type: 'object',
+    description: '주장 key → 007 ClaimDto + section',
+    additionalProperties: {
+      allOf: [
+        { $ref: '#/components/schemas/ClaimDto' },
+        {
+          type: 'object',
+          required: ['section'],
+          properties: {
+            section: {
+              type: 'string',
+              enum: ['principles', 'technologies', 'decisions', 'similar', 'risks'],
+            },
+          },
+        },
+      ],
+    },
+  })
+  claims: Record<string, SurfaceClaim>
   @ApiProperty({
     type: 'object',
     properties: Object.fromEntries(
@@ -111,7 +131,7 @@ export class UpdateDataModelMessageDto {
 }
 
 /** createSurface → updateComponents → updateDataModel 세 메시지를 이름 붙은 칸으로 싣는다(생성 타입을 쓰기 쉽게) */
-@ApiExtraModels(PathBindingDto, SurfaceClaimDto)
+@ApiExtraModels(PathBindingDto)
 export class AdviceSurfaceDto {
   @ApiProperty({ example: CATALOG_ID }) catalogId: string
   @ApiProperty({ example: '1.0.0' }) catalogVersion: string

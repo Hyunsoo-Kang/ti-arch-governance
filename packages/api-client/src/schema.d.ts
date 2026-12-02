@@ -5755,6 +5755,8 @@ export interface components {
             dailyLimit: number;
             /** @description 사용자별 하루 채팅 질문 수(008 FR-023) */
             chatDailyLimit: number;
+            /** @description AI 배치 사용(009 FR-016) */
+            layoutEnabled: boolean;
             /** @description 키가 있는 제공자 */
             configuredProviders: string[];
             divisions: components["schemas"]["AiDivisionPolicyDto"][];
@@ -5774,6 +5776,8 @@ export interface components {
             fallbackModel?: string | null;
             dailyLimit?: number;
             chatDailyLimit?: number;
+            /** @description AI 배치 사용(009) */
+            layoutEnabled?: boolean;
             divisions?: components["schemas"]["AiDivisionPolicyInputDto"][];
         };
         AiChatMetricsDto: {
@@ -5785,6 +5789,17 @@ export interface components {
             avgVerifiedRate: number | null;
             avgMs: number | null;
             helpfulRate: number | null;
+        };
+        AiLayoutMetricsDto: {
+            surfaces: number;
+            /** @description AI 배치로 보인 비율 */
+            aiLayoutRate: number | null;
+            fallbackByReason: {
+                [key: string]: number;
+            };
+            droppedByReason: {
+                [key: string]: number;
+            };
         };
         AiKindCountDto: {
             advice: number;
@@ -5798,6 +5813,8 @@ export interface components {
         AiMetricsDto: {
             /** @description 채팅 묶음(008 FR-025) */
             chat: components["schemas"]["AiChatMetricsDto"];
+            /** @description AI 배치 묶음(009 FR-017) */
+            layout: components["schemas"]["AiLayoutMetricsDto"];
             requests: number;
             byKind: components["schemas"]["AiKindCountDto"];
             failureRateByProvider: {
@@ -5992,6 +6009,121 @@ export interface components {
             citationRemoved: number;
             sections: components["schemas"]["AdviceSectionsDto"];
         };
+        PathBindingDto: {
+            /** @example /summary */
+            "@path": string;
+        };
+        CreateSurfaceBodyDto: {
+            surfaceId: string;
+            /** @example https://tig.local/a2ui/governance/v1 */
+            catalogId: string;
+        };
+        CreateSurfaceMessageDto: {
+            /** @enum {string} */
+            version: "1.0";
+            createSurface: components["schemas"]["CreateSurfaceBodyDto"];
+        };
+        /** @enum {string} */
+        GovernanceComponentName: "Column" | "Row" | "Tabs" | "Section" | "Summary" | "ScopeNote" | "VerifiedDial" | "ClaimList" | "TechVerdictTable" | "AlternativesCompare" | "DecisionList" | "SimilarList" | "RiskTable" | "Highlight" | "ActionBar" | "Button" | "Divider" | "RemainingClaims";
+        SurfaceTabDto: {
+            title: string;
+            child: string;
+        };
+        SurfaceActionEventDto: {
+            /** @enum {string} */
+            name: "open_adr_draft" | "add_ground" | "regenerate" | "feedback";
+            context?: {
+                claims?: string[];
+            };
+        };
+        SurfaceActionDto: {
+            event: components["schemas"]["SurfaceActionEventDto"];
+        };
+        GovernanceComponentDto: {
+            /** @example root */
+            id: string;
+            component: components["schemas"]["GovernanceComponentName"];
+            children?: string[];
+            child?: string;
+            tabs?: components["schemas"]["SurfaceTabDto"][];
+            title?: string;
+            /** @enum {string} */
+            emphasis?: "primary" | "default" | "subtle";
+            /** @enum {string} */
+            tone?: "neutral" | "info" | "warning" | "danger";
+            /** @enum {string} */
+            gap?: "sm" | "md" | "lg";
+            wrap?: boolean;
+            /** @description Summary·ScopeNote는 경로, Highlight는 40자 이하 Label */
+            text?: string | components["schemas"]["PathBindingDto"];
+            stats?: components["schemas"]["PathBindingDto"];
+            /** @description 주장 key 목록 */
+            claims?: string[];
+            /** @description Highlight가 가리키는 주장 key */
+            claim?: string;
+            /** @enum {string} */
+            variant?: "list" | "cards" | "compact" | "primary" | "default";
+            showQuestions?: boolean;
+            label?: string;
+            action?: components["schemas"]["SurfaceActionDto"];
+        };
+        UpdateComponentsBodyDto: {
+            surfaceId: string;
+            components: components["schemas"]["GovernanceComponentDto"][];
+        };
+        UpdateComponentsMessageDto: {
+            /** @enum {string} */
+            version: "1.0";
+            updateComponents: components["schemas"]["UpdateComponentsBodyDto"];
+        };
+        SurfaceStatsDto: {
+            total: number;
+            verified: number;
+            removed: number;
+            rate: number | null;
+        };
+        AdviceSurfaceDataDto: {
+            summary: string;
+            scopeNote: string | null;
+            stats: components["schemas"]["SurfaceStatsDto"];
+            /** @description 주장 key → 007 ClaimDto + section */
+            claims: {
+                [key: string]: components["schemas"]["ClaimDto"] & {
+                    /** @enum {string} */
+                    section: "principles" | "technologies" | "decisions" | "similar" | "risks";
+                };
+            };
+            sections?: {
+                principles: string[];
+                technologies: string[];
+                decisions: string[];
+                similar: string[];
+                risks: string[];
+            };
+        };
+        UpdateDataModelBodyDto: {
+            surfaceId: string;
+            /** @enum {string} */
+            path: "/";
+            value: components["schemas"]["AdviceSurfaceDataDto"];
+        };
+        UpdateDataModelMessageDto: {
+            /** @enum {string} */
+            version: "1.0";
+            updateDataModel: components["schemas"]["UpdateDataModelBodyDto"];
+        };
+        AdviceSurfaceDto: {
+            /** @example https://tig.local/a2ui/governance/v1 */
+            catalogId: string;
+            /** @example 1.0.0 */
+            catalogVersion: string;
+            fallback: boolean;
+            /** @enum {string|null} */
+            fallbackReason: "disabled" | "empty" | "invalid" | "timeout" | "provider_error" | "legacy" | null;
+            create: components["schemas"]["CreateSurfaceMessageDto"];
+            components: components["schemas"]["UpdateComponentsMessageDto"];
+            data: components["schemas"]["UpdateDataModelMessageDto"];
+        };
         AiRequestDto: {
             /** Format: uuid */
             id: string;
@@ -6030,6 +6162,8 @@ export interface components {
             regenerateOf: string | null;
             feedbackComment: string | null;
             advice: components["schemas"]["AdviceViewDto"] | null;
+            /** @description 009 A2UI 결과 화면(완료된 권고만) */
+            surface: components["schemas"]["AdviceSurfaceDto"] | null;
         };
         ConfirmScopeDto: {
             divisionCode: components["schemas"]["DivisionCode"];
