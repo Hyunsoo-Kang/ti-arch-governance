@@ -2,7 +2,7 @@ import { ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { ReviewEditor } from '@/features/reviews/review-editor'
+import { ReviewEditorWithAi } from './review-editor-with-ai'
 import { serverApi } from '@/shared/lib/api/server'
 import { Button } from '@/shared/ui/button'
 import { HERO } from '@/shared/ui/hero-images'
@@ -53,7 +53,8 @@ export default async function EditReviewPage({
         }
       />
       <div className="px-4 pb-16 sm:px-6 lg:px-8">
-        <ReviewEditor
+        <ReviewEditorWithAi
+          aiEnabled
           key={`${code}@${versionNo}`}
           initial={version}
           systemId={detail.system.id}

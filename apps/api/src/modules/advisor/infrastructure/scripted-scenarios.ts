@@ -98,7 +98,7 @@ function draftCheck(): Script {
       {
         tool: 'submit_findings',
         input: (ctx: ScriptContext) => {
-          const ground = hitsOf(ctx).find((h) => h.type === 'BSL') ?? hitsOf(ctx)[0]
+          const ground = hitsOf(ctx).find((h) => h.type === 'PRN') ?? hitsOf(ctx)[0]
           return {
             findings: ground
               ? [

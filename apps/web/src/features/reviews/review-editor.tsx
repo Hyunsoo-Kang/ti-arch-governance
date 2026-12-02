@@ -5,7 +5,7 @@ import type { Schemas } from '@tig/api-client'
 import { AlertTriangle, Check, CloudUpload, Loader2, Send, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useCallback, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { ApiError } from '@/shared/lib/api/problem'
 import { unwrap } from '@/shared/lib/api/unwrap'
@@ -88,6 +88,7 @@ export function ReviewEditor({
   systemName,
   canRequest,
   categories,
+  aiCheck,
 }: {
   initial: Version
   systemId: string
@@ -95,6 +96,12 @@ export function ReviewEditor({
   systemName: string
   canRequest: boolean
   categories: CategoryOption[]
+  /** 007 AI 점검 패널 자리(app 계층이 끼운다) */
+  aiCheck?: (ctx: {
+    target: string
+    editable: boolean
+    addGround: (citation: string) => boolean
+  }) => ReactNode
 }) {
   const t = useTranslations('reviews.editor')
   const router = useRouter()
@@ -205,6 +212,29 @@ export function ReviewEditor({
           ) : null}
         </span>
       </div>
+
+      {aiCheck?.({
+        target: `${version.code}@v${version.versionNo}`,
+        editable,
+        addGround: (citation) => {
+          const match = /^(\S+)@v(\d+)(?: #(\d+))?$/.exec(citation)
+          if (!match?.[1] || !match[2]) return false
+          const [, code, n, item] = match
+          if (draft.grounds.some((g) => g.label === citation)) return false
+          set('grounds', [
+            ...draft.grounds,
+            {
+              code,
+              versionNo: Number(n),
+              ...(item ? { itemNo: Number(item) } : {}),
+              label: citation,
+              title: null,
+              retired: false,
+            },
+          ])
+          return true
+        },
+      })}
 
       {!editable ? (
         <p role="alert" className="rounded-2xl border bg-surface p-4 text-sm text-muted">

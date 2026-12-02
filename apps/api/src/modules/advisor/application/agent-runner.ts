@@ -7,6 +7,9 @@ import { adviceSubmission, citationStats, skeletonOf } from '../domain/advice.js
 import { REQUIREMENT_MAX } from '../domain/request.js'
 import { AdvisorStore, type RequestRow, type Settings } from '../infrastructure/advisor.store.js'
 import { AdvisorTools } from './advisor-tools.js'
+import { type ArtifactDigest, ArtifactDigests } from './artifact-digest.js'
+import { DraftCheck } from './draft-check.js'
+import { findingsSubmission } from '../domain/findings.js'
 import { AttachmentsService } from './attachments.service.js'
 import { CitationVerifier } from './citation-verifier.js'
 import {
@@ -17,7 +20,7 @@ import {
   type ModelChoice,
   ModelFailure,
 } from './ports.js'
-import { ADVICE_INSTRUCTIONS, SCOPING_INSTRUCTIONS } from './prompts.js'
+import { ADVICE_INSTRUCTIONS, DRAFT_CHECK_INSTRUCTIONS, SCOPING_INSTRUCTIONS } from './prompts.js'
 import { RequestNotifier } from './request-notifier.js'
 import { TechnologyReview } from './technology-review.js'
 import type { ToolContext } from './tools/tool-kit.js'
@@ -25,7 +28,12 @@ import { proposeScopeInput } from './tools/scope-tools.js'
 import { TransferPolicy, type TransferGate } from './transfer-policy.js'
 
 /** 에이전트 한도(research R2) */
-export const AGENT_LIMITS = { maxToolCalls: 30, timeoutMs: 120_000, scopingToolCalls: 8 } as const
+export const AGENT_LIMITS = {
+  maxToolCalls: 30,
+  timeoutMs: 120_000,
+  scopingToolCalls: 8,
+  draftToolCalls: 15,
+} as const
 
 /**
  * 요청 하나를 끝까지 돌린다(research R2·R3): 범위 확인 → (사람 확인) → 조사 → 인용 검증 → 저장.
@@ -47,6 +55,8 @@ export class AgentRunner {
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(SUBJECT_READER) private readonly subjects: SubjectReader,
     @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
+    @Inject(DraftCheck) private readonly drafts: DraftCheck,
+    @Inject(ArtifactDigests) private readonly digests: ArtifactDigests,
   ) {}
 
   async run(requestId: string): Promise<void> {
@@ -60,6 +70,7 @@ export class AgentRunner {
       const gate = await this.transfer.load()
       if (request.kind === 'advice' && !request.division) await this.scope(request, actor, settings, gate)
       else if (request.kind === 'advice') await this.research(request, actor, settings, gate, started)
+      else await this.checkDraft(request, actor, settings, gate, started)
     } catch (error) {
       const failure =
         error instanceof ModelFailure ? error : new ModelFailure('provider_error', String(error))
@@ -196,6 +207,93 @@ export class AgentRunner {
         ...meta,
         toolCalls: await this.store.toolCallCount(request.id),
         citations: stats,
+        ms: Date.now() - started,
+      },
+    })
+    await this.notifier.completed(request.id, request.requesterId, true)
+  }
+
+  /** 초안 점검(US4): 초안·시스템 사실을 데이터 블록으로 주고 지적을 받는다 */
+  private async checkDraft(
+    request: RequestRow,
+    actor: Subject,
+    settings: Settings,
+    gate: TransferGate,
+    started: number,
+  ): Promise<void> {
+    if (!request.targetVersion) throw new ModelFailure('invalid_output', '점검 대상 없음')
+    if (
+      !(await this.store.move(request.id, ['queued'], 'researching', {
+        groundsAsOf: new Date(),
+        startedAt: new Date(),
+      }))
+    )
+      return
+    const target = await this.drafts.target(
+      actor,
+      `${request.targetVersion.artifact.code}@v${request.targetVersion.versionNo}`,
+    )
+    const { draft, facts } = await this.drafts.material(actor, target)
+    const ctx: ToolContext = {
+      actor,
+      phase: 'research',
+      target: {
+        divisionCode: target.divisionCodes[0] ?? null,
+        projectId: null,
+        projectKey: null,
+        projectSystemIds: [],
+      },
+      gate,
+    }
+    const result = await this.model.run({
+      instructions: DRAFT_CHECK_INSTRUCTIONS,
+      parts: [
+        {
+          type: 'text',
+          text: `<draft>\n${draft}\n</draft>\n<system_facts>\n${JSON.stringify({ baselineConflicts: facts })}\n</system_facts>`,
+        },
+      ],
+      tools: [
+        ...this.tools.research(ctx, this.recorder(request.id, 'research')),
+        this.tools.submitFindings(),
+      ],
+      submitTool: 'submit_findings',
+      maxToolCalls: AGENT_LIMITS.draftToolCalls,
+      timeoutMs: AGENT_LIMITS.timeoutMs,
+      ...this.choices(settings),
+    })
+    const parsed = findingsSubmission.safeParse(result.submitted)
+    if (!parsed.success)
+      throw new ModelFailure('invalid_output', '지적 형식이 맞지 않음', result.fallbackUsed)
+    const meta = {
+      provider: result.provider,
+      model: result.model,
+      fallbackUsed: result.fallbackUsed,
+      limitReached: result.limitReached,
+    }
+    if (!(await this.store.move(request.id, ['researching'], 'verifying', meta))) return
+    const seen = await this.store.seen(request.id)
+    const cache = new Map<string, Promise<ArtifactDigest | null>>()
+    const load = (base: string) => {
+      let found = cache.get(base)
+      if (!found) {
+        found = this.digests.digest(actor, base)
+        cache.set(base, found)
+      }
+      return found
+    }
+    const count = await this.drafts.save(request.id, target.type, facts, parsed.data, seen, load)
+    if (!(await this.store.move(request.id, ['verifying'], 'completed', { finishedAt: new Date() }))) return
+    await this.audit.record({
+      action: 'advisor.completed',
+      targetType: 'ai_request',
+      targetId: request.id,
+      actorId: request.requesterId,
+      after: {
+        ...meta,
+        kind: 'draft_check',
+        findings: count,
+        toolCalls: await this.store.toolCallCount(request.id),
         ms: Date.now() - started,
       },
     })

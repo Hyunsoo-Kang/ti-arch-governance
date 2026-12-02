@@ -16,7 +16,7 @@ import {
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useCallback, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useRef, useState } from 'react'
 import { TechnologyCombobox, type CategoryOption } from '@/shared/ui/technology-combobox'
 import { api } from '@/shared/lib/api/client'
 import { ApiError } from '@/shared/lib/api/problem'
@@ -134,12 +134,19 @@ export function AdrEditor({
   writable,
   categories,
   systemDivisions,
+  aiCheck,
 }: {
   initial: Version
   divisions: DivisionOption[]
   writable: { common: boolean; divisions: ScopeCode[] }
   categories: CategoryOption[]
   systemDivisions: { code: DivisionCode; name: string }[]
+  /** 007 AI 점검 패널 자리(app 계층이 끼운다) */
+  aiCheck?: (ctx: {
+    target: string
+    editable: boolean
+    addGround: (citation: string) => boolean
+  }) => ReactNode
 }) {
   const t = useTranslations('adrs.editor')
   const problem = useProblemMessage()
@@ -272,6 +279,16 @@ export function AdrEditor({
           ) : null}
         </span>
       </div>
+
+      {aiCheck?.({
+        target: version.citation,
+        editable,
+        addGround: (citation) => {
+          if (draft.grounds.includes(citation)) return false
+          set('grounds', [...draft.grounds, citation])
+          return true
+        },
+      })}
 
       {version.proposal ? (
         <p

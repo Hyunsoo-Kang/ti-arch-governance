@@ -1,3 +1,4 @@
+import { ProvenanceNote } from '@/features/advisor/provenance-note'
 import { CommentThread } from '@/features/comments/comment-thread'
 import { notFound } from 'next/navigation'
 import { ReviewDetailView, ReviewHeroActions } from '@/features/reviews/review-detail'
@@ -23,6 +24,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ code: s
         lead={lead}
         action={version ? <ReviewHeroActions detail={detail} versionNo={version.versionNo} /> : null}
       />
+      {version ? (
+        <div className="px-4 sm:px-6 lg:px-8">
+          <ProvenanceNote code={detail.code} versionNo={version.versionNo} />
+        </div>
+      ) : null}
       {version ? (
         <ReviewDetailView
           detail={detail}

@@ -1,18 +1,42 @@
-import { Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post } from '@nestjs/common'
-import { ApiAcceptedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
+import {
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common'
+import {
+  ApiAcceptedResponse,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
+import { ApplicationsService } from '../application/applications.service.js'
 import { RequestQueries } from '../application/request.queries.js'
 import { RequestService } from '../application/request.service.js'
 import {
+  AdrDraftPreviewDto,
+  AdrPreviewQueryDto,
+  CreatedAdrDraftDto,
+  ProvenanceDto,
+  RecordApplicationDto,
   AiRequestDto,
   AiRequestPageDto,
   ConfirmScopeDto,
   CreateAdviceDto,
   CreatedAiRequestDto,
+  LastCheckDto,
   ListAiRequestsQueryDto,
+  ResolveFindingDto,
   ToolCallDto,
 } from './dto/advisor.dto.js'
 
@@ -24,6 +48,7 @@ export class AdvisorController {
   constructor(
     @Inject(RequestService) private readonly requests: RequestService,
     @Inject(RequestQueries) private readonly queries: RequestQueries,
+    @Inject(ApplicationsService) private readonly applications: ApplicationsService,
   ) {}
 
   @Post()
@@ -37,7 +62,21 @@ export class AdvisorController {
     @CurrentSubject() subject: Subject,
     @ValidBody(CreateAdviceDto) body: CreateAdviceDto,
   ): Promise<CreatedAiRequestDto> {
+    if (body.kind === 'draft_check') return this.requests.createDraftCheck(subject, body.target ?? '')
     return this.requests.createAdvice(subject, body)
+  }
+
+  @Patch(':id/findings/:seq')
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: '초안 점검 지적 무시·되돌림(FR-016) — 요청자' })
+  @ApiProblems(400, 401, 404)
+  async resolve(
+    @CurrentSubject() subject: Subject,
+    @Param('id', requestId) id: string,
+    @Param('seq', ParseIntPipe) seq: number,
+    @ValidBody(ResolveFindingDto) body: ResolveFindingDto,
+  ): Promise<void> {
+    await this.requests.resolveFinding(subject, id, seq, body.resolution)
   }
 
   @Get()
@@ -96,10 +135,84 @@ export class AdvisorController {
     return this.requests.regenerate(subject, id)
   }
 
+  @Get(':id/adr-draft-preview')
+  @ApiOkResponse({ type: AdrDraftPreviewDto, description: 'ADR 초안 미리보기 — 아무것도 만들지 않음(US5-1)' })
+  @ApiProblems(400, 401, 404)
+  preview(
+    @CurrentSubject() subject: Subject,
+    @Param('id', requestId) id: string,
+    @ValidQuery(AdrPreviewQueryDto) query: AdrPreviewQueryDto,
+  ): Promise<AdrDraftPreviewDto> {
+    return this.applications.preview(subject, id, query.claims.split(','))
+  }
+
+  @Post(':id/adr-draft')
+  @ApiCreatedResponse({
+    type: CreatedAdrDraftDto,
+    description: '확인한 미리보기로 ADR 초안 만들기(FR-017) — 004 규칙·권한',
+  })
+  @ApiProblems(400, 401, 403, 404)
+  createAdr(
+    @CurrentSubject() subject: Subject,
+    @Param('id', requestId) id: string,
+    @ValidBody(AdrDraftPreviewDto) body: AdrDraftPreviewDto,
+  ): Promise<CreatedAdrDraftDto> {
+    return this.applications.createAdr(subject, id, body)
+  }
+
+  @Post(':id/applications')
+  @HttpCode(201)
+  @ApiCreatedResponse({ description: '근거 추가 출처 기록(FR-018·FR-019) — 초안 저장 뒤' })
+  @ApiProblems(400, 401, 404)
+  async apply(
+    @CurrentSubject() subject: Subject,
+    @Param('id', requestId) id: string,
+    @ValidBody(RecordApplicationDto) body: RecordApplicationDto,
+  ): Promise<void> {
+    await this.applications.recordGround(subject, id, body)
+  }
+
   @Get(':id/trace')
   @ApiOkResponse({ type: [ToolCallDto], description: '조사 기록(도구 호출, FR-013) — 요청자·audit.read' })
   @ApiProblems(401, 404)
   trace(@CurrentSubject() subject: Subject, @Param('id', requestId) id: string): Promise<ToolCallDto[]> {
     return this.queries.trace(subject, id)
+  }
+}
+
+@ApiTags('advisor')
+@Controller('advisor/drafts')
+export class AdvisorDraftsController {
+  constructor(
+    @Inject(RequestQueries) private readonly queries: RequestQueries,
+    @Inject(ApplicationsService) private readonly applications: ApplicationsService,
+  ) {}
+
+  @Get(':code/v/:versionNo/provenance')
+  @ApiOkResponse({
+    type: [ProvenanceDto],
+    description: '이 버전에 남은 AI 제안 출처(FR-019) — 산출물을 볼 수 있는 사람',
+  })
+  @ApiProblems(401, 404)
+  provenance(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Param('versionNo', ParseIntPipe) versionNo: number,
+  ): Promise<ProvenanceDto[]> {
+    return this.applications.provenance(subject, code, versionNo)
+  }
+
+  @Get(':code/v/:versionNo/last-check')
+  @ApiOkResponse({
+    type: LastCheckDto,
+    description: '초안의 마지막 AI 점검 시각·남은 지적 수(FR-015) — 초안을 볼 수 있는 사람',
+  })
+  @ApiProblems(401, 404)
+  lastCheck(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Param('versionNo', ParseIntPipe) versionNo: number,
+  ): Promise<LastCheckDto> {
+    return this.queries.lastCheck(subject, code, versionNo)
   }
 }

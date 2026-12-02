@@ -14597,6 +14597,77 @@
         ]
       }
     },
+    "/api/v1/advisor/requests/{id}/findings/{seq}": {
+      "patch": {
+        "operationId": "Advisor_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "seq",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveFindingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "초안 점검 지적 무시·되돌림(FR-016) — 요청자"
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
     "/api/v1/advisor/requests/{id}": {
       "get": {
         "operationId": "Advisor_detail",
@@ -14853,6 +14924,218 @@
         ]
       }
     },
+    "/api/v1/advisor/requests/{id}/adr-draft-preview": {
+      "get": {
+        "operationId": "Advisor_preview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "claims",
+            "required": true,
+            "in": "query",
+            "description": "쉼표로 이은 권고 항목 키(P-1,T-2)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ADR 초안 미리보기 — 아무것도 만들지 않음(US5-1)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrDraftPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/adr-draft": {
+      "post": {
+        "operationId": "Advisor_createAdr",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdrDraftPreviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "확인한 미리보기로 ADR 초안 만들기(FR-017) — 004 규칙·권한",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAdrDraftDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/applications": {
+      "post": {
+        "operationId": "Advisor_apply",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordApplicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "근거 추가 출처 기록(FR-018·FR-019) — 초안 저장 뒤"
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
     "/api/v1/advisor/requests/{id}/trace": {
       "get": {
         "operationId": "Advisor_trace",
@@ -14876,6 +15159,125 @@
                   "items": {
                     "$ref": "#/components/schemas/ToolCallDto"
                   }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/drafts/{code}/v/{versionNo}/provenance": {
+      "get": {
+        "operationId": "AdvisorDrafts_provenance",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "이 버전에 남은 AI 제안 출처(FR-019) — 산출물을 볼 수 있는 사람",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProvenanceDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/drafts/{code}/v/{versionNo}/last-check": {
+      "get": {
+        "operationId": "AdvisorDrafts_lastCheck",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "초안의 마지막 AI 점검 시각·남은 지적 수(FR-015) — 초안을 볼 수 있는 사람",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LastCheckDto"
                 }
               }
             }
@@ -26827,8 +27229,13 @@
           "kind": {
             "type": "string",
             "enum": [
-              "advice"
+              "advice",
+              "draft_check"
             ]
+          },
+          "target": {
+            "type": "string",
+            "description": "draft_check: 리뷰·ADR 초안 인용 CODE@vN"
           },
           "attachments": {
             "maxItems": 5,
@@ -26900,6 +27307,21 @@
         "required": [
           "id",
           "reused"
+        ]
+      },
+      "ResolveFindingDto": {
+        "type": "object",
+        "properties": {
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "dismissed",
+              "open"
+            ]
+          }
+        },
+        "required": [
+          "resolution"
         ]
       },
       "AiRequestStatus": {
@@ -27196,6 +27618,93 @@
           "pdfTextHasPersonalData",
           "status",
           "rejectReason"
+        ]
+      },
+      "FindingCitationDto": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "superseded"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ref",
+          "verdict",
+          "title"
+        ]
+      },
+      "DraftFindingDto": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "number"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "baseline_conflict",
+              "missing_ground",
+              "weak_answer",
+              "design_mismatch",
+              "weak_alternatives"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "system",
+              "ai"
+            ]
+          },
+          "location": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FindingCitationDto"
+            }
+          },
+          "suggestedGround": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "open",
+              "applied",
+              "dismissed"
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "category",
+          "source",
+          "location",
+          "message",
+          "citations",
+          "suggestedGround",
+          "resolution"
         ]
       },
       "ClaimTechnologyDto": {
@@ -27599,6 +28108,19 @@
               "$ref": "#/components/schemas/AttachmentDto"
             }
           },
+          "target": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "draft_check 대상 초안"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftFindingDto"
+            }
+          },
           "providerNote": {
             "type": [
               "string",
@@ -27664,6 +28186,8 @@
           "redactions",
           "system",
           "attachments",
+          "target",
+          "findings",
           "providerNote",
           "limitReached",
           "excludedByPolicy",
@@ -27700,6 +28224,153 @@
         },
         "required": [
           "divisionCode"
+        ]
+      },
+      "AdrPreviewOptionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "pros": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "pros",
+          "cons"
+        ]
+      },
+      "AdrDraftPreviewDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "AA",
+              "TA",
+              "DA"
+            ]
+          },
+          "divisionCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "projectCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "systemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "context": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrPreviewOptionDto"
+            }
+          },
+          "decision": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "grounds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "claimKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "area",
+          "divisionCodes",
+          "projectCode",
+          "systemIds",
+          "context",
+          "options",
+          "decision",
+          "grounds",
+          "claimKeys"
+        ]
+      },
+      "CreatedAdrDraftDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "versionNo"
+        ]
+      },
+      "RecordApplicationDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "ground_added"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "description": "근거를 넣은 초안 CODE@vN"
+          },
+          "citation": {
+            "type": "string",
+            "description": "추가한 근거 인용"
+          },
+          "claimKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "findingSeq": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "action",
+          "target",
+          "citation"
         ]
       },
       "ToolCallDto": {
@@ -27753,6 +28424,76 @@
           "truncated",
           "durationMs",
           "error"
+        ]
+      },
+      "ProvenanceDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "adr_draft_created",
+              "ground_added"
+            ]
+          },
+          "citation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "claimKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "requestId",
+          "displayId",
+          "action",
+          "citation",
+          "claimKeys",
+          "createdAt"
+        ]
+      },
+      "LastCheckDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "checkedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "openFindings": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "requestId",
+          "checkedAt",
+          "openFindings"
         ]
       },
       "IssueAttachmentDto": {

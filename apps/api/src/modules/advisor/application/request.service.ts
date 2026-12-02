@@ -5,10 +5,11 @@ import { AuditRecorder } from '../../audit/index.js'
 import { ProjectService, SystemService } from '../../taxonomy/index.js'
 import { inputHash } from '../domain/input-hash.js'
 import { kstDayStart, quotaExceeded, quotaResetAt } from '../domain/quota.js'
-import { redact } from '../domain/redaction.js'
+import { emptyRedactions, redact } from '../domain/redaction.js'
 import { REQUIREMENT_MAX, REUSE_WINDOW_MS } from '../domain/request.js'
 import { AdvisorStore } from '../infrastructure/advisor.store.js'
 import { AgentRunner } from './agent-runner.js'
+import { DraftCheck } from './draft-check.js'
 import { type AttachmentUse, AttachmentsService } from './attachments.service.js'
 import { ADVISOR_MODEL, type AdvisorModel, BACKGROUND_RUNNER, type BackgroundRunner } from './ports.js'
 import { PROMPT_VERSION } from './prompts.js'
@@ -37,6 +38,7 @@ export class RequestService {
     @Inject(SystemService) private readonly systems: SystemService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
+    @Inject(DraftCheck) private readonly drafts: DraftCheck,
   ) {}
 
   /** 기능 사용 가능 여부(설정·제공자 키) */
@@ -118,6 +120,64 @@ export class RequestService {
     })
     this.background.run(`advisor ${id}`, () => this.runner.run(id))
     return { id, reused: false }
+  }
+
+  /** 초안 점검 요청(US4, FR-014): 초안 편집 권한이 있어야 한다. 하루 한도에 포함 */
+  async createDraftCheck(actor: Subject, target: string): Promise<{ id: string; reused: boolean }> {
+    await this.requireAvailable()
+    const draft = await this.drafts.target(actor, target)
+    const now = new Date()
+    const settings = await this.store.settings()
+    const used = await this.store.countSince(actor.userId, kstDayStart(now))
+    if (quotaExceeded(used, settings.dailyLimit))
+      throw new DomainError('ai-quota-exceeded', '하루 한도 초과', {
+        data: { resetAt: quotaResetAt(now).toISOString(), dailyLimit: settings.dailyLimit },
+      })
+    const id = await this.store.create({
+      kind: 'draft_check',
+      requesterId: actor.userId,
+      requirementText: '',
+      redactions: emptyRedactions(),
+      divisionId: draft.divisionCodes[0] ? await this.store.divisionId(draft.divisionCodes[0]) : null,
+      projectId: null,
+      systemId: null,
+      areas: [],
+      targetVersionId: draft.versionId,
+      inputHash: inputHash({
+        kind: 'draft_check',
+        requirement: '',
+        attachments: [],
+        divisionCode: null,
+        projectKey: null,
+        systemId: null,
+        areas: [],
+        target: `${target}@${now.getTime()}`,
+      }),
+      regenerateOfId: null,
+      promptVersion: PROMPT_VERSION,
+    })
+    await this.audit.record({
+      action: 'advisor.requested',
+      targetType: 'ai_request',
+      targetId: id,
+      after: { kind: 'draft_check', target },
+    })
+    this.background.run(`advisor ${id}`, () => this.runner.run(id))
+    return { id, reused: false }
+  }
+
+  /** 지적 처리(FR-016): 무시·되돌림. 근거 추가는 출처 기록(US5)으로 applied */
+  async resolveFinding(
+    actor: Subject,
+    id: string,
+    seq: number,
+    resolution: 'dismissed' | 'open',
+  ): Promise<void> {
+    const request = await this.store.get(id)
+    if (!request || request.requesterId !== actor.userId || request.kind !== 'draft_check')
+      throw new DomainError('not-found', '요청 없음')
+    const updated = await this.store.resolveFinding(id, seq, resolution, actor.userId)
+    if (!updated) throw new DomainError('not-found', '지적 없음')
   }
 
   /** 범위 확인(US1-1): awaiting_scope → researching */

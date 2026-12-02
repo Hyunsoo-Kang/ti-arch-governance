@@ -62,6 +62,7 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
   let adr: string
   let review: string
   let systemId: string
+  let centosId: string
 
   const call = (method: 'get' | 'post' | 'put' | 'patch' | 'delete', path: string, user: TestUser) =>
     t.http()[method](`/api/v1${path}`).set('Origin', TEST_ORIGIN).set('Cookie', user.cookie)
@@ -105,6 +106,7 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
           .body as { id: string }
       ).id
     const centos = await tech('CentOS')
+    centosId = centos
     const rocky = await tech('Rocky Linux')
     prn = await approvedPrinciple()
     bsl = await approvedBaseline(prn, [
@@ -624,6 +626,187 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
         divisionCode: 'FIN',
       })
       expect(await read(finTA, failed.id)).toMatchObject({ status: 'failed', failure: 'provider_error' })
+    })
+  })
+
+  describe('US4 초안 점검', () => {
+    type Finding = {
+      seq: number
+      category: string
+      source: string
+      suggestedGround: string | null
+      resolution: string
+      citations: { ref: string }[]
+    }
+    async function adrDraft() {
+      const scope = { kind: 'divisions', codes: ['FIN'] }
+      const { code } = (
+        await call('post', '/adrs', finTA).send({ area: 'TA', title: '점검 대상 ADR', scope }).expect(201)
+      ).body as { code: string }
+      const v = (await call('get', `/adrs/${code}/versions/1`, finTA).expect(200)).body as { etag: string }
+      await call('patch', `/adrs/${code}/versions/1`, finTA)
+        .set('If-Match', v.etag)
+        .send({
+          title: '점검 대상 ADR',
+          scope,
+          context: '배치 서버',
+          drivers: [],
+          options: [{ name: 'CentOS', pros: [], cons: [] }],
+          decision: null,
+          consequences: { positive: [], negative: [], risks: [] },
+          technologyIds: [centosId],
+          systemIds: [],
+          grounds: [],
+          supersedes: [],
+        })
+        .expect(200)
+      return `${code}@v1`
+    }
+
+    it('편집 권한자만 초안을 점검하고, 기준선 어긋남은 시스템 지적으로 나온다', async () => {
+      const target = await adrDraft()
+      await call('post', '/advisor/requests', delivery).send({ kind: 'draft_check', target }).expect(404)
+      await call('post', '/advisor/requests', finTA)
+        .send({ kind: 'draft_check', target: `${adr}@v1` })
+        .expect(400)
+      const { id } = (
+        await call('post', '/advisor/requests', finTA).send({ kind: 'draft_check', target }).expect(202)
+      ).body as { id: string }
+      await runner.settle()
+      const result = (await call('get', `/advisor/requests/${id}`, finTA).expect(200)).body as {
+        status: string
+        target: string
+        findings: Finding[]
+      }
+      expect(result).toMatchObject({ status: 'completed', target })
+      const system = result.findings.find((f) => f.category === 'baseline_conflict')
+      expect(system).toMatchObject({ source: 'system' })
+      expect(system?.citations[0]?.ref).toMatch(new RegExp(`^${bsl}@v1 #`))
+      const missing = result.findings.find((f) => f.category === 'missing_ground')
+      expect(missing?.suggestedGround).toMatch(/@v1$/)
+
+      await call('patch', `/advisor/requests/${id}/findings/${missing?.seq ?? 0}`, delivery)
+        .send({ resolution: 'dismissed' })
+        .expect(404)
+      await call('patch', `/advisor/requests/${id}/findings/${missing?.seq ?? 0}`, finTA)
+        .send({ resolution: 'dismissed' })
+        .expect(204)
+
+      const [code, v] = target.split('@v')
+      const last = (await call('get', `/advisor/drafts/${code}/v/${v}/last-check`, finTA2).expect(200))
+        .body as { requestId: string; openFindings: number }
+      expect(last).toMatchObject({ requestId: id, openFindings: result.findings.length - 1 })
+      await call('get', `/advisor/drafts/${code}/v/${v}/last-check`, sales).expect(404)
+    })
+  })
+
+  describe('US5 공식 기록 반영', () => {
+    type Preview = {
+      title: string
+      grounds: string[]
+      claimKeys: string[]
+      divisionCodes: string[]
+      options: unknown[]
+    }
+    const adrCount = () => ownerDb().artifact.count({ where: { type: 'ADR' } })
+
+    it('미리보기는 아무것도 만들지 않고, 확인하면 004 규칙으로 ADR 초안이 생기며 출처가 남는다', async () => {
+      const { id } = await ask(finTA, { requirement: 'CentOS 서버 배치', divisionCode: 'FIN' })
+      const result = await read(finTA, id)
+      const keys = [
+        ...(result.advice?.sections.principles ?? []),
+        ...(result.advice?.sections.technologies ?? []),
+      ].map((c) => c.key)
+      const before = await adrCount()
+      const preview = (
+        await call('get', `/advisor/requests/${id}/adr-draft-preview?claims=${keys.join(',')}`, finTA).expect(
+          200,
+        )
+      ).body as Preview
+      expect(await adrCount()).toBe(before)
+      expect(preview.divisionCodes).toEqual(['FIN'])
+      expect(preview.grounds.every((g) => g.startsWith('PRN-') || g.includes(' #'))).toBe(true)
+
+      await call('post', `/advisor/requests/${id}/adr-draft`, finTA)
+        .send({ ...preview, grounds: [...preview.grounds, 'BSL-TA-9999@v1 #1'] })
+        .expect(201)
+      expect(await adrCount()).toBe(before + 1)
+      const app = await ownerDb().aiApplication.findFirstOrThrow({
+        where: { requestId: id },
+        include: { targetVersion: { include: { artifact: true } } },
+      })
+      expect(app.action).toBe('adr_draft_created')
+      const created = app.targetVersion.artifact.code
+      const view = (await call('get', `/adrs/${created}/versions/1`, finTA).expect(200)).body as {
+        grounds: { citation: string }[]
+        status: string
+      }
+      expect(view.status).toBe('draft')
+      expect(view.grounds.map((g) => g.citation)).not.toContain('BSL-TA-9999@v1 #1')
+      const provenance = (await call('get', `/advisor/drafts/${created}/v/1/provenance`, finTA2).expect(200))
+        .body as { action: string }[]
+      expect(provenance).toEqual([expect.objectContaining({ action: 'adr_draft_created' })])
+      expect(await ownerDb().auditEntry.count({ where: { action: 'advisor.applied', targetId: id } })).toBe(1)
+      await call(
+        'get',
+        `/advisor/requests/${id}/adr-draft-preview?claims=${keys[0] ?? 'P-1'}`,
+        delivery,
+      ).expect(404)
+    })
+
+    it('초안 점검의 근거 추가는 초안에 실제로 넣은 뒤에만 기록되고 지적이 반영됨으로 바뀐다', async () => {
+      const scope = { kind: 'divisions', codes: ['FIN'] }
+      const { code } = (
+        await call('post', '/adrs', finTA).send({ area: 'TA', title: '근거 추가 대상', scope }).expect(201)
+      ).body as { code: string }
+      const { id } = (
+        await call('post', '/advisor/requests', finTA)
+          .send({ kind: 'draft_check', target: `${code}@v1` })
+          .expect(202)
+      ).body as { id: string }
+      await runner.settle()
+      const findings = (
+        (await call('get', `/advisor/requests/${id}`, finTA).expect(200)).body as {
+          findings: { seq: number; suggestedGround: string | null }[]
+        }
+      ).findings
+      const missing = findings.find((f) => f.suggestedGround)
+      const ground = missing?.suggestedGround ?? ''
+      expect(ground).not.toBe('')
+      const record = (citation: string, status: number) =>
+        call('post', `/advisor/requests/${id}/applications`, finTA)
+          .send({ action: 'ground_added', target: `${code}@v1`, citation, findingSeq: missing?.seq })
+          .expect(status)
+      await record(ground, 400)
+      await record('PRN-TA-9999@v1', 400)
+
+      const v = (await call('get', `/adrs/${code}/versions/1`, finTA).expect(200)).body as { etag: string }
+      await call('patch', `/adrs/${code}/versions/1`, finTA)
+        .set('If-Match', v.etag)
+        .send({
+          title: '근거 추가 대상',
+          scope,
+          context: '',
+          drivers: [],
+          options: [],
+          decision: null,
+          consequences: { positive: [], negative: [], risks: [] },
+          technologyIds: [],
+          systemIds: [],
+          grounds: [ground],
+          supersedes: [],
+        })
+        .expect(200)
+      await record(ground, 201)
+      const after = (
+        (await call('get', `/advisor/requests/${id}`, finTA).expect(200)).body as {
+          findings: { seq: number; resolution: string }[]
+        }
+      ).findings
+      expect(after.find((f) => f.seq === missing?.seq)?.resolution).toBe('applied')
+      const provenance = (await call('get', `/advisor/drafts/${code}/v/1/provenance`, finTA).expect(200))
+        .body as { action: string; citation: string }[]
+      expect(provenance).toEqual([expect.objectContaining({ action: 'ground_added', citation: ground })])
     })
   })
 

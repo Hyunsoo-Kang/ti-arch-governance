@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { ArtifactsModule } from '../artifacts/index.js'
 import { BaselinesModule } from '../baselines/index.js'
 import { ComplianceModule } from '../compliance/index.js'
+import { DecisionsModule } from '../decisions/index.js'
 import { GateReviewsModule } from '../gate-reviews/index.js'
 import { InboxModule } from '../inbox/index.js'
 import { TaxonomyModule } from '../taxonomy/index.js'
@@ -10,16 +11,18 @@ import { AdvisorTools } from './application/advisor-tools.js'
 import { AgentRunner } from './application/agent-runner.js'
 import { ArtifactDigests } from './application/artifact-digest.js'
 import { CitationVerifier } from './application/citation-verifier.js'
+import { DraftCheck } from './application/draft-check.js'
 import { RequestNotifier } from './application/request-notifier.js'
 import { RequestQueries } from './application/request.queries.js'
 import { RequestService } from './application/request.service.js'
 import { TechnologyReview } from './application/technology-review.js'
 import { TransferPolicy } from './application/transfer-policy.js'
+import { ApplicationsService } from './application/applications.service.js'
 import { AttachmentsService } from './application/attachments.service.js'
 import { AdvisorStore } from './infrastructure/advisor.store.js'
 import { SupabaseStorage } from './infrastructure/supabase-storage.js'
 import { AttachmentsController } from './presentation/attachments.controller.js'
-import { AdvisorController } from './presentation/advisor.controller.js'
+import { AdvisorController, AdvisorDraftsController } from './presentation/advisor.controller.js'
 import { APP_CONFIG } from '../../shared/config/config.module.js'
 import type { AppConfig } from '../../shared/config/config.schema.js'
 import { ADVISOR_MODEL, BACKGROUND_RUNNER, OBJECT_STORAGE } from './application/ports.js'
@@ -36,19 +39,22 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     ArtifactsModule,
     BaselinesModule,
     ComplianceModule,
+    DecisionsModule,
     GateReviewsModule,
     InboxModule,
     TaxonomyModule,
     UsersModule,
   ],
-  controllers: [AdvisorController, AttachmentsController, DevStorageController],
+  controllers: [AdvisorController, AdvisorDraftsController, AttachmentsController, DevStorageController],
   providers: [
     AdvisorStore,
+    ApplicationsService,
     AttachmentsService,
     AdvisorTools,
     AgentRunner,
     ArtifactDigests,
     CitationVerifier,
+    DraftCheck,
     RequestNotifier,
     RequestQueries,
     RequestService,

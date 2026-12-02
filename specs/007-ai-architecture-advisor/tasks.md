@@ -281,7 +281,7 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Tests for User Story 4
 
-- [ ] T055 [US4] 통합 테스트(US4): `apps/api/test/integration/advisor.int.spec.ts`
+- [X] T055 [US4] 통합 테스트(US4): `apps/api/test/integration/advisor.int.spec.ts`
   - 편집 권한 없는 사용자의 점검 403, 대상이 draft가 아니면 422
   - 기준선 어긋남은 `AiDraftFinding.source=system`으로 AI 응답과 무관하게 나옴
   - 지적 저장(`AiDraftFinding.category`·`AiDraftFinding.location`·`AiDraftFinding.message` 800자), `suggested_ground`는 verified만
@@ -290,9 +290,9 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Implementation for User Story 4
 
-- [ ] T056 [US4] 초안 입력(`<draft>` 블록)과 시스템 사실(`BaselineConformance` 결과), 제출 도구 `submit_findings`, 지적 저장과 인용 검증 재사용: `apps/api/src/modules/advisor/application/draft-check.ts`, `apps/api/src/modules/advisor/infrastructure/tools/submit-findings.ts`, `apps/api/src/modules/advisor/infrastructure/prompts/draft-check.md`
-- [ ] T057 [US4] 지적 처리·마지막 점검 API와 OpenAPI 재생성: `apps/api/src/modules/advisor/presentation/advisor.controller.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
-- [ ] T058 [US4] 웹 AI 점검 패널(종류별 지적·위치로 이동·근거 추가(기존 근거 추가 API `If-Match` → 출처 기록)·무시·마지막 점검)과 ADR·리뷰 편집 페이지의 `aiCheck` slot 연결(feature 간 import 없이 app 계층에서): `apps/web/src/features/advisor/ai-check-panel.tsx`, `apps/web/src/features/adrs/adr-editor.tsx`, `apps/web/src/features/reviews/review-editor.tsx`, `apps/web/src/app/(shell)/adrs/`, `apps/web/src/app/(shell)/reviews/`
+- [X] T056 [US4] 초안 입력(`<draft>` 블록)과 시스템 사실(`BaselineConformance` 결과), 제출 도구 `submit_findings`, 지적 저장과 인용 검증 재사용: `apps/api/src/modules/advisor/application/draft-check.ts`, `apps/api/src/modules/advisor/infrastructure/tools/submit-findings.ts`, `apps/api/src/modules/advisor/infrastructure/prompts/draft-check.md`
+- [X] T057 [US4] 지적 처리·마지막 점검 API와 OpenAPI 재생성: `apps/api/src/modules/advisor/presentation/advisor.controller.ts`, `apps/api/src/openapi.json`, `packages/api-client/src/schema.d.ts`
+- [X] T058 [US4] 웹 AI 점검 패널(종류별 지적·위치로 이동·근거 추가(기존 근거 추가 API `If-Match` → 출처 기록)·무시·마지막 점검)과 ADR·리뷰 편집 페이지의 `aiCheck` slot 연결(feature 간 import 없이 app 계층에서): `apps/web/src/features/advisor/ai-check-panel.tsx`, `apps/web/src/features/adrs/adr-editor.tsx`, `apps/web/src/features/reviews/review-editor.tsx`, `apps/web/src/app/(shell)/adrs/`, `apps/web/src/app/(shell)/reviews/`
 
 **Checkpoint**: 초안 단계에서 내용 수준 누락을 잡는다.
 
@@ -306,14 +306,14 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Tests for User Story 5
 
-- [ ] T059 [US5] 통합 테스트(US5): 미리보기는 아무것도 만들지 않음, 만들기는 004 생성 규칙·권한(권한 없으면 403), 근거는 verified 인용만, `AiApplication`(`action=adr_draft_created`)·감사 `advisor.applied`, `ground_added` 기록은 권고에 verified로 없는 인용·대상 초안에 실제로 없는 근거면 422, 지적 seq를 주면 `applied`, 산출물 이력에 출처 줄: `apps/api/test/integration/advisor.int.spec.ts`
+- [X] T059 [US5] 통합 테스트(US5): 미리보기는 아무것도 만들지 않음, 만들기는 004 생성 규칙·권한(권한 없으면 403), 근거는 verified 인용만, `AiApplication`(`action=adr_draft_created`)·감사 `advisor.applied`, `ground_added` 기록은 권고에 verified로 없는 인용·대상 초안에 실제로 없는 근거면 422, 지적 seq를 주면 `applied`, 산출물 이력에 출처 줄: `apps/api/test/integration/advisor.int.spec.ts`
 
 ### Implementation for User Story 5
 
-- [ ] T060 [US5] decisions 공개 서비스 `AdrDrafts.createFromProposal`(004 초안 생성과 같은 검증·번호·권한, 근거 `grounds` 참조 추가, 결정은 "제안"으로): `apps/api/src/modules/decisions/application/adr-drafts.ts`, `apps/api/src/modules/decisions/index.ts`
-- [ ] T061 [US5] 출처 서비스: 미리보기 생성(권고 항목 키 → 제목·배경·대안·결정 후보·근거, 결정적), 만들기, `ground_added` 기록 검증(`AiApplication.*`), 엔드포인트 3개, OpenAPI 재생성: `apps/api/src/modules/advisor/application/applications.service.ts`, `apps/api/src/modules/advisor/presentation/advisor.controller.ts`
-- [ ] T062 [US5] 산출물 버전 이력의 출처 줄(kernel-changes artifacts 표 "이력 표시"): `apps/api/src/modules/artifacts/application/`, `apps/web/src/features/artifacts/`
-- [ ] T063 [US5] 웹: 권고 항목 고르기 → ADR 초안 미리보기 대화상자(고칠 수 있음) → 확인, "근거로 넣기"(내가 편집할 수 있는 리뷰·ADR 초안 고르기): `apps/web/src/features/advisor/adr-draft-dialog.tsx`, `apps/web/src/features/advisor/add-ground-dialog.tsx`
+- [X] T060 [US5] decisions 공개 서비스 `AdrDrafts.createFromProposal`(004 초안 생성과 같은 검증·번호·권한, 근거 `grounds` 참조 추가, 결정은 "제안"으로): `apps/api/src/modules/decisions/application/adr-drafts.ts`, `apps/api/src/modules/decisions/index.ts`
+- [X] T061 [US5] 출처 서비스: 미리보기 생성(권고 항목 키 → 제목·배경·대안·결정 후보·근거, 결정적), 만들기, `ground_added` 기록 검증(`AiApplication.*`), 엔드포인트 3개, OpenAPI 재생성: `apps/api/src/modules/advisor/application/applications.service.ts`, `apps/api/src/modules/advisor/presentation/advisor.controller.ts`
+- [X] T062 [US5] 산출물 버전 이력의 출처 줄(kernel-changes artifacts 표 "이력 표시"): `apps/api/src/modules/artifacts/application/`, `apps/web/src/features/artifacts/`
+- [X] T063 [US5] 웹: 권고 항목 고르기 → ADR 초안 미리보기 대화상자(고칠 수 있음) → 확인, "근거로 넣기"(내가 편집할 수 있는 리뷰·ADR 초안 고르기): `apps/web/src/features/advisor/adr-draft-dialog.tsx`, `apps/web/src/features/advisor/add-ground-dialog.tsx`
 
 **Checkpoint**: 권고가 사람 확인을 거쳐 공식 초안으로 이어진다.
 

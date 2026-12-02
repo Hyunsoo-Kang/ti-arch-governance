@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { parseItemCitation } from '../../artifacts/index.js'
+import { GetArtifactQuery, parseItemCitation } from '../../artifacts/index.js'
 import { allClaims, SECTIONS, type StoredAdvice, type StoredClaim } from '../domain/advice.js'
 import { emptyRedactions, type Redactions } from '../domain/redaction.js'
 import { displayId, isStalled, type RequestStatus } from '../domain/request.js'
@@ -32,6 +32,7 @@ export class RequestQueries {
     @Inject(RequestService) private readonly requests: RequestService,
     @Inject(Database) private readonly db: Database,
     @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
+    @Inject(GetArtifactQuery) private readonly artifacts: GetArtifactQuery,
   ) {}
 
   async detail(actor: Subject, id: string) {
@@ -54,6 +55,21 @@ export class RequestQueries {
       redactions: { ...emptyRedactions(), ...(request.redactions as Partial<Redactions>) },
       system: request.system,
       attachments: await this.attachments.views(id),
+      target: request.targetVersion
+        ? `${request.targetVersion.artifact.code}@v${request.targetVersion.versionNo}`
+        : null,
+      findings: (await this.store.findings(id)).map((f) => ({
+        seq: f.seq,
+        category: f.category,
+        source: f.source,
+        location: f.location,
+        message: f.message,
+        citations: (f.citations as { ref: string; verdict: string; title?: string }[])
+          .filter((c) => c.verdict !== 'removed')
+          .map((c) => ({ ref: c.ref, verdict: c.verdict, title: c.title ?? null })),
+        suggestedGround: f.suggestedGround,
+        resolution: f.resolution,
+      })),
       providerNote: request.fallbackUsed ? 'fallback' : null,
       limitReached: request.limitReached,
       excludedByPolicy: request.excludedByPolicy,
@@ -131,6 +147,23 @@ export class RequestQueries {
       limit: filter.limit,
       todayUsed: used,
       dailyLimit: settings.dailyLimit,
+    }
+  }
+
+  /** 초안의 마지막 점검(FR-015, US4-4): 초안을 볼 수 있는 사람 */
+  async lastCheck(actor: Subject, code: string, versionNo: number) {
+    const detail = await this.artifacts.execute(actor, code)
+    if (!detail.versions.some((v) => v.versionNo === versionNo))
+      throw new DomainError('not-found', '버전 없음')
+    const row = await this.db.client.artifactVersion.findFirst({
+      where: { versionNo, artifact: { code } },
+      select: { id: true },
+    })
+    const last = row ? await this.store.lastCheck(row.id) : null
+    return {
+      requestId: last?.id ?? null,
+      checkedAt: last?.finishedAt?.toISOString() ?? null,
+      openFindings: last?.findings.length ?? 0,
     }
   }
 

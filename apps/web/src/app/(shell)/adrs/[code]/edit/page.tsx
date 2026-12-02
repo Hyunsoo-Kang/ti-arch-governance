@@ -2,7 +2,7 @@ import { ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { AdrEditor } from '@/features/adrs/adr-editor'
+import { AdrEditorWithAi } from './adr-editor-with-ai'
 import { serverApi } from '@/shared/lib/api/server'
 import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../../../admin/admin-heading'
@@ -48,7 +48,8 @@ export default async function EditAdrPage({
         }
       />
       <div className="px-4 pb-16 sm:px-6 lg:px-8">
-        <AdrEditor
+        <AdrEditorWithAi
+          aiEnabled
           key={`${code}@${versionNo}`}
           initial={version}
           divisions={divisions}

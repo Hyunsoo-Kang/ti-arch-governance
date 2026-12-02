@@ -41,6 +41,7 @@ export const requestSelect = {
     select: { id: true, code: true, name: true, status: true, division: { select: { code: true } } },
   },
   system: { select: { id: true, name: true } },
+  targetVersion: { select: { versionNo: true, artifact: { select: { code: true } } } },
   advice: true,
 } as const satisfies Prisma.AiRequestSelect
 
@@ -220,6 +221,40 @@ export class AdvisorStore {
         citationTotal: stats.total,
         citationVerified: stats.verified,
         citationRemoved: stats.removed,
+      },
+    })
+  }
+
+  async resolveFinding(
+    requestId: string,
+    seq: number,
+    resolution: 'dismissed' | 'open' | 'applied',
+    actorId: string,
+  ): Promise<boolean> {
+    const result = await this.db.client.aiDraftFinding.updateMany({
+      where: { requestId, seq },
+      data: {
+        resolution,
+        resolvedBy: resolution === 'open' ? null : actorId,
+        resolvedAt: resolution === 'open' ? null : new Date(),
+      },
+    })
+    return result.count === 1
+  }
+
+  findings(requestId: string) {
+    return this.db.client.aiDraftFinding.findMany({ where: { requestId }, orderBy: { seq: 'asc' } })
+  }
+
+  /** 초안 버전의 마지막 완료 점검(FR-015) */
+  lastCheck(versionId: string) {
+    return this.db.client.aiRequest.findFirst({
+      where: { targetVersionId: versionId, kind: 'draft_check', status: 'completed' },
+      orderBy: { finishedAt: 'desc' },
+      select: {
+        id: true,
+        finishedAt: true,
+        findings: { where: { resolution: 'open' }, select: { seq: true } },
       },
     })
   }

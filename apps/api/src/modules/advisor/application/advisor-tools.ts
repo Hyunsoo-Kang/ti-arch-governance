@@ -6,6 +6,7 @@ import { AssessmentDigests } from '../../compliance/index.js'
 import { ReviewDigests } from '../../gate-reviews/index.js'
 import { ProjectService, SystemService, TechnologyService } from '../../taxonomy/index.js'
 import { adviceSubmission } from '../domain/advice.js'
+import { findingsSubmission } from '../domain/findings.js'
 import { ArtifactDigests } from './artifact-digest.js'
 import type { AgentTool } from './ports.js'
 import {
@@ -60,6 +61,14 @@ export class AdvisorTools {
       ),
       bind(checkTechnologies({ technologies: this.technologies, baselines: this.baselines }), ctx, record),
     ] as AgentTool[]
+  }
+
+  submitFindings(): AgentTool {
+    return submitTool(
+      'submit_findings',
+      '초안 점검 지적을 낸다(마지막에 한 번)',
+      findingsSubmission,
+    ) as AgentTool
   }
 
   submitAdvice(): AgentTool {

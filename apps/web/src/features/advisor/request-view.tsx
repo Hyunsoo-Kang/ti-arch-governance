@@ -15,6 +15,7 @@ import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
+import { AdrDraftDialog } from './adr-draft-dialog'
 import { ClaimItem } from './claim-item'
 import { ResearchOrbit } from './research-orbit'
 import { TraceView } from './trace-view'
@@ -348,6 +349,7 @@ function AdviceView({ request, advice }: { request: AiRequest; advice: NonNullab
             })}
           </p>
         </div>
+        <AdrDraftDialog requestId={request.id} advice={advice} />
         <Regenerate id={request.id} label={t('regenerate')} />
         <Button
           type="button"

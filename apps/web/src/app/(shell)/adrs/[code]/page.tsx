@@ -20,6 +20,7 @@ import { AdrStatusBadge } from '@/features/adrs/adr-status-badge'
 import { CommentThread } from '@/features/comments/comment-thread'
 import { DeprecateDialog, ReviseButton } from '@/shared/review/lifecycle-actions'
 import { LinksPanel } from '@/shared/review/links-panel'
+import { ProvenanceNote } from '@/features/advisor/provenance-note'
 import { MetadataEditor } from '@/shared/review/metadata-editor'
 import { NeedsReviewPanel } from '@/shared/review/needs-review-panel'
 import { RequestReviewButton } from '@/shared/review/request-review-button'
@@ -500,6 +501,7 @@ export default async function AdrPage({
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
           <ReviewPanel area="adrs" version={version} divisionNames={divisionNames} />
+          <ProvenanceNote code={code} versionNo={version.versionNo} />
           <section
             aria-labelledby="meta-title"
             className="flex flex-col gap-3 rounded-2xl border bg-surface p-5"

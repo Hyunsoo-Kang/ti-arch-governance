@@ -3664,6 +3664,59 @@
       "tooBig": "20MB가 넘습니다",
       "badType": "지원하지 않는 형식입니다",
       "uploadFailed": "올리지 못했습니다"
+    },
+    "check": {
+      "title": "AI 점검",
+      "lead": "결재·검토 요청 전에 기준선 어긋남·빠진 근거·약한 응답을 미리 봅니다. 권고일 뿐 요청을 막지 않습니다.",
+      "last": "마지막 점검 {at} · 남은 지적 {n}개",
+      "never": "아직 점검하지 않았습니다",
+      "run": "AI 점검",
+      "running": "점검 중",
+      "runningLead": "초안을 승인된 근거와 대조하고 있습니다.",
+      "failed": "점검을 끝내지 못했습니다. 다시 시도해 주세요.",
+      "clean": "지적할 내용이 없습니다.",
+      "bySystem": "시스템 판정",
+      "byAi": "AI 의견",
+      "addGround": "근거로 넣기 {citation}",
+      "dismiss": "무시",
+      "applied": "근거에 넣었습니다",
+      "notSaved": "초안이 저장되지 않아 출처를 남기지 못했습니다. 저장 뒤 다시 눌러 주세요.",
+      "notBlocking": "남은 지적 {n}개가 있어도 결재·검토 요청은 할 수 있습니다.",
+      "resolution": {
+        "applied": "반영함",
+        "dismissed": "무시함",
+        "open": "남음"
+      },
+      "category": {
+        "baseline_conflict": "기준선 어긋남",
+        "missing_ground": "빠진 근거",
+        "weak_answer": "약한 응답",
+        "design_mismatch": "설계와 응답이 어긋남",
+        "weak_alternatives": "대안 비교 부족"
+      }
+    },
+    "apply": {
+      "open": "ADR 초안 만들기",
+      "title": "권고로 ADR 초안 만들기",
+      "lead": "옮길 권고를 고르면 초안 내용을 미리 보여 줍니다. 확인해야 초안이 생기고, 결정은 사람이 고릅니다.",
+      "pick": "옮길 권고",
+      "preview": "미리보기",
+      "titleField": "제목",
+      "context": "배경",
+      "options": "대안",
+      "decision": "결정 후보(초안에 제안으로 들어감)",
+      "grounds": "근거(확인된 인용만)",
+      "noGrounds": "넣을 근거가 없습니다",
+      "create": "초안 만들기",
+      "created": "만들었습니다",
+      "cancel": "취소",
+      "close": "닫기",
+      "back": "다시 고르기"
+    },
+    "provenance": {
+      "title": "AI 제안 출처",
+      "adr_draft_created": "AI 권고 {id}에서 시작한 초안",
+      "ground_added": "AI 제안으로 근거 추가: {citation} ({id})"
     }
   },
   "projects": {

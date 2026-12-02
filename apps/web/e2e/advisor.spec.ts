@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createUser, expectNoA11yViolations, grantRole, login, uniqueEmail } from './support'
+import { createUser, expectNoA11yViolations, grantArchitect, grantRole, login, uniqueEmail } from './support'
 
 const SHOT = process.env['E2E_SHOT_DIR']
 
@@ -65,5 +65,35 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
     await page.waitForURL(/\/advisor\/[0-9a-f-]{36}$/)
     await expect(page.getByRole('heading', { name: '기술 권고' })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByRole('link', { name: /구성도\.png/ })).toBeVisible()
+  })
+
+  test('권고로 ADR 초안을 만들고 편집기에서 AI 점검을 돌린다', async ({ browser }) => {
+    const email = uniqueEmail('e2e-adv-adr')
+    const phone = createUser(email, '권고아키')
+    grantArchitect(email, 'TA', 'FIN')
+    const page = await (await browser.newContext()).newPage()
+    await login(page, email, phone)
+    await page.goto('/advisor/new')
+    await page.getByLabel('요구사항').fill('정산 배치 서버 OS와 DB를 정한다')
+    await page.getByRole('combobox', { name: /^사업부문/ }).click()
+    await page.getByRole('option', { name: '금융' }).click()
+    await page.getByRole('button', { name: '권고 받기' }).click()
+    await expect(page.getByRole('heading', { name: '기술 권고' })).toBeVisible({ timeout: 60_000 })
+
+    await page.getByRole('button', { name: 'ADR 초안 만들기' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('checkbox').first().click()
+    await dialog.getByRole('button', { name: '미리보기' }).click()
+    await expect(dialog.getByLabel('제목')).not.toHaveValue('')
+    await expectNoA11yViolations(page)
+    await dialog.getByRole('button', { name: '초안 만들기' }).click()
+    await page.waitForURL(/\/adrs\/ADR-\d+\/edit/)
+
+    await expect(page.getByRole('heading', { name: 'AI 점검' })).toBeVisible()
+    await page.getByRole('button', { name: 'AI 점검' }).click()
+    await expect(
+      page.getByText(/마지막 점검|지적할 내용이 없습니다|빠진 근거|기준선 어긋남/).first(),
+    ).toBeVisible({ timeout: 60_000 })
+    await expectNoA11yViolations(page)
   })
 })

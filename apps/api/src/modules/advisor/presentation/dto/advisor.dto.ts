@@ -81,7 +81,14 @@ export class AttachmentDto {
 }
 
 export class CreateAdviceDto {
-  @ApiProperty({ enum: ['advice'] }) @IsIn(['advice']) kind: 'advice'
+  @ApiProperty({ enum: ['advice', 'draft_check'] }) @IsIn(['advice', 'draft_check']) kind:
+    'advice' | 'draft_check'
+
+  @ApiPropertyOptional({ description: 'draft_check: 리뷰·ADR 초안 인용 CODE@vN' })
+  @ValidateIf((o: { kind: string }) => o.kind === 'draft_check')
+  @IsString()
+  @Matches(/^(ADR|REV)-\d{4,}@v[1-9]\d*$/)
+  target?: string
 
   @ApiPropertyOptional({ type: [AttachmentUseDto], maxItems: 5 })
   @IsOptional()
@@ -250,6 +257,8 @@ export class AiRequestDto extends AiRequestSummaryDto {
   @ApiProperty({ type: RedactionsDto }) redactions: RedactionsDto
   @ApiProperty({ type: AiSystemRefDto, nullable: true }) system: AiSystemRefDto | null
   @ApiProperty({ type: [AttachmentDto] }) attachments: AttachmentDto[]
+  @ApiProperty({ type: String, nullable: true, description: 'draft_check 대상 초안' }) target: string | null
+  @ApiProperty({ type: () => [DraftFindingDto] }) findings: DraftFindingDto[]
   @ApiProperty({ type: String, nullable: true, enum: ['fallback'] }) providerNote: string | null
   @ApiProperty() limitReached: boolean
   @ApiProperty() excludedByPolicy: number
@@ -311,4 +320,107 @@ export class AiRequestPageDto {
   @ApiProperty() limit: number
   @ApiProperty({ description: '오늘(KST) 쓴 요청 수' }) todayUsed: number
   @ApiProperty() dailyLimit: number
+}
+
+export class FindingCitationDto {
+  @ApiProperty() ref: string
+  @ApiProperty({ enum: ['verified', 'superseded'] }) verdict: string
+  @ApiProperty({ type: String, nullable: true }) title: string | null
+}
+
+export class DraftFindingDto {
+  @ApiProperty() seq: number
+  @ApiProperty({
+    enum: ['baseline_conflict', 'missing_ground', 'weak_answer', 'design_mismatch', 'weak_alternatives'],
+  })
+  category: string
+  @ApiProperty({ enum: ['system', 'ai'] }) source: string
+  @ApiProperty() location: string
+  @ApiProperty() message: string
+  @ApiProperty({ type: [FindingCitationDto] }) citations: FindingCitationDto[]
+  @ApiProperty({ type: String, nullable: true }) suggestedGround: string | null
+  @ApiProperty({ enum: ['open', 'applied', 'dismissed'] }) resolution: string
+}
+
+export class ResolveFindingDto {
+  @ApiProperty({ enum: ['dismissed', 'open'] }) @IsIn(['dismissed', 'open']) resolution: 'dismissed' | 'open'
+}
+
+export class LastCheckDto {
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) requestId: string | null
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) checkedAt: string | null
+  @ApiProperty() openFindings: number
+}
+
+export class AdrPreviewOptionDto {
+  @ApiProperty({ maxLength: 120 }) @IsString() @Length(1, 120) name: string
+  @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(10) @IsString({ each: true }) pros: string[]
+  @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(10) @IsString({ each: true }) cons: string[]
+}
+
+export class AdrDraftPreviewDto {
+  @ApiProperty({ maxLength: 120 }) @IsString() @Length(1, 120) title: string
+  @ApiProperty({ enum: AREAS }) @IsIn(AREAS) area: (typeof AREAS)[number]
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(4)
+  @IsIn(['FIN', 'AIR', 'LOG', 'MOB'], { each: true })
+  divisionCodes: string[]
+  @ApiProperty({ type: String, nullable: true })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @Matches(PROJECT_KEY)
+  projectCode: string | null
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsUUID('all', { each: true })
+  systemIds: string[]
+  @ApiProperty({ maxLength: 4000 }) @IsString() @MaxLength(4000) context: string
+  @ApiProperty({ type: [AdrPreviewOptionDto] })
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => AdrPreviewOptionDto)
+  options: AdrPreviewOptionDto[]
+  @ApiProperty({ maxLength: 400 }) @IsString() @MaxLength(400) decision: string
+  @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(30) @IsString({ each: true }) grounds: string[]
+  @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(50) @IsString({ each: true }) claimKeys: string[]
+}
+
+export class AdrPreviewQueryDto {
+  @ApiProperty({ description: '쉼표로 이은 권고 항목 키(P-1,T-2)' })
+  @IsString()
+  @Matches(/^[PTDSR]-\d+(,[PTDSR]-\d+)*$/)
+  claims: string
+}
+
+export class CreatedAdrDraftDto {
+  @ApiProperty() code: string
+  @ApiProperty() versionNo: number
+}
+
+export class RecordApplicationDto {
+  @ApiProperty({ enum: ['ground_added'] }) @IsIn(['ground_added']) action: 'ground_added'
+  @ApiProperty({ description: '근거를 넣은 초안 CODE@vN' })
+  @IsString()
+  @Matches(/^(ADR|REV)-\d{4,}@v[1-9]\d*$/)
+  target: string
+  @ApiProperty({ description: '추가한 근거 인용' }) @IsString() @MaxLength(80) citation: string
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  claimKeys?: string[]
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) findingSeq?: number
+}
+
+export class ProvenanceDto {
+  @ApiProperty({ format: 'uuid' }) requestId: string
+  @ApiProperty() displayId: string
+  @ApiProperty({ enum: ['adr_draft_created', 'ground_added'] }) action: string
+  @ApiProperty({ type: String, nullable: true }) citation: string | null
+  @ApiProperty({ type: [String] }) claimKeys: string[]
+  @ApiProperty({ format: 'date-time' }) createdAt: string
 }
