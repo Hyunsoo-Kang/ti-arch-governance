@@ -8,6 +8,8 @@ info:
     인용 검증 결과 removed인 인용은 응답에 ref를 싣지 않고 개수만 싣는다(존재 여부 비노출, research R5).
     새 문제 유형: ai-disabled(503), ai-quota-exceeded(429), ai-unavailable(503), attachment-rejected(422), scope-required(409).
     구현 후에는 @nestjs/swagger가 생성한 apps/api/src/openapi.json이 기준이다.
+    구현에서 바뀐 점(2026-12-02): 중복 입력도 202(reused=true)로 돌려준다. 기능 사용 여부는 GET /advisor/status(get-me에 넣지 않음, 모듈 순환 방지).
+    초안 출처는 GET /advisor/drafts/{code}/v/{versionNo}/provenance. 프로젝트 상세는 관련 시스템까지만 주고 ADR·리뷰는 목록 API의 project 필터로 읽는다.
 servers:
   - url: /api/v1
 security:

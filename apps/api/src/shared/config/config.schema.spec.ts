@@ -62,7 +62,13 @@ describe('configSchema', () => {
   })
 
   it('production에서 각본 모델·로컬 저장소를 거부하고, supabase 저장소는 키가 필요하다', () => {
-    const prod = { ...valid, NODE_ENV: 'production', MAIL_DRIVER: 'resend', RESEND_API_KEY: 'k', SMS_DRIVER: 'bypass' }
+    const prod = {
+      ...valid,
+      NODE_ENV: 'production',
+      MAIL_DRIVER: 'resend',
+      RESEND_API_KEY: 'k',
+      SMS_DRIVER: 'bypass',
+    }
     expect(configSchema.safeParse(prod).success).toBe(true)
     expect(configSchema.safeParse({ ...prod, AI_PROVIDER: 'scripted' }).success).toBe(false)
     expect(configSchema.safeParse({ ...prod, OBJECT_STORAGE: 'local' }).success).toBe(false)

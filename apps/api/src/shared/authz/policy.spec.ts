@@ -302,4 +302,3 @@ describe('권한 정책 (contracts/kernel.md)', () => {
     })
   })
 })
-

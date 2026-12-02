@@ -90,10 +90,18 @@ export const configSchema = z
       })
     }
     if (config.NODE_ENV === 'production' && config.AI_PROVIDER === 'scripted') {
-      ctx.addIssue({ code: 'custom', path: ['AI_PROVIDER'], message: 'production에서는 scripted를 쓸 수 없다' })
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AI_PROVIDER'],
+        message: 'production에서는 scripted를 쓸 수 없다',
+      })
     }
     if (config.NODE_ENV === 'production' && config.OBJECT_STORAGE === 'local') {
-      ctx.addIssue({ code: 'custom', path: ['OBJECT_STORAGE'], message: 'production에서는 local을 쓸 수 없다' })
+      ctx.addIssue({
+        code: 'custom',
+        path: ['OBJECT_STORAGE'],
+        message: 'production에서는 local을 쓸 수 없다',
+      })
     }
     if (config.OBJECT_STORAGE === 'supabase' && (!config.SUPABASE_URL || !config.SUPABASE_SERVICE_ROLE_KEY)) {
       ctx.addIssue({

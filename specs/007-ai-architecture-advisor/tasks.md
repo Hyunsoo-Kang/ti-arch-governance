@@ -363,16 +363,16 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
   - 흐름: 수행팀이 요구사항 입력(범위 비움) → 범위 확인 → 진행 → 권고(인용 칩 서랍) → ADR 초안 만들기; 리뷰 초안 AI 점검 → 근거 추가; 영업은 결과 수준 근거만; 관리자가 기능 끔 → 버튼 사라짐
   - axe 라이트·다크
   - 파일: `apps/web/e2e/advisor.spec.ts`
-- [ ] T071 [P] 프로젝트 E2E: 등록 → ADR 작성에서 선택 → 목록 필터·상세 모음, axe: `apps/web/e2e/projects.spec.ts`
+- [X] T071 [P] 프로젝트 E2E: 등록 → ADR 작성에서 선택 → 목록 필터·상세 모음, axe: `apps/web/e2e/projects.spec.ts`
 - [X] T072 [P] 접근성 E2E 셸 목록에 `/advisor`, `/advisor/new`, `/projects`, `/admin/ai` 추가: `apps/web/e2e/a11y.spec.ts`
-- [ ] T073 [P] 헤더 이미지 키(advisor, advisorNew, advisorDetail, projects, projectDetail, adminAi)와 홈 화면 "AI 조언" 진입점: `apps/web/src/shared/ui/hero-images.ts`, `apps/web/src/app/(shell)/page.tsx`
-- [ ] T074 성능 기록(quickstart "성능 기록": 스모크 10회 p50·p95·도구 호출 수, 30슬라이드 PPTX 추출 시간, 프로젝트 필터 목록 2초): `specs/007-ai-architecture-advisor/quickstart.md`
+- [X] T073 [P] 헤더 이미지 키(advisor, advisorNew, advisorDetail, projects, projectDetail, adminAi)와 홈 화면 "AI 조언" 진입점: `apps/web/src/shared/ui/hero-images.ts`, `apps/web/src/app/(shell)/page.tsx`
+- [X] T074 성능 기록(quickstart "성능 기록": 스모크 10회 p50·p95·도구 호출 수, 30슬라이드 PPTX 추출 시간, 프로젝트 필터 목록 2초): `specs/007-ai-architecture-advisor/quickstart.md`
 - [ ] T075 운영 반영
   - 운영 DB에 `0025`·`0026` 적용, `prisma migrate diff`로 차이 없음 확인
   - Vercel 환경 변수(`ANTHROPIC_API_KEY`, `AI_PROVIDER=live`, `OBJECT_STORAGE=supabase`, Supabase 키), 비공개 버킷 생성, 배포
   - quickstart에 기록
   - 파일: `specs/007-ai-architecture-advisor/quickstart.md`
-- [ ] T076 전체 회귀(단위·통합·E2E): 002~007
+- [X] T076 전체 회귀(단위·통합·E2E): 002~007
 - [ ] T077 quickstart 수동 확인 1~9(실제 Claude, 사용자 작업): `specs/007-ai-architecture-advisor/quickstart.md`
 
 ---

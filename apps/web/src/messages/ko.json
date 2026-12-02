@@ -154,7 +154,8 @@
       "actions": "기한 임박 시정 조치",
       "actionsEmpty": "기한이 다가오는 시정 조치가 없습니다",
       "more": "외 {count}건"
-    }
+    },
+    "askAi": "RFP를 넣고 AI에게 아키텍처 권고 받기"
   },
   "role": {
     "admin": "플랫폼 관리자",

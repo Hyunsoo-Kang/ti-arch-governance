@@ -1,4 +1,6 @@
 import { getTranslations } from 'next-intl/server'
+import { Sparkles } from 'lucide-react'
+import { aiEnabled } from './advisor/ai-status'
 import { AlarmClock, ArrowRight, CheckCircle2, ClipboardList, History, Stamp, Wrench } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
@@ -47,7 +49,7 @@ const AREAS: readonly { code: string; key: string; href?: string }[] = [
 ]
 
 export default async function HomePage() {
-  const [me, t] = await Promise.all([getMe(), getTranslations()])
+  const [me, t, ai] = await Promise.all([getMe(), getTranslations(), aiEnabled()])
 
   return (
     <>
@@ -77,6 +79,15 @@ export default async function HomePage() {
           <p className="mt-4 text-sm text-white/85 lg:text-base">
             {[me.team.orgUnit.name, me.team.name, me.jobTitle].filter(Boolean).join(' · ')}
           </p>
+          {ai ? (
+            <Link
+              href="/advisor/new"
+              className="m-wipe-right mt-8 inline-flex h-11 items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 text-sm font-bold text-white backdrop-blur-md transition-colors hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-cyan focus-visible:outline-none"
+            >
+              <Sparkles aria-hidden className="size-4 text-cyan" />
+              {t('home.askAi')}
+            </Link>
+          ) : null}
         </div>
       </section>
 
