@@ -24,13 +24,20 @@ const AREAS = ['AA', 'TA', 'DA'] as const
 type DivisionCode = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'
 
 /** 새 권고(007 FR-001): 요구사항·범위(비우면 AI가 제안)·관심 영역 */
-export function RequestForm({ divisions }: { divisions: { code: string; name: string }[] }) {
+export function RequestForm({
+  divisions,
+  initialProject = null,
+}: {
+  divisions: { code: string; name: string }[]
+  /** `부문/코드` — 프로젝트 허브에서 넘어온 미리 고른 프로젝트 */
+  initialProject?: string | null
+}) {
   const t = useTranslations('advisor.new')
   const problem = useProblemMessage()
   const router = useRouter()
   const [requirement, setRequirement] = useState('')
-  const [division, setDivision] = useState<string>(AUTO)
-  const [project, setProject] = useState<string | null>(null)
+  const [division, setDivision] = useState<string>(initialProject?.split('/')[0] ?? AUTO)
+  const [project, setProject] = useState<string | null>(initialProject)
   const [areas, setAreas] = useState<(typeof AREAS)[number][]>([])
   const [files, setFiles] = useState<PickedAttachment[]>([])
   const [state, setState] = useState<LoadingState>('idle')

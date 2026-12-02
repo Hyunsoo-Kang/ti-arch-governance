@@ -957,7 +957,7 @@ function SidePanel({
                 {t('detail.newReview')}
               </Link>
             ) : null}
-            <Link href="/advisor/new" className={action}>
+            <Link href={`/advisor/new?project=${qp}`} className={action}>
               <Sparkles aria-hidden className="size-4 text-primary" />
               {t('detail.newAdvice')}
             </Link>

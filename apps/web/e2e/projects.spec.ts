@@ -20,6 +20,8 @@ test.describe('프로젝트 (007 FR-030~FR-031)', () => {
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('combobox', { name: /^부문/ }).click()
     await page.getByRole('option', { name: '금융' }).click()
+    // 목록이 닫히며 흐려지는 동안 axe가 옅은 글자를 대비 위반으로 잡지 않게, 닫힐 때까지 기다린다
+    await expect(page.getByRole('listbox')).toBeHidden()
     await dialog.getByLabel('코드').fill(code)
     await dialog.getByLabel('이름').fill(`E2E 프로젝트 ${code}`)
     await expectNoA11yViolations(page)
