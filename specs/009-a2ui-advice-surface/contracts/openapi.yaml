@@ -1,0 +1,67 @@
+openapi: 3.1.0
+info:
+  title: TI Architecture Governance API - 권고 결과 A2UI 화면(009)
+  version: 0.9.0
+  description: |
+    007 GET /advisor/requests/{id} 응답에 surface를 더한다. 새 경로는 없다. A2UI v1.0 메시지 모양을 따른다(research R1).
+    surface.messages는 createSurface → updateComponents → updateDataModel 순서. 동작 버튼은 조회한 사람 권한으로 이미 걸러져 있다.
+    구현 후에는 @nestjs/swagger가 생성한 apps/api/src/openapi.json이 기준이다.
+paths:
+  /advisor/requests/{id}:
+    get:
+      summary: 007 그대로 + surface(완료된 권고만, 그 밖에는 null)
+  /admin/ai/settings:
+    put:
+      summary: 007·008 그대로 + layoutEnabled(boolean) 선택 필드
+  /admin/ai/metrics:
+    get:
+      summary: 007·008 그대로 + layout 묶음 { surfaces, aiLayoutRate, fallbackByReason, droppedByReason }
+components:
+  schemas:
+    AdviceSurface:
+      type: object
+      required: [catalogId, catalogVersion, fallback, messages]
+      properties:
+        catalogId: { type: string, const: 'https://tig.local/a2ui/governance/v1' }
+        catalogVersion: { type: string }
+        fallback: { type: boolean }
+        fallbackReason: { type: [string, 'null'], enum: [disabled, empty, invalid, timeout, provider_error, legacy, null] }
+        messages:
+          type: array
+          items:
+            oneOf:
+              - type: object
+                required: [version, createSurface]
+                properties:
+                  version: { const: '1.0' }
+                  createSurface:
+                    type: object
+                    required: [surfaceId, catalogId]
+                    properties: { surfaceId: { type: string }, catalogId: { type: string } }
+              - type: object
+                required: [version, updateComponents]
+                properties:
+                  version: { const: '1.0' }
+                  updateComponents:
+                    type: object
+                    required: [surfaceId, components]
+                    properties:
+                      surfaceId: { type: string }
+                      components: { type: array, items: { $ref: '#/components/schemas/GovernanceComponent' } }
+              - type: object
+                required: [version, updateDataModel]
+                properties:
+                  version: { const: '1.0' }
+                  updateDataModel:
+                    type: object
+                    required: [surfaceId, path, value]
+                    properties:
+                      surfaceId: { type: string }
+                      path: { type: string, const: '/' }
+                      value: { $ref: '#/components/schemas/AdviceSurfaceData' }
+    GovernanceComponent:
+      description: contracts/governance-catalog.md의 컴포넌트 표. 판별자 component
+      oneOf: []
+    AdviceSurfaceData:
+      description: data-model.md AdviceSurfaceData(claims는 007 AiClaim 모양 + section)
+      type: object
