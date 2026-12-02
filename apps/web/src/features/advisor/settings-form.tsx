@@ -385,10 +385,10 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           </Section>
         </div>
 
-        {/* 저장 바: 카드와 같은 너비, 저장 단추는 오른쪽 끝. 오른쪽 아래 AI 메뉴 버튼과 겹치지 않게 바를 그 버튼 위 높이에 둔다(붙을 때 bottom-24, 폼 끝에서는 아래 여백) */}
+        {/* 저장 바: 카드와 같은 너비, 저장 단추는 오른쪽 끝. 오른쪽 아래 AI 메뉴 버튼과 겹치지 않게 바를 그 버튼 위 높이에 둔다(붙을 때 bottom-24, 폼 끝에서는 버튼 높이만큼만 아래 여백 mb-8) */}
         <div
           className={cn(
-            'z-20 mb-20 flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border px-4 py-3 transition-[background-color,box-shadow] duration-300 sm:px-5',
+            'z-20 mb-8 flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border px-4 py-3 transition-[background-color,box-shadow] duration-300 sm:px-5',
             dirty ? 'sticky bottom-24 bg-surface/95 shadow-card backdrop-blur' : 'bg-surface',
           )}
         >
