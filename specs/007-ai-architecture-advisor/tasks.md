@@ -327,12 +327,12 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Tests for User Story 6
 
-- [ ] T064 [US6] 통합 테스트(US6): 이력은 본인 것만(필터 종류·상태·평가·검색), `requesterId`는 `audit.read`만, 평가 남기기·고치기(`AiRequest.feedback`·`AiRequest.feedback_comment` 500자, 요청자만), 지표(요청 수·제공자별 실패율·대체율·확인률·만족도·전환율)에 원문 없음, 아키텍트·관리자만: `apps/api/test/integration/advisor.int.spec.ts`
+- [X] T064 [US6] 통합 테스트(US6): 이력은 본인 것만(필터 종류·상태·평가·검색), `requesterId`는 `audit.read`만, 평가 남기기·고치기(`AiRequest.feedback`·`AiRequest.feedback_comment` 500자, 요청자만), 지표(요청 수·제공자별 실패율·대체율·확인률·만족도·전환율)에 원문 없음, 아키텍트·관리자만: `apps/api/test/integration/advisor.int.spec.ts`
 
 ### Implementation for User Story 6
 
-- [ ] T065 [US6] 이력 목록·평가·지표 쿼리와 엔드포인트(지표는 `ai_request`·`ai_advice`·`ai_application` 집계, 집계 테이블 없음), OpenAPI 재생성: `apps/api/src/modules/advisor/application/request.queries.ts`, `apps/api/src/modules/advisor/application/metrics.ts`, `apps/api/src/modules/advisor/presentation/`
-- [ ] T066 [US6] 웹: 내 권고 목록(투명 표·필터·번호 페이지네이션·오늘 사용 수), 결과 화면 평가 단추·의견, 관리 AI 현황 탭(기간 선택, 일별 요청·확인률 차트): `apps/web/src/app/(shell)/advisor/page.tsx`, `apps/web/src/features/advisor/request-list.tsx`, `feedback.tsx`, `metrics-view.tsx`
+- [X] T065 [US6] 이력 목록·평가·지표 쿼리와 엔드포인트(지표는 `ai_request`·`ai_advice`·`ai_application` 집계, 집계 테이블 없음), OpenAPI 재생성: `apps/api/src/modules/advisor/application/request.queries.ts`, `apps/api/src/modules/advisor/application/metrics.ts`, `apps/api/src/modules/advisor/presentation/`
+- [X] T066 [US6] 웹: 내 권고 목록(투명 표·필터·번호 페이지네이션·오늘 사용 수), 결과 화면 평가 단추·의견, 관리 AI 현황 탭(기간 선택, 일별 요청·확인률 차트): `apps/web/src/app/(shell)/advisor/page.tsx`, `apps/web/src/features/advisor/request-list.tsx`, `feedback.tsx`, `metrics-view.tsx`
 
 **Checkpoint**: 품질을 측정하며 운영한다.
 
@@ -346,12 +346,12 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ### Tests for User Story 7
 
-- [ ] T067 [US7] 통합 테스트(US7): 설정 조회·변경(`If-Match` 409), 관리자 외 403, 키 없는 제공자 지정 422, `AiSettings.daily_limit` 범위, 끄면 새 요청·첨부 503 `ai-disabled`이고 기존 요청 조회는 됨, 부문 정책 변경이 다음 요청부터 적용, 감사 `advisor.settings_updated` 전후 값(키 없음): `apps/api/test/integration/advisor.int.spec.ts`
+- [X] T067 [US7] 통합 테스트(US7): 설정 조회·변경(`If-Match` 409), 관리자 외 403, 키 없는 제공자 지정 422, `AiSettings.daily_limit` 범위, 끄면 새 요청·첨부 503 `ai-disabled`이고 기존 요청 조회는 됨, 부문 정책 변경이 다음 요청부터 적용, 감사 `advisor.settings_updated` 전후 값(키 없음): `apps/api/test/integration/advisor.int.spec.ts`
 
 ### Implementation for User Story 7
 
-- [ ] T068 [US7] 설정 서비스·컨트롤러(`AiSettings.*`, `AiDivisionPolicy.*`, `configuredProviders`는 환경 변수 존재로), `users/get-me`에 AI 사용 가능 여부: `apps/api/src/modules/advisor/application/settings.service.ts`, `apps/api/src/modules/advisor/presentation/admin-ai.controller.ts`, `apps/api/src/modules/users/application/get-me.query.ts`
-- [ ] T069 [US7] 웹 AI 설정 화면(사용 토글, 제공자·모델 `SpringDropdown`, 하루 한도, 부문별 전송 토글, 충돌 대화상자)과 기능 꺼짐 시 메뉴·버튼 숨김: `apps/web/src/app/(shell)/admin/ai/page.tsx`, `apps/web/src/features/advisor/settings-form.tsx`, `apps/web/src/app/(shell)/nav-items.ts`
+- [X] T068 [US7] 설정 서비스·컨트롤러(`AiSettings.*`, `AiDivisionPolicy.*`, `configuredProviders`는 환경 변수 존재로), `users/get-me`에 AI 사용 가능 여부: `apps/api/src/modules/advisor/application/settings.service.ts`, `apps/api/src/modules/advisor/presentation/admin-ai.controller.ts`, `apps/api/src/modules/users/application/get-me.query.ts`
+- [X] T069 [US7] 웹 AI 설정 화면(사용 토글, 제공자·모델 `SpringDropdown`, 하루 한도, 부문별 전송 토글, 충돌 대화상자)과 기능 꺼짐 시 메뉴·버튼 숨김: `apps/web/src/app/(shell)/admin/ai/page.tsx`, `apps/web/src/features/advisor/settings-form.tsx`, `apps/web/src/app/(shell)/nav-items.ts`
 
 **Checkpoint**: 운영 통제 수단이 갖춰졌다.
 
@@ -359,12 +359,12 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 
 ## Phase 11: Polish & Cross-Cutting Concerns
 
-- [ ] T070 AI 권고 E2E(헌장 IV, 각본 모델)
+- [X] T070 AI 권고 E2E(헌장 IV, 각본 모델)
   - 흐름: 수행팀이 요구사항 입력(범위 비움) → 범위 확인 → 진행 → 권고(인용 칩 서랍) → ADR 초안 만들기; 리뷰 초안 AI 점검 → 근거 추가; 영업은 결과 수준 근거만; 관리자가 기능 끔 → 버튼 사라짐
   - axe 라이트·다크
   - 파일: `apps/web/e2e/advisor.spec.ts`
 - [ ] T071 [P] 프로젝트 E2E: 등록 → ADR 작성에서 선택 → 목록 필터·상세 모음, axe: `apps/web/e2e/projects.spec.ts`
-- [ ] T072 [P] 접근성 E2E 셸 목록에 `/advisor`, `/advisor/new`, `/projects`, `/admin/ai` 추가: `apps/web/e2e/a11y.spec.ts`
+- [X] T072 [P] 접근성 E2E 셸 목록에 `/advisor`, `/advisor/new`, `/projects`, `/admin/ai` 추가: `apps/web/e2e/a11y.spec.ts`
 - [ ] T073 [P] 헤더 이미지 키(advisor, advisorNew, advisorDetail, projects, projectDetail, adminAi)와 홈 화면 "AI 조언" 진입점: `apps/web/src/shared/ui/hero-images.ts`, `apps/web/src/app/(shell)/page.tsx`
 - [ ] T074 성능 기록(quickstart "성능 기록": 스모크 10회 p50·p95·도구 호출 수, 30슬라이드 PPTX 추출 시간, 프로젝트 필터 목록 2초): `specs/007-ai-architecture-advisor/quickstart.md`
 - [ ] T075 운영 반영

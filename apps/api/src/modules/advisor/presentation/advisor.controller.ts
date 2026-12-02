@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
 } from '@nestjs/common'
 import {
   ApiAcceptedResponse,
@@ -34,6 +35,7 @@ import {
   ConfirmScopeDto,
   CreateAdviceDto,
   CreatedAiRequestDto,
+  FeedbackDto,
   LastCheckDto,
   ListAiRequestsQueryDto,
   ResolveFindingDto,
@@ -170,6 +172,18 @@ export class AdvisorController {
     @ValidBody(RecordApplicationDto) body: RecordApplicationDto,
   ): Promise<void> {
     await this.applications.recordGround(subject, id, body)
+  }
+
+  @Put(':id/feedback')
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: '평가 남기기·고치기(FR-021) — 요청자' })
+  @ApiProblems(400, 401, 404)
+  async feedback(
+    @CurrentSubject() subject: Subject,
+    @Param('id', requestId) id: string,
+    @ValidBody(FeedbackDto) body: FeedbackDto,
+  ): Promise<void> {
+    await this.requests.feedback(subject, id, body)
   }
 
   @Get(':id/trace')

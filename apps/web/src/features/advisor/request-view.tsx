@@ -17,6 +17,7 @@ import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
 import { AdrDraftDialog } from './adr-draft-dialog'
 import { ClaimItem } from './claim-item'
+import { Feedback } from './feedback'
 import { ResearchOrbit } from './research-orbit'
 import { TraceView } from './trace-view'
 import { VerifiedDial } from './verified-dial'
@@ -350,6 +351,7 @@ function AdviceView({ request, advice }: { request: AiRequest; advice: NonNullab
           </p>
         </div>
         <AdrDraftDialog requestId={request.id} advice={advice} />
+        <Feedback id={request.id} rating={request.feedback} comment={request.feedbackComment} />
         <Regenerate id={request.id} label={t('regenerate')} />
         <Button
           type="button"

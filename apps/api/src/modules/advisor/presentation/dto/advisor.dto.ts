@@ -424,3 +424,94 @@ export class ProvenanceDto {
   @ApiProperty({ type: [String] }) claimKeys: string[]
   @ApiProperty({ format: 'date-time' }) createdAt: string
 }
+
+export class AiStatusDto {
+  @ApiProperty({ description: 'AI 기능을 지금 쓸 수 있는지(설정 켜짐 + 제공자 키)' }) enabled: boolean
+}
+
+export class AiDivisionPolicyDto {
+  @ApiProperty({ enum: DIVISION_CODES, enumName: 'DivisionCode' }) code: string
+  @ApiProperty() name: string
+  @ApiProperty() externalTransfer: boolean
+}
+
+export class AiSettingsDto {
+  @ApiProperty() enabled: boolean
+  @ApiProperty({ enum: ['anthropic', 'google'] }) primaryProvider: string
+  @ApiProperty() primaryModel: string
+  @ApiProperty({ enum: ['anthropic', 'google'], nullable: true, type: String }) fallbackProvider:
+    string | null
+  @ApiProperty({ type: String, nullable: true }) fallbackModel: string | null
+  @ApiProperty() dailyLimit: number
+  @ApiProperty({ type: [String], description: '키가 있는 제공자' }) configuredProviders: string[]
+  @ApiProperty({ type: [AiDivisionPolicyDto] }) divisions: AiDivisionPolicyDto[]
+  @ApiProperty() etag: string
+}
+
+export class AiDivisionPolicyInputDto {
+  @ApiProperty({ enum: DIVISION_CODES, enumName: 'DivisionCode' }) @IsIn(DIVISION_CODES) code: string
+  @ApiProperty() @IsBoolean() externalTransfer: boolean
+}
+
+export class UpdateAiSettingsDto {
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() enabled?: boolean
+  @ApiPropertyOptional({ enum: ['anthropic', 'google'] })
+  @IsOptional()
+  @IsIn(['anthropic', 'google'])
+  primaryProvider?: 'anthropic' | 'google'
+  @ApiPropertyOptional({ maxLength: 80 }) @IsOptional() @IsString() @Length(1, 80) primaryModel?: string
+  @ApiPropertyOptional({ enum: ['anthropic', 'google'], nullable: true, type: String })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsIn(['anthropic', 'google'])
+  fallbackProvider?: 'anthropic' | 'google' | null
+  @ApiPropertyOptional({ maxLength: 80, nullable: true, type: String })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsString()
+  @Length(1, 80)
+  fallbackModel?: string | null
+  @ApiPropertyOptional({ minimum: 1, maximum: 200 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  dailyLimit?: number
+  @ApiPropertyOptional({ type: [AiDivisionPolicyInputDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => AiDivisionPolicyInputDto)
+  divisions?: AiDivisionPolicyInputDto[]
+}
+
+export class AiMetricsQueryDto {
+  @ApiProperty({ format: 'date' }) @Matches(/^\d{4}-\d{2}-\d{2}$/) from: string
+  @ApiProperty({ format: 'date' }) @Matches(/^\d{4}-\d{2}-\d{2}$/) to: string
+}
+
+export class AiDailyMetricDto {
+  @ApiProperty() date: string
+  @ApiProperty() requests: number
+  @ApiProperty({ type: Number, nullable: true }) verifiedRate: number | null
+}
+
+export class AiKindCountDto {
+  @ApiProperty() advice: number
+  @ApiProperty() draftCheck: number
+}
+
+export class AiMetricsDto {
+  @ApiProperty() requests: number
+  @ApiProperty({ type: AiKindCountDto }) byKind: AiKindCountDto
+  @ApiProperty({ type: 'object', additionalProperties: { type: 'number' } }) failureRateByProvider: Record<
+    string,
+    number
+  >
+  @ApiProperty() fallbackRate: number
+  @ApiProperty({ type: Number, nullable: true }) verifiedRate: number | null
+  @ApiProperty({ type: Number, nullable: true }) helpfulRate: number | null
+  @ApiProperty({ type: Number, nullable: true }) conversionRate: number | null
+  @ApiProperty({ type: [AiDailyMetricDto] }) daily: AiDailyMetricDto[]
+}

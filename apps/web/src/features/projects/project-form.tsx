@@ -41,8 +41,7 @@ export function ProjectForm({
   const router = useRouter()
   const editing = project !== undefined
   const [division, setDivision] = useState<DivisionCode | undefined>(
-    (project?.division) ??
-      (divisions.length === 1 ? divisions[0]?.code : undefined),
+    project?.division ?? (divisions.length === 1 ? divisions[0]?.code : undefined),
   )
   const [code, setCode] = useState(project?.code ?? '')
   const [name, setName] = useState(project?.name ?? '')

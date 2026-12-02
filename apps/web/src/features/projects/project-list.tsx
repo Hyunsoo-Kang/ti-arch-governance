@@ -15,40 +15,11 @@ import { ListFooter } from '@/shared/ui/list-footer'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
+import { type ProjectFilters, PROJECT_STATUSES as STATUSES, projectUrlOf as urlOf } from './project-filters'
 import { ProjectPeriod, ProjectStatusBadge } from './project-parts'
 
 type Page = Schemas['ProjectPageDto']
 type DivisionCode = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'
-const STATUSES = ['all', 'active', 'closed'] as const
-
-export interface ProjectFilters {
-  division: string
-  status: (typeof STATUSES)[number]
-  q: string
-  page: number
-}
-
-export function projectFiltersFrom(query: Record<string, string | string[]>): ProjectFilters {
-  const one = (k: string) => (typeof query[k] === 'string' ? query[k] : '')
-  const status = STATUSES.find((s) => s === one('status')) ?? 'active'
-  return {
-    division: one('division') || 'all',
-    status,
-    q: one('q'),
-    page: Math.max(1, Number(one('page')) || 1),
-  }
-}
-
-function urlOf(f: ProjectFilters): string {
-  const p = new URLSearchParams()
-  if (f.division !== 'all') p.set('division', f.division)
-  if (f.status !== 'active') p.set('status', f.status)
-  if (f.q) p.set('q', f.q)
-  if (f.page > 1) p.set('page', String(f.page))
-  const s = p.toString()
-  return `/projects${s ? `?${s}` : ''}`
-}
-
 /** 프로젝트 목록(007 FR-030): 부문·상태·검색, 화면 높이에 맞춘 번호 페이지 */
 export function ProjectList({
   initial,

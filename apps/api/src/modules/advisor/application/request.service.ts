@@ -180,6 +180,17 @@ export class RequestService {
     if (!updated) throw new DomainError('not-found', '지적 없음')
   }
 
+  /** 평가(FR-021): 요청자만, 고칠 수 있다 */
+  async feedback(
+    actor: Subject,
+    id: string,
+    input: { rating: 'helpful' | 'not_helpful'; comment?: string | undefined },
+  ): Promise<void> {
+    const request = await this.store.get(id)
+    if (!request || request.requesterId !== actor.userId) throw new DomainError('not-found', '요청 없음')
+    await this.store.feedback(id, input.rating, input.comment?.trim() || null)
+  }
+
   /** 범위 확인(US1-1): awaiting_scope → researching */
   async confirmScope(
     actor: Subject,

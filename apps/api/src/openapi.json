@@ -14406,6 +14406,227 @@
         ]
       }
     },
+    "/api/v1/advisor/status": {
+      "get": {
+        "operationId": "AdminAi_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "AI 기능 사용 가능 여부(메뉴·버튼 표시)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor-admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/settings": {
+      "get": {
+        "operationId": "AdminAi_view",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "AI 설정(FR-023) — 관리자",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor-admin"
+        ]
+      },
+      "put": {
+        "operationId": "AdminAi_update",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "설정 etag",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AI 설정 변경 — 전후 값 감사(FR-026)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor-admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/metrics": {
+      "get": {
+        "operationId": "AdminAi_summary",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "품질 지표(FR-022) — 관리자·아키텍트, 원문 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiMetricsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor-admin"
+        ]
+      }
+    },
     "/api/v1/advisor/requests": {
       "post": {
         "operationId": "Advisor_create",
@@ -15099,6 +15320,69 @@
         "responses": {
           "201": {
             "description": "근거 추가 출처 기록(FR-018·FR-019) — 초안 저장 뒤"
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/feedback": {
+      "put": {
+        "operationId": "Advisor_feedback",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "평가 남기기·고치기(FR-021) — 요청자"
           },
           "400": {
             "description": "RFC 9457 Problem Details",
@@ -27198,6 +27482,264 @@
           "stamp"
         ]
       },
+      "AiStatusDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "AI 기능을 지금 쓸 수 있는지(설정 켜짐 + 제공자 키)"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "AiDivisionPolicyDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DivisionCode"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "externalTransfer": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "externalTransfer"
+        ]
+      },
+      "AiSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "primaryProvider": {
+            "type": "string",
+            "enum": [
+              "anthropic",
+              "google"
+            ]
+          },
+          "primaryModel": {
+            "type": "string"
+          },
+          "fallbackProvider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "anthropic",
+              "google",
+              null
+            ]
+          },
+          "fallbackModel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dailyLimit": {
+            "type": "number"
+          },
+          "configuredProviders": {
+            "description": "키가 있는 제공자",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "divisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiDivisionPolicyDto"
+            }
+          },
+          "etag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "primaryProvider",
+          "primaryModel",
+          "fallbackProvider",
+          "fallbackModel",
+          "dailyLimit",
+          "configuredProviders",
+          "divisions",
+          "etag"
+        ]
+      },
+      "AiDivisionPolicyInputDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DivisionCode"
+              }
+            ]
+          },
+          "externalTransfer": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "externalTransfer"
+        ]
+      },
+      "UpdateAiSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "primaryProvider": {
+            "type": "string",
+            "enum": [
+              "anthropic",
+              "google"
+            ]
+          },
+          "primaryModel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "fallbackProvider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "anthropic",
+              "google",
+              null
+            ]
+          },
+          "fallbackModel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          },
+          "dailyLimit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "divisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiDivisionPolicyInputDto"
+            }
+          }
+        }
+      },
+      "AiKindCountDto": {
+        "type": "object",
+        "properties": {
+          "advice": {
+            "type": "number"
+          },
+          "draftCheck": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "advice",
+          "draftCheck"
+        ]
+      },
+      "AiDailyMetricDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "number"
+          },
+          "verifiedRate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "requests",
+          "verifiedRate"
+        ]
+      },
+      "AiMetricsDto": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "number"
+          },
+          "byKind": {
+            "$ref": "#/components/schemas/AiKindCountDto"
+          },
+          "failureRateByProvider": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "fallbackRate": {
+            "type": "number"
+          },
+          "verifiedRate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "helpfulRate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "conversionRate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiDailyMetricDto"
+            }
+          }
+        },
+        "required": [
+          "requests",
+          "byKind",
+          "failureRateByProvider",
+          "fallbackRate",
+          "verifiedRate",
+          "helpfulRate",
+          "conversionRate",
+          "daily"
+        ]
+      },
       "AttachmentUseDto": {
         "type": "object",
         "properties": {
@@ -28371,6 +28913,25 @@
           "action",
           "target",
           "citation"
+        ]
+      },
+      "FeedbackDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "string",
+            "enum": [
+              "helpful",
+              "not_helpful"
+            ]
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "rating"
         ]
       },
       "ToolCallDto": {

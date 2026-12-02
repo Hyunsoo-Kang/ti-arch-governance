@@ -810,6 +810,95 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
     })
   })
 
+  describe('US6 이력·품질, US7 운영 설정', () => {
+    it('이력은 본인 것만, 평가는 요청자만 고치고, 지표에는 원문이 없다', async () => {
+      const user = await createUser({
+        name: '이력',
+        grants: [{ role: 'architect', division: 'FIN', area: 'AA' }],
+      })
+      const first = await ask(user, { requirement: '이력 첫째 요구', divisionCode: 'FIN' })
+      const second = await ask(user, { requirement: '이력 둘째 요구', divisionCode: 'FIN' })
+      await runner.settle()
+      const page = (await call('get', '/advisor/requests?q=둘째', user).expect(200)).body as {
+        items: { id: string }[]
+        todayUsed: number
+        dailyLimit: number
+      }
+      expect(page.items.map((i) => i.id)).toEqual([second.id])
+      expect(page).toMatchObject({ todayUsed: 2, dailyLimit: 20 })
+      await call('get', `/advisor/requests?requesterId=${user.id}`, finTA).expect(403)
+      await call('get', `/advisor/requests?requesterId=${user.id}`, auditor).expect(200)
+
+      await call('put', `/advisor/requests/${first.id}/feedback`, finTA)
+        .send({ rating: 'helpful' })
+        .expect(404)
+      await call('put', `/advisor/requests/${first.id}/feedback`, user)
+        .send({ rating: 'not_helpful', comment: '근거 부족' })
+        .expect(204)
+      await call('put', `/advisor/requests/${first.id}/feedback`, user)
+        .send({ rating: 'helpful' })
+        .expect(204)
+      const rated = (await call('get', '/advisor/requests?feedback=helpful', user).expect(200)).body as {
+        items: { id: string }[]
+      }
+      expect(rated.items.map((i) => i.id)).toEqual([first.id])
+
+      const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)
+      const metrics = (await call('get', `/admin/ai/metrics?from=${today}&to=${today}`, finTA).expect(200))
+        .body as { requests: number; helpfulRate: number | null; verifiedRate: number | null }
+      expect(metrics.requests).toBeGreaterThan(0)
+      expect(metrics.helpfulRate).not.toBeNull()
+      expect(JSON.stringify(metrics)).not.toContain('이력 첫째')
+      await call('get', `/admin/ai/metrics?from=${today}&to=${today}`, delivery).expect(403)
+    })
+
+    it('관리자만 설정을 바꾸고(If-Match), 키 없는 제공자는 거부하며, 끄면 상태가 꺼지고 감사에 전후 값', async () => {
+      const view = (await call('get', '/admin/ai/settings', admin).expect(200)).body as {
+        etag: string
+        configuredProviders: string[]
+        divisions: { code: string; externalTransfer: boolean }[]
+      }
+      expect(view.configuredProviders).toEqual(['anthropic', 'google'])
+      await call('get', '/admin/ai/settings', finTA).expect(403)
+      await call('put', '/admin/ai/settings', admin).send({ dailyLimit: 30 }).expect(400)
+      await call('put', '/admin/ai/settings', admin)
+        .set('If-Match', view.etag)
+        .send({ dailyLimit: 0 })
+        .expect(400)
+      await call('put', '/admin/ai/settings', admin)
+        .set('If-Match', view.etag)
+        .send({ fallbackProvider: 'anthropic', fallbackModel: 'x' })
+        .expect(400)
+      const updated = (
+        await call('put', '/admin/ai/settings', admin)
+          .set('If-Match', view.etag)
+          .send({ enabled: false, dailyLimit: 30, divisions: [{ code: 'AIR', externalTransfer: false }] })
+          .expect(200)
+      ).body as { etag: string; enabled: boolean; divisions: { code: string; externalTransfer: boolean }[] }
+      expect(updated.divisions.find((d) => d.code === 'AIR')?.externalTransfer).toBe(false)
+      await call('put', '/admin/ai/settings', admin)
+        .set('If-Match', view.etag)
+        .send({ enabled: true })
+        .expect(409)
+      expect(
+        ((await call('get', '/advisor/status', delivery).expect(200)).body as { enabled: boolean }).enabled,
+      ).toBe(false)
+      const audit = await ownerDb().auditEntry.findFirstOrThrow({
+        where: { action: 'advisor.settings_updated' },
+        orderBy: { occurredAt: 'desc' },
+      })
+      expect(audit.before).toMatchObject({ enabled: true, dailyLimit: 20 })
+      expect(audit.after).toMatchObject({ enabled: false, dailyLimit: 30, blockedDivisions: ['AIR'] })
+      await call('put', '/admin/ai/settings', admin)
+        .set('If-Match', updated.etag)
+        .send({ enabled: true, divisions: [{ code: 'AIR', externalTransfer: true }] })
+        .expect(200)
+      expect(
+        ((await call('get', '/advisor/status', delivery).expect(200)).body as { enabled: boolean }).enabled,
+      ).toBe(true)
+    })
+  })
+
   /* ---------- 기준 데이터 ---------- */
 
   async function approvedPrinciple() {

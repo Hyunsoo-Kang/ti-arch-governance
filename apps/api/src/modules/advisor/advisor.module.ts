@@ -19,7 +19,10 @@ import { TechnologyReview } from './application/technology-review.js'
 import { TransferPolicy } from './application/transfer-policy.js'
 import { ApplicationsService } from './application/applications.service.js'
 import { AttachmentsService } from './application/attachments.service.js'
+import { AdvisorMetrics } from './application/metrics.js'
+import { SettingsService } from './application/settings.service.js'
 import { AdvisorStore } from './infrastructure/advisor.store.js'
+import { AdminAiController } from './presentation/admin-ai.controller.js'
 import { SupabaseStorage } from './infrastructure/supabase-storage.js'
 import { AttachmentsController } from './presentation/attachments.controller.js'
 import { AdvisorController, AdvisorDraftsController } from './presentation/advisor.controller.js'
@@ -45,9 +48,17 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     TaxonomyModule,
     UsersModule,
   ],
-  controllers: [AdvisorController, AdvisorDraftsController, AttachmentsController, DevStorageController],
+  controllers: [
+    AdminAiController,
+    AdvisorController,
+    AdvisorDraftsController,
+    AttachmentsController,
+    DevStorageController,
+  ],
   providers: [
     AdvisorStore,
+    AdvisorMetrics,
+    SettingsService,
     ApplicationsService,
     AttachmentsService,
     AdvisorTools,

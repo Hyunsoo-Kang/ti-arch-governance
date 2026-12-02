@@ -4,6 +4,7 @@ import { type ReactNode, Suspense } from 'react'
 import { RouteProgress } from '@/shared/ui/route-progress'
 import { fitsFromCookies } from '@/shared/ui/fit-cookie'
 import { FitRowsProvider } from '@/shared/ui/use-fit-rows'
+import { aiEnabled } from './advisor/ai-status'
 import { getMe } from './me'
 import type { NavGroup, NavItem } from './nav-items'
 import { Sidebar } from './sidebar'
@@ -13,7 +14,7 @@ import { Topbar } from './topbar'
 const THEMES = new Set<string>(['light', 'dark'])
 
 export default async function ShellLayout({ children }: { children: ReactNode }) {
-  const [me, jar, t] = await Promise.all([getMe(), cookies(), getTranslations('nav')])
+  const [me, jar, t, ai] = await Promise.all([getMe(), cookies(), getTranslations('nav'), aiEnabled()])
   const theme = jar.get('tig_theme')?.value
   const admin: NavItem[] = [
     ...(me.permissions.includes('users.manage')
@@ -79,13 +80,17 @@ export default async function ShellLayout({ children }: { children: ReactNode })
         { href: '/compliance/campaigns', label: t('complianceCampaigns'), icon: 'campaigns' },
       ],
     },
-    {
-      label: t('advisorGroup'),
-      items: [
-        { href: '/advisor/new', label: t('advisorNew'), icon: 'advisor' },
-        { href: '/advisor', label: t('advisorHistory'), icon: 'advisorHistory', exact: true },
-      ],
-    },
+    ...(ai
+      ? [
+          {
+            label: t('advisorGroup'),
+            items: [
+              { href: '/advisor/new', label: t('advisorNew'), icon: 'advisor' as const },
+              { href: '/advisor', label: t('advisorHistory'), icon: 'advisorHistory' as const, exact: true },
+            ],
+          },
+        ]
+      : []),
     ...(admin.length > 0 ? [{ label: t('groupAdmin'), items: admin }] : []),
   ]
 

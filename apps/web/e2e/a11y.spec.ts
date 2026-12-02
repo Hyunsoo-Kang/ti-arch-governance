@@ -26,6 +26,10 @@ const SHELL = [
   { path: '/compliance/assessments', heading: '컴플라이언스 평가' },
   { path: '/compliance/campaigns', heading: '평가 회차' },
   { path: '/admin/compliance-templates', heading: '평가표' },
+  { path: '/projects', heading: '프로젝트' },
+  { path: '/advisor', heading: '내 권고' },
+  { path: '/advisor/new', heading: '새 아키텍처 권고' },
+  { path: '/admin/ai', heading: 'AI 설정' },
 ]
 
 test.describe('접근성', () => {

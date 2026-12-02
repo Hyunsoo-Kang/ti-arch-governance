@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
+import { aiEnabled } from '../../../advisor/ai-status'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -54,7 +55,7 @@ export default async function EditReviewPage({
       />
       <div className="px-4 pb-16 sm:px-6 lg:px-8">
         <ReviewEditorWithAi
-          aiEnabled
+          aiEnabled={await aiEnabled()}
           key={`${code}@${versionNo}`}
           initial={version}
           systemId={detail.system.id}

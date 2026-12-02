@@ -259,6 +259,13 @@ export class AdvisorStore {
     })
   }
 
+  async feedback(id: string, rating: 'helpful' | 'not_helpful', comment: string | null): Promise<void> {
+    await this.db.client.aiRequest.update({
+      where: { id },
+      data: { feedback: rating, feedbackComment: comment, feedbackAt: new Date() },
+    })
+  }
+
   async projectSystems(projectId: string): Promise<string[]> {
     const rows = await this.db.client.projectSystem.findMany({
       where: { projectId },

@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
+import { aiEnabled } from '../../../advisor/ai-status'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -49,7 +50,7 @@ export default async function EditAdrPage({
       />
       <div className="px-4 pb-16 sm:px-6 lg:px-8">
         <AdrEditorWithAi
-          aiEnabled
+          aiEnabled={await aiEnabled()}
           key={`${code}@${versionNo}`}
           initial={version}
           divisions={divisions}

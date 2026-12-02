@@ -3717,6 +3717,61 @@
       "title": "AI 제안 출처",
       "adr_draft_created": "AI 권고 {id}에서 시작한 초안",
       "ground_added": "AI 제안으로 근거 추가: {citation} ({id})"
+    },
+    "feedback": {
+      "question": "이 권고가 도움이 됐나요?",
+      "helpful": "도움됨",
+      "not_helpful": "도움 안 됨",
+      "comment": "의견(선택)",
+      "save": "의견 저장",
+      "saved": "저장했습니다"
+    },
+    "settings": {
+      "eyebrow": "AI SETTINGS",
+      "title": "AI 설정",
+      "lead": "AI 기능 사용, 제공자·모델, 하루 요청 한도, 부문별 외부 전송을 정합니다. 바꾼 내용은 감사 이력에 전후 값으로 남습니다.",
+      "tabs": {
+        "label": "AI 관리",
+        "settings": "설정",
+        "metrics": "현황"
+      },
+      "enabled": "AI 기능 사용",
+      "enabledHint": "끄면 모든 화면에서 권고·점검 버튼이 사라지고 새 요청을 받지 않습니다. 기존 권고는 계속 볼 수 있습니다.",
+      "primaryProvider": "기본 제공자",
+      "primaryModel": "기본 모델",
+      "modelHint": "제공자의 모델 ID(예: claude-sonnet-5-5)",
+      "fallbackProvider": "대체 제공자",
+      "noFallback": "대체 없음",
+      "fallbackModel": "대체 모델",
+      "fallbackHint": "기본 제공자가 실패하면 대체 제공자로 한 번 다시 시도합니다. 키가 설정된 제공자만 고를 수 있습니다.",
+      "dailyLimit": "사용자별 하루 요청 한도",
+      "dailyLimitHint": "1~200회, 한국 시간 자정에 초기화",
+      "transfer": "부문별 외부 전송",
+      "transferHint": "끈 부문의 산출물은 AI 제공자에게 보내지 않습니다(전사 공통 제외).",
+      "transferOf": "{name} 데이터 외부 전송 허용",
+      "allowed": "허용",
+      "blocked": "보내지 않음",
+      "save": "저장",
+      "saved": "저장했습니다",
+      "conflict": "다른 관리자가 먼저 바꿨습니다. 새로 고친 뒤 다시 저장하세요.",
+      "provider": {
+        "anthropic": "Claude(Anthropic)",
+        "google": "Gemini(Google)"
+      }
+    },
+    "metrics": {
+      "range": "기간",
+      "days": "최근 {n}일",
+      "loading": "지표를 불러오는 중",
+      "requests": "요청 수",
+      "verified": "근거 확인률",
+      "helpful": "만족도",
+      "conversion": "초안 전환율",
+      "fallback": "대체 제공자 사용률",
+      "failure": "제공자별 실패율",
+      "daily": "일별 요청",
+      "empty": "이 기간에 요청이 없습니다.",
+      "dayValue": "{date} · {n}건 · 확인률 {rate}"
     }
   },
   "projects": {

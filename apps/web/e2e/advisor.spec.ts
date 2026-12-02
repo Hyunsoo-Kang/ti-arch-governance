@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test'
-import { createUser, expectNoA11yViolations, grantArchitect, grantRole, login, uniqueEmail } from './support'
+import {
+  createUser,
+  expectNoA11yViolations,
+  grantAdmin,
+  grantArchitect,
+  grantRole,
+  login,
+  uniqueEmail,
+} from './support'
 
 const SHOT = process.env['E2E_SHOT_DIR']
 
@@ -94,6 +102,40 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
     await expect(
       page.getByText(/마지막 점검|지적할 내용이 없습니다|빠진 근거|기준선 어긋남/).first(),
     ).toBeVisible({ timeout: 60_000 })
+    await expectNoA11yViolations(page)
+  })
+
+  test('관리자가 AI 기능을 끄면 메뉴가 사라지고 다시 켜면 돌아온다', async ({ browser }) => {
+    const email = uniqueEmail('e2e-adv-admin')
+    const phone = createUser(email, 'AI관리')
+    grantAdmin(email)
+    const page = await (await browser.newContext()).newPage()
+    await login(page, email, phone)
+    const toggle = async (on: boolean) => {
+      await page.goto('/admin/ai')
+      const box = page.getByRole('checkbox', { name: 'AI 기능 사용' })
+      if ((await box.getAttribute('aria-checked')) !== String(on)) await box.click()
+      await page.getByRole('button', { name: '저장' }).click()
+      await expect
+        .poll(
+          async () =>
+            ((await (await page.request.get('/api/v1/advisor/status')).json()) as { enabled: boolean })
+              .enabled,
+        )
+        .toBe(on)
+    }
+    try {
+      await toggle(false)
+      await page.goto('/')
+      await expect(page.getByRole('link', { name: '새 권고' })).toHaveCount(0)
+    } finally {
+      await toggle(true)
+    }
+    await page.goto('/')
+    await expect(page.getByRole('link', { name: '새 권고' })).toBeVisible()
+    await page.goto('/admin/ai')
+    await page.getByRole('radio', { name: '현황' }).click()
+    await expect(page.getByText('근거 확인률')).toBeVisible()
     await expectNoA11yViolations(page)
   })
 })

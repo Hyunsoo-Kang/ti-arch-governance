@@ -2463,6 +2463,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/advisor/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminAi_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminAi_view"];
+        put: operations["AdminAi_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminAi_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/advisor/requests": {
         parameters: {
             query?: never;
@@ -2601,6 +2649,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["Advisor_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["Advisor_feedback"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5543,6 +5607,65 @@ export interface components {
             rows: components["schemas"]["AssessmentProgressDto"][];
             stamp: components["schemas"]["ExportStampDto"];
         };
+        AiStatusDto: {
+            /** @description AI 기능을 지금 쓸 수 있는지(설정 켜짐 + 제공자 키) */
+            enabled: boolean;
+        };
+        AiDivisionPolicyDto: {
+            code: components["schemas"]["DivisionCode"];
+            name: string;
+            externalTransfer: boolean;
+        };
+        AiSettingsDto: {
+            enabled: boolean;
+            /** @enum {string} */
+            primaryProvider: "anthropic" | "google";
+            primaryModel: string;
+            /** @enum {string|null} */
+            fallbackProvider: "anthropic" | "google" | null;
+            fallbackModel: string | null;
+            dailyLimit: number;
+            /** @description 키가 있는 제공자 */
+            configuredProviders: string[];
+            divisions: components["schemas"]["AiDivisionPolicyDto"][];
+            etag: string;
+        };
+        AiDivisionPolicyInputDto: {
+            code: components["schemas"]["DivisionCode"];
+            externalTransfer: boolean;
+        };
+        UpdateAiSettingsDto: {
+            enabled?: boolean;
+            /** @enum {string} */
+            primaryProvider?: "anthropic" | "google";
+            primaryModel?: string;
+            /** @enum {string|null} */
+            fallbackProvider?: "anthropic" | "google" | null;
+            fallbackModel?: string | null;
+            dailyLimit?: number;
+            divisions?: components["schemas"]["AiDivisionPolicyInputDto"][];
+        };
+        AiKindCountDto: {
+            advice: number;
+            draftCheck: number;
+        };
+        AiDailyMetricDto: {
+            date: string;
+            requests: number;
+            verifiedRate: number | null;
+        };
+        AiMetricsDto: {
+            requests: number;
+            byKind: components["schemas"]["AiKindCountDto"];
+            failureRateByProvider: {
+                [key: string]: number;
+            };
+            fallbackRate: number;
+            verifiedRate: number | null;
+            helpfulRate: number | null;
+            conversionRate: number | null;
+            daily: components["schemas"]["AiDailyMetricDto"][];
+        };
         AttachmentUseDto: {
             /** Format: uuid */
             id: string;
@@ -5803,6 +5926,11 @@ export interface components {
             citation: string;
             claimKeys?: string[];
             findingSeq?: number;
+        };
+        FeedbackDto: {
+            /** @enum {string} */
+            rating: "helpful" | "not_helpful";
+            comment?: string;
         };
         ToolCallDto: {
             seq: number;
@@ -16315,6 +16443,186 @@ export interface operations {
             };
         };
     };
+    AdminAi_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AI 기능 사용 가능 여부(메뉴·버튼 표시) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStatusDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdminAi_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AI 설정(FR-023) — 관리자 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdminAi_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 설정 etag */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAiSettingsDto"];
+            };
+        };
+        responses: {
+            /** @description AI 설정 변경 — 전후 값 감사(FR-026) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdminAi_summary: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 품질 지표(FR-022) — 관리자·아키텍트, 원문 없음 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiMetricsDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     Advisor_list: {
         parameters: {
             query?: {
@@ -16828,6 +17136,57 @@ export interface operations {
         responses: {
             /** @description 근거 추가 출처 기록(FR-018·FR-019) — 초안 저장 뒤 */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackDto"];
+            };
+        };
+        responses: {
+            /** @description 평가 남기기·고치기(FR-021) — 요청자 */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
