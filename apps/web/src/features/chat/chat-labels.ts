@@ -38,7 +38,11 @@ export function useChatLabels() {
       verifiedRate: (verified, total) => t('answer.verifiedRate', { verified, total }),
       stopped: t('answer.stopped'),
     }
-    const reply = { checking: t('answer.checking'), opinion: t('answer.opinion') }
+    const reply = {
+      thinking: t('answer.thinking'),
+      checking: t('answer.checking'),
+      opinion: t('answer.opinion'),
+    }
     return { t, steps, step, answer, reply }
   }, [t])
 }

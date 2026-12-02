@@ -3988,7 +3988,8 @@
         "sunset_overdue": "퇴출 기한 지남",
         "forbidden": "금지",
         "unknown": "판정 없음"
-      }
+      },
+      "thinking": "근거를 찾는 중"
     },
     "feedback": {
       "label": "이 답 평가",

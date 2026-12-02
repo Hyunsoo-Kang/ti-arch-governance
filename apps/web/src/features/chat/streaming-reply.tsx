@@ -1,185 +1,238 @@
 'use client'
 
-// 흐르는 AI 답(designbookmark "Streaming reply" 정신): 새 단어만 blur-in, 끝에 막대 캐럿.
-// 닫힌 블록의 인용은 Markdown이 문자열만 받으므로 문단 안이 아니라 블록 아래 칩 줄로 모은다(토큰 위치 보존보다 견고함 우선).
-import { Fragment, useState, type JSX, type ReactNode } from 'react'
-import { Markdown } from '@/shared/ui/markdown/markdown'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import {
-  OPINION,
-  TOKEN_RE,
-  extractTokens,
-  holdBackPartialToken,
-  splitBlocks,
-  stripTokens,
-} from './stream-text'
+import { prefersReducedMotion, type Spring, spring, useSpringLoop } from '@/shared/ui/motion/spring'
+import { GooDots } from '@/shared/ui/motion/goo-dots'
+import { stripTokens, streamWords } from './stream-text'
 
-const WORD_STEP_MS = 45
+/** designbookmark "Streaming reply" tokens: 말풍선 크기 260·26, 단어 340·26, 단어 간격 70ms. 생각 중 알약은 "Goo thinking"(64×40) */
+const SIZE = [260, 26] as const
+const WORD = [340, 26] as const
+const WORD_GAP_MS = 70
+const PAD_X = 14
+const PAD_Y = 9
+/** 생각 중 알약(Goo thinking) 크기 */
+const PILL_W = 64
+const PILL_H = 40
 
 interface Labels {
+  thinking: string
   checking: string
   opinion: string
 }
 
-function CheckingChip({ refText, label }: { refText: string; label: string }) {
-  return (
-    <span
-      title={`${label} · ${refText}`}
-      className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 align-baseline font-mono text-[11px] leading-none text-muted"
-    >
-      <span className="size-1.5 rounded-full bg-current opacity-60 motion-safe:animate-pulse" />
-      {refText}
-    </span>
-  )
-}
-
-function OpinionTag({ label }: { label: string }) {
-  return (
-    <span className="inline-flex items-center rounded-full bg-surface-2 px-2 py-0.5 align-baseline text-[11px] leading-none text-muted">
-      {label}
-    </span>
-  )
-}
-
-function TokenChip({ inner, labels }: { inner: string; labels: Labels }) {
-  const ref = inner.trim().replace(/\s+/g, ' ')
-  return ref === OPINION ? (
-    <OpinionTag label={labels.opinion} />
-  ) : (
-    <CheckingChip refText={ref} label={labels.checking} />
-  )
-}
-
-function ClosedBlock({ block, labels }: { block: string; labels: Labels }) {
-  const { text, refs, opinion } = extractTokens(block)
-  return (
-    <div>
-      {text && <Markdown source={text} />}
-      {(refs.length > 0 || opinion) && (
-        <div className="mt-1 flex flex-wrap gap-1">
-          {opinion && <OpinionTag label={labels.opinion} />}
-          {refs.map((ref) => (
-            <CheckingChip key={ref} refText={ref} label={labels.checking} />
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/** 글자 위치 s가 속한 조각(한 번에 들어온 글)의 시작 위치. */
-function batchOf(marks: number[], s: number): number {
-  let b = 0
-  for (const m of marks) if (m <= s) b = m
-  return b
-}
-
-function OpenBlock({
-  block,
-  start,
-  marks,
-  labels,
-  caret,
-}: {
-  block: string
-  start: number
-  marks: number[]
-  labels: Labels
-  caret: ReactNode
-}) {
-  // 단어마다 key를 글자 위치로 고정 → 다시 그려도 같은 요소라 애니메이션이 다시 돌지 않는다.
-  // 지연은 "그 단어가 들어온 조각 안에서 몇 번째인가"로 정해 렌더마다 값이 바뀌지 않게 한다.
-  const nodes: ReactNode[] = []
-  let batch = -1
-  let n = 0
-  const word = (s: number, child: ReactNode) => {
-    const b = batchOf(marks, s)
-    if (b !== batch) {
-      batch = b
-      n = 0
-    }
-    const d = n * WORD_STEP_MS
-    n += 1
-    nodes.push(
-      <span key={s} className="m-word" style={{ ['--d' as string]: `${d}ms` }}>
-        {child}
-      </span>,
-    )
-  }
-  const pushText = (text: string, offset: number) => {
-    // 한국어도 공백 기준으로 자르고, 공백·줄바꿈은 그대로 남긴다(pre-wrap).
-    let at = offset
-    for (const part of text.split(/(\s+)/)) {
-      if (part) {
-        if (/^\s+$/.test(part)) nodes.push(<Fragment key={`w${at}`}>{part}</Fragment>)
-        else word(at, part)
-      }
-      at += part.length
-    }
-  }
-  let last = 0
-  for (const m of block.matchAll(TOKEN_RE)) {
-    const i = m.index
-    pushText(block.slice(last, i), start + last)
-    word(start + i, <TokenChip inner={m[1] ?? ''} labels={labels} />)
-    last = i + m[0].length
-  }
-  pushText(block.slice(last), start + last)
-  return (
-    <p className="whitespace-pre-wrap">
-      {nodes}
-      {caret}
-    </p>
-  )
-}
-
+/**
+ * 흘러나오는 답(designbookmark "Streaming reply"를 새로 구현, 008 contracts/ui-motion.md).
+ * 말풍선은 작은 "생각 중" 알약으로 열리고, 단어가 하나씩 떠오르며 또렷해질 때마다 너비·높이 스프링으로 한 줄씩 자란다.
+ * 글 조각이 한꺼번에 와도 단어는 70ms 간격으로 드러난다. 인용 토큰은 "확인 중" 칩으로 보인다.
+ * 화면 낭독기에는 다 드러난 뒤 한 번만 읽힌다.
+ */
 export function StreamingReply({
   text,
   done,
   labels,
+  onRevealed,
   className,
 }: {
   text: string
   done: boolean
   labels: Labels
+  /** 마지막 단어까지 드러나면 한 번 부른다(검증된 답으로 바꿀 때) */
+  onRevealed?: () => void
   className?: string
-}): JSX.Element {
-  const held = done ? text : holdBackPartialToken(text)
+}) {
+  const { lines, complete } = streamWords(text, done)
+  const [shown, setShown] = useState(0)
+  // 첫 단어가 오면 점이 한 방울로 모여 가라앉고(Goo thinking), 그 뒤 말풍선이 열리며 단어가 흐른다
+  const [opened, setOpened] = useState(false)
+  const merging = complete > 0
+  const reduce = useRef(false)
 
-  // 조각 경계(글이 늘어날 때마다 직전 길이)를 기억한다. ref 대신 "이전 렌더 값 저장" 상태 패턴 — 렌더 중 ref 읽기를 피한다.
-  const [track, setTrack] = useState<{ text: string; marks: number[] }>({ text: '', marks: [0] })
-  let marks = track.marks
-  if (held !== track.text) {
-    marks = held.startsWith(track.text) ? [...track.marks, track.text.length] : [0]
-    setTrack({ text: held, marks })
+  // 드러낼 단어를 70ms마다 하나씩 늘린다(움직임 줄이기면 바로 모두)
+  useEffect(() => {
+    reduce.current = prefersReducedMotion()
+    if (!opened || shown >= complete) return
+    if (reduce.current) {
+      setShown(complete)
+      return
+    }
+    const timer = setTimeout(() => setShown((n) => Math.min(complete, n + 1)), WORD_GAP_MS)
+    return () => clearTimeout(timer)
+  }, [shown, complete, opened])
+
+  const revealed = done && (complete === 0 || (opened && shown >= complete))
+  const notified = useRef(false)
+  useEffect(() => {
+    if (revealed && !notified.current) {
+      notified.current = true
+      onRevealed?.()
+    }
+  }, [revealed, onRevealed])
+
+  // ── 스프링: 말풍선 너비·높이, "생각 중", 단어별 ──
+  const bubbleRef = useRef<HTMLDivElement>(null)
+  const innerRef = useRef<HTMLDivElement>(null)
+  const wordEls = useRef(new Map<number, HTMLElement>())
+  const [springs] = useState(() => ({
+    w: spring(0, ...SIZE),
+    h: spring(PILL_H, ...SIZE),
+    words: new Map<number, Spring>(),
+  }))
+  const [list] = useState<Spring[]>(() => [springs.w, springs.h])
+  const full = useRef(0)
+
+  const render = useCallback(() => {
+    const bubble = bubbleRef.current
+    if (bubble) {
+      bubble.style.width = `${Math.max(0, springs.w.x).toFixed(2)}px`
+      bubble.style.height = `${Math.max(0, springs.h.x).toFixed(2)}px`
+    }
+    for (const [i, s] of springs.words) {
+      const el = wordEls.current.get(i)
+      if (!el) continue
+      const v = clamp01(s.x)
+      el.style.opacity = v.toFixed(3)
+      el.style.transform = `translateY(${((1 - s.x) * 6).toFixed(2)}px)`
+      el.style.filter = v < 0.98 ? `blur(${((1 - v) * 4).toFixed(2)}px)` : 'none'
+    }
+  }, [springs])
+  const kick = useSpringLoop(list, render)
+
+  // 처음 크기: 생각 중 알약
+  useLayoutEffect(() => {
+    springs.w.snap(PILL_W)
+    render()
+  }, [springs, render])
+
+  // 점이 가라앉으면 알약이 말풍선 너비로 펴진다
+  useLayoutEffect(() => {
+    if (!opened) return
+    springs.w.to(full.current)
+    kick()
+  }, [opened, springs, kick])
+
+  useLayoutEffect(() => {
+    if (shown === 0) return
+    for (let i = 0; i < shown; i++) {
+      if (springs.words.has(i)) continue
+      const s = spring(0, ...WORD).to(1)
+      if (reduce.current) s.snap(1)
+      springs.words.set(i, s)
+      list.push(s)
+    }
+    kick()
+  }, [shown, springs, list, kick])
+
+  // 말풍선이 들어갈 너비를 재고, 내용 높이를 따라 자란다
+  useLayoutEffect(() => {
+    const bubble = bubbleRef.current
+    const inner = innerRef.current
+    if (!bubble?.parentElement || !inner) return
+    const measure = () => {
+      full.current = bubble.parentElement?.clientWidth ?? 0
+      inner.style.width = `${Math.max(0, full.current - PAD_X * 2)}px`
+      if (springs.w.t > PILL_W) springs.w.to(full.current)
+      springs.h.to(springs.words.size > 0 ? Math.max(PILL_H, inner.offsetHeight + PAD_Y * 2) : PILL_H)
+      kick()
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(bubble.parentElement)
+    observer.observe(inner)
+    return () => observer.disconnect()
+  }, [springs, kick])
+
+  const word = (w: { i: number; text: string; kind: string }) => {
+    if (w.i >= shown) return null
+    const ref = (el: HTMLElement | null) => {
+      if (el) wordEls.current.set(w.i, el)
+      else wordEls.current.delete(w.i)
+    }
+    const style = { opacity: 0 }
+    if (w.kind === 'ref')
+      return (
+        <span
+          key={w.i}
+          ref={ref}
+          style={style}
+          title={`${labels.checking} · ${w.text}`}
+          className="mx-0.5 inline-flex items-center gap-1 rounded-md border border-dashed px-1.5 align-[1px] font-mono text-[11px] leading-5 text-muted will-change-transform"
+        >
+          <span
+            aria-hidden
+            className="size-1.5 animate-pulse rounded-full bg-primary/60 motion-reduce:animate-none"
+          />
+          {w.text}
+        </span>
+      )
+    if (w.kind === 'opinion')
+      return (
+        <span
+          key={w.i}
+          ref={ref}
+          style={style}
+          className="mx-0.5 inline-block rounded-md bg-surface-2 px-1.5 align-[1px] text-[11px] leading-5 font-bold text-muted will-change-transform"
+        >
+          {labels.opinion}
+        </span>
+      )
+    return (
+      <span key={w.i} ref={ref} style={style} className="inline-block will-change-transform">
+        {w.text}
+      </span>
+    )
   }
 
-  const { closed, open } = splitBlocks(held, done)
-  const caret = done ? null : (
-    <span className="m-caret-idle ml-0.5 inline-block h-[1em] w-[2px] translate-y-[0.15em] bg-current" />
-  )
-
   return (
-    <div className={cn('space-y-3', className)}>
-      <div aria-hidden className="space-y-3">
-        {closed.map((block, i) => (
-          <ClosedBlock key={i} block={block} labels={labels} />
-        ))}
-        {open !== null ? (
-          <OpenBlock
-            block={open}
-            start={held.length - open.length}
-            marks={marks}
-            labels={labels}
-            caret={caret}
-          />
-        ) : (
-          caret && <p>{caret}</p>
-        )}
+    <div className={cn('w-full', className)}>
+      <div
+        ref={bubbleRef}
+        aria-hidden
+        className="relative overflow-hidden rounded-[20px] rounded-tl-md bg-surface-2/70 text-foreground will-change-[width,height]"
+        style={{ height: PILL_H, width: PILL_W }}
+      >
+        {opened ? null : <GooDots merging={merging} onMerged={() => setOpened(true)} />}
+        <div
+          ref={innerRef}
+          className="absolute top-[9px] left-[14px] flex flex-col gap-1.5 text-sm leading-[22px]"
+        >
+          {lines.map((line) => {
+            const words = line.words.filter((w) => w.i < shown)
+            if (words.length === 0) return null
+            return (
+              <p
+                key={line.key}
+                className={cn(
+                  'm-0 flex flex-wrap items-baseline gap-x-[0.3em]',
+                  line.kind === 'heading' && 'font-black text-brand',
+                  line.kind === 'quote' && 'border-l-2 border-brand pl-2 text-muted',
+                  line.kind === 'code' && 'font-mono text-xs',
+                )}
+                style={
+                  line.kind === 'list_item' ? { paddingLeft: `${line.depth * 1.25 + 1.1}rem` } : undefined
+                }
+              >
+                {line.marker ? (
+                  <span
+                    className="-ml-[1.1rem] w-[1.1rem] shrink-0 text-muted tabular-nums"
+                    style={{ marginLeft: '-1.1rem' }}
+                  >
+                    {line.marker}
+                  </span>
+                ) : null}
+                {words.map(word)}
+              </p>
+            )
+          })}
+        </div>
       </div>
-      <div className="sr-only" aria-live="polite">
-        {done ? stripTokens(text) : ''}
-      </div>
+      {!opened && !done ? <span className="sr-only">{labels.thinking}</span> : null}
+      <p aria-live="polite" className="sr-only">
+        {revealed ? stripTokens(text) : ''}
+      </p>
     </div>
   )
 }
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v))

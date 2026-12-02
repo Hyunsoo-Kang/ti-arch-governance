@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractTokens, holdBackPartialToken, splitBlocks, stripTokens } from './stream-text'
+import { extractTokens, holdBackPartialToken, splitBlocks, streamWords, stripTokens } from './stream-text'
 
 describe('holdBackPartialToken', () => {
   it('조각 경계에서 잘린 토큰은 닫힐 때까지 붙잡아 둔다', () => {
@@ -81,5 +81,35 @@ describe('extractTokens', () => {
 describe('stripTokens', () => {
   it('낭독용 평문은 토큰과 잘린 토큰을 모두 뺀다', () => {
     expect(stripTokens('가 ⟦A@v1 #1⟧\n\n나 ⟦의견⟧\n\n다 ⟦B')).toBe('가\n\n나\n\n다')
+  })
+})
+
+describe('streamWords: 한 단어씩 드러내기', () => {
+  it('줄 종류와 단어·칩을 나누고, 자라는 마지막 단어는 완성 수에서 뺀다', () => {
+    const { lines, complete } = streamWords(
+      '## 결론\n- **RHEL**을 쓴다 ⟦BSL-TA-0003@v2 #7⟧\n맺음 ⟦의견⟧\n다음 단',
+      false,
+    )
+    expect(lines.map((l) => [l.kind, l.marker])).toEqual([
+      ['heading', null],
+      ['list_item', '•'],
+      ['paragraph', null],
+      ['paragraph', null],
+    ])
+    expect(lines[1]?.words.map((w) => [w.text, w.kind])).toEqual([
+      ['RHEL을', 'word'],
+      ['쓴다', 'word'],
+      ['BSL-TA-0003@v2 #7', 'ref'],
+    ])
+    expect(lines[2]?.words.at(-1)).toMatchObject({ kind: 'opinion' })
+    const total = lines.flatMap((l) => l.words).length
+    expect(complete).toBe(total - 1)
+    expect(streamWords('다음 단', true).complete).toBe(2)
+  })
+
+  it('닫히지 않은 토큰은 숨기고, 번호 목록 표시를 남긴다', () => {
+    const { lines } = streamWords('1. 첫째 ⟦ADR-00', false)
+    expect(lines[0]).toMatchObject({ kind: 'list_item', marker: '1.' })
+    expect(lines[0]?.words.map((w) => w.text)).toEqual(['첫째'])
   })
 })

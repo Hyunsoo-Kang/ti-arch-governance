@@ -99,7 +99,7 @@ export function useChatStream() {
       const timer = setInterval(() => {
         void unwrap(api.GET('/api/v1/chat/turns/{id}', { params: { path: { id } } }))
           .then((turn) => {
-            patch(key, (t) => ({ ...fromTurn(turn), key: t.key }))
+            patch(key, (t) => ({ ...fromTurn(turn), key: t.key, text: turn.draftText ?? t.text }))
             if (turn.status !== 'streaming') {
               clearInterval(timer)
               polls.current.delete(id)
@@ -185,7 +185,8 @@ export function useChatStream() {
             } else if (frame.event === 'answer') {
               const { turn } = data as unknown as Schemas['ChatAnswerEventDto']
               finished = true
-              patch(key, () => ({ ...fromTurn(turn), key }))
+              // 흘려 받은 글은 남겨 둔다(단어가 다 드러난 뒤 검증된 답으로 바뀐다)
+              patch(key, (t) => ({ ...fromTurn(turn), key, text: t.text }))
             } else if (frame.event === 'error') {
               const event = data as unknown as Schemas['ChatErrorEventDto']
               finished = true

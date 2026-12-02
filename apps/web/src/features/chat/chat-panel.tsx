@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowUp, History, Plus, Sparkles, Square, X } from 'lucide-react'
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import { type RefObject, useRef, useState } from 'react'
 import { ApiError } from '@/shared/lib/api/problem'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
@@ -10,6 +10,7 @@ import type { ChatLabels } from './chat-labels'
 import { ContextChips } from './context-chips'
 import { ConversationList } from './conversation-list'
 import { TurnView } from './turn-view'
+import { useFollowBottom } from './use-follow-bottom'
 import type { ChatStream, ContextChip } from './use-chat-stream'
 
 const QUESTION_MAX = 4000
@@ -42,19 +43,16 @@ export function ChatPanel({
   const [question, setQuestion] = useState('')
   const [error, setError] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const last = chat.turns.at(-1)
 
-  // 새 글이 붙으면 아래로 따라간다
-  useEffect(() => {
-    const box = scrollRef.current
-    if (box) box.scrollTop = box.scrollHeight
-  }, [last?.text, last?.steps.length, last?.status, chat.turns.length])
+  const contentRef = useRef<HTMLDivElement>(null)
+  const followBottom = useFollowBottom(scrollRef, contentRef, view === 'chat')
 
   async function send(text = question) {
     const q = text.trim()
     if (!q || chat.busy) return
     setError(null)
     setQuestion('')
+    followBottom()
     try {
       await chat.ask(
         q,
@@ -150,34 +148,36 @@ export function ChatPanel({
         </div>
       ) : (
         <>
-          <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-            {chat.turns.length === 0 ? (
-              <div className="flex flex-col gap-4 pt-6">
-                <div className="flex flex-col gap-1">
-                  <p className="text-lg font-black text-brand">{t('panel.emptyTitle')}</p>
-                  <p className="text-xs leading-relaxed text-muted">{t('panel.emptyLead')}</p>
+          <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+            <div ref={contentRef}>
+              {chat.turns.length === 0 ? (
+                <div className="flex flex-col gap-4 pt-6">
+                  <div className="flex flex-col gap-1">
+                    <p className="text-lg font-black text-brand">{t('panel.emptyTitle')}</p>
+                    <p className="text-xs leading-relaxed text-muted">{t('panel.emptyLead')}</p>
+                  </div>
+                  <ul className="flex flex-col gap-2">
+                    {(t.raw('panel.examples') as string[]).map((example, i) => (
+                      <li key={example} className="m-rise" style={{ ['--d' as string]: `${i * 60}ms` }}>
+                        <button
+                          type="button"
+                          onClick={() => void send(example)}
+                          className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-left text-sm transition-colors hover:border-primary/50 hover:text-brand"
+                        >
+                          {example}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <ul className="flex flex-col gap-2">
-                  {(t.raw('panel.examples') as string[]).map((example, i) => (
-                    <li key={example} className="m-rise" style={{ ['--d' as string]: `${i * 60}ms` }}>
-                      <button
-                        type="button"
-                        onClick={() => void send(example)}
-                        className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-left text-sm transition-colors hover:border-primary/50 hover:text-brand"
-                      >
-                        {example}
-                      </button>
-                    </li>
+              ) : (
+                <ol className="flex flex-col gap-5">
+                  {chat.turns.map((turn) => (
+                    <TurnView key={turn.key} turn={turn} labels={labels} onFeedback={chat.replaceTurn} />
                   ))}
-                </ul>
-              </div>
-            ) : (
-              <ol className="flex flex-col gap-5">
-                {chat.turns.map((turn) => (
-                  <TurnView key={turn.key} turn={turn} labels={labels} onFeedback={chat.replaceTurn} />
-                ))}
-              </ol>
-            )}
+                </ol>
+              )}
+            </div>
           </div>
 
           <form

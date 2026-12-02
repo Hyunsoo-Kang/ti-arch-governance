@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { History, MessageCircle, Sparkles } from 'lucide-react'
+import { FilePlus2, History, MessageCircle } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
@@ -110,7 +110,7 @@ export function ChatDock() {
           {
             key: 'new',
             label: t('menu.newAdvice'),
-            icon: <Sparkles className="size-5" />,
+            icon: <FilePlus2 className="size-5" />,
             onSelect: () => router.push('/advisor/new'),
           },
           {

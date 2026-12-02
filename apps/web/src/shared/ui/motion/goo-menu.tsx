@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus } from 'lucide-react'
+import { Sparkles, X } from 'lucide-react'
 import {
   type CSSProperties,
   forwardRef,
@@ -31,6 +31,17 @@ export interface GooMenuItem {
 export interface GooMenuHandle {
   toast: (message: string) => void
   close: () => void
+}
+
+/**
+ * 거품 이름표는 버튼에서 멀어지는 쪽에 둔다. 거의 세로로 놓인 거품은 위·아래, 나머지는 좌·우.
+ * (모두 한쪽에 두면 맨 위 거품의 이름표가 45° 거품을 덮는다)
+ */
+function labelSide(o: { x: number; y: number } | undefined): string {
+  if (!o) return 'top-1/2 right-full mr-2 -translate-y-1/2'
+  if (Math.abs(o.y) > Math.abs(o.x) * 2)
+    return o.y < 0 ? 'bottom-full mb-2 left-1/2 -translate-x-1/2' : 'top-full mt-2 left-1/2 -translate-x-1/2'
+  return o.x < 0 ? 'top-1/2 right-full mr-2 -translate-y-1/2' : 'top-1/2 left-full ml-2 -translate-y-1/2'
 }
 
 const BUTTON = 56
@@ -467,9 +478,9 @@ export const GooMenu = forwardRef<
             </span>
             <span
               className={cn(
-                'pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap',
+                'pointer-events-none absolute rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap',
                 'bg-[var(--foreground)] text-[var(--background)] shadow-md transition-opacity duration-200 motion-reduce:transition-none',
-                right ? 'right-full mr-2' : 'left-full ml-2',
+                labelSide(offsets[i]),
                 open ? 'opacity-100' : 'opacity-0',
               )}
               style={{ transitionDelay: open ? `${i * STAGGER_MS + 120}ms` : '0ms' }}
@@ -504,10 +515,18 @@ export const GooMenu = forwardRef<
           className={cn('absolute top-0 flex items-center justify-center', right ? 'right-0' : 'left-0')}
           style={{ width: BUTTON, height: BUTTON }}
         >
-          <Plus
+          {/* 닫힘: AI 반짝임, 열림: 닫기(X). 회전하며 바뀐다 */}
+          <Sparkles
             className={cn(
-              'size-6 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none',
-              open && 'rotate-45',
+              'absolute size-6 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none',
+              open ? 'scale-50 rotate-90 opacity-0' : 'scale-100 rotate-0 opacity-100',
+            )}
+            strokeWidth={2.2}
+          />
+          <X
+            className={cn(
+              'absolute size-6 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none',
+              open ? 'scale-100 rotate-0 opacity-100' : 'scale-50 -rotate-90 opacity-0',
             )}
             strokeWidth={2.4}
           />

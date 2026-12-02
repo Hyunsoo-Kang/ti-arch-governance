@@ -1,10 +1,9 @@
 'use client'
 
-import { ThumbsDown, ThumbsUp } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { cn } from '@/shared/lib/cn'
+import { LikeBurst } from '@/shared/ui/motion/like-burst'
 import { type AgentStep, AgentSteps } from './agent-steps'
 import { ChatAnswer } from './chat-answer'
 import type { ChatLabels } from './chat-labels'
@@ -33,6 +32,10 @@ export function TurnView({
       })),
     [turn.steps, turn.status, labels.step],
   )
+  // 흘려 본 답은 마지막 단어가 드러난 뒤에 검증된 답으로 바꾼다(지난 대화는 바로)
+  const live = useRef(turn.status === 'streaming')
+  const [revealed, setRevealed] = useState(false)
+  const showAnswer = !live.current || revealed
   const masked = Object.values(turn.redactions).reduce((a, b) => a + b, 0)
   const saved = turn.turn
   const feedback = async (value: 'helpful' | 'not_helpful') => {
@@ -58,43 +61,41 @@ export function TurnView({
         ) : null}
       </div>
       <div className="flex flex-col gap-2 rounded-2xl rounded-bl-md border bg-background px-3.5 py-3">
-        {steps.length > 0 || turn.status === 'streaming' ? (
+        {steps.length > 0 ? (
           <AgentSteps steps={steps} labels={labels.steps} collapseWhenDone={turn.status !== 'streaming'} />
         ) : null}
-        {saved?.answer ? (
-          <ChatAnswer
-            answer={saved.answer}
-            technologyFacts={saved.technologyFacts}
-            status={saved.status}
-            labels={labels.answer}
-            footer={
-              <span className="flex items-center gap-1" role="group" aria-label={t('feedback.label')}>
-                {(['helpful', 'not_helpful'] as const).map((value) => {
-                  const Icon = value === 'helpful' ? ThumbsUp : ThumbsDown
-                  const on = saved.feedback === value
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={on}
-                      aria-label={t(value === 'helpful' ? 'feedback.helpful' : 'feedback.notHelpful')}
-                      onClick={() => void feedback(value)}
-                      className={cn(
-                        'grid size-7 place-items-center rounded-full transition-[color,background-color,transform] active:scale-90',
-                        on
-                          ? 'bg-primary/12 text-primary'
-                          : 'text-muted hover:bg-surface-2 hover:text-foreground',
-                      )}
-                    >
-                      <Icon aria-hidden className="size-3.5" />
-                    </button>
-                  )
-                })}
-              </span>
-            }
+        {showAnswer && saved?.answer ? (
+          <div className="m-rise">
+            <ChatAnswer
+              answer={saved.answer}
+              technologyFacts={saved.technologyFacts}
+              status={saved.status}
+              labels={labels.answer}
+              footer={
+                <span className="flex items-center gap-0.5" role="group" aria-label={t('feedback.label')}>
+                  <LikeBurst
+                    kind="up"
+                    pressed={saved.feedback === 'helpful'}
+                    label={t('feedback.helpful')}
+                    onToggle={() => void feedback('helpful')}
+                  />
+                  <LikeBurst
+                    kind="down"
+                    pressed={saved.feedback === 'not_helpful'}
+                    label={t('feedback.notHelpful')}
+                    onToggle={() => void feedback('not_helpful')}
+                  />
+                </span>
+              }
+            />
+          </div>
+        ) : turn.status === 'streaming' || turn.text ? (
+          <StreamingReply
+            text={turn.text}
+            done={turn.status !== 'streaming'}
+            labels={labels.reply}
+            onRevealed={() => setRevealed(true)}
           />
-        ) : turn.text ? (
-          <StreamingReply text={turn.text} done={turn.status !== 'streaming'} labels={labels.reply} />
         ) : null}
         {saved?.status === 'stopped' ? <p className="text-xs text-muted">{t('panel.stoppedNote')}</p> : null}
         {saved?.limitReached ? <p className="text-xs text-muted">{t('panel.limitNote')}</p> : null}
