@@ -108,9 +108,9 @@ export function WorkQueue({ rows }: { rows: readonly QueueRow[] }) {
                     <>
                       <span
                         aria-hidden
-                        className={cn('w-1 self-stretch rounded-full', DOMAIN_FILL[row.domain])}
+                        className={cn('size-2 shrink-0 rounded-full', DOMAIN_FILL[row.domain])}
                       />
-                      <span className="hidden w-9 shrink-0 font-mono text-[11px] font-bold text-muted sm:block">
+                      <span className="w-9 shrink-0 font-mono text-[11px] font-bold text-muted">
                         {row.domain}
                       </span>
                       <span className="min-w-0 flex-1">

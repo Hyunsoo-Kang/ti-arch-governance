@@ -203,9 +203,8 @@ export function ChecklistEditor({
             <li
               key={item.key}
               className={cn(
-                'group relative overflow-hidden rounded-2xl border bg-background p-3 pl-4 transition-all duration-300 animate-in fade-in slide-in-from-bottom-1',
-                'before:absolute before:inset-y-0 before:left-0 before:w-1 before:transition-colors',
-                item.required ? 'before:bg-primary' : 'before:bg-surface-2',
+                'group relative overflow-hidden rounded-2xl border p-3 transition-all duration-300 animate-in fade-in slide-in-from-bottom-1',
+                item.required ? 'bg-primary/[0.03]' : 'bg-background',
                 expanded && 'border-primary/40 shadow-card',
               )}
             >

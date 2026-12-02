@@ -355,27 +355,6 @@ export function AnswerProgress({ done, total, label }: { done: number; total: nu
 
 /* ───────────────────────── 항목 머리(공용) ───────────────────────── */
 
-/** 금지·퇴출 예정 띠(B-n): 빗금 무늬 세로 띠 */
-export function LevelBand({ level }: { level: Item['level'] }) {
-  const id = `band${useId().replace(/[^\w-]/g, '')}`
-  if (!level) return null
-  const tone = level === 'prohibited' ? 'text-st-rejected' : 'text-st-needs'
-  return (
-    <svg
-      aria-hidden
-      className={cn('absolute inset-y-0 left-0 h-full w-1.5', tone)}
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="3" height="6" fill="currentColor" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill={`url(#${id})`} />
-    </svg>
-  )
-}
-
 export function LevelBadge({ level }: { level: Item['level'] }) {
   const t = useTranslations('compliance.editor.level')
   if (!level) return null
@@ -394,7 +373,7 @@ export function LevelBadge({ level }: { level: Item['level'] }) {
 }
 
 /**
- * 항목 한 줄: 키·질문·안내·근거 인용·필수·증빙 표시, B-n이면 기술과 금지·퇴출 예정 띠. 응답 칸은 children.
+ * 항목 한 줄: 키·질문·안내·근거 인용·필수·증빙 표시, B-n이면 기술과 금지·퇴출 예정 배지(옅은 바탕). 응답 칸은 children.
  */
 export function ItemRow({
   item,
@@ -425,12 +404,15 @@ export function ItemRow({
       aria-hidden={exiting || undefined}
       inert={exiting || undefined}
       className={cn(
-        'relative flex scroll-mt-40 flex-col gap-3 p-4 transition-colors duration-500 sm:pl-5',
-        flagged && 'bg-st-needs/6',
+        'relative flex scroll-mt-40 flex-col gap-3 p-4 transition-colors duration-500',
+        flagged
+          ? 'bg-st-needs/6'
+          : item.level === 'prohibited'
+            ? 'bg-st-rejected/[0.03]'
+            : item.level && 'bg-st-needs/[0.03]',
         className,
       )}
     >
-      <LevelBand level={item.level} />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <span
           className={cn(

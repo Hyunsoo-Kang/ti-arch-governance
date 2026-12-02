@@ -48,17 +48,15 @@ export function DividerView() {
 
 /** 구역 성격 → 우리 상태 색 토큰. 글자와 함께 쓰여 색만으로 뜻을 전하지 않는다 */
 export const TONE = {
-  neutral: { text: 'text-link', bar: 'bg-primary', soft: 'border-primary/20 bg-primary/[0.03]', Icon: null },
-  info: { text: 'text-link', bar: 'bg-link', soft: 'border-link/25 bg-link/[0.04]', Icon: Info },
+  neutral: { text: 'text-link', soft: 'border-primary/20 bg-primary/[0.03]', Icon: null },
+  info: { text: 'text-link', soft: 'border-link/25 bg-link/[0.04]', Icon: Info },
   warning: {
     text: 'text-st-waiver',
-    bar: 'bg-st-waiver',
     soft: 'border-st-waiver/30 bg-st-waiver/[0.05]',
     Icon: TriangleAlert,
   },
   danger: {
     text: 'text-danger',
-    bar: 'bg-danger',
     soft: 'border-danger/30 bg-danger/[0.04]',
     Icon: CircleAlert,
   },
@@ -110,10 +108,9 @@ export function SectionView({ node }: { node: SurfaceNode }) {
       <section
         aria-labelledby={headingId}
         style={style}
-        className={cn('relative overflow-hidden rounded-2xl border bg-surface shadow-card', rise)}
+        className={cn('overflow-hidden rounded-2xl border bg-surface shadow-card', rise)}
       >
-        <span aria-hidden className={cn('absolute inset-x-0 top-0 h-1', tone.bar)} />
-        <div className={cn('flex flex-col gap-4 border-b px-5 pt-6 pb-4 sm:px-6', tone.soft)}>
+        <div className={cn('flex flex-col gap-4 border-b px-5 pt-5 pb-4 sm:px-6', tone.soft)}>
           <Heading id={headingId} className="flex items-baseline gap-3 text-xl font-black text-brand">
             {number}
             {tone.Icon ? <tone.Icon aria-hidden className={cn('size-5 self-center', tone.text)} /> : null}

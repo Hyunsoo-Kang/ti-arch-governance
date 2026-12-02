@@ -223,7 +223,7 @@ export function StreamingReply({
                 className={cn(
                   'm-0 flex flex-wrap items-baseline gap-x-[0.3em]',
                   line.kind === 'heading' && 'font-black text-brand',
-                  line.kind === 'quote' && 'border-l-2 border-brand pl-2 text-muted',
+                  line.kind === 'quote' && 'rounded-md bg-background/60 px-2 text-muted',
                   line.kind === 'code' && 'font-mono text-xs',
                 )}
                 style={

@@ -41,7 +41,6 @@ function Tile({
       href={href}
       className="group relative flex h-full min-h-[8.5rem] flex-col gap-1 overflow-hidden rounded-xl border bg-surface p-3.5 shadow-card transition-colors hover:border-primary"
     >
-      <span aria-hidden className={cn('absolute inset-x-0 top-0 h-0.5 bg-current', accent)} />
       <span className="flex items-center gap-1.5 text-xs font-bold text-muted">
         <span aria-hidden className={cn('size-1.5 rounded-full bg-current', accent)} />
         {label}
@@ -184,7 +183,6 @@ export async function RateTile({ scope }: { scope: DashboardScope }) {
       href={withDivision('/compliance', scope.division)}
       className="group relative flex h-full min-h-[8.5rem] flex-col gap-1 overflow-hidden rounded-xl border bg-surface p-3.5 shadow-card transition-colors hover:border-primary"
     >
-      <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-st-accepted" />
       <span className="flex items-center gap-1.5 text-xs font-bold text-muted">
         <span aria-hidden className="size-1.5 rounded-full bg-st-accepted" />
         {t('rate')}

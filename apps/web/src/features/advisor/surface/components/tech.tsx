@@ -12,13 +12,13 @@ import { useSurface } from '../context'
 
 type Verdict = NonNullable<SurfaceClaim['baselineVerdict']>['status']
 
-const VERDICT: Record<Verdict, { tone: string; Icon: typeof Ban; row?: string }> = {
+const VERDICT: Record<Verdict, { tone: string; Icon: typeof Ban }> = {
   standard: { tone: 'bg-st-accepted/12 text-st-accepted', Icon: ShieldCheck },
   allowed: { tone: 'bg-st-accepted/12 text-st-accepted', Icon: ShieldCheck },
   assess: { tone: 'bg-st-review/12 text-st-review', Icon: ShieldQuestion },
-  sunset: { tone: 'bg-st-waiver/15 text-st-waiver', Icon: Clock, row: 'md:border-l-st-waiver' },
-  sunset_overdue: { tone: 'bg-danger/10 text-danger', Icon: Clock, row: 'md:border-l-danger' },
-  forbidden: { tone: 'bg-danger/10 text-danger', Icon: Ban, row: 'md:border-l-danger' },
+  sunset: { tone: 'bg-st-waiver/15 text-st-waiver', Icon: Clock },
+  sunset_overdue: { tone: 'bg-danger/10 text-danger', Icon: Clock },
+  forbidden: { tone: 'bg-danger/10 text-danger', Icon: Ban },
 }
 
 /** 금지·퇴출 판정 = 피할 기술(카탈로그 AlternativesCompare 규칙과 같음) */
@@ -83,10 +83,9 @@ export function TechVerdictTableView({ node }: { node: SurfaceNode }) {
               tabIndex={-1}
               style={{ '--d': `${Math.min(i, 8) * 50}ms` } as CSSProperties}
               className={cn(
-                'm-rise scroll-mt-24 transition-colors focus:outline-none md:border-l-4 md:border-l-transparent md:hover:bg-surface-2/60 [&>td]:border-b',
+                'm-rise scroll-mt-24 transition-colors focus:outline-none md:hover:bg-surface-2/60 [&>td]:border-b',
                 'max-md:flex max-md:flex-col max-md:rounded-xl max-md:border max-md:p-3 max-md:[&>td]:border-b-0',
                 status && BLOCKED.has(status) && 'bg-danger/[0.03] max-md:border-danger/30',
-                status && VERDICT[status].row,
               )}
             >
               <td data-label={ts('technology')} className={cell}>

@@ -24,30 +24,26 @@ const TARGET_KINDS = ['technology', 'system'] as const
 const VIEWS = ['list', 'table'] as const
 const SUGGESTIONS = 8
 
-const KIND: Record<EventKind, { icon: LucideIcon; tone: string; dot: string; accent: string; soft: string }> =
-  {
-    approved: {
-      icon: CheckCircle2,
-      tone: 'text-st-accepted',
-      dot: 'bg-st-accepted',
-      accent: 'border-l-st-accepted',
-      soft: 'bg-st-accepted/10',
-    },
-    superseded: {
-      icon: GitBranch,
-      tone: 'text-st-superseded',
-      dot: 'bg-st-superseded',
-      accent: 'border-l-st-superseded',
-      soft: 'bg-st-superseded/10',
-    },
-    deprecated: {
-      icon: Archive,
-      tone: 'text-st-deprecated',
-      dot: 'bg-st-deprecated',
-      accent: 'border-l-st-deprecated',
-      soft: 'bg-st-deprecated/10',
-    },
-  }
+const KIND: Record<EventKind, { icon: LucideIcon; tone: string; dot: string; soft: string }> = {
+  approved: {
+    icon: CheckCircle2,
+    tone: 'text-st-accepted',
+    dot: 'bg-st-accepted',
+    soft: 'bg-st-accepted/10',
+  },
+  superseded: {
+    icon: GitBranch,
+    tone: 'text-st-superseded',
+    dot: 'bg-st-superseded',
+    soft: 'bg-st-superseded/10',
+  },
+  deprecated: {
+    icon: Archive,
+    tone: 'text-st-deprecated',
+    dot: 'bg-st-deprecated',
+    soft: 'bg-st-deprecated/10',
+  },
+}
 
 function urlOf(target: TimelineTarget | null): string {
   if (!target) return '/adrs/timeline'

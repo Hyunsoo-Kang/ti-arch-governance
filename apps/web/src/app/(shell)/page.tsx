@@ -70,8 +70,7 @@ export default async function HomePage({
 
   return (
     <main className="mx-auto flex w-full max-w-[1480px] flex-col gap-5 px-4 py-5 sm:px-6 lg:px-8">
-      <header className="relative flex flex-wrap items-end gap-x-6 gap-y-4 overflow-hidden rounded-xl border bg-surface px-5 py-4 shadow-card">
-        <span aria-hidden className="m-dash-flow absolute inset-x-0 bottom-0 h-0.5 text-primary/40" />
+      <header className="flex flex-wrap items-end gap-x-6 gap-y-4 rounded-xl border bg-surface px-5 py-4 shadow-card">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1">
           <p className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.12em] text-muted sm:tracking-[0.25em]">
             <span aria-hidden className="relative flex size-2">

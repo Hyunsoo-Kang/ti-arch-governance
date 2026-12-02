@@ -81,7 +81,7 @@ export function RowsSkeleton({ rows = 4 }: { rows?: number }) {
     <ul aria-hidden className="grid gap-1.5">
       {Array.from({ length: rows }, (_, i) => (
         <li key={i} className="flex items-center gap-3 rounded-lg bg-background px-3 py-3">
-          <Skeleton className="h-8 w-1 rounded-full" />
+          <Skeleton className="size-2 rounded-full" />
           <span className="flex min-w-0 flex-1 flex-col gap-2">
             <Skeleton className="h-2.5 w-[96px] opacity-60" />
             <Skeleton className={i % 2 ? 'h-3 w-[180px]' : 'h-3 w-[240px]'} />

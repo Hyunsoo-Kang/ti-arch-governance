@@ -108,7 +108,7 @@ function CommentItem({
       </div>
       <Markdown source={comment.body} className="mt-2 text-sm" />
       {comment.replies.length > 0 ? (
-        <ul className="mt-3 flex flex-col gap-3 border-l-2 pl-4">
+        <ul className="mt-3 flex flex-col gap-3 rounded-xl bg-surface-2/60 px-4 py-3">
           {comment.replies.map((reply) => (
             <li key={reply.id}>
               <div className="flex items-center gap-2 text-xs text-muted">

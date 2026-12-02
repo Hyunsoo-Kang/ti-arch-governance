@@ -78,11 +78,14 @@ export function StageDecisionPanel({
   return (
     <section
       aria-labelledby="stage-decision-title"
-      className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-st-review/40 bg-surface p-5"
+      className="flex flex-col gap-4 rounded-2xl border border-st-review/40 bg-st-review/[0.04] p-5"
     >
-      <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-st-review motion-safe:animate-pulse" />
       <div>
-        <h2 id="stage-decision-title" className="text-base font-black text-brand">
+        <h2 id="stage-decision-title" className="flex items-center gap-2 text-base font-black text-brand">
+          <span aria-hidden className="relative flex size-2.5 shrink-0">
+            <span className="absolute inset-0 rounded-full bg-st-review opacity-60 motion-safe:animate-ping" />
+            <span className="relative size-2.5 rounded-full bg-st-review" />
+          </span>
           {t('yourTurn')}
         </h2>
         <p className="mt-1 text-xs font-bold text-muted">

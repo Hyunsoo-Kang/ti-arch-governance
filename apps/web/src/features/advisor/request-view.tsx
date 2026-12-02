@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { CircleAlert, LayoutTemplate, ListTree, RefreshCw, ShieldOff, X } from 'lucide-react'
+import { CircleAlert, LayoutTemplate, ListTree, Quote, RefreshCw, ShieldOff, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
@@ -190,15 +190,18 @@ function ScopeConfirm({
         <p className="mt-1 text-sm text-muted">{t('lead')}</p>
       </div>
       {proposed ? (
-        <blockquote className="rounded-xl border-l-4 border-primary bg-background px-4 py-3 text-sm leading-relaxed">
-          <p className="font-bold text-foreground">
-            {t('proposed', {
-              division:
-                divisions.find((d) => d.code === proposed.divisionCode)?.name ?? proposed.divisionCode,
-            })}
-            {proposed.newProjectName ? ` · ${t('newProject', { name: proposed.newProjectName })}` : ''}
-          </p>
-          <p className="mt-1 text-muted">{proposed.reason}</p>
+        <blockquote className="flex gap-3 rounded-xl border bg-background px-4 py-3 text-sm leading-relaxed">
+          <Quote aria-hidden className="mt-0.5 size-4 shrink-0 text-link" />
+          <div className="min-w-0">
+            <p className="font-bold text-foreground">
+              {t('proposed', {
+                division:
+                  divisions.find((d) => d.code === proposed.divisionCode)?.name ?? proposed.divisionCode,
+              })}
+              {proposed.newProjectName ? ` · ${t('newProject', { name: proposed.newProjectName })}` : ''}
+            </p>
+            <p className="mt-1 text-muted">{proposed.reason}</p>
+          </div>
         </blockquote>
       ) : null}
       <div className="grid gap-4 md:grid-cols-2">

@@ -159,10 +159,7 @@ export function JudgmentEditor({
         <div
           aria-label={t('judge.selfSide')}
           role="group"
-          className={cn(
-            'flex flex-col gap-2 rounded-xl border-l-2 bg-surface/60 py-2 pr-3 pl-3',
-            item.self.answer ? 'border-l-surface-2' : 'border-l-transparent',
-          )}
+          className="flex flex-col gap-2 rounded-xl bg-surface/60 px-3 py-2"
         >
           <p className="text-[11px] font-black tracking-wide text-muted">{t('judge.selfSide')}</p>
           <SelfAnswerView self={item.self} />

@@ -265,15 +265,12 @@ function ActionRow({
     <li
       id={`action-${a.no}`}
       className={cn(
-        'relative scroll-mt-24 overflow-hidden rounded-xl border bg-background transition-shadow',
+        'scroll-mt-24 overflow-hidden rounded-xl border transition-shadow',
+        late ? 'border-st-rejected/30 bg-st-rejected/[0.03]' : 'bg-background',
         focused && 'ring-2 ring-primary/60 motion-safe:animate-[pulse_1.2s_ease-in-out_2]',
         closed && 'opacity-75',
       )}
     >
-      <span
-        aria-hidden
-        className={cn('absolute inset-y-0 left-0 w-1', late ? 'bg-st-rejected' : BAND[a.status])}
-      />
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5 py-3 pr-3 pl-4">
         <button
           type="button"
@@ -292,7 +289,10 @@ function ActionRow({
           <span className="min-w-0">
             <span className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs font-bold text-brand">{`A-${a.no}`}</span>
-              <span className={cn('text-xs font-bold', STATUS_TONE[a.status])}>
+              <span
+                className={cn('inline-flex items-center gap-1.5 text-xs font-bold', STATUS_TONE[a.status])}
+              >
+                <span aria-hidden className={cn('size-2 rounded-full', BAND[a.status])} />
                 {t(`status.${a.status}`)}
               </span>
             </span>

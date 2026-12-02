@@ -270,9 +270,8 @@ function ItemRow({
       ref={setNodeRef}
       style={{ transform: transform ? `translate3d(0, ${transform.y}px, 0)` : undefined, transition }}
       className={cn(
-        'group relative overflow-hidden rounded-2xl border bg-background p-3 pl-4 transition-[border-color,box-shadow] duration-300 animate-in fade-in slide-in-from-bottom-1',
-        'before:absolute before:inset-y-0 before:left-0 before:w-1 before:transition-colors',
-        item.required ? 'before:bg-primary' : 'before:bg-surface-2',
+        'group relative overflow-hidden rounded-2xl border p-3 transition-[border-color,box-shadow,background-color] duration-300 animate-in fade-in slide-in-from-bottom-1',
+        item.required ? 'bg-primary/[0.03]' : 'bg-background',
         expanded && 'border-primary/40 shadow-card',
         isDragging && 'z-10 scale-[1.01] shadow-card ring-2 ring-primary/30',
         item.groundChanged && 'border-st-needs/50',

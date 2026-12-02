@@ -51,7 +51,7 @@ description: "AI가 구성하는 권고 결과 화면(A2UI) 구현 작업 목록
 ## Phase 7: Polish
 
 - [X] T021 E2E: 기술 중심 권고 → 판정표가 첫 두 구획 안, 보기 전환, ADR 초안 버튼 → 미리보기, 새로 고침 같은 배치, axe: `apps/web/e2e/advice-surface.spec.ts`
-- [ ] T022 실제 Claude 스모크로 배치 품질·시간 기록(quickstart 성능 표): `apps/api/scripts/advisor-smoke.ts`, `specs/009-a2ui-advice-surface/quickstart.md`
+- [X] T022 실제 Claude 스모크로 배치 품질·시간 기록(quickstart 성능 표): `apps/api/scripts/advisor-smoke.ts`, `specs/009-a2ui-advice-surface/quickstart.md`
 - [ ] T023 전체 회귀(api 단위·통합, web 단위, E2E 전체, 타입·린트)
 - [ ] T024 운영 반영(사용자 승인 뒤): 0028 적용, 007·008·009 순서로 main 반영
 - [ ] T025 quickstart 수동 확인 1~9(사용자)

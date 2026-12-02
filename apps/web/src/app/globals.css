@@ -190,8 +190,9 @@ body {
   padding: 0;
 }
 .markdown blockquote {
-  border-left: 3px solid var(--border);
-  padding-left: 0.9em;
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, var(--surface-2) 60%, transparent);
+  padding: 0.6em 0.9em;
   color: var(--muted);
 }
 .markdown table {

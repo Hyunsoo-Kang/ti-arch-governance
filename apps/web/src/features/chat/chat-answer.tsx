@@ -162,7 +162,7 @@ function BlockBody({ block, number }: { block: ChatBlockView; number: number | u
       )
     case 'quote':
       return (
-        <blockquote className="border-l-2 border-brand pl-3 text-muted">
+        <blockquote className="rounded-xl bg-surface-2/60 px-3 py-2 text-muted">
           <Markdown source={block.text} />
         </blockquote>
       )

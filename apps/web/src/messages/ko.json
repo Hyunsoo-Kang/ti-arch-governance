@@ -2890,6 +2890,7 @@
         "upToDate": "저장된 배정과 같습니다",
         "missingAssessor": "평가 담당이 없는 시스템이 {n}개 있습니다",
         "locked": "평가 생성됨",
+        "newRow": "새로 고름",
         "start": "회차 시작",
         "startHint": "시작하면 평가표·결재선 틀이 지금 버전으로 고정되고 대상 {count}개에 평가가 생깁니다.",
         "startNeedsSave": "배정을 먼저 저장하세요",

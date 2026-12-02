@@ -66,7 +66,6 @@ export function DashboardView({
         aria-labelledby="cmp-board-title"
         className="relative overflow-hidden rounded-2xl bg-navy text-white shadow-card"
       >
-        <span aria-hidden className="m-dash-flow absolute inset-x-0 top-0 h-1 text-cyan/60" />
         <h2 id="cmp-board-title" className="sr-only">
           {t('boardTitle')}
         </h2>

@@ -27,6 +27,30 @@ const CHAT_CASES: { question: string; context: { kind: 'artifact'; ref: string }
   },
 ]
 
+/** 009 AI 배치 결과 한 줄: 사용 여부·첫 구획·버린 수·시간 */
+async function layoutNote(db: Database, id: string): Promise<string> {
+  const row = await db.client.aiAdviceSurface.findUnique({ where: { requestId: id } })
+  if (!row) return '배치 없음'
+  if (row.fallback) return `기본 배치(${row.fallbackReason ?? '-'})`
+  const components = row.components as {
+    id: string
+    component: string
+    children?: string[]
+    child?: string
+    claims?: string[]
+  }[]
+  const byId = new Map(components.map((c) => [c.id, c]))
+  const first = byId.get(byId.get('root')?.children?.[0] ?? '')
+  const inner = (c: typeof first): string =>
+    !c
+      ? '-'
+      : c.component === 'Section' || c.component === 'Column'
+        ? inner(byId.get(c.child ?? c.children?.[0] ?? ''))
+        : c.component
+  const dropped = Object.values(row.dropped as Record<string, number>).reduce((a, b) => a + b, 0)
+  return `AI 배치 · 첫 구획 ${inner(first)} · 컴포넌트 ${row.componentCount} · 버림 ${dropped} · ${(row.layoutMs / 1000).toFixed(1)}초`
+}
+
 async function main(): Promise<void> {
   if (process.env['NODE_ENV'] === 'production') throw new Error('production에서는 쓰지 않는다')
   if (!process.env['ANTHROPIC_API_KEY'] && !process.env['GOOGLE_GENERATIVE_AI_API_KEY'])
@@ -58,6 +82,7 @@ async function main(): Promise<void> {
           `도구 ${view.progress.toolCalls}`,
           `${Math.round((Date.now() - started) / 1000)}초`,
           view.limitReached ? '한도 도달' : '',
+          await layoutNote(db, id),
         ]
           .filter(Boolean)
           .join(' · '),

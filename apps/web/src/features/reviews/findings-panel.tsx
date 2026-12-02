@@ -294,15 +294,12 @@ function FindingRow({
     <li
       id={`finding-${f.no}`}
       className={cn(
-        'relative overflow-hidden rounded-xl border bg-background transition-shadow',
+        'overflow-hidden rounded-xl border transition-shadow',
+        f.severity === 'high' && !done ? 'border-st-rejected/30 bg-st-rejected/[0.03]' : 'bg-background',
         focused && 'ring-2 ring-primary/60',
         done && 'opacity-70',
       )}
     >
-      <span
-        aria-hidden
-        className={cn('absolute inset-y-0 left-0 w-1', done ? 'bg-st-accepted' : STRIPE[f.severity])}
-      />
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5 py-3 pr-3 pl-4">
         <button
           type="button"
@@ -318,7 +315,13 @@ function FindingRow({
             <span className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs font-bold text-brand">{`F-${f.no}`}</span>
               <SeverityBadge severity={f.severity} />
-              <span className="text-xs font-bold text-muted">{tst(f.status)}</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-muted">
+                <span
+                  aria-hidden
+                  className={cn('size-2 rounded-full', done ? 'bg-st-accepted' : 'bg-muted/40')}
+                />
+                {tst(f.status)}
+              </span>
             </span>
             <span className={cn('mt-1 block text-sm font-bold', done && 'line-through decoration-muted/50')}>
               {f.title}

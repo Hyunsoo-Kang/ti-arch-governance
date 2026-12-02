@@ -96,18 +96,16 @@ export function ClaimListView({ node }: { node: SurfaceNode }) {
   return <Items claims={claims} />
 }
 
-/** 참고할 결정: 왼쪽 선 위의 점으로 이어지는 결정 흐름 */
+/** 참고할 결정: 항목마다 앞에 결정 점(테두리 원)을 둔다 */
 export function DecisionListView({ node }: { node: SurfaceNode }) {
   const { data } = useSurface()
   const claims = claimsOf(data, node.component.claims)
   if (claims.length === 0) return <Empty />
   return (
-    <div className="ml-2 border-l-2 border-border">
-      <Items
-        claims={claims}
-        className="pl-5 before:absolute before:top-6 before:-left-[7px] before:size-3 before:rounded-full before:border-2 before:border-primary before:bg-background"
-      />
-    </div>
+    <Items
+      claims={claims}
+      className="before:mt-1 before:size-3 before:shrink-0 before:rounded-full before:border-2 before:border-primary before:bg-background"
+    />
   )
 }
 
@@ -118,7 +116,7 @@ export function SimilarListView({ node }: { node: SurfaceNode }) {
   return (
     <Items
       claims={claims}
-      className="pl-3 before:absolute before:inset-y-5 before:left-0 before:w-0.5 before:rounded-full before:bg-link/40"
+      className="before:mt-1.5 before:size-2 before:shrink-0 before:rounded-full before:bg-link/50"
     />
   )
 }

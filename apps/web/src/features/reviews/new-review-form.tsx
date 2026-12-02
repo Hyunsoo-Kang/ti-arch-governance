@@ -374,20 +374,13 @@ export function NewReviewForm({
                         disabled={closed}
                         onClick={() => setCycle({ kind: 'existing', id: c.id })}
                         className={cn(
-                          'group relative flex flex-col items-start gap-1 overflow-hidden rounded-xl border bg-background p-3.5 text-left transition-all duration-300',
+                          'group flex flex-col items-start gap-1 overflow-hidden rounded-xl border p-3.5 text-left transition-all duration-300',
                           on
-                            ? 'border-primary ring-2 ring-primary/20'
-                            : 'hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-card',
+                            ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
+                            : 'bg-background hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-card',
                           closed && 'cursor-not-allowed opacity-50 hover:translate-y-0 hover:shadow-none',
                         )}
                       >
-                        <span
-                          aria-hidden
-                          className={cn(
-                            'absolute top-0 left-0 h-full w-1 bg-primary transition-transform duration-300 origin-top',
-                            on ? 'scale-y-100' : 'scale-y-0',
-                          )}
-                        />
                         <span className="flex w-full items-center justify-between gap-2">
                           <span className="truncate text-sm font-black text-foreground">
                             {c.label ?? c.name}

@@ -349,19 +349,16 @@ export function CampaignTargets({
                   <tr
                     key={entry.id}
                     className={cn(
-                      'relative h-14 transition-colors duration-300',
-                      row.selected ? 'bg-primary/[0.04]' : 'hover:bg-surface',
+                      'h-14 transition-colors duration-300',
+                      row.selected
+                        ? isNew
+                          ? 'bg-st-review/[0.05]'
+                          : 'bg-primary/[0.04]'
+                        : 'hover:bg-surface',
                     )}
                     style={{ animationDelay: `${Math.min(index, 20) * 20}ms` }}
                   >
-                    <td className="relative px-4 py-2">
-                      <span
-                        aria-hidden
-                        className={cn(
-                          'absolute inset-y-1 left-0 w-1 rounded-r-full transition-all duration-300',
-                          row.selected ? (isNew ? 'bg-st-review' : 'bg-primary') : 'bg-transparent',
-                        )}
-                      />
+                    <td className="px-4 py-2">
                       {editable ? (
                         <SpringCheckbox
                           label={t('selectRow', { name: entry.name })}
@@ -372,7 +369,15 @@ export function CampaignTargets({
                       ) : null}
                     </td>
                     <td className="px-4 py-2">
-                      <span className="block truncate font-bold text-foreground">{entry.name}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-bold text-foreground">{entry.name}</span>
+                        {isNew ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-st-review/12 px-2 py-0.5 text-[11px] font-bold text-st-review">
+                            <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                            {t('newRow')}
+                          </span>
+                        ) : null}
+                      </span>
                       <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                         {(entry.division ?? option?.division) ? (
                           <span>{divisionName(entry.division ?? option?.division ?? '')}</span>

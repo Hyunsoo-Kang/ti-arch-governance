@@ -72,8 +72,7 @@ export function HighlightView({ node }: { node: SurfaceNode }) {
   const tone = TONE[node.component.tone ?? 'info']
   const label = text(resolve(data, node.component.text))
   return (
-    <figure className={cn('relative my-3 overflow-hidden rounded-2xl border pl-5', tone.soft)}>
-      <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1', tone.bar)} />
+    <figure className={cn('my-3 overflow-hidden rounded-2xl border pl-4', tone.soft)}>
       <figcaption className={cn('flex items-center gap-2 pt-4 pr-4 text-base font-black', tone.text)}>
         {tone.Icon ? <tone.Icon aria-hidden className="size-4 shrink-0" /> : null}
         <span className="sr-only">{t('highlight')}</span>

@@ -367,10 +367,6 @@ export function RadarBoard({
                   const Icon = LEVEL_META[level].icon
                   return (
                     <th key={level} scope="col" className="px-2 pt-2 pb-2.5 font-medium">
-                      <span
-                        aria-hidden
-                        className={cn('mb-2 block h-1 rounded-full', LEVEL_META[level].bar)}
-                      />
                       <span className="flex items-center justify-between gap-2 px-1">
                         <span
                           className={cn('inline-flex items-center gap-1.5 font-bold', LEVEL_META[level].tone)}
