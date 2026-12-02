@@ -50,9 +50,13 @@ export function Feedback({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border bg-surface p-4">
+    <div className="flex flex-col gap-3">
       <p className="text-sm font-bold text-foreground">{t('question')}</p>
-      <div role="radiogroup" aria-label={t('question')} className="flex gap-2">
+      <div
+        role="radiogroup"
+        aria-label={t('question')}
+        className="flex gap-1 rounded-full bg-background p-1 shadow-[inset_0_0_0_1px_var(--border)]"
+      >
         {RATINGS.map(([key, Icon]) => (
           <button
             key={key}
@@ -61,11 +65,15 @@ export function Feedback({
             aria-checked={value === key}
             onClick={() => void save(key)}
             className={cn(
-              'inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border text-sm font-bold transition-colors',
-              value === key ? 'border-primary bg-primary text-white' : 'text-muted hover:text-foreground',
+              'inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-bold transition-[background-color,color,transform] duration-200 active:scale-95 motion-reduce:transition-none',
+              value === key
+                ? key === 'helpful'
+                  ? 'bg-st-accepted text-background'
+                  : 'bg-foreground text-background'
+                : 'text-muted hover:bg-surface-2 hover:text-foreground',
             )}
           >
-            <Icon aria-hidden className="size-4" />
+            <Icon aria-hidden className={cn('size-4', value === key && 'm-bell-ring')} />
             {t(key)}
           </button>
         ))}

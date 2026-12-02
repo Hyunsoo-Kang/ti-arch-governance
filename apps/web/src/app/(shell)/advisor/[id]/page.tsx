@@ -18,6 +18,7 @@ export default async function AdviceRequestPage({ params }: { params: Promise<{ 
         image={HERO.advisorDetail}
         title={t('title')}
         lead={t('lead')}
+        compact
       />
       <RequestView initial={request} divisions={divisions} />
     </main>

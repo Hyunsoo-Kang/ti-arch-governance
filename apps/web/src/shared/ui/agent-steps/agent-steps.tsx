@@ -181,11 +181,14 @@ export function AgentSteps({
   labels,
   collapseWhenDone = true,
   className,
+  listClassName,
 }: {
   steps: AgentStep[]
   labels: AgentStepsLabels
   collapseWhenDone?: boolean
   className?: string
+  /** 단계 목록(ol)에 덧붙일 클래스. 긴 기록을 스크롤로 가둘 때 */
+  listClassName?: string
 }) {
   const listId = useId()
   const allDone = isAllDone(steps)
@@ -263,7 +266,7 @@ export function AgentSteps({
         }}
         inert={!open}
       >
-        <ol className="min-h-0 overflow-hidden pt-2">
+        <ol className={cn('min-h-0 overflow-hidden pt-2', listClassName)}>
           {steps.map((step, i) => {
             const t = times[step.id]
             const last = i === steps.length - 1

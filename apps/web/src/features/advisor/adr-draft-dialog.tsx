@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert, Field, Input } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
@@ -25,6 +26,7 @@ export function AdrDraftDialog({
   open: controlled,
   onOpenChange,
   initialKeys,
+  triggerClassName,
 }: {
   requestId: string
   advice: Advice
@@ -33,6 +35,7 @@ export function AdrDraftDialog({
   onOpenChange?: (open: boolean) => void
   /** 미리 고를 주장 key. 새 배열이 오면 고른 것을 바꾼다 */
   initialKeys?: readonly string[]
+  triggerClassName?: string
 }) {
   const t = useTranslations('advisor.apply')
   const problem = useProblemMessage()
@@ -103,7 +106,7 @@ export function AdrDraftDialog({
       }}
     >
       <Dialog.Trigger asChild>
-        <Button type="button" className="rounded-full">
+        <Button type="button" className={cn('rounded-full', triggerClassName)}>
           <FilePlus2 aria-hidden className="size-4" />
           {t('open')}
         </Button>

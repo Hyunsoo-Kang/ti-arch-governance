@@ -2,9 +2,9 @@
 
 import { useTranslations } from 'next-intl'
 import { useMemo } from 'react'
-import type { AgentStepsLabels } from './agent-steps-format'
+import type { AgentStepsLabels } from '@/shared/ui/agent-steps/agent-steps-format'
 import type { ChatAnswerLabels } from './chat-answer'
-import type { StepLabelText } from './step-label'
+import type { StepLabelText } from '@/shared/ui/agent-steps/step-label'
 
 /** 채팅 부품들이 받는 문구 묶음(ko.json `chat`) */
 export function useChatLabels() {
