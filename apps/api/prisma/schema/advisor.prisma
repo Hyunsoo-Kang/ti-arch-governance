@@ -286,6 +286,11 @@ model AiSettings {
   dailyLimit       Int         @default(20) @map("daily_limit")
   chatDailyLimit   Int         @default(50) @map("chat_daily_limit")
   layoutEnabled    Boolean     @default(true) @map("layout_enabled")
+  /// 011 보정 판정 기능별 켬/끔(키가 없으면 켜져 있어도 동작하지 않음)
+  judgeClaims      Boolean     @default(true) @map("judge_claims")
+  judgeScope       Boolean     @default(true) @map("judge_scope")
+  judgeAdrCheck    Boolean     @default(true) @map("judge_adr_check")
+  judgeCompliance  Boolean     @default(true) @map("judge_compliance")
   version          Int         @default(0)
   updatedBy        String?     @map("updated_by") @db.Uuid
   updatedAt        DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz

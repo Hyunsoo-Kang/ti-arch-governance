@@ -41,6 +41,8 @@ import { LocalStorage, NoStorage } from './infrastructure/local-storage.js'
 import { ScriptedModel } from './infrastructure/scripted-model.js'
 import { AiSdkModel } from './infrastructure/ai-sdk-model.js'
 import { VercelRunner } from './infrastructure/vercel-runner.js'
+import { NoJudge, TypeSafeJudge } from './infrastructure/typesafe-judge.js'
+import { JUDGE } from './application/judge.js'
 import { DevStorageController } from './presentation/dev-storage.controller.js'
 
 /** AI 아키텍처 권고·초안 점검(007)과 모든 화면의 AI 채팅(008): 요청·에이전트 조사·인용 검증·첨부·출처·설정·채팅 */
@@ -97,6 +99,12 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
               anthropic: config.ANTHROPIC_API_KEY,
               google: config.GOOGLE_GENERATIVE_AI_API_KEY,
             }),
+    },
+    {
+      provide: JUDGE,
+      inject: [APP_CONFIG],
+      useFactory: (config: AppConfig) =>
+        config.AI_PROVIDER === 'scripted' ? new NoJudge() : new TypeSafeJudge(config.TYPESAFE_API_KEY),
     },
     {
       provide: OBJECT_STORAGE,

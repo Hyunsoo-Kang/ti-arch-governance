@@ -44,6 +44,8 @@ export const configSchema = z
     AI_PROVIDER: z.enum(['live', 'scripted']).default('live'),
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
+    /** 011 보정 판정(TypeSafe Jev). 비우면 판정 없이 기존 동작 */
+    TYPESAFE_API_KEY: z.string().min(1).optional(),
     /** 첨부 저장소. 비우면 첨부를 받지 않는다(텍스트 권고는 동작) */
     OBJECT_STORAGE: z.enum(['supabase', 'local']).optional(),
     SUPABASE_URL: z.url().optional(),
