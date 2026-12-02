@@ -12,9 +12,10 @@ const WORD = [340, 26] as const
 const WORD_GAP_MS = 70
 const PAD_X = 14
 const PAD_Y = 9
-/** 생각 중 알약(Goo thinking) 크기 */
-const PILL_W = 64
-const PILL_H = 40
+/** 생각 중 알약: Goo thinking(64×40)을 3/4로 줄여 대화 글자 크기에 맞춘다 */
+const PILL_SCALE = 0.75
+const PILL_W = 64 * PILL_SCALE
+const PILL_H = 40 * PILL_SCALE
 
 interface Labels {
   thinking: string
@@ -185,14 +186,30 @@ export function StreamingReply({
   }
 
   return (
-    <div className={cn('w-full', className)}>
+    <div className={cn('relative w-full', className)}>
+      {opened ? null : (
+        <span
+          aria-hidden
+          className={cn(
+            'm-shine pointer-events-none absolute top-0 text-xs leading-[30px] font-semibold whitespace-nowrap transition-opacity duration-300',
+            merging ? 'opacity-0' : 'opacity-100',
+          )}
+          style={{ left: PILL_W + 10 }}
+        >
+          {labels.thinking}
+        </span>
+      )}
       <div
         ref={bubbleRef}
         aria-hidden
         className="relative overflow-hidden rounded-[20px] rounded-tl-md bg-surface-2/70 text-foreground will-change-[width,height]"
         style={{ height: PILL_H, width: PILL_W }}
       >
-        {opened ? null : <GooDots merging={merging} onMerged={() => setOpened(true)} />}
+        {opened ? null : (
+          <span className="absolute inset-0 origin-top-left" style={{ transform: `scale(${PILL_SCALE})` }}>
+            <GooDots merging={merging} onMerged={() => setOpened(true)} />
+          </span>
+        )}
         <div
           ref={innerRef}
           className="absolute top-[9px] left-[14px] flex flex-col gap-1.5 text-sm leading-[22px]"

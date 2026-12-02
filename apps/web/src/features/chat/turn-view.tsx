@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
+import { cn } from '@/shared/lib/cn'
 import { LikeBurst } from '@/shared/ui/motion/like-burst'
 import { type AgentStep, AgentSteps } from './agent-steps'
 import { ChatAnswer } from './chat-answer'
@@ -38,6 +39,7 @@ export function TurnView({
   const showAnswer = !live.current || revealed
   const masked = Object.values(turn.redactions).reduce((a, b) => a + b, 0)
   const saved = turn.turn
+  const thinkingOnly = steps.length === 0 && !(showAnswer && saved?.answer) && turn.status === 'streaming'
   const feedback = async (value: 'helpful' | 'not_helpful') => {
     if (!saved) return
     const next = saved.feedback === value ? null : value
@@ -60,7 +62,15 @@ export function TurnView({
           <span className="text-[11px] text-muted">{t('panel.redacted', { n: masked })}</span>
         ) : null}
       </div>
-      <div className="flex flex-col gap-2 rounded-2xl rounded-bl-md border bg-background px-3.5 py-3">
+      <div
+        className={cn(
+          'flex flex-col gap-2 transition-[padding,border-color,background-color] duration-300',
+          // 점만 보이는 동안은 카드 없이 작은 알약만 둔다
+          thinkingOnly
+            ? 'border border-transparent'
+            : 'rounded-2xl rounded-bl-md border bg-background px-3.5 py-3',
+        )}
+      >
         {steps.length > 0 ? (
           <AgentSteps steps={steps} labels={labels.steps} collapseWhenDone={turn.status !== 'streaming'} />
         ) : null}

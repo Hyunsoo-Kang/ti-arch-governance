@@ -642,3 +642,23 @@
     animation: none;
   }
 }
+
+/* 생각 중 글자: 밝은 띠가 왼쪽으로 지나간다(designbookmark "Streaming reply" think, 1.4초) */
+@keyframes shine {
+  to {
+    background-position: -200% 0;
+  }
+}
+.m-shine {
+  background: linear-gradient(90deg, var(--muted) 20%, var(--foreground) 50%, var(--muted) 80%) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 1.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-shine {
+    animation: none;
+    color: var(--muted);
+  }
+}
