@@ -1,0 +1,316 @@
+openapi: 3.1.0
+info:
+  title: TI Architecture Governance API - AI 채팅(chat)
+  version: 0.8.0
+  description: |
+    설계 단계 계약이다. 001~007 contracts/openapi.yaml에 더해지는 경로만 적는다(Problem·Id·007 Citation 모양 재사용).
+    질문 접수는 응답을 SSE로 흘린다(research R1). 흐름이 끊기면 GET /chat/turns/{id}를 1초 간격으로 폴링한다.
+    답 본문 스키마는 data-model `chat@1`. removed 인용은 ref를 싣지 않고 개수만 싣는다(007 R5와 같음).
+    문제 유형: ai-disabled(503), ai-quota-exceeded(429, data.resetsAt), ai-busy(409: 같은 대화 진행 중 또는 동시 2개 초과).
+    구현 후에는 @nestjs/swagger가 생성한 apps/api/src/openapi.json이 기준이다.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+tags:
+  - name: chat
+  - name: advisor-admin
+
+paths:
+  /chat/conversations:
+    get:
+      tags: [chat]
+      summary: 내 대화 목록(보관 제외, 최근순)과 오늘 사용량 (FR-016, FR-023)
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: before, in: query, description: 이 시각 이전(lastTurnAt) 커서, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, usage]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ConversationSummary' } }
+                  usage: { $ref: '#/components/schemas/ChatUsage' }
+  /chat/conversations/{id}:
+    get:
+      tags: [chat]
+      summary: 대화 하나와 모든 질문·답 (FR-016). 본인·audit.read만, 아니면 404
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Conversation' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /chat/conversations/{id}/archive:
+    post:
+      tags: [chat]
+      summary: 보관(목록에서 숨김, 삭제 아님) (FR-017). 본인만
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: 보관함 }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /chat/turns:
+    post:
+      tags: [chat]
+      summary: 질문 접수 + 답 흘려 보내기 (FR-003~FR-009). conversationId가 없으면 새 대화를 만든다
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              additionalProperties: false
+              properties:
+                conversationId: { type: string, format: uuid }
+                question: { type: string, minLength: 1, maxLength: 4000 }
+                context:
+                  type: array
+                  maxItems: 3
+                  items: { $ref: '#/components/schemas/ChatContextInput' }
+      responses:
+        '200':
+          description: |
+            SSE. 이벤트 순서: turn(1) → step*·delta* (섞여 옴) → answer(1) 또는 error(1). 15초마다 `: ping`.
+            각 이벤트의 data는 JSON(ChatStreamEvent). 연결이 끊겨도 서버는 끝까지 만들고 저장한다.
+          content:
+            text/event-stream:
+              schema: { $ref: '#/components/schemas/ChatStreamEvent' }
+        '404': { description: 대화가 없거나 남의 것, $ref: '#/components/responses/Problem' }
+        '409': { description: ai-busy, $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { description: ai-quota-exceeded, $ref: '#/components/responses/Problem' }
+        '503': { description: ai-disabled, $ref: '#/components/responses/Problem' }
+  /chat/turns/{id}:
+    get:
+      tags: [chat]
+      summary: 질문 하나의 지금 상태(폴링·다시 열기). 진행 중이면 지금까지의 글·단계
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/ChatTurn' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /chat/turns/{id}/stop:
+    post:
+      tags: [chat]
+      summary: 진행 중인 답 멈추기 (FR-009). 이미 끝났으면 그대로 204
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: 멈춤 요청 기록 }
+        '404': { $ref: '#/components/responses/Problem' }
+  /chat/turns/{id}/feedback:
+    put:
+      tags: [chat]
+      summary: 답 평가 (FR-026). null이면 지움
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value: { type: [string, 'null'], enum: [helpful, not_helpful, null] }
+      responses:
+        '204': { description: 저장 }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /chat/context:
+    get:
+      tags: [chat]
+      summary: 맥락 칩 풀기 (FR-010~FR-013). 볼 수 없으면 404(존재 비노출)
+      parameters:
+        - { name: kind, in: query, required: true, schema: { type: string, enum: [artifact, project, system] } }
+        - name: ref
+          in: query
+          required: true
+          description: artifact는 CODE 또는 CODE@vN, project는 {div}/{code}, system은 id
+          schema: { type: string, maxLength: 80 }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/ChatContextChip' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /admin/ai/settings:
+    get:
+      tags: [advisor-admin]
+      summary: 007 그대로. 응답 AiSettings에 chatDailyLimit(1~500, 기본 50) 추가 (FR-023)
+    put:
+      tags: [advisor-admin]
+      summary: 007 그대로. 요청 본문에 chatDailyLimit 선택 필드 추가
+  /admin/ai/metrics:
+    get:
+      tags: [advisor-admin]
+      summary: 007 그대로. 응답에 chat 묶음 추가 (FR-025)
+      description: |
+        chat: { turns, completed, stopped, failed, failureRate, avgVerifiedRate, avgMs, helpfulRate }
+
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: tig_session }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Problem:
+      description: RFC 9457
+      content: { application/problem+json: { schema: { type: object } } }
+  schemas:
+    ChatUsage:
+      type: object
+      required: [todayUsed, dailyLimit, resetsAt]
+      properties:
+        todayUsed: { type: integer }
+        dailyLimit: { type: integer }
+        resetsAt: { type: string, format: date-time, description: 다음 KST 자정 }
+    ConversationSummary:
+      type: object
+      required: [id, title, turnCount, lastTurnAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        turnCount: { type: integer }
+        lastTurnAt: { type: string, format: date-time }
+        streaming: { type: boolean, description: 진행 중 질문이 있는지 }
+    Conversation:
+      allOf:
+        - $ref: '#/components/schemas/ConversationSummary'
+        - type: object
+          required: [turns, archived]
+          properties:
+            archived: { type: boolean }
+            turns: { type: array, items: { $ref: '#/components/schemas/ChatTurn' } }
+    ChatContextInput:
+      type: object
+      required: [kind, ref]
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [artifact, project, system] }
+        ref: { type: string, maxLength: 80 }
+    ChatContextChip:
+      type: object
+      required: [kind, ref, title, draft, transferBlocked]
+      properties:
+        kind: { type: string, enum: [artifact, project, system] }
+        ref: { type: string, description: 'artifact는 CODE@vN으로 정규화' }
+        versionNo: { type: [integer, 'null'] }
+        title: { type: string }
+        status: { type: [string, 'null'], description: 산출물 상태(approved·draft·superseded·deprecated 등) }
+        draft: { type: boolean, description: 승인 전 버전이면 true(근거 인용 불가, FR-013) }
+        transferBlocked: { type: boolean, description: 외부 전송이 꺼진 부문이면 true(맥락으로 보내지 않음, FR-012) }
+    ChatStep:
+      type: object
+      required: [seq, tool, summary, status]
+      properties:
+        seq: { type: integer }
+        tool: { type: string, description: 'search_artifacts·get_artifact·get_project·get_system·check_technologies' }
+        summary: { type: string, description: 사람이 읽는 조건 요약(예: "기준선에서 'CentOS' 검색") }
+        status: { type: string, enum: [running, done, error] }
+        resultCount: { type: [integer, 'null'] }
+        citations: { type: array, items: { type: string }, description: 돌려준 CODE@vN(로그 줄) }
+        durationMs: { type: [integer, 'null'] }
+    ChatCitation:
+      type: object
+      required: [verdict]
+      properties:
+        ref: { type: string, description: removed면 없음 }
+        verdict: { type: string, enum: [verified, superseded, removed] }
+        removedReason: { type: string, enum: [not_found_or_forbidden, not_retrieved, invalid_item, not_approved, malformed] }
+        currentVersionNo: { type: integer }
+        title: { type: string }
+    ChatBlock:
+      type: object
+      required: [key, kind, depth, ordered, text, citations, opinion, grounded, technologyVerdicts]
+      properties:
+        key: { type: string }
+        kind: { type: string, enum: [heading, paragraph, list_item, quote, code] }
+        depth: { type: integer }
+        ordered: { type: boolean }
+        text: { type: string }
+        citations: { type: array, items: { $ref: '#/components/schemas/ChatCitation' } }
+        opinion: { type: boolean }
+        grounded: { type: boolean }
+        technologyVerdicts:
+          type: array
+          items:
+            type: object
+            required: [name, verdict]
+            properties:
+              name: { type: string }
+              verdict: { type: string, enum: [standard, allowed, assess, sunset, sunset_overdue, forbidden] }
+              item: { type: [string, 'null'] }
+    ChatAnswer:
+      type: object
+      required: [blocks, stats]
+      properties:
+        blocks: { type: array, items: { $ref: '#/components/schemas/ChatBlock' } }
+        stats:
+          type: object
+          required: [total, verified, removed]
+          properties:
+            total: { type: integer }
+            verified: { type: integer }
+            removed: { type: integer }
+    ChatTurn:
+      type: object
+      required: [id, conversationId, seq, status, question, redactions, context, steps, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        conversationId: { type: string, format: uuid }
+        seq: { type: integer }
+        status: { type: string, enum: [streaming, completed, stopped, failed] }
+        failure: { type: [string, 'null'], enum: [timeout, provider_error, invalid_output, disabled, null] }
+        question: { type: string, description: 본인에게는 원문, 감사자에게는 가린 글 }
+        redactions: { type: object, additionalProperties: { type: integer } }
+        context: { type: array, items: { $ref: '#/components/schemas/ChatContextChip' } }
+        steps: { type: array, items: { $ref: '#/components/schemas/ChatStep' } }
+        draftText: { type: [string, 'null'], description: 진행 중일 때 지금까지의 글(인용 토큰 포함) }
+        answer: { oneOf: [{ $ref: '#/components/schemas/ChatAnswer' }, { type: 'null' }] }
+        technologyFacts:
+          type: array
+          items:
+            type: object
+            required: [name, verdict]
+            properties:
+              name: { type: string }
+              verdict: { type: string }
+              item: { type: [string, 'null'] }
+              successors: { type: array, items: { type: string } }
+        verifiedRate: { type: [number, 'null'] }
+        limitReached: { type: boolean }
+        feedback: { type: [string, 'null'], enum: [helpful, not_helpful, null] }
+        createdAt: { type: string, format: date-time }
+        finishedAt: { type: [string, 'null'], format: date-time }
+    ChatStreamEvent:
+      description: SSE data(JSON). event 이름 = type
+      oneOf:
+        - type: object
+          required: [type, turnId, conversationId, seq, context, redactions]
+          properties:
+            type: { const: turn }
+            turnId: { type: string, format: uuid }
+            conversationId: { type: string, format: uuid }
+            seq: { type: integer }
+            context: { type: array, items: { $ref: '#/components/schemas/ChatContextChip' } }
+            redactions: { type: object, additionalProperties: { type: integer } }
+        - type: object
+          required: [type, step]
+          properties:
+            type: { const: step }
+            step: { $ref: '#/components/schemas/ChatStep' }
+        - type: object
+          required: [type, text]
+          properties:
+            type: { const: delta }
+            text: { type: string, description: 이어 붙일 글 조각(인용 토큰 포함 가능) }
+        - type: object
+          required: [type, turn]
+          properties:
+            type: { const: answer }
+            turn: { $ref: '#/components/schemas/ChatTurn' }
+        - type: object
+          required: [type, failure, message]
+          properties:
+            type: { const: error }
+            failure: { type: string, enum: [timeout, provider_error, invalid_output, disabled] }
+            message: { type: string }
