@@ -3800,7 +3800,9 @@
       "chatDailyLimit": "사용자별 하루 채팅 질문 수",
       "chatDailyLimitHint": "1~500회, 권고와 따로 셉니다",
       "chatDecrease": "채팅 한도 줄이기",
-      "chatIncrease": "채팅 한도 늘리기"
+      "chatIncrease": "채팅 한도 늘리기",
+      "layoutEnabled": "AI 배치 사용",
+      "layoutEnabledHint": "켜면 권고마다 AI가 결과 화면의 순서·강조를 정합니다. 끄면 배치 호출 없이 기본 배치로 보입니다. 내용은 어느 쪽이든 검증된 권고입니다."
     },
     "metrics": {
       "range": "기간",
@@ -3823,7 +3825,99 @@
         "stopped": "멈춘 답",
         "avg": "평균 답 시간",
         "seconds": "{n}초"
+      },
+      "layout": {
+        "group": "AI 배치",
+        "surfaces": "결과 화면",
+        "rate": "AI 배치 사용률",
+        "fallback": "기본 배치로 떨어진 사유",
+        "dropped": "버린 컴포넌트",
+        "none": "없음",
+        "reason": {
+          "disabled": "꺼짐",
+          "empty": "빈 배치",
+          "invalid": "검사 실패",
+          "timeout": "시간 초과",
+          "provider_error": "호출 실패",
+          "legacy": "이전 권고",
+          "unknown_component": "모르는 컴포넌트",
+          "unknown_property": "모르는 속성",
+          "bad_reference": "없는 참조",
+          "bad_claim": "없는 주장",
+          "bad_label": "쓸 수 없는 글",
+          "bad_action": "모르는 동작",
+          "forbidden_action": "권한 없는 동작",
+          "duplicate_claim": "중복 주장",
+          "limit": "한도 초과"
+        }
       }
+    },
+    "surface": {
+      "viewLabel": "결과 보기 방식",
+      "view": {
+        "ai": "AI 배치",
+        "basic": "기본 보기"
+      },
+      "viewCaption": {
+        "ai": "요구사항에 맞춰 AI가 순서·강조를 정했습니다. 내용은 모두 검증된 권고입니다.",
+        "basic": "007 다섯 구역 순서로 봅니다."
+      },
+      "basicBadge": "기본 보기",
+      "fallbackReason": {
+        "disabled": "AI 배치가 꺼져 있어 기본 배치로 보입니다.",
+        "empty": "AI가 쓸 수 있는 배치를 내지 않아 기본 배치로 보입니다.",
+        "invalid": "AI 배치가 검사를 통과하지 못해 기본 배치로 보입니다.",
+        "timeout": "AI 배치가 시간 안에 끝나지 않아 기본 배치로 보입니다.",
+        "provider_error": "AI 배치 호출이 실패해 기본 배치로 보입니다.",
+        "legacy": "이 기능 전에 만든 권고라 기본 배치로 보입니다."
+      },
+      "unsupported": "이 화면 판을 그릴 수 없어 기본 보기로 보입니다.",
+      "eyebrow": "RECOMMENDATION",
+      "sections": {
+        "summary": "요약",
+        "principles": "적용할 원칙",
+        "technologies": "기술 판정",
+        "decisions": "참고할 결정",
+        "similar": "유사 시스템 리뷰·판정",
+        "risks": "리스크와 확인할 질문",
+        "remaining": "나머지 항목",
+        "other": "권고"
+      },
+      "count": "{n}건",
+      "empty": "보일 항목이 없습니다.",
+      "table": {
+        "technology": "기술",
+        "stance": "입장",
+        "verdict": "기준선 판정",
+        "citations": "근거",
+        "risk": "리스크",
+        "confidence": "확신도",
+        "rationale": "판단 근거",
+        "noVerdict": "판정 없음",
+        "noCitation": "인용 없음",
+        "more": "판단 근거 보기"
+      },
+      "alternatives": {
+        "avoid": "피할 기술",
+        "to": "대체 후보",
+        "none": "권장된 대체 기술이 없습니다. 기준선 항목에서 후속 기술을 확인하세요.",
+        "verdictItem": "기준선 항목"
+      },
+      "questions": "확인할 질문",
+      "highlight": "강조",
+      "button": {
+        "open_adr_draft": "ADR 초안 만들기",
+        "add_ground": "근거로 넣기",
+        "regenerate": "다시 생성",
+        "feedback": "평가하기"
+      },
+      "actions": "다음 할 일",
+      "addGroundCopied": "인용 {n}개를 복사했습니다. 리뷰·ADR 초안 편집 화면의 근거에 붙여 넣으세요.",
+      "addGroundNone": "넣을 수 있는 확인된 인용이 없습니다.",
+      "regenerateTitle": "권고를 다시 생성할까요?",
+      "regenerateLead": "같은 요구사항으로 새 권고를 만듭니다. 지금 권고는 그대로 남고, 하루 요청 한도에 1회로 셉니다.",
+      "regenerateConfirm": "다시 생성",
+      "cancel": "취소"
     }
   },
   "projects": {

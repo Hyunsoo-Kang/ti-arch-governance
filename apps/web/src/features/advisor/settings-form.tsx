@@ -48,6 +48,7 @@ export function SettingsForm({ initial }: { initial: Settings }) {
             fallbackModel: form.fallbackProvider ? form.fallbackModel : null,
             dailyLimit: form.dailyLimit,
             chatDailyLimit: form.chatDailyLimit,
+            layoutEnabled: form.layoutEnabled,
             divisions: form.divisions.map((d) => ({
               code: d.code as 'FIN',
               externalTransfer: d.externalTransfer,
@@ -74,6 +75,7 @@ export function SettingsForm({ initial }: { initial: Settings }) {
     (form.fallbackModel ?? '') !== (settings.fallbackModel ?? ''),
     form.dailyLimit !== settings.dailyLimit,
     form.chatDailyLimit !== settings.chatDailyLimit,
+    form.layoutEnabled !== settings.layoutEnabled,
     ...form.divisions.map(
       (d) => d.externalTransfer !== settings.divisions.find((x) => x.code === d.code)?.externalTransfer,
     ),
@@ -109,6 +111,22 @@ export function SettingsForm({ initial }: { initial: Settings }) {
               label={t('enabled')}
               checked={form.enabled}
               onCheckedChange={(enabled) => setForm({ ...form, enabled })}
+            />
+          </div>
+          <div
+            className={cn(
+              'mt-2 flex items-center gap-4 rounded-xl border px-4 py-3.5 transition-colors duration-500',
+              form.layoutEnabled ? 'border-primary/30 bg-primary/5' : 'bg-background',
+            )}
+          >
+            <span className="flex flex-1 flex-col gap-0.5">
+              <span className="text-sm font-bold text-foreground">{t('layoutEnabled')}</span>
+              <span className="text-xs leading-relaxed text-muted">{t('layoutEnabledHint')}</span>
+            </span>
+            <ToggleSwitch
+              label={t('layoutEnabled')}
+              checked={form.layoutEnabled}
+              onCheckedChange={(layoutEnabled) => setForm({ ...form, layoutEnabled })}
             />
           </div>
         </Section>

@@ -19,16 +19,43 @@ type Preview = Schemas['AdrDraftPreviewDto']
 const SECTIONS = ['decisions', 'technologies', 'principles', 'risks', 'similar'] as const
 
 /** 권고 → ADR 초안(US5, FR-017): 고르기 → 미리보기(고칠 수 있음) → 확인해야 만든다 */
-export function AdrDraftDialog({ requestId, advice }: { requestId: string; advice: Advice }) {
+export function AdrDraftDialog({
+  requestId,
+  advice,
+  open: controlled,
+  onOpenChange,
+  initialKeys,
+}: {
+  requestId: string
+  advice: Advice
+  /** 결과 화면 버튼이 열 때(009 FR-013). 없으면 스스로 연다 */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  /** 미리 고를 주장 key. 새 배열이 오면 고른 것을 바꾼다 */
+  initialKeys?: readonly string[]
+}) {
   const t = useTranslations('advisor.apply')
   const problem = useProblemMessage()
   const router = useRouter()
-  const [open, setOpen] = useState(false)
+  const [own, setOwn] = useState(false)
+  const open = controlled ?? own
   const [picked, setPicked] = useState<string[]>([])
   const [preview, setPreview] = useState<Preview | null>(null)
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
   const claims = SECTIONS.flatMap((s) => advice.sections[s])
+  const [seenKeys, setSeenKeys] = useState(initialKeys)
+  if (initialKeys !== seenKeys) {
+    setSeenKeys(initialKeys)
+    if (initialKeys && initialKeys.length > 0) {
+      setPicked(claims.filter((c) => initialKeys.includes(c.key)).map((c) => c.key))
+      setPreview(null)
+    }
+  }
+  const setOpen = (next: boolean) => {
+    if (controlled === undefined) setOwn(next)
+    onOpenChange?.(next)
+  }
 
   async function loadPreview() {
     setError(null)

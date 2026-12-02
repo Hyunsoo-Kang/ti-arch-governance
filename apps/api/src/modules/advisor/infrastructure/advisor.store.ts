@@ -259,6 +259,43 @@ export class AdvisorStore {
     })
   }
 
+  /** 권고 화면 배치(009). 권고 1:1, 다시 만들면 덮어쓴다 */
+  async saveSurface(data: {
+    requestId: string
+    catalogId: string
+    catalogVersion: string
+    components: unknown[]
+    fallbackReason: 'disabled' | 'empty' | 'invalid' | 'timeout' | 'provider_error' | null
+    dropped: Record<string, number>
+    layoutMs: number
+    provider: 'anthropic' | 'google' | null
+    model: string | null
+    promptVersion: string
+  }): Promise<void> {
+    const row = {
+      catalogId: data.catalogId,
+      catalogVersion: data.catalogVersion,
+      components: data.components as Prisma.InputJsonValue,
+      fallback: data.fallbackReason !== null,
+      fallbackReason: data.fallbackReason,
+      componentCount: data.components.length,
+      dropped: data.dropped,
+      layoutMs: data.layoutMs,
+      provider: data.provider,
+      model: data.model,
+      promptVersion: data.promptVersion,
+    }
+    await this.db.client.aiAdviceSurface.upsert({
+      where: { requestId: data.requestId },
+      update: row,
+      create: { requestId: data.requestId, ...row },
+    })
+  }
+
+  surface(requestId: string) {
+    return this.db.client.aiAdviceSurface.findUnique({ where: { requestId } })
+  }
+
   async resolveFinding(
     requestId: string,
     seq: number,

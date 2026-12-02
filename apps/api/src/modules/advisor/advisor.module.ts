@@ -18,6 +18,7 @@ import { AgentRunner } from './application/agent-runner.js'
 import { ArtifactDigests } from './application/artifact-digest.js'
 import { CitationVerifier } from './application/citation-verifier.js'
 import { DraftCheck } from './application/draft-check.js'
+import { LayoutRunner } from './application/layout-runner.js'
 import { RequestNotifier } from './application/request-notifier.js'
 import { RequestQueries } from './application/request.queries.js'
 import { RequestService } from './application/request.service.js'
@@ -78,6 +79,7 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     ArtifactDigests,
     CitationVerifier,
     DraftCheck,
+    LayoutRunner,
     RequestNotifier,
     RequestQueries,
     RequestService,

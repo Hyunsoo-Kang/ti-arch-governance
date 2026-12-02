@@ -413,7 +413,11 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
       const stored = await ownerDb().aiRequest.findUniqueOrThrow({ where: { id } })
       expect(stored.requirementText).not.toContain('010-1234')
       const audits = await ownerDb().auditEntry.findMany({ where: { targetId: id } })
-      expect(audits.map((a) => a.action).sort()).toEqual(['advisor.completed', 'advisor.requested'])
+      expect(audits.map((a) => a.action).sort()).toEqual([
+        'advisor.completed',
+        'advisor.layout',
+        'advisor.requested',
+      ])
       expect(JSON.stringify(audits.map((a) => [a.before, a.after]))).not.toContain('정산 배치')
 
       const trace = (await call('get', `/advisor/requests/${id}/trace`, finTA).expect(200)).body as {
@@ -556,7 +560,7 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
       })
       const result = await read(finTA, created.id)
       expect(result.status).toBe('completed')
-      const sent = scripted.calls.at(-1)?.parts ?? []
+      const sent = scripted.calls.findLast((c) => c.submitTool === 'submit_advice')?.parts ?? []
       expect(sent.some((p) => p.type === 'file' && p.mediaType === 'image/png')).toBe(true)
       const texts = sent.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n')
       expect(texts).toContain(`[파일 ${id} "RFP.pptx" p.2]`)
@@ -584,7 +588,7 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
         attachments: [{ id, sendMode: 'masked_text', confirmedUnmasked: false }],
       })
       await runner.settle()
-      const sent = scripted.calls.at(-1)?.parts ?? []
+      const sent = scripted.calls.findLast((c) => c.submitTool === 'submit_advice')?.parts ?? []
       expect(sent.some((p) => p.type === 'file')).toBe(false)
       expect(sent.some((p) => p.type === 'text' && p.text.includes('요구사항 본문'))).toBe(true)
     })

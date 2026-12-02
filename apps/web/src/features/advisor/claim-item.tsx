@@ -9,7 +9,7 @@ import { citationHref } from '@/shared/lib/citation-href'
 
 type Claim = Schemas['ClaimDto']
 
-const STANCE_TONE: Record<string, string> = {
+export const STANCE_TONE: Record<string, string> = {
   recommend: 'bg-st-accepted/12 text-st-accepted',
   avoid: 'bg-danger/10 text-danger',
   consider: 'bg-st-waiver/12 text-st-waiver',
@@ -19,13 +19,26 @@ const STANCE_TONE: Record<string, string> = {
 export function ClaimItem({
   claim,
   attachmentName,
+  id,
+  className,
 }: {
   claim: Claim
   attachmentName?: (id: string) => string
+  /** 결과 화면 동작이 이 주장으로 옮겨 갈 때 쓰는 앵커(009) */
+  id?: string
+  className?: string
 }) {
   const t = useTranslations('advisor.claim')
   return (
-    <li className={cn('group relative flex gap-4 py-5', !claim.grounded && 'opacity-90')}>
+    <li
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      className={cn(
+        'group relative flex scroll-mt-24 gap-4 py-5 focus:outline-none',
+        !claim.grounded && 'opacity-90',
+        className,
+      )}
+    >
       <span className="w-10 shrink-0 pt-0.5 font-mono text-xs font-bold text-muted">{claim.key}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <p className="text-[15px] leading-relaxed font-bold text-foreground">{claim.statement}</p>
@@ -70,56 +83,78 @@ export function ClaimItem({
           ) : null}
         </div>
         <p className="text-sm leading-relaxed whitespace-pre-line text-muted">{claim.rationale}</p>
-        {claim.citations.length > 0 || claim.sourceRefs.length > 0 || claim.removedCount > 0 ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {claim.citations.map((c) => {
-              const href = citationHref(c.ref)
-              const body = (
-                <>
-                  <span className="font-mono">{c.ref}</span>
-                  {c.title ? (
-                    <span className="max-w-48 truncate font-medium text-muted">{c.title}</span>
-                  ) : null}
-                  {c.verdict === 'superseded' ? (
-                    <span className="rounded-full bg-st-waiver/15 px-1.5 text-[10px] text-st-waiver">
-                      {t('superseded', { n: c.currentVersionNo ?? 0 })}
-                    </span>
-                  ) : null}
-                </>
-              )
-              return href ? (
-                <Link
-                  key={c.ref}
-                  href={href}
-                  target="_blank"
-                  className="inline-flex items-center gap-1.5 rounded-lg border bg-surface px-2 py-1 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-                >
-                  {body}
-                </Link>
-              ) : (
-                <span
-                  key={c.ref}
-                  className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-bold"
-                >
-                  {body}
-                </span>
-              )
-            })}
-            {claim.sourceRefs.map((s) => (
-              <span
-                key={`${s.attachmentId}-${s.page}`}
-                className="inline-flex items-center gap-1 rounded-lg bg-action/10 px-2 py-1 text-xs font-bold text-action"
-              >
-                <FileText aria-hidden className="size-3.5" />
-                {t('source', { file: attachmentName?.(s.attachmentId) ?? t('file'), page: s.page })}
-              </span>
-            ))}
-            {claim.removedCount > 0 ? (
-              <span className="text-[11px] text-muted">{t('removed', { n: claim.removedCount })}</span>
-            ) : null}
-          </div>
-        ) : null}
+        <CitationChips claim={claim} attachmentName={attachmentName} />
       </div>
     </li>
+  )
+}
+
+/** 인용 칩·자료 쪽·제외 수(007과 같은 모양). 009 결과 화면 표에서도 쓴다 */
+export function CitationChips({
+  claim,
+  attachmentName,
+}: {
+  claim: Claim
+  attachmentName?: (id: string) => string
+}) {
+  const t = useTranslations('advisor.claim')
+  if (claim.citations.length === 0 && claim.sourceRefs.length === 0 && claim.removedCount === 0) return null
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {claim.citations.map((c) => {
+        const href = citationHref(c.ref)
+        const body = (
+          <>
+            <span className="font-mono">{c.ref}</span>
+            {c.title ? <span className="max-w-48 truncate font-medium text-muted">{c.title}</span> : null}
+            {c.verdict === 'superseded' ? (
+              <span className="rounded-full bg-st-waiver/15 px-1.5 text-[10px] text-st-waiver">
+                {t('superseded', { n: c.currentVersionNo ?? 0 })}
+              </span>
+            ) : null}
+          </>
+        )
+        return href ? (
+          <Link
+            key={c.ref}
+            href={href}
+            target="_blank"
+            className="inline-flex items-center gap-1.5 rounded-lg border bg-surface px-2 py-1 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+          >
+            {body}
+          </Link>
+        ) : (
+          <span
+            key={c.ref}
+            className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-bold"
+          >
+            {body}
+          </span>
+        )
+      })}
+      {claim.sourceRefs.map((s) => (
+        <span
+          key={`${s.attachmentId}-${s.page}`}
+          className="inline-flex items-center gap-1 rounded-lg bg-action/10 px-2 py-1 text-xs font-bold text-action"
+        >
+          <FileText aria-hidden className="size-3.5" />
+          {t('source', { file: attachmentName?.(s.attachmentId) ?? t('file'), page: s.page })}
+        </span>
+      ))}
+      {claim.removedCount > 0 ? (
+        <span className="text-[11px] text-muted">{t('removed', { n: claim.removedCount })}</span>
+      ) : null}
+    </div>
+  )
+}
+
+/** "근거 없음" 표시(007과 같은 모양) */
+export function UngroundedBadge() {
+  const t = useTranslations('advisor.claim')
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-st-waiver px-2 py-0.5 text-[11px] font-bold text-st-waiver">
+      <AlertTriangle aria-hidden className="size-3" />
+      {t('ungrounded')}
+    </span>
   )
 }

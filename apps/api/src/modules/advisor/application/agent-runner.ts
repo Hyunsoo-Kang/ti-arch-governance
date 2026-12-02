@@ -20,6 +20,7 @@ import {
   type ModelChoice,
   ModelFailure,
 } from './ports.js'
+import { LayoutRunner } from './layout-runner.js'
 import { ADVICE_INSTRUCTIONS, DRAFT_CHECK_INSTRUCTIONS, SCOPING_INSTRUCTIONS } from './prompts.js'
 import { RequestNotifier } from './request-notifier.js'
 import { TechnologyReview } from './technology-review.js'
@@ -57,6 +58,7 @@ export class AgentRunner {
     @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
     @Inject(DraftCheck) private readonly drafts: DraftCheck,
     @Inject(ArtifactDigests) private readonly digests: ArtifactDigests,
+    @Inject(LayoutRunner) private readonly layout: LayoutRunner,
   ) {}
 
   async run(requestId: string): Promise<void> {
@@ -197,6 +199,11 @@ export class AgentRunner {
     await this.verifier.verify(advice, { actor, seen, attachments: files.pages })
     const stats = citationStats(advice)
     await this.store.saveAdvice(request.id, advice, stats)
+    // 완료 전에 배치를 저장한다: 완료된 권고가 잠깐 기본 배치로 보였다 바뀌지 않게(FR-010). 실패해도 던지지 않고 20초 안
+    await this.layout.run(request, advice, stats, {
+      enabled: settings.layoutEnabled,
+      ...this.choices(settings),
+    })
     if (!(await this.store.move(request.id, ['verifying'], 'completed', { finishedAt: new Date() }))) return
     await this.audit.record({
       action: 'advisor.completed',

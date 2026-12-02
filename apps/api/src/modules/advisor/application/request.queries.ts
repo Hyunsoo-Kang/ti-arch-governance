@@ -1,10 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
+import { areasOf, authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { GetArtifactQuery, parseItemCitation } from '../../artifacts/index.js'
-import { allClaims, SECTIONS, type StoredAdvice, type StoredClaim } from '../domain/advice.js'
+import { isProposer } from '../../decisions/index.js'
+import { allClaims, type Section, SECTIONS, type StoredAdvice, type StoredClaim } from '../domain/advice.js'
 import { emptyRedactions, type Redactions } from '../domain/redaction.js'
+import type { ActionName } from '../domain/surface/catalog.js'
+import type { Component } from '../domain/surface/component.js'
+import { defaultLayout } from '../domain/surface/default-layout.js'
+import { type FallbackReason, forViewer, surfaceData, surfaceMessages } from '../domain/surface/view.js'
 import { displayId, isStalled, type RequestStatus } from '../domain/request.js'
 import { AdvisorStore, type RequestRow, requestSelect } from '../infrastructure/advisor.store.js'
 import { kstDayStart } from '../domain/quota.js'
@@ -46,6 +51,20 @@ export class RequestQueries {
       select: { tool: true, returnedCitations: true },
     })
     const examined = new Set(calls.flatMap((c) => c.returnedCitations)).size
+    const adviceView =
+      advice && request.advice
+        ? {
+            summary: advice.summary,
+            scopeNote: advice.scopeNote,
+            noVerifiedGrounds: !allClaims(advice).some((c) => c.grounded),
+            citationTotal: request.advice.citationTotal,
+            citationVerified: request.advice.citationVerified,
+            citationRemoved: request.advice.citationRemoved,
+            sections: Object.fromEntries(
+              SECTIONS.map((s) => [s, advice.sections[s].map((c) => this.claimView(c, changed, auditor))]),
+            ) as Record<Section, (ClaimView & { removed?: unknown })[]>,
+          }
+        : null
     return {
       ...this.summary(request),
       failure: request.failure,
@@ -76,21 +95,54 @@ export class RequestQueries {
       groundsAsOf: request.groundsAsOf?.toISOString() ?? null,
       regenerateOf: request.regenerateOfId,
       feedbackComment: request.feedbackComment,
-      advice:
-        advice && request.advice
-          ? {
-              summary: advice.summary,
-              scopeNote: advice.scopeNote,
-              noVerifiedGrounds: !allClaims(advice).some((c) => c.grounded),
-              citationTotal: request.advice.citationTotal,
-              citationVerified: request.advice.citationVerified,
-              citationRemoved: request.advice.citationRemoved,
-              sections: Object.fromEntries(
-                SECTIONS.map((s) => [s, advice.sections[s].map((c) => this.claimView(c, changed, auditor))]),
-              ),
-            }
+      advice: adviceView,
+      surface:
+        adviceView && request.kind === 'advice' && request.status === 'completed'
+          ? await this.surface(actor, request, adviceView)
           : null,
     }
+  }
+
+  /**
+   * 결과 화면(009 FR-012): 저장된 AI 배치, 없거나 fallback이면 기본 배치. 내용은 지금 조회한 권고(R5)이고
+   * 동작 버튼은 보는 사람 권한으로 다시 거른다(FR-013·FR-014).
+   */
+  private async surface(
+    actor: Subject,
+    request: RequestRow,
+    advice: {
+      summary: string
+      scopeNote: string | null
+      citationTotal: number
+      citationVerified: number
+      citationRemoved: number
+      sections: Record<Section, ClaimView[]>
+    },
+  ) {
+    const data = surfaceData(advice, {
+      total: advice.citationTotal,
+      verified: advice.citationVerified,
+      removed: advice.citationRemoved,
+    })
+    const row = await this.store.surface(request.id)
+    const reason: FallbackReason | null = row ? (row.fallbackReason ?? null) : 'legacy'
+    const components = row && !reason ? (row.components as unknown as Component[]) : defaultLayout(data)
+    return surfaceMessages(
+      request.id,
+      forViewer(components, (a) => this.can(actor, request, a)),
+      data,
+      {
+        fallback: reason !== null,
+        fallbackReason: reason,
+      },
+    )
+  }
+
+  /** 결과 화면 동작 권한. 반영 API(applications)가 요청자만 받으므로 모두 요청자 기준 */
+  private can(actor: Subject, request: RequestRow, action: ActionName): boolean {
+    if (request.requesterId !== actor.userId) return false
+    if (action === 'open_adr_draft') return areasOf(actor).length > 0 || isProposer(actor)
+    return true
   }
 
   /** 이력(FR-020): 본인 것만. requesterId는 audit.read만 */

@@ -29,5 +29,6 @@
 | [0023](0023-ai-provider-and-agent-execution.md) | AI 제공자를 추상화하고 에이전트는 도구·제출 도구로 waitUntil 안에서 돈다 | Accepted |
 | [0024](0024-object-storage.md) | 첨부 파일은 Supabase Storage 비공개 버킷에 둔다 | Accepted |
 | [0025](0025-ai-chat-streaming.md) | AI 채팅 답은 접수 응답으로 SSE를 흘리고 진행은 DB에 남긴다 | Accepted |
+| [0026](0026-a2ui-advice-surface.md) | 권고 결과 화면은 A2UI v1.0 + 자체 렌더러 + 거버넌스 카탈로그 | Accepted |
 
 새 ADR은 다음 번호로 만들고, 결정을 바꿀 때는 기존 ADR을 고치지 않고 새 ADR로 대체(Superseded)한다.

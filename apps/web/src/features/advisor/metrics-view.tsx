@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
+import { cn } from '@/shared/lib/cn'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { LoadingStatus } from '@/shared/ui/skeleton'
 
@@ -52,6 +53,20 @@ export function MetricsView() {
         ],
       ]
     : []
+  const reasons = (counts: Record<string, number> | undefined) => {
+    const list = Object.entries(counts ?? {}).filter(([, n]) => n > 0)
+    return list.length === 0
+      ? t('layout.none')
+      : list.map(([k, n]) => `${t.has(`layout.reason.${k}`) ? t(`layout.reason.${k}`) : k} ${n}`).join(' · ')
+  }
+  const layoutTiles: [string, string][] = m
+    ? [
+        [t('layout.surfaces'), String(m.layout.surfaces)],
+        [t('layout.rate'), pct(m.layout.aiLayoutRate)],
+        [t('layout.fallback'), reasons(m.layout.fallbackByReason)],
+        [t('layout.dropped'), reasons(m.layout.droppedByReason)],
+      ]
+    : []
   const max = Math.max(1, ...(m?.daily.map((d) => d.requests) ?? [1]))
   return (
     <div className="flex flex-col gap-6">
@@ -68,6 +83,7 @@ export function MetricsView() {
           {[
             [t('adviceGroup'), tiles],
             [t('chat.group'), chatTiles],
+            [t('layout.group'), layoutTiles],
           ].map(([title, list]) => (
             <section key={title as string} className="flex flex-col gap-2">
               <h3 className="text-sm font-black text-brand">{title as string}</h3>
@@ -75,7 +91,15 @@ export function MetricsView() {
                 {(list as [string, string][]).map(([label, value]) => (
                   <div key={label} className="flex flex-col gap-1 bg-background px-5 py-4">
                     <dt className="text-xs font-bold text-muted">{label}</dt>
-                    <dd className="text-2xl font-black text-foreground tabular-nums">{value}</dd>
+                    <dd
+                      className={cn(
+                        'font-black text-foreground tabular-nums',
+                        // 사유별 목록처럼 긴 값은 작게 줄여 칸을 넘치지 않게 한다
+                        value.length > 12 ? 'text-sm leading-relaxed' : 'text-2xl',
+                      )}
+                    >
+                      {value}
+                    </dd>
                   </div>
                 ))}
               </dl>

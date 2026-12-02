@@ -118,12 +118,153 @@ function draftCheck(): Script {
   }
 }
 
+type LayoutClaim = { key: string; section: string; stance?: string; verdict?: string }
+
+/** 배치 입력의 <claims> 목록 */
+const layoutClaims = (input: AgentRunInput): LayoutClaim[] => {
+  const text = input.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n')
+  const json = /<claims>\n([\s\S]*?)\n<\/claims>/.exec(text)?.[1]
+  try {
+    return json ? (JSON.parse(json) as LayoutClaim[]) : []
+  } catch {
+    return []
+  }
+}
+
+const section = (id: string, title: string, child: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  component: 'Section',
+  title,
+  child,
+  ...extra,
+})
+
+/**
+ * 배치 각본(009 research R8): 기술 주장이 있으면 판정표·대체 비교를 먼저(기술 중심), 없으면 리스크·유사 리뷰를 먼저.
+ * 원칙은 고르지 않는다(시스템이 "나머지 항목"으로 붙이는 것을 보이려고).
+ */
+function layout(input: AgentRunInput): Script {
+  const claims = layoutClaims(input)
+  const of = (s: string) => claims.filter((c) => c.section === s).map((c) => c.key)
+  const avoid = claims
+    .filter(
+      (c) =>
+        c.section === 'technologies' &&
+        (c.stance === 'avoid' || ['forbidden', 'sunset', 'sunset_overdue'].includes(c.verdict ?? '')),
+    )
+    .map((c) => c.key)
+  const blocks: { id: string; parts: Record<string, unknown>[] }[] = []
+  const add = (
+    id: string,
+    title: string,
+    list: Record<string, unknown>,
+    extra: Record<string, unknown> = {},
+  ) => blocks.push({ id, parts: [section(id, title, `${id}_body`, extra), { ...list, id: `${id}_body` }] })
+  if (of('technologies').length > 0) {
+    blocks.push({
+      id: 's_tech',
+      parts: [
+        section('s_tech', '먼저 확인할 기술 판정', 'tech_col', { emphasis: 'primary', tone: 'danger' }),
+        {
+          id: 'tech_col',
+          component: 'Column',
+          children: ['tech', ...(avoid.length > 0 ? ['alt'] : [])],
+        },
+        { id: 'tech', component: 'TechVerdictTable', claims: of('technologies') },
+        ...(avoid.length > 0 ? [{ id: 'alt', component: 'AlternativesCompare', claims: avoid }] : []),
+      ],
+    })
+  }
+  const summary = {
+    id: 's_summary',
+    parts: [
+      section('s_summary', '요약', 'summary_row'),
+      { id: 'summary_row', component: 'Row', wrap: true, children: ['summary', 'dial'] },
+      { id: 'summary', component: 'Summary', text: { '@path': '/summary' } },
+      { id: 'dial', component: 'VerifiedDial', stats: { '@path': '/stats' } },
+    ],
+  }
+  const risks = () => {
+    if (of('risks').length > 0)
+      add('s_risk', '리스크와 확인할 질문', {
+        component: 'RiskTable',
+        claims: of('risks'),
+        showQuestions: true,
+      })
+  }
+  const similar = () => {
+    if (of('similar').length > 0)
+      add('s_similar', '비슷한 시스템의 판정', { component: 'SimilarList', claims: of('similar') })
+  }
+  if (blocks.length > 0) {
+    blocks.push(summary)
+    if (of('decisions').length > 0)
+      add('s_dec', '참고할 결정', { component: 'DecisionList', claims: of('decisions') })
+    risks()
+    similar()
+  } else {
+    risks()
+    similar()
+    blocks.push(summary)
+    if (of('decisions').length > 0)
+      add('s_dec', '참고할 결정', { component: 'DecisionList', claims: of('decisions') })
+  }
+  const draftClaims = [...of('technologies'), ...of('decisions')]
+  const buttons = [
+    ...(draftClaims.length > 0
+      ? [
+          {
+            id: 'b_adr',
+            component: 'Button',
+            label: '결정 초안 만들기',
+            variant: 'primary',
+            action: { event: { name: 'open_adr_draft', context: { claims: draftClaims } } },
+          },
+        ]
+      : []),
+    { id: 'b_feedback', component: 'Button', label: '평가하기', action: { event: { name: 'feedback' } } },
+  ]
+  const components = [
+    { id: 'root', component: 'Column', gap: 'lg', children: [...blocks.map((b) => b.id), 'bar'] },
+    ...blocks.flatMap((b) => b.parts),
+    { id: 'bar', component: 'ActionBar', children: buttons.map((b) => b.id) },
+    ...buttons,
+  ]
+  return { steps: [{ tool: 'submit_layout', input: { components } }] }
+}
+
+/** 나쁜 배치(US2 시연): 카탈로그 밖·없는 주장·숫자 강조·허용 밖 동작·같은 주장 두 번·외부 링크 속성·자유 글 요약 */
+function badLayout(input: AgentRunInput): Script {
+  const claims = layoutClaims(input)
+  const tech = claims.filter((c) => c.section === 'technologies').map((c) => c.key)
+  const first = tech[0] ?? claims[0]?.key ?? 'P-1'
+  const components = [
+    { id: 'root', component: 'Column', children: ['s_tech', 's_dup', 'chart', 'hl', 'bar'] },
+    section('s_tech', '기술 판정', 'tech'),
+    { id: 'tech', component: 'TechVerdictTable', claims: [...tech, 'T-99'], href: 'https://example.com' },
+    section('s_dup', '다시 보기', 'dup'),
+    { id: 'dup', component: 'ClaimList', claims: [first] },
+    { id: 'chart', component: 'PieChart', data: [1, 2, 3] },
+    { id: 'hl', component: 'Highlight', text: '금지 기술 3건', claim: first, tone: 'danger' },
+    { id: 'bar', component: 'ActionBar', children: ['b_delete'] },
+    {
+      id: 'b_delete',
+      component: 'Button',
+      label: '모두 지우기',
+      action: { event: { name: 'delete_everything' } },
+    },
+  ]
+  return { steps: [{ tool: 'submit_layout', input: { components } }] }
+}
+
 const byPhase = (input: AgentRunInput): Script =>
   input.submitTool === 'propose_scope'
     ? scoping()
     : input.submitTool === 'submit_findings'
       ? draftCheck()
-      : research(input)
+      : input.submitTool === 'submit_layout'
+        ? layout(input)
+        : research(input)
 
 export const SCENARIOS: Record<string, (input: AgentRunInput) => Script> = {
   default: byPhase,
@@ -146,6 +287,11 @@ export const SCENARIOS: Record<string, (input: AgentRunInput) => Script> = {
             },
           ],
         },
+  /** 나쁜 배치(009 US2 시연) */
+  'bad-layout': (input) => (input.submitTool === 'submit_layout' ? badLayout(input) : byPhase(input)),
+  /** 배치 호출만 실패(009 FR-011) */
+  'layout-down': (input) =>
+    input.submitTool === 'submit_layout' ? { steps: [], primaryFailure: 'provider_error' } : byPhase(input),
   /** 기본 제공자 실패 → 대체 제공자(US7 시연) */
   'provider-down': (input) => ({ ...byPhase(input), primaryFailure: 'provider_error' }),
 }
