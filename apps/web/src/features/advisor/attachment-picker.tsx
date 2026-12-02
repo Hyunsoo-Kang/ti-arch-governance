@@ -1,13 +1,14 @@
 'use client'
 
 import type { Schemas } from '@tig/api-client'
-import { FileText, Image as ImageIcon, Loader2, Paperclip, Presentation, X } from 'lucide-react'
+import { FileText, Image as ImageIcon, Loader2, Presentation, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useId, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { FileDrop } from '@/shared/ui/motion/file-drop'
+import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
 import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 
 type Attachment = Schemas['AttachmentDto']
@@ -53,14 +54,12 @@ export function AttachmentPicker({
 }) {
   const t = useTranslations('advisor.attach')
   const problem = useProblemMessage()
-  const inputId = useId()
-  const [dragging, setDragging] = useState(false)
   const patch = (key: string, next: Partial<PickedAttachment>) =>
     onChange((list) => list.map((p) => (p.key === key ? { ...p, ...next } : p)))
 
-  async function add(files: FileList | File[]) {
+  async function add(files: File[]) {
     const room = MAX_FILES - value.length
-    for (const file of [...files].slice(0, Math.max(0, room))) {
+    for (const file of files.slice(0, Math.max(0, room))) {
       const key = `${file.name}-${file.size}-${Math.random()}`
       const media = mediaOf(file.name)
       const base: PickedAttachment = {
@@ -99,41 +98,15 @@ export function AttachmentPicker({
 
   return (
     <div className="flex flex-col gap-3">
-      <label
-        htmlFor={inputId}
-        onDragOver={(event) => {
-          event.preventDefault()
-          setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          event.preventDefault()
-          setDragging(false)
-          void add(event.dataTransfer.files)
-        }}
-        className={cn(
-          'flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-6 py-7 text-center transition-colors',
-          dragging ? 'border-primary bg-primary/5' : 'hover:border-primary/60',
-          value.length >= MAX_FILES && 'pointer-events-none opacity-50',
-        )}
+      <FileDrop
+        title={t('drop')}
+        accept={ACCEPT}
+        disabled={value.length >= MAX_FILES}
+        onFiles={(files) => void add(files)}
       >
-        <Paperclip aria-hidden className="size-6 text-primary" />
-        <span className="text-sm font-bold text-foreground">{t('drop')}</span>
-        <span className="text-xs text-muted">{t('limits')}</span>
-        <span className="text-xs text-muted">{t('shapesHint')}</span>
-        <input
-          id={inputId}
-          type="file"
-          multiple
-          accept={ACCEPT}
-          className="sr-only"
-          disabled={value.length >= MAX_FILES}
-          onChange={(event) => {
-            if (event.target.files) void add(event.target.files)
-            event.target.value = ''
-          }}
-        />
-      </label>
+        <span>{t('limits')}</span>
+        <span>{t('shapesHint')}</span>
+      </FileDrop>
       {value.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {value.map((p) => {
@@ -146,7 +119,13 @@ export function AttachmentPicker({
             const textual = a && (a.mediaType === 'pdf' || a.mediaType === 'docx' || a.mediaType === 'pptx')
             const masked = a ? Object.values(a.textRedactions).reduce((x, y) => x + y, 0) : 0
             return (
-              <li key={p.key} className="flex flex-col gap-2 rounded-xl border bg-background px-4 py-3">
+              <li
+                key={p.key}
+                className={cn(
+                  'm-rise flex flex-col gap-2 rounded-xl border bg-background px-4 py-3 transition-colors',
+                  p.state === 'rejected' && 'm-ch-nope border-danger/40',
+                )}
+              >
                 <div className="flex items-center gap-3">
                   <Icon aria-hidden className="size-5 shrink-0 text-muted" />
                   <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{p.name}</span>
@@ -173,25 +152,15 @@ export function AttachmentPicker({
                   </button>
                 </div>
                 {p.state === 'ready' && textual ? (
-                  <div role="radiogroup" aria-label={t('sendMode')} className="flex flex-wrap gap-1.5 pl-8">
-                    {SEND_MODES.map((mode) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        role="radio"
-                        aria-checked={p.sendMode === mode}
-                        onClick={() => patch(p.key, { sendMode: mode, confirmed: false })}
-                        className={cn(
-                          'h-7 rounded-full border px-3 text-xs font-bold transition-colors',
-                          p.sendMode === mode
-                            ? 'border-primary bg-primary/10 text-brand'
-                            : 'text-muted hover:text-foreground',
-                        )}
-                      >
-                        {t(`mode.${mode}`)}
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentedControl
+                    label={t('sendMode')}
+                    size="sm"
+                    tone="soft"
+                    className="pl-8"
+                    value={p.sendMode}
+                    options={SEND_MODES.map((mode) => ({ value: mode, label: t(`mode.${mode}`) }))}
+                    onChange={(sendMode) => patch(p.key, { sendMode, confirmed: false })}
+                  />
                 ) : null}
                 {p.state === 'ready' &&
                 a &&

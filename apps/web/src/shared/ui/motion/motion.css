@@ -596,3 +596,49 @@
     animation: none;
   }
 }
+
+/* 파일 올리기 상자: 파일이 다가오면 화살표가 위아래로 흔들린다(FileDrop) */
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(1px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.m-bob {
+  animation: bob 0.7s ease-in-out infinite;
+}
+/* 진행 중 상태 점: 바깥 고리가 퍼지며 사라진다 */
+@keyframes ping-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.m-ping {
+  animation: ping-ring 1.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+/* 목록 줄이 차례로 올라온다 */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.m-rise {
+  animation: rise-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-bob,
+  .m-ping,
+  .m-rise {
+    animation: none;
+  }
+}

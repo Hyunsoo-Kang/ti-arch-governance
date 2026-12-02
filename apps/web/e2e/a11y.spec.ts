@@ -27,7 +27,7 @@ const SHELL = [
   { path: '/compliance/campaigns', heading: '평가 회차' },
   { path: '/admin/compliance-templates', heading: '평가표' },
   { path: '/projects', heading: '프로젝트' },
-  { path: '/advisor', heading: '내 권고' },
+  { path: '/advisor', heading: '권고 이력' },
   { path: '/advisor/new', heading: '새 아키텍처 권고' },
   { path: '/admin/ai', heading: 'AI 설정' },
 ]

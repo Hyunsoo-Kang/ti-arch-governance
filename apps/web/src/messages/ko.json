@@ -240,7 +240,7 @@
     "newCampaign": "새 회차",
     "advisorGroup": "AI 조언",
     "advisorNew": "새 권고",
-    "advisorHistory": "내 권고",
+    "advisorHistory": "권고 이력",
     "projects": "프로젝트",
     "aiSettings": "AI 설정"
   },
@@ -3500,7 +3500,24 @@
       "usage": "오늘 {used}/{limit}회 사용",
       "submit": "권고 받기",
       "sent": "요청했습니다",
-      "files": "자료 파일(선택)"
+      "files": "자료 파일(선택)",
+      "scope": "조사 범위",
+      "scopeHint": "부문을 고르면 그 부문의 기준선·원칙을 우선 찾습니다.",
+      "areaName": {
+        "AA": "애플리케이션",
+        "TA": "기술",
+        "DA": "데이터"
+      },
+      "areasHint": "고르지 않으면 세 영역을 모두 봅니다.",
+      "check": {
+        "title": "보내기 전 확인",
+        "content": "요구사항이나 파일이 하나 이상 있음",
+        "uploads": "파일 올리기가 끝남",
+        "consent": "원본으로 보내는 파일에 동의함",
+        "limit": "글자 수 한도 안"
+      },
+      "usageLabel": "오늘 사용",
+      "usageOf": "하루 {limit}회 중"
     },
     "request": {
       "title": "아키텍처 권고",
@@ -3616,12 +3633,12 @@
       "ms": "{n}ms"
     },
     "list": {
-      "eyebrow": "MY ADVICE",
-      "title": "내 권고",
+      "eyebrow": "ADVICE HISTORY",
+      "title": "권고 이력",
       "lead": "요청한 권고와 초안 점검을 최신순으로 봅니다.",
       "new": "새 권고",
       "all": "전체",
-      "caption": "내 권고 목록",
+      "caption": "권고 이력 목록",
       "loading": "권고를 불러오는 중",
       "empty": "아직 요청한 권고가 없습니다.",
       "total": "총 {total}건",
@@ -3644,7 +3661,10 @@
         "scope": "범위",
         "status": "상태",
         "verified": "확인률"
-      }
+      },
+      "usageLabel": "오늘 사용",
+      "usageOf": "하루 {limit}회 중",
+      "open": "열기"
     },
     "attach": {
       "drop": "RFP·제안 자료를 끌어 놓거나 눌러서 고르세요",
@@ -3758,7 +3778,21 @@
       "provider": {
         "anthropic": "Claude(Anthropic)",
         "google": "Gemini(Google)"
-      }
+      },
+      "sections": {
+        "feature": "기능",
+        "model": "모델",
+        "limit": "사용 한도",
+        "transfer": "외부 전송"
+      },
+      "decrease": "한도 줄이기",
+      "increase": "한도 늘리기",
+      "perDay": "회",
+      "unsaved": "저장하지 않은 변경 {n}건",
+      "clean": "변경 없음",
+      "reset": "되돌리기",
+      "transferSummary": "{on}/{total}개 부문 전송 허용",
+      "providerUnconfigured": "키 없음"
     },
     "metrics": {
       "range": "기간",

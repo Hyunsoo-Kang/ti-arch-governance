@@ -3,15 +3,17 @@
 import type { Schemas } from '@tig/api-client'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
+import { cn } from '@/shared/lib/cn'
 import { api } from '@/shared/lib/api/client'
 import { ApiError } from '@/shared/lib/api/problem'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { Alert, Field, Input } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
-import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
-import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
+import { NumberStepper } from '@/shared/ui/motion/number-stepper'
+import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
+import { ToggleSwitch } from '@/shared/ui/motion/toggle-switch'
 
 type Settings = Schemas['AiSettingsDto']
 const NONE = '__none__'
@@ -63,118 +65,236 @@ export function SettingsForm({ initial }: { initial: Settings }) {
     }
   }
 
+  const changed = [
+    form.enabled !== settings.enabled,
+    form.primaryProvider !== settings.primaryProvider,
+    form.primaryModel !== settings.primaryModel,
+    (form.fallbackProvider ?? null) !== (settings.fallbackProvider ?? null),
+    (form.fallbackModel ?? '') !== (settings.fallbackModel ?? ''),
+    form.dailyLimit !== settings.dailyLimit,
+    ...form.divisions.map(
+      (d) => d.externalTransfer !== settings.divisions.find((x) => x.code === d.code)?.externalTransfer,
+    ),
+  ].filter(Boolean).length
+  const allowed = form.divisions.filter((d) => d.externalTransfer).length
+  const providerLabel = (p: (typeof providers)[number]) =>
+    p.disabled ? `${p.label} · ${t('providerUnconfigured')}` : p.label
+
   return (
     <form
-      className="flex max-w-3xl flex-col gap-6 rounded-2xl border bg-surface p-6"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         void save()
       }}
     >
-      <div className="flex items-start gap-3">
-        <SpringCheckbox
-          label={t('enabled')}
-          checked={form.enabled}
-          onCheckedChange={(enabled) => setForm({ ...form, enabled })}
-          className="mt-0.5"
-        />
-        <span className="flex flex-col">
-          <span className="text-sm font-bold text-foreground">{t('enabled')}</span>
-          <span className="text-xs text-muted">{t('enabledHint')}</span>
-        </span>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        <SpringDropdown
-          label={t('primaryProvider')}
-          placeholder={t('primaryProvider')}
-          value={form.primaryProvider}
-          options={providers.filter((p) => !p.disabled)}
-          onChange={(primaryProvider) => setForm({ ...form, primaryProvider })}
-        />
-        <Field label={t('primaryModel')} hint={t('modelHint')}>
-          {(props) => (
-            <Input
-              {...props}
-              maxLength={80}
-              value={form.primaryModel}
-              onChange={(event) => setForm({ ...form, primaryModel: event.target.value })}
-              className="font-mono"
-            />
-          )}
-        </Field>
-        <SpringDropdown
-          label={t('fallbackProvider')}
-          placeholder={t('fallbackProvider')}
-          value={form.fallbackProvider ?? NONE}
-          options={[
-            { value: NONE, label: t('noFallback') },
-            ...providers.filter((p) => !p.disabled && p.value !== form.primaryProvider),
-          ]}
-          onChange={(value) => setForm({ ...form, fallbackProvider: value === NONE ? null : value })}
-        />
-        {form.fallbackProvider ? (
-          <Field label={t('fallbackModel')}>
-            {(props) => (
-              <Input
-                {...props}
-                maxLength={80}
-                value={form.fallbackModel ?? ''}
-                onChange={(event) => setForm({ ...form, fallbackModel: event.target.value })}
-                className="font-mono"
-              />
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <Section className="xl:col-span-2 xl:grid-cols-[160px_minmax(0,1fr)] xl:gap-6" title={t('sections.feature')}>
+          <div
+            className={cn(
+              'flex items-center gap-4 rounded-xl border px-4 py-3.5 transition-colors duration-500',
+              form.enabled ? 'border-primary/30 bg-primary/5' : 'bg-background',
             )}
-          </Field>
-        ) : (
-          <p className="self-end text-xs text-muted">{t('fallbackHint')}</p>
-        )}
-        <Field label={t('dailyLimit')} hint={t('dailyLimitHint')}>
-          {(props) => (
-            <Input
-              {...props}
-              type="number"
-              min={1}
-              max={200}
-              value={form.dailyLimit}
-              onChange={(event) => setForm({ ...form, dailyLimit: Number(event.target.value) })}
-              className="font-mono"
+          >
+            <span className="flex flex-1 flex-col gap-0.5">
+              <span className="text-sm font-bold text-foreground">{t('enabled')}</span>
+              <span className="text-xs leading-relaxed text-muted">{t('enabledHint')}</span>
+            </span>
+            <ToggleSwitch
+              label={t('enabled')}
+              checked={form.enabled}
+              onCheckedChange={(enabled) => setForm({ ...form, enabled })}
             />
-          )}
-        </Field>
-      </div>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-bold text-foreground">{t('transfer')}</legend>
-        <p className="-mt-0.5 text-xs text-muted">{t('transferHint')}</p>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {form.divisions.map((d) => (
-            <li key={d.code} className="flex items-center gap-3 rounded-xl border bg-background px-4 py-2.5">
-              <SpringCheckbox
-                label={t('transferOf', { name: d.name })}
-                checked={d.externalTransfer}
-                onCheckedChange={(on) =>
+          </div>
+        </Section>
+
+        <Section title={t('sections.model')} hint={t('fallbackHint')}>
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-bold text-muted">{t('primaryProvider')}</span>
+              <SegmentedControl
+                label={t('primaryProvider')}
+                value={form.primaryProvider}
+                options={providers.map((p) => ({
+                  value: p.value,
+                  label: providerLabel(p),
+                  disabled: p.disabled,
+                }))}
+                onChange={(primaryProvider) =>
                   setForm({
                     ...form,
-                    divisions: form.divisions.map((x) =>
-                      x.code === d.code ? { ...x, externalTransfer: on } : x,
-                    ),
+                    primaryProvider,
+                    ...(form.fallbackProvider === primaryProvider ? { fallbackProvider: null } : {}),
                   })
                 }
               />
-              <span className="text-sm font-bold">{d.name}</span>
-              <span className="ml-auto text-xs text-muted">
-                {d.externalTransfer ? t('allowed') : t('blocked')}
+            </div>
+            <Field label={t('primaryModel')} hint={t('modelHint')}>
+              {(props) => (
+                <Input
+                  {...props}
+                  maxLength={80}
+                  value={form.primaryModel}
+                  onChange={(event) => setForm({ ...form, primaryModel: event.target.value })}
+                  className="font-mono"
+                />
+              )}
+            </Field>
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-bold text-muted">{t('fallbackProvider')}</span>
+              <SegmentedControl
+                label={t('fallbackProvider')}
+                tone="soft"
+                value={form.fallbackProvider ?? NONE}
+                options={[
+                  { value: NONE, label: t('noFallback') },
+                  ...providers
+                    .filter((p) => p.value !== form.primaryProvider)
+                    .map((p) => ({ value: p.value, label: providerLabel(p), disabled: p.disabled })),
+                ]}
+                onChange={(value) => setForm({ ...form, fallbackProvider: value === NONE ? null : value })}
+              />
+            </div>
+            {form.fallbackProvider ? (
+              <div className="m-rise">
+                <Field label={t('fallbackModel')}>
+                  {(props) => (
+                    <Input
+                      {...props}
+                      maxLength={80}
+                      value={form.fallbackModel ?? ''}
+                      onChange={(event) => setForm({ ...form, fallbackModel: event.target.value })}
+                      className="font-mono"
+                    />
+                  )}
+                </Field>
+              </div>
+            ) : null}
+          </div>
+        </Section>
+
+        <div className="flex flex-col gap-4">
+          <Section title={t('sections.limit')} hint={t('dailyLimitHint')}>
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-background px-4 py-3">
+              <span className="text-sm font-bold text-foreground">{t('dailyLimit')}</span>
+              <NumberStepper
+                label={t('dailyLimit')}
+                value={form.dailyLimit}
+                min={1}
+                max={200}
+                unit={t('perDay')}
+                decreaseLabel={t('decrease')}
+                increaseLabel={t('increase')}
+                onChange={(dailyLimit) => setForm({ ...form, dailyLimit })}
+              />
+            </div>
+          </Section>
+
+          <Section title={t('sections.transfer')} hint={t('transferHint')}>
+            <div className="flex flex-col gap-2">
+              <span className="text-xs text-muted tabular-nums">
+                {t('transferSummary', { on: allowed, total: form.divisions.length })}
               </span>
-            </li>
-          ))}
-        </ul>
-      </fieldset>
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      <div className="flex justify-end">
-        <div className="w-36">
-          <LoadingButton type="submit" state={state} successLabel={t('saved')}>
-            {t('save')}
-          </LoadingButton>
+              <ul className="divide-y overflow-hidden rounded-xl border bg-background">
+                {form.divisions.map((d) => (
+                  <li key={d.code} className="flex items-center gap-3 px-4 py-3">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'size-2 rounded-full transition-colors duration-500',
+                        d.externalTransfer ? 'bg-st-accepted' : 'bg-muted/40',
+                      )}
+                    />
+                    <span className="text-sm font-bold">{d.name}</span>
+                    <span
+                      key={String(d.externalTransfer)}
+                      className={cn(
+                        'm-word ml-auto text-xs',
+                        d.externalTransfer ? 'text-st-accepted' : 'text-muted',
+                      )}
+                    >
+                      {d.externalTransfer ? t('allowed') : t('blocked')}
+                    </span>
+                    <ToggleSwitch
+                      label={t('transferOf', { name: d.name })}
+                      checked={d.externalTransfer}
+                      onCheckedChange={(on) =>
+                        setForm({
+                          ...form,
+                          divisions: form.divisions.map((x) =>
+                            x.code === d.code ? { ...x, externalTransfer: on } : x,
+                          ),
+                        })
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Section>
+        </div>
+      </div>
+
+      <div className="sticky bottom-4 z-20 flex flex-wrap items-center gap-3 rounded-2xl border bg-surface/90 px-5 py-3 shadow-card backdrop-blur">
+        {error ? (
+          <Alert tone="error">{error}</Alert>
+        ) : (
+          <span
+            key={changed}
+            className={cn('m-word text-sm tabular-nums', changed > 0 ? 'font-bold text-brand' : 'text-muted')}
+            aria-live="polite"
+          >
+            {changed > 0 ? t('unsaved', { n: changed }) : t('clean')}
+          </span>
+        )}
+        <div className="ml-auto flex items-center gap-2">
+          {changed > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setForm(settings)
+                setError(null)
+              }}
+              className="h-9 rounded-full px-4 text-sm font-bold text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+            >
+              {t('reset')}
+            </button>
+          ) : null}
+          <div className="w-32">
+            <LoadingButton type="submit" state={state} successLabel={t('saved')}>
+              {t('save')}
+            </LoadingButton>
+          </div>
         </div>
       </div>
     </form>
+  )
+}
+
+/** 왼쪽 제목·설명, 오른쪽 조절기로 나뉜 설정 카드. 넓은 화면에서는 두 열로 놓인다 */
+function Section({
+  title,
+  hint,
+  className,
+  children,
+}: {
+  title: string
+  hint?: string
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <section
+      className={cn(
+        'grid gap-4 rounded-2xl border bg-surface p-6 shadow-card md:grid-cols-[180px_minmax(0,1fr)] md:gap-6 xl:grid-cols-1 xl:gap-4',
+        className,
+      )}
+    >
+      <div className="flex flex-col gap-1">
+        <h2 className="text-sm font-black text-brand">{title}</h2>
+        {hint ? <p className="text-xs leading-relaxed text-muted">{hint}</p> : null}
+      </div>
+      <div>{children}</div>
+    </section>
   )
 }

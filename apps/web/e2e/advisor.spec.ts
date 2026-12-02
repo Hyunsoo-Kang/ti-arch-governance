@@ -113,7 +113,7 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
     await login(page, email, phone)
     const toggle = async (on: boolean) => {
       await page.goto('/admin/ai')
-      const box = page.getByRole('checkbox', { name: 'AI 기능 사용' })
+      const box = page.getByRole('switch', { name: 'AI 기능 사용' })
       if ((await box.getAttribute('aria-checked')) !== String(on)) await box.click()
       await page.getByRole('button', { name: '저장' }).click()
       await expect

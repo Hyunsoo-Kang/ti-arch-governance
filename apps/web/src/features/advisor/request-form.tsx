@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { Sparkles } from 'lucide-react'
+import { Check, Sparkles } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -10,10 +10,13 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Alert } from '@/shared/ui/field'
+import { LetterLimit } from '@/shared/ui/motion/letter-limit'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
 import { AttachmentPicker, needsConsent, type PickedAttachment } from './attachment-picker'
+import { UsageMeter } from './usage-meter'
 
 const MAX = 30_000
 const AUTO = '__auto__'
@@ -76,92 +79,139 @@ export function RequestForm({ divisions }: { divisions: { code: string; name: st
     }
   }
 
+  const checks = [
+    { key: 'content', ok: requirement.trim().length > 0 || readyFiles.length > 0 },
+    { key: 'limit', ok: left >= 0 },
+    { key: 'uploads', ok: !files.some((f) => f.state === 'uploading') },
+    ...(files.some(needsConsent)
+      ? [{ key: 'consent', ok: !files.some((f) => needsConsent(f) && !f.confirmed) }]
+      : []),
+  ] as const
+
   return (
     <form
-      className="flex w-full flex-col gap-6 rounded-2xl border bg-surface p-6 shadow-card"
+      className="grid w-full items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"
       onSubmit={(event) => {
         event.preventDefault()
         if (ready) void submit()
       }}
     >
-      <label className="flex flex-col gap-2">
-        <span className="text-sm font-black text-brand">{t('requirement')}</span>
-        <span className="text-xs text-muted">{t('requirementHint')}</span>
-        <textarea
-          rows={12}
-          value={requirement}
-          maxLength={MAX}
-          onChange={(event) => setRequirement(event.target.value)}
-          placeholder={t('placeholder')}
-          className="w-full resize-y rounded-xl border bg-background px-4 py-3 text-sm leading-7 focus:border-primary focus:outline-none"
-        />
-        <span
-          className={cn('self-end text-xs tabular-nums', left < 500 ? 'text-danger' : 'text-muted')}
-          aria-live="polite"
-        >
-          {t('left', { n: left.toLocaleString() })}
-        </span>
-      </label>
+      <div className="flex flex-col gap-8 rounded-2xl border bg-surface p-6 shadow-card sm:p-8">
+        <section className="flex flex-col gap-3">
+          <StepHeading
+            n={1}
+            htmlFor="advisor-requirement"
+            title={t('requirement')}
+            hint={t('requirementHint')}
+          />
+          <div className="group rounded-xl border bg-background transition-[border-color,box-shadow] duration-300 focus-within:border-primary focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_14%,transparent)]">
+            <textarea
+              id="advisor-requirement"
+              rows={12}
+              value={requirement}
+              maxLength={MAX}
+              onChange={(event) => setRequirement(event.target.value)}
+              placeholder={t('placeholder')}
+              className="block w-full resize-y rounded-t-xl bg-transparent px-4 py-3 text-sm leading-7 focus:outline-none"
+            />
+            <div className="flex items-center justify-end border-t border-dashed px-3 py-2">
+              <LetterLimit
+                used={requirement.length}
+                max={MAX}
+                text={t('left', { n: left.toLocaleString() })}
+              />
+            </div>
+          </div>
+        </section>
 
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-black text-brand">{t('files')}</span>
-        <AttachmentPicker value={files} onChange={setFiles} />
+        <section className="flex flex-col gap-3">
+          <StepHeading n={2} title={t('files')} />
+          <AttachmentPicker value={files} onChange={setFiles} />
+        </section>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <SpringDropdown
-          label={t('division')}
-          placeholder={t('division')}
-          value={division}
-          options={[
-            { value: AUTO, label: t('divisionAuto') },
-            ...divisions.map((d) => ({ value: d.code, label: d.name })),
-          ]}
-          onChange={(value) => {
-            setDivision(value)
-            setProject(null)
-          }}
-        />
-        {division !== AUTO ? (
-          <ProjectSelect divisions={[division]} value={project} onChange={setProject} />
-        ) : (
-          <p className="self-end rounded-xl border border-dashed px-4 py-3 text-xs leading-relaxed text-muted">
-            {t('autoHint')}
-          </p>
-        )}
-      </div>
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-20">
+        <section className="flex flex-col gap-4 rounded-2xl border bg-surface p-5 shadow-card">
+          <StepHeading n={3} title={t('scope')} hint={t('scopeHint')} />
+          <SpringDropdown
+            label={t('division')}
+            placeholder={t('division')}
+            value={division}
+            options={[
+              { value: AUTO, label: t('divisionAuto') },
+              ...divisions.map((d) => ({ value: d.code, label: d.name })),
+            ]}
+            onChange={(value) => {
+              setDivision(value)
+              setProject(null)
+            }}
+          />
+          {division !== AUTO ? (
+            <ProjectSelect divisions={[division]} value={project} onChange={setProject} />
+          ) : (
+            <p className="m-rise flex gap-2 rounded-xl bg-primary/5 px-3.5 py-3 text-xs leading-relaxed text-brand">
+              <Sparkles aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+              {t('autoHint')}
+            </p>
+          )}
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 text-sm font-bold text-foreground">{t('areas')}</legend>
+            <ul className="flex flex-col">
+              {AREAS.map((a) => {
+                const on = areas.includes(a)
+                const toggle = () => setAreas((list) => (on ? list.filter((x) => x !== a) : [...list, a]))
+                return (
+                  <li
+                    key={a}
+                    className={cn(
+                      'flex items-center gap-3 rounded-lg px-2 py-2 transition-colors',
+                      on && 'bg-background',
+                    )}
+                  >
+                    <SpringCheckbox
+                      label={`${a} ${t(`areaName.${a}`)}`}
+                      checked={on}
+                      onCheckedChange={toggle}
+                    />
+                    <span aria-hidden className="pointer-events-none font-mono text-xs font-bold text-brand">
+                      {a}
+                    </span>
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'pointer-events-none text-sm transition-colors',
+                        on ? 'font-bold text-foreground' : 'text-muted',
+                      )}
+                    >
+                      {t(`areaName.${a}`)}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+            <span className="px-2 text-xs text-muted">{t('areasHint')}</span>
+          </fieldset>
+        </section>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-black text-brand">{t('areas')}</legend>
-        <div className="flex gap-2">
-          {AREAS.map((a) => {
-            const on = areas.includes(a)
-            return (
-              <button
-                key={a}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setAreas((list) => (on ? list.filter((x) => x !== a) : [...list, a]))}
-                className={cn(
-                  'h-9 rounded-full border px-4 text-sm font-bold transition-colors',
-                  on
-                    ? 'border-primary bg-primary/10 text-brand'
-                    : 'bg-background text-muted hover:text-foreground',
-                )}
-              >
-                {a}
-              </button>
-            )
-          })}
-        </div>
-      </fieldset>
-
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-xs text-muted tabular-nums">
-          {usage.data ? t('usage', { used: usage.data.todayUsed, limit: usage.data.dailyLimit }) : ''}
-        </span>
-        <div className="w-44">
+        <section className="flex flex-col gap-4 rounded-2xl border bg-surface p-5 shadow-card">
+          <ul aria-label={t('check.title')} className="flex flex-col gap-2">
+            {checks.map((c) => (
+              <li key={c.key} className="flex items-center gap-2.5 text-xs">
+                <span
+                  aria-hidden
+                  className={cn(
+                    'grid size-4 place-items-center rounded-full transition-[background-color,transform] duration-300',
+                    c.ok ? 'scale-100 bg-st-accepted text-white' : 'scale-90 border-[1.5px] border-muted/50',
+                  )}
+                >
+                  {c.ok ? <Check className="m-ch-in size-2.5" strokeWidth={4} /> : null}
+                </span>
+                <span className={c.ok ? 'text-foreground' : 'text-muted'}>{t(`check.${c.key}`)}</span>
+              </li>
+            ))}
+          </ul>
+          {usage.data ? <UsageMeter used={usage.data.todayUsed} limit={usage.data.dailyLimit} /> : null}
+          {error ? <Alert tone="error">{error}</Alert> : null}
           <LoadingButton
             type="submit"
             state={state}
@@ -171,8 +221,36 @@ export function RequestForm({ divisions }: { divisions: { code: string; name: st
             <Sparkles aria-hidden className="size-4" />
             {t('submit')}
           </LoadingButton>
-        </div>
-      </div>
+        </section>
+      </aside>
     </form>
+  )
+}
+
+/** 01·02·03 번호가 붙은 구역 제목. htmlFor가 있으면 제목이 입력의 이름이 된다 */
+function StepHeading({
+  n,
+  title,
+  hint,
+  htmlFor,
+}: {
+  n: number
+  title: string
+  hint?: string
+  htmlFor?: string
+}) {
+  const Title = htmlFor ? 'label' : 'h2'
+  return (
+    <div className="flex gap-3">
+      <span aria-hidden className="pt-0.5 font-mono text-xs font-black text-brand tabular-nums">
+        {String(n).padStart(2, '0')}
+      </span>
+      <div className="flex flex-col gap-1">
+        <Title {...(htmlFor ? { htmlFor } : {})} className="text-sm font-black text-brand">
+          {title}
+        </Title>
+        {hint ? <p className="text-xs leading-relaxed text-muted">{hint}</p> : null}
+      </div>
+    </div>
   )
 }

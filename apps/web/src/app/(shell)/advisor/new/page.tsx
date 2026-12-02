@@ -11,7 +11,7 @@ export default async function NewAdvicePage() {
   return (
     <main>
       <AdminHeading eyebrow={t('eyebrow')} image={HERO.advisorNew} title={t('title')} lead={t('lead')} />
-      <div className="mx-auto w-full max-w-4xl px-4 pb-12 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 lg:px-8">
         <RequestForm divisions={divisions} />
       </div>
     </main>

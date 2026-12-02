@@ -1,10 +1,10 @@
 'use client'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { ArrowRight, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { useRef, useState } from 'react'
+import { type CSSProperties, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
@@ -14,20 +14,73 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { ListFooter } from '@/shared/ui/list-footer'
+import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
+import { UsageMeter } from './usage-meter'
 
 const STATUSES = ['all', 'completed', 'awaiting_scope', 'researching', 'failed'] as const
 const FEEDBACK = ['all', 'helpful', 'not_helpful', 'none'] as const
 
-export const STATUS_TONE: Record<string, string> = {
-  completed: 'bg-st-accepted/12 text-st-accepted',
-  failed: 'bg-danger/10 text-danger',
-  awaiting_scope: 'bg-st-review/12 text-st-review',
-  canceled: 'bg-surface-2 text-muted',
+const STATUS_TONE: Record<string, { pill: string; dot: string }> = {
+  completed: { pill: 'bg-st-accepted/12 text-st-accepted', dot: 'bg-st-accepted' },
+  failed: { pill: 'bg-danger/10 text-danger', dot: 'bg-danger' },
+  awaiting_scope: { pill: 'bg-st-review/12 text-st-review', dot: 'bg-st-review' },
+  canceled: { pill: 'bg-surface-2 text-muted', dot: 'bg-muted' },
+}
+const WORKING = { pill: 'bg-primary/10 text-primary', dot: 'bg-primary' }
+/** 아직 끝나지 않아 점이 퍼지는 상태 */
+const IN_FLIGHT = new Set(['queued', 'scoping', 'researching', 'verifying'])
+
+function StatusPill({ status, label }: { status: string; label: string }) {
+  const tone = STATUS_TONE[status] ?? WORKING
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap',
+        tone.pill,
+      )}
+    >
+      <span aria-hidden className="relative grid size-1.5 place-items-center">
+        {IN_FLIGHT.has(status) ? (
+          <span className={cn('m-ping absolute inset-0 rounded-full', tone.dot)} />
+        ) : null}
+        <span className={cn('relative size-1.5 rounded-full', tone.dot)} />
+      </span>
+      {label}
+    </span>
+  )
 }
 
-/** 내 권고 이력(FR-020): 상태·평가 필터, 오늘 사용 수 */
+const RING_R = 7
+const RING_C = 2 * Math.PI * RING_R
+
+/** 근거 확인률 작은 고리(FR-007). 값은 옆 글자로 읽힌다 */
+function MiniRing({ rate }: { rate: number | null }) {
+  if (rate === null) return <span className="font-mono text-xs text-muted">—</span>
+  const tone = rate >= 0.9 ? 'var(--st-accepted)' : rate >= 0.6 ? 'var(--st-waiver)' : 'var(--danger)'
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <svg aria-hidden viewBox="0 0 18 18" className="size-4 -rotate-90">
+        <circle cx="9" cy="9" r={RING_R} fill="none" stroke="var(--border)" strokeWidth={2.5} />
+        <circle
+          cx="9"
+          cy="9"
+          r={RING_R}
+          fill="none"
+          stroke={tone}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeDasharray={RING_C}
+          strokeDashoffset={RING_C * (1 - rate)}
+        />
+      </svg>
+      <span className="font-mono text-xs tabular-nums">{Math.round(rate * 100)}%</span>
+    </span>
+  )
+}
+
+/** 권고 이력(FR-020): 상태·평가 필터, 오늘 사용 수 */
 export function RequestList() {
   const t = useTranslations('advisor.list')
   const ts = useTranslations('advisor.request.status')
@@ -55,8 +108,8 @@ export function RequestList() {
   const total = list.data?.total ?? 0
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <FilterSelect
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <SegmentedControl
           label={t('filter.status')}
           value={status}
           options={STATUSES.map((v) => ({ value: v, label: v === 'all' ? t('all') : ts(v) }))}
@@ -74,15 +127,17 @@ export function RequestList() {
             setPage(1)
           }}
         />
-        <span className="ml-auto text-xs text-muted tabular-nums">
-          {list.data ? t('usage', { used: list.data.todayUsed, limit: list.data.dailyLimit }) : ''}
-        </span>
-        <Button asChild className="rounded-full">
-          <Link href="/advisor/new">
-            <Plus aria-hidden className="size-4" />
-            {t('new')}
-          </Link>
-        </Button>
+        <div className="ml-auto flex items-end gap-4">
+          {list.data ? (
+            <UsageMeter className="w-44" used={list.data.todayUsed} limit={list.data.dailyLimit} />
+          ) : null}
+          <Button asChild className="rounded-full">
+            <Link href="/advisor/new">
+              <Plus aria-hidden className="size-4" />
+              {t('new')}
+            </Link>
+          </Button>
+        </div>
       </div>
       <div ref={boxRef} className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1">
         <table className="w-full table-fixed text-[13px]">
@@ -98,10 +153,10 @@ export function RequestList() {
               <th scope="col" className="hidden w-44 px-4 py-2.5 font-medium md:table-cell">
                 {t('col.scope')}
               </th>
-              <th scope="col" className="w-28 px-4 py-2.5 font-medium">
+              <th scope="col" className="w-36 px-4 py-2.5 font-medium">
                 {t('col.status')}
               </th>
-              <th scope="col" className="hidden w-24 px-4 py-2.5 text-right font-medium lg:table-cell">
+              <th scope="col" className="hidden w-32 px-4 py-2.5 text-right font-medium lg:table-cell">
                 {t('col.verified')}
               </th>
             </tr>
@@ -120,8 +175,12 @@ export function RequestList() {
                 ]}
               />
             ) : null}
-            {items.map((r) => (
-              <tr key={r.id} className="relative h-14 transition-colors hover:bg-surface" style={rowStyle}>
+            {items.map((r, i) => (
+              <tr
+                key={r.id}
+                className="group m-rise relative h-14 transition-colors hover:bg-surface"
+                style={{ ...rowStyle, '--d': `${i * 35}ms` } as CSSProperties}
+              >
                 <td className="hidden px-4 py-2 font-mono text-xs text-muted sm:table-cell">{r.displayId}</td>
                 <td className="px-4 py-2">
                   <Link
@@ -136,17 +195,16 @@ export function RequestList() {
                   {[r.division, r.project?.name].filter(Boolean).join(' · ') || '—'}
                 </td>
                 <td className="px-4 py-2">
-                  <span
-                    className={cn(
-                      'rounded-full px-2.5 py-0.5 text-[11px] font-bold',
-                      STATUS_TONE[r.status] ?? 'bg-primary/10 text-primary',
-                    )}
-                  >
-                    {ts(r.status)}
-                  </span>
+                  <StatusPill status={r.status} label={ts(r.status)} />
                 </td>
-                <td className="hidden px-4 py-2 text-right font-mono text-xs tabular-nums lg:table-cell">
-                  {r.verifiedRate === null ? '—' : `${Math.round(r.verifiedRate * 100)}%`}
+                <td className="hidden px-4 py-2 lg:table-cell">
+                  <span className="flex items-center justify-end gap-2">
+                    <MiniRing rate={r.verifiedRate} />
+                    <ArrowRight
+                      aria-hidden
+                      className="size-4 -translate-x-1 text-primary opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-x-0 group-hover:opacity-100"
+                    />
+                  </span>
                 </td>
               </tr>
             ))}
