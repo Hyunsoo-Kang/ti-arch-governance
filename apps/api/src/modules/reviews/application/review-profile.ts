@@ -27,7 +27,7 @@ export interface ReviewProfile {
   canEdit(actor: Subject, area: ArchitectArea, divisionCodes: readonly DivisionCode[]): boolean
   /** 검토 요청 전 검사. 실패하면 DomainError를 던진다 */
   checkReady(
-    version: { id: string; title: string; body: unknown; versionNo: number },
+    version: { id: string; title: string; body: unknown; bodySchema: string; versionNo: number },
     code: string,
   ): Promise<void>
   /**
@@ -45,7 +45,7 @@ export interface ReviewProfile {
   afterDeprecated(artifactId: string, replacementArtifactId: string | null): Promise<void>
   /** 전원 승인 직후, 커널 승인 전이 직전의 마지막 확인(예: 기준선 재검사). 실패하면 DomainError를 던진다 */
   beforeApproved?(
-    version: { id: string; title: string; body: unknown; versionNo: number },
+    version: { id: string; title: string; body: unknown; bodySchema: string; versionNo: number },
     code: string,
   ): Promise<void>
   /**
@@ -57,12 +57,12 @@ export interface ReviewProfile {
    * divisions는 단계 결재자의 부문 요건(예: 시스템 소속 부문)이다.
    */
   approvalStages?(
-    version: { id: string; title: string; body: unknown; versionNo: number },
+    version: { id: string; title: string; body: unknown; bodySchema: string; versionNo: number },
     code: string,
   ): Promise<{ stages: ApprovalStage[]; divisions: DivisionCode[] }>
   /** 단계 방식 마지막 단계 승인 직전에 영역 입력(extra)을 검증한다. 실패하면 DomainError */
   checkFinal?(
-    version: { id: string; title: string; body: unknown; versionNo: number },
+    version: { id: string; title: string; body: unknown; bodySchema: string; versionNo: number },
     code: string,
     extra: unknown,
   ): Promise<void>
@@ -70,7 +70,7 @@ export interface ReviewProfile {
    * 검토자 구성에 더하는 요건(ADR-0021). 검토 요청·검토자 제외·승인 직전에 확인한다.
    */
   reviewerRequirements?(
-    version: { id: string; title: string; body: unknown; versionNo: number },
+    version: { id: string; title: string; body: unknown; bodySchema: string; versionNo: number },
     code: string,
   ): Promise<ReviewerRequirement[]>
   /**
@@ -78,7 +78,7 @@ export interface ReviewProfile {
    * 승인 전이·감사·알림 문구가 이 값을 쓴다.
    */
   approvedStatus?(
-    version: { id: string; title: string; body: unknown; versionNo: number },
+    version: { id: string; title: string; body: unknown; bodySchema: string; versionNo: number },
     code: string,
   ): Promise<'approved' | 'waived'>
   /**
@@ -86,7 +86,7 @@ export interface ReviewProfile {
    * 후보 계산·요청 검증·결재자 재지정이 이 사용자를 뺀다.
    */
   excludedReviewers?(
-    version: { id: string; title: string; body: unknown; versionNo: number },
+    version: { id: string; title: string; body: unknown; bodySchema: string; versionNo: number },
     code: string,
   ): Promise<string[]>
 }

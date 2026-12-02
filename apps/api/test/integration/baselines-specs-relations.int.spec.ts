@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import { ownerDb, resetDatabase } from '../support/db.js'
 import { createUser, type TestUser } from '../support/session.js'
+import { principleV2Rest } from '../support/principle-fields.js'
 
 type Spec = { key: string | null; label: string; value: string; display: string }
 type Item = {
@@ -50,8 +51,7 @@ describe('기준선 세부 분류·스펙·관계 (US7)', () => {
           name: `근거 ${Date.now()}`,
           scope: { kind: 'divisions', codes: ['FIN'] },
           statement: '서술',
-          rationale: '근거',
-          implications: '시사점',
+          ...principleV2Rest,
         })
         .expect(201)
     ).body as { code: string }

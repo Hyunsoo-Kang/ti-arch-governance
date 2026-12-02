@@ -19,7 +19,7 @@ import { PrincipleReview } from './application/principle-review.js'
 import { PrincipleViews } from './application/principle-views.js'
 import { PrincipleWriter } from './application/principle-writer.js'
 import { canEditPrinciple } from './domain/principle-access.js'
-import { parseBody, plainTextOf } from './domain/principle-body.js'
+import { parseAnyBody, plainTextOfAny } from './domain/principle-body.js'
 import { checkPrincipleTransition } from './domain/principle-rules.js'
 import { PrismaPrincipleRepository } from './infrastructure/prisma-principle.repository.js'
 import { CatalogController } from './presentation/catalog.controller.js'
@@ -46,9 +46,10 @@ export class PrinciplesModule implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.text.register('PRN', (body) => {
+    // 검색 글은 판에 맞게 모든 구역에서 뽑는다(010 FR-008, 하지 않는다·예외까지)
+    this.text.register('PRN', (body, bodySchema) => {
       try {
-        return plainTextOf(parseBody(body))
+        return plainTextOfAny(parseAnyBody(bodySchema ?? '', body))
       } catch {
         return ''
       }

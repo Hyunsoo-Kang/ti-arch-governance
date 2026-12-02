@@ -67,8 +67,11 @@ async function prohibitingBaseline(author: Page, reviewer: Page, reviewerName: s
       name: `ADR 근거 원칙 ${Date.now().toString(36)}`,
       scope: { kind: 'divisions', codes: ['FIN'] },
       statement: '검증된 기술을 쓴다.',
-      rationale: '근거',
-      implications: '시사점',
+      problem: '해결하는 문제',
+      benefits: ['기대 효과'],
+      dos: ['이렇게 한다'],
+      checks: ['지켰는가?'],
+      impacts: { organization: '조직 영향', technology: '', cost: '' },
     },
   })
   await ok(prn, 201)

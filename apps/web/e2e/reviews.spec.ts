@@ -53,8 +53,11 @@ async function prohibitingBaseline(author: Page, reviewer: Page, reviewerName: s
       name: `리뷰 근거 원칙 ${tag}`,
       scope: { kind: 'divisions', codes: ['FIN'] },
       statement: '검증된 런타임을 쓴다.',
-      rationale: '근거',
-      implications: '시사점',
+      problem: '해결하는 문제',
+      benefits: ['기대 효과'],
+      dos: ['이렇게 한다'],
+      checks: ['지켰는가?'],
+      impacts: { organization: '조직 영향', technology: '', cost: '' },
     },
   })
   await ok(prn, 201)

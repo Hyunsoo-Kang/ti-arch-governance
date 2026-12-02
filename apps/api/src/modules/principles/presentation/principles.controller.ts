@@ -28,7 +28,7 @@ import { normalizeTagName } from '../../taxonomy/index.js'
 import { PrincipleQueries } from '../application/principle-queries.js'
 import { PrincipleReview } from '../application/principle-review.js'
 import { PrincipleViews } from '../application/principle-views.js'
-import { PrincipleWriter } from '../application/principle-writer.js'
+import { type PrincipleBodyFields, PrincipleWriter } from '../application/principle-writer.js'
 import type { PrincipleScope } from '../domain/principle-body.js'
 import {
   AddReviewersDto,
@@ -55,6 +55,20 @@ const toScope = (scope: PrincipleScopeDto): PrincipleScope =>
   (scope.kind === 'common'
     ? { kind: 'common' }
     : { kind: 'divisions', codes: scope.codes ?? [] }) as PrincipleScope
+
+/** 본문 칸만 옮긴다. 판에 맞는지는 작성기가 버전의 판을 보고 가린다 */
+const bodyFields = (body: CreatePrincipleDto | EditPrincipleDraftDto): PrincipleBodyFields => ({
+  statement: body.statement,
+  rationale: body.rationale,
+  implications: body.implications,
+  problem: body.problem,
+  benefits: body.benefits,
+  dos: body.dos,
+  donts: body.donts,
+  checks: body.checks,
+  exceptions: body.exceptions,
+  impacts: body.impacts,
+})
 
 @ApiTags('principles')
 @Controller('principles')
@@ -110,9 +124,7 @@ export class PrinciplesController {
     return this.writer.create(subject, {
       area: body.area,
       name: body.name,
-      statement: body.statement ?? '',
-      rationale: body.rationale ?? '',
-      implications: body.implications ?? '',
+      ...bodyFields(body),
       scope: toScope(body.scope),
       relatedCitations: body.relatedCitations,
       termIds: body.termIds,
@@ -150,9 +162,7 @@ export class PrinciplesController {
   ): Promise<PrincipleVersionDto> {
     await this.writer.saveDraft(subject, code, versionNo, ifMatch, {
       name: body.name,
-      statement: body.statement,
-      rationale: body.rationale,
-      implications: body.implications,
+      ...bodyFields(body),
       scope: body.scope ? toScope(body.scope) : undefined,
       relatedCitations: body.relatedCitations,
     })

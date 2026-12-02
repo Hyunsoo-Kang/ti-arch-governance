@@ -13,36 +13,115 @@ import {
 } from '../../artifacts/index.js'
 import { areasOf, canEditPrinciple, forbiddenScopeChanges } from '../domain/principle-access.js'
 import {
+  type AnyPrincipleBody,
+  emptyBodyV2,
+  fromV1,
   NAME_MAX,
+  parseAnyBody,
   parseBody,
+  parseBodyV2,
+  parseScope,
+  PRINCIPLE_SCHEMA,
   PRINCIPLE_SCHEMA_V1,
-  type PrincipleBody,
+  type PrincipleBodyV2,
   type PrincipleScope,
   scopeDivisions,
-  summaryOf,
+  summaryOfAny,
 } from '../domain/principle-body.js'
 import { insideArea, REVIEW_REPOSITORY, type ReviewRepository } from '../../reviews/index.js'
 import { PRINCIPLE_REPOSITORY, type PrincipleRepository } from './principle.repository.js'
 
-export interface CreatePrincipleInput {
+/** 본문 칸. @1 칸(rationale·implications)과 @2 칸이 섞여 들어오면 버전의 판에 맞지 않는 칸을 거부한다 */
+export interface PrincipleBodyFields {
+  statement?: string | undefined
+  // principle@1
+  rationale?: string | undefined
+  implications?: string | undefined
+  // principle@2
+  problem?: string | undefined
+  benefits?: string[] | undefined
+  dos?: string[] | undefined
+  donts?: string[] | undefined
+  checks?: string[] | undefined
+  exceptions?: PrincipleBodyV2['exceptions'] | undefined
+  impacts?: PrincipleBodyV2['impacts'] | undefined
+}
+
+export interface CreatePrincipleInput extends PrincipleBodyFields {
   area: ArchitectArea
   name: string
-  statement: string
-  rationale: string
-  implications: string
   scope: PrincipleScope
   relatedCitations?: string[] | undefined
   termIds?: string[] | undefined
   tags?: string[] | undefined
 }
 
-export interface PrincipleDraftChange {
+export interface PrincipleDraftChange extends PrincipleBodyFields {
   name?: string | undefined
-  statement?: string | undefined
-  rationale?: string | undefined
-  implications?: string | undefined
   scope?: PrincipleScope | undefined
   relatedCitations?: string[] | undefined
+}
+
+const V1_ONLY = ['rationale', 'implications'] as const
+const V2_ONLY = ['problem', 'benefits', 'dos', 'donts', 'checks', 'exceptions', 'impacts'] as const
+
+/** 빈 값(빈 글·빈 목록)은 판이 달라도 해가 없으니 넘기고, 내용이 있는 다른 판 칸만 막는다 */
+function hasContent(value: unknown): boolean {
+  if (value === undefined || value === null) return false
+  if (typeof value === 'string') return value.trim().length > 0
+  if (Array.isArray(value)) return value.some(hasContent)
+  if (typeof value === 'object') return Object.values(value).some(hasContent)
+  return true
+}
+
+function rejectForeignFields(schema: string, fields: PrincipleBodyFields): void {
+  const foreign = schema === PRINCIPLE_SCHEMA ? V1_ONLY : V2_ONLY
+  const used = foreign.filter((f) => hasContent(fields[f]))
+  if (used.length > 0)
+    throw new DomainError('validation', '이 버전의 본문 형식에 없는 항목', {
+      errors: used.map((field) => ({
+        field,
+        message:
+          schema === PRINCIPLE_SCHEMA
+            ? '실행형 원칙(principle@2)에는 이 항목이 없습니다'
+            : '이전 형식(principle@1) 초안에는 이 항목이 없습니다',
+      })),
+    })
+}
+
+/** 현재 본문에 바뀐 칸만 덮어 판에 맞게 다시 검증한다 */
+function mergeBody(
+  current: AnyPrincipleBody,
+  change: PrincipleBodyFields & { scope?: PrincipleScope | undefined },
+): AnyPrincipleBody {
+  rejectForeignFields(current.schema, change)
+  if (current.schema === PRINCIPLE_SCHEMA_V1) {
+    const b = current.body
+    return {
+      schema: PRINCIPLE_SCHEMA_V1,
+      body: parseBody({
+        statement: change.statement ?? b.statement,
+        rationale: change.rationale ?? b.rationale,
+        implications: change.implications ?? b.implications,
+        scope: change.scope ?? b.scope,
+      }),
+    }
+  }
+  const b = current.body
+  return {
+    schema: PRINCIPLE_SCHEMA,
+    body: parseBodyV2({
+      statement: change.statement ?? b.statement,
+      problem: change.problem ?? b.problem,
+      benefits: change.benefits ?? b.benefits,
+      dos: change.dos ?? b.dos,
+      donts: change.donts ?? b.donts,
+      checks: change.checks ?? b.checks,
+      exceptions: change.exceptions ?? b.exceptions,
+      impacts: change.impacts ?? b.impacts,
+      scope: change.scope ?? b.scope,
+    }),
+  }
 }
 
 const EDITABLE = new Set(['draft', 'rejected'])
@@ -71,12 +150,9 @@ export class PrincipleWriter {
   async create(actor: Subject, input: CreatePrincipleInput): Promise<{ code: string }> {
     if (!areasOf(actor).includes(input.area))
       throw new DomainError('forbidden', `${input.area} 원칙 작성 권한 없음`)
-    const body = parseBody({
-      statement: input.statement,
-      rationale: input.rationale,
-      implications: input.implications,
-      scope: input.scope,
-    })
+    // 새 원칙은 늘 실행형(principle@2, 010 FR-003)
+    const merged = mergeBody({ schema: PRINCIPLE_SCHEMA, body: emptyBodyV2(input.scope) }, input)
+    const body = merged.body
     const divisions = scopeDivisions(body.scope)
     if (forbiddenScopeChanges(actor, input.area, [], divisions).length > 0)
       throw new DomainError('forbidden', '권한 없는 사업부문')
@@ -88,9 +164,9 @@ export class PrincipleWriter {
           architectArea: input.area,
           divisionCodes: divisions,
           title: name,
-          summary: summaryOf(body.statement),
+          summary: summaryOfAny(merged),
           body,
-          bodySchema: PRINCIPLE_SCHEMA_V1,
+          bodySchema: merged.schema,
         })
         const { artifact } = await this.reader.visible(actor, code)
         await this.principles.createPrinciple(artifact.snapshot.id)
@@ -136,15 +212,11 @@ export class PrincipleWriter {
           throw new DomainError('conflict', '작성 중·반려 버전만 고칠 수 있음')
         if (version.lock !== lock) throw new DomainError('conflict', '다른 변경이 먼저 저장됨')
 
-        const current = parseBody(version.body)
-        const next: PrincipleBody = parseBody({
-          statement: change.statement ?? current.statement,
-          rationale: change.rationale ?? current.rationale,
-          implications: change.implications ?? current.implications,
-          scope: change.scope ?? current.scope,
-        })
-        const before = scopeDivisions(current.scope)
-        const after = scopeDivisions(next.scope)
+        // 판은 버전에 기록된 그대로 — 010 이전에 만든 @1 초안은 @1로 계속 고친다
+        const current = parseAnyBody(version.bodySchema, version.body)
+        const next = mergeBody(current, change)
+        const before = scopeDivisions(current.body.scope)
+        const after = scopeDivisions(next.body.scope)
         if (forbiddenScopeChanges(actor, area, before, after).length > 0)
           throw new DomainError('forbidden', '권한 없는 사업부문')
 
@@ -160,8 +232,8 @@ export class PrincipleWriter {
           currentLock,
           {
             ...(change.name !== undefined ? { title: checkName(change.name) } : {}),
-            summary: summaryOf(next.statement),
-            body: next,
+            summary: summaryOfAny(next),
+            body: next.body,
           },
           { quiet: true },
         )
@@ -190,6 +262,7 @@ export class PrincipleWriter {
         if (!artifact.approved) throw new DomainError('conflict', '승인된 버전이 있어야 개정할 수 있음')
         const result = await this.kernel.revise(actor, code)
         if (result.created) {
+          await this.upgradeDraft(actor, code, result.versionNo)
           const { artifact: next } = await this.reader.visible(actor, code)
           await this.reviews.addEditor(next.latest.id, actor.userId)
           await this.syncDivisions(actor, code)
@@ -202,13 +275,33 @@ export class PrincipleWriter {
   async syncDivisions(actor: Subject, code: string): Promise<void> {
     const { artifact } = await this.reader.visible(actor, code)
     const open = artifact.versions.filter((v) => !v.approvedAt && EDITABLE_OR_REVIEW.has(v.status))
-    const scopes = [artifact.approved, ...open].flatMap((v) => (v ? [parseBody(v.body).scope] : []))
+    const scopes = [artifact.approved, ...open].flatMap((v) => (v ? [parseScope(v.body)] : []))
     const union = [...new Set(scopes.flatMap(scopeDivisions))] as DivisionCode[]
     // 전사 공통과 부문이 섞이면 전사 공통을 남겨 승인본이 계속 모두에게 보이게 한다(ADR-0019)
     await this.kernel.setDivisions(
       actor,
       code,
       union.includes('COMMON') || union.length === 0 ? ['COMMON'] : union,
+    )
+  }
+
+  /** 커널이 승인본(@1)을 그대로 복사한 새 버전을 내용을 옮긴 실행형 초안으로 바꾼다(010 FR-004) */
+  private async upgradeDraft(actor: Subject, code: string, versionNo: number): Promise<void> {
+    const { versions } = await this.reader.visible(actor, code)
+    const draft = versions.find((v) => v.versionNo === versionNo)
+    if (!draft || draft.bodySchema === PRINCIPLE_SCHEMA) return
+    const body = fromV1(parseBody(draft.body))
+    await this.kernel.editDraft(
+      actor,
+      code,
+      versionNo,
+      draft.lock,
+      {
+        summary: summaryOfAny({ schema: PRINCIPLE_SCHEMA, body }),
+        body,
+        bodySchema: PRINCIPLE_SCHEMA,
+      },
+      { quiet: true },
     )
   }
 

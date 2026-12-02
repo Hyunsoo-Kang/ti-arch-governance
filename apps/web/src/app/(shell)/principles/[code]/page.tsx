@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { AdminHeading } from '../../admin/admin-heading'
 import { CommentThread } from '@/features/comments/comment-thread'
 import { GroundJudgmentsPanel } from '@/features/compliance/ground-judgments-panel'
+import { ActionableBody, LegacyBody } from '@/features/principles/actionable-body'
 import { DeprecateDialog, ReviseButton } from '@/shared/review/lifecycle-actions'
 import { MetadataEditor } from '@/shared/review/metadata-editor'
 import { RequestReviewButton } from '@/shared/review/request-review-button'
@@ -14,12 +15,9 @@ import { cn } from '@/shared/lib/cn'
 import { formatKstDate } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
 import { Citation } from '@/shared/ui/citation'
-import { Markdown } from '@/shared/ui/markdown/markdown'
 import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
 import { HERO } from '@/shared/ui/hero-images'
-
-const FIELDS = ['statement', 'rationale', 'implications'] as const
 
 export default async function PrinciplePage({
   params,
@@ -157,18 +155,11 @@ export default async function PrinciplePage({
             ) : null}
           </div>
 
-          {FIELDS.map((field) => (
-            <section key={field} aria-labelledby={`${field}-title`}>
-              <h2 id={`${field}-title`} className="text-sm font-black tracking-wide text-muted">
-                {t(`editor.field.${field}.label`)}
-              </h2>
-              {version[field].trim() ? (
-                <Markdown source={version[field]} className="mt-2" />
-              ) : (
-                <p className="mt-2 text-sm text-muted">{t('detail.emptyField')}</p>
-              )}
-            </section>
-          ))}
+          {version.bodySchema === 'principle@2' && version.actionable ? (
+            <ActionableBody body={version.actionable} referencedBy={detail.referencedBy} />
+          ) : (
+            <LegacyBody version={version} />
+          )}
 
           <section aria-labelledby="links-title" className="grid gap-6 border-t pt-6 md:grid-cols-2">
             <h2 id="links-title" className="sr-only">

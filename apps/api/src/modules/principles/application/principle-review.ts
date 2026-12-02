@@ -3,7 +3,14 @@ import type { ArchitectArea, Subject } from '../../../shared/authz/index.js'
 import { ReviewProfiles, ReviewWorkflow } from '../../reviews/index.js'
 import { firstRank } from '../domain/catalog-rank.js'
 import { canEditPrinciple } from '../domain/principle-access.js'
-import { parseBody, requireComplete, scopeDivisions } from '../domain/principle-body.js'
+import {
+  parseAnyBody,
+  parseScope,
+  PRINCIPLE_SCHEMA,
+  requireComplete,
+  requireCompleteV2,
+  scopeDivisions,
+} from '../domain/principle-body.js'
 import { PRINCIPLE_REPOSITORY, type PrincipleRepository } from './principle.repository.js'
 import { PrincipleWriter } from './principle-writer.js'
 
@@ -39,10 +46,13 @@ export class PrincipleReview implements OnModuleInit {
         approved: PRINCIPLE_APPROVED,
       },
       link: (code) => `/principles/${code}`,
-      scopeOf: (body) => scopeDivisions(parseBody(body).scope),
+      scopeOf: (body) => scopeDivisions(parseScope(body)),
       canEdit: canEditPrinciple,
       checkReady: (version) => {
-        requireComplete(version.title, parseBody(version.body))
+        // 판마다 필수 구역이 다르다(010 FR-002) — 010 이전 @1 초안은 기존 규칙 그대로
+        const parsed = parseAnyBody(version.bodySchema, version.body)
+        if (parsed.schema === PRINCIPLE_SCHEMA) requireCompleteV2(version.title, parsed.body)
+        else requireComplete(version.title, parsed.body)
         return Promise.resolve()
       },
       afterApproved: async (actor, code, artifactId, area) => {

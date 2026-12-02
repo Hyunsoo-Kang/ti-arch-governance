@@ -90,9 +90,18 @@ async function main(): Promise<void> {
       area: 'AA',
       name: '클라우드 관리형 서비스 우선',
       scope: { kind: 'common' },
-      statement: '새 시스템은 클라우드 **관리형 서비스**를 먼저 검토한다.',
-      rationale: '운영 부담을 줄이고 확장성과 가용성을 표준화한다.',
-      implications: '- 관리형 서비스를 쓰지 않으면 이유를 ADR로 남긴다\n- 비용 검토를 함께 한다',
+      statement: '새 시스템은 클라우드 관리형 서비스를 먼저 검토한다.',
+      problem: '시스템마다 미들웨어를 직접 설치·운영해 패치·백업·이중화 방식이 제각각이다.',
+      benefits: ['운영 부담 감소', '가용성·백업 수준 표준화'],
+      dos: ['관리형 DB·메시징을 기본으로 고른다', '비용 검토를 함께 한다'],
+      donts: ['관리형 대안이 있는데 VM에 미들웨어를 직접 설치하지 않는다'],
+      checks: ['직접 운영하는 미들웨어가 있다면 관리형 대안을 검토했는가?'],
+      exceptions: { conditions: '규제·기능 제약으로 관리형 서비스를 쓸 수 없을 때', process: 'ADR로 승인' },
+      impacts: {
+        organization: '',
+        technology: '관리형 서비스 표준 템플릿 정비',
+        cost: '단가는 오르나 운영 비용 감소',
+      },
     })
     await review.request(choi, prn, 1, undefined, [ids.get('yoon-aa') ?? ''])
     await review.decide(await subject('yoon-aa'), prn, 1, { decision: 'approve', comment: '시험 승인' })

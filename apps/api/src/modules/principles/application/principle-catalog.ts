@@ -11,20 +11,17 @@ import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactReader, formatCitation, type UserRefView, userRef } from '../../artifacts/index.js'
 import { areasOf } from '../domain/principle-access.js'
-import { parseBody, type PrincipleScope, scopeDivisions } from '../domain/principle-body.js'
+import { scopeDivisions } from '../domain/principle-body.js'
 import { placeAfter } from '../domain/catalog-rank.js'
 import { PRINCIPLE_REPOSITORY, type PrincipleRepository } from './principle.repository.js'
+import { bodyView, type PrincipleBodyView } from './principle-views.js'
 
 const AREAS: readonly ArchitectArea[] = ['AA', 'TA', 'DA']
 
-export interface CatalogEntryView {
+export interface CatalogEntryView extends PrincipleBodyView {
   code: string
   citation: string
   name: string
-  scope: PrincipleScope
-  statement: string
-  rationale: string
-  implications: string
   approvedAt: string
   needsReview: boolean
 }
@@ -138,7 +135,7 @@ export class PrincipleCatalog {
         .flatMap((r) => {
           const hit = visible.get(r.code)
           if (!hit || hit.artifact.snapshot.lifecycle !== 'active') return []
-          const body = parseBody(hit.approved.body)
+          const body = bodyView(hit.approved.bodySchema, hit.approved.body)
           const scope = scopeDivisions(body.scope)
           if (division && !scope.includes(division) && !scope.includes('COMMON')) return []
           const resource = {
@@ -157,10 +154,7 @@ export class PrincipleCatalog {
                 code: r.code,
                 citation: formatCitation(r.code, hit.approved.versionNo),
                 name: hit.approved.title,
-                scope: body.scope,
-                statement: body.statement,
-                rationale: body.rationale,
-                implications: body.implications,
+                ...body,
                 approvedAt: (hit.approved.approvedAt ?? new Date()).toISOString(),
                 needsReview: hit.approved.needsReviewSince !== null,
               },

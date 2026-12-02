@@ -1,11 +1,10 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
+import { alignedSections, isActionable, V1_FIELD_OF } from '@/features/principles/principle-sections'
 import { VersionDiff } from '@/shared/review/version-diff'
 import { serverApi } from '@/shared/lib/api/server'
 import { cn } from '@/shared/lib/cn'
-
-const FIELDS = ['statement', 'rationale', 'implications'] as const
 
 export default async function ComparePage({
   params,
@@ -44,7 +43,15 @@ export default async function ComparePage({
       : (v.scope.codes ?? []).map((c) => names[c] ?? c).join(', ')
   const fields = [
     { key: 'name', label: t('editor.name'), before: left.name, after: right.name },
-    ...FIELDS.map((f) => ({ key: f, label: t(`editor.field.${f}.label`), before: left[f], after: right[f] })),
+    ...alignedSections(
+      left,
+      right,
+      (key, actionable) => {
+        const v1 = V1_FIELD_OF[key]
+        return actionable || !v1 ? t(`sections.${key}`) : t(`editor.field.${v1}.label`)
+      },
+      (before, after) => t('compare.pair', { before, after }),
+    ),
     { key: 'scope', label: t('editor.scope.label'), before: scopeText(left), after: scopeText(right) },
   ]
   const picker = (key: 'a' | 'b', current: number) => (
@@ -77,6 +84,11 @@ export default async function ComparePage({
           </Link>
           <h1 className="text-2xl font-black text-brand">{t('compare.title', { a, b })}</h1>
           <p className="text-xs text-muted">{t('compare.legend')}</p>
+          {isActionable(left) !== isActionable(right) ? (
+            <p role="note" className="text-xs text-muted">
+              {t('compare.mixed')}
+            </p>
+          ) : null}
         </header>
         <div className="flex flex-col gap-2 rounded-2xl border bg-surface p-4">
           {picker('a', a)}

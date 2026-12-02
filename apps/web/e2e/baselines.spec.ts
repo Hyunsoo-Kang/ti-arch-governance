@@ -22,8 +22,11 @@ async function approvedPrinciple(author: Page, reviewer: Page, reviewerName: str
       name: `근거 원칙 ${Date.now().toString(36)}`,
       scope: { kind: 'divisions', codes: ['FIN'] },
       statement: '관리형 서비스를 먼저 검토한다.',
-      rationale: '근거',
-      implications: '시사점',
+      problem: '해결하는 문제',
+      benefits: ['기대 효과'],
+      dos: ['이렇게 한다'],
+      checks: ['지켰는가?'],
+      impacts: { organization: '조직 영향', technology: '', cost: '' },
     },
   })
   expect(created.status(), await created.text()).toBe(201)
@@ -214,8 +217,11 @@ test.describe('기준선 (003)', () => {
         name: `공통 원칙 ${tag}`,
         scope: { kind: 'common' },
         statement: '서술',
-        rationale: '근거',
-        implications: '시사점',
+        problem: '해결하는 문제',
+        benefits: ['기대 효과'],
+        dos: ['이렇게 한다'],
+        checks: ['지켰는가?'],
+        impacts: { organization: '조직 영향', technology: '', cost: '' },
       },
     })
     const { code: prn } = (await prnCreated.json()) as { code: string }

@@ -40,6 +40,7 @@ import {
   ScopeChips,
   snippetAround,
 } from './principle-marks'
+import { ActionableCompact, actionableText, LegacyBadge } from './actionable-body'
 
 type Area = Schemas['CatalogAreaDto']
 type Entry = Area['principles'][number]
@@ -55,11 +56,16 @@ const EXTERNAL = /^https?:\/\//
 const NEW_TAB = { target: '_blank', rel: 'noreferrer' } as const
 const two = (n: number) => String(n).padStart(2, '0')
 
+/** 본문 글(이전 형식 세 칸 또는 실행형 모든 구역) */
+function bodyText(entry: Entry): string {
+  return entry.actionable
+    ? actionableText(entry.actionable)
+    : [entry.statement, entry.rationale, entry.implications].join(' ')
+}
+
 function matches(entry: Entry, needle: string): boolean {
   if (!needle) return true
-  return [entry.code, entry.name, entry.statement, entry.rationale, entry.implications].some((text) =>
-    text.toLowerCase().includes(needle),
-  )
+  return [entry.code, entry.name, bodyText(entry)].some((text) => text.toLowerCase().includes(needle))
 }
 
 /** 원칙마다 대표 기술 카테고리(첫 분류). 목록 API를 끝까지 넘겨 모은다 */
@@ -209,9 +215,7 @@ export function CatalogReader({
     const on = p.code === selected?.code
     const n = numberOf.get(p.code) ?? 0
     const nameHit = !needle || p.name.toLowerCase().includes(needle) || p.code.toLowerCase().includes(needle)
-    const snippet = nameHit
-      ? null
-      : snippetAround(plainText([p.statement, p.rationale, p.implications].join(' ')), needle)
+    const snippet = nameHit ? null : snippetAround(plainText(bodyText(p)), needle)
     return (
       <li key={p.code} className={few ? 'min-w-0' : undefined}>
         <button
@@ -453,6 +457,7 @@ export function CatalogReader({
                       />
                       <ScopeChips scope={selected.scope} names={names} max={4} />
                       {selected.needsReview ? <NeedsReviewBadge /> : null}
+                      {selected.actionable ? null : <LegacyBadge />}
                     </div>
                   </header>
 
@@ -465,7 +470,7 @@ export function CatalogReader({
                       className="flex items-center gap-2 text-xs font-bold tracking-wide text-link"
                     >
                       <Quote aria-hidden strokeWidth={2} className="size-3.5 rotate-180" />
-                      {tf('field.statement.label')}
+                      {selected.actionable ? tf('field.principle.label') : tf('field.statement.label')}
                     </h3>
                     <Markdown
                       source={selected.statement}
@@ -473,33 +478,39 @@ export function CatalogReader({
                     />
                   </section>
 
-                  <div className="mt-10 grid gap-9 xl:grid-cols-2 xl:gap-10">
-                    {DETAIL_FIELDS.map((field, i) => {
-                      const Icon = FIELD_ICONS[field]
-                      return (
-                        <section
-                          key={field}
-                          aria-labelledby={`catalog-${field}`}
-                          style={{ animationDelay: `${160 + i * 90}ms` }}
-                          className="min-w-0 animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-500 motion-reduce:animate-none"
-                        >
-                          <h3
-                            id={`catalog-${field}`}
-                            className="flex items-center gap-2.5 text-sm font-bold text-foreground"
+                  {selected.actionable ? (
+                    <div className="mt-10 animate-in fade-in slide-in-from-bottom-2 fill-mode-both delay-150 duration-500 motion-reduce:animate-none">
+                      <ActionableCompact body={selected.actionable} idPrefix="catalog" />
+                    </div>
+                  ) : (
+                    <div className="mt-10 grid gap-9 xl:grid-cols-2 xl:gap-10">
+                      {DETAIL_FIELDS.map((field, i) => {
+                        const Icon = FIELD_ICONS[field]
+                        return (
+                          <section
+                            key={field}
+                            aria-labelledby={`catalog-${field}`}
+                            style={{ animationDelay: `${160 + i * 90}ms` }}
+                            className="min-w-0 animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-500 motion-reduce:animate-none"
                           >
-                            <span className="grid size-8 place-items-center rounded-xl bg-link/10 text-link">
-                              <Icon aria-hidden strokeWidth={1.75} className="size-4" />
-                            </span>
-                            {tf(`field.${field}.label`)}
-                          </h3>
-                          <Markdown
-                            source={selected[field]}
-                            className="mt-3 text-[15px] leading-7 text-foreground/90"
-                          />
-                        </section>
-                      )
-                    })}
-                  </div>
+                            <h3
+                              id={`catalog-${field}`}
+                              className="flex items-center gap-2.5 text-sm font-bold text-foreground"
+                            >
+                              <span className="grid size-8 place-items-center rounded-xl bg-link/10 text-link">
+                                <Icon aria-hidden strokeWidth={1.75} className="size-4" />
+                              </span>
+                              {tf(`field.${field}.label`)}
+                            </h3>
+                            <Markdown
+                              source={selected[field]}
+                              className="mt-3 text-[15px] leading-7 text-foreground/90"
+                            />
+                          </section>
+                        )
+                      })}
+                    </div>
+                  )}
 
                   <Related entry={selected} area={area} canExport={canExport} />
                 </article>

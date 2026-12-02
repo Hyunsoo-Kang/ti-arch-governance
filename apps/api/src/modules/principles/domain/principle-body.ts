@@ -250,3 +250,15 @@ export function plainTextOfAny(body: AnyPrincipleBody): string {
 export function summaryOfAny(body: AnyPrincipleBody): string {
   return summaryOf(body.body.statement)
 }
+
+const scopeOnly = z.object({ scope: scopeSchema })
+
+/** 판과 상관없이 적용 범위만 읽는다(두 판 모두 scope가 같다) — 검토 프로필·부문 동기화용 */
+export function parseScope(raw: unknown): PrincipleScope {
+  const result = scopeOnly.safeParse(raw)
+  if (!result.success)
+    throw new DomainError('validation', '원칙 본문 오류', {
+      errors: [{ field: 'scope', message: messageOf('scope') }],
+    })
+  return result.data.scope
+}

@@ -13,16 +13,34 @@ async function architect(page: Page, name: string): Promise<void> {
   await login(page, email, phone)
 }
 
-async function draftWithContent(page: Page, name: string): Promise<string> {
+const box = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true })
+
+/** 실행형 원칙(principle@2)의 필수 구역을 채운다(원칙·문제·효과·한다·확인 질문·영향) */
+async function fillRequired(
+  page: Page,
+  statement = '새 시스템은 관리형 서비스를 먼저 검토한다.',
+): Promise<void> {
+  await box(page, '원칙').fill(statement)
+  await box(page, '해결하는 문제').fill('직접 설치한 미들웨어의 패치가 늦어 운영 부담이 크다.')
+  await box(page, '기대 효과 1').fill('운영 부담을 줄인다.')
+  await box(page, '이렇게 한다 1').fill('설계 단계에서 관리형 서비스를 먼저 후보로 올린다.')
+  await box(page, '준수 확인 질문 1').fill('관리형 대안을 검토한 기록이 있는가?')
+  await box(page, '조직').fill('운영팀은 패치 대신 비용 모니터링을 맡는다.')
+}
+
+async function newDraft(page: Page, name: string): Promise<string> {
   await page.goto('/principles/new')
   await page.getByLabel('원칙 이름').fill(name)
   await page.getByRole('button', { name: '초안 만들기' }).click()
   await page.waitForURL(/\/edit$/)
-  await page.getByLabel('원칙 서술', { exact: true }).fill('새 시스템은 관리형 서비스를 먼저 검토한다.')
-  await page.getByLabel('근거', { exact: true }).fill('운영 부담을 줄인다.')
-  await page.getByLabel('시사점', { exact: true }).fill('예외는 ADR로 남긴다.')
-  await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({ timeout: 10_000 })
   return /PRN-TA-\d{4}/.exec(page.url())?.[0] ?? ''
+}
+
+async function draftWithContent(page: Page, name: string): Promise<string> {
+  const code = await newDraft(page, name)
+  await fillRequired(page)
+  await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({ timeout: 10_000 })
+  return code
 }
 
 async function approvedPrinciple(
@@ -38,8 +56,11 @@ async function approvedPrinciple(
       name: input.name,
       scope: { kind: 'divisions', codes: ['FIN'] },
       statement: input.statement,
-      rationale: '근거',
-      implications: '시사점',
+      problem: '해결하는 문제',
+      benefits: ['기대 효과'],
+      dos: ['이렇게 한다'],
+      checks: ['지켰는가?'],
+      impacts: { organization: '조직 영향', technology: '', cost: '' },
     },
   })
   expect(created.status(), await created.text()).toBe(201)
@@ -64,7 +85,7 @@ async function approvedPrinciple(
 }
 
 test.describe('원칙 (002)', () => {
-  test('아키텍트가 원칙 초안을 만들고 네 항목을 쓰면 자동 저장된다 (US1)', async ({ page }) => {
+  test('아키텍트가 원칙 초안을 만들고 실행형 구역을 쓰면 자동 저장된다 (US1, 010)', async ({ page }) => {
     await architect(page, '원칙작성자')
     await page.getByRole('link', { name: '원칙 목록' }).click()
     await page.getByRole('main').getByRole('link', { name: '새 원칙' }).click()
@@ -74,19 +95,61 @@ test.describe('원칙 (002)', () => {
     await page.getByRole('button', { name: '초안 만들기' }).click()
     await page.waitForURL(/\/principles\/PRN-TA-\d{4}\/edit$/)
 
-    await page.getByLabel('원칙 서술', { exact: true }).fill('새 시스템은 **관리형 서비스**를 먼저 검토한다.')
-    await page.getByLabel('근거', { exact: true }).fill('운영 부담을 줄인다.')
-    await page.getByLabel('시사점', { exact: true }).fill('- 예외는 ADR로 남긴다')
+    await expect(page.getByRole('progressbar', { name: '필수 구역 진행' })).toHaveAttribute(
+      'aria-valuenow',
+      '1',
+    )
+    await fillRequired(page)
     await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({ timeout: 10_000 })
-    await page.getByRole('tab', { name: '미리보기' }).first().click()
-    await expect(page.locator('strong', { hasText: '관리형 서비스' })).toBeVisible()
+    await expect(page.getByRole('progressbar', { name: '필수 구역 진행' })).toHaveAttribute(
+      'aria-valuenow',
+      '7',
+    )
     await expectNoA11yViolations(page)
 
     await page.reload()
-    await expect(page.getByLabel('근거', { exact: true })).toHaveValue('운영 부담을 줄인다.')
+    await expect(box(page, '해결하는 문제')).toHaveValue(
+      '직접 설치한 미들웨어의 패치가 늦어 운영 부담이 크다.',
+    )
+    await expect(box(page, '이렇게 한다 1')).toHaveValue('설계 단계에서 관리형 서비스를 먼저 후보로 올린다.')
     await page.getByRole('link', { name: '상세 보기' }).click()
     await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
     await expect(page.getByText('운영 부담을 줄인다.')).toBeVisible()
+  })
+
+  test('필수 구역이 빈 초안은 검토 요청이 그 구역 이름으로 막히고 채우면 요청되며 상세에 한다/하지 않는다가 보인다 (US2, 010)', async ({
+    page,
+  }) => {
+    const reviewerName = `구역검토${Date.now().toString(36)}`
+    makeArchitect(reviewerName)
+    await architect(page, '구역작성자')
+    const code = await newDraft(page, `구역 ${Date.now().toString(36)}`)
+    await box(page, '원칙').fill('새 시스템은 관리형 서비스를 먼저 검토한다.')
+    await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({ timeout: 10_000 })
+
+    await page.getByRole('button', { name: '검토 요청' }).click()
+    const dialog = page.getByRole('dialog', { name: '검토 요청' })
+    await dialog.getByRole('checkbox', { name: new RegExp(reviewerName) }).check()
+    await dialog.getByRole('button', { name: /1명에게 검토 요청/ }).click()
+    await expect(dialog.getByText(/검토 요청 전에 .*해결하는 문제.*준수 확인 질문/)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(page).toHaveURL(/\/edit$/)
+
+    await fillRequired(page)
+    await box(page, '이렇게 하지 않는다 1').fill('관리형 대안이 있는데 VM에 DB를 직접 설치하지 않는다.')
+    await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({ timeout: 10_000 })
+    await page.getByRole('button', { name: '검토 요청' }).click()
+    await dialog.getByRole('checkbox', { name: new RegExp(reviewerName) }).check()
+    await dialog.getByRole('button', { name: /1명에게 검토 요청/ }).click()
+    await page.waitForURL(new RegExp(`/principles/${code}\\?v=1$`))
+
+    await expect(page.getByRole('heading', { name: '이렇게 한다', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '이렇게 하지 않는다', exact: true })).toBeVisible()
+    await expect(page.getByText('관리형 대안이 있는데 VM에 DB를 직접 설치하지 않는다.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: '준수 확인 질문' })).toBeVisible()
+    await expect(page.getByText('예외 없음')).toBeVisible()
+    await expectNoA11yViolations(page)
   })
 
   test('두 탭에서 같은 초안을 고치면 나중 탭에 충돌 대화상자가 뜬다 (US1-3)', async ({ page, context }) => {
@@ -98,16 +161,16 @@ test.describe('원칙 (002)', () => {
     const other = await context.newPage()
     await other.goto(page.url())
 
-    await page.getByLabel('근거', { exact: true }).fill('첫 탭의 근거')
+    await box(page, '해결하는 문제').fill('첫 탭의 문제')
     await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({ timeout: 10_000 })
-    await other.getByLabel('근거', { exact: true }).fill('둘째 탭의 근거')
+    await box(other, '해결하는 문제').fill('둘째 탭의 문제')
     const dialog = other.getByRole('dialog', { name: '다른 변경이 먼저 저장됐어요' })
     await expect(dialog).toBeVisible({ timeout: 10_000 })
     await expectNoA11yViolations(other)
     await dialog.getByRole('button', { name: '내 변경으로 덮어쓰기' }).click()
     await expect(other.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({ timeout: 10_000 })
     await page.reload()
-    await expect(page.getByLabel('근거', { exact: true })).toHaveValue('둘째 탭의 근거')
+    await expect(box(page, '해결하는 문제')).toHaveValue('둘째 탭의 문제')
   })
 
   test('검토자를 지정해 요청하고 검토자가 댓글을 남긴 뒤 승인하면 승인된다 (US2)', async ({
@@ -202,7 +265,7 @@ test.describe('원칙 (002)', () => {
     await page.goto(`/principles/${code}`)
     await page.getByRole('button', { name: '개정 초안 만들기' }).click()
     await page.waitForURL(new RegExp(`/principles/${code}/edit\\?v=2$`))
-    await page.getByLabel('원칙 서술', { exact: true }).fill('개정한 서술')
+    await box(page, '원칙').fill('개정한 서술')
     await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({ timeout: 10_000 })
 
     const reviewerName = `개정검토${Date.now().toString(36)}`
@@ -295,8 +358,11 @@ test.describe('원칙 (002)', () => {
         name: `할 일 원칙 ${tag}`,
         scope: { kind: 'divisions', codes: ['FIN'] },
         statement: '서술',
-        rationale: '근거',
-        implications: '시사점',
+        problem: '해결하는 문제',
+        benefits: ['기대 효과'],
+        dos: ['이렇게 한다'],
+        checks: ['지켰는가?'],
+        impacts: { organization: '조직 영향', technology: '', cost: '' },
       },
     })
     const { code } = (await created.json()) as { code: string }

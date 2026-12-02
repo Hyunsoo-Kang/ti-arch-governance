@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import { ownerDb, resetDatabase } from '../support/db.js'
+import { principleV2Rest } from '../support/principle-fields.js'
 import { createUser, type TestUser } from '../support/session.js'
 
 type Version = {
@@ -27,7 +28,7 @@ type Version = {
 type Summary = { code: string; status: string; decision: string | null; supersededBy: string | null }
 type Page = { items: Summary[]; total: number }
 
-const principle = { statement: '서술', rationale: '근거', implications: '시사점' }
+const principle = { statement: '서술', ...principleV2Rest }
 
 describe('ADR 관리 (004)', () => {
   let t: TestApp

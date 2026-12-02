@@ -100,9 +100,14 @@ async function main(): Promise<void> {
       area: 'TA',
       name: '관리형 플랫폼 우선',
       scope: { kind: 'common' },
-      statement: '새 시스템은 검증된 **관리형 플랫폼**을 먼저 쓴다.',
-      rationale: '운영 부담을 줄이고 보안·가용성을 표준화한다.',
-      implications: '- 기준선에서 표준·허용 기술을 고른다\n- 예외는 ADR로 남긴다',
+      statement: '새 시스템은 검증된 관리형 플랫폼을 먼저 쓴다.',
+      problem: '시스템마다 플랫폼을 따로 골라 운영 부담과 보안·가용성 수준이 제각각이다.',
+      benefits: ['운영 부담 감소', '보안·가용성 표준화'],
+      dos: ['기준선에서 표준·허용 기술을 고른다'],
+      donts: ['기준선 밖 플랫폼을 승인 없이 들이지 않는다'],
+      checks: ['쓰는 플랫폼이 기준선의 표준·허용 기술인가?'],
+      exceptions: { conditions: '기준선 기술로 요구를 충족할 수 없을 때', process: 'ADR로 승인' },
+      impacts: { organization: '', technology: '기준선 기술로 수렴', cost: '' },
     })
     await principleReview.request(common1, prn, 1, undefined, [common2.userId])
     await principleReview.decide(common2, prn, 1, { decision: 'approve' })

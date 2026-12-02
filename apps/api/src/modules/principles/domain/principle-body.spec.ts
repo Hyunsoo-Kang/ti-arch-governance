@@ -2,12 +2,22 @@ import { describe, expect, it } from 'vitest'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import {
   emptyBody,
+  emptyBodyV2,
+  fromV1,
+  parseAnyBody,
   parseBody,
+  parseBodyV2,
+  parseScope,
   plainTextOf,
+  plainTextOfAny,
+  PRINCIPLE_SCHEMA,
+  PRINCIPLE_SCHEMA_V1,
   requireComplete,
+  requireCompleteV2,
   scopeDivisions,
   scopeFrom,
   summaryOf,
+  summaryOfAny,
 } from './principle-body.js'
 
 const errorsOf = (fn: () => unknown) => {
@@ -70,5 +80,163 @@ describe('원칙 본문 principle@1 (data-model.md)', () => {
     expect(scopeDivisions({ kind: 'divisions', codes: ['FIN'] })).toEqual(['FIN'])
     expect(scopeFrom(['COMMON'])).toEqual({ kind: 'common' })
     expect(scopeFrom(['FIN', 'AIR'])).toEqual({ kind: 'divisions', codes: ['AIR', 'FIN'] })
+  })
+})
+
+const v2 = {
+  statement: '새 시스템은 클라우드 관리형 서비스를 먼저 쓴다.',
+  problem: '직접 운영하는 미들웨어마다 패치·백업 담당이 따로 필요하다.',
+  benefits: ['운영 인력 절감'],
+  dos: ['관리형 DB를 기본으로 고른다'],
+  donts: ['VM에 직접 설치한 Kafka'],
+  checks: ['관리형 대안을 검토했는가?'],
+  exceptions: { conditions: '규제로 국내 리전이 없을 때', process: 'ADR로 승인' },
+  impacts: { organization: '', technology: '표준 이미지 정비', cost: '' },
+  scope: { kind: 'common' },
+}
+
+describe('원칙 본문 principle@2 (010 data-model PrincipleBodyV2)', () => {
+  it('모든 구역을 받고 목록 항목은 앞뒤 공백을 지우며 빈 항목은 버린다', () => {
+    const parsed = parseBodyV2({ ...v2, dos: ['  관리형 DB  ', '', '   ', '관리형 큐'] })
+    expect(parsed.dos).toEqual(['관리형 DB', '관리형 큐'])
+    expect(parsed).toMatchObject({ statement: v2.statement, impacts: v2.impacts })
+    expect(parseBodyV2(emptyBodyV2({ kind: 'common' }))).toEqual(emptyBodyV2({ kind: 'common' }))
+  })
+
+  it('길이 제한: 원칙 300, 문제 1000, 목록 12개·항목 300, 예외 1000/500, 영향 600', () => {
+    expect(parseBodyV2({ ...v2, statement: '가'.repeat(300) }).statement).toHaveLength(300)
+    expect(errorsOf(() => parseBodyV2({ ...v2, statement: '가'.repeat(301) }))).toEqual(['statement'])
+    expect(errorsOf(() => parseBodyV2({ ...v2, problem: '가'.repeat(1001) }))).toEqual(['problem'])
+    expect(
+      parseBodyV2({ ...v2, checks: Array.from({ length: 12 }, (_, i) => `질문 ${i}`) }).checks,
+    ).toHaveLength(12)
+    expect(errorsOf(() => parseBodyV2({ ...v2, checks: Array.from({ length: 13 }, () => '질문') }))).toEqual([
+      'checks',
+    ])
+    expect(errorsOf(() => parseBodyV2({ ...v2, benefits: ['가'.repeat(301)] }))).toEqual(['benefits'])
+    expect(
+      errorsOf(() => parseBodyV2({ ...v2, exceptions: { conditions: '가'.repeat(1001), process: '' } })),
+    ).toEqual(['exceptions'])
+    expect(
+      errorsOf(() => parseBodyV2({ ...v2, exceptions: { conditions: '', process: '가'.repeat(501) } })),
+    ).toEqual(['exceptions'])
+    expect(
+      errorsOf(() => parseBodyV2({ ...v2, impacts: { ...v2.impacts, cost: '가'.repeat(601) } })),
+    ).toEqual(['impacts'])
+  })
+
+  it('모르는 칸(이전 형식 칸 포함)과 하위 칸은 거부한다', () => {
+    expect(errorsOf(() => parseBodyV2({ ...v2, rationale: '근거' }))).toEqual(['body'])
+    expect(errorsOf(() => parseBodyV2({ ...v2, impacts: { ...v2.impacts, schedule: '일정' } }))).toEqual([
+      'impacts',
+    ])
+    expect(errorsOf(() => parseBodyV2({ ...v2, scope: { kind: 'divisions', codes: [] } }))).toEqual(['scope'])
+    expect(errorsOf(() => parseBodyV2({ ...v2, dos: undefined }))).toEqual(['dos'])
+  })
+
+  it('판 표시로 읽는 방법을 고른다', () => {
+    expect(parseAnyBody(PRINCIPLE_SCHEMA, v2).schema).toBe(PRINCIPLE_SCHEMA)
+    expect(parseAnyBody(PRINCIPLE_SCHEMA_V1, body).schema).toBe(PRINCIPLE_SCHEMA_V1)
+    expect(errorsOf(() => parseAnyBody(PRINCIPLE_SCHEMA, body))).not.toBeNull()
+    expect(parseScope(v2)).toEqual({ kind: 'common' })
+    expect(parseScope(body)).toEqual(body.scope)
+  })
+
+  describe('검토 요청 필수 구역(FR-002)', () => {
+    const full = parseBodyV2(v2)
+    it('모두 채우면 통과한다', () => {
+      expect(errorsOf(() => requireCompleteV2('관리형 우선', full))).toBeNull()
+    })
+    it.each([
+      ['statement', { statement: '   ' }],
+      ['problem', { problem: '' }],
+      ['benefits', { benefits: [] }],
+      ['dos', { dos: [] }],
+      ['checks', { checks: [] }],
+      ['impacts', { impacts: { organization: ' ', technology: '', cost: '' } }],
+    ])('%s가 비면 그 구역 이름으로 막는다', (field, patch) => {
+      expect(errorsOf(() => requireCompleteV2('관리형 우선', { ...full, ...patch }))).toEqual([field])
+    })
+    it('하지 않는다·예외는 선택이고 영향은 하나만 있어도 된다', () => {
+      const optional = {
+        ...full,
+        donts: [],
+        exceptions: { conditions: '', process: '' },
+        impacts: { organization: '', technology: '', cost: '월 비용 증가' },
+      }
+      expect(errorsOf(() => requireCompleteV2('관리형 우선', optional))).toBeNull()
+    })
+    it('빈 초안은 이름과 필수 구역을 모두 알려 준다', () => {
+      expect(errorsOf(() => requireCompleteV2(' ', emptyBodyV2({ kind: 'common' })))).toEqual([
+        'name',
+        'statement',
+        'problem',
+        'benefits',
+        'dos',
+        'checks',
+        'impacts',
+      ])
+    })
+  })
+
+  describe('@1 → @2 변환(새 버전 초안)', () => {
+    it('서술 첫 문단 → 원칙, 근거 → 문제, 시사점 줄 → 이렇게 한다', () => {
+      const converted = fromV1(
+        parseBody({
+          statement: '**관리형** 서비스를 [먼저](https://x.y) 쓴다.\n\n둘째 문단은 버린다',
+          rationale: '## 배경\n운영 부담이 크다.',
+          implications: '- 첫째\n* 둘째\n\n1. 셋째\n2) 넷째\n• 다섯째\n그냥 줄',
+          scope: { kind: 'divisions', codes: ['FIN'] },
+        }),
+      )
+      expect(converted).toEqual({
+        ...emptyBodyV2({ kind: 'divisions', codes: ['FIN'] }),
+        statement: '관리형 서비스를 먼저 쓴다.',
+        problem: expect.stringContaining('운영 부담이 크다.') as string,
+        dos: ['첫째', '둘째', '셋째', '넷째', '다섯째', '그냥 줄'],
+      })
+      expect(converted.problem).not.toContain('##')
+    })
+    it('원칙 300자, 문제 1000자, 한다 12개·300자로 자른다', () => {
+      const converted = fromV1(
+        parseBody({
+          statement: '가'.repeat(500),
+          rationale: '나'.repeat(1500),
+          implications: Array.from({ length: 15 }, (_, i) => `- ${String(i)}${'다'.repeat(400)}`).join('\n'),
+          scope: { kind: 'common' },
+        }),
+      )
+      expect(converted.statement).toHaveLength(300)
+      expect(converted.problem).toHaveLength(1000)
+      expect(converted.dos).toHaveLength(12)
+      expect(converted.dos.every((d) => d.length === 300)).toBe(true)
+      expect(converted.dos[0]?.startsWith('0다')).toBe(true)
+      // 변환 결과는 그대로 저장할 수 있는 @2 본문이다
+      expect(parseBodyV2(converted)).toEqual(converted)
+    })
+  })
+
+  it('검색 글·요약은 판마다 모든 구역을 쓴다(FR-008)', () => {
+    const text = plainTextOfAny({ schema: PRINCIPLE_SCHEMA, body: parseBodyV2(v2) })
+    for (const piece of [
+      v2.statement,
+      v2.problem,
+      '운영 인력 절감',
+      '관리형 DB를 기본으로',
+      'VM에 직접 설치한 Kafka',
+      '관리형 대안을 검토했는가?',
+      '국내 리전',
+      'ADR로 승인',
+      '표준 이미지 정비',
+    ])
+      expect(text).toContain(piece)
+    expect(text).not.toMatch(/\s{2,}/)
+    expect(plainTextOfAny({ schema: PRINCIPLE_SCHEMA_V1, body: parseBody(body) })).toBe(
+      plainTextOf(parseBody(body)),
+    )
+    expect(summaryOfAny({ schema: PRINCIPLE_SCHEMA, body: parseBodyV2(v2) })).toBe(v2.statement)
+    expect(summaryOfAny({ schema: PRINCIPLE_SCHEMA_V1, body: parseBody(body) })).toBe(
+      summaryOf(body.statement),
+    )
   })
 })

@@ -9,6 +9,7 @@ import { docx, pdf, pptx } from '../fixtures/advisor/documents.js'
 import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import { ownerDb, resetDatabase } from '../support/db.js'
 import { createUser, type TestUser } from '../support/session.js'
+import { principleV2Rest } from '../support/principle-fields.js'
 
 type Claim = {
   key: string
@@ -913,8 +914,7 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
           name: '표준 OS 원칙',
           scope: { kind: 'divisions', codes: ['FIN'] },
           statement: '표준 OS를 쓴다',
-          rationale: '운영 일관성',
-          implications: '예외는 ADR',
+          ...principleV2Rest,
         })
         .expect(201)
     ).body as { code: string }

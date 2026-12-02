@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import { ownerDb, resetDatabase } from '../support/db.js'
 import { createUser, type TestUser } from '../support/session.js'
+import { principleV2Rest } from '../support/principle-fields.js'
 
 type Project = {
   id: string
@@ -188,8 +189,7 @@ describe('프로젝트 (007 FR-030~FR-031)', () => {
           name: '원칙',
           scope: { kind: 'divisions', codes: ['FIN'] },
           statement: 's',
-          rationale: 'r',
-          implications: 'i',
+          ...principleV2Rest,
         })
         .expect(201)
     ).body as { code: string }

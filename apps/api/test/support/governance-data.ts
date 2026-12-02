@@ -1,6 +1,7 @@
 import type { TestUser } from './session.js'
 import type { TestApp } from './app.js'
 import { TEST_ORIGIN } from './app.js'
+import { principleV2Rest } from './principle-fields.js'
 
 /** 채팅·권고 통합 테스트용 승인 산출물 만들기(007 advisor.int.spec과 같은 절차) */
 export function governanceData(
@@ -28,8 +29,7 @@ export function governanceData(
           name: '표준 OS 원칙',
           scope,
           statement: '표준 OS를 쓴다',
-          rationale: '운영 일관성',
-          implications: '예외는 ADR',
+          ...principleV2Rest,
         })
         .expect(201)
     ).body as { code: string }

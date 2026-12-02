@@ -21,7 +21,13 @@ import {
 } from '../../artifacts/index.js'
 import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import { canEditPrinciple } from '../domain/principle-access.js'
-import { parseBody, type PrincipleScope } from '../domain/principle-body.js'
+import {
+  parseAnyBody,
+  PRINCIPLE_SCHEMA,
+  type PrincipleBodyV2,
+  type PrincipleSchema,
+  type PrincipleScope,
+} from '../domain/principle-body.js'
 import { REVIEW_REPOSITORY, type ReviewRepository, type ReviewRequestRow } from '../../reviews/index.js'
 
 type Artifact = Awaited<ReturnType<ArtifactReader['visible']>>['artifact']
@@ -47,16 +53,41 @@ export interface ReviewRequestView {
   reviewers: ReviewerView[]
 }
 
-export interface PrincipleVersionView {
+export type ActionableView = Omit<PrincipleBodyV2, 'scope'>
+
+/** 버전 본문을 화면 모양으로. @2면 actionable을 채우고 @1 칸(근거·시사점)은 빈 글이다 */
+export interface PrincipleBodyView {
+  bodySchema: PrincipleSchema
+  statement: string
+  rationale: string
+  implications: string
+  actionable: ActionableView | null
+  scope: PrincipleScope
+}
+
+export function bodyView(bodySchema: string, raw: unknown): PrincipleBodyView {
+  const parsed = parseAnyBody(bodySchema, raw)
+  if (parsed.schema === PRINCIPLE_SCHEMA) {
+    const { scope, ...actionable } = parsed.body
+    return {
+      bodySchema: parsed.schema,
+      statement: actionable.statement,
+      rationale: '',
+      implications: '',
+      actionable,
+      scope,
+    }
+  }
+  const { statement, rationale, implications, scope } = parsed.body
+  return { bodySchema: parsed.schema, statement, rationale, implications, actionable: null, scope }
+}
+
+export interface PrincipleVersionView extends PrincipleBodyView {
   code: string
   area: ArchitectArea
   versionNo: number
   citation: string
   name: string
-  statement: string
-  rationale: string
-  implications: string
-  scope: PrincipleScope
   status: VersionStatus
   needsReview: boolean
   latestApprovedVersionNo: number | null
@@ -117,7 +148,7 @@ export class PrincipleViews {
   async build(actor: Subject, artifact: Artifact, version: Version): Promise<PrincipleVersionView> {
     const s = artifact.snapshot
     const area = s.architectArea as ArchitectArea
-    const body = parseBody(version.body)
+    const body = bodyView(version.bodySchema, version.body)
     const [editorMap, requests, related, unresolved] = await Promise.all([
       this.reviews.editors([version.id]),
       this.reviews.requests([version.id]),
@@ -152,10 +183,7 @@ export class PrincipleViews {
       versionNo: version.versionNo,
       citation: formatCitation(s.code, version.versionNo),
       name: version.title,
-      statement: body.statement,
-      rationale: body.rationale,
-      implications: body.implications,
-      scope: body.scope,
+      ...body,
       status: version.status,
       needsReview: version.needsReviewSince !== null,
       latestApprovedVersionNo: s.approvedVersionNo,

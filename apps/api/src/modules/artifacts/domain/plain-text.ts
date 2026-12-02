@@ -4,9 +4,11 @@ export interface TextSource {
   title: string
   summary: string
   body: unknown
+  /** 판이 여럿인 본문(원칙 @1·@2)을 가려 읽게 넘긴다 */
+  bodySchema?: string
 }
 
-export type PlainTextExtractor = (body: unknown) => string
+export type PlainTextExtractor = (body: unknown, bodySchema?: string) => string
 
 export const PLAIN_TEXT = Symbol('PLAIN_TEXT')
 
@@ -25,7 +27,10 @@ export class PlainTextExtractors {
   }
 
   textOf(type: ArtifactType, source: TextSource): string {
-    const body = (this.extractors.get(type) ?? ((b) => stringsIn(b).join(' ')))(source.body)
+    const body = (this.extractors.get(type) ?? ((b) => stringsIn(b).join(' ')))(
+      source.body,
+      source.bodySchema,
+    )
     return [source.title, source.summary, body].filter(Boolean).join('\n').replace(/\s+/g, ' ').trim()
   }
 }

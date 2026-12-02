@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import { ownerDb, resetDatabase } from '../support/db.js'
+import { principleV2Fields } from '../support/principle-fields.js'
 import { createUser, type TestUser } from '../support/session.js'
 
 type Version = {
@@ -17,11 +18,7 @@ type Version = {
   permissions: Record<string, boolean>
 }
 
-const fields = {
-  statement: '새 시스템은 관리형 서비스를 먼저 검토한다.',
-  rationale: '운영 부담을 줄인다.',
-  implications: '예외는 ADR로 남긴다.',
-}
+const fields = principleV2Fields
 
 describe('원칙 (002)', () => {
   let t: TestApp
@@ -258,8 +255,11 @@ describe('원칙 (002)', () => {
       const missing = await request(lonely, empty, [both.id]).expect(400)
       expect((missing.body as { errors: { field: string }[] }).errors.map((e) => e.field)).toEqual([
         'statement',
-        'rationale',
-        'implications',
+        'problem',
+        'benefits',
+        'dos',
+        'checks',
+        'impacts',
       ])
       const solo = await ready(lonely, { kind: 'divisions', codes: ['LOG'] })
       expect((await request(lonely, solo, [both.id]).expect(409)).body).toMatchObject({
@@ -295,7 +295,7 @@ describe('원칙 (002)', () => {
       await decide(lee, code, { decision: 'approve' }).expect(409)
 
       let v = await version(kim, code)
-      await save(kim, code, v.etag, { rationale: '출처: 2026 운영 보고서' }).expect(200)
+      await save(kim, code, v.etag, { problem: '출처: 2026 운영 보고서' }).expect(200)
       v = await version(kim, code)
       expect(v.status).toBe('draft')
       const again = (await request(kim, code, [lee.id, park.id]).expect(201)).body as {
@@ -313,7 +313,7 @@ describe('원칙 (002)', () => {
       const code = await ready(kim)
       await request(kim, code, [lee.id]).expect(201)
       const v = await version(kim, code)
-      await save(kim, code, v.etag, { rationale: '검토 중 수정' }).expect(409)
+      await save(kim, code, v.etag, { problem: '검토 중 수정' }).expect(409)
       const tagged = await t
         .http()
         .patch(`/api/v1/artifacts/${code}/metadata`)
@@ -356,7 +356,7 @@ describe('원칙 (002)', () => {
       const park = await ta()
       const code = await ready(kim)
       const v = await version(lee, code)
-      await save(lee, code, v.etag, { rationale: '이선배 보강' }).expect(200)
+      await save(lee, code, v.etag, { problem: '이선배 보강' }).expect(200)
       const candidates = (
         await call('get', `/principles/${code}/versions/1/reviewer-candidates`, kim).expect(200)
       ).body as { userId: string }[]

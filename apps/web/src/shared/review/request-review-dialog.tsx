@@ -16,6 +16,19 @@ import { SkeletonList } from '@/shared/ui/skeleton'
 
 type Version = ReviewableVersion
 
+/** 검토 요청 시 필수 검사 대상 본문 필드(원칙 @1·@2) */
+const CONTENT_FIELDS = [
+  'name',
+  'statement',
+  'rationale',
+  'implications',
+  'problem',
+  'benefits',
+  'dos',
+  'checks',
+  'impacts',
+]
+
 export function scopeCodes(version: Pick<Version, 'scope'>): string[] {
   return version.scope.kind === 'common' ? ['COMMON'] : (version.scope.codes ?? [])
 }
@@ -30,8 +43,11 @@ export function ReviewerPicker<V extends Version>({
   trigger,
   beforeOpen,
   exception,
+  onInvalid,
 }: {
   area?: ReviewArea
+  /** 검토 요청이 본문 필수 항목 누락으로 막혔을 때(편집기가 그 구역을 표시한다) */
+  onInvalid?: ((errors: { field: string; message: string }[]) => void) | undefined
   /** ADR: 기준선과 어긋난 항목. 있으면 예외 사유와 그 기준선 쪽 검토자가 필요하다(004 FR-008·FR-008a) */
   exception?: { citation: string; technology: string; requirement: string }[]
   version: V
@@ -93,15 +109,16 @@ export function ReviewerPicker<V extends Version>({
       }, 700)
     } catch (cause) {
       setState('idle')
-      const fields = cause instanceof ApiError ? (cause.problem?.errors ?? []).map((e) => e.field) : []
-      const content = fields.filter((f) => ['name', 'statement', 'rationale', 'implications'].includes(f))
+      const errors = cause instanceof ApiError ? (cause.problem?.errors ?? []) : []
+      const content = errors.map((e) => e.field).filter((f) => CONTENT_FIELDS.includes(f))
+      // 실행형 원칙(principle@2)의 statement는 "원칙 서술"이 아니라 "원칙"이다
+      const actionable = 'bodySchema' in version && version.bodySchema === 'principle@2'
+      const labelOf = (f: string) =>
+        f === 'name' ? t('nameField') : tf(`${f === 'statement' && actionable ? 'principle' : f}.label`)
       setError(
-        content.length > 0
-          ? t('incomplete', {
-              fields: content.map((f) => (f === 'name' ? t('nameField') : tf(`${f}.label`))).join(', '),
-            })
-          : problem(cause),
+        content.length > 0 ? t('incomplete', { fields: content.map(labelOf).join(', ') }) : problem(cause),
       )
+      if (content.length > 0) onInvalid?.(errors)
     }
   }
 

@@ -18,34 +18,77 @@ import { MarkdownField } from '@/shared/review/markdown-field'
 import { RequestReviewButton } from '@/shared/review/request-review-button'
 import { ScopePicker } from '@/shared/review/scope-picker'
 import { type SaveState, useAutosave } from '@/shared/review/use-autosave'
+import { LegacyBadge } from './actionable-body'
+import {
+  type ActionableDraft,
+  ActionableFields,
+  isFilled,
+  REQUIRED,
+  SECTION_OF_FIELD,
+} from './actionable-fields'
+import { V1_FIELD_OF, v2Texts } from './principle-sections'
 
 type Version = Schemas['PrincipleVersionDto']
 export type { DivisionOption, Scope, ScopeCode } from '@/shared/review/scope-picker'
 import type { DivisionOption, Scope, ScopeCode } from '@/shared/review/scope-picker'
 
-interface Draft {
+interface DraftBase {
   name: string
+  scope: Scope
+}
+/** 이전 형식(`principle@1`) 초안: 010 이전에 만든 초안만 */
+interface LegacyDraft extends DraftBase {
   statement: string
   rationale: string
   implications: string
-  scope: Scope
 }
+type ActionableDraftFull = DraftBase & ActionableDraft
+type Draft = LegacyDraft | ActionableDraftFull
 
 const FIELD_MAX = 10_000
 const NAME_MAX = 120
 const FIELDS = ['statement', 'rationale', 'implications'] as const
 
+const isActionableDraft = (draft: Draft): draft is ActionableDraftFull => 'problem' in draft
+
 function draftOf(version: Version): Draft {
-  return {
+  const base: DraftBase = {
     name: version.name,
-    statement: version.statement,
-    rationale: version.rationale,
-    implications: version.implications,
     scope:
       version.scope.kind === 'common'
         ? { kind: 'common' }
         : { kind: 'divisions', codes: (version.scope.codes ?? []) as ScopeCode[] },
   }
+  if (version.bodySchema === 'principle@2') {
+    const a = version.actionable
+    return {
+      ...base,
+      statement: a?.statement ?? version.statement,
+      problem: a?.problem ?? '',
+      benefits: a?.benefits ?? [],
+      dos: a?.dos ?? [],
+      donts: a?.donts ?? [],
+      checks: a?.checks ?? [],
+      exceptions: { conditions: a?.exceptions.conditions ?? '', process: a?.exceptions.process ?? '' },
+      impacts: {
+        organization: a?.impacts.organization ?? '',
+        technology: a?.impacts.technology ?? '',
+        cost: a?.impacts.cost ?? '',
+      },
+    }
+  }
+  return {
+    ...base,
+    statement: version.statement,
+    rationale: version.rationale,
+    implications: version.implications,
+  }
+}
+
+/** 충돌 대화상자 칸: 구역 글 단위로 비교한다 */
+function conflictTexts(draft: Draft): Record<string, string> {
+  if (isActionableDraft(draft)) return v2Texts(draft)
+  return { statement: draft.statement, problem: draft.rationale, dos: draft.implications }
 }
 
 function SaveIndicator({ state }: { state: SaveState }) {
@@ -173,6 +216,7 @@ export function PrincipleEditor({
   writable: { common: boolean; divisions: ScopeCode[] }
 }) {
   const t = useTranslations('principles.editor')
+  const tp = useTranslations('principles')
   const router = useRouter()
   const [version, setVersion] = useState(initial)
   const [draft, setDraft] = useState<Draft>(() => draftOf(initial))
@@ -181,6 +225,15 @@ export function PrincipleEditor({
   const etag = useRef(initial.etag)
   const path = { code: initial.code, versionNo: initial.versionNo }
   const editable = version.permissions.edit
+
+  const showErrors = useCallback((errors: { field: string; message: string }[]) => {
+    setFieldErrors(Object.fromEntries(errors.map((e) => [e.field, e.message] as const)))
+    const first = errors.map((e) => SECTION_OF_FIELD[e.field]).find(Boolean)
+    if (first)
+      requestAnimationFrame(() =>
+        document.getElementById(`section-${first}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
+      )
+  }, [])
 
   const patch = useCallback(
     async (body: Partial<Draft> & { relatedCitations?: string[] }, ifMatch = etag.current) => {
@@ -208,9 +261,7 @@ export function PrincipleEditor({
             await unwrap(api.GET('/api/v1/principles/{code}/versions/{versionNo}', { params: { path } })),
           )
         } else if (error instanceof ApiError && error.code === 'validation') {
-          setFieldErrors(
-            Object.fromEntries((error.problem?.errors ?? []).map((e) => [e.field, e.message] as const)),
-          )
+          showErrors(error.problem?.errors ?? [])
         }
         throw error
       }
@@ -239,23 +290,33 @@ export function PrincipleEditor({
     enabled: editable && valid,
   })
 
-  const conflictFields = useMemo(
-    () =>
-      conflict
-        ? [
-            { key: 'name', label: t('name'), before: conflict.name, after: draft.name },
-            ...FIELDS.map((f) => ({
-              key: f,
-              label: t(`field.${f}.label`),
-              before: conflict[f],
-              after: draft[f],
-            })),
-          ]
-        : [],
-    [conflict, draft, t],
-  )
+  const conflictFields = useMemo(() => {
+    if (!conflict) return []
+    const before = conflictTexts(draftOf(conflict))
+    const after = conflictTexts(draft)
+    const legacy = !isActionableDraft(draft)
+    return [
+      { key: 'name', label: t('name'), before: conflict.name, after: draft.name },
+      ...Object.keys(after).map((key) => {
+        const v1 = V1_FIELD_OF[key as keyof typeof V1_FIELD_OF]
+        return {
+          key,
+          label: legacy && v1 ? t(`field.${v1}.label`) : tp(`sections.${key}`),
+          before: before[key] ?? '',
+          after: after[key] ?? '',
+        }
+      }),
+    ]
+  }, [conflict, draft, t, tp])
 
-  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
+  const actionable = isActionableDraft(draft) ? draft : null
+  const required = actionable
+    ? [draft.name.trim().length > 0, ...REQUIRED.map((key) => isFilled(actionable, key))]
+    : []
+  const done = required.filter(Boolean).length
+
+  const set = (change: Partial<LegacyDraft> | Partial<ActionableDraftFull>) =>
+    setDraft((d) => ({ ...d, ...change }))
 
   return (
     <div className="flex w-full flex-col gap-8">
@@ -263,12 +324,36 @@ export function PrincipleEditor({
         <span className="font-mono text-sm font-bold text-brand">{version.citation}</span>
         <StatusBadge status={version.status} />
         <SaveIndicator state={state} />
+        {actionable ? (
+          <span className="inline-flex items-center gap-2 text-xs font-bold text-muted">
+            <span
+              role="progressbar"
+              aria-label={t('v2.progressLabel')}
+              aria-valuemin={0}
+              aria-valuemax={required.length}
+              aria-valuenow={done}
+              className="block h-1.5 w-16 overflow-hidden rounded-full bg-surface-2"
+            >
+              <span
+                className={cn(
+                  'block h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none',
+                  done === required.length ? 'bg-st-accepted' : 'bg-primary',
+                )}
+                style={{ width: `${(done / required.length) * 100}%` }}
+              />
+            </span>
+            <span className="tabular-nums">{t('v2.progress', { done, total: required.length })}</span>
+          </span>
+        ) : (
+          <LegacyBadge />
+        )}
         <span className="ml-auto flex items-center gap-2">
           {version.permissions.requestReview ? (
             <RequestReviewButton
               version={version}
               divisionNames={Object.fromEntries(divisions.map((d) => [d.code, d.name]))}
               beforeOpen={flush}
+              onInvalid={showErrors}
               onDone={() => router.push(`/principles/${version.code}?v=${version.versionNo}`)}
             />
           ) : null}
@@ -287,29 +372,41 @@ export function PrincipleEditor({
         maxLength={NAME_MAX}
         disabled={!editable}
         error={fieldErrors['name']}
-        onChange={(event) => set('name', event.target.value)}
+        onChange={(event) => set({ name: event.target.value })}
       />
 
-      {FIELDS.map((field) => (
-        <MarkdownField
-          key={field}
-          label={t(`field.${field}.label`)}
-          hint={t(`field.${field}.hint`)}
-          value={draft[field]}
-          maxLength={FIELD_MAX}
+      {actionable ? (
+        <ActionableFields
+          draft={actionable}
+          errors={fieldErrors}
           disabled={!editable}
-          error={fieldErrors[field]}
-          rows={field === 'statement' ? 4 : 6}
-          onChange={(value) => set(field, value)}
+          onChange={(change) => set(change)}
         />
-      ))}
+      ) : (
+        <>
+          <p className="text-xs text-muted">{t('legacyNotice')}</p>
+          {FIELDS.map((field) => (
+            <MarkdownField
+              key={field}
+              label={t(`field.${field}.label`)}
+              hint={t(`field.${field}.hint`)}
+              value={isActionableDraft(draft) ? '' : draft[field]}
+              maxLength={FIELD_MAX}
+              disabled={!editable}
+              error={fieldErrors[field]}
+              rows={field === 'statement' ? 4 : 6}
+              onChange={(value) => set({ [field]: value })}
+            />
+          ))}
+        </>
+      )}
 
       <ScopePicker
         value={draft.scope}
         divisions={divisions}
         writable={writable}
         disabled={!editable}
-        onChange={(scope) => set('scope', scope)}
+        onChange={(scope) => set({ scope })}
       />
 
       <RelatedPicker

@@ -15,7 +15,9 @@ export function RequestReviewButton<V extends ReviewableVersion>({
   onDone,
   className,
   exception,
+  onInvalid,
 }: {
+  onInvalid?: (errors: { field: string; message: string }[]) => void
   area?: ReviewArea
   exception?: { citation: string; technology: string; requirement: string }[]
   version: V
@@ -34,6 +36,7 @@ export function RequestReviewButton<V extends ReviewableVersion>({
       mode="request"
       beforeOpen={beforeOpen}
       exception={exception}
+      onInvalid={onInvalid}
       onDone={(next) => (onDone ? onDone(next) : router.refresh())}
       trigger={
         <Button type="button" size="sm" className={className}>

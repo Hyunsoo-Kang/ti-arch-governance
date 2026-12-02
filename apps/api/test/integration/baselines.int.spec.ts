@@ -3,6 +3,7 @@ import { SunsetCheck } from '../../src/modules/baselines/application/sunset-chec
 import { createTestApp, TEST_CRON_SECRET, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import { ownerDb, resetDatabase } from '../support/db.js'
 import { createUser, type TestUser } from '../support/session.js'
+import { principleV2Rest } from '../support/principle-fields.js'
 
 type Item = {
   no: number
@@ -33,8 +34,7 @@ type Candidate = { citation: string }
 
 const principleFields = {
   statement: '관리형 서비스를 먼저 검토한다.',
-  rationale: '운영 부담을 줄인다.',
-  implications: '예외는 ADR로 남긴다.',
+  ...principleV2Rest,
 }
 
 describe('기준선 (003)', () => {

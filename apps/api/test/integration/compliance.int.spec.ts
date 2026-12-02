@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createTestApp, TEST_CRON_SECRET, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import { ownerDb, resetDatabase } from '../support/db.js'
 import { createUser, type TestUser } from '../support/session.js'
+import { principleV2Rest } from '../support/principle-fields.js'
 
 type Item = {
   key: string
@@ -1050,8 +1051,7 @@ describe('아키텍처 컴플라이언스 평가 (006)', () => {
           name: `원칙 ${Math.random().toString(36).slice(2, 8)}`,
           scope: { kind: 'divisions', codes: ['FIN'] },
           statement: '서술',
-          rationale: '근거',
-          implications: '시사점',
+          ...principleV2Rest,
         })
         .expect(201)
     ).body as { code: string }
