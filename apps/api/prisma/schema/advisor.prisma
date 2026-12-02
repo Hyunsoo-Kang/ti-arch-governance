@@ -49,6 +49,14 @@ enum AiAttachmentStatus {
 enum AiAgentPhase {
   scoping
   research
+  chat
+}
+
+enum AiChatStatus {
+  streaming
+  completed
+  stopped
+  failed
 }
 
 enum AiFindingCategory {
@@ -162,7 +170,8 @@ model AiAttachment {
 /// 에이전트 도구 호출(data-model AiToolCall). returned_citations가 인용 검증의 seen 집합
 model AiToolCall {
   id                String       @id @default(uuid(7)) @db.Uuid
-  requestId         String       @map("request_id") @db.Uuid
+  requestId         String?      @map("request_id") @db.Uuid
+  turnId            String?      @map("turn_id") @db.Uuid
   seq               Int
   phase             AiAgentPhase
   tool              String       @db.VarChar(40)
@@ -174,9 +183,12 @@ model AiToolCall {
   error             String?      @db.VarChar(300)
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
 
-  request AiRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  request AiRequest?  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  turn    AiChatTurn? @relation(fields: [turnId], references: [id], onDelete: Cascade)
 
+  // num_nonnulls(request_id, turn_id) = 1 검사는 SQL(0027_chat)
   @@unique([requestId, seq], map: "ai_tool_call_request_seq_key")
+  @@unique([turnId, seq], map: "ai_tool_call_turn_seq_key", where: raw("turn_id IS NOT NULL"))
   @@map("ai_tool_call")
 }
 
@@ -242,6 +254,7 @@ model AiSettings {
   fallbackProvider AiProvider? @map("fallback_provider")
   fallbackModel    String?     @map("fallback_model") @db.VarChar(80)
   dailyLimit       Int         @default(20) @map("daily_limit")
+  chatDailyLimit   Int         @default(50) @map("chat_daily_limit")
   version          Int         @default(0)
   updatedBy        String?     @map("updated_by") @db.Uuid
   updatedAt        DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
@@ -259,4 +272,56 @@ model AiDivisionPolicy {
   division Division @relation(fields: [divisionId], references: [id], onDelete: Restrict)
 
   @@map("ai_division_policy")
+}
+
+/// 채팅 대화(008 data-model AiConversation). 지우지 않고 보관만 한다
+model AiConversation {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  ownerId    String    @map("owner_id") @db.Uuid
+  title      String    @db.VarChar(80)
+  turnCount  Int       @default(0) @map("turn_count")
+  lastTurnAt DateTime  @default(now()) @map("last_turn_at") @db.Timestamptz
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  turns AiChatTurn[]
+
+  @@index([ownerId, archivedAt, lastTurnAt(sort: Desc)], map: "ai_conversation_owner_idx")
+  @@map("ai_conversation")
+}
+
+/// 채팅 질문·답(008 data-model AiChatTurn). CHECK는 SQL(0027_chat)
+model AiChatTurn {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  conversationId   String       @map("conversation_id") @db.Uuid
+  ownerId          String       @map("owner_id") @db.Uuid
+  seq              Int
+  status           AiChatStatus @default(streaming)
+  failure          AiFailure?
+  questionText     String       @map("question_text")
+  redactions       Json         @default("{}")
+  context          Json         @default("[]")
+  answerText       String       @default("") @map("answer_text")
+  answer           Json?
+  technologyFacts  Json         @default("[]") @map("technology_facts")
+  provider         AiProvider?
+  model            String?      @db.VarChar(80)
+  fallbackUsed     Boolean      @default(false) @map("fallback_used")
+  limitReached     Boolean      @default(false) @map("limit_reached")
+  verifiedRate     Float?       @map("verified_rate") @db.Real
+  removedCitations Int          @default(0) @map("removed_citations")
+  feedback         AiFeedback?
+  promptVersion    String       @map("prompt_version") @db.VarChar(20)
+  stopRequestedAt  DateTime?    @map("stop_requested_at") @db.Timestamptz
+  startedAt        DateTime     @default(now()) @map("started_at") @db.Timestamptz
+  finishedAt       DateTime?    @map("finished_at") @db.Timestamptz
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id])
+  toolCalls    AiToolCall[]
+
+  @@unique([conversationId, seq], map: "ai_chat_turn_conversation_seq_key")
+  @@unique([conversationId], map: "ai_chat_turn_one_streaming", where: raw("status = 'streaming'"))
+  @@index([ownerId, createdAt], map: "ai_chat_turn_owner_created_idx")
+  @@map("ai_chat_turn")
 }

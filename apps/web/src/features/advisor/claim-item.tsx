@@ -5,7 +5,7 @@ import { AlertTriangle, FileText, History, ShieldAlert, ShieldCheck } from 'luci
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
-import { citationHref } from './citation-href'
+import { citationHref } from '@/shared/lib/citation-href'
 
 type Claim = Schemas['ClaimDto']
 

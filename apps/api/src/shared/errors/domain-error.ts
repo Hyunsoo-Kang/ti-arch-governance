@@ -50,6 +50,7 @@ export type ErrorCode =
   | 'assessment-stale'
   | 'ai-disabled'
   | 'ai-quota-exceeded'
+  | 'ai-busy'
   | 'ai-unavailable'
   | 'attachment-rejected'
   | 'scope-required'

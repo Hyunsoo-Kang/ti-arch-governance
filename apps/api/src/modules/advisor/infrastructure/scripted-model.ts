@@ -4,9 +4,13 @@ import type {
   AgentRunInput,
   AgentRunResult,
   AgentTool,
+  ChatRunInput,
+  ChatRunResult,
+  ChatSink,
   ModelChoice,
 } from '../application/ports.js'
 import { ModelFailure } from '../application/ports.js'
+import { CHAT_SCENARIOS, type ChatScript, type ChatScriptContext } from './scripted-chat.js'
 import { SCENARIOS } from './scripted-scenarios.js'
 
 export interface ScriptContext {
@@ -42,6 +46,78 @@ export class ScriptedModel implements AdvisorModel {
   private readonly queue: (Script | ((input: AgentRunInput) => Script))[] = []
   /** 마지막 실행이 받은 입력(테스트에서 보낸 파트·도구를 확인) */
   readonly calls: AgentRunInput[] = []
+  private readonly chatQueue: (ChatScript | ((input: ChatRunInput) => ChatScript))[] = []
+  /** 채팅 질문마다 받은 입력(테스트에서 맥락·이어 묻기 확인) */
+  readonly chatCalls: ChatRunInput[] = []
+
+  nextChat(script: ChatScript | ((input: ChatRunInput) => ChatScript)): void {
+    this.chatQueue.push(script)
+  }
+
+  async stream(input: ChatRunInput, sink: ChatSink): Promise<ChatRunResult> {
+    this.chatCalls.push(input)
+    const question = input.messages.at(-1)?.text ?? ''
+    const picked =
+      this.chatQueue.shift() ?? CHAT_SCENARIOS[MARKER.exec(question)?.[1] ?? ''] ?? CHAT_SCENARIOS['default']
+    if (!picked) throw new ModelFailure('provider_error', '각본 없음')
+    const script = typeof picked === 'function' ? picked(input) : picked
+    if (script.primaryFailure) {
+      if (!input.fallback) throw new ModelFailure(script.primaryFailure, '각본: 기본 제공자 실패')
+      const result = await this.playChat(
+        { ...script, primaryFailure: undefined },
+        input,
+        sink,
+        input.fallback,
+      )
+      return { ...result, fallbackUsed: true }
+    }
+    return this.playChat(script, input, sink, input.primary)
+  }
+
+  private async playChat(
+    script: ChatScript,
+    input: ChatRunInput,
+    sink: ChatSink,
+    choice: ModelChoice,
+  ): Promise<ChatRunResult> {
+    const tools = new Map<string, AgentTool>(input.tools.map((t) => [t.name, t]))
+    const ctx: ChatScriptContext = { input, question: input.messages.at(-1)?.text ?? '', results: [] }
+    let calls = 0
+    for (const step of script.steps) {
+      if (input.signal.aborted) break
+      if (calls >= input.maxToolCalls) break
+      const tool = tools.get(step.tool)
+      if (!tool) throw new ModelFailure('invalid_output', `각본의 도구가 채팅에 없음: ${step.tool}`)
+      calls++
+      const raw =
+        typeof step.input === 'function' ? (step.input as (c: ChatScriptContext) => unknown)(ctx) : step.input
+      const parsed = tool.input.safeParse(raw)
+      const output = parsed.success
+        ? await tool.execute(parsed.data).catch((e: unknown) => ({ error: String(e) }))
+        : { error: 'invalid input' }
+      ctx.results.push({ tool: step.tool, output })
+    }
+    const answer = typeof script.answer === 'function' ? script.answer(ctx) : script.answer
+    const size = script.chunk ?? 40
+    let text = ''
+    for (let i = 0; i < answer.length; i += size) {
+      if (input.signal.aborted) break
+      if (script.failAfterText && text.length > 0)
+        throw new ModelFailure('provider_error', '각본: 글 뒤 실패')
+      const piece = answer.slice(i, i + size)
+      text += piece
+      sink.delta(piece)
+      if (script.delayMs) await new Promise((r) => setTimeout(r, script.delayMs))
+    }
+    return {
+      text,
+      provider: choice.provider,
+      model: choice.model,
+      fallbackUsed: false,
+      limitReached: calls >= input.maxToolCalls,
+      aborted: input.signal.aborted,
+    }
+  }
 
   next(script: Script | ((input: AgentRunInput) => Script)): void {
     this.queue.push(script)

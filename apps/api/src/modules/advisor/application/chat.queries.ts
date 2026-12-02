@@ -1,0 +1,178 @@
+import { Inject, Injectable } from '@nestjs/common'
+import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
+import { DomainError } from '../../../shared/errors/domain-error.js'
+import { chatTurnStale, kstDayStart, quotaResetAt } from '../domain/quota.js'
+import { redact } from '../domain/redaction.js'
+import { LONG_CONVERSATION } from '../domain/chat-history.js'
+import { AdvisorStore, type TurnRow } from '../infrastructure/advisor.store.js'
+import { type ArtifactDigest, ArtifactDigests } from './artifact-digest.js'
+import type { ContextChip } from './chat-context.js'
+import type { StoredChatAnswer, TechnologyFact } from './chat-verifier.js'
+
+export interface ChatStepView {
+  seq: number
+  tool: string
+  args: unknown
+  status: 'running' | 'done' | 'error'
+  resultCount: number | null
+  citations: string[]
+  durationMs: number | null
+}
+
+export interface ChatTurnView {
+  id: string
+  conversationId: string
+  seq: number
+  status: 'streaming' | 'completed' | 'stopped' | 'failed'
+  failure: string | null
+  question: string
+  redactions: Record<string, number>
+  context: Omit<ContextChip, 'tool'>[]
+  steps: ChatStepView[]
+  draftText: string | null
+  answer: StoredChatAnswer | null
+  technologyFacts: TechnologyFact[]
+  verifiedRate: number | null
+  limitReached: boolean
+  feedback: 'helpful' | 'not_helpful' | null
+  createdAt: string
+  finishedAt: string | null
+}
+
+export const chipView = ({ tool: _tool, ...chip }: ContextChip): Omit<ContextChip, 'tool'> => chip
+
+/** 채팅 조회(008 FR-016·FR-017). 본인 것만, audit.read는 가린 질문으로 읽는다. 진행 중 90초 넘은 질문은 읽을 때 실패로 끝낸다 */
+@Injectable()
+export class ChatQueries {
+  constructor(
+    @Inject(AdvisorStore) private readonly store: AdvisorStore,
+    @Inject(ArtifactDigests) private readonly digests: ArtifactDigests,
+  ) {}
+
+  async usage(actor: Subject) {
+    const now = new Date()
+    const settings = await this.store.settings()
+    return {
+      todayUsed: await this.store.chatCountSince(actor.userId, kstDayStart(now)),
+      dailyLimit: settings.chatDailyLimit,
+      resetsAt: quotaResetAt(now).toISOString(),
+    }
+  }
+
+  async conversations(actor: Subject, limit: number, before: Date | null) {
+    const rows = await this.store.conversations(actor.userId, limit, before)
+    const now = new Date()
+    return {
+      items: rows.map((c) => ({
+        id: c.id,
+        title: c.title,
+        turnCount: c.turnCount,
+        lastTurnAt: c.lastTurnAt.toISOString(),
+        streaming: c.turns.some((t) => !chatTurnStale(t.startedAt, now)),
+        long: c.turnCount > LONG_CONVERSATION,
+      })),
+      usage: await this.usage(actor),
+    }
+  }
+
+  async conversation(actor: Subject, id: string) {
+    const row = await this.store.conversation(id)
+    const owner = row?.ownerId === actor.userId
+    if (!row || (!owner && !authorizeAdmin(actor, 'audit.read')))
+      throw new DomainError('not-found', '대화 없음')
+    const turns = await Promise.all((await this.store.turns(id)).map((t) => this.view(actor, t, owner)))
+    return {
+      id: row.id,
+      title: row.title,
+      turnCount: row.turnCount,
+      lastTurnAt: row.lastTurnAt.toISOString(),
+      streaming: turns.some((t) => t.status === 'streaming'),
+      long: row.turnCount > LONG_CONVERSATION,
+      archived: row.archivedAt !== null,
+      turns,
+    }
+  }
+
+  async turn(actor: Subject, id: string): Promise<ChatTurnView> {
+    const row = await this.store.turn(id)
+    const owner = row?.ownerId === actor.userId
+    if (!row || (!owner && !authorizeAdmin(actor, 'audit.read')))
+      throw new DomainError('not-found', '질문 없음')
+    return this.view(actor, row, owner)
+  }
+
+  /** 질문 행 → 화면 모양. owner가 아니면 질문은 가린 글 */
+  async view(actor: Subject, row: TurnRow, owner = row.ownerId === actor.userId): Promise<ChatTurnView> {
+    let status = row.status
+    let failure: string | null = row.failure
+    if (status === 'streaming' && chatTurnStale(row.startedAt, new Date())) {
+      // 실행이 죽은 질문: 읽을 때 끝낸다(research R7)
+      if (await this.store.finishTurn(row.id, 'failed', { failure: 'timeout' })) {
+        status = 'failed'
+        failure = 'timeout'
+      }
+    }
+    const calls = await this.store.turnToolCalls(row.id)
+    return {
+      id: row.id,
+      conversationId: row.conversationId,
+      seq: row.seq,
+      status,
+      failure,
+      question: owner ? row.questionText : redact(row.questionText).text,
+      redactions: row.redactions as Record<string, number>,
+      context: row.context as Omit<ContextChip, 'tool'>[],
+      steps: calls.map((c) => ({
+        seq: c.seq,
+        tool: c.tool,
+        args: c.args,
+        status: c.error ? 'error' : 'done',
+        resultCount: c.error ? null : c.returnedCitations.length,
+        citations: c.returnedCitations,
+        durationMs: c.durationMs,
+      })),
+      draftText: status === 'streaming' ? row.answerText : null,
+      answer: row.answer ? await this.visible(actor, row.answer as unknown as StoredChatAnswer) : null,
+      technologyFacts: row.technologyFacts as unknown as TechnologyFact[],
+      verifiedRate: row.verifiedRate,
+      limitReached: row.limitReached,
+      feedback: row.feedback,
+      createdAt: row.createdAt.toISOString(),
+      finishedAt: row.finishedAt?.toISOString() ?? null,
+    }
+  }
+
+  /**
+   * 지운 인용은 ref를 싣지 않는다(존재 비노출, 007 R5). 저장 뒤 지금은 볼 수 없게 된 인용도 가린다(Edge Case).
+   */
+  private async visible(actor: Subject, answer: StoredChatAnswer): Promise<StoredChatAnswer> {
+    const cache = new Map<string, Promise<ArtifactDigest | null>>()
+    const readable = (ref: string) => {
+      const base = ref.split(' ')[0] ?? ref
+      let found = cache.get(base)
+      if (!found) {
+        found = this.digests.digest(actor, base)
+        cache.set(base, found)
+      }
+      return found.then(Boolean)
+    }
+    const blocks = await Promise.all(
+      answer.blocks.map(async (b) => ({
+        ...b,
+        citations: await Promise.all(
+          b.citations.map(async (c) => {
+            if (c.verdict === 'removed')
+              return {
+                verdict: c.verdict,
+                ...(c.removedReason ? { removedReason: c.removedReason } : {}),
+              } as typeof c
+            return (await readable(c.ref))
+              ? c
+              : ({ verdict: 'removed', removedReason: 'not_found_or_forbidden' } as unknown as typeof c)
+          }),
+        ),
+      })),
+    )
+    return { ...answer, blocks }
+  }
+}

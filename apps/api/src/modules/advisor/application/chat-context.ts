@@ -1,0 +1,151 @@
+import { Inject, Injectable } from '@nestjs/common'
+import type { Subject } from '../../../shared/authz/index.js'
+import { DomainError } from '../../../shared/errors/domain-error.js'
+import { GetArtifactQuery, GetVersionQuery, parseCitation } from '../../artifacts/index.js'
+import { ProjectService, SystemService } from '../../taxonomy/index.js'
+import { ArtifactDigests } from './artifact-digest.js'
+import type { TransferGate } from './transfer-policy.js'
+
+export type ContextKind = 'artifact' | 'project' | 'system'
+
+export interface ContextInput {
+  kind: ContextKind
+  ref: string
+}
+
+/** 맥락 칩(008 data-model ChatContextChip). 질문 행 `context`에도 이 모양으로 남는다(FR-014) */
+export interface ContextChip {
+  kind: ContextKind
+  /** artifact는 CODE@vN, project는 {부문}/{코드}, system은 id */
+  ref: string
+  versionNo: number | null
+  title: string
+  status: string | null
+  draft: boolean
+  transferBlocked: boolean
+  /** 도구 입력(승인 산출물·프로젝트·시스템은 조회 도구로 읽어 seen에 넣는다) */
+  tool: { name: 'get_artifact' | 'get_project' | 'get_system'; input: Record<string, string> } | null
+}
+
+export const CONTEXT_MAX = 3
+const DRAFT_TEXT_MAX = 6000
+
+const notFound = () => new DomainError('not-found', '맥락 대상을 찾을 수 없음')
+
+/**
+ * 화면 맥락 풀기(008 research R4, FR-010~FR-013). 웹이 보낸 칩을 믿지 않고 질문자 권한·전송 정책으로 다시 푼다.
+ * 볼 수 없으면 없는 것과 같다(존재 비노출).
+ */
+@Injectable()
+export class ChatContexts {
+  constructor(
+    @Inject(GetArtifactQuery) private readonly artifacts: GetArtifactQuery,
+    @Inject(GetVersionQuery) private readonly versions: GetVersionQuery,
+    @Inject(ProjectService) private readonly projects: ProjectService,
+    @Inject(SystemService) private readonly systems: SystemService,
+    @Inject(ArtifactDigests) private readonly digests: ArtifactDigests,
+  ) {}
+
+  async chip(actor: Subject, input: ContextInput, gate: TransferGate): Promise<ContextChip> {
+    if (input.kind === 'artifact') return this.artifact(actor, input.ref, gate)
+    if (input.kind === 'project') return this.project(actor, input.ref, gate)
+    return this.system(input.ref)
+  }
+
+  /** 초안 맥락 본문(도구로 읽을 수 없는 것). 승인본은 get_artifact 도구로 읽는다 */
+  async draftText(actor: Subject, chip: ContextChip): Promise<string> {
+    const parsed = parseCitation(chip.ref)
+    if (!parsed) return ''
+    const version = await this.versions.execute(actor, parsed.code, parsed.versionNo)
+    const text = JSON.stringify({ title: version.title, body: version.body })
+    return text.length > DRAFT_TEXT_MAX ? `${text.slice(0, DRAFT_TEXT_MAX)}…` : text
+  }
+
+  private async artifact(actor: Subject, ref: string, gate: TransferGate): Promise<ContextChip> {
+    const [code, version] = ref.trim().toUpperCase().split('@V')
+    if (!code) throw notFound()
+    const detail = await this.artifacts.execute(actor, code).catch(() => null)
+    // 영업처럼 리뷰·평가를 결과로만 보는 사람은 상세 대신 결과 요약으로 푼다(버전을 알 때만)
+    if (!detail) return this.progressOnly(actor, code, version ? Number(version) : null, gate)
+    const versionNo = version ? Number(version) : (detail.approvedVersionNo ?? detail.latestVersionNo)
+    const row = detail.versions.find((v) => v.versionNo === versionNo)
+    if (!row) throw notFound()
+    const citation = `${detail.code}@v${versionNo}`
+    const draft = !row.approvedAt
+    const blocked = gate.blocked(detail.divisions.map((d) => d.code))
+    return {
+      kind: 'artifact',
+      ref: citation,
+      versionNo,
+      title: row.title,
+      status: row.status,
+      draft,
+      transferBlocked: blocked,
+      tool: draft || blocked ? null : { name: 'get_artifact', input: { citation } },
+    }
+  }
+
+  private async progressOnly(
+    actor: Subject,
+    code: string,
+    versionNo: number | null,
+    gate: TransferGate,
+  ): Promise<ContextChip> {
+    const type = code.slice(0, 3)
+    if (versionNo === null || (type !== 'REV' && type !== 'CMP')) throw notFound()
+    const citation = `${code}@v${versionNo}`
+    const digest = await this.digests.digest(actor, citation)
+    if (!digest) throw notFound()
+    const blocked = gate.blocked(digest.divisions)
+    return {
+      kind: 'artifact',
+      ref: citation,
+      versionNo,
+      title: digest.title,
+      status: 'approved',
+      draft: false,
+      transferBlocked: blocked,
+      tool: blocked ? null : { name: 'get_artifact', input: { citation } },
+    }
+  }
+
+  private async project(actor: Subject, ref: string, gate: TransferGate): Promise<ContextChip> {
+    const view = ref.includes('/')
+      ? await this.projects.findByKey(actor, ref.split('/')[0] ?? '', ref.split('/')[1] ?? '')
+      : await this.projects.get(actor, ref).catch(() => null)
+    if (!view) throw notFound()
+    const blocked = gate.blocked([view.division])
+    return {
+      kind: 'project',
+      ref: `${view.division}/${view.code}`,
+      versionNo: null,
+      title: view.name,
+      status: view.status,
+      draft: false,
+      transferBlocked: blocked,
+      tool: blocked
+        ? null
+        : { name: 'get_project', input: { divisionCode: view.division, projectCode: view.code } },
+    }
+  }
+
+  /** 시스템은 전사가 읽을 수 있는 기준 데이터다. 관련 산출물의 권한·전송 정책은 get_system 도구가 거른다 */
+  private async system(ref: string): Promise<ContextChip> {
+    const found = (
+      await this.systems
+        .resolve([ref])
+        .catch(() => new Map<string, { id: string; name: string; active: boolean }>())
+    ).get(ref)
+    if (!found) throw notFound()
+    return {
+      kind: 'system',
+      ref: found.id,
+      versionNo: null,
+      title: found.name,
+      status: found.active ? 'active' : 'retired',
+      draft: false,
+      transferBlocked: false,
+      tool: { name: 'get_system', input: { name: found.name } },
+    }
+  }
+}

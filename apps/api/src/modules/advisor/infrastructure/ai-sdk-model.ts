@@ -6,6 +6,7 @@ import {
   hasToolCall,
   isStepCount,
   type LanguageModel,
+  streamText,
   type ModelMessage,
   type StepResult,
   tool,
@@ -16,6 +17,10 @@ import type {
   AgentPart,
   AgentRunInput,
   AgentRunResult,
+  AgentTool,
+  ChatRunInput,
+  ChatRunResult,
+  ChatSink,
   ModelChoice,
 } from '../application/ports.js'
 import { ModelFailure } from '../application/ports.js'
@@ -161,6 +166,86 @@ export class AiSdkModel implements AdvisorModel {
       model: choice.model,
       fallbackUsed: false,
       limitReached: forced,
+    }
+  }
+
+  async stream(input: ChatRunInput, sink: ChatSink): Promise<ChatRunResult> {
+    // 클로저 안에서 바뀌는 값이라 상자에 담는다
+    const out = { emitted: false }
+    const guarded: ChatSink = {
+      delta: (text) => {
+        out.emitted = true
+        sink.delta(text)
+      },
+    }
+    try {
+      return await this.streamOnce(input, input.primary, guarded)
+    } catch (error) {
+      // 글이 나간 뒤라면 다시 하지 않는다(반쪽 글 두 개 방지, research R6)
+      if (out.emitted || !input.fallback || input.signal.aborted) throw failureOf(error)
+      try {
+        return { ...(await this.streamOnce(input, input.fallback, guarded)), fallbackUsed: true }
+      } catch (second) {
+        const failure = failureOf(second)
+        throw new ModelFailure(failure.kind, failure.message, true)
+      }
+    }
+  }
+
+  private async streamOnce(input: ChatRunInput, choice: ModelChoice, sink: ChatSink): Promise<ChatRunResult> {
+    const model = this.factory(choice)
+    const tools: ToolSet = Object.fromEntries(
+      input.tools.map((t: AgentTool) => [
+        t.name,
+        tool({
+          description: t.description,
+          inputSchema: t.input,
+          execute: (value: unknown) => t.execute(value),
+        }),
+      ]),
+    )
+    const deadline = AbortSignal.timeout(input.timeoutMs)
+    const signal = AbortSignal.any([input.signal, deadline])
+    let forced = false
+    let text = ''
+    const result = streamText({
+      model,
+      instructions: input.instructions,
+      messages: input.messages.map((m): ModelMessage => ({ role: m.role, content: m.text })),
+      tools,
+      maxRetries: 1,
+      abortSignal: signal,
+      stopWhen: isStepCount(input.maxToolCalls + 1),
+      // 도구 한도에 닿으면 도구를 끄고 지금까지 본 근거로 글을 마무리하게 한다(FR-007)
+      prepareStep: ({ stepNumber }) => {
+        if (stepNumber < input.maxToolCalls) return {}
+        forced = true
+        return { activeTools: [], toolChoice: 'none' as const }
+      },
+    })
+    try {
+      for await (const part of result.stream) {
+        if (part.type === 'text-delta') {
+          text += part.text
+          sink.delta(part.text)
+        } else if (part.type === 'error') throw part.error
+        else if (part.type === 'abort') break
+      }
+    } catch (error) {
+      if (!signal.aborted) throw error
+    }
+    const aborted = input.signal.aborted
+    if (deadline.aborted && !aborted) {
+      if (!text) throw new ModelFailure('timeout', '응답 시간 초과')
+      forced = true
+    }
+    return {
+      text,
+      provider: choice.provider,
+      model: choice.model,
+      fallbackUsed: false,
+      limitReached: forced,
+      aborted,
     }
   }
 }

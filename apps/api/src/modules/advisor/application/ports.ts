@@ -50,11 +50,49 @@ export class ModelFailure extends Error {
   }
 }
 
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  text: string
+}
+
+/** 채팅 한 질문(008 research R6). 제출 도구 없이 글로 답하고, 글은 sink로 흘린다 */
+export interface ChatRunInput {
+  instructions: string
+  messages: ChatMessage[]
+  tools: AgentTool[]
+  maxToolCalls: number
+  timeoutMs: number
+  primary: ModelChoice
+  fallback: ModelChoice | null
+  /** 멈춤(FR-009). 걸리면 그때까지의 글로 끝낸다 */
+  signal: AbortSignal
+}
+
+export interface ChatSink {
+  /** 새 글 조각. 도구 단계 알림은 실행기가 도구를 감싸 직접 낸다 */
+  delta(text: string): void
+}
+
+export interface ChatRunResult {
+  text: string
+  provider: ModelChoice['provider']
+  model: string
+  fallbackUsed: boolean
+  limitReached: boolean
+  /** 멈춤 신호로 끝났는지 */
+  aborted: boolean
+}
+
 /** AI 제공자 추상화(헌장 VII, research R1). 구현: AI SDK(live), 각본(scripted) */
 export interface AdvisorModel {
   /** 이 제공자를 지금 쓸 수 있는지(키·설정) */
   configured(provider: ModelChoice['provider']): boolean
   run(input: AgentRunInput): Promise<AgentRunResult>
+  /**
+   * 채팅 답을 흘린다. 글이 한 글자도 나오기 전 실패면 대체 제공자로 처음부터 한 번 다시 하고,
+   * 글이 나온 뒤 실패면 ModelFailure를 던진다(반쪽 글 두 개를 보이지 않기 위해).
+   */
+  stream(input: ChatRunInput, sink: ChatSink): Promise<ChatRunResult>
 }
 export const ADVISOR_MODEL = Symbol('ADVISOR_MODEL')
 

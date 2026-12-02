@@ -443,6 +443,7 @@ export class AiSettingsDto {
     string | null
   @ApiProperty({ type: String, nullable: true }) fallbackModel: string | null
   @ApiProperty() dailyLimit: number
+  @ApiProperty({ description: '사용자별 하루 채팅 질문 수(008 FR-023)' }) chatDailyLimit: number
   @ApiProperty({ type: [String], description: '키가 있는 제공자' }) configuredProviders: string[]
   @ApiProperty({ type: [AiDivisionPolicyDto] }) divisions: AiDivisionPolicyDto[]
   @ApiProperty() etag: string
@@ -477,6 +478,12 @@ export class UpdateAiSettingsDto {
   @Min(1)
   @Max(200)
   dailyLimit?: number
+  @ApiPropertyOptional({ minimum: 1, maximum: 500 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  chatDailyLimit?: number
   @ApiPropertyOptional({ type: [AiDivisionPolicyInputDto] })
   @IsOptional()
   @IsArray()

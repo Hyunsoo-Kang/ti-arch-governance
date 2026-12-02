@@ -8,6 +8,12 @@ import { InboxModule } from '../inbox/index.js'
 import { TaxonomyModule } from '../taxonomy/index.js'
 import { UsersModule } from '../users/index.js'
 import { AdvisorTools } from './application/advisor-tools.js'
+import { ChatContexts } from './application/chat-context.js'
+import { ChatQueries } from './application/chat.queries.js'
+import { ChatRunner } from './application/chat-runner.js'
+import { ChatService } from './application/chat.service.js'
+import { ChatVerifier } from './application/chat-verifier.js'
+import { ChatController } from './presentation/chat.controller.js'
 import { AgentRunner } from './application/agent-runner.js'
 import { ArtifactDigests } from './application/artifact-digest.js'
 import { CitationVerifier } from './application/citation-verifier.js'
@@ -36,7 +42,7 @@ import { AiSdkModel } from './infrastructure/ai-sdk-model.js'
 import { VercelRunner } from './infrastructure/vercel-runner.js'
 import { DevStorageController } from './presentation/dev-storage.controller.js'
 
-/** AI 아키텍처 권고·초안 점검(007): 요청·에이전트 조사·인용 검증·첨부·출처·설정 */
+/** AI 아키텍처 권고·초안 점검(007)과 모든 화면의 AI 채팅(008): 요청·에이전트 조사·인용 검증·첨부·출처·설정·채팅 */
 @Module({
   imports: [
     ArtifactsModule,
@@ -53,10 +59,16 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     AdvisorController,
     AdvisorDraftsController,
     AttachmentsController,
+    ChatController,
     DevStorageController,
   ],
   providers: [
     AdvisorStore,
+    ChatContexts,
+    ChatQueries,
+    ChatRunner,
+    ChatService,
+    ChatVerifier,
     AdvisorMetrics,
     SettingsService,
     ApplicationsService,
