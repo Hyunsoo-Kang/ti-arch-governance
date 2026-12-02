@@ -156,7 +156,7 @@ export default async function PrinciplePage({
           </div>
 
           {version.bodySchema === 'principle@2' && version.actionable ? (
-            <ActionableBody body={version.actionable} referencedBy={detail.referencedBy} />
+            <ActionableBody body={version.actionable} referencedBy={detail.referencedBy} scope={scopeLabel} />
           ) : (
             <LegacyBody version={version} />
           )}

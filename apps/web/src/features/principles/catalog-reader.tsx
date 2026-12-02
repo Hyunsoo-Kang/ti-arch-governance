@@ -13,7 +13,6 @@ import {
   Lightbulb,
   ListFilter,
   Printer,
-  Quote,
   Scale,
   Search,
 } from 'lucide-react'
@@ -40,7 +39,7 @@ import {
   ScopeChips,
   snippetAround,
 } from './principle-marks'
-import { ActionableCompact, actionableText, LegacyBadge } from './actionable-body'
+import { ActionableCompact, actionableText, catalogColumn, LegacyBadge } from './actionable-body'
 
 type Area = Schemas['CatalogAreaDto']
 type Entry = Area['principles'][number]
@@ -368,7 +367,9 @@ export function CatalogReader({
         <div
           className={cn(
             'grid min-h-0 flex-1 gap-4',
-            few ? 'grid-rows-[auto_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(250px,310px)_minmax(0,1fr)]',
+            few
+              ? 'grid-rows-[auto_minmax(0,1fr)]'
+              : 'lg:grid-cols-[minmax(220px,250px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(250px,310px)_minmax(0,1fr)]',
           )}
         >
           <nav
@@ -428,91 +429,87 @@ export function CatalogReader({
                   key={selected.code}
                   aria-labelledby="catalog-selected"
                   className={cn(
-                    'mx-auto flex w-full max-w-[52rem] flex-col px-5 py-8 animate-in fade-in duration-500 motion-reduce:animate-none sm:px-8 lg:px-12 lg:py-11',
+                    'mx-auto flex w-full max-w-[76rem] flex-col gap-5 px-5 py-6 animate-in fade-in duration-500 motion-reduce:animate-none sm:px-7 xl:h-full xl:gap-4 xl:py-5',
                     forward ? 'slide-in-from-right-4' : 'slide-in-from-left-4',
                   )}
                 >
-                  <header>
-                    <div className="flex items-center gap-3 text-xs">
+                  <header className="flex shrink-0 flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs">
                       <AreaBadge area={area} />
                       <span className="font-mono font-semibold tracking-[0.2em] text-muted">
                         {t('no', { n: two(numberOf.get(selected.code) ?? index + 1) })}
                       </span>
-                      <span aria-hidden className="h-px min-w-6 flex-1 bg-border" />
-                      <span className="inline-flex shrink-0 items-center gap-1.5 text-muted">
-                        <CalendarCheck2 aria-hidden strokeWidth={1.75} className="size-3.5" />
-                        {t('approvedOn', { date: formatKstDate(selected.approvedAt) })}
-                      </span>
-                    </div>
-                    <h2
-                      id="catalog-selected"
-                      className="mt-5 max-w-[20em] text-[1.75rem] leading-[1.25] font-black tracking-tight text-balance text-brand sm:text-[2.125rem]"
-                    >
-                      {selected.name}
-                    </h2>
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
                       <Citation
                         citation={selected.citation}
                         copyText={`${selected.citation} ${selected.name}`}
                       />
-                      <ScopeChips scope={selected.scope} names={names} max={4} />
+                      <ScopeChips scope={selected.scope} names={names} max={3} />
                       {selected.needsReview ? <NeedsReviewBadge /> : null}
                       {selected.actionable ? null : <LegacyBadge />}
+                      <span className="inline-flex shrink-0 items-center gap-1.5 text-muted">
+                        <CalendarCheck2 aria-hidden strokeWidth={1.75} className="size-3.5" />
+                        {t('approvedOn', { date: formatKstDate(selected.approvedAt) })}
+                      </span>
+                      <Jumps entry={selected} area={area} canExport={canExport} />
                     </div>
+                    <h2
+                      id="catalog-selected"
+                      className="text-[1.5rem] leading-tight font-black tracking-tight text-balance text-brand sm:text-[1.75rem]"
+                    >
+                      {selected.name}
+                    </h2>
                   </header>
 
                   <section
                     aria-labelledby="catalog-statement"
-                    className="mt-8 rounded-2xl bg-sky/70 px-5 py-6 animate-in fade-in slide-in-from-bottom-2 fill-mode-both delay-75 duration-500 motion-reduce:animate-none sm:px-8 sm:py-7"
+                    className="flex shrink-0 flex-col gap-1.5 rounded-xl bg-sky/60 px-4 py-3 animate-in fade-in slide-in-from-bottom-1 fill-mode-both delay-75 duration-500 motion-reduce:animate-none sm:flex-row sm:items-baseline sm:gap-4 sm:px-5"
                   >
                     <h3
                       id="catalog-statement"
-                      className="flex items-center gap-2 text-xs font-bold tracking-wide text-link"
+                      className="shrink-0 text-xs font-black tracking-[0.08em] whitespace-nowrap text-link sm:min-w-12"
                     >
-                      <Quote aria-hidden strokeWidth={2} className="size-3.5 rotate-180" />
                       {selected.actionable ? tf('field.principle.label') : tf('field.statement.label')}
                     </h3>
                     <Markdown
                       source={selected.statement}
-                      className="mt-3 text-[1.1875rem] leading-[1.7] font-medium tracking-[-0.01em] text-foreground sm:text-[1.3125rem]"
+                      className="min-w-0 text-[1.0625rem] leading-[1.6] font-semibold tracking-[-0.01em] text-foreground sm:text-[1.125rem]"
                     />
                   </section>
 
-                  {selected.actionable ? (
-                    <div className="mt-10 animate-in fade-in slide-in-from-bottom-2 fill-mode-both delay-150 duration-500 motion-reduce:animate-none">
+                  <div className="animate-in fade-in slide-in-from-bottom-2 fill-mode-both delay-150 duration-500 motion-reduce:animate-none xl:min-h-0 xl:flex-1">
+                    {selected.actionable ? (
                       <ActionableCompact body={selected.actionable} idPrefix="catalog" />
-                    </div>
-                  ) : (
-                    <div className="mt-10 grid gap-9 xl:grid-cols-2 xl:gap-10">
-                      {DETAIL_FIELDS.map((field, i) => {
-                        const Icon = FIELD_ICONS[field]
-                        return (
-                          <section
-                            key={field}
-                            aria-labelledby={`catalog-${field}`}
-                            style={{ animationDelay: `${160 + i * 90}ms` }}
-                            className="min-w-0 animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-500 motion-reduce:animate-none"
-                          >
-                            <h3
-                              id={`catalog-${field}`}
-                              className="flex items-center gap-2.5 text-sm font-bold text-foreground"
+                    ) : (
+                      <div className="grid gap-8 lg:grid-cols-2 xl:h-full xl:gap-6">
+                        {DETAIL_FIELDS.map((field) => {
+                          const Icon = FIELD_ICONS[field]
+                          return (
+                            <section
+                              key={field}
+                              aria-labelledby={`catalog-${field}`}
+                              tabIndex={0}
+                              className={catalogColumn}
                             >
-                              <span className="grid size-8 place-items-center rounded-xl bg-link/10 text-link">
-                                <Icon aria-hidden strokeWidth={1.75} className="size-4" />
-                              </span>
-                              {tf(`field.${field}.label`)}
-                            </h3>
-                            <Markdown
-                              source={selected[field]}
-                              className="mt-3 text-[15px] leading-7 text-foreground/90"
-                            />
-                          </section>
-                        )
-                      })}
-                    </div>
-                  )}
+                              <h3
+                                id={`catalog-${field}`}
+                                className="sticky top-0 z-10 flex items-center gap-2 bg-background pb-1 text-[13px] font-black text-brand"
+                              >
+                                <Icon aria-hidden strokeWidth={1.75} className="size-4 text-link" />
+                                {tf(`field.${field}.label`)}
+                                <span aria-hidden className="h-px min-w-4 flex-1 bg-border" />
+                              </h3>
+                              <Markdown
+                                source={selected[field]}
+                                className="text-[14px] leading-6 text-foreground/90"
+                              />
+                            </section>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
 
-                  <Related entry={selected} area={area} canExport={canExport} />
+                  <RefLinks entry={selected} />
                 </article>
               </div>
 
@@ -584,65 +581,69 @@ export function CatalogReader({
 const navButton =
   'group flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-1.5 transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:pointer-events-none disabled:opacity-35'
 
-/** 관련: 본문 속 참고 링크와 이 원칙에서 이어지는 곳(상세·같은 영역 목록·단독 인쇄) */
-function Related({ entry, area, canExport }: { entry: Entry; area: AreaCode; canExport: boolean }) {
+const jump =
+  'group inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-foreground/85 transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
+const jumpArrow =
+  'size-3.5 text-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none'
+
+/** 이 원칙에서 이어지는 곳(상세·같은 영역 목록·단독 인쇄) — 머리 줄 오른쪽 */
+function Jumps({ entry, area, canExport }: { entry: Entry; area: AreaCode; canExport: boolean }) {
+  const t = useTranslations('principles.catalog')
+  return (
+    <ul aria-label={t('related')} className="ml-auto flex flex-wrap items-center gap-0.5">
+      <li>
+        <Link href={`/principles/${entry.code}`} className={jump}>
+          {t('open')}
+          <ArrowUpRight aria-hidden className={jumpArrow} />
+        </Link>
+      </li>
+      <li>
+        <Link href={`/principles?area=${area}`} className={jump}>
+          {t('sameArea')}
+          <ArrowUpRight aria-hidden className={jumpArrow} />
+        </Link>
+      </li>
+      {canExport ? (
+        <li>
+          <Link href={`/principles/${entry.code}/print`} className={jump}>
+            <Printer aria-hidden strokeWidth={1.75} className="size-3.5 text-muted" />
+            {t('printOne')}
+          </Link>
+        </li>
+      ) : null}
+    </ul>
+  )
+}
+
+/** 본문 속 참고 링크(있을 때만, 한 줄) */
+function RefLinks({ entry }: { entry: Entry }) {
   const t = useTranslations('principles.catalog')
   const links = linksIn(entry.statement, entry.rationale, entry.implications)
-  const item =
-    'group inline-flex min-h-9 items-center gap-2 rounded-xl px-3 py-1.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
+  if (links.length === 0) return null
   return (
     <section
-      aria-labelledby="catalog-related"
-      className="mt-12 rounded-2xl bg-surface p-4 animate-in fade-in fill-mode-both delay-300 duration-500 motion-reduce:animate-none sm:p-5"
+      aria-labelledby="catalog-links"
+      className="flex shrink-0 flex-wrap items-center gap-x-1 gap-y-1 border-t pt-3"
     >
-      <h3 id="catalog-related" className="px-3 text-xs font-bold tracking-wide text-muted">
-        {t('related')}
+      <h3 id="catalog-links" className="mr-1.5 text-[11px] font-bold tracking-wide text-muted">
+        {t('links')}
       </h3>
-      {links.length > 0 ? (
-        <div className="mt-2">
-          <p className="px-3 pt-1 text-[11px] font-semibold text-muted">{t('links')}</p>
-          <ul className="mt-1 flex flex-col">
-            {links.map((link) => {
-              const external = EXTERNAL.test(link.href)
-              return (
-                <li key={link.href}>
-                  <a href={link.href} {...(external ? NEW_TAB : {})} className={cn(item, 'w-full text-link')}>
-                    <ExternalLink aria-hidden strokeWidth={1.75} className="size-3.5 shrink-0" />
-                    <span className="truncate">{link.label}</span>
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      ) : null}
-      <ul className="mt-2 flex flex-wrap gap-1">
-        <li>
-          <Link href={`/principles/${entry.code}`} className={item}>
-            {t('open')}
-            <ArrowUpRight
-              aria-hidden
-              className="size-3.5 text-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-            />
-          </Link>
-        </li>
-        <li>
-          <Link href={`/principles?area=${area}`} className={item}>
-            {t('sameArea')}
-            <ArrowUpRight
-              aria-hidden
-              className="size-3.5 text-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-            />
-          </Link>
-        </li>
-        {canExport ? (
-          <li>
-            <Link href={`/principles/${entry.code}/print`} className={item}>
-              <Printer aria-hidden strokeWidth={1.75} className="size-3.5 text-muted" />
-              {t('printOne')}
-            </Link>
-          </li>
-        ) : null}
+      <ul className="contents">
+        {links.map((link) => {
+          const external = EXTERNAL.test(link.href)
+          return (
+            <li key={link.href} className="min-w-0">
+              <a
+                href={link.href}
+                {...(external ? NEW_TAB : {})}
+                className={cn(jump, 'max-w-72 text-link hover:text-link')}
+              >
+                <ExternalLink aria-hidden strokeWidth={1.75} className="size-3.5 shrink-0" />
+                <span className="truncate">{link.label}</span>
+              </a>
+            </li>
+          )
+        })}
       </ul>
     </section>
   )

@@ -2,6 +2,7 @@ import { House } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
+import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { WordReveal } from '@/shared/ui/motion/word-reveal'
 import { HERO_POSITION } from '@/shared/ui/hero-images'
@@ -14,6 +15,7 @@ export function AdminHeading({
   leading,
   eyebrow = 'ADMIN',
   image = '/images/kv-tech.jpg',
+  compact = false,
 }: {
   title: string
   lead?: string | undefined
@@ -21,11 +23,16 @@ export function AdminHeading({
   leading?: ReactNode
   eyebrow?: string
   image?: string
+  /** 데스크톱에서 낮은 히어로(한 화면에 본문을 담는 읽기 화면용). 모바일은 그대로 */
+  compact?: boolean
 }) {
   return (
     <section
       data-page-hero
-      className="relative isolate -mt-16 h-[264px] shrink-0 overflow-hidden text-white lg:h-60"
+      className={cn(
+        'relative isolate -mt-16 h-[264px] shrink-0 overflow-hidden text-white',
+        compact ? 'lg:h-[9.5rem]' : 'lg:h-60',
+      )}
     >
       <img
         src={image}
@@ -39,22 +46,44 @@ export function AdminHeading({
       />
       <div
         aria-hidden
-        className="absolute inset-x-0 bottom-0 -z-10 h-6 bg-gradient-to-b from-transparent to-background md:h-16"
+        className={cn(
+          'absolute inset-x-0 bottom-0 -z-10 h-6 bg-gradient-to-b from-transparent to-background md:h-16',
+          compact && 'lg:h-4',
+        )}
       />
-      <div className="flex h-full flex-col gap-4 px-4 pt-24 pb-9 sm:px-6 md:flex-row md:justify-between lg:px-8">
+      <div
+        className={cn(
+          'flex h-full flex-col gap-4 px-4 pt-24 pb-9 sm:px-6 md:flex-row md:justify-between lg:px-8',
+          compact && 'lg:items-center lg:pt-16 lg:pb-3',
+        )}
+      >
         <div className="flex min-w-0 items-center gap-5">
           {leading}
           <div className="min-w-0">
             <p className="m-wipe-right text-xs font-bold tracking-[0.3em] text-cyan">{eyebrow}</p>
-            <h1 className="mt-2 truncate text-3xl font-black drop-shadow-sm">
+            <h1
+              className={cn(
+                'mt-2 truncate text-3xl font-black drop-shadow-sm',
+                compact && 'lg:mt-1 lg:text-2xl',
+              )}
+            >
               <WordReveal text={title} />
             </h1>
             {lead ? (
-              <p className="mt-2 line-clamp-2 max-w-2xl text-sm leading-relaxed text-white/80">{lead}</p>
+              <p
+                className={cn(
+                  'mt-2 line-clamp-2 max-w-2xl text-sm leading-relaxed text-white/80',
+                  compact && 'lg:sr-only',
+                )}
+              >
+                {lead}
+              </p>
             ) : null}
           </div>
         </div>
-        {action ? <div className="shrink-0 md:self-center md:pb-4">{action}</div> : null}
+        {action ? (
+          <div className={cn('shrink-0 md:self-center md:pb-4', compact && 'lg:pb-0')}>{action}</div>
+        ) : null}
       </div>
     </section>
   )
