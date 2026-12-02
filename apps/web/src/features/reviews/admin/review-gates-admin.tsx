@@ -131,7 +131,7 @@ export function ReviewGatesAdmin({
               '--notch': `calc(24px + ${(index + 0.5) / (list.length + (canManage ? 1 : 0))} * (100% - 48px) - 8px)`,
             } as CSSProperties
           }
-          className="relative flex min-w-0 flex-col gap-6 rounded-3xl border bg-surface p-6 shadow-card animate-in fade-in slide-in-from-bottom-2 before:absolute before:-top-2 before:transition-[left] before:duration-500 before:left-[var(--notch)] before:size-4 before:rotate-45 before:border-t before:border-l before:bg-surface"
+          className="relative flex min-w-0 flex-col gap-6 rounded-3xl border bg-surface p-6 shadow-card animate-in fade-in slide-in-from-bottom-2 before:absolute before:-top-2 before:transition-[left] before:duration-500 before:left-[var(--notch)] before:size-4 before:rotate-45 before:border-t before:border-l before:border-border before:bg-surface"
         >
           <GateHeader
             gate={selected}
