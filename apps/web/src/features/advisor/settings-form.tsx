@@ -385,11 +385,10 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           </Section>
         </div>
 
-        {/* 저장 바: 바뀐 게 있을 때만 화면 아래에 붙고, 오른쪽은 AI 채팅 버튼 자리를 비운다. 폼 끝의 제자리를 차지하므로 내용을 가리지 않는다 */}
+        {/* 저장 바: 카드와 같은 너비. 바뀐 게 있을 때만 화면 아래에 붙고, 안쪽 오른쪽 여백으로 저장 단추가 AI 메뉴 버튼 밑에 깔리지 않게 한다 */}
         <div
           className={cn(
-            'z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border px-4 py-3 transition-[background-color,box-shadow] duration-300 sm:px-5',
-            'mr-16 lg:mr-14',
+            'z-20 flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border py-3 pr-20 pl-4 transition-[background-color,box-shadow] duration-300 sm:pl-5',
             dirty ? 'sticky bottom-4 bg-surface/95 shadow-card backdrop-blur' : 'bg-surface',
           )}
         >
