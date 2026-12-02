@@ -17,50 +17,21 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Markdown } from '@/shared/ui/markdown/markdown'
+import { AreaTag, type Fact, FactStrip as FactList, SectionHead, stagger } from '@/shared/ui/record'
 
 type Version = Schemas['AdrVersionDto']
 type Ground = Schemas['AdrGroundDto']
 
-/** 차례로 드러나는 입장(가림막 방식이라 대비 검사에 걸리지 않는다. 동작 줄이기면 멈춘다) */
-export const stagger = (i: number): CSSProperties => ({ ['--d' as string]: `${40 + i * 60}ms` })
+export { SectionHead, stagger }
 
 export const LEVEL_TONE: Record<string, string> = {
   standard: 'text-st-accepted',
   allowed: 'text-link',
   sunset: 'text-st-needs',
   prohibited: 'text-st-rejected',
-}
-
-const AREA_TONE: Record<string, string> = {
-  AA: 'bg-area-aa/12 text-area-aa',
-  TA: 'bg-area-ta/12 text-area-ta',
-  DA: 'bg-area-da/12 text-area-da',
-}
-
-/** 본문 절 머리: 아이콘 + 제목 + 보조 수치. 색 띠 없이 글자·아이콘으로 구분한다 */
-export function SectionHead({
-  id,
-  icon: Icon,
-  title,
-  meta,
-}: {
-  id: string
-  icon: LucideIcon
-  title: string
-  meta?: ReactNode
-}) {
-  return (
-    <div className="flex items-baseline gap-2">
-      <h2 id={id} className="flex items-center gap-2 text-base font-black text-brand">
-        <Icon aria-hidden strokeWidth={2} className="size-4 shrink-0 self-center text-primary" />
-        {title}
-      </h2>
-      {meta ? <span className="text-xs text-muted tabular-nums">{meta}</span> : null}
-    </div>
-  )
 }
 
 /** 결정 한눈에 보기 줄: 영역·범위·프로젝트·결정일·담당·버전 */
@@ -80,20 +51,11 @@ export function FactStrip({
   versions: ReactNode
 }) {
   const t = useTranslations('adrs.detail')
-  const rows: { key: string; label: string; value: ReactNode }[] = [
+  const rows: Fact[] = [
     {
       key: 'area',
       label: t('area'),
-      value: (
-        <span
-          className={cn(
-            'rounded-md px-1.5 py-0.5 font-mono text-xs font-black',
-            AREA_TONE[area] ?? 'bg-surface-2',
-          )}
-        >
-          {area}
-        </span>
-      ),
+      value: <AreaTag area={area} />,
     },
     { key: 'scope', label: t('scope'), value: scope },
     ...(project
@@ -121,16 +83,7 @@ export function FactStrip({
     { key: 'owner', label: t('owner'), value: owner },
     { key: 'version', label: t('version'), value: versions },
   ]
-  return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-2xl bg-surface px-4 py-3 text-sm sm:flex sm:flex-wrap sm:items-start sm:gap-y-2 sm:px-5">
-      {rows.map((row) => (
-        <div key={row.key} className="flex min-w-0 flex-col gap-1">
-          <dt className="text-[11px] font-bold tracking-wide text-muted">{row.label}</dt>
-          <dd className="min-w-0 font-medium break-keep">{row.value}</dd>
-        </div>
-      ))}
-    </dl>
-  )
+  return <FactList rows={rows} />
 }
 
 /** 결정이 첫 문장: "대안 n · 이름", 이유, 판단 기준(동인) */

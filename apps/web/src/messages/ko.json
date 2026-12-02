@@ -1692,7 +1692,24 @@
         "note": "비고"
       },
       "groundsHint": "이 기준선이 따르는 승인된 원칙",
-      "baseHint": "이 기준선이 이어받는 상위 기준선"
+      "baseHint": "이 기준선이 이어받는 상위 기준선",
+      "decisions": "결정 {count}건",
+      "filtered": "{level} 항목만 보는 중",
+      "clearFilter": "전체 보기",
+      "area": "영역",
+      "scope": "범위",
+      "approvedAt": "승인일",
+      "unapproved": "미승인",
+      "itemsFact": "항목",
+      "itemsFactValue": "{count}개",
+      "itemsOwnValue": "이 기준선 {count}",
+      "version": "버전",
+      "lineage": "근거·계보",
+      "thisBaseline": "이 기준선",
+      "noBaseShort": "기반 없음 · 최상위 기준선",
+      "author": "작성자",
+      "none": "없음",
+      "groundKind": "원칙"
     },
     "list": {
       "title": "아키텍처 기준선",
