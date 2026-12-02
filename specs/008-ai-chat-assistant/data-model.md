@@ -26,7 +26,7 @@
 | ownerId | uuid → user | 대화 주인과 같음(한도 조회 인덱스용 반복) |
 | seq | int ≥ 1 | 대화 안 순서. `(conversation_id, seq)` 유일 |
 | status | enum `streaming`·`completed`·`stopped`·`failed` | 전이는 아래 |
-| failure | `AiFailure`? | 007 enum 재사용(`timeout`·`provider_error`·`invalid_output`·`disabled`) |
+| failure | `AiFailure`? | 007 enum 재사용(`timeout`·`provider_error`·`invalid_output`) |
 | questionText | text ≤ 4,000 | 원문. 화면은 본인에게만 원문, 그 밖(감사자)에는 가린 글(FR-019, 007 FR-011과 같은 방식) |
 | redactions | jsonb | 가림 종류별 개수 `{ phone, email, rrn, card, account }` |
 | context | jsonb | `ChatContextRef[]` ≤ 3: `{ kind: 'artifact'|'project'|'system', ref, versionNo?, draft: boolean, title }` — 질문 때 서버가 다시 푼 결과(FR-014) |

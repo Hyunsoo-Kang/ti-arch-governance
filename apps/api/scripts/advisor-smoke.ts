@@ -1,5 +1,7 @@
 import { NestFactory } from '@nestjs/core'
 import { AppModule } from '../src/app.module.js'
+import { ChatRunner } from '../src/modules/advisor/application/chat-runner.js'
+import { ChatService } from '../src/modules/advisor/application/chat.service.js'
 import { RequestQueries } from '../src/modules/advisor/application/request.queries.js'
 import { RequestService } from '../src/modules/advisor/application/request.service.js'
 import { InlineRunner } from '../src/modules/advisor/infrastructure/inline-runner.js'
@@ -14,6 +16,15 @@ const CASES = [
   '정산 배치를 CentOS 서버에서 돌리고 Oracle DB를 쓴다. 야간 배치는 3시간 안에 끝나야 한다.',
   '고객 포털을 새로 만들고 회원 인증은 기존 회원 포털과 같이 쓴다. 트래픽은 평시 대비 이벤트 때 5배까지 늘어난다.',
   '주문 플랫폼 데이터를 실시간으로 정산 시스템에 넘기고 싶다. 메시지 유실이 없어야 한다.',
+]
+
+/** 채팅(008 T040): 맥락 없음·ADR 맥락. 첫 단계·첫 글자·완료 시간을 잰다 */
+const CHAT_CASES: { question: string; context: { kind: 'artifact'; ref: string }[] }[] = [
+  { question: '금융 부문 배치 서버 OS는 뭘 써야 해? CentOS를 계속 써도 돼?', context: [] },
+  {
+    question: '이 ADR 요약하고 기준선과 어긋나는 점이 있으면 알려 줘',
+    context: [{ kind: 'artifact', ref: 'ADR-0004' }],
+  },
 ]
 
 async function main(): Promise<void> {
@@ -50,6 +61,27 @@ async function main(): Promise<void> {
         ]
           .filter(Boolean)
           .join(' · '),
+      )
+    }
+    for (const [index, c] of CHAT_CASES.entries()) {
+      const started = Date.now()
+      const marks: { step?: number; text?: number } = {}
+      const turn = await app.get(ChatService).ask(actor, { question: c.question, context: c.context })
+      await app.get(ChatRunner).run(turn.id, (event) => {
+        if (event.type === 'step') marks.step ??= Date.now() - started
+        if (event.type === 'delta') marks.text ??= Date.now() - started
+      })
+      const saved = await db.client.aiChatTurn.findUniqueOrThrow({ where: { id: turn.id } })
+      const s = (ms?: number) => (ms === undefined ? '-' : `${(ms / 1000).toFixed(1)}초`)
+      console.log(
+        [
+          `채팅 #${index + 1} ${saved.status}${saved.failure ? `(${saved.failure})` : ''}`,
+          `확인률 ${saved.verifiedRate === null ? '-' : Math.round(saved.verifiedRate * 100)}%`,
+          `지운 인용 ${saved.removedCitations}`,
+          `첫 단계 ${s(marks.step)}`,
+          `첫 글자 ${s(marks.text)}`,
+          `완료 ${s(Date.now() - started)}`,
+        ].join(' · '),
       )
     }
   } finally {

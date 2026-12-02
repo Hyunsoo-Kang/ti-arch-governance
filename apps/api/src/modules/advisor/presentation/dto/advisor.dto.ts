@@ -509,7 +509,19 @@ export class AiKindCountDto {
   @ApiProperty() draftCheck: number
 }
 
+export class AiChatMetricsDto {
+  @ApiProperty() turns: number
+  @ApiProperty() completed: number
+  @ApiProperty() stopped: number
+  @ApiProperty() failed: number
+  @ApiProperty() failureRate: number
+  @ApiProperty({ type: Number, nullable: true }) avgVerifiedRate: number | null
+  @ApiProperty({ type: Number, nullable: true }) avgMs: number | null
+  @ApiProperty({ type: Number, nullable: true }) helpfulRate: number | null
+}
+
 export class AiMetricsDto {
+  @ApiProperty({ type: AiChatMetricsDto, description: '채팅 묶음(008 FR-025)' }) chat: AiChatMetricsDto
   @ApiProperty() requests: number
   @ApiProperty({ type: AiKindCountDto }) byKind: AiKindCountDto
   @ApiProperty({ type: 'object', additionalProperties: { type: 'number' } }) failureRateByProvider: Record<

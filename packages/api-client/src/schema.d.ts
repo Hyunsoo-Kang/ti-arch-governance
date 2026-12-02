@@ -2767,6 +2767,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Chat_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/turns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Chat_turn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/turns/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Chat_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/turns/{id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["Chat_feedback"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Chat_conversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Chat_conversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/conversations/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Chat_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Chat_context"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5625,6 +5753,8 @@ export interface components {
             fallbackProvider: "anthropic" | "google" | null;
             fallbackModel: string | null;
             dailyLimit: number;
+            /** @description 사용자별 하루 채팅 질문 수(008 FR-023) */
+            chatDailyLimit: number;
             /** @description 키가 있는 제공자 */
             configuredProviders: string[];
             divisions: components["schemas"]["AiDivisionPolicyDto"][];
@@ -5643,7 +5773,18 @@ export interface components {
             fallbackProvider?: "anthropic" | "google" | null;
             fallbackModel?: string | null;
             dailyLimit?: number;
+            chatDailyLimit?: number;
             divisions?: components["schemas"]["AiDivisionPolicyInputDto"][];
+        };
+        AiChatMetricsDto: {
+            turns: number;
+            completed: number;
+            stopped: number;
+            failed: number;
+            failureRate: number;
+            avgVerifiedRate: number | null;
+            avgMs: number | null;
+            helpfulRate: number | null;
         };
         AiKindCountDto: {
             advice: number;
@@ -5655,6 +5796,8 @@ export interface components {
             verifiedRate: number | null;
         };
         AiMetricsDto: {
+            /** @description 채팅 묶음(008 FR-025) */
+            chat: components["schemas"]["AiChatMetricsDto"];
             requests: number;
             byKind: components["schemas"]["AiKindCountDto"];
             failureRateByProvider: {
@@ -5974,6 +6117,198 @@ export interface components {
             uploadUrl: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        ChatContextChipDto: {
+            /** @enum {string} */
+            kind: "artifact" | "project" | "system";
+            /** @description artifact는 CODE@vN, project는 {부문}/{코드}, system은 id */
+            ref: string;
+            versionNo: number | null;
+            title: string;
+            status: string | null;
+            /** @description 승인 전 버전(근거 인용 불가, FR-013) */
+            draft: boolean;
+            /** @description 외부 전송이 꺼진 부문(맥락으로 보내지 않음, FR-012) */
+            transferBlocked: boolean;
+        };
+        ChatTurnEventDto: {
+            /** @enum {string} */
+            type: "turn";
+            /** Format: uuid */
+            turnId: string;
+            /** Format: uuid */
+            conversationId: string;
+            seq: number;
+            context: components["schemas"]["ChatContextChipDto"][];
+            redactions: {
+                [key: string]: number;
+            };
+        };
+        ChatStepDto: {
+            seq: number;
+            /** @description search_artifacts·get_artifact·get_project·get_system·check_technologies */
+            tool: string;
+            /** @description 도구 입력(화면이 단계 이름을 만든다) */
+            args: Record<string, never>;
+            /** @enum {string} */
+            status: "running" | "done" | "error";
+            resultCount: number | null;
+            /** @description 돌려준 CODE@vN */
+            citations: string[];
+            durationMs: number | null;
+        };
+        ChatStepEventDto: {
+            /** @enum {string} */
+            type: "step";
+            step: components["schemas"]["ChatStepDto"];
+        };
+        ChatDeltaEventDto: {
+            /** @enum {string} */
+            type: "delta";
+            /** @description 이어 붙일 글 조각(인용 토큰 포함 가능) */
+            text: string;
+        };
+        ChatCitationDto: {
+            /** @description removed면 없음 */
+            ref?: string;
+            /** @enum {string} */
+            verdict: "verified" | "superseded" | "removed";
+            /** @enum {string} */
+            removedReason?: "not_found_or_forbidden" | "not_retrieved" | "invalid_item" | "not_approved" | "malformed";
+            currentVersionNo?: number;
+            title?: string;
+        };
+        ChatTechnologyVerdictDto: {
+            name: string;
+            /** @enum {string} */
+            verdict: "standard" | "allowed" | "assess" | "sunset" | "sunset_overdue" | "forbidden" | "unknown";
+            item: string | null;
+        };
+        ChatBlockDto: {
+            key: string;
+            /** @enum {string} */
+            kind: "heading" | "paragraph" | "list_item" | "quote" | "code";
+            depth: number;
+            ordered: boolean;
+            text: string;
+            citations: components["schemas"]["ChatCitationDto"][];
+            opinion: boolean;
+            grounded: boolean;
+            technologyVerdicts: components["schemas"]["ChatTechnologyVerdictDto"][];
+        };
+        ChatAnswerStatsDto: {
+            total: number;
+            verified: number;
+            removed: number;
+        };
+        ChatAnswerDto: {
+            /** @enum {string} */
+            schema: "chat@1";
+            blocks: components["schemas"]["ChatBlockDto"][];
+            stats: components["schemas"]["ChatAnswerStatsDto"];
+        };
+        ChatTechnologyFactDto: {
+            name: string;
+            /** @enum {string} */
+            verdict: "standard" | "allowed" | "assess" | "sunset" | "sunset_overdue" | "forbidden" | "unknown";
+            item: string | null;
+            successors?: string[];
+        };
+        ChatTurnDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            conversationId: string;
+            seq: number;
+            /** @enum {string} */
+            status: "streaming" | "completed" | "stopped" | "failed";
+            /** @enum {string|null} */
+            failure: "timeout" | "provider_error" | "invalid_output" | null;
+            /** @description 본인에게는 원문, 감사자에게는 가린 글 */
+            question: string;
+            redactions: {
+                [key: string]: number;
+            };
+            context: components["schemas"]["ChatContextChipDto"][];
+            steps: components["schemas"]["ChatStepDto"][];
+            /** @description 진행 중일 때 지금까지의 글(인용 토큰 포함) */
+            draftText: string | null;
+            answer: components["schemas"]["ChatAnswerDto"] | null;
+            technologyFacts: components["schemas"]["ChatTechnologyFactDto"][];
+            verifiedRate: number | null;
+            limitReached: boolean;
+            /** @enum {string|null} */
+            feedback: "helpful" | "not_helpful" | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+        };
+        ChatAnswerEventDto: {
+            /** @enum {string} */
+            type: "answer";
+            turn: components["schemas"]["ChatTurnDto"];
+        };
+        ChatErrorEventDto: {
+            /** @enum {string} */
+            type: "error";
+            /** @enum {string} */
+            failure: "timeout" | "provider_error" | "invalid_output";
+            message: string;
+        };
+        ChatContextInputDto: {
+            /** @enum {string} */
+            kind: "artifact" | "project" | "system";
+            ref: string;
+        };
+        AskChatDto: {
+            /** Format: uuid */
+            conversationId?: string;
+            question: string;
+            context?: components["schemas"]["ChatContextInputDto"][];
+        };
+        ChatFeedbackDto: {
+            /** @enum {string|null} */
+            value: "helpful" | "not_helpful" | null;
+        };
+        ConversationSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            turnCount: number;
+            /** Format: date-time */
+            lastTurnAt: string;
+            /** @description 진행 중 질문이 있는지 */
+            streaming: boolean;
+            /** @description 질문이 30개를 넘어 새 대화를 권함(FR-018) */
+            long: boolean;
+        };
+        ChatUsageDto: {
+            todayUsed: number;
+            dailyLimit: number;
+            /**
+             * Format: date-time
+             * @description 다음 KST 자정
+             */
+            resetsAt: string;
+        };
+        ConversationPageDto: {
+            items: components["schemas"]["ConversationSummaryDto"][];
+            usage: components["schemas"]["ChatUsageDto"];
+        };
+        ConversationDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            turnCount: number;
+            /** Format: date-time */
+            lastTurnAt: string;
+            /** @description 진행 중 질문이 있는지 */
+            streaming: boolean;
+            /** @description 질문이 30개를 넘어 새 대화를 권함(FR-018) */
+            long: boolean;
+            archived: boolean;
+            turns: components["schemas"]["ChatTurnDto"][];
         };
     };
     responses: never;
@@ -17478,6 +17813,383 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskChatDto"];
+            };
+        };
+        responses: {
+            /** @description SSE: turn → step·delta → answer 또는 error. 15초마다 ": ping". 끊겨도 서버는 끝까지 만들고 저장한다(GET /chat/turns/{id}로 이어 보기) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ChatTurnEventDto"] | components["schemas"]["ChatStepEventDto"] | components["schemas"]["ChatDeltaEventDto"] | components["schemas"]["ChatAnswerEventDto"] | components["schemas"]["ChatErrorEventDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_turn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 질문 하나의 지금 상태(폴링·다시 열기). 본인·audit.read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatTurnDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_stop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 진행 중인 답 멈추기(FR-009). 이미 끝났으면 그대로 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatFeedbackDto"];
+            };
+        };
+        responses: {
+            /** @description 답 평가(FR-026). null이면 지움 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_conversations: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description 이 시각 이전(lastTurnAt) 커서 */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 내 대화 목록(보관 제외, 최근순)과 오늘 사용량 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationPageDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 대화와 모든 질문·답. 본인·audit.read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 보관(목록에서 숨김, 삭제 아님, FR-017). 본인만 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_context: {
+        parameters: {
+            query: {
+                kind: "artifact" | "project" | "system";
+                ref: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 맥락 칩 풀기(FR-010~FR-013). 볼 수 없으면 404 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatContextChipDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
             };
             /** @description RFC 9457 Problem Details */
             401: {

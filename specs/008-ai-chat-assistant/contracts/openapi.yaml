@@ -8,6 +8,13 @@ info:
     답 본문 스키마는 data-model `chat@1`. removed 인용은 ref를 싣지 않고 개수만 싣는다(007 R5와 같음).
     문제 유형: ai-disabled(503), ai-quota-exceeded(429, data.resetsAt), ai-busy(409: 같은 대화 진행 중 또는 동시 2개 초과).
     구현 후에는 @nestjs/swagger가 생성한 apps/api/src/openapi.json이 기준이다.
+    구현에서 바뀐 점(2026-12-02):
+    - ChatStep은 summary 대신 도구 입력 args를 싣고, 화면이 단계 이름을 만든다(i18n). running 이벤트 뒤 같은 seq로 done/error가 온다.
+    - failure에 disabled는 없다(꺼짐은 접수 때 503으로만 거절).
+    - 대화 요약(ConversationSummary)에 long(질문 30개 초과) 필드를 더했다.
+    - 영업처럼 리뷰·평가 상세를 볼 수 없는 사람은 버전 없는 REV·CMP 맥락이 404이고, CODE@vN이면 결과 요약으로 푼다.
+    - AI 현황 응답의 chat 묶음: { turns, completed, stopped, failed, failureRate, avgVerifiedRate, avgMs, helpfulRate }.
+    - 기준선 판정 기본 부문: 질문자가 한 부문에만 속하면 그 부문, 아니면 모델이 divisionCode를 넘긴다(없으면 전사 공통).
 servers:
   - url: /api/v1
 security:

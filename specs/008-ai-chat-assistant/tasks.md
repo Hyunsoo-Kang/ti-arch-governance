@@ -46,7 +46,7 @@ description: "모든 화면의 AI 채팅 구현 작업 목록"
 
 - [X] T001 SSE 스파이크(R1): 임시 엔드포인트가 1초 간격으로 5개 이벤트를 흘리게 하고, 웹 `proxy.ts` rewrite를 거쳐 로컬(`next dev`·`next start`)에서 이벤트가 하나씩 도착하는지 `curl -N`으로 확인. 버퍼링되면 웹 전달 라우트 안(`apps/web/src/app/api/v1/chat/turns/route.ts`)으로 바꾸고 결과를 기록. 임시 코드는 지운다: `apps/api/src/modules/advisor/presentation/`, `apps/web/src/proxy.ts`
 - [X] T002 [P] ADR-0025 "AI 채팅 응답 흘려 보내기"(같은 실행 SSE + `waitUntil` + DB 진행 + 폴링 대체, T001 결과·대안 포함)와 ADR 목록 갱신: `docs/adr/0025-ai-chat-streaming.md`, `docs/adr/README.md`
-- [ ] T003 [P] 웹 메시지 `chat` 네임스페이스 뼈대(버튼·메뉴·창·단계·답·맥락·목록·한도·오류 문구): `apps/web/src/messages/ko.json`
+- [X] T003 [P] 웹 메시지 `chat` 네임스페이스 뼈대(버튼·메뉴·창·단계·답·맥락·목록·한도·오류 문구): `apps/web/src/messages/ko.json`
 - [X] T004 [P] `citationHref`를 `features/advisor/citation-href.ts`에서 `shared/lib/citation-href.ts`로 옮기고 기존 import를 바꾼다(R9): `apps/web/src/shared/lib/citation-href.ts`, `apps/web/src/features/advisor/*`
 
 ---
@@ -105,13 +105,13 @@ description: "모든 화면의 AI 채팅 구현 작업 목록"
 - [X] T019 [US1] 러너(R1·R6): 질문자 `Subject`·설정·전송 정책 로드 → 도구(007 조사 도구 5개, `phase=chat`, 한도 15회·60초) → `model.stream` → 단계 기록·글 400ms/200자 묶음 저장·멈춤 확인 → 완료 시 블록 분할 저장(검증은 US2에서 붙임) → 상태 이동·감사 `chat.answered`/`chat.stopped`/`chat.failed`(R10). 이벤트는 구독자 콜백으로도 넘긴다: `apps/api/src/modules/advisor/application/chat-runner.ts`
 - [X] T020 [US1] 질문 상태 조회(본인·`audit.read`, 진행 중 `draftText`·단계, 읽을 때 시간 초과): `apps/api/src/modules/advisor/application/chat.queries.ts`
 - [X] T021 [US1] 컨트롤러·DTO: `POST /chat/turns`(SSE 머리·15초 ping·러너를 `BackgroundRunner`로 등록하고 이벤트를 응답에 쓰기, 연결 끊김 무시), `GET /chat/turns/{id}`, `POST /chat/turns/{id}/stop`, 정의되지 않은 필드 거부, openapi 재생성·api-client 재생성: `apps/api/src/modules/advisor/presentation/chat.controller.ts`, `apps/api/src/modules/advisor/presentation/dto/chat.dto.ts`, `apps/api/src/modules/advisor/advisor.module.ts`, `packages/api-client/`
-- [ ] T022 [P] [US1] Goo menu(contracts/ui-motion.md 수치, SVG goo 필터, 끌기·모서리 복귀, 알약 토스트, 키보드·Esc·aria, 움직임 줄이기): `apps/web/src/shared/ui/motion/goo-menu.tsx`
-- [ ] T023 [P] [US1] Agent steps(Kokonut AI loading MIT 포팅, 시간값 표, 출처 머리말, 우리 토큰 색): `apps/web/src/features/chat/agent-steps.tsx`, `apps/web/src/features/chat/step-label.ts`
-- [ ] T024 [P] [US1] Streaming reply(단어 blur 등장 45ms 시차, 캐럿, 닫힌 블록 마크다운, `⟦…⟧` 확인 중 칩, 완료 시 한 번 알림): `apps/web/src/features/chat/streaming-reply.tsx`
-- [ ] T025 [US1] SSE 읽기 훅(fetch ReadableStream 파싱, 이벤트별 상태 갱신, 끊기면 `GET /chat/turns/{id}` 1초 폴링, 멈춤): `apps/web/src/features/chat/use-chat-stream.ts`
-- [ ] T026 [US1] 채팅 창·도크: 상태 컨텍스트(열림·대화·입력·진행 질문, 화면 이동 유지), 넓은 화면 420px 겹침 창·좁은 화면 전체 시트, 입력란(4,000자·남은 수), 문답 목록, 멈춤 버튼, 버튼 위치 `localStorage`(try/catch), 메뉴 항목 새 권고·권고 이력 이동: `apps/web/src/features/chat/chat-dock.tsx`, `apps/web/src/features/chat/chat-panel.tsx`
-- [ ] T027 [US1] 셸 레이아웃에 `ChatDock` 붙이기(`aiEnabled()`일 때만): `apps/web/src/app/(shell)/layout.tsx`
-- [ ] T028 [US1] E2E: 홈 → AI 버튼 → 채팅 → 질문 → 단계·답 → 인용 열기 → 다른 화면에서 답 유지 → axe(라이트·다크 셸 목록에 채팅 열린 상태 추가): `apps/web/e2e/chat.spec.ts`, `apps/web/e2e/a11y.spec.ts`
+- [X] T022 [P] [US1] Goo menu(contracts/ui-motion.md 수치, SVG goo 필터, 끌기·모서리 복귀, 알약 토스트, 키보드·Esc·aria, 움직임 줄이기): `apps/web/src/shared/ui/motion/goo-menu.tsx`
+- [X] T023 [P] [US1] Agent steps(Kokonut AI loading MIT 포팅, 시간값 표, 출처 머리말, 우리 토큰 색): `apps/web/src/features/chat/agent-steps.tsx`, `apps/web/src/features/chat/step-label.ts`
+- [X] T024 [P] [US1] Streaming reply(단어 blur 등장 45ms 시차, 캐럿, 닫힌 블록 마크다운, `⟦…⟧` 확인 중 칩, 완료 시 한 번 알림): `apps/web/src/features/chat/streaming-reply.tsx`
+- [X] T025 [US1] SSE 읽기 훅(fetch ReadableStream 파싱, 이벤트별 상태 갱신, 끊기면 `GET /chat/turns/{id}` 1초 폴링, 멈춤): `apps/web/src/features/chat/use-chat-stream.ts`
+- [X] T026 [US1] 채팅 창·도크: 상태 컨텍스트(열림·대화·입력·진행 질문, 화면 이동 유지), 넓은 화면 420px 겹침 창·좁은 화면 전체 시트, 입력란(4,000자·남은 수), 문답 목록, 멈춤 버튼, 버튼 위치 `localStorage`(try/catch), 메뉴 항목 새 권고·권고 이력 이동: `apps/web/src/features/chat/chat-dock.tsx`, `apps/web/src/features/chat/chat-panel.tsx`
+- [X] T027 [US1] 셸 레이아웃에 `ChatDock` 붙이기(`aiEnabled()`일 때만): `apps/web/src/app/(shell)/layout.tsx`
+- [X] T028 [US1] E2E: 홈 → AI 버튼 → 채팅 → 질문 → 단계·답 → 인용 열기 → 다른 화면에서 답 유지 → axe(라이트·다크 셸 목록에 채팅 열린 상태 추가): `apps/web/e2e/chat.spec.ts`, `apps/web/e2e/a11y.spec.ts`
 
 **Checkpoint**: 어느 화면에서든 질문하고 흘러나오는 답을 받는다
 
@@ -131,7 +131,7 @@ description: "모든 화면의 AI 채팅 구현 작업 목록"
 
 - [X] T030 [US2] 답 검증기: 블록마다 007 `CitationVerifier.judge`(seen = 대화 `seen` + 승인 맥락), 지운 토큰 제거, 통계·확인률, `TechnologyService.matchNames`로 블록 기술 판정 붙이기(R3): `apps/api/src/modules/advisor/application/chat-verifier.ts`, `apps/api/src/modules/advisor/application/chat-runner.ts`
 - [X] T031 [US2] 응답 모양: removed 인용은 ref 없이 개수만, 현재 볼 수 없게 된 인용은 읽을 때 "볼 권한 없음"으로 가림(Edge Case): `apps/api/src/modules/advisor/application/chat.queries.ts`
-- [ ] T032 [P] [US2] 답 렌더: `chat@1` 블록(마크다운 인라인), 인용 칩(판정·`currentVersionNo` 안내·`citationHref`), 근거 없음·AI 의견 표시(글자로도), 지운 인용 수, 확인률, 기준선 판정 줄·"기준선과 다름" 칩: `apps/web/src/features/chat/chat-answer.tsx`
+- [X] T032 [P] [US2] 답 렌더: `chat@1` 블록(마크다운 인라인), 인용 칩(판정·`currentVersionNo` 안내·`citationHref`), 근거 없음·AI 의견 표시(글자로도), 지운 인용 수, 확인률, 기준선 판정 줄·"기준선과 다름" 칩: `apps/web/src/features/chat/chat-answer.tsx`
 
 **Checkpoint**: 저장된 답의 인용은 모두 확인된 근거다(SC-003)
 
@@ -145,15 +145,15 @@ description: "모든 화면의 AI 채팅 구현 작업 목록"
 
 ### Tests for User Story 3
 
-- [ ] T033 [P] [US3] 경로→맥락 단위 테스트(research R4 표: `/adrs/[code]?v=`, `/principles|baselines|reviews|compliance/[code](/v/[n])`, `/projects/[id]`, `/systems/[id]/…`, 그 밖 없음, 편집·비교 화면 규칙): `apps/web/src/features/chat/context-from-path.spec.ts`
+- [X] T033 [P] [US3] 경로→맥락 단위 테스트(research R4 표: `/adrs/[code]?v=`, `/principles|baselines|reviews|compliance/[code](/v/[n])`, `/projects/[id]`, `/systems/[id]/…`, 그 밖 없음, 편집·비교 화면 규칙): `apps/web/src/features/chat/context-from-path.spec.ts`
 - [X] T034 [P] [US3] 통합 테스트: `GET /chat/context` 칩(제목·버전·`draft`·`transferBlocked`, 권한 밖 404), 질문 시 모델 입력에 `<context>`(승인본은 seen 포함·인용 확인됨), 초안 맥락은 `draft="true"`·인용은 `not_approved`, 전송 꺼진 부문 맥락은 보내지 않고 `AiChatTurn.context`에 기록, 영업 REV 맥락은 결과 수준, 맥락 4개 422: `apps/api/test/integration/chat.int.spec.ts`
 
 ### Implementation for User Story 3
 
 - [X] T035 [US3] 맥락 풀기 서비스(R4): artifact(CODE 또는 CODE@vN → 질문자가 볼 수 있는 버전, 007 `ArtifactDigests`·`DraftCheck.material`), project(`ProjectService`), system(007 `get_system` 모양), 전송 정책·영업 결과 수준, `<context>` 블록 문자열: `apps/api/src/modules/advisor/application/chat-context.ts`
 - [X] T036 [US3] 접수·러너에 맥락 연결: 질문마다 다시 풀어 `AiChatTurn.context` 저장(FR-014), 승인 맥락을 seen에 더함, `GET /chat/context` 엔드포인트, api-client 재생성: `apps/api/src/modules/advisor/application/chat.service.ts`, `apps/api/src/modules/advisor/application/chat-runner.ts`, `apps/api/src/modules/advisor/presentation/chat.controller.ts`
-- [ ] T037 [US3] 맥락 칩 UI: 경로 규칙 `context-from-path.ts`, 칩(빼기·초안·전송 차단 안내·폐기 상태), 산출물 고르기(기존 전역 검색 API, 최대 3개), 화면 이동 시 칩 갱신: `apps/web/src/features/chat/context-from-path.ts`, `apps/web/src/features/chat/context-chips.tsx`, `apps/web/src/features/chat/chat-panel.tsx`
-- [ ] T038 [US3] E2E: ADR 상세 → 맥락 칩 → 질문 → 답에 그 ADR 인용 → 칩 빼기: `apps/web/e2e/chat.spec.ts`
+- [X] T037 [US3] 맥락 칩 UI: 경로 규칙 `context-from-path.ts`, 칩(빼기·초안·전송 차단 안내·폐기 상태), 산출물 고르기(기존 전역 검색 API, 최대 3개), 화면 이동 시 칩 갱신: `apps/web/src/features/chat/context-from-path.ts`, `apps/web/src/features/chat/context-chips.tsx`, `apps/web/src/features/chat/chat-panel.tsx`
+- [X] T038 [US3] E2E: ADR 상세 → 맥락 칩 → 질문 → 답에 그 ADR 인용 → 칩 빼기: `apps/web/e2e/chat.spec.ts`
 
 **Checkpoint**: "이 ADR …"로 물을 수 있다
 
@@ -163,8 +163,8 @@ description: "모든 화면의 AI 채팅 구현 작업 목록"
 
 **Purpose**: Claude 흘림·대체·멈춤
 
-- [ ] T039 AI SDK 어댑터 `stream()`(R6): `streamText`·`fullStream`의 tool-call·tool-result·text-delta를 `sink`로, 15회에 닿으면 `prepareStep`으로 도구 끄고 글 마무리, 글 전 실패만 대체 제공자, abort·60초 시간 초과, 단위 테스트(가짜 모델 `MockLanguageModelV4` 흘림): `apps/api/src/modules/advisor/infrastructure/ai-sdk-model.ts`, `apps/api/src/modules/advisor/infrastructure/ai-sdk-model.spec.ts`
-- [ ] T040 스모크에 채팅 질문 2개(맥락 없음·ADR 맥락) 추가, 첫 단계·첫 글자·완료 시간과 확인률 출력: `apps/api/scripts/advisor-smoke.ts`
+- [X] T039 AI SDK 어댑터 `stream()`(R6): `streamText`·`fullStream`의 tool-call·tool-result·text-delta를 `sink`로, 15회에 닿으면 `prepareStep`으로 도구 끄고 글 마무리, 글 전 실패만 대체 제공자, abort·60초 시간 초과, 단위 테스트(가짜 모델 `MockLanguageModelV4` 흘림): `apps/api/src/modules/advisor/infrastructure/ai-sdk-model.ts`, `apps/api/src/modules/advisor/infrastructure/ai-sdk-model.spec.ts`
+- [X] T040 스모크에 채팅 질문 2개(맥락 없음·ADR 맥락) 추가, 첫 단계·첫 글자·완료 시간과 확인률 출력: `apps/api/scripts/advisor-smoke.ts`
 
 ---
 
@@ -176,14 +176,14 @@ description: "모든 화면의 AI 채팅 구현 작업 목록"
 
 ### Tests for User Story 4
 
-- [ ] T041 [P] [US4] 통합 테스트: 목록(보관 제외·최근순·`usage`), 대화 상세(그 시점 인용 그대로, 재생성 없음), 7번째 질문 모델 입력에 최근 6개 + `<history_digest>`, 보관 뒤 목록에서 사라지고 감사 `chat.archived`, 남의 대화·질문 404, `audit.read`는 가린 질문(`AiChatTurn.questionText` 원문 아님): `apps/api/test/integration/chat.int.spec.ts`
+- [X] T041 [P] [US4] 통합 테스트: 목록(보관 제외·최근순·`usage`), 대화 상세(그 시점 인용 그대로, 재생성 없음), 7번째 질문 모델 입력에 최근 6개 + `<history_digest>`, 보관 뒤 목록에서 사라지고 감사 `chat.archived`, 남의 대화·질문 404, `audit.read`는 가린 질문(`AiChatTurn.questionText` 원문 아님): `apps/api/test/integration/chat.int.spec.ts`
 
 ### Implementation for User Story 4
 
 - [X] T042 [US4] 이어 묻기 입력(contracts/chat-agent.md 순서, `chat-history.ts`), 30개 초과 안내 플래그: `apps/api/src/modules/advisor/application/chat-runner.ts`
 - [X] T043 [US4] 목록·상세·보관: 쿼리와 엔드포인트(`GET /chat/conversations`, `GET /chat/conversations/{id}`, `POST /chat/conversations/{id}/archive`), api-client 재생성: `apps/api/src/modules/advisor/application/chat.queries.ts`, `apps/api/src/modules/advisor/application/chat.service.ts`, `apps/api/src/modules/advisor/presentation/chat.controller.ts`
-- [ ] T044 [US4] 대화 목록 UI(창 머리에서 펼침, 새 대화, 보관, 다시 열면 진행 중 질문은 폴링으로 이어 보기), 30개 넘으면 새 대화 권고: `apps/web/src/features/chat/conversation-list.tsx`, `apps/web/src/features/chat/chat-panel.tsx`
-- [ ] T045 [US4] E2E: 새로 고침 → 목록 → 다시 열기 → 이어 질문 → 보관: `apps/web/e2e/chat.spec.ts`
+- [X] T044 [US4] 대화 목록 UI(창 머리에서 펼침, 새 대화, 보관, 다시 열면 진행 중 질문은 폴링으로 이어 보기), 30개 넘으면 새 대화 권고: `apps/web/src/features/chat/conversation-list.tsx`, `apps/web/src/features/chat/chat-panel.tsx`
+- [X] T045 [US4] E2E: 새로 고침 → 목록 → 다시 열기 → 이어 질문 → 보관: `apps/web/e2e/chat.spec.ts`
 
 ---
 
@@ -195,24 +195,24 @@ description: "모든 화면의 AI 채팅 구현 작업 목록"
 
 ### Tests for User Story 5
 
-- [ ] T046 [P] [US5] 통합 테스트: `AiSettings.chatDailyLimit` 범위(0·501 거부)·`If-Match`·감사 전후 값, 지표 `chat` 묶음 값, 평가 저장(`AiChatTurn.feedback`, 본인만): `apps/api/test/integration/chat.int.spec.ts`
+- [X] T046 [P] [US5] 통합 테스트: `AiSettings.chatDailyLimit` 범위(0·501 거부)·`If-Match`·감사 전후 값, 지표 `chat` 묶음 값, 평가 저장(`AiChatTurn.feedback`, 본인만): `apps/api/test/integration/chat.int.spec.ts`
 
 ### Implementation for User Story 5
 
-- [ ] T047 [US5] 지표 채팅 묶음(R10)과 평가 엔드포인트 `PUT /chat/turns/{id}/feedback`, api-client 재생성: `apps/api/src/modules/advisor/application/metrics.ts`, `apps/api/src/modules/advisor/application/chat.service.ts`, `apps/api/src/modules/advisor/presentation/chat.controller.ts`
-- [ ] T048 [P] [US5] AI 설정 화면에 "사용자별 하루 채팅 질문 수" 스테퍼(1~500), 현황에 채팅 묶음: `apps/web/src/features/advisor/settings-form.tsx`, `apps/web/src/features/advisor/metrics-view.tsx`
-- [ ] T049 [P] [US5] 답 평가 버튼(도움됨·도움 안 됨), 한도 소진·기능 꺼짐 시 Goo menu 알약 안내: `apps/web/src/features/chat/chat-answer.tsx`, `apps/web/src/features/chat/chat-dock.tsx`
-- [ ] T050 [US5] E2E: 관리자 채팅 한도 1 → 두 번째 질문 거부 안내 → 되돌림, AI 끔 → 버튼 없음(007 기능 끔 테스트에 채팅 버튼 확인 추가): `apps/web/e2e/chat.spec.ts`, `apps/web/e2e/advisor.spec.ts`
+- [X] T047 [US5] 지표 채팅 묶음(R10)과 평가 엔드포인트 `PUT /chat/turns/{id}/feedback`, api-client 재생성: `apps/api/src/modules/advisor/application/metrics.ts`, `apps/api/src/modules/advisor/application/chat.service.ts`, `apps/api/src/modules/advisor/presentation/chat.controller.ts`
+- [X] T048 [P] [US5] AI 설정 화면에 "사용자별 하루 채팅 질문 수" 스테퍼(1~500), 현황에 채팅 묶음: `apps/web/src/features/advisor/settings-form.tsx`, `apps/web/src/features/advisor/metrics-view.tsx`
+- [X] T049 [P] [US5] 답 평가 버튼(도움됨·도움 안 됨), 한도 소진·기능 꺼짐 시 Goo menu 알약 안내: `apps/web/src/features/chat/chat-answer.tsx`, `apps/web/src/features/chat/chat-dock.tsx`
+- [X] T050 [US5] E2E: 관리자 채팅 한도 1 → 두 번째 질문 거부 안내 → 되돌림, AI 끔 → 버튼 없음(007 기능 끔 테스트에 채팅 버튼 확인 추가): `apps/web/e2e/chat.spec.ts`, `apps/web/e2e/advisor.spec.ts`
 
 ---
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T051 [P] 접근성 점검: 메뉴 키보드(Tab·Enter·Esc·포커스 복귀), 단계 `<output>`, 답 완료 한 번 알림, 움직임 줄이기에서 거품·흘림·물결 없음, 다크 명암: `apps/web/src/features/chat/`, `apps/web/src/shared/ui/motion/goo-menu.tsx`
-- [ ] T052 [P] 문구 다듬기·한국어 검토(ko.json `chat`), 빈 상태(첫 대화 안내 예시 질문 3개): `apps/web/src/messages/ko.json`, `apps/web/src/features/chat/chat-panel.tsx`
-- [ ] T053 [P] 계약 정리: 구현 차이를 `contracts/openapi.yaml` 머리에 기록, `contracts/chat-agent.md` 프롬프트 버전: `specs/008-ai-chat-assistant/contracts/`
-- [ ] T054 전체 회귀: api 단위·통합, web 단위, E2E 전체(`e2e:isolated`), 타입·린트
-- [ ] T055 quickstart 성능 기록(첫 단계·첫 글자·완료 p95·SSE 프록시 통과) — 실제 Claude 스모크 결과: `specs/008-ai-chat-assistant/quickstart.md`
+- [X] T051 [P] 접근성 점검: 메뉴 키보드(Tab·Enter·Esc·포커스 복귀), 단계 `<output>`, 답 완료 한 번 알림, 움직임 줄이기에서 거품·흘림·물결 없음, 다크 명암: `apps/web/src/features/chat/`, `apps/web/src/shared/ui/motion/goo-menu.tsx`
+- [X] T052 [P] 문구 다듬기·한국어 검토(ko.json `chat`), 빈 상태(첫 대화 안내 예시 질문 3개): `apps/web/src/messages/ko.json`, `apps/web/src/features/chat/chat-panel.tsx`
+- [X] T053 [P] 계약 정리: 구현 차이를 `contracts/openapi.yaml` 머리에 기록, `contracts/chat-agent.md` 프롬프트 버전: `specs/008-ai-chat-assistant/contracts/`
+- [X] T054 전체 회귀: api 단위·통합, web 단위, E2E 전체(`e2e:isolated`), 타입·린트
+- [X] T055 quickstart 성능 기록(첫 단계·첫 글자·완료 p95·SSE 프록시 통과) — 실제 Claude 스모크 결과: `specs/008-ai-chat-assistant/quickstart.md`
 - [ ] T056 운영 반영(사용자 승인 뒤): 운영 DB에 0027 적용·`migrate diff` 확인, 007·008 순서로 `main` rebase·fast-forward, 배포 후 Vercel에서 SSE 확인, quickstart에 기록
 - [ ] T057 quickstart 수동 확인 1~14(실제 Claude, 사용자 작업)
 

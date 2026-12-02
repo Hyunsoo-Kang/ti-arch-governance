@@ -239,7 +239,13 @@ export class ChatRunner {
             .find((t) => t.name === name)
           try {
             const output = await bound?.execute(input)
-            if (name === 'check_technologies') state.facts.push(...factsOf(output))
+            if (name === 'check_technologies')
+              // 같은 기술을 다시 판정하면 마지막 판정만 남긴다
+              for (const fact of factsOf(output)) {
+                const at = state.facts.findIndex((f) => f.name === fact.name)
+                if (at >= 0) state.facts[at] = fact
+                else state.facts.push(fact)
+              }
             return output
           } finally {
             const call: ToolCallRecord = captured.record ?? {

@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { type ReactNode, Suspense } from 'react'
+import { ChatDock } from '@/features/chat/chat-dock'
 import { RouteProgress } from '@/shared/ui/route-progress'
 import { fitsFromCookies } from '@/shared/ui/fit-cookie'
 import { FitRowsProvider } from '@/shared/ui/use-fit-rows'
@@ -141,6 +142,11 @@ export default async function ShellLayout({ children }: { children: ReactNode })
           <FitRowsProvider value={fitsFromCookies(jar.getAll())}>{children}</FitRowsProvider>
         </div>
       </div>
+      {ai ? (
+        <Suspense fallback={null}>
+          <ChatDock />
+        </Suspense>
+      ) : null}
     </div>
   )
 }

@@ -39,6 +39,19 @@ export function MetricsView() {
         ],
       ]
     : []
+  const chatTiles: [string, string][] = m
+    ? [
+        [t('chat.turns'), String(m.chat.turns)],
+        [t('verified'), pct(m.chat.avgVerifiedRate)],
+        [t('helpful'), pct(m.chat.helpfulRate)],
+        [t('chat.failure'), pct(m.chat.failureRate)],
+        [t('chat.stopped'), String(m.chat.stopped)],
+        [
+          t('chat.avg'),
+          m.chat.avgMs === null ? '—' : t('chat.seconds', { n: (m.chat.avgMs / 1000).toFixed(1) }),
+        ],
+      ]
+    : []
   const max = Math.max(1, ...(m?.daily.map((d) => d.requests) ?? [1]))
   return (
     <div className="flex flex-col gap-6">
@@ -52,14 +65,22 @@ export function MetricsView() {
         <LoadingStatus label={t('loading')} />
       ) : (
         <>
-          <dl className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-3">
-            {tiles.map(([label, value]) => (
-              <div key={label} className="flex flex-col gap-1 bg-background px-5 py-4">
-                <dt className="text-xs font-bold text-muted">{label}</dt>
-                <dd className="text-2xl font-black text-foreground tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          {[
+            [t('adviceGroup'), tiles],
+            [t('chat.group'), chatTiles],
+          ].map(([title, list]) => (
+            <section key={title as string} className="flex flex-col gap-2">
+              <h3 className="text-sm font-black text-brand">{title as string}</h3>
+              <dl className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-3">
+                {(list as [string, string][]).map(([label, value]) => (
+                  <div key={label} className="flex flex-col gap-1 bg-background px-5 py-4">
+                    <dt className="text-xs font-bold text-muted">{label}</dt>
+                    <dd className="text-2xl font-black text-foreground tabular-nums">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
           <figure className="flex flex-col gap-3 rounded-2xl border bg-background p-5">
             <figcaption className="text-sm font-bold text-foreground">{t('daily')}</figcaption>
             {m.daily.length === 0 ? (

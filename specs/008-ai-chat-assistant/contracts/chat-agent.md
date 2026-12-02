@@ -12,7 +12,7 @@
 ## 모델에 넣는 순서
 
 ```text
-instructions: CHAT_INSTRUCTIONS(c1)
+instructions: CHAT_INSTRUCTIONS(c1, apps/api/src/modules/advisor/application/prompts.ts)
 messages:
   user:  <history_digest> 이전 질문 목록(각 120자) · 인용된 CODE@vN 목록 </history_digest>     # 6개보다 앞선 문답이 있을 때만
   user/assistant × 최근 6개 문답(질문은 가린 글, 답은 토큰 포함 저장 글)
@@ -34,6 +34,6 @@ messages:
 
 1. 저장 글을 블록으로 나눈다(마크다운 블록 파서, 단위 테스트).
 2. 블록마다 토큰을 뽑아 007 `CitationVerifier.judge`로 판정(seen = 대화 전체 도구 결과 + 승인 맥락).
-3. `TechnologyService.matchNames`로 블록 안 기술 이름을 찾아, 이번 질문 `check_technologies` 결과(없으면 `BaselineConformance`로 한 번 계산)
-   중 `sunset`·`sunset_overdue`·`forbidden`인 것을 `technologyVerdicts`에 붙인다(R3).
+3. 이번 질문 `check_technologies` 결과 중 `sunset`·`sunset_overdue`·`forbidden`인 기술 이름이 블록 글에 나오면 `technologyVerdicts`에
+   붙인다(R3, 구현은 이름 포함 검사로 단순화. 같은 기술을 다시 판정하면 마지막 판정만 남긴다).
 4. `chat@1` 저장, 통계·확인률 계산, 감사 기록.

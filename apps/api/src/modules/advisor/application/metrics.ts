@@ -55,7 +55,29 @@ export class AdvisorMetrics {
       cur.verified += r.advice?.citationVerified ?? 0
       daily.set(day, cur)
     }
+    const turns = await this.db.client.aiChatTurn.findMany({
+      where: { createdAt: { gte: from, lt: to } },
+      select: { status: true, verifiedRate: true, feedback: true, startedAt: true, finishedAt: true },
+    })
+    const ended = turns.filter((r) => r.status !== 'streaming')
+    const rates = ended.flatMap((r) => (r.verifiedRate === null ? [] : [r.verifiedRate]))
+    const timed = ended.flatMap((r) => (r.finishedAt ? [r.finishedAt.getTime() - r.startedAt.getTime()] : []))
+    const ratedTurns = turns.filter((r) => r.feedback)
+    // 채팅 묶음(008 FR-025): 권고와 따로 센다
+    const chat = {
+      turns: turns.length,
+      completed: turns.filter((r) => r.status === 'completed').length,
+      stopped: turns.filter((r) => r.status === 'stopped').length,
+      failed: turns.filter((r) => r.status === 'failed').length,
+      failureRate: ended.length ? turns.filter((r) => r.status === 'failed').length / ended.length : 0,
+      avgVerifiedRate: rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null,
+      avgMs: timed.length ? Math.round(timed.reduce((a, b) => a + b, 0) / timed.length) : null,
+      helpfulRate: ratedTurns.length
+        ? ratedTurns.filter((r) => r.feedback === 'helpful').length / ratedTurns.length
+        : null,
+    }
     return {
+      chat,
       requests: rows.length,
       byKind: {
         advice: rows.filter((r) => r.kind === 'advice').length,

@@ -1,6 +1,7 @@
 'use client'
 
 // 끝난 답(chat@1)을 블록 목록으로 그린다. 인용은 Markdown이 문자열만 받으므로 streaming-reply와 같이 블록 아래 칩 줄로 모은다.
+import type { Schemas } from '@tig/api-client'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, ShieldAlert } from 'lucide-react'
@@ -8,41 +9,11 @@ import { Markdown } from '@/shared/ui/markdown/markdown'
 import { citationHref } from '@/shared/lib/citation-href'
 import { cn } from '@/shared/lib/cn'
 
-// 생성 API 타입(Schemas['ChatBlock'] 등)이 나오기 전까지 계약(openapi.yaml)과 같은 필드 이름으로 둔다.
-export type TechnologyVerdictValue =
-  'standard' | 'allowed' | 'assess' | 'sunset' | 'sunset_overdue' | 'forbidden'
-
-export interface ChatCitationView {
-  ref?: string
-  verdict: 'verified' | 'superseded' | 'removed'
-  removedReason?: 'not_found_or_forbidden' | 'not_retrieved' | 'invalid_item' | 'not_approved' | 'malformed'
-  currentVersionNo?: number
-  title?: string
-}
-
-export interface ChatBlockView {
-  key: string
-  kind: 'heading' | 'paragraph' | 'list_item' | 'quote' | 'code'
-  depth: number
-  ordered: boolean
-  text: string
-  citations: ChatCitationView[]
-  opinion: boolean
-  grounded: boolean
-  technologyVerdicts: { name: string; verdict: TechnologyVerdictValue; item?: string | null }[]
-}
-
-export interface ChatAnswerView {
-  blocks: ChatBlockView[]
-  stats: { total: number; verified: number; removed: number }
-}
-
-export interface TechnologyFactView {
-  name: string
-  verdict: string
-  item?: string | null
-  successors?: string[]
-}
+export type ChatCitationView = Schemas['ChatCitationDto']
+export type ChatBlockView = Schemas['ChatBlockDto']
+export type ChatAnswerView = Schemas['ChatAnswerDto']
+export type TechnologyFactView = Schemas['ChatTechnologyFactDto']
+export type TechnologyVerdictValue = Schemas['ChatTechnologyVerdictDto']['verdict']
 
 export type ChatAnswerStatus = 'completed' | 'stopped' | 'failed' | 'streaming'
 
@@ -90,11 +61,7 @@ function TechChip({
     </>
   )
   return href ? (
-    <Link
-      href={href}
-      target="_blank"
-      className={cn(CHIP, verdictTone(verdict), 'hover:underline', LINK_FOCUS)}
-    >
+    <Link href={href} className={cn(CHIP, verdictTone(verdict), 'hover:underline', LINK_FOCUS)}>
       {body}
     </Link>
   ) : (
@@ -122,7 +89,6 @@ function CitationChip({ citation, labels }: { citation: ChatCitationView; labels
   return href ? (
     <Link
       href={href}
-      target="_blank"
       className={cn(
         base,
         'text-foreground transition-colors hover:border-primary hover:text-primary',

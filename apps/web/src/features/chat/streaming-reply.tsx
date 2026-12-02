@@ -5,7 +5,14 @@
 import { Fragment, useState, type JSX, type ReactNode } from 'react'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { cn } from '@/shared/lib/cn'
-import { OPINION, TOKEN_RE, extractTokens, holdBackPartialToken, splitBlocks, stripTokens } from './stream-text'
+import {
+  OPINION,
+  TOKEN_RE,
+  extractTokens,
+  holdBackPartialToken,
+  splitBlocks,
+  stripTokens,
+} from './stream-text'
 
 const WORD_STEP_MS = 45
 
@@ -36,7 +43,11 @@ function OpinionTag({ label }: { label: string }) {
 
 function TokenChip({ inner, labels }: { inner: string; labels: Labels }) {
   const ref = inner.trim().replace(/\s+/g, ' ')
-  return ref === OPINION ? <OpinionTag label={labels.opinion} /> : <CheckingChip refText={ref} label={labels.checking} />
+  return ref === OPINION ? (
+    <OpinionTag label={labels.opinion} />
+  ) : (
+    <CheckingChip refText={ref} label={labels.checking} />
+  )
 }
 
 function ClosedBlock({ block, labels }: { block: string; labels: Labels }) {
@@ -155,7 +166,13 @@ export function StreamingReply({
           <ClosedBlock key={i} block={block} labels={labels} />
         ))}
         {open !== null ? (
-          <OpenBlock block={open} start={held.length - open.length} marks={marks} labels={labels} caret={caret} />
+          <OpenBlock
+            block={open}
+            start={held.length - open.length}
+            marks={marks}
+            labels={labels}
+            caret={caret}
+          />
         ) : (
           caret && <p>{caret}</p>
         )}

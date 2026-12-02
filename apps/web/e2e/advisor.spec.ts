@@ -128,14 +128,17 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
       await toggle(false)
       await page.goto('/')
       await expect(page.getByRole('link', { name: '새 권고' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'AI 메뉴' })).toHaveCount(0)
     } finally {
       await toggle(true)
     }
     await page.goto('/')
     await expect(page.getByRole('link', { name: '새 권고' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'AI 메뉴' })).toBeVisible()
     await page.goto('/admin/ai')
     await page.getByRole('radio', { name: '현황' }).click()
-    await expect(page.getByText('근거 확인률')).toBeVisible()
+    await expect(page.getByText('근거 확인률').first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'AI 채팅' })).toBeVisible()
     await expectNoA11yViolations(page)
   })
 })

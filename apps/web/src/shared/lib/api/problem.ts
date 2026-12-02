@@ -58,6 +58,10 @@ export const PROBLEM_CODES = [
   'assessment-stale',
   'phone-missing',
   'rate-limited',
+  'ai-disabled',
+  'ai-quota-exceeded',
+  'ai-unavailable',
+  'ai-busy',
   'internal',
   'network',
 ] as const

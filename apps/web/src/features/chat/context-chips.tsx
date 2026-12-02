@@ -1,0 +1,132 @@
+'use client'
+
+import { FileText, FolderKanban, Plus, Server, X } from 'lucide-react'
+import { useState } from 'react'
+import { api } from '@/shared/lib/api/client'
+import { unwrap } from '@/shared/lib/api/unwrap'
+import { cn } from '@/shared/lib/cn'
+import type { ChatLabels } from './chat-labels'
+import type { ContextChip } from './use-chat-stream'
+
+const MAX = 3
+const ICON = { artifact: FileText, project: FolderKanban, system: Server } as const
+
+/** 맥락 칩(FR-010~FR-012): 보고 있는 화면은 자동으로 붙고, 빼거나 산출물 코드로 더 붙인다 */
+export function ContextChips({
+  chips,
+  onRemove,
+  onAdd,
+  labels,
+}: {
+  chips: ContextChip[]
+  onRemove: (chip: ContextChip) => void
+  onAdd: (chip: ContextChip) => void
+  labels: ChatLabels
+}) {
+  const { t } = labels
+  const [adding, setAdding] = useState(false)
+  const [code, setCode] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  async function add() {
+    const ref = code.trim().toUpperCase()
+    if (!ref) return
+    if (chips.length >= MAX) {
+      setError(t('context.max'))
+      return
+    }
+    const chip = await unwrap(
+      api.GET('/api/v1/chat/context', { params: { query: { kind: 'artifact', ref } } }),
+    ).catch(() => null)
+    if (!chip) {
+      setError(t('context.notFound'))
+      return
+    }
+    onAdd(chip)
+    setCode('')
+    setError(null)
+    setAdding(false)
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <ul aria-label={t('context.label')} className="flex flex-wrap items-center gap-1.5">
+        {chips.map((chip) => {
+          const Icon = ICON[chip.kind]
+          return (
+            <li
+              key={`${chip.kind}:${chip.ref}`}
+              className={cn(
+                'm-ch-in inline-flex max-w-full items-center gap-1.5 rounded-full border py-0.5 pr-1 pl-2.5 text-xs',
+                chip.transferBlocked ? 'border-dashed text-muted' : 'bg-primary/5 text-brand',
+              )}
+            >
+              <Icon aria-hidden className="size-3.5 shrink-0" />
+              {chip.kind === 'artifact' ? (
+                <span className="shrink-0 font-mono whitespace-nowrap">{chip.ref}</span>
+              ) : null}
+              <span className="min-w-0 truncate font-bold">{chip.title}</span>
+              {chip.draft ? (
+                <span className="rounded-full bg-st-review/12 px-1.5 text-[10px] font-bold text-st-review">
+                  {t('context.draft')}
+                </span>
+              ) : null}
+              <button
+                type="button"
+                aria-label={t('context.remove', { title: chip.title })}
+                onClick={() => onRemove(chip)}
+                className="grid size-5 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground"
+              >
+                <X aria-hidden className="size-3" />
+              </button>
+            </li>
+          )
+        })}
+        {chips.length < MAX && !adding ? (
+          <li>
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-0.5 text-xs text-muted hover:text-foreground"
+            >
+              <Plus aria-hidden className="size-3" />
+              {t('context.add')}
+            </button>
+          </li>
+        ) : null}
+      </ul>
+      {chips.some((c) => c.transferBlocked) ? (
+        <p className="text-[11px] text-muted">{t('context.blocked')}</p>
+      ) : null}
+      {adding ? (
+        <form
+          className="m-rise flex items-center gap-1.5"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void add()
+          }}
+        >
+          <input
+            autoFocus
+            aria-label={t('context.add')}
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setAdding(false)
+            }}
+            placeholder={t('context.addPlaceholder')}
+            className="h-8 min-w-0 flex-1 rounded-lg border bg-background px-2.5 font-mono text-xs focus:border-primary focus:outline-none"
+          />
+          <button type="submit" className="h-8 rounded-lg bg-surface-2 px-3 text-xs font-bold">
+            {t('context.addSubmit')}
+          </button>
+        </form>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-[11px] text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  )
+}

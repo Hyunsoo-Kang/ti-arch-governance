@@ -47,6 +47,7 @@ export function SettingsForm({ initial }: { initial: Settings }) {
             fallbackProvider: form.fallbackProvider ?? null,
             fallbackModel: form.fallbackProvider ? form.fallbackModel : null,
             dailyLimit: form.dailyLimit,
+            chatDailyLimit: form.chatDailyLimit,
             divisions: form.divisions.map((d) => ({
               code: d.code as 'FIN',
               externalTransfer: d.externalTransfer,
@@ -72,6 +73,7 @@ export function SettingsForm({ initial }: { initial: Settings }) {
     (form.fallbackProvider ?? null) !== (settings.fallbackProvider ?? null),
     (form.fallbackModel ?? '') !== (settings.fallbackModel ?? ''),
     form.dailyLimit !== settings.dailyLimit,
+    form.chatDailyLimit !== settings.chatDailyLimit,
     ...form.divisions.map(
       (d) => d.externalTransfer !== settings.divisions.find((x) => x.code === d.code)?.externalTransfer,
     ),
@@ -89,7 +91,10 @@ export function SettingsForm({ initial }: { initial: Settings }) {
       }}
     >
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section className="xl:col-span-2 xl:grid-cols-[160px_minmax(0,1fr)] xl:gap-6" title={t('sections.feature')}>
+        <Section
+          className="xl:col-span-2 xl:grid-cols-[160px_minmax(0,1fr)] xl:gap-6"
+          title={t('sections.feature')}
+        >
           <div
             className={cn(
               'flex items-center gap-4 rounded-xl border px-4 py-3.5 transition-colors duration-500',
@@ -186,6 +191,22 @@ export function SettingsForm({ initial }: { initial: Settings }) {
                 decreaseLabel={t('decrease')}
                 increaseLabel={t('increase')}
                 onChange={(dailyLimit) => setForm({ ...form, dailyLimit })}
+              />
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-background px-4 py-3">
+              <span className="flex flex-col">
+                <span className="text-sm font-bold text-foreground">{t('chatDailyLimit')}</span>
+                <span className="text-xs text-muted">{t('chatDailyLimitHint')}</span>
+              </span>
+              <NumberStepper
+                label={t('chatDailyLimit')}
+                value={form.chatDailyLimit}
+                min={1}
+                max={500}
+                unit={t('perDay')}
+                decreaseLabel={t('chatDecrease')}
+                increaseLabel={t('chatIncrease')}
+                onChange={(chatDailyLimit) => setForm({ ...form, chatDailyLimit })}
               />
             </div>
           </Section>

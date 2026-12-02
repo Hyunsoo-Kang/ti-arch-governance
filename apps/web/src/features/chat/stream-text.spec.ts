@@ -27,7 +27,10 @@ describe('splitBlocks', () => {
       closed: ['첫 문단'],
       open: '둘째 문단 쓰는 중',
     })
-    expect(splitBlocks('첫 문단\n\n둘째 문단', true)).toEqual({ closed: ['첫 문단', '둘째 문단'], open: null })
+    expect(splitBlocks('첫 문단\n\n둘째 문단', true)).toEqual({
+      closed: ['첫 문단', '둘째 문단'],
+      open: null,
+    })
   })
 
   it('끝에 빈 줄이 오면 마지막 블록도 닫힌다', () => {
@@ -37,7 +40,10 @@ describe('splitBlocks', () => {
 
   it('코드 울타리는 닫힐 때까지 한 블록이다', () => {
     const open = '설명\n\n```ts\nconst a = 1\n\nconst b = 2\n'
-    expect(splitBlocks(open, false)).toEqual({ closed: ['설명'], open: '```ts\nconst a = 1\n\nconst b = 2\n' })
+    expect(splitBlocks(open, false)).toEqual({
+      closed: ['설명'],
+      open: '```ts\nconst a = 1\n\nconst b = 2\n',
+    })
     const closed = `${open}\`\`\`\n\n다음`
     expect(splitBlocks(closed, false)).toEqual({
       closed: ['설명', '```ts\nconst a = 1\n\nconst b = 2\n```'],
@@ -51,7 +57,13 @@ describe('extractTokens', () => {
     const r = extractTokens(
       'PostgreSQL을 쓴다 ⟦BSL-TA-0003@v2 #7⟧. 예외는 ⟦ADR-0004@v2 C-3⟧ ⟦PRN-0001@v1 F-2⟧ 참고 ⟦X@v1 K-1⟧ ⟦Y@v3 B-4⟧',
     )
-    expect(r.refs).toEqual(['BSL-TA-0003@v2 #7', 'ADR-0004@v2 C-3', 'PRN-0001@v1 F-2', 'X@v1 K-1', 'Y@v3 B-4'])
+    expect(r.refs).toEqual([
+      'BSL-TA-0003@v2 #7',
+      'ADR-0004@v2 C-3',
+      'PRN-0001@v1 F-2',
+      'X@v1 K-1',
+      'Y@v3 B-4',
+    ])
     expect(r.text).toBe('PostgreSQL을 쓴다. 예외는 참고')
     expect(r.opinion).toBe(false)
   })

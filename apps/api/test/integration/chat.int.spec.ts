@@ -437,6 +437,13 @@ describe('모든 화면의 AI 채팅 (008)', () => {
       expect(((await call('get', `/chat/turns/${turn?.id}`, finTA).expect(200)).body as Turn).feedback).toBe(
         'helpful',
       )
+
+      const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)
+      const metrics = (await call('get', `/admin/ai/metrics?from=${today}&to=${today}`, admin).expect(200))
+        .body as { chat: { turns: number; failed: number; helpfulRate: number | null } }
+      expect(metrics.chat.turns).toBeGreaterThan(5)
+      expect(metrics.chat.failed).toBeGreaterThan(0)
+      expect(metrics.chat.helpfulRate).toBe(1)
     })
   })
 })

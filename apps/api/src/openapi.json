@@ -15775,6 +15775,499 @@
           "advisor"
         ]
       }
+    },
+    "/api/v1/chat/turns": {
+      "post": {
+        "operationId": "Chat_ask",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskChatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SSE: turn → step·delta → answer 또는 error. 15초마다 \": ping\". 끊겨도 서버는 끝까지 만들고 저장한다(GET /chat/turns/{id}로 이어 보기)",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ChatTurnEventDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChatStepEventDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChatDeltaEventDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChatAnswerEventDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChatErrorEventDto"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/turns/{id}": {
+      "get": {
+        "operationId": "Chat_turn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "질문 하나의 지금 상태(폴링·다시 열기). 본인·audit.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatTurnDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/turns/{id}/stop": {
+      "post": {
+        "operationId": "Chat_stop",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "진행 중인 답 멈추기(FR-009). 이미 끝났으면 그대로"
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/turns/{id}/feedback": {
+      "put": {
+        "operationId": "Chat_feedback",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatFeedbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "답 평가(FR-026). null이면 지움"
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/conversations": {
+      "get": {
+        "operationId": "Chat_conversations",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "이 시각 이전(lastTurnAt) 커서",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "내 대화 목록(보관 제외, 최근순)과 오늘 사용량",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/conversations/{id}": {
+      "get": {
+        "operationId": "Chat_conversation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "대화와 모든 질문·답. 본인·audit.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/conversations/{id}/archive": {
+      "post": {
+        "operationId": "Chat_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "보관(목록에서 숨김, 삭제 아님, FR-017). 본인만"
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/context": {
+      "get": {
+        "operationId": "Chat_context",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "artifact",
+                "project",
+                "system"
+              ]
+            }
+          },
+          {
+            "name": "ref",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "맥락 칩 풀기(FR-010~FR-013). 볼 수 없으면 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatContextChipDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "chat"
+        ]
+      }
     }
   },
   "info": {
@@ -27553,6 +28046,10 @@
           "dailyLimit": {
             "type": "number"
           },
+          "chatDailyLimit": {
+            "type": "number",
+            "description": "사용자별 하루 채팅 질문 수(008 FR-023)"
+          },
           "configuredProviders": {
             "description": "키가 있는 제공자",
             "type": "array",
@@ -27577,6 +28074,7 @@
           "fallbackProvider",
           "fallbackModel",
           "dailyLimit",
+          "chatDailyLimit",
           "configuredProviders",
           "divisions",
           "etag"
@@ -27641,6 +28139,11 @@
             "minimum": 1,
             "maximum": 200
           },
+          "chatDailyLimit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 500
+          },
           "divisions": {
             "type": "array",
             "items": {
@@ -27648,6 +28151,54 @@
             }
           }
         }
+      },
+      "AiChatMetricsDto": {
+        "type": "object",
+        "properties": {
+          "turns": {
+            "type": "number"
+          },
+          "completed": {
+            "type": "number"
+          },
+          "stopped": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "failureRate": {
+            "type": "number"
+          },
+          "avgVerifiedRate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "avgMs": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "helpfulRate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "turns",
+          "completed",
+          "stopped",
+          "failed",
+          "failureRate",
+          "avgVerifiedRate",
+          "avgMs",
+          "helpfulRate"
+        ]
       },
       "AiKindCountDto": {
         "type": "object",
@@ -27689,6 +28240,14 @@
       "AiMetricsDto": {
         "type": "object",
         "properties": {
+          "chat": {
+            "description": "채팅 묶음(008 FR-025)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiChatMetricsDto"
+              }
+            ]
+          },
           "requests": {
             "type": "number"
           },
@@ -27730,6 +28289,7 @@
           }
         },
         "required": [
+          "chat",
           "requests",
           "byKind",
           "failureRateByProvider",
@@ -29103,6 +29663,751 @@
           "id",
           "uploadUrl",
           "expiresAt"
+        ]
+      },
+      "ChatContextChipDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "artifact",
+              "project",
+              "system"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "description": "artifact는 CODE@vN, project는 {부문}/{코드}, system은 id"
+          },
+          "versionNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "draft": {
+            "type": "boolean",
+            "description": "승인 전 버전(근거 인용 불가, FR-013)"
+          },
+          "transferBlocked": {
+            "type": "boolean",
+            "description": "외부 전송이 꺼진 부문(맥락으로 보내지 않음, FR-012)"
+          }
+        },
+        "required": [
+          "kind",
+          "ref",
+          "versionNo",
+          "title",
+          "status",
+          "draft",
+          "transferBlocked"
+        ]
+      },
+      "ChatTurnEventDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "turn"
+            ]
+          },
+          "turnId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seq": {
+            "type": "number"
+          },
+          "context": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatContextChipDto"
+            }
+          },
+          "redactions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "turnId",
+          "conversationId",
+          "seq",
+          "context",
+          "redactions"
+        ]
+      },
+      "ChatStepDto": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "number"
+          },
+          "tool": {
+            "type": "string",
+            "description": "search_artifacts·get_artifact·get_project·get_system·check_technologies"
+          },
+          "args": {
+            "type": "object",
+            "description": "도구 입력(화면이 단계 이름을 만든다)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "error"
+            ]
+          },
+          "resultCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "citations": {
+            "description": "돌려준 CODE@vN",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "durationMs": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "tool",
+          "args",
+          "status",
+          "resultCount",
+          "citations",
+          "durationMs"
+        ]
+      },
+      "ChatStepEventDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "step"
+            ]
+          },
+          "step": {
+            "$ref": "#/components/schemas/ChatStepDto"
+          }
+        },
+        "required": [
+          "type",
+          "step"
+        ]
+      },
+      "ChatDeltaEventDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "delta"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "이어 붙일 글 조각(인용 토큰 포함 가능)"
+          }
+        },
+        "required": [
+          "type",
+          "text"
+        ]
+      },
+      "ChatCitationDto": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "removed면 없음"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "superseded",
+              "removed"
+            ]
+          },
+          "removedReason": {
+            "type": "string",
+            "enum": [
+              "not_found_or_forbidden",
+              "not_retrieved",
+              "invalid_item",
+              "not_approved",
+              "malformed"
+            ]
+          },
+          "currentVersionNo": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "ChatTechnologyVerdictDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "allowed",
+              "assess",
+              "sunset",
+              "sunset_overdue",
+              "forbidden",
+              "unknown"
+            ]
+          },
+          "item": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "verdict",
+          "item"
+        ]
+      },
+      "ChatBlockDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "heading",
+              "paragraph",
+              "list_item",
+              "quote",
+              "code"
+            ]
+          },
+          "depth": {
+            "type": "number"
+          },
+          "ordered": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatCitationDto"
+            }
+          },
+          "opinion": {
+            "type": "boolean"
+          },
+          "grounded": {
+            "type": "boolean"
+          },
+          "technologyVerdicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatTechnologyVerdictDto"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "depth",
+          "ordered",
+          "text",
+          "citations",
+          "opinion",
+          "grounded",
+          "technologyVerdicts"
+        ]
+      },
+      "ChatAnswerStatsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "verified": {
+            "type": "number"
+          },
+          "removed": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "verified",
+          "removed"
+        ]
+      },
+      "ChatAnswerDto": {
+        "type": "object",
+        "properties": {
+          "schema": {
+            "type": "string",
+            "enum": [
+              "chat@1"
+            ]
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatBlockDto"
+            }
+          },
+          "stats": {
+            "$ref": "#/components/schemas/ChatAnswerStatsDto"
+          }
+        },
+        "required": [
+          "schema",
+          "blocks",
+          "stats"
+        ]
+      },
+      "ChatTechnologyFactDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "allowed",
+              "assess",
+              "sunset",
+              "sunset_overdue",
+              "forbidden",
+              "unknown"
+            ]
+          },
+          "item": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "successors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "verdict",
+          "item"
+        ]
+      },
+      "ChatTurnDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seq": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "streaming",
+              "completed",
+              "stopped",
+              "failed"
+            ]
+          },
+          "failure": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "timeout",
+              "provider_error",
+              "invalid_output",
+              null
+            ]
+          },
+          "question": {
+            "type": "string",
+            "description": "본인에게는 원문, 감사자에게는 가린 글"
+          },
+          "redactions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "context": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatContextChipDto"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatStepDto"
+            }
+          },
+          "draftText": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "진행 중일 때 지금까지의 글(인용 토큰 포함)"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatAnswerDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "technologyFacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatTechnologyFactDto"
+            }
+          },
+          "verifiedRate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "limitReached": {
+            "type": "boolean"
+          },
+          "feedback": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "helpful",
+              "not_helpful",
+              null
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "seq",
+          "status",
+          "failure",
+          "question",
+          "redactions",
+          "context",
+          "steps",
+          "draftText",
+          "answer",
+          "technologyFacts",
+          "verifiedRate",
+          "limitReached",
+          "feedback",
+          "createdAt",
+          "finishedAt"
+        ]
+      },
+      "ChatAnswerEventDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "answer"
+            ]
+          },
+          "turn": {
+            "$ref": "#/components/schemas/ChatTurnDto"
+          }
+        },
+        "required": [
+          "type",
+          "turn"
+        ]
+      },
+      "ChatErrorEventDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "error"
+            ]
+          },
+          "failure": {
+            "type": "string",
+            "enum": [
+              "timeout",
+              "provider_error",
+              "invalid_output"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "failure",
+          "message"
+        ]
+      },
+      "ChatContextInputDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "artifact",
+              "project",
+              "system"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "kind",
+          "ref"
+        ]
+      },
+      "AskChatDto": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "context": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatContextInputDto"
+            }
+          }
+        },
+        "required": [
+          "question"
+        ]
+      },
+      "ChatFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "helpful",
+              "not_helpful",
+              null
+            ]
+          }
+        },
+        "required": [
+          "value"
+        ]
+      },
+      "ConversationSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "turnCount": {
+            "type": "number"
+          },
+          "lastTurnAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "streaming": {
+            "type": "boolean",
+            "description": "진행 중 질문이 있는지"
+          },
+          "long": {
+            "type": "boolean",
+            "description": "질문이 30개를 넘어 새 대화를 권함(FR-018)"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "turnCount",
+          "lastTurnAt",
+          "streaming",
+          "long"
+        ]
+      },
+      "ChatUsageDto": {
+        "type": "object",
+        "properties": {
+          "todayUsed": {
+            "type": "number"
+          },
+          "dailyLimit": {
+            "type": "number"
+          },
+          "resetsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "다음 KST 자정"
+          }
+        },
+        "required": [
+          "todayUsed",
+          "dailyLimit",
+          "resetsAt"
+        ]
+      },
+      "ConversationPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationSummaryDto"
+            }
+          },
+          "usage": {
+            "$ref": "#/components/schemas/ChatUsageDto"
+          }
+        },
+        "required": [
+          "items",
+          "usage"
+        ]
+      },
+      "ConversationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "turnCount": {
+            "type": "number"
+          },
+          "lastTurnAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "streaming": {
+            "type": "boolean",
+            "description": "진행 중 질문이 있는지"
+          },
+          "long": {
+            "type": "boolean",
+            "description": "질문이 30개를 넘어 새 대화를 권함(FR-018)"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatTurnDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "turnCount",
+          "lastTurnAt",
+          "streaming",
+          "long",
+          "archived",
+          "turns"
         ]
       }
     }

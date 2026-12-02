@@ -25,7 +25,7 @@ test.describe('가입·로그인 (US1)', () => {
     const email = uniqueEmail('e2e-signup')
     await signup(page, email)
     await expect(page.getByText('금융담당 · 금융DX1팀 · 수행 PM')).toBeVisible()
-    await expect(page.getByRole('status')).toContainText('아직 역할이 정해지지 않았습니다')
+    await expect(page.getByRole('main').getByRole('status')).toContainText('아직 역할이 정해지지 않았습니다')
     await expectNoA11yViolations(page)
   })
 
