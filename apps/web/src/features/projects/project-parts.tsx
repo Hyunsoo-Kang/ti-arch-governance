@@ -139,13 +139,14 @@ export function PeriodBar({
   )
 }
 
-export function ProjectStatusBadge({ status }: { status: string }) {
+export function ProjectStatusBadge({ status, className }: { status: string; className?: string }) {
   const t = useTranslations('projects.status')
   return (
     <span
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold',
         status === 'active' ? 'bg-st-accepted/12 text-st-accepted' : 'bg-surface-2 text-muted',
+        className,
       )}
     >
       <span

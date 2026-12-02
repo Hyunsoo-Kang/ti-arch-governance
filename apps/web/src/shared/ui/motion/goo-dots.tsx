@@ -8,7 +8,8 @@ const DOT = 9
 const HOP_V = -95
 const HOP_GAP = 0.16
 const HOP_REST = 0.46
-const restX = (i: number) => 19 + i * 13
+// 점 셋(9px, 13px 간격, 폭 35px)을 64px 상자 가운데에: (64 - 35) / 2 = 14.5
+const restX = (i: number) => 14.5 + i * 13
 const MERGED_X = 32 - DOT / 2
 
 /**

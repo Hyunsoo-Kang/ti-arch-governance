@@ -4674,7 +4674,9 @@
     },
     "pulse": {
       "title": "단계별 분포",
-      "unit": "개"
+      "unit": "개",
+      "showAll": "전체 단계 보기",
+      "filtering": "{phase} 단계만 보는 중"
     },
     "row": {
       "lead": "리드 {name}",

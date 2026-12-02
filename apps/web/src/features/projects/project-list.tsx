@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { ClipboardCheck, GitBranch, LayoutList, Search, ShieldCheck, Table2 } from 'lucide-react'
+import { ClipboardCheck, GitBranch, LayoutList, Search, ShieldCheck, Table2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
@@ -206,7 +206,25 @@ function PortfolioPulse({
       className="grid gap-4 rounded-2xl bg-surface px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end"
     >
       <div className="flex min-w-0 flex-col gap-2">
-        <h2 className="text-xs font-bold tracking-wide text-muted">{t('pulse.title')}</h2>
+        <div className="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="text-xs font-bold tracking-wide text-muted">{t('pulse.title')}</h2>
+          {/* 단계를 고른 뒤 전체로 돌아가는 길: 막대를 다시 눌러도 풀리지만 눈에 보이는 단추를 둔다 */}
+          {phase !== 'all' ? (
+            <span className="m-rise inline-flex items-center gap-2 text-xs">
+              <span className="font-bold text-brand">
+                {t('pulse.filtering', { phase: t(`phase.${phase}`) })}
+              </span>
+              <button
+                type="button"
+                onClick={() => onPhase(phase)}
+                className="inline-flex h-6 items-center gap-1 rounded-full bg-primary/10 px-2.5 font-bold text-primary hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <X aria-hidden className="size-3" />
+                {t('pulse.showAll')}
+              </button>
+            </span>
+          ) : null}
+        </div>
         <div role="group" aria-label={t('filter.phase')} className="grid grid-cols-7 gap-1 sm:gap-1.5">
           {PROJECT_PHASES.map((p, i) => {
             const count = counts[i] ?? 0

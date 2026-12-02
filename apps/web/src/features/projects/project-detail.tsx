@@ -94,11 +94,12 @@ function HubHeader({ overview }: { overview: Overview }) {
   return (
     <header className="m-fade-up flex flex-col gap-4" style={stagger(0)}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-md bg-surface-2 px-2 py-0.5 font-mono text-xs font-bold">
+        {/* 머리 배지 셋은 같은 높이(h-6)·글자(text-xs) */}
+        <span className="inline-flex h-6 items-center rounded-md bg-surface-2 px-2.5 font-mono text-xs font-bold">
           {project.division}/{project.code}
         </span>
-        <ProjectStatusBadge status={project.status} />
-        {closed ? null : <HealthBadge level={health.level} className="px-2.5 py-1" />}
+        <ProjectStatusBadge status={project.status} className={HEAD_PILL} />
+        {closed ? null : <HealthBadge level={health.level} className={HEAD_PILL} />}
       </div>
       <PhaseStepper phase={project.phase} closed={closed} />
       {closed ? null : <HealthReasons overview={overview} />}
@@ -165,7 +166,11 @@ function PhaseStepper({ phase, closed }: { phase: string; closed: boolean }) {
 }
 
 const stepState = (i: number, at: number) => (i < at ? 'done' : i === at ? 'current' : 'next')
-const refChip = 'rounded-md bg-background/80 px-1.5 py-0.5 font-mono text-[11px] text-foreground'
+const refChip =
+  'inline-flex h-5 items-center rounded-md bg-background/80 px-1.5 font-mono text-[11px] text-foreground'
+/** 배지 크기 두 가지: 머리(h-6·text-xs), 목록 줄 안(h-5·11px) */
+const HEAD_PILL = 'h-6 px-2.5 py-0 text-xs'
+const ROW_PILL = 'h-5 px-2 py-0 text-[11px]'
 
 /** 신호마다 근거 항목으로 가는 주소 */
 function refHref(signal: Signal, ref: string): string | null {
@@ -338,7 +343,7 @@ function GatesSection({ overview }: { overview: Overview }) {
                           </Link>
                           <span className="truncate text-foreground">{r.system.name}</span>
                           {isVersionStatus(r.status) ? (
-                            <StatusBadge status={r.status} className="py-0 text-[11px]" />
+                            <StatusBadge status={r.status} className={ROW_PILL} />
                           ) : null}
                           {r.result ? (
                             <span className="text-[11px] font-bold text-st-accepted">
@@ -452,8 +457,8 @@ function DecisionsSection({ overview, projectKey }: { overview: Overview; projec
                   {a.title}
                 </Link>
                 <span className="flex shrink-0 items-center gap-1.5">
-                  {a.needsReview ? <NeedsReviewBadge /> : null}
-                  {isVersionStatus(a.status) ? <StatusBadge status={a.status} /> : null}
+                  {a.needsReview ? <NeedsReviewBadge className={ROW_PILL} /> : null}
+                  {isVersionStatus(a.status) ? <StatusBadge status={a.status} className={ROW_PILL} /> : null}
                 </span>
               </li>
             ))}
