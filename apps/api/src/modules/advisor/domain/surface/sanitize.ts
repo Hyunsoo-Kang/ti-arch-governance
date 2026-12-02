@@ -509,8 +509,8 @@ export function sanitizeLayout(raw: unknown, data: SurfaceDataIndex): SanitizeRe
     components = pruneDangling([...components.filter((c) => !excess.has(c.id)), ...added])
   }
 
-  // 7. 나머지 주장 → "나머지 항목" 구획
-  const placed = new Set(components.flatMap((c) => (PLACEMENT.has(c.component) ? (c.claims ?? []) : [])))
+  // 7. 화면 어디에도 보이지 않는 주장 → "나머지 항목" 구획. 대체 비교·강조도 주장 본문과 인용을 보여 주므로 보인 것으로 친다
+  const placed = new Set(shownKeys(components))
   const missing = allKeys(data).filter((k) => !placed.has(k))
   if (missing.length > 0) {
     const list = freshId('remaining_claims')
@@ -527,6 +527,16 @@ export function sanitizeLayout(raw: unknown, data: SurfaceDataIndex): SanitizeRe
     return fail('empty')
   return { components: preorder(components), dropped, fallback: null }
 }
+
+/** 화면에 보이는 주장 key(놓임 목록 + 대체 비교 + 강조) */
+export const shownKeys = (components: readonly Component[]): string[] =>
+  components.flatMap((c) =>
+    PLACEMENT.has(c.component) || c.component === 'AlternativesCompare'
+      ? (c.claims ?? [])
+      : c.component === 'Highlight' && c.claim
+        ? [c.claim]
+        : [],
+  )
 
 /** 화면에 놓인 주장 key(놓임 컴포넌트 기준, 나온 횟수만큼) */
 export const placedKeys = (components: readonly Component[]): string[] =>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SECTION_TITLES } from './catalog.js'
 import type { Component, SurfaceDataIndex } from './component.js'
-import { checkLabel, placedKeys, sanitizeLayout } from './sanitize.js'
+import { checkLabel, placedKeys, sanitizeLayout, shownKeys } from './sanitize.js'
 
 const fixture = (scopeNote: string | null = null): SurfaceDataIndex => ({
   scopeNote,
@@ -220,6 +220,21 @@ describe('sanitizeLayout (contracts/governance-catalog.md 검사 순서)', () =>
     expect(byId(result.components, 'hl')).toMatchObject({ claim: 'T-1' })
     expect(byId(result.components, 'tech')?.claims).toEqual(['T-1', 'T-2'])
     once(result.components)
+  })
+
+  it('대체 비교·강조에만 나온 주장은 보인 것으로 쳐서 "나머지 항목"에 다시 넣지 않는다(실제 Claude 배치 회귀)', () => {
+    const layout: Record<string, unknown>[] = [
+      { id: 'root', component: 'Column', children: ['s_tech'] },
+      { id: 's_tech', component: 'Section', title: '기술 판정', child: 'col' },
+      { id: 'col', component: 'Column', children: ['hl', 'alt', 'table'] },
+      { id: 'hl', component: 'Highlight', text: '바꿔야 할 기술', claim: 'T-1' },
+      { id: 'alt', component: 'AlternativesCompare', claims: ['T-1'] },
+      { id: 'table', component: 'TechVerdictTable', claims: ['T-2'] },
+    ]
+    const result = sanitizeLayout(layout, fixture())
+    const remaining = result.components.find((c) => c.component === 'RemainingClaims')
+    expect(remaining?.claims).toEqual(['P-1', 'D-1', 'S-1', 'R-1'])
+    expect(new Set(shownKeys(result.components))).toEqual(new Set(ALL))
   })
 
   it('허용 목록 밖 동작은 forbidden_action, 모양이 틀리거나 없는 주장을 담은 동작은 bad_action', () => {
