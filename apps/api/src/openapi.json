@@ -18821,6 +18821,110 @@
           "kind"
         ]
       },
+      "PrincipleExceptionsDto": {
+        "type": "object",
+        "properties": {
+          "conditions": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "예외가 허용되는 조건"
+          },
+          "process": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "승인 절차(예: ADR로 승인)"
+          }
+        },
+        "required": [
+          "conditions",
+          "process"
+        ]
+      },
+      "PrincipleImpactsDto": {
+        "type": "object",
+        "properties": {
+          "organization": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "technology": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "cost": {
+            "type": "string",
+            "maxLength": 600
+          }
+        },
+        "required": [
+          "organization",
+          "technology",
+          "cost"
+        ]
+      },
+      "PrincipleActionableDto": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "원칙 한두 문장"
+          },
+          "problem": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "해결하는 문제"
+          },
+          "benefits": {
+            "maxItems": 12,
+            "description": "항목마다 300자 이하",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dos": {
+            "maxItems": 12,
+            "description": "항목마다 300자 이하",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "donts": {
+            "maxItems": 12,
+            "description": "항목마다 300자 이하",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checks": {
+            "maxItems": 12,
+            "description": "항목마다 300자 이하",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exceptions": {
+            "$ref": "#/components/schemas/PrincipleExceptionsDto"
+          },
+          "impacts": {
+            "$ref": "#/components/schemas/PrincipleImpactsDto"
+          }
+        },
+        "required": [
+          "statement",
+          "problem",
+          "benefits",
+          "dos",
+          "donts",
+          "checks",
+          "exceptions",
+          "impacts"
+        ]
+      },
       "CatalogEntryDto": {
         "type": "object",
         "properties": {
@@ -18836,6 +18940,13 @@
           "scope": {
             "$ref": "#/components/schemas/PrincipleScopeViewDto"
           },
+          "bodySchema": {
+            "type": "string",
+            "enum": [
+              "principle@1",
+              "principle@2"
+            ]
+          },
           "statement": {
             "type": "string"
           },
@@ -18844,6 +18955,16 @@
           },
           "implications": {
             "type": "string"
+          },
+          "actionable": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrincipleActionableDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "approvedAt": {
             "type": "string",
@@ -18858,9 +18979,11 @@
           "citation",
           "name",
           "scope",
+          "bodySchema",
           "statement",
           "rationale",
           "implications",
+          "actionable",
           "approvedAt",
           "needsReview"
         ]
@@ -19220,14 +19343,36 @@
           "name": {
             "type": "string"
           },
+          "bodySchema": {
+            "type": "string",
+            "enum": [
+              "principle@1",
+              "principle@2"
+            ],
+            "description": "본문 판(010). @1은 이전 형식"
+          },
           "statement": {
-            "type": "string"
+            "type": "string",
+            "description": "@1 서술 또는 @2 원칙 문장"
           },
           "rationale": {
-            "type": "string"
+            "type": "string",
+            "description": "@1만(@2는 빈 글)"
           },
           "implications": {
-            "type": "string"
+            "type": "string",
+            "description": "@1만(@2는 빈 글)"
+          },
+          "actionable": {
+            "description": "@2 실행형 본문",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrincipleActionableDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "scope": {
             "$ref": "#/components/schemas/PrincipleScopeViewDto"
@@ -19300,9 +19445,11 @@
           "versionNo",
           "citation",
           "name",
+          "bodySchema",
           "statement",
           "rationale",
           "implications",
+          "actionable",
           "scope",
           "status",
           "needsReview",
@@ -19488,6 +19635,48 @@
       "CreatePrincipleDto": {
         "type": "object",
         "properties": {
+          "problem": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "benefits": {
+            "maxItems": 12,
+            "description": "항목마다 300자 이하",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dos": {
+            "maxItems": 12,
+            "description": "항목마다 300자 이하",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "donts": {
+            "maxItems": 12,
+            "description": "항목마다 300자 이하",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checks": {
+            "maxItems": 12,
+            "description": "항목마다 300자 이하",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exceptions": {
+            "$ref": "#/components/schemas/PrincipleExceptionsDto"
+          },
+          "impacts": {
+            "$ref": "#/components/schemas/PrincipleImpactsDto"
+          },
           "statement": {
             "type": "string",
             "maxLength": 10000,
@@ -19562,6 +19751,48 @@
       "EditPrincipleDraftDto": {
         "type": "object",
         "properties": {
+          "problem": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "benefits": {
+            "maxItems": 12,
+            "description": "항목마다 300자 이하",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dos": {
+            "maxItems": 12,
+            "description": "항목마다 300자 이하",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "donts": {
+            "maxItems": 12,
+            "description": "항목마다 300자 이하",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checks": {
+            "maxItems": 12,
+            "description": "항목마다 300자 이하",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exceptions": {
+            "$ref": "#/components/schemas/PrincipleExceptionsDto"
+          },
+          "impacts": {
+            "$ref": "#/components/schemas/PrincipleImpactsDto"
+          },
           "statement": {
             "type": "string",
             "maxLength": 10000,

@@ -15,7 +15,7 @@ import { areasOf, canEditPrinciple, forbiddenScopeChanges } from '../domain/prin
 import {
   NAME_MAX,
   parseBody,
-  PRINCIPLE_SCHEMA,
+  PRINCIPLE_SCHEMA_V1,
   type PrincipleBody,
   type PrincipleScope,
   scopeDivisions,
@@ -90,7 +90,7 @@ export class PrincipleWriter {
           title: name,
           summary: summaryOf(body.statement),
           body,
-          bodySchema: PRINCIPLE_SCHEMA,
+          bodySchema: PRINCIPLE_SCHEMA_V1,
         })
         const { artifact } = await this.reader.visible(actor, code)
         await this.principles.createPrinciple(artifact.snapshot.id)

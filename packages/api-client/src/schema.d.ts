@@ -3552,14 +3552,44 @@ export interface components {
             kind: "common" | "divisions";
             codes?: string[];
         };
+        PrincipleExceptionsDto: {
+            /** @description 예외가 허용되는 조건 */
+            conditions: string;
+            /** @description 승인 절차(예: ADR로 승인) */
+            process: string;
+        };
+        PrincipleImpactsDto: {
+            organization: string;
+            technology: string;
+            cost: string;
+        };
+        PrincipleActionableDto: {
+            /** @description 원칙 한두 문장 */
+            statement: string;
+            /** @description 해결하는 문제 */
+            problem: string;
+            /** @description 항목마다 300자 이하 */
+            benefits: string[];
+            /** @description 항목마다 300자 이하 */
+            dos: string[];
+            /** @description 항목마다 300자 이하 */
+            donts: string[];
+            /** @description 항목마다 300자 이하 */
+            checks: string[];
+            exceptions: components["schemas"]["PrincipleExceptionsDto"];
+            impacts: components["schemas"]["PrincipleImpactsDto"];
+        };
         CatalogEntryDto: {
             code: string;
             citation: string;
             name: string;
             scope: components["schemas"]["PrincipleScopeViewDto"];
+            /** @enum {string} */
+            bodySchema: "principle@1" | "principle@2";
             statement: string;
             rationale: string;
             implications: string;
+            actionable: components["schemas"]["PrincipleActionableDto"] | null;
             /** Format: date-time */
             approvedAt: string;
             needsReview: boolean;
@@ -3653,9 +3683,19 @@ export interface components {
             /** @example PRN-TA-0003@v2 */
             citation: string;
             name: string;
+            /**
+             * @description 본문 판(010). @1은 이전 형식
+             * @enum {string}
+             */
+            bodySchema: "principle@1" | "principle@2";
+            /** @description @1 서술 또는 @2 원칙 문장 */
             statement: string;
+            /** @description @1만(@2는 빈 글) */
             rationale: string;
+            /** @description @1만(@2는 빈 글) */
             implications: string;
+            /** @description @2 실행형 본문 */
+            actionable: components["schemas"]["PrincipleActionableDto"] | null;
             scope: components["schemas"]["PrincipleScopeViewDto"];
             status: components["schemas"]["VersionStatus"];
             needsReview: boolean;
@@ -3707,6 +3747,17 @@ export interface components {
             codes?: ("FIN" | "AIR" | "LOG" | "MOB")[];
         };
         CreatePrincipleDto: {
+            problem?: string;
+            /** @description 항목마다 300자 이하 */
+            benefits?: string[];
+            /** @description 항목마다 300자 이하 */
+            dos?: string[];
+            /** @description 항목마다 300자 이하 */
+            donts?: string[];
+            /** @description 항목마다 300자 이하 */
+            checks?: string[];
+            exceptions?: components["schemas"]["PrincipleExceptionsDto"];
+            impacts?: components["schemas"]["PrincipleImpactsDto"];
             /** @description 마크다운 */
             statement?: string;
             rationale?: string;
@@ -3728,6 +3779,17 @@ export interface components {
             code: string;
         };
         EditPrincipleDraftDto: {
+            problem?: string;
+            /** @description 항목마다 300자 이하 */
+            benefits?: string[];
+            /** @description 항목마다 300자 이하 */
+            dos?: string[];
+            /** @description 항목마다 300자 이하 */
+            donts?: string[];
+            /** @description 항목마다 300자 이하 */
+            checks?: string[];
+            exceptions?: components["schemas"]["PrincipleExceptionsDto"];
+            impacts?: components["schemas"]["PrincipleImpactsDto"];
             /** @description 마크다운 */
             statement?: string;
             rationale?: string;

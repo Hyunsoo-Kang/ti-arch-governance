@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { ApiProperty, type ApiPropertyOptions, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
 import {
   ArrayMaxSize,
@@ -46,7 +46,89 @@ export class PrincipleScopeDto {
   codes?: string[]
 }
 
+/** 실행형 원칙(principle@2, 010) 예외 */
+export class PrincipleExceptionsDto {
+  @ApiProperty({ maxLength: 1000, description: '예외가 허용되는 조건' })
+  @IsString()
+  @MaxLength(1000)
+  conditions: string
+
+  @ApiProperty({ maxLength: 500, description: '승인 절차(예: ADR로 승인)' })
+  @IsString()
+  @MaxLength(500)
+  process: string
+}
+
+/** 실행형 원칙 영향 */
+export class PrincipleImpactsDto {
+  @ApiProperty({ maxLength: 600 }) @IsString() @MaxLength(600) organization: string
+  @ApiProperty({ maxLength: 600 }) @IsString() @MaxLength(600) technology: string
+  @ApiProperty({ maxLength: 600 }) @IsString() @MaxLength(600) cost: string
+}
+
+const ITEMS: ApiPropertyOptions = { type: [String], maxItems: 12, description: '항목마다 300자 이하' }
+
+/** 실행형 원칙 본문(010 data-model PrincipleBodyV2, 적용 범위 제외) */
+export class PrincipleActionableDto {
+  @ApiProperty({ maxLength: 300, description: '원칙 한두 문장' }) statement: string
+  @ApiProperty({ maxLength: 1000, description: '해결하는 문제' }) problem: string
+  @ApiProperty(ITEMS) benefits: string[]
+  @ApiProperty(ITEMS) dos: string[]
+  @ApiProperty(ITEMS) donts: string[]
+  @ApiProperty(ITEMS) checks: string[]
+  @ApiProperty({ type: PrincipleExceptionsDto }) exceptions: PrincipleExceptionsDto
+  @ApiProperty({ type: PrincipleImpactsDto }) impacts: PrincipleImpactsDto
+}
+
 class PrincipleFieldsDto {
+  // ── principle@2(010). 새 원칙·새 버전 초안은 이 칸들을 쓴다 ──
+  @ApiPropertyOptional({ maxLength: 1000 }) @IsOptional() @IsString() @MaxLength(1000) problem?: string
+
+  @ApiPropertyOptional(ITEMS)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @IsString({ each: true })
+  @MaxLength(300, { each: true })
+  benefits?: string[]
+
+  @ApiPropertyOptional(ITEMS)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @IsString({ each: true })
+  @MaxLength(300, { each: true })
+  dos?: string[]
+
+  @ApiPropertyOptional(ITEMS)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @IsString({ each: true })
+  @MaxLength(300, { each: true })
+  donts?: string[]
+
+  @ApiPropertyOptional(ITEMS)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @IsString({ each: true })
+  @MaxLength(300, { each: true })
+  checks?: string[]
+
+  @ApiPropertyOptional({ type: PrincipleExceptionsDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PrincipleExceptionsDto)
+  exceptions?: PrincipleExceptionsDto
+
+  @ApiPropertyOptional({ type: PrincipleImpactsDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PrincipleImpactsDto)
+  impacts?: PrincipleImpactsDto
+
+  // ── 공통 ──
   @ApiPropertyOptional({ maxLength: FIELD_MAX, description: '마크다운' })
   @IsOptional()
   @IsString()
@@ -141,9 +223,13 @@ export class PrincipleVersionDto {
   @ApiProperty() versionNo: number
   @ApiProperty({ example: 'PRN-TA-0003@v2' }) citation: string
   @ApiProperty() name: string
-  @ApiProperty() statement: string
-  @ApiProperty() rationale: string
-  @ApiProperty() implications: string
+  @ApiProperty({ enum: ['principle@1', 'principle@2'], description: '본문 판(010). @1은 이전 형식' })
+  bodySchema: 'principle@1' | 'principle@2'
+  @ApiProperty({ description: '@1 서술 또는 @2 원칙 문장' }) statement: string
+  @ApiProperty({ description: '@1만(@2는 빈 글)' }) rationale: string
+  @ApiProperty({ description: '@1만(@2는 빈 글)' }) implications: string
+  @ApiProperty({ type: PrincipleActionableDto, nullable: true, description: '@2 실행형 본문' })
+  actionable: PrincipleActionableDto | null
   @ApiProperty({ type: PrincipleScopeViewDto }) scope: PrincipleScopeViewDto
   @ApiProperty({ enum: STATUSES, enumName: 'VersionStatus' }) status: string
   @ApiProperty() needsReview: boolean
@@ -303,9 +389,11 @@ export class CatalogEntryDto {
   @ApiProperty() citation: string
   @ApiProperty() name: string
   @ApiProperty({ type: PrincipleScopeViewDto }) scope: PrincipleScopeViewDto
+  @ApiProperty({ enum: ['principle@1', 'principle@2'] }) bodySchema: 'principle@1' | 'principle@2'
   @ApiProperty() statement: string
   @ApiProperty() rationale: string
   @ApiProperty() implications: string
+  @ApiProperty({ type: PrincipleActionableDto, nullable: true }) actionable: PrincipleActionableDto | null
   @ApiProperty({ format: 'date-time' }) approvedAt: string
   @ApiProperty() needsReview: boolean
 }
