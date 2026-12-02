@@ -24,5 +24,5 @@ description: "실행형 원칙 구현 작업 목록"
 
 - [x] T009 [US3] 카탈로그 읽기·인쇄·버전 비교(판이 달라도 대응 구역): `apps/web/src/features/principles/catalog-reader.tsx`, `print-layout.tsx`, `apps/web/src/app/(shell)/principles/[code]/compare/page.tsx`
 - [x] T010 [US3] E2E: 새 형식 작성 → 필수 누락 막힘 → 검토·승인 → 상세 구역 확인; 기존 E2E 회귀: `apps/web/e2e/principles.spec.ts`
-- [ ] T011 전체 회귀(api 단위·통합, web 단위, E2E, 타입·린트)
+- [X] T011 전체 회귀(api 단위·통합, web 단위, E2E, 타입·린트)
 - [ ] T012 quickstart 수동 확인(사용자): 시연 원칙 3개로 SC-001

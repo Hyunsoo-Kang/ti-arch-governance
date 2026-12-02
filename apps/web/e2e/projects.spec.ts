@@ -37,7 +37,8 @@ test.describe('프로젝트 (007 FR-030~FR-031)', () => {
 
     await page.goto(`/adrs?project=FIN/${code}`)
     await expect(page.getByRole('link', { name: `프로젝트 결정 ${code}` })).toBeVisible()
-    await page.goto('/projects')
+    // E2E 프로젝트가 쌓여 첫 쪽에 없을 수 있어 코드로 찾는다
+    await page.goto(`/projects?q=${code}`)
     await page.getByRole('link', { name: `E2E 프로젝트 ${code}` }).click()
     await expect(page.getByRole('link', { name: `프로젝트 결정 ${code}` })).toBeVisible()
   })

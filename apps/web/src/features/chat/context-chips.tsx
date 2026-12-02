@@ -57,7 +57,8 @@ export function ContextChips({
             <li
               key={`${chip.kind}:${chip.ref}`}
               className={cn(
-                'm-ch-in inline-flex max-w-full items-center gap-1.5 rounded-full border py-0.5 pr-1 pl-2.5 text-xs',
+                // m-ch-in은 display를 inline-block으로 덮으므로 배치에 손대지 않는 m-rise를 쓴다
+                'm-rise inline-flex max-w-[min(100%,24rem)] min-w-0 items-center gap-1.5 rounded-full border py-0.5 pr-1 pl-2.5 text-xs',
                 chip.transferBlocked ? 'border-dashed text-muted' : 'bg-primary/5 text-brand',
               )}
             >
@@ -67,7 +68,7 @@ export function ContextChips({
               ) : null}
               <span className="min-w-0 truncate font-bold">{chip.title}</span>
               {chip.draft ? (
-                <span className="rounded-full bg-st-review/12 px-1.5 text-[10px] font-bold text-st-review">
+                <span className="shrink-0 rounded-full bg-st-review/12 px-1.5 text-[10px] font-bold text-st-review">
                   {t('context.draft')}
                 </span>
               ) : null}
@@ -75,7 +76,7 @@ export function ContextChips({
                 type="button"
                 aria-label={t('context.remove', { title: chip.title })}
                 onClick={() => onRemove(chip)}
-                className="grid size-5 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground"
+                className="grid size-5 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground"
               >
                 <X aria-hidden className="size-3" />
               </button>
