@@ -129,35 +129,126 @@
     "roles": "역할",
     "noRoles": "역할 미지정",
     "decisions": {
-      "title": "최근 승인된 결정",
-      "timeline": "결정 타임라인",
-      "all": "ADR 전체",
-      "empty": "아직 승인된 결정이 없습니다",
-      "chosen": "결정: {name}"
+      "title": "결정 기록",
+      "timeline": "결정 타임라인"
     },
-    "reviews": {
-      "title": "리뷰 데스크",
-      "all": "리뷰 전체",
-      "turn": "내 결재 차례",
-      "turnEmpty": "결재할 리뷰가 없습니다",
-      "due": "기한 임박 지적사항",
-      "dueEmpty": "기한이 다가오는 지적사항이 없습니다",
-      "count": "{count}건",
-      "dday": "D-{days}",
-      "today": "오늘 마감",
-      "overdue": "기한 초과",
-      "more": "외 {count}건"
-    },
-    "compliance": {
-      "title": "컴플라이언스 데스크",
-      "all": "현황판",
-      "self": "내 자가 점검",
-      "selfEmpty": "작성할 자가 점검이 없습니다",
-      "turn": "내 판정·결재 차례",
-      "turnEmpty": "판정하거나 결재할 평가가 없습니다",
-      "actions": "기한 임박 시정 조치",
-      "actionsEmpty": "기한이 다가오는 시정 조치가 없습니다",
-      "more": "외 {count}건"
+    "dashboard": {
+      "eyebrow": "TI ARCHITECTURE GOVERNANCE · CONSOLE",
+      "scope": "부문 {division}",
+      "quick": "바로 만들기",
+      "error": "이 정보를 불러오지 못했습니다",
+      "areas": {
+        "PRN": "원칙",
+        "BSL": "기준선",
+        "ADR": "ADR",
+        "REV": "리뷰",
+        "CMP": "평가"
+      },
+      "status": {
+        "proposal": "제안",
+        "draft": "작성 중",
+        "self_submitted": "판정 중",
+        "in_review": "검토 중",
+        "approved": "승인",
+        "rejected": "반려",
+        "superseded": "대체됨"
+      },
+      "kpi": {
+        "title": "핵심 지표",
+        "work": "내 할 일",
+        "workSub": "기한 초과 {overdue} · 7일 안 {soon}",
+        "workTrend": "최근 14일 동안 날마다 들어온 할 일: {values}",
+        "pending": "검토·결재 대기",
+        "pendingSub": "원칙·기준선·ADR·리뷰·평가 합계",
+        "pendingBars": "영역별 검토·결재 대기: {parts}",
+        "findings": "지적사항 열린 리뷰",
+        "findingsSub": "전체 리뷰 {total}건 중",
+        "rate": "평균 준수율",
+        "rateSub": "승인된 평가 {count}건 평균",
+        "unavailable": "불러오지 못함",
+        "actions": "기한 지난 시정 조치",
+        "actionsSub": "만료 임박·만료 예외 {count}건",
+        "actionsDots": "기한 지난 시정 조치 {count}건",
+        "sunset": "퇴출 기한 지난 기술",
+        "sunsetSub": "60일 안 퇴출 예정 {count}건",
+        "sunsetDots": "퇴출 기한 지난 기술 {passed}건, 60일 안 퇴출 예정 {soon}건"
+      },
+      "queue": {
+        "lead": "급한 순서: 기한 초과 → 임박 → 내 차례 → 참고",
+        "filter": "할 일 묶음",
+        "filterCount": "{label} {count}",
+        "buckets": {
+          "all": "전체",
+          "overdue": "기한 초과",
+          "soon": "7일 안 마감",
+          "turn": "내 차례",
+          "watch": "참고"
+        },
+        "groupEmpty": "이 묶음에 할 일이 없습니다",
+        "lateBy": "{days}일 초과",
+        "today": "오늘 마감",
+        "dday": "D-{days}",
+        "waiting": "{days}일 대기",
+        "new": "새로 옴"
+      },
+      "health": {
+        "lead": "영역별 문서 상태 분포 · 숫자를 누르면 걸러진 목록",
+        "bar": "{area} 상태 분포: {parts}",
+        "total": "전체"
+      },
+      "compliance": {
+        "title": "컴플라이언스",
+        "all": "현황판",
+        "error": "이 정보를 불러오지 못했습니다",
+        "empty": "볼 수 있는 컴플라이언스 평가가 없습니다",
+        "rate": "평균 준수율",
+        "total": "평가",
+        "graded": "승인·등급",
+        "inReview": "판정·결재 중",
+        "incomplete": "마감 때 미완료",
+        "grades": "등급 분포",
+        "gradesLabel": "등급 분포: {parts}",
+        "top": "미준수 많은 근거",
+        "topEmpty": "미준수로 판정된 근거가 없습니다"
+      },
+      "deadlines": {
+        "title": "다가오는 기한",
+        "lead": "지난 14일 ~ 앞으로 60일",
+        "error": "이 정보를 불러오지 못했습니다",
+        "empty": "60일 안에 다가오는 기한이 없습니다",
+        "summary": "앞으로 {ahead}일 안 기한 {count}건, 지난 기한 {late}건",
+        "kinds": {
+          "work": "내 할 일",
+          "action": "시정 조치",
+          "exception": "예외 만료",
+          "sunset": "기술 퇴출"
+        },
+        "todayTick": "오늘",
+        "today": "오늘",
+        "late": "{days}일 지남",
+        "dday": "D-{days}",
+        "more": "외 {count}건"
+      },
+      "decisions": {
+        "error": "이 정보를 불러오지 못했습니다",
+        "empty": "아직 승인된 결정이 없습니다",
+        "kinds": {
+          "approved": "승인",
+          "superseded": "대체",
+          "deprecated": "폐기"
+        },
+        "trendTitle": "결정 변화",
+        "trendSub": "최근 {weeks}주 승인·대체·폐기",
+        "trend": "최근 {weeks}주 주마다 결정 변화 수: {values}",
+        "chosen": "결정: {name}"
+      },
+      "ops": {
+        "title": "운영",
+        "error": "이 정보를 불러오지 못했습니다",
+        "unassigned": "역할 미지정 사용자",
+        "inactive": "비활성 사용자",
+        "audit": "오늘 감사 이벤트"
+      }
     },
     "askAi": "RFP를 넣고 AI에게 아키텍처 권고 받기"
   },
