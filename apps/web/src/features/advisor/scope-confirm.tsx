@@ -14,6 +14,7 @@ import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
+import { ProposalConfidence } from './scope-confidence'
 
 type AiRequest = Schemas['AiRequestDto']
 type DivisionCode = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'
@@ -52,6 +53,13 @@ export function ScopeConfirm({
   const proposedProjectLabel = proposed?.newProjectName
     ? t('newProject', { name: proposed.newProjectName })
     : projectName(proposedProject)
+
+  const judgedProject = (choice: string) =>
+    choice === 'new'
+      ? t('judgment.new')
+      : choice === 'none'
+        ? t('noProject')
+        : projectName(`${proposed?.divisionCode ?? division}/${choice}`)
 
   const divisionChanged = proposed !== null && division !== proposed.divisionCode
   const projectChanged = proposed !== null && project !== proposedProject
@@ -118,6 +126,13 @@ export function ScopeConfirm({
                 <p className="text-[11px] font-bold text-muted">{t('reason')}</p>
                 <p className="text-sm leading-relaxed text-foreground">{proposed.reason}</p>
               </div>
+              {proposed.judgment ? (
+                <ProposalConfidence
+                  judgment={proposed.judgment}
+                  divisionName={divisionName}
+                  projectLabel={judgedProject}
+                />
+              ) : null}
             </>
           ) : (
             <p className="text-sm text-muted">{t('noProposal')}</p>

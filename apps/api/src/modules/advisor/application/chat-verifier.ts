@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
-import type { StoredCitation } from '../domain/advice.js'
+import type { ClaimSupport, StoredCitation } from '../domain/advice.js'
 import { groundExempt, parseChatAnswer, stripTokens } from '../domain/chat-blocks.js'
 import { type ArtifactDigest, ArtifactDigests } from './artifact-digest.js'
 import { CitationVerifier } from './citation-verifier.js'
@@ -22,6 +22,7 @@ export interface StoredChatBlock {
   opinion: boolean
   grounded: boolean
   technologyVerdicts: { name: string; verdict: string; item: string | null }[]
+  support?: ClaimSupport
 }
 
 /** 008 data-model `chat@1` */

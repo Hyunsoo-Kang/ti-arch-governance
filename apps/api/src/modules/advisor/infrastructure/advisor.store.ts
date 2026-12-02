@@ -56,6 +56,10 @@ export interface Settings {
   dailyLimit: number
   chatDailyLimit: number
   layoutEnabled: boolean
+  judgeClaims: boolean
+  judgeScope: boolean
+  judgeAdrCheck: boolean
+  judgeCompliance: boolean
   version: number
 }
 
@@ -105,6 +109,10 @@ export class AdvisorStore {
       dailyLimit: row.dailyLimit,
       chatDailyLimit: row.chatDailyLimit,
       layoutEnabled: row.layoutEnabled,
+      judgeClaims: row.judgeClaims,
+      judgeScope: row.judgeScope,
+      judgeAdrCheck: row.judgeAdrCheck,
+      judgeCompliance: row.judgeCompliance,
       version: row.version,
     }
   }
@@ -347,6 +355,43 @@ export class AdvisorStore {
 
   async divisionId(code: string): Promise<string | null> {
     return (await this.db.client.division.findUnique({ where: { code }, select: { id: true } }))?.id ?? null
+  }
+
+  /** 부문 목록(코드·이름). readable이 null이면 전부 */
+  divisions(readable: readonly string[] | null): Promise<{ id: string; code: string; name: string }[]> {
+    return this.db.client.division.findMany({
+      where: readable ? { code: { in: [...readable] } } : {},
+      orderBy: { sortOrder: 'asc' },
+      select: { id: true, code: true, name: true },
+    })
+  }
+
+  async setAreas(id: string, areas: ('AA' | 'TA' | 'DA')[]): Promise<void> {
+    await this.db.client.aiRequest.update({ where: { id }, data: { areas } })
+  }
+
+  async divisionCodes(ids: readonly string[]): Promise<string[]> {
+    if (ids.length === 0) return []
+    const rows = await this.db.client.division.findMany({
+      where: { id: { in: [...ids] } },
+      select: { code: true },
+    })
+    return rows.map((r) => r.code)
+  }
+
+  async recordJudgment(data: {
+    feature: string
+    purpose: string
+    actorId: string
+    targetType: string | null
+    targetId: string | null
+    ok: boolean
+    model: string | null
+    questions: number
+    latencyMs: number
+    inputTokens: number
+  }): Promise<void> {
+    await this.db.client.aiJudgment.create({ data })
   }
 
   // ── 채팅(008 data-model) ─────────────────────────────────────────

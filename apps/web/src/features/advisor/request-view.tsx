@@ -40,7 +40,7 @@ import { type ActionContext, type ActionName, buildSurface, claimAnchor, contain
 import { SurfaceRenderer } from './surface/surface-renderer'
 import { useSurfaceView } from './surface/use-surface-view'
 import { TraceView } from './trace-view'
-import { VerifiedDial } from './verified-dial'
+import { SupportCounts, VerifiedDial } from './verified-dial'
 
 type AiRequest = Schemas['AiRequestDto']
 const SECTIONS = ['principles', 'technologies', 'decisions', 'similar', 'risks'] as const
@@ -369,6 +369,7 @@ function AdviceView({ request, advice }: { request: AiRequest; advice: NonNullab
               removed: advice.citationRemoved,
             })}
           </p>
+          <SupportCounts support={advice.support} />
         </div>
       </AsideGroup>
     ) : null

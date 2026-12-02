@@ -14,6 +14,7 @@ import { TechnologyService } from '../../taxonomy/index.js'
 import type { FindingsSubmission } from '../domain/findings.js'
 import type { ArtifactDigest } from './artifact-digest.js'
 import { CitationVerifier } from './citation-verifier.js'
+import { DraftScoring } from './draft-scoring.js'
 
 export interface DraftTarget {
   code: string
@@ -45,6 +46,7 @@ export class DraftCheck {
     @Inject(TechnologyService) private readonly technologies: TechnologyService,
     @Inject(CitationVerifier) private readonly verifier: CitationVerifier,
     @Inject(Database) private readonly db: Database,
+    @Inject(DraftScoring) private readonly scoring: DraftScoring,
   ) {}
 
   /** 점검 대상 확인: REV·ADR 초안이고 요청자가 고칠 수 있어야 한다(FR-014) */
@@ -100,7 +102,7 @@ export class DraftCheck {
     return { draft: draft.slice(0, 40_000), facts }
   }
 
-  /** 시스템 지적 + 검증한 AI 지적을 저장한다 */
+  /** 시스템 지적 + 검증한 AI 지적을 저장한다. ADR이면 기준표 점수(011 US3)도 함께 매긴다(실패해도 지적은 저장) */
   async save(
     requestId: string,
     targetType: 'ADR' | 'REV',
@@ -109,6 +111,7 @@ export class DraftCheck {
     seen: ReadonlySet<string>,
     load: (base: string) => Promise<ArtifactDigest | null>,
   ): Promise<number> {
+    const scored = targetType === 'ADR' ? this.scoring.score(requestId) : Promise.resolve(false)
     const rows: {
       category: 'baseline_conflict' | FindingsSubmission['findings'][number]['category']
       source: 'system' | 'ai'
@@ -152,6 +155,7 @@ export class DraftCheck {
     await this.db.client.aiDraftFinding.createMany({
       data: rows.map((r, i) => ({ requestId, seq: i + 1, ...r, citations: r.citations as object })),
     })
+    await scored
     return rows.length
   }
 }

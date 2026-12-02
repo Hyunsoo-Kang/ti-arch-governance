@@ -623,38 +623,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/projects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Project_list"];
-        put?: never;
-        post: operations["Project_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/projects/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Project_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["Project_update"];
-        trace?: never;
-    };
     "/api/v1/search": {
         parameters: {
             query?: never;
@@ -2719,6 +2687,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/advisor/requests/{id}/scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdvisorJudgments_scores"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/compliance/assessments/{code}/versions/{versionNo}/prejudgment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdvisorJudgments_latest"];
+        put?: never;
+        post: operations["AdvisorJudgments_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/advisor/attachments": {
         parameters: {
             query?: never;
@@ -2887,6 +2887,70 @@ export interface paths {
             cookie?: never;
         };
         get: operations["Chat_context"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Project_list"];
+        put?: never;
+        post: operations["Project_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/member-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Project_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Project_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Project_update"];
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Project_overview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3482,60 +3546,6 @@ export interface components {
              * @description 남는 시스템
              */
             intoId: string;
-        };
-        ProjectSystemDto: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            division: components["schemas"]["DivisionCode"];
-        };
-        ProjectDto: {
-            /** Format: uuid */
-            id: string;
-            /** @example NGB */
-            code: string;
-            /** @example 차세대 정산 */
-            name: string;
-            division: components["schemas"]["DivisionCode"];
-            status: components["schemas"]["ProjectStatus"];
-            divisionName: string;
-            description: string | null;
-            /** Format: date */
-            startsOn: string | null;
-            /** Format: date */
-            endsOn: string | null;
-            systems: components["schemas"]["ProjectSystemDto"][];
-            /** @description 수정 시 If-Match */
-            etag: string;
-        };
-        ProjectPageDto: {
-            items: components["schemas"]["ProjectDto"][];
-            total: number;
-            page: number;
-            limit: number;
-        };
-        CreateProjectDto: {
-            description?: string | null;
-            /** Format: date */
-            startsOn?: string | null;
-            /** Format: date */
-            endsOn?: string | null;
-            status?: components["schemas"]["ProjectStatus"];
-            systemIds?: string[];
-            divisionCode: components["schemas"]["DivisionCode"];
-            code: string;
-            name: string;
-        };
-        UpdateProjectDto: {
-            description?: string | null;
-            /** Format: date */
-            startsOn?: string | null;
-            /** Format: date */
-            endsOn?: string | null;
-            status?: components["schemas"]["ProjectStatus"];
-            systemIds?: string[];
-            code?: string;
-            name?: string;
         };
         SearchHitDto: {
             /** @example PRN-AA-0007 */
@@ -5819,6 +5829,16 @@ export interface components {
             chatDailyLimit: number;
             /** @description AI 배치 사용(009 FR-016) */
             layoutEnabled: boolean;
+            /** @description 011 인용 뒷받침 판정 */
+            judgeClaims: boolean;
+            /** @description 011 범위 신뢰도 판정 */
+            judgeScope: boolean;
+            /** @description 011 ADR 점검 항목별 점수 */
+            judgeAdrCheck: boolean;
+            /** @description 011 컴플라이언스 사전 판정 */
+            judgeCompliance: boolean;
+            /** @description 판정 키(TYPESAFE_API_KEY)가 있어 판정을 쓸 수 있음 */
+            judgeAvailable: boolean;
             /** @description 키가 있는 제공자 */
             configuredProviders: string[];
             divisions: components["schemas"]["AiDivisionPolicyDto"][];
@@ -5840,7 +5860,31 @@ export interface components {
             chatDailyLimit?: number;
             /** @description AI 배치 사용(009) */
             layoutEnabled?: boolean;
+            /** @description 011 인용 뒷받침 판정 */
+            judgeClaims?: boolean;
+            /** @description 011 범위 신뢰도 판정 */
+            judgeScope?: boolean;
+            /** @description 011 ADR 점검 항목별 점수 */
+            judgeAdrCheck?: boolean;
+            /** @description 011 컴플라이언스 사전 판정 */
+            judgeCompliance?: boolean;
             divisions?: components["schemas"]["AiDivisionPolicyInputDto"][];
+        };
+        AiJudgmentFeatureMetricsDto: {
+            /** @enum {string} */
+            feature: "claims" | "scope" | "adrCheck" | "compliance";
+            calls: number;
+            failed: number;
+            avgMs: number | null;
+            p95Ms: number | null;
+            inputTokens: number;
+        };
+        AiJudgmentMetricsDto: {
+            calls: number;
+            failureRate: number;
+            p95Ms: number | null;
+            inputTokens: number;
+            byFeature: components["schemas"]["AiJudgmentFeatureMetricsDto"][];
         };
         AiChatMetricsDto: {
             turns: number;
@@ -5873,6 +5917,8 @@ export interface components {
             verifiedRate: number | null;
         };
         AiMetricsDto: {
+            /** @description 011 보정 판정 묶음 */
+            judgments: components["schemas"]["AiJudgmentMetricsDto"];
             /** @description 채팅 묶음(008 FR-025) */
             chat: components["schemas"]["AiChatMetricsDto"];
             /** @description AI 배치 묶음(009 FR-017) */
@@ -5955,11 +6001,43 @@ export interface components {
             examined: number;
             lastTool: string | null;
         };
+        ScopeChoiceDto: {
+            code: string;
+            /** @description 0~1 */
+            confidence: number;
+        };
+        ScopeProjectChoiceDto: {
+            /** @description 프로젝트 코드, new(새 프로젝트), none(특정 프로젝트 없음) */
+            choice: string;
+            /** @description 0~1 */
+            confidence: number;
+        };
+        ScopeAreasDto: {
+            AA: number;
+            TA: number;
+            DA: number;
+        };
+        ScopeJudgmentDto: {
+            /** @description 판정 모델 판 */
+            model: string;
+            division: components["schemas"]["ScopeChoiceDto"];
+            project: components["schemas"]["ScopeProjectChoiceDto"];
+            /** @description 영역별 필요 확률 */
+            areas: components["schemas"]["ScopeAreasDto"];
+            /** @description 부문·프로젝트 신뢰도 중 낮은 쪽 */
+            confidence: number;
+            /** @description 판정이 AI 제안과 같음 */
+            agrees: boolean;
+            /** @description 신뢰도가 높아 범위 확인을 건너뜀 */
+            autoConfirmed: boolean;
+        };
         ProposedScopeDto: {
             divisionCode: string;
             projectCode: string | null;
             newProjectName: string | null;
             reason: string;
+            /** @description 011 범위 신뢰도(판정이 있을 때만) */
+            judgment?: components["schemas"]["ScopeJudgmentDto"];
         };
         RedactionsDto: {
             phone: number;
@@ -6009,6 +6087,14 @@ export interface components {
             /** @enum {string} */
             resolution: "open" | "applied" | "dismissed";
         };
+        SupportSummaryDto: {
+            /** @description 판정한 주장 수 */
+            judged: number;
+            /** @description 근거 약함 */
+            weak: number;
+            /** @description 확인 필요 */
+            check: number;
+        };
         ClaimTechnologyDto: {
             id: string | null;
             name: string;
@@ -6029,10 +6115,21 @@ export interface components {
             verdict: "verified" | "superseded";
             currentVersionNo: number | null;
             title: string | null;
+            /** @description 011 뒷받침 확률(판정 없으면 null) */
+            support: number | null;
         };
         SourceRefDto: {
             attachmentId: string;
             page: number;
+        };
+        /** @enum {string} */
+        SupportLevel: "supported" | "check" | "weak";
+        SupportDto: {
+            /** @description 인용 내용이 주장을 뒷받침할 확률(0~1) */
+            probability: number;
+            level: components["schemas"]["SupportLevel"];
+            /** @description 판정 모델 판 */
+            model: string;
         };
         ClaimDto: {
             /** @example T-1 */
@@ -6054,6 +6151,8 @@ export interface components {
             changedSince: boolean;
             sourceRefs: components["schemas"]["SourceRefDto"][];
             grounded: boolean;
+            /** @description 011 인용 뒷받침(판정 없으면 null) */
+            support: components["schemas"]["SupportDto"] | null;
         };
         AdviceSectionsDto: {
             principles: components["schemas"]["ClaimDto"][];
@@ -6069,6 +6168,8 @@ export interface components {
             citationTotal: number;
             citationVerified: number;
             citationRemoved: number;
+            /** @description 011 인용 뒷받침 요약(판정 없으면 null) */
+            support: components["schemas"]["SupportSummaryDto"] | null;
             sections: components["schemas"]["AdviceSectionsDto"];
         };
         PathBindingDto: {
@@ -6206,6 +6307,8 @@ export interface components {
             failure: "timeout" | "provider_error" | "invalid_output" | null;
             progress: components["schemas"]["AiProgressDto"];
             proposedScope: components["schemas"]["ProposedScopeDto"] | null;
+            /** @description 관심 영역(요청자 지정 또는 판정) */
+            areas: ("AA" | "TA" | "DA")[];
             /** @description 가린 요구사항(요청자·감사자만) */
             requirement: string;
             redactions: components["schemas"]["RedactionsDto"];
@@ -6301,6 +6404,59 @@ export interface components {
             checkedAt: string | null;
             openFindings: number;
         };
+        /** @enum {string} */
+        DraftDimensionKey: "context" | "drivers" | "options" | "rationale" | "consequences" | "grounds";
+        DraftDimensionDto: {
+            key: components["schemas"]["DraftDimensionKey"];
+            /** @description 0~1 정규화 점수 */
+            score: number;
+            /** @description 판정 신뢰도 0~1 */
+            confidence: number;
+            /** @description 가장 가까운 단계(0부터) */
+            level: number;
+            /** @description 단계 수 */
+            levels: number;
+            /** @description 그 단계의 기준표 서술 */
+            explanation: string;
+            /** @description 신뢰도가 낮아 사람 확인이 필요함 */
+            uncertain: boolean;
+        };
+        DraftScoreBoardDto: {
+            model: string;
+            /** @description 항목 점수 가중 평균 0~1 */
+            overall: number;
+            /** @description 인용한 기준선 항목의 채택 수준과 충돌할 확률. 기준선 근거가 없으면 null */
+            conflict: number | null;
+            latencyMs: number;
+            /** Format: date-time */
+            createdAt: string;
+            dimensions: components["schemas"]["DraftDimensionDto"][];
+        };
+        DraftScoresDto: {
+            /** @description 판정이 꺼졌거나 실패했으면 null */
+            board: components["schemas"]["DraftScoreBoardDto"] | null;
+        };
+        /** @enum {string} */
+        ComplianceSuggestionChoice: "compliant" | "noncompliant" | "exception" | "na";
+        ComplianceSuggestionDto: {
+            /** @example K-1 */
+            itemKey: string;
+            choice: components["schemas"]["ComplianceSuggestionChoice"];
+            confidence: number;
+            probabilities: {
+                [key: string]: number;
+            };
+            /** @description 증빙이 답변을 뒷받침할 확률. 증빙이 없으면 null */
+            evidenceSupport: number | null;
+        };
+        CompliancePrejudgmentDto: {
+            /** Format: uuid */
+            runId: string | null;
+            model: string | null;
+            /** Format: date-time */
+            createdAt: string | null;
+            suggestions: components["schemas"]["ComplianceSuggestionDto"][];
+        };
         IssueAttachmentDto: {
             fileName: string;
             mediaType: components["schemas"]["AttachmentMediaType"];
@@ -6373,6 +6529,8 @@ export interface components {
             removedReason?: "not_found_or_forbidden" | "not_retrieved" | "invalid_item" | "not_approved" | "malformed";
             currentVersionNo?: number;
             title?: string;
+            /** @description 011 뒷받침 확률(0~1) */
+            support?: number;
         };
         ChatTechnologyVerdictDto: {
             name: string;
@@ -6391,6 +6549,8 @@ export interface components {
             opinion: boolean;
             grounded: boolean;
             technologyVerdicts: components["schemas"]["ChatTechnologyVerdictDto"][];
+            /** @description 011 인용 뒷받침(판정 있을 때만) */
+            support?: components["schemas"]["SupportDto"];
         };
         ChatAnswerStatsDto: {
             total: number;
@@ -6402,6 +6562,8 @@ export interface components {
             schema: "chat@1";
             blocks: components["schemas"]["ChatBlockDto"][];
             stats: components["schemas"]["ChatAnswerStatsDto"];
+            /** @description 011 인용 뒷받침 요약(판정 있을 때만) */
+            support?: components["schemas"]["SupportSummaryDto"];
         };
         ChatTechnologyFactDto: {
             name: string;
@@ -6505,6 +6667,394 @@ export interface components {
             long: boolean;
             archived: boolean;
             turns: components["schemas"]["ChatTurnDto"][];
+        };
+        /** @enum {string} */
+        ProjectPhase: "planning" | "analysis" | "design" | "build" | "test" | "transition" | "operation";
+        /** @enum {string} */
+        ProjectHealthLevel: "risk" | "watch" | "ok";
+        /** @enum {string} */
+        ProjectSort: "health" | "activity" | "name" | "ends";
+        ProjectMemberDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            active: boolean;
+        };
+        ProjectGatePlanDto: {
+            /** Format: uuid */
+            gateId: string;
+            gateName: string;
+            /** Format: date */
+            dueOn: string;
+        };
+        ProjectSystemDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            division: components["schemas"]["DivisionCode"];
+        };
+        /** @enum {string} */
+        ProjectSignalKey: "gate_overdue" | "prohibited_tech" | "sunset_passed" | "action_overdue" | "noncompliant_assessment" | "gate_due_soon" | "sunset_soon" | "adr_needs_review" | "finding_overdue" | "exception_expiring" | "noncompliant_items" | "period_overrun";
+        /** @enum {string} */
+        ProjectSignalLevel: "risk" | "watch";
+        HealthSignalDto: {
+            key: components["schemas"]["ProjectSignalKey"];
+            level: components["schemas"]["ProjectSignalLevel"];
+            count: number;
+            /** @description 근거 항목(게이트·ADR 코드·기술·평가 코드 등) */
+            refs: string[];
+        };
+        ProjectHealthDto: {
+            level: components["schemas"]["ProjectHealthLevel"];
+            signals: components["schemas"]["HealthSignalDto"][];
+        };
+        /** @enum {string} */
+        ProjectGateState: "passed" | "in_review" | "draft" | "rejected" | "upcoming";
+        NextGateDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            state: components["schemas"]["ProjectGateState"];
+            /** Format: date */
+            dueOn: string | null;
+            overdue: boolean;
+        };
+        ProjectCountsDto: {
+            adrs: number;
+            reviews: number;
+            assessments: number;
+            /** @description 본인 AI 권고 요청(감사 권한은 전부) */
+            aiRequests: number;
+        };
+        PeriodProgressDto: {
+            /** @description 지난 비율 0~100 */
+            elapsedPct: number | null;
+            /** @description 종료까지 남은 일수(음수 = 지남) */
+            daysLeft: number | null;
+            overrun: boolean;
+        };
+        ProjectSummaryDto: {
+            health: components["schemas"]["ProjectHealthDto"];
+            nextGate: components["schemas"]["NextGateDto"] | null;
+            gatesPassed: number;
+            gatesTotal: number;
+            counts: components["schemas"]["ProjectCountsDto"];
+            period: components["schemas"]["PeriodProgressDto"];
+            /** Format: date-time */
+            lastActivityAt: string | null;
+        };
+        ProjectListItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example NGB */
+            code: string;
+            /** @example 차세대 정산 */
+            name: string;
+            division: components["schemas"]["DivisionCode"];
+            status: components["schemas"]["ProjectStatus"];
+            divisionName: string;
+            description: string | null;
+            /** Format: date */
+            startsOn: string | null;
+            /** Format: date */
+            endsOn: string | null;
+            /** @description 012 단계 */
+            phase: components["schemas"]["ProjectPhase"];
+            leadArchitect: components["schemas"]["ProjectMemberDto"] | null;
+            pm: components["schemas"]["ProjectMemberDto"] | null;
+            /** @description 게이트별 계획 기한(게이트 순서) */
+            gatePlan: components["schemas"]["ProjectGatePlanDto"][];
+            systems: components["schemas"]["ProjectSystemDto"][];
+            /** @description 수정 시 If-Match */
+            etag: string;
+            summary: components["schemas"]["ProjectSummaryDto"];
+        };
+        PhaseFacetDto: {
+            planning: number;
+            analysis: number;
+            design: number;
+            build: number;
+            test: number;
+            transition: number;
+            operation: number;
+        };
+        HealthFacetDto: {
+            risk: number;
+            watch: number;
+            ok: number;
+        };
+        ProjectFacetsDto: {
+            /** @description 단계별 수(건강 조건만 적용) */
+            phase: components["schemas"]["PhaseFacetDto"];
+            /** @description 건강별 수(단계 조건만 적용) */
+            health: components["schemas"]["HealthFacetDto"];
+        };
+        ProjectPageDto: {
+            items: components["schemas"]["ProjectListItemDto"][];
+            total: number;
+            page: number;
+            limit: number;
+            facets: components["schemas"]["ProjectFacetsDto"];
+        };
+        ProjectGatePlanInputDto: {
+            /** Format: uuid */
+            gateId: string;
+            /** Format: date */
+            dueOn: string;
+        };
+        CreateProjectDto: {
+            phase?: components["schemas"]["ProjectPhase"];
+            /**
+             * Format: uuid
+             * @description 리드 아키텍트
+             */
+            leadArchitectId?: string | null;
+            /**
+             * Format: uuid
+             * @description PM
+             */
+            pmId?: string | null;
+            /** @description 게이트별 계획 기한. 주면 통째로 바꾼다 */
+            gatePlan?: components["schemas"]["ProjectGatePlanInputDto"][];
+            description?: string | null;
+            /** Format: date */
+            startsOn?: string | null;
+            /** Format: date */
+            endsOn?: string | null;
+            status?: components["schemas"]["ProjectStatus"];
+            systemIds?: string[];
+            divisionCode: components["schemas"]["DivisionCode"];
+            code: string;
+            name: string;
+        };
+        ProjectDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example NGB */
+            code: string;
+            /** @example 차세대 정산 */
+            name: string;
+            division: components["schemas"]["DivisionCode"];
+            status: components["schemas"]["ProjectStatus"];
+            divisionName: string;
+            description: string | null;
+            /** Format: date */
+            startsOn: string | null;
+            /** Format: date */
+            endsOn: string | null;
+            /** @description 012 단계 */
+            phase: components["schemas"]["ProjectPhase"];
+            leadArchitect: components["schemas"]["ProjectMemberDto"] | null;
+            pm: components["schemas"]["ProjectMemberDto"] | null;
+            /** @description 게이트별 계획 기한(게이트 순서) */
+            gatePlan: components["schemas"]["ProjectGatePlanDto"][];
+            systems: components["schemas"]["ProjectSystemDto"][];
+            /** @description 수정 시 If-Match */
+            etag: string;
+        };
+        MemberCandidateDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            team: string;
+            jobTitle: string | null;
+            /** @description 역할(영역): architect:TA 등 */
+            roles: string[];
+        };
+        SystemRefLiteDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        GateReviewRefDto: {
+            code: string;
+            title: string;
+            system: components["schemas"]["SystemRefLiteDto"];
+            status: string;
+            /** @enum {string|null} */
+            result: "pass" | "conditional" | null;
+            /** @description 영업 진행 모양(지적 내용 없음) */
+            progressOnly: boolean;
+            openFindings: number;
+        };
+        GateProgressDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            state: components["schemas"]["ProjectGateState"];
+            /** Format: date */
+            dueOn: string | null;
+            overdue: boolean;
+            daysLeft: number | null;
+            reviews: components["schemas"]["GateReviewRefDto"][];
+        };
+        DecisionCountsDto: {
+            draft: number;
+            in_review: number;
+            approved: number;
+            rejected: number;
+            superseded: number;
+            deprecated: number;
+        };
+        DecisionItemDto: {
+            code: string;
+            title: string;
+            area: string | null;
+            status: string;
+            needsReview: boolean;
+            /** Format: date-time */
+            approvedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ProjectDecisionsDto: {
+            total: number;
+            counts: components["schemas"]["DecisionCountsDto"];
+            /** @description 재검토 필요 현행 ADR 수 */
+            needsReview: number;
+            /** @description 최근 바뀐 순(최대 50) */
+            items: components["schemas"]["DecisionItemDto"][];
+        };
+        TechConformanceDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * @description null = 기준 없음
+             * @enum {string|null}
+             */
+            level: "standard" | "allowed" | "assess" | "sunset" | "prohibited" | null;
+            /** @description 기준선 항목 인용 */
+            citation: string | null;
+            /** Format: date */
+            sunsetOn: string | null;
+            /** @description 퇴출일까지 남은 일수(음수 = 지남) */
+            sunsetDays: number | null;
+            /** @description 이 기술을 고른 ADR */
+            adrs: string[];
+        };
+        FindingTallyDto: {
+            open: number;
+            overdue: number;
+        };
+        AssessmentRefDto: {
+            code: string;
+            title: string;
+            system: components["schemas"]["SystemRefLiteDto"];
+            status: string;
+            /** @enum {string|null} */
+            grade: "compliant" | "partial" | "noncompliant" | null;
+            rate: number | null;
+            noncompliantItems: number;
+            openActions: number;
+            progressOnly: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        GradeMixDto: {
+            compliant: number;
+            partial: number;
+            noncompliant: number;
+            /** @description 승인된 결과 없음 */
+            pending: number;
+        };
+        ActionDueDto: {
+            assessmentCode: string;
+            no: number;
+            /** @description 영업 진행 모양은 null */
+            title: string | null;
+            status: string;
+            /** Format: date */
+            dueOn: string;
+            daysLeft: number;
+            overdue: boolean;
+        };
+        ExceptionDueDto: {
+            assessmentCode: string;
+            itemKey: string;
+            /** @enum {string} */
+            kind: "adr" | "own";
+            adrCode: string | null;
+            /** Format: date */
+            expiresOn: string | null;
+            expired: boolean;
+            daysLeft: number | null;
+        };
+        ProjectComplianceDto: {
+            assessments: components["schemas"]["AssessmentRefDto"][];
+            grades: components["schemas"]["GradeMixDto"];
+            /** @description 열린 시정 조치(기한 순) */
+            actions: components["schemas"]["ActionDueDto"][];
+            /** @description 승인된 예외(만료 순) */
+            exceptions: components["schemas"]["ExceptionDueDto"][];
+        };
+        AiRequestRefDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "advice" | "draft_check";
+            status: string;
+            summary: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ProjectAiDto: {
+            total: number;
+            items: components["schemas"]["AiRequestRefDto"][];
+        };
+        /** @enum {string} */
+        ProjectActivityKind: "adr_created" | "adr_approved" | "review_created" | "review_result" | "assessment_approved" | "action_created" | "ai_request";
+        ActivityDto: {
+            /** Format: date-time */
+            at: string;
+            kind: components["schemas"]["ProjectActivityKind"];
+            code: string | null;
+            title: string;
+            href: string | null;
+        };
+        ProjectOverviewDto: {
+            project: components["schemas"]["ProjectDto"];
+            /**
+             * Format: date
+             * @description KST 오늘
+             */
+            today: string;
+            period: components["schemas"]["PeriodProgressDto"];
+            health: components["schemas"]["ProjectHealthDto"];
+            nextGate: components["schemas"]["NextGateDto"] | null;
+            gates: components["schemas"]["GateProgressDto"][];
+            decisions: components["schemas"]["ProjectDecisionsDto"];
+            /** @description 금지·퇴출 예정 먼저 */
+            technologies: components["schemas"]["TechConformanceDto"][];
+            /** @description 리뷰 지적사항 */
+            findings: components["schemas"]["FindingTallyDto"];
+            compliance: components["schemas"]["ProjectComplianceDto"];
+            ai: components["schemas"]["ProjectAiDto"];
+            activity: components["schemas"]["ActivityDto"][];
+        };
+        UpdateProjectDto: {
+            phase?: components["schemas"]["ProjectPhase"];
+            /**
+             * Format: uuid
+             * @description 리드 아키텍트
+             */
+            leadArchitectId?: string | null;
+            /**
+             * Format: uuid
+             * @description PM
+             */
+            pmId?: string | null;
+            /** @description 게이트별 계획 기한. 주면 통째로 바꾼다 */
+            gatePlan?: components["schemas"]["ProjectGatePlanInputDto"][];
+            description?: string | null;
+            /** Format: date */
+            startsOn?: string | null;
+            /** Format: date */
+            endsOn?: string | null;
+            status?: components["schemas"]["ProjectStatus"];
+            systemIds?: string[];
+            code?: string;
+            name?: string;
         };
     };
     responses: never;
@@ -8906,224 +9456,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Project_list: {
-        parameters: {
-            query?: {
-                q?: string;
-                division?: components["schemas"]["DivisionCode"];
-                status?: components["schemas"]["ProjectStatus"];
-                page?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 프로젝트 목록 — 부문 읽기 권한 범위 (007 FR-030) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectPageDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Project_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateProjectDto"];
-            };
-        };
-        responses: {
-            /** @description 프로젝트 등록 — 관리자·그 부문 아키텍트. 코드 중복 409 */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Project_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 프로젝트 상세(관련 시스템). ADR·리뷰는 목록 API의 projectCode로 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Project_update: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description 프로젝트 etag */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateProjectDto"];
-            };
-        };
-        responses: {
-            /** @description 수정·종료 — If-Match(etag). 부문은 바꿀 수 없다 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
                 };
             };
             /** @description RFC 9457 Problem Details */
@@ -17874,6 +18206,155 @@ export interface operations {
             };
         };
     };
+    AdvisorJudgments_scores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ADR 초안 점검의 기준표 점수(011 US3) — 요청을 볼 수 있는 사람. 판정이 없었으면 board=null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftScoresDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdvisorJudgments_latest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 평가 버전의 마지막 AI 사전 판정(011 US4) — 평가 내용을 볼 수 있는 사람(영업 제외) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompliancePrejudgmentDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdvisorJudgments_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 자가 점검 답변마다 판정 보기를 고르고 신뢰도를 붙인다(011 US4). 판정은 바꾸지 않는다 — 이 버전을 판정할 수 있는 사람 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompliancePrejudgmentDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     Attachments_issue: {
         parameters: {
             query?: never;
@@ -18385,6 +18866,319 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Project_list: {
+        parameters: {
+            query?: {
+                q?: string;
+                division?: components["schemas"]["DivisionCode"];
+                status?: components["schemas"]["ProjectStatus"];
+                page?: number;
+                limit?: number;
+                phase?: components["schemas"]["ProjectPhase"];
+                health?: components["schemas"]["ProjectHealthLevel"];
+                /** @description health = 진행 → 위험·주의·양호 → 신호 수 → 가까운 게이트 기한 → 최근 활동 */
+                sort?: components["schemas"]["ProjectSort"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 프로젝트 포트폴리오 — 부문 읽기 권한 범위(007 FR-030). 줄마다 단계·건강·다음 게이트·수(012 FR-006). 기본 정렬 = 진행 → 건강 → 가까운 게이트 기한 → 최근 활동 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPageDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Project_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProjectDto"];
+            };
+        };
+        responses: {
+            /** @description 프로젝트 등록 — 관리자·그 부문 아키텍트. 코드 중복 409 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Project_candidates: {
+        parameters: {
+            query: {
+                division: components["schemas"]["DivisionCode"];
+                role: "lead" | "pm";
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 리드 아키텍트·PM 후보(012 FR-002) — 그 부문 프로젝트를 관리할 수 있는 사람만 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberCandidateDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Project_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 프로젝트(관련 시스템·단계·팀·게이트 계획). 모아 보기는 /overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Project_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 프로젝트 etag */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProjectDto"];
+            };
+        };
+        responses: {
+            /** @description 수정·종료 — If-Match(etag). 부문은 바꿀 수 없다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Project_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 프로젝트 허브(012 FR-003): 게이트 진행·결정·기술 적합성·컴플라이언스·AI 권고·활동·건강 이유. 각 항목은 원래 산출물 열람 규칙을 따른다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOverviewDto"];
                 };
             };
             /** @description RFC 9457 Problem Details */

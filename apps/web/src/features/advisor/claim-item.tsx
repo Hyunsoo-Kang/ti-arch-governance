@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { citationHref } from '@/shared/lib/citation-href'
+import { SupportTag } from '@/shared/ui/support-tag'
 
 type Claim = Schemas['ClaimDto']
 
@@ -75,6 +76,7 @@ export function ClaimItem({
               {t('ungrounded')}
             </span>
           ) : null}
+          <ClaimSupportTag claim={claim} />
           {claim.changedSince ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-st-review/12 px-2 py-0.5 text-st-review">
               <History aria-hidden className="size-3" />
@@ -156,5 +158,17 @@ export function UngroundedBadge() {
       <AlertTriangle aria-hidden className="size-3" />
       {t('ungrounded')}
     </span>
+  )
+}
+
+/** 011 인용 뒷받침이 낮으면 "근거 약함"·"확인 필요"(판정이 없거나 뒷받침되면 없음) */
+export function ClaimSupportTag({ claim }: { claim: Pick<Claim, 'support'> }) {
+  if (!claim.support) return null
+  return (
+    <SupportTag
+      level={claim.support.level}
+      probability={claim.support.probability}
+      model={claim.support.model}
+    />
   )
 }

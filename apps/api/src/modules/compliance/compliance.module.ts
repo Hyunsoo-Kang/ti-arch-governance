@@ -99,7 +99,7 @@ function stringsIn(value: unknown): string[] {
     ActionRepository,
     AssessmentDigests,
   ],
-  exports: [AssessmentDigests],
+  exports: [AssessmentDigests, AssessmentViews],
 })
 export class ComplianceModule implements OnModuleInit {
   constructor(

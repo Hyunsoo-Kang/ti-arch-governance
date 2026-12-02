@@ -1,0 +1,35 @@
+/// 011 US3: ADR 초안 AI 점검의 항목별 기준표 점수(보정 판정). 점검 요청 하나에 하나. 판정이 없으면 행도 없다
+model AiDraftScore {
+  requestId  String   @id @map("request_id") @db.Uuid
+  model      String   @db.VarChar(80)
+  /// 항목별 점수를 가중 평균한 0~1
+  overall    Float
+  /// [{ key, score(0~1), confidence, level, levelLabel }]
+  dimensions Json
+  /// 인용한 기준선 항목의 채택 수준과 결정이 충돌할 확률(noul). 기준선 근거가 없으면 null
+  conflict   Float?
+  latencyMs  Int      @map("latency_ms")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("ai_draft_score")
+}
+
+/// 011 US4: 컴플라이언스 자가 점검 답변별 AI 사전 판정 제안. 판정을 바꾸지 않는다(사람이 고른다). 실행마다 쌓인다
+model AiComplianceSuggestion {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  runId           String   @map("run_id") @db.Uuid
+  /// 평가 버전(artifact_version.id)
+  versionId       String   @map("version_id") @db.Uuid
+  itemKey         String   @map("item_key") @db.VarChar(12)
+  choice          String   @db.VarChar(20)
+  confidence      Float
+  probabilities   Json
+  /// 증빙이 답변을 뒷받침할 확률(noul). 증빙이 없으면 null
+  evidenceSupport Float?   @map("evidence_support")
+  model           String   @db.VarChar(80)
+  requestedBy     String   @map("requested_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([versionId, createdAt], map: "ai_compliance_suggestion_version_idx")
+  @@map("ai_compliance_suggestion")
+}

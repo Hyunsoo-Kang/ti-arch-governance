@@ -2,16 +2,24 @@
 
 import type { Schemas } from '@tig/api-client'
 import {
+  CircleCheck,
+  CircleSlash,
+  Compass,
   CornerDownRight,
   Cpu,
   Gauge,
+  KeyRound,
   LayoutTemplate,
+  ListChecks,
+  Quote,
+  Scale,
   MessageSquareText,
   ShieldCheck,
   ShieldOff,
   Sparkles,
   Undo2,
   Waypoints,
+  type LucideIcon,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -34,6 +42,13 @@ type Provider = Settings['primaryProvider']
 const NONE = '__none__'
 const PROVIDERS = ['anthropic', 'google'] as const
 const MARK: Record<Provider, string> = { anthropic: 'C', google: 'G' }
+type JudgeFlag = 'judgeClaims' | 'judgeScope' | 'judgeAdrCheck' | 'judgeCompliance'
+const JUDGE_FLAGS: { key: JudgeFlag; icon: LucideIcon }[] = [
+  { key: 'judgeClaims', icon: Quote },
+  { key: 'judgeScope', icon: Compass },
+  { key: 'judgeAdrCheck', icon: ListChecks },
+  { key: 'judgeCompliance', icon: CircleCheck },
+]
 
 /** AI 설정(US7, FR-023): 사용 여부·제공자·모델·하루 한도·부문별 외부 전송 */
 export function SettingsForm({ initial }: { initial: Settings }) {
@@ -65,6 +80,10 @@ export function SettingsForm({ initial }: { initial: Settings }) {
             dailyLimit: form.dailyLimit,
             chatDailyLimit: form.chatDailyLimit,
             layoutEnabled: form.layoutEnabled,
+            judgeClaims: form.judgeClaims,
+            judgeScope: form.judgeScope,
+            judgeAdrCheck: form.judgeAdrCheck,
+            judgeCompliance: form.judgeCompliance,
             divisions: form.divisions.map((d) => ({
               code: d.code as 'FIN',
               externalTransfer: d.externalTransfer,
@@ -94,6 +113,9 @@ export function SettingsForm({ initial }: { initial: Settings }) {
       onOff(settings.layoutEnabled),
       onOff(form.layoutEnabled),
     ],
+    ...JUDGE_FLAGS.map(
+      ({ key }) => form[key] !== settings[key] && [t(`judge.${key}`), onOff(settings[key]), onOff(form[key])],
+    ),
     form.primaryProvider !== settings.primaryProvider && [
       t('primaryProvider'),
       providerName(settings.primaryProvider),
@@ -284,8 +306,38 @@ export function SettingsForm({ initial }: { initial: Settings }) {
             </div>
           </Section>
 
+          <Section index="04" icon={<Scale />} title={t('sections.judge')} hint={t('sectionHint.judge')}>
+            <div className="flex flex-col gap-3">
+              <span
+                className={cn(
+                  'inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold',
+                  settings.judgeAvailable ? 'bg-st-accepted/12 text-st-accepted' : 'bg-surface-2 text-muted',
+                )}
+              >
+                {settings.judgeAvailable ? (
+                  <KeyRound aria-hidden className="size-3.5" />
+                ) : (
+                  <CircleSlash aria-hidden className="size-3.5" />
+                )}
+                {settings.judgeAvailable ? t('judge.keyOk') : t('judge.keyMissing')}
+              </span>
+              <div className="flex flex-col gap-2">
+                {JUDGE_FLAGS.map(({ key, icon: Icon }) => (
+                  <SwitchRow
+                    key={key}
+                    icon={<Icon className="size-4" />}
+                    label={t(`judge.${key}`)}
+                    hint={t(`judge.${key}Hint`)}
+                    checked={form[key]}
+                    onChange={(next) => patch({ [key]: next })}
+                  />
+                ))}
+              </div>
+            </div>
+          </Section>
+
           <Section
-            index="04"
+            index="05"
             icon={<ShieldCheck />}
             title={t('sections.transfer')}
             hint={t('sectionHint.transfer')}

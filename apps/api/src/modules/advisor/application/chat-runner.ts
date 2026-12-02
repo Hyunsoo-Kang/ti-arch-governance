@@ -10,6 +10,7 @@ import { AdvisorTools } from './advisor-tools.js'
 import { type ContextChip, ChatContexts } from './chat-context.js'
 import { type ChatStepView, type ChatTurnView, ChatQueries } from './chat.queries.js'
 import { ChatVerifier, type StoredChatAnswer, type TechnologyFact } from './chat-verifier.js'
+import { ClaimSupportJudge } from './claim-support.js'
 import {
   ADVISOR_MODEL,
   type AdvisorModel,
@@ -64,6 +65,7 @@ export class ChatRunner {
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(SUBJECT_READER) private readonly subjects: SubjectReader,
     @Inject(ProjectService) private readonly projects: ProjectService,
+    @Inject(ClaimSupportJudge) private readonly support: ClaimSupportJudge,
   ) {}
 
   stop(turnId: string): void {
@@ -128,6 +130,10 @@ export class ChatRunner {
       const stopped = result.aborted || (await this.store.stopRequested(turnId))
       const seen = await this.store.conversationSeen(turn.conversationId)
       const { answer, text } = await this.verifier.verify(result.text, { actor, seen, facts: state.facts })
+      if (!stopped) {
+        const support = await this.support.forChat(actor, answer, turnId).catch(() => null)
+        if (support) this.support.applyToChat(answer, support)
+      }
       const stats = answer.stats
       const verifiedRate = stats.total > 0 ? stats.verified / stats.total : null
       const finished = await this.store.finishTurn(turnId, stopped ? 'stopped' : 'completed', {

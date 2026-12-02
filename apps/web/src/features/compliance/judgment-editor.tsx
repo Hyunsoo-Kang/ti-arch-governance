@@ -4,6 +4,7 @@ import type { Schemas } from '@tig/api-client'
 import { ArrowRightLeft, History, Sparkles } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { ConflictDialog } from '@/shared/review/conflict-dialog'
 import type { CategoryOption } from '@/shared/ui/technology-combobox'
@@ -30,6 +31,8 @@ import {
   SELF_TONE,
   SelfAnswerView,
 } from './item-answers'
+import { PrejudgeBar, SuggestionChip, usePrejudgment } from './prejudge'
+import { orderBySuggestion, type PrejudgeOrder } from './prejudge-order'
 import { ReturnDialog } from './return-dialog'
 import {
   conflictFields,
@@ -95,10 +98,13 @@ export function JudgmentEditor({
   initial,
   categories,
   canJudge,
+  aiEnabled = false,
 }: {
   initial: Version
   categories: CategoryOption[]
   canJudge: boolean
+  /** AI 기능이 켜져 있으면 사전 판정 제안(011 US4)을 보이고 부를 수 있다 */
+  aiEnabled?: boolean
 }) {
   const t = useTranslations('compliance.editor')
   const router = useRouter()
@@ -117,8 +123,19 @@ export function JudgmentEditor({
 
   const judged = version.items.filter((i) => drafts[i.key]?.value != null).length
   const diffCount = version.items.filter((i) => differs(i.self.answer, drafts[i.key]?.value ?? null)).length
-  const templateItems = version.items.filter((i) => i.kind === 'template')
-  const baselineItems = version.items.filter((i) => i.kind === 'baseline')
+  const prejudgment = usePrejudgment(version.code, version.versionNo, aiEnabled && canJudge)
+  const [order, setOrder] = useState<PrejudgeOrder>('items')
+  const suggestions = prejudgment.suggestions
+  const templateItems = orderBySuggestion(
+    version.items.filter((i) => i.kind === 'template'),
+    suggestions,
+    order,
+  )
+  const baselineItems = orderBySuggestion(
+    version.items.filter((i) => i.kind === 'baseline'),
+    suggestions,
+    order,
+  )
   const options = VALUES.map((value) => ({
     value,
     label: t(`judgment.${value}`),
@@ -154,6 +171,7 @@ export function JudgmentEditor({
     const problem = judgmentProblem(item, d)
     const diff = differs(item.self.answer, d.value)
     const noteNeeded = d.value !== null && d.value !== 'compliant'
+    const suggestion = suggestions.get(item.key)
     return (
       <div className="grid gap-4 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
         <div
@@ -165,6 +183,21 @@ export function JudgmentEditor({
           <SelfAnswerView self={item.self} />
         </div>
         <div className="flex min-w-0 flex-col gap-2">
+          {suggestion ? (
+            <SuggestionChip
+              suggestion={suggestion}
+              current={d.value}
+              disabled={!editable}
+              onApply={(value) =>
+                setItem(item.key, {
+                  value,
+                  ...(value === 'exception' && !d.exception && item.adrCandidate
+                    ? { exception: { kind: 'adr', adr: item.adrCandidate } as const }
+                    : {}),
+                })
+              }
+            />
+          ) : null}
           {diff && item.self.answer && d.value ? (
             <DiffBadge self={item.self.answer} judgment={d.value} />
           ) : null}
@@ -284,6 +317,10 @@ export function JudgmentEditor({
         />
       ) : !version.selfCheck.required ? (
         <p className="text-xs text-muted">{t('judge.noSelfChecker')}</p>
+      ) : null}
+
+      {aiEnabled && canJudge ? (
+        <PrejudgeBar prejudgment={prejudgment} canRun={editable} order={order} onOrder={setOrder} />
       ) : null}
 
       <ItemAnswers id="cmp-judge-items" title={t('judge.itemsTitle')} lead={t('judge.itemsLead')}>

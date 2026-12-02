@@ -96,6 +96,7 @@ export class AdvisorMetrics {
       droppedByReason,
     }
     return {
+      judgments: await this.judgments(from, to),
       chat,
       layout,
       requests: rows.length,
@@ -121,4 +122,41 @@ export class AdvisorMetrics {
         })),
     }
   }
+
+  /** 보정 판정 묶음(011 FR-004): 기능별 호출·실패·지연·입력 토큰 */
+  private async judgments(from: Date, to: Date) {
+    const rows = await this.db.client.aiJudgment.findMany({
+      where: { createdAt: { gte: from, lt: to } },
+      select: { feature: true, ok: true, latencyMs: true, inputTokens: true },
+    })
+    const byFeature = JUDGE_FEATURES.map((feature) => {
+      const mine = rows.filter((r) => r.feature === feature)
+      const ok = mine.filter((r) => r.ok)
+      return {
+        feature,
+        calls: mine.length,
+        failed: mine.length - ok.length,
+        avgMs: ok.length ? Math.round(ok.reduce((a, r) => a + r.latencyMs, 0) / ok.length) : null,
+        p95Ms: p95(ok.map((r) => r.latencyMs)),
+        inputTokens: mine.reduce((a, r) => a + r.inputTokens, 0),
+      }
+    })
+    const ok = rows.filter((r) => r.ok)
+    return {
+      calls: rows.length,
+      failureRate: rows.length ? (rows.length - ok.length) / rows.length : 0,
+      p95Ms: p95(ok.map((r) => r.latencyMs)),
+      inputTokens: rows.reduce((a, r) => a + r.inputTokens, 0),
+      byFeature,
+    }
+  }
+}
+
+const JUDGE_FEATURES = ['claims', 'scope', 'adrCheck', 'compliance'] as const
+
+/** 성공한 호출 지연의 95번째 백분위(최근접 순위) */
+export function p95(values: readonly number[]): number | null {
+  if (values.length === 0) return null
+  const sorted = [...values].sort((a, b) => a - b)
+  return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)] ?? null
 }

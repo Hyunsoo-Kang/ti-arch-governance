@@ -22,11 +22,14 @@ const claim = (
   rationale: `${key} 이유`,
   confidence: 'medium',
   conflict: false,
-  citations: [{ ref: 'BSL-TA-0003@v2 #7', verdict: 'verified', currentVersionNo: null, title: '기준선' }],
+  citations: [
+    { ref: 'BSL-TA-0003@v2 #7', verdict: 'verified', currentVersionNo: null, title: '기준선', support: null },
+  ],
   removedCount: 0,
   changedSince: false,
   sourceRefs: [],
   grounded: true,
+  support: null,
   ...extra,
 })
 

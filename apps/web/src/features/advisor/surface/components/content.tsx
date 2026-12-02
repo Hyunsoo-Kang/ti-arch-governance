@@ -4,7 +4,7 @@ import { ShieldOff } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { ClaimItem } from '../../claim-item'
-import { VerifiedDial } from '../../verified-dial'
+import { SupportCounts, supportOf, VerifiedDial } from '../../verified-dial'
 import { claimAnchor, claimsOf, resolve, type SurfaceNode } from '../a2ui'
 import { useSurface } from '../context'
 import { TONE } from './layout'
@@ -56,9 +56,12 @@ export function DialView({ node }: { node: SurfaceNode }) {
   return (
     <div className="flex flex-col items-center gap-3 py-4 sm:flex-row sm:gap-6">
       <VerifiedDial verified={stats.verified} total={stats.total} />
-      <p className="max-w-sm text-center text-xs leading-relaxed text-muted sm:text-left">
-        {t('dialNote', { verified: stats.verified, total: stats.total, removed: stats.removed })}
-      </p>
+      <div className="flex flex-col items-center gap-2 sm:items-start">
+        <p className="max-w-sm text-center text-xs leading-relaxed text-muted sm:text-left">
+          {t('dialNote', { verified: stats.verified, total: stats.total, removed: stats.removed })}
+        </p>
+        <SupportCounts support={supportOf(Object.values(data.claims))} />
+      </div>
     </div>
   )
 }

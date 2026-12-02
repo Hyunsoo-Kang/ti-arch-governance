@@ -12,6 +12,7 @@ import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
+import { DraftScoreBoard } from './draft-score-board'
 import { ResearchOrbit } from './research-orbit'
 
 type Finding = Schemas['DraftFindingDto']
@@ -146,7 +147,10 @@ export function AiCheckPanel({ target, editable, addGround }: AiCheckContext) {
         </div>
       ) : request.data?.status === 'failed' ? (
         <Alert tone="error">{t('failed')}</Alert>
-      ) : request.data?.status === 'completed' ? (
+      ) : request.data?.status === 'completed' && shownId ? (
+        <DraftScoreBoard requestId={shownId} />
+      ) : null}
+      {request.data?.status === 'completed' ? (
         findings.length === 0 ? (
           <p className="text-sm text-st-accepted">{t('clean')}</p>
         ) : (

@@ -62,6 +62,14 @@ export interface StoredCitation {
   removedReason?: RemovedReason
   currentVersionNo?: number
   title?: string
+  /** 011 보정 판정: 이 인용 내용이 주장을 뒷받침할 확률 */
+  support?: number
+}
+
+/** 011 보정 판정: 주장을 가장 잘 뒷받침하는 인용의 확률과 판정 모델 */
+export interface ClaimSupport {
+  probability: number
+  model: string
 }
 
 export interface BaselineVerdict {
@@ -83,6 +91,7 @@ export interface StoredClaim {
   citations: StoredCitation[]
   sourceRefs: { attachmentId: string; page: number }[]
   grounded: boolean
+  support?: ClaimSupport
 }
 
 export interface StoredAdvice {

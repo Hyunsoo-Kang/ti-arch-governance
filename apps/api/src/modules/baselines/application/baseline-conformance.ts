@@ -21,6 +21,8 @@ export interface CitableItem {
   technology: { id: string; name: string }
   level: Level
   versionLabel: string
+  /** 퇴출 예정 기한(YYYY-MM-DD) */
+  sunsetOn: string | null
 }
 
 /**
@@ -137,6 +139,7 @@ export class BaselineConformance {
         technology: { id: tech?.id ?? item.technologyId, name: tech?.name ?? '' },
         level: item.level,
         versionLabel: rangeLabel({ min: item.minVersion, max: item.maxVersion }),
+        sunsetOn: item.sunsetOn ?? null,
       }
     })
   }

@@ -3544,6 +3544,22 @@
         "diffSelf": "자가 점검: {value}",
         "diffJudgment": "판정: {value}"
       },
+      "prejudge": {
+        "run": "AI 사전 판정",
+        "running": "판정 중",
+        "rerun": "다시 판정",
+        "lead": "자가 점검 답변을 기준과 맞춰 판정을 미리 고르고 신뢰도를 붙입니다. 제안일 뿐이며 판정은 직접 고릅니다.",
+        "last": "{at} · 제안 {n}개",
+        "failed": "지금은 AI 사전 판정을 할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        "sortLowFirst": "신뢰도 낮은 것부터",
+        "sortDefault": "항목 순서",
+        "sortLabel": "판정 순서",
+        "chip": "제안: {value} · 신뢰도 {pct}%",
+        "chipApply": "제안대로 {value} 고르기 (신뢰도 {pct}%)",
+        "applied": "제안과 같음",
+        "lowConfidence": "신뢰도 낮음",
+        "evidenceWeak": "증빙이 답변을 뒷받침하지 않을 수 있음({pct}%)"
+      },
       "pages": {
         "selfEyebrow": "자가 점검",
         "selfLead": "자가 점검",
@@ -3894,7 +3910,8 @@
         "kind": {
           "advice": "아키텍처 권고",
           "draft_check": "초안 점검"
-        }
+        },
+        "areas": "관심 영역"
       },
       "stepper": {
         "label": "진행 단계",
@@ -3955,7 +3972,18 @@
       "reset": "제안으로 되돌리기",
       "newProjectHint": "목록에 없는 새 프로젝트로 추정했습니다",
       "noProposal": "AI가 범위를 추정하지 못했습니다. 직접 골라 주세요.",
-      "summary": "{division} · {project} 범위에서 근거를 찾습니다."
+      "summary": "{division} · {project} 범위에서 근거를 찾습니다.",
+      "judgment": {
+        "title": "판정 신뢰도 {n}%",
+        "division": "부문",
+        "project": "프로젝트",
+        "model": "판정 모델 {model}",
+        "disagree": "판정 모델은 {division} · {project}(으)로 봤습니다. 한 번 더 확인해 주세요.",
+        "new": "새 프로젝트",
+        "auto": "AI가 범위를 확정함 · 신뢰도 {n}%",
+        "autoHint": "판정 신뢰도가 높고 AI 제안과 같아 범위 확인 없이 조사했습니다. 범위가 맞지 않으면 새 요청에서 범위를 직접 고르세요.",
+        "reason": "제안 근거"
+      }
     },
     "result": {
       "eyebrow": "RECOMMENDATION",
@@ -3975,7 +4003,13 @@
       "emptySection": "이 구역의 권고가 없습니다.",
       "regenerate": "다시 생성",
       "showTrace": "조사 기록 보기",
-      "hideTrace": "조사 기록 닫기"
+      "hideTrace": "조사 기록 닫기",
+      "support": {
+        "judged": "뒷받침 판정 {n}개",
+        "weak": "근거 약함 {n}",
+        "check": "확인 필요 {n}",
+        "allSupported": "모두 뒷받침됨"
+      }
     },
     "claim": {
       "stance": {
@@ -4086,6 +4120,32 @@
       "applied": "근거에 넣었습니다",
       "notSaved": "초안이 저장되지 않아 출처를 남기지 못했습니다. 저장 뒤 다시 눌러 주세요.",
       "notBlocking": "남은 지적 {n}개가 있어도 결재·검토 요청은 할 수 있습니다.",
+      "scores": {
+        "title": "항목별 점수",
+        "lead": "기준표에 비춘 보조 판정입니다. 지적과 함께 참고만 하세요.",
+        "overall": "종합",
+        "overallLabel": "종합 점수 {pct}점",
+        "uncertain": "확인 필요",
+        "uncertainHint": "판정 신뢰도가 낮습니다({pct}%). 직접 읽어 확인해 주세요.",
+        "confidence": "신뢰도 {pct}%",
+        "conflictHigh": "인용한 기준선 항목의 채택 수준과 충돌할 가능성이 높습니다({pct}%)",
+        "conflictUnsure": "인용한 기준선 항목과 충돌하는지 확인이 필요합니다({pct}%)",
+        "barLabel": "{name}: {level}, {pct}점",
+        "dimension": {
+          "context": "배경·문제 서술",
+          "drivers": "결정 동인 명확성",
+          "options": "대안 비교 깊이",
+          "rationale": "선택 근거",
+          "consequences": "결과·위험 서술",
+          "grounds": "근거 인용"
+        },
+        "level": {
+          "0": "부족",
+          "1": "기본",
+          "2": "보통",
+          "3": "충실"
+        }
+      },
       "resolution": {
         "applied": "반영함",
         "dismissed": "무시함",
@@ -4166,7 +4226,8 @@
         "feature": "기능",
         "model": "모델",
         "limit": "사용 한도",
-        "transfer": "외부 전송"
+        "transfer": "외부 전송",
+        "judge": "보정 판정"
       },
       "decrease": "한도 줄이기",
       "increase": "한도 늘리기",
@@ -4211,7 +4272,8 @@
         "feature": "AI가 어떤 일을 맡을지 정합니다. 끄더라도 이미 만든 권고는 그대로 남습니다.",
         "model": "먼저 부를 제공자와 모델, 실패했을 때 넘겨받을 대체 제공자를 고릅니다. 키가 설정된 제공자만 고를 수 있습니다.",
         "limit": "사용자 한 명이 하루에 쓸 수 있는 횟수입니다. 한국 시간 자정에 초기화됩니다.",
-        "transfer": "끈 부문의 산출물은 AI 제공자에게 보내지 않습니다(전사 공통 제외)."
+        "transfer": "끈 부문의 산출물은 AI 제공자에게 보내지 않습니다(전사 공통 제외).",
+        "judge": "글을 만들지 않고 정해진 질문에 확률로 답하는 판정 모델(TypeSafe Jev)을 보조 신호로 씁니다. 공식 기록은 바꾸지 않고, 외부 전송을 끈 부문은 판정하지 않습니다."
       },
       "retry": "기본 제공자가 실패하면 대체 제공자로 한 번 다시 시도",
       "range": "허용 범위 {min}~{max}회",
@@ -4232,6 +4294,18 @@
         "on": "켬",
         "off": "끔",
         "empty": "비움"
+      },
+      "judge": {
+        "keyOk": "판정 키 있음",
+        "keyMissing": "판정 키 없음 · 켜 두어도 동작하지 않습니다",
+        "judgeClaims": "인용 뒷받침 확인",
+        "judgeClaimsHint": "권고·채팅의 주장마다 인용한 내용이 그 주장을 뒷받침하는지 확률로 보고, 낮으면 '근거 약함'으로 표시합니다.",
+        "judgeScope": "범위 추정 신뢰도",
+        "judgeScopeHint": "요청의 부문·프로젝트·관심 영역을 보기 중에서 고르고, 신뢰도가 높으면 범위 확인을 건너뜁니다.",
+        "judgeAdrCheck": "ADR 점검 항목별 점수",
+        "judgeAdrCheckHint": "ADR 초안 AI 점검이 배경·대안·결과·근거를 기준표 점수로 매깁니다.",
+        "judgeCompliance": "컴플라이언스 사전 판정",
+        "judgeComplianceHint": "자가 점검 답변마다 준수·미준수·예외 필요를 미리 제안합니다. 판정은 심사자가 합니다."
       }
     },
     "metrics": {
@@ -4298,7 +4372,26 @@
       "rates": "품질 비율",
       "noValue": "—",
       "count": "{n}건",
-      "unit": "건"
+      "unit": "건",
+      "judgments": {
+        "group": "보정 판정",
+        "hint": "판정 호출은 권고·채팅 수와 따로 셉니다. 지연은 성공한 호출 기준입니다.",
+        "calls": "판정 호출",
+        "failure": "실패율",
+        "failed": "실패",
+        "p95": "p95 지연",
+        "avg": "평균 지연",
+        "tokens": "입력 토큰",
+        "seconds": "{n}초",
+        "table": "기능별 판정 호출",
+        "feature": "기능",
+        "features": {
+          "claims": "인용 뒷받침",
+          "scope": "범위 신뢰도",
+          "adrCheck": "ADR 점검 점수",
+          "compliance": "컴플라이언스 사전 판정"
+        }
+      }
     },
     "surface": {
       "viewLabel": "결과 보기 방식",
@@ -4371,12 +4464,12 @@
   "projects": {
     "eyebrow": "PROJECTS",
     "title": "프로젝트",
-    "lead": "ADR·리뷰를 부문·프로젝트 기준으로 묶어 봅니다. AI 권고는 같은 프로젝트의 근거를 먼저 씁니다.",
+    "lead": "프로젝트 단위로 단계·게이트·결정·기술 적합성·컴플라이언스를 한곳에서 봅니다. 주의가 필요한 프로젝트가 먼저 보입니다.",
     "new": "새 프로젝트",
     "edit": "고치기",
     "all": "전체",
     "search": "이름·코드 찾기",
-    "caption": "프로젝트 목록",
+    "caption": "프로젝트 포트폴리오",
     "loading": "프로젝트를 불러오는 중",
     "empty": "조건에 맞는 프로젝트가 없습니다.",
     "total": "총 {total}개",
@@ -4384,22 +4477,30 @@
     "openEnded": "계속",
     "filter": {
       "division": "부문",
-      "status": "상태"
+      "status": "상태",
+      "phase": "단계",
+      "health": "건강",
+      "sort": "정렬"
     },
     "status": {
       "active": "진행",
       "closed": "종료"
     },
     "col": {
+      "health": "건강",
       "name": "프로젝트",
-      "systems": "관련 시스템",
+      "phase": "단계",
+      "nextGate": "다음 게이트",
       "period": "기간",
+      "counts": "ADR·리뷰·평가",
+      "lead": "리드",
+      "systems": "관련 시스템",
       "status": "상태"
     },
     "form": {
       "createTitle": "새 프로젝트",
       "editTitle": "프로젝트 고치기",
-      "lead": "부문 안에서 코드가 겹치지 않아야 합니다. 종료하면 새 ADR·리뷰에서 고를 수 없습니다.",
+      "lead": "리드 아키텍트",
       "division": "부문",
       "divisionPlaceholder": "부문 고르기",
       "code": "코드",
@@ -4418,20 +4519,101 @@
       "create": "만들기",
       "save": "저장",
       "created": "만들었습니다",
-      "saved": "저장했습니다"
+      "saved": "저장했습니다",
+      "phase": "단계",
+      "pm": "PM",
+      "memberPlaceholder": "고르기",
+      "memberNone": "지정 안 함",
+      "divisionFirst": "부문을 먼저 고르세요",
+      "gatePlan": "게이트 계획 기한",
+      "gatePlanHint": "비우면 계획 없음. 기한이 지나도 통과하지 못한 게이트는 위험으로 표시합니다."
     },
     "detail": {
-      "lead": "관련 시스템 {n}개 · 이 프로젝트의 ADR·리뷰를 모아 봅니다.",
-      "status": "상태",
-      "period": "기간",
+      "lead": "{phase} 단계 · 관련 시스템 {n}개 · 게이트·결정·기술·컴플라이언스를 한곳에서 봅니다.",
+      "phaseTrack": "단계 진행",
+      "currentPhase": "(지금 단계)",
+      "reasons": "주의가 필요한 이유 {n}가지",
+      "noReasons": "지금 볼 수 있는 자료에서 위험 신호가 없습니다.",
+      "riskSignal": "위험",
+      "watchSignal": "주의",
+      "gates": "게이트 진행",
+      "gatesMeta": "{passed}/{total} 통과",
+      "noGates": "사용 중인 리뷰 게이트가 없습니다.",
+      "planned": "계획 {date}",
+      "unplanned": "계획 기한 없음",
+      "noReview": "리뷰 없음",
+      "progressOnly": "진행만",
+      "openFindings": "열린 지적 {n}",
+      "result": {
+        "pass": "통과",
+        "conditional": "조건부 통과"
+      },
+      "findings": "리뷰 지적: 열림 {open} · 기한 지남 {overdue}",
+      "decisions": "결정(ADR)",
+      "count": "{n}건",
+      "openList": "ADR 목록에서 보기",
+      "noDecisions": "이 프로젝트의 ADR이 없습니다.",
+      "needsReview": "재검토 필요 {n}",
+      "moreDecisions": "최근 8건만 보입니다. 나머지 {n}건은 ADR 목록에서 보세요.",
+      "tech": "기술 기준 적합성",
+      "techMeta": "{n}개 · 금지·퇴출 예정 {flagged}",
+      "techLead": "현행 ADR이 고른 기술을 {division} 기준선(전사 공통 포함) 수준에 맞춰 봅니다.",
+      "noTech": "현행 ADR이 고른 기술이 없습니다.",
+      "noLevel": "기준 없음",
+      "sunsetIn": "D-{n}",
+      "sunsetPassed": "{n}일 지남",
+      "compliance": "컴플라이언스",
+      "noAssessments": "관련 시스템의 컴플라이언스 평가가 없습니다.",
+      "grade": {
+        "compliant": "준수",
+        "partial": "부분 준수",
+        "noncompliant": "미준수",
+        "pending": "결과 전"
+      },
+      "noncompliantItems": "미준수 항목 {n}",
+      "openActions": "열린 시정 조치 {n}",
+      "actions": "열린 시정 조치",
+      "noActions": "열린 시정 조치가 없습니다.",
+      "hiddenTitle": "진행만 볼 수 있음",
+      "exceptions": "승인된 예외",
+      "noExceptions": "승인된 예외가 없습니다.",
+      "expired": "만료됨",
+      "noExpiry": "만료 없음",
+      "ai": "AI 권고",
+      "aiMeta": "내 요청 {n}건",
+      "noAi": "이 프로젝트로 요청한 AI 권고가 없습니다.",
+      "aiKind": {
+        "advice": "권고",
+        "draft_check": "초안 점검"
+      },
+      "activity": "최근 활동",
+      "noActivity": "아직 활동이 없습니다.",
+      "activityKind": {
+        "adr_created": "ADR 작성",
+        "adr_approved": "ADR 승인",
+        "review_created": "리뷰 시작",
+        "review_result": "리뷰 결과",
+        "assessment_approved": "평가 승인",
+        "action_created": "시정 조치",
+        "ai_request": "AI 권고"
+      },
+      "profile": "개요",
       "key": "프로젝트 키",
+      "phase": "단계",
+      "period": "기간",
+      "elapsed": "{pct}% 경과",
+      "daysLeft": "종료까지 {n}일",
+      "overrun": "종료일 {n}일 지남",
+      "team": "팀",
+      "leadArchitect": "리드 아키텍트",
+      "pm": "PM",
+      "unassigned": "미지정",
       "systems": "관련 시스템",
       "noSystems": "관련 시스템이 없습니다.",
-      "adrs": "ADR",
-      "reviews": "리뷰",
-      "noAdrs": "이 프로젝트의 ADR이 없습니다.",
-      "noReviews": "이 프로젝트의 리뷰가 없습니다.",
-      "openList": "목록에서 보기"
+      "quick": "바로 하기",
+      "newAdr": "이 프로젝트로 새 ADR",
+      "newReview": "이 프로젝트로 새 리뷰",
+      "newAdvice": "새 AI 권고 요청"
     },
     "select": {
       "label": "프로젝트",
@@ -4443,6 +4625,73 @@
       "label": "프로젝트",
       "all": "전체",
       "none": "프로젝트 없음"
+    },
+    "sort": {
+      "health": "주의 필요순",
+      "activity": "최근 활동순",
+      "ends": "종료 임박순",
+      "name": "이름순"
+    },
+    "view": {
+      "label": "보기",
+      "rows": "포트폴리오 보기",
+      "table": "표 보기"
+    },
+    "phase": {
+      "planning": "기획",
+      "analysis": "분석",
+      "design": "설계",
+      "build": "구현",
+      "test": "테스트",
+      "transition": "이행",
+      "operation": "운영"
+    },
+    "phaseOf": "단계 {phase}({n}/7)",
+    "health": {
+      "risk": "위험",
+      "watch": "주의",
+      "ok": "양호",
+      "closed": "종료"
+    },
+    "signal": {
+      "gate_overdue": "기한 지난 게이트 {count}",
+      "prohibited_tech": "금지 기술 {count}",
+      "sunset_passed": "퇴출일 지난 기술 {count}",
+      "action_overdue": "기한 지난 시정 조치 {count}",
+      "noncompliant_assessment": "미준수 평가 {count}",
+      "gate_due_soon": "14일 안 게이트 {count}",
+      "sunset_soon": "90일 안 퇴출 기술 {count}",
+      "adr_needs_review": "재검토 필요 ADR {count}",
+      "finding_overdue": "기한 지난 리뷰 지적 {count}",
+      "exception_expiring": "30일 안 만료 예외 {count}",
+      "noncompliant_items": "미준수 항목 있는 평가 {count}",
+      "period_overrun": "종료일 지남"
+    },
+    "due": {
+      "left": "D-{n}",
+      "today": "D-day",
+      "overdue": "{n}일 지남"
+    },
+    "pulse": {
+      "title": "단계별 분포",
+      "unit": "개"
+    },
+    "row": {
+      "lead": "리드 {name}",
+      "noLead": "리드 미지정",
+      "more": "외 {n}",
+      "allPassed": "모든 게이트 통과",
+      "noGate": "게이트 없음",
+      "unplanned": "계획 기한 없음",
+      "until": "~{date}",
+      "counts": "ADR {adrs}건, 리뷰 {reviews}건, 평가 {assessments}건"
+    },
+    "gateState": {
+      "passed": "통과",
+      "in_review": "검토 중",
+      "draft": "작성 중",
+      "rejected": "반려",
+      "upcoming": "예정"
     }
   },
   "chat": {
@@ -4531,7 +4780,8 @@
         "forbidden": "금지",
         "unknown": "판정 없음"
       },
-      "thinking": "근거를 찾는 중"
+      "thinking": "근거를 찾는 중",
+      "support": "근거 약함 {weak} · 확인 필요 {check}"
     },
     "feedback": {
       "label": "이 답 평가",
@@ -4543,5 +4793,11 @@
       "quota": "오늘 채팅 질문을 다 썼습니다",
       "busy": "앞 답이 끝난 뒤 물어보세요"
     }
+  },
+  "support": {
+    "weak": "근거 약함",
+    "check": "확인 필요",
+    "supported": "뒷받침됨",
+    "hint": "판정 모델이 본 인용 내용이 이 주장을 뒷받침할 확률은 {pct}%입니다. 인용을 열어 직접 확인하세요."
   }
 }

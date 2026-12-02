@@ -7,7 +7,8 @@ import { LONG_CONVERSATION } from '../domain/chat-history.js'
 import { AdvisorStore, type TurnRow } from '../infrastructure/advisor.store.js'
 import { type ArtifactDigest, ArtifactDigests } from './artifact-digest.js'
 import type { ContextChip } from './chat-context.js'
-import type { StoredChatAnswer, TechnologyFact } from './chat-verifier.js'
+import type { StoredChatAnswer, StoredChatBlock, TechnologyFact } from './chat-verifier.js'
+import { supportSummary, supportView } from './claim-support.js'
 
 export interface ChatStepView {
   seq: number
@@ -30,13 +31,18 @@ export interface ChatTurnView {
   context: Omit<ContextChip, 'tool'>[]
   steps: ChatStepView[]
   draftText: string | null
-  answer: StoredChatAnswer | null
+  answer: ChatAnswerView | null
   technologyFacts: TechnologyFact[]
   verifiedRate: number | null
   limitReached: boolean
   feedback: 'helpful' | 'not_helpful' | null
   createdAt: string
   finishedAt: string | null
+}
+
+export type ChatAnswerView = Omit<StoredChatAnswer, 'blocks'> & {
+  blocks: (Omit<StoredChatBlock, 'support'> & { support?: NonNullable<ReturnType<typeof supportView>> })[]
+  support?: NonNullable<ReturnType<typeof supportSummary>>
 }
 
 export const chipView = ({ tool: _tool, ...chip }: ContextChip): Omit<ContextChip, 'tool'> => chip
@@ -145,7 +151,7 @@ export class ChatQueries {
   /**
    * 지운 인용은 ref를 싣지 않는다(존재 비노출, 007 R5). 저장 뒤 지금은 볼 수 없게 된 인용도 가린다(Edge Case).
    */
-  private async visible(actor: Subject, answer: StoredChatAnswer): Promise<StoredChatAnswer> {
+  private async visible(actor: Subject, answer: StoredChatAnswer): Promise<ChatAnswerView> {
     const cache = new Map<string, Promise<ArtifactDigest | null>>()
     const readable = (ref: string) => {
       const base = ref.split(' ')[0] ?? ref
@@ -173,6 +179,14 @@ export class ChatQueries {
         ),
       })),
     )
-    return { ...answer, blocks }
+    const summary = supportSummary(answer.blocks.map((b) => b.support))
+    return {
+      ...answer,
+      blocks: blocks.map(({ support, ...b }) => {
+        const view = supportView(support)
+        return view ? { ...b, support: view } : b
+      }),
+      ...(summary ? { support: summary } : {}),
+    }
   }
 }

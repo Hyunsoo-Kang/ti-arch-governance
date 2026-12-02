@@ -8,6 +8,7 @@ import { AlertTriangle, ShieldAlert } from 'lucide-react'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { citationHref } from '@/shared/lib/citation-href'
 import { cn } from '@/shared/lib/cn'
+import { SupportTag } from '@/shared/ui/support-tag'
 
 export type ChatCitationView = Schemas['ChatCitationDto']
 export type ChatBlockView = Schemas['ChatBlockDto']
@@ -26,6 +27,8 @@ export interface ChatAnswerLabels {
   successors: (names: string) => string
   removed: (n: number) => string
   verifiedRate: (verified: number, total: number) => string
+  /** 011 인용 뒷받침: 근거 약함·확인 필요 블록 수 */
+  support: (weak: number, check: number) => string
   stopped: string
 }
 
@@ -105,7 +108,14 @@ function CitationChip({ citation, labels }: { citation: ChatCitationView; labels
 function BlockChips({ block, labels }: { block: ChatBlockView; labels: ChatAnswerLabels }) {
   // 지운 인용은 하나씩 보이지 않고 답 아래 개수로만 알린다
   const shown = block.citations.filter((c) => c.verdict !== 'removed' && c.ref)
-  if (shown.length === 0 && !block.opinion && block.grounded && block.technologyVerdicts.length === 0)
+  const weakSupport = block.support && block.support.level !== 'supported' ? block.support : null
+  if (
+    shown.length === 0 &&
+    !block.opinion &&
+    block.grounded &&
+    block.technologyVerdicts.length === 0 &&
+    !weakSupport
+  )
     return null
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -115,6 +125,13 @@ function BlockChips({ block, labels }: { block: ChatBlockView; labels: ChatAnswe
           <AlertTriangle aria-hidden className="size-3" />
           {labels.ungrounded}
         </span>
+      ) : null}
+      {weakSupport ? (
+        <SupportTag
+          level={weakSupport.level}
+          probability={weakSupport.probability}
+          model={weakSupport.model}
+        />
       ) : null}
       {shown.map((c, i) => (
         <CitationChip key={`${c.ref}-${i}`} citation={c} labels={labels} />
@@ -233,6 +250,9 @@ export function ChatAnswer({
             <span className={cn(CHIP, 'border border-st-waiver text-st-waiver')}>{labels.stopped}</span>
           ) : null}
           {total > 0 ? <span>{labels.verifiedRate(verified, total)}</span> : null}
+          {answer.support && answer.support.weak + answer.support.check > 0 ? (
+            <span>{labels.support(answer.support.weak, answer.support.check)}</span>
+          ) : null}
           {removed > 0 ? <span>{labels.removed(removed)}</span> : null}
           {footer ? <div className="ml-auto">{footer}</div> : null}
         </div>

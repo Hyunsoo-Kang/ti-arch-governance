@@ -4,6 +4,7 @@ import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { AdvisorStore } from '../infrastructure/advisor.store.js'
+import { JudgeGate } from './judge-gate.js'
 import { ADVISOR_MODEL, type AdvisorModel } from './ports.js'
 
 type Provider = 'anthropic' | 'google'
@@ -17,6 +18,10 @@ export interface SettingsInput {
   dailyLimit?: number | undefined
   chatDailyLimit?: number | undefined
   layoutEnabled?: boolean | undefined
+  judgeClaims?: boolean | undefined
+  judgeScope?: boolean | undefined
+  judgeAdrCheck?: boolean | undefined
+  judgeCompliance?: boolean | undefined
   divisions?: { code: string; externalTransfer: boolean }[] | undefined
 }
 
@@ -32,6 +37,10 @@ const auditShape = (s: {
   dailyLimit: number
   chatDailyLimit: number
   layoutEnabled: boolean
+  judgeClaims: boolean
+  judgeScope: boolean
+  judgeAdrCheck: boolean
+  judgeCompliance: boolean
   divisions: { code: string; externalTransfer: boolean }[]
 }) => ({
   enabled: s.enabled,
@@ -42,6 +51,10 @@ const auditShape = (s: {
   dailyLimit: s.dailyLimit,
   chatDailyLimit: s.chatDailyLimit,
   layoutEnabled: s.layoutEnabled,
+  judgeClaims: s.judgeClaims,
+  judgeScope: s.judgeScope,
+  judgeAdrCheck: s.judgeAdrCheck,
+  judgeCompliance: s.judgeCompliance,
   blockedDivisions: s.divisions.filter((d) => !d.externalTransfer).map((d) => d.code),
 })
 
@@ -53,6 +66,7 @@ export class SettingsService {
     @Inject(ADVISOR_MODEL) private readonly model: AdvisorModel,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
+    @Inject(JudgeGate) private readonly judge: JudgeGate,
   ) {}
 
   /** 화면에 기능을 보일지(get-me) */
@@ -105,6 +119,10 @@ export class SettingsService {
           ...(input.dailyLimit !== undefined ? { dailyLimit: input.dailyLimit } : {}),
           ...(input.chatDailyLimit !== undefined ? { chatDailyLimit: input.chatDailyLimit } : {}),
           ...(input.layoutEnabled !== undefined ? { layoutEnabled: input.layoutEnabled } : {}),
+          ...(input.judgeClaims !== undefined ? { judgeClaims: input.judgeClaims } : {}),
+          ...(input.judgeScope !== undefined ? { judgeScope: input.judgeScope } : {}),
+          ...(input.judgeAdrCheck !== undefined ? { judgeAdrCheck: input.judgeAdrCheck } : {}),
+          ...(input.judgeCompliance !== undefined ? { judgeCompliance: input.judgeCompliance } : {}),
           version: { increment: 1 },
           updatedBy: actor.userId,
         },
@@ -145,6 +163,11 @@ export class SettingsService {
       dailyLimit: settings.dailyLimit,
       chatDailyLimit: settings.chatDailyLimit,
       layoutEnabled: settings.layoutEnabled,
+      judgeClaims: settings.judgeClaims,
+      judgeScope: settings.judgeScope,
+      judgeAdrCheck: settings.judgeAdrCheck,
+      judgeCompliance: settings.judgeCompliance,
+      judgeAvailable: this.judge.available(),
       configuredProviders: (['anthropic', 'google'] as const).filter((p) => this.model.configured(p)),
       divisions: divisions.map((d) => ({
         code: d.code,

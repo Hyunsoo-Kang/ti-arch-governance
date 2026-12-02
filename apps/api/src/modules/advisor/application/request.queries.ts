@@ -15,15 +15,18 @@ import { AdvisorStore, type RequestRow, requestSelect } from '../infrastructure/
 import { kstDayStart } from '../domain/quota.js'
 import type { Prisma } from '../../../generated/prisma/client.js'
 import { AttachmentsService } from './attachments.service.js'
+import { supportSummary, supportView } from './claim-support.js'
 import { RequestService } from './request.service.js'
 
-export interface ClaimView extends Omit<StoredClaim, 'citations'> {
+export interface ClaimView extends Omit<StoredClaim, 'citations' | 'support'> {
   citations: {
     ref: string
     verdict: 'verified' | 'superseded'
     currentVersionNo: number | null
     title: string | null
+    support: number | null
   }[]
+  support: ReturnType<typeof supportView>
   removedCount: number
   /** 근거 산출물이 그사이 개정·폐기됨(US1-5) */
   changedSince: boolean
@@ -60,6 +63,7 @@ export class RequestQueries {
             citationTotal: request.advice.citationTotal,
             citationVerified: request.advice.citationVerified,
             citationRemoved: request.advice.citationRemoved,
+            support: supportSummary(allClaims(advice).map((c) => c.support)),
             sections: Object.fromEntries(
               SECTIONS.map((s) => [s, advice.sections[s].map((c) => this.claimView(c, changed, auditor))]),
             ) as Record<Section, (ClaimView & { removed?: unknown })[]>,
@@ -70,6 +74,7 @@ export class RequestQueries {
       failure: request.failure,
       progress: { toolCalls: request.toolCallCount, examined, lastTool: calls[0]?.tool ?? null },
       proposedScope: request.proposedScope as Record<string, unknown> | null,
+      areas: request.areas,
       requirement: request.requirementText,
       redactions: { ...emptyRedactions(), ...(request.redactions as Partial<Redactions>) },
       system: request.system,
@@ -283,7 +288,9 @@ export class RequestQueries {
         verdict: c.verdict as 'verified' | 'superseded',
         currentVersionNo: c.currentVersionNo ?? null,
         title: c.title ?? null,
+        support: c.support ?? null,
       })),
+      support: supportView(claim.support),
       removedCount: claim.citations.length - shown.length,
       changedSince: shown.some((c) => changed.has(c.ref.split(' ')[0] ?? c.ref)),
       ...(auditor

@@ -12,6 +12,8 @@ import { DraftCheck } from './draft-check.js'
 import { findingsSubmission } from '../domain/findings.js'
 import { AttachmentsService } from './attachments.service.js'
 import { CitationVerifier } from './citation-verifier.js'
+import { ClaimSupportJudge } from './claim-support.js'
+import { judgedAreas, ScopeJudge } from './scope-judge.js'
 import {
   ADVISOR_MODEL,
   type AdvisorModel,
@@ -59,6 +61,8 @@ export class AgentRunner {
     @Inject(DraftCheck) private readonly drafts: DraftCheck,
     @Inject(ArtifactDigests) private readonly digests: ArtifactDigests,
     @Inject(LayoutRunner) private readonly layout: LayoutRunner,
+    @Inject(ClaimSupportJudge) private readonly support: ClaimSupportJudge,
+    @Inject(ScopeJudge) private readonly scopeJudge: ScopeJudge,
   ) {}
 
   async run(requestId: string): Promise<void> {
@@ -70,7 +74,8 @@ export class AgentRunner {
       if (!actor?.active) throw new ModelFailure('provider_error', '요청자를 읽을 수 없음')
       const settings = await this.store.settings()
       const gate = await this.transfer.load()
-      if (request.kind === 'advice' && !request.division) await this.scope(request, actor, settings, gate)
+      if (request.kind === 'advice' && !request.division)
+        await this.scope(request, actor, settings, gate, started)
       else if (request.kind === 'advice') await this.research(request, actor, settings, gate, started)
       else await this.checkDraft(request, actor, settings, gate, started)
     } catch (error) {
@@ -99,6 +104,7 @@ export class AgentRunner {
     actor: Subject,
     settings: Settings,
     gate: TransferGate,
+    started: number,
   ): Promise<void> {
     if (!(await this.store.move(request.id, ['queued'], 'scoping'))) return
     const ctx: ToolContext = {
@@ -126,19 +132,47 @@ export class AgentRunner {
       division && parsed.data.projectCode
         ? await this.projects.findByKey(actor, division, parsed.data.projectCode)
         : null
-    await this.store.propose(request.id, {
+    const proposal = {
       divisionCode: division ?? readable?.find((d) => d !== 'COMMON') ?? 'COMMON',
       projectCode: project?.status === 'active' ? project.code : null,
       newProjectName: project ? null : (parsed.data.newProjectName ?? null),
+    }
+    // 범위 신뢰도(011 US2): 실패하면 판정 없이 기존 확인 흐름
+    const judgment = await this.scopeJudge.judge(actor, request, proposal).catch(() => null)
+    await this.store.propose(request.id, {
+      ...proposal,
       reason: parsed.data.reason,
+      ...(judgment ? { judgment } : {}),
     })
-    if (
-      await this.store.move(request.id, ['scoping'], 'awaiting_scope', {
-        provider: result.provider,
-        model: result.model,
-        fallbackUsed: result.fallbackUsed,
-      })
-    )
+    if (judgment && request.areas.length === 0) await this.store.setAreas(request.id, judgedAreas(judgment))
+    const meta = { provider: result.provider, model: result.model, fallbackUsed: result.fallbackUsed }
+    if (judgment?.autoConfirmed) {
+      const divisionId = await this.store.divisionId(proposal.divisionCode)
+      if (divisionId) {
+        await this.store.setScope(request.id, {
+          divisionId,
+          projectId: proposal.projectCode && project ? project.id : null,
+          systemId: request.systemId,
+        })
+        if (!(await this.store.move(request.id, ['scoping'], 'researching', meta))) return
+        await this.audit.record({
+          action: 'advisor.scope_auto_confirmed',
+          targetType: 'ai_request',
+          targetId: request.id,
+          actorId: request.requesterId,
+          after: {
+            division: proposal.divisionCode,
+            project: proposal.projectCode,
+            confidence: judgment.confidence,
+            model: judgment.model,
+          },
+        })
+        const scoped = await this.store.get(request.id)
+        if (scoped) await this.research(scoped, actor, settings, gate, started)
+        return
+      }
+    }
+    if (await this.store.move(request.id, ['scoping'], 'awaiting_scope', meta))
       await this.notifier.scopeNeeded(request.id, request.requesterId)
   }
 
@@ -199,11 +233,21 @@ export class AgentRunner {
     await this.verifier.verify(advice, { actor, seen, attachments: files.pages })
     const stats = citationStats(advice)
     await this.store.saveAdvice(request.id, advice, stats)
-    // 완료 전에 배치를 저장한다: 완료된 권고가 잠깐 기본 배치로 보였다 바뀌지 않게(FR-010). 실패해도 던지지 않고 20초 안
-    await this.layout.run(request, advice, stats, {
-      enabled: settings.layoutEnabled,
-      ...this.choices(settings),
-    })
+    // 완료 전에 배치를 저장한다: 완료된 권고가 잠깐 기본 배치로 보였다 바뀌지 않게(FR-010). 실패해도 던지지 않고 20초 안.
+    // 인용 뒷받침 판정(011 US1)은 배치와 나란히 돌린다(판정 값은 조회 때 화면 데이터로 들어가 배치와 무관)
+    const [, support] = await Promise.all([
+      this.layout.run(request, advice, stats, {
+        enabled: settings.layoutEnabled,
+        ...this.choices(settings),
+      }),
+      this.support
+        .forAdvice(actor, advice, { requestId: request.id, divisionId: request.divisionId })
+        .catch(() => null),
+    ])
+    if (support) {
+      this.support.applyToAdvice(advice, support)
+      await this.store.saveAdvice(request.id, advice, stats)
+    }
     if (!(await this.store.move(request.id, ['verifying'], 'completed', { finishedAt: new Date() }))) return
     await this.audit.record({
       action: 'advisor.completed',

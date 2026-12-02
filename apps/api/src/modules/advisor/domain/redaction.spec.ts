@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { redact, totalRedactions } from './redaction.js'
+import { redact, redactDeep, totalRedactions } from './redaction.js'
 
 describe('개인정보 가림 (007 R8, data-model AiRequest.redactions)', () => {
   it('전화·이메일·주민번호·카드·계좌를 표지로 바꾸고 종류별로 센다', () => {
@@ -24,5 +24,17 @@ describe('개인정보 가림 (007 R8, data-model AiRequest.redactions)', () => 
     const { text, redactions } = redact(source)
     expect(totalRedactions(redactions)).toBe(0)
     expect(text).toBe(source)
+  })
+})
+
+describe('redactDeep (011 판정 전송 전)', () => {
+  it('중첩된 문자열을 모두 가리고 키는 그대로 둔다', () => {
+    const { value, redactions } = redactDeep({
+      'a@b.co': ['연락 010-1234-5678', { note: 'x@y.com' }],
+      n: 3,
+    })
+    expect(value).toEqual({ 'a@b.co': ['연락 [가림:전화]', { note: '[가림:이메일]' }], n: 3 })
+    expect(redactions.phone).toBe(1)
+    expect(redactions.email).toBe(1)
   })
 })

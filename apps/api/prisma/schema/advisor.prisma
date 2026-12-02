@@ -361,3 +361,22 @@ model AiChatTurn {
   @@index([ownerId, createdAt], map: "ai_chat_turn_owner_created_idx")
   @@map("ai_chat_turn")
 }
+
+/// 011 보정 판정 호출 기록(FR-004). 지표(호출·실패·지연·토큰)만, 판정 값은 각 결과에 둔다
+model AiJudgment {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  feature     String   @db.VarChar(20)
+  purpose     String   @db.VarChar(20)
+  actorId     String   @map("actor_id") @db.Uuid
+  targetType  String?  @map("target_type") @db.VarChar(40)
+  targetId    String?  @map("target_id") @db.VarChar(80)
+  ok          Boolean
+  model       String?  @db.VarChar(80)
+  questions   Int      @default(0)
+  latencyMs   Int      @default(0) @map("latency_ms")
+  inputTokens Int      @default(0) @map("input_tokens")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([createdAt], map: "ai_judgment_created_idx")
+  @@map("ai_judgment")
+}

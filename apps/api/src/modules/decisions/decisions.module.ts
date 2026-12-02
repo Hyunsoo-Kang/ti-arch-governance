@@ -46,7 +46,7 @@ import { AdrsController } from './presentation/adrs.controller.js'
     AdrExceptions,
     { provide: ADR_REPOSITORY, useClass: PrismaAdrRepository },
   ],
-  exports: [AdrExceptions, AdrDrafts],
+  exports: [AdrExceptions, AdrDrafts, AdrViews],
 })
 export class DecisionsModule implements OnModuleInit {
   constructor(

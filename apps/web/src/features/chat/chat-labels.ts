@@ -36,6 +36,7 @@ export function useChatLabels() {
       successors: (names) => t('answer.successors', { names }),
       removed: (n) => t('answer.removed', { n }),
       verifiedRate: (verified, total) => t('answer.verifiedRate', { verified, total }),
+      support: (weak, check) => t('answer.support', { weak, check }),
       stopped: t('answer.stopped'),
     }
     const reply = {

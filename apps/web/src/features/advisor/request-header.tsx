@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { type ReactNode, useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
+import { AutoScopeChip } from './scope-confidence'
 
 type AiRequest = Schemas['AiRequestDto']
 export const RUNNING = new Set(['queued', 'scoping', 'researching', 'verifying'])
@@ -90,6 +91,10 @@ export function RequestHeader({
   divisions: { code: string; name: string }[]
 }) {
   const t = useTranslations('advisor.request')
+  const ta = useTranslations('area')
+  const ts = useTranslations('advisor.scope')
+  const judgment = request.proposedScope?.judgment
+  const divisionName = (code: string) => divisions.find((d) => d.code === code)?.name ?? code
   const live = RUNNING.has(request.status) || request.status === 'awaiting_scope'
   const scope = [
     request.division ? (divisions.find((d) => d.code === request.division)?.name ?? request.division) : null,
@@ -122,6 +127,37 @@ export function RequestHeader({
         ) : (
           scope.map((p) => <Chip key={p}>{p}</Chip>)
         )}
+        {judgment?.autoConfirmed ? (
+          <AutoScopeChip
+            judgment={judgment}
+            reason={request.proposedScope?.reason ?? ''}
+            divisionName={divisionName}
+            projectLabel={(choice) =>
+              choice === 'none'
+                ? ts('noProject')
+                : choice === request.project?.code
+                  ? request.project.name
+                  : choice
+            }
+          />
+        ) : null}
+        {request.areas.length > 0 ? (
+          <li className="inline-flex items-center gap-1">
+            <span className="sr-only">{t('header.areas')}</span>
+            <ul className="flex items-center gap-1">
+              {request.areas.map((a) => (
+                <li
+                  key={a}
+                  title={ta(a as 'AA')}
+                  className="inline-flex h-7 items-center rounded-full bg-primary/10 px-2.5 font-mono text-xs font-black text-primary"
+                >
+                  {a}
+                  <span className="sr-only"> {ta(a as 'AA')}</span>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ) : null}
         {request.attachments.length > 0 ? (
           <Chip icon={<Paperclip aria-hidden className="size-3.5 text-muted" />}>
             {t('header.files', { n: request.attachments.length })}

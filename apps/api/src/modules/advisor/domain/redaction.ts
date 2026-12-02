@@ -78,3 +78,20 @@ export function addRedactions(a: Redactions, b: Redactions): Redactions {
     account: a.account + b.account,
   }
 }
+
+/** 글·객체·배열 안의 모든 문자열을 가린다(011 판정 전송 전). 키는 그대로 둔다(답의 이름·보기 이름) */
+export function redactDeep<T>(value: T): { value: T; redactions: Redactions } {
+  let counts = emptyRedactions()
+  const walk = (v: unknown): unknown => {
+    if (typeof v === 'string') {
+      const r = redact(v)
+      counts = addRedactions(counts, r.redactions)
+      return r.text
+    }
+    if (Array.isArray(v)) return v.map(walk)
+    if (v && typeof v === 'object')
+      return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, walk(x)]))
+    return v
+  }
+  return { value: walk(value) as T, redactions: counts }
+}

@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { JUDGE, type Judge, type JudgeAnswer } from '../../src/modules/advisor/application/judge.js'
 import { InlineRunner } from '../../src/modules/advisor/infrastructure/inline-runner.js'
 import { ScriptedModel } from '../../src/modules/advisor/infrastructure/scripted-model.js'
 import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
@@ -25,7 +26,11 @@ type Turn = {
   redactions: Record<string, number>
   context: { kind: string; ref: string; draft: boolean; transferBlocked: boolean; title: string }[]
   steps: { seq: number; tool: string; status: string; citations: string[] }[]
-  answer: { blocks: Block[]; stats: { total: number; verified: number; removed: number } } | null
+  answer: {
+    blocks: (Block & { support?: { probability: number; level: string; model: string } })[]
+    stats: { total: number; verified: number; removed: number }
+    support?: { judged: number; weak: number; check: number }
+  } | null
   technologyFacts: { name: string; verdict: string; item: string | null }[]
   verifiedRate: number | null
   limitReached: boolean
@@ -304,6 +309,39 @@ describe('모든 화면의 AI 채팅 (008)', () => {
       expect(turn?.verifiedRate).toBe(0)
       const saved = await ownerDb().aiChatTurn.findUniqueOrThrow({ where: { id: turn?.id } })
       expect(saved.answerText).not.toContain('BSL-TA-9999')
+    })
+  })
+
+  describe('011 인용 뒷받침(US1)', () => {
+    it('검증된 인용 블록마다 뒷받침 확률을 붙이고, 낮으면 근거 약함으로 센다. 판정 실패는 답을 막지 않는다', async () => {
+      const judge = t.app.get<Judge>(JUDGE)
+      vi.spyOn(judge, 'available').mockReturnValue(true)
+      const spy = vi.spyOn(judge, 'judge').mockImplementation((input) =>
+        Promise.resolve({
+          model: 'jev-test',
+          inputTokens: 10,
+          latencyMs: 3,
+          answers: Object.fromEntries(
+            Object.keys(input.questions).map((k): [string, JudgeAnswer] => [k, { type: 'noul', noul: 0.1 }]),
+          ),
+        }),
+      )
+      try {
+        const { turn } = await ask(finTA, { question: '정산 배치 서버에 CentOS 써도 돼?' })
+        const judged = (turn?.answer?.blocks ?? []).filter((b) => b.support)
+        expect(judged.length).toBeGreaterThan(0)
+        expect(judged[0]?.support).toMatchObject({ probability: 0.1, level: 'weak', model: 'jev-test' })
+        expect(turn?.answer?.support).toMatchObject({ judged: judged.length, weak: judged.length })
+        expect(turn?.verifiedRate).toBe(1)
+        expect(await ownerDb().aiJudgment.count({ where: { targetId: turn?.id, feature: 'claims' } })).toBe(1)
+
+        spy.mockResolvedValue(null)
+        const failed = await ask(finTA, { question: '정산 배치 서버에 CentOS 써도 돼? 다시' })
+        expect(failed.turn?.status).toBe('completed')
+        expect((failed.turn?.answer?.blocks ?? []).some((b) => b.support)).toBe(false)
+      } finally {
+        vi.restoreAllMocks()
+      }
     })
   })
 

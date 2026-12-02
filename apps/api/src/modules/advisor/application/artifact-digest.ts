@@ -119,6 +119,7 @@ export class ArtifactDigests {
                 technology: i.technology.name,
                 level: i.level,
                 versions: i.versionLabel || undefined,
+                sunsetOn: i.sunsetOn ?? undefined,
               })),
             }
           : { summary: version.summary, body: compact(version.body) },

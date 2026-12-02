@@ -17,6 +17,12 @@ import { ChatController } from './presentation/chat.controller.js'
 import { AgentRunner } from './application/agent-runner.js'
 import { ArtifactDigests } from './application/artifact-digest.js'
 import { CitationVerifier } from './application/citation-verifier.js'
+import { ClaimSupportJudge } from './application/claim-support.js'
+import { JudgeGate } from './application/judge-gate.js'
+import { ScopeJudge } from './application/scope-judge.js'
+import { CompliancePrejudgment } from './application/compliance-prejudgment.js'
+import { DraftScoring } from './application/draft-scoring.js'
+import { AdvisorJudgmentsController } from './presentation/judgments.controller.js'
 import { DraftCheck } from './application/draft-check.js'
 import { LayoutRunner } from './application/layout-runner.js'
 import { RequestNotifier } from './application/request-notifier.js'
@@ -61,6 +67,7 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     AdminAiController,
     AdvisorController,
     AdvisorDraftsController,
+    AdvisorJudgmentsController,
     AttachmentsController,
     ChatController,
     DevStorageController,
@@ -80,7 +87,12 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     AgentRunner,
     ArtifactDigests,
     CitationVerifier,
+    ClaimSupportJudge,
+    JudgeGate,
+    ScopeJudge,
     DraftCheck,
+    DraftScoring,
+    CompliancePrejudgment,
     LayoutRunner,
     RequestNotifier,
     RequestQueries,
@@ -122,5 +134,6 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
       useFactory: (inline: InlineRunner) => (process.env['VERCEL'] ? new VercelRunner() : inline),
     },
   ],
+  exports: [JudgeGate],
 })
 export class AdvisorModule {}

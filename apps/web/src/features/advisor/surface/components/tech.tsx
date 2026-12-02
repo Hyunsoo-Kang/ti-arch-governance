@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import type { CSSProperties } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { citationHref } from '@/shared/lib/citation-href'
-import { CitationChips, STANCE_TONE, UngroundedBadge } from '../../claim-item'
+import { CitationChips, ClaimSupportTag, STANCE_TONE, UngroundedBadge } from '../../claim-item'
 import { claimAnchor, claimsOf, type SurfaceClaim, type SurfaceNode } from '../a2ui'
 import { useSurface } from '../context'
 
@@ -129,6 +129,7 @@ export function TechVerdictTableView({ node }: { node: SurfaceNode }) {
               <td data-label={ts('citations')} className={cell}>
                 <div className="flex flex-col items-start gap-1.5">
                   {!c.grounded ? <UngroundedBadge /> : null}
+                  <ClaimSupportTag claim={c} />
                   <CitationChips claim={c} attachmentName={attachmentName} />
                   {c.grounded && c.citations.length === 0 && c.sourceRefs.length === 0 ? (
                     <span className="text-xs text-muted">{ts('noCitation')}</span>
@@ -193,6 +194,7 @@ export function AlternativesCompareView({ node }: { node: SurfaceNode }) {
                 </p>
               ) : null}
               {!c.grounded ? <UngroundedBadge /> : null}
+              <ClaimSupportTag claim={c} />
               <CitationChips claim={c} attachmentName={attachmentName} />
             </div>
             <span aria-hidden className="flex items-center justify-center text-muted max-md:rotate-90">

@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import type { CSSProperties } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { CitationChips, ClaimItem, STANCE_TONE, UngroundedBadge } from '../../claim-item'
+import { CitationChips, ClaimItem, ClaimSupportTag, STANCE_TONE, UngroundedBadge } from '../../claim-item'
 import { claimAnchor, claimsOf, type SurfaceClaim, type SurfaceNode } from '../a2ui'
 import { useOutline, useSurface } from '../context'
 
@@ -57,6 +57,7 @@ function CompactItems({ claims }: { claims: SurfaceClaim[] }) {
               </span>
             ) : null}
             {!c.grounded ? <UngroundedBadge /> : null}
+            <ClaimSupportTag claim={c} />
           </p>
           <details className="group text-sm text-muted">
             <summary className="cursor-pointer text-xs font-bold hover:text-foreground">{ts('more')}</summary>

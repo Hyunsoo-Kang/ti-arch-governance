@@ -1,4 +1,10 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  JUDGE,
+  type Judge,
+  type JudgeAnswer,
+  type JudgeInput,
+} from '../../src/modules/advisor/application/judge.js'
 import { InlineRunner } from '../../src/modules/advisor/infrastructure/inline-runner.js'
 import {
   type Script,
@@ -23,6 +29,7 @@ type Claim = {
   changedSince: boolean
   grounded: boolean
   removed?: { ref: string; reason: string | null }[]
+  support?: { probability: number; level: string } | null
 }
 type Request = {
   id: string
@@ -901,6 +908,156 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
       expect(
         ((await call('get', '/advisor/status', delivery).expect(200)).body as { enabled: boolean }).enabled,
       ).toBe(true)
+    })
+  })
+
+  describe('011 보정 판정: 인용 뒷받침(US1)·범위 신뢰도(US2)', () => {
+    type Judged = Request & {
+      areas: string[]
+      proposedScope:
+        | (Request['proposedScope'] & {
+            judgment?: { autoConfirmed: boolean; confidence: number; agrees: boolean; model: string }
+          })
+        | null
+      advice:
+        | (NonNullable<Request['advice']> & {
+            support: { judged: number; weak: number; check: number } | null
+          })
+        | null
+    }
+    let judge: Judge
+    let asked: JudgeInput[]
+    /** 질문 꼴대로 답하는 가짜 판정(scripted 환경의 NoJudge를 대신, JudgeGate는 그대로) */
+    const fake = (scope: { division: number; project: number }, support = 0.05) =>
+      vi.spyOn(judge, 'judge').mockImplementation((input) => {
+        asked.push(input)
+        const answers = Object.fromEntries(
+          Object.entries(input.questions).map(([name, q]): [string, JudgeAnswer] => {
+            if (q.type === 'choice') {
+              const choice = name === 'division' ? 'FIN' : 'NGB'
+              const confidence = name === 'division' ? scope.division : scope.project
+              return [name, { type: 'choice', choice, confidence, probabilities: { [choice]: confidence } }]
+            }
+            if (name.startsWith('area_'))
+              return [name, { type: 'noul', noul: name === 'area_TA' ? 0.92 : 0.1 }]
+            return [name, { type: 'noul', noul: support }]
+          }),
+        )
+        return Promise.resolve({ model: 'jev-test', answers, inputTokens: 100, latencyMs: 7 })
+      })
+
+    beforeAll(() => {
+      judge = t.app.get<Judge>(JUDGE)
+    })
+    beforeEach(async () => {
+      asked = []
+      vi.restoreAllMocks()
+      vi.spyOn(judge, 'available').mockReturnValue(true)
+      await ownerDb().aiSettings.update({
+        where: { id: 1 },
+        data: { judgeClaims: true, judgeScope: true },
+      })
+    })
+    afterAll(() => vi.restoreAllMocks())
+
+    it('신뢰도가 높고 제안과 같으면 범위 확인 없이 조사하고, 영역을 칩으로, 반대 근거는 근거 약함으로 남긴다', async () => {
+      fake({ division: 0.97, project: 0.95 })
+      const { id } = await ask(delivery, { requirement: `${REQ} 판정 자동` })
+      const done = (await read(delivery, id)) as Judged
+      expect(done.status).toBe('completed')
+      expect(done.project).toMatchObject({ code: 'NGB' })
+      expect(done.proposedScope?.judgment).toMatchObject({
+        autoConfirmed: true,
+        agrees: true,
+        confidence: 0.95,
+      })
+      expect(done.areas).toEqual(['TA'])
+      const judged = Object.values(done.advice?.sections ?? {})
+        .flat()
+        .filter((c) => c.support)
+      expect(judged.length).toBeGreaterThan(0)
+      expect(judged[0]?.support).toMatchObject({ probability: 0.05, level: 'weak' })
+      expect(done.advice?.support).toMatchObject({ weak: judged.length, check: 0 })
+      // 근거 확인률(007)은 그대로
+      expect(done.advice?.citationVerified).toBeGreaterThan(0)
+
+      const scope = asked.find((a) => a.purpose === 'scope')
+      expect(JSON.stringify(scope?.state)).toContain('[가림:전화]')
+      expect(JSON.stringify(scope?.state)).not.toContain('010-1234-5678')
+      const rows = await ownerDb().aiJudgment.findMany({ where: { targetId: id } })
+      expect(rows.map((r) => r.feature).sort()).toEqual(['claims', 'scope'])
+      const audits = await ownerDb().auditEntry.findMany({
+        where: { action: 'advisor.judged', targetId: id },
+      })
+      expect(audits).toHaveLength(2)
+      expect(JSON.stringify(audits.map((a) => a.after))).not.toContain('정산 배치')
+      expect(
+        await ownerDb().auditEntry.count({ where: { action: 'advisor.scope_auto_confirmed', targetId: id } }),
+      ).toBe(1)
+
+      const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)
+      const metrics = (await call('get', `/admin/ai/metrics?from=${today}&to=${today}`, admin).expect(200))
+        .body as {
+        judgments: { calls: number; byFeature: { feature: string; calls: number; inputTokens: number }[] }
+      }
+      expect(metrics.judgments.calls).toBeGreaterThanOrEqual(2)
+      expect(metrics.judgments.byFeature.find((f) => f.feature === 'scope')).toMatchObject({
+        inputTokens: 100,
+      })
+    })
+
+    it('신뢰도가 낮으면 기존처럼 범위를 묻고 신뢰도를 함께 보인다', async () => {
+      fake({ division: 0.97, project: 0.55 }, 0.9)
+      const { id } = await ask(delivery, { requirement: `${REQ} 판정 낮음` })
+      const r = (await read(delivery, id)) as Judged
+      expect(r.status).toBe('awaiting_scope')
+      expect(r.proposedScope?.judgment).toMatchObject({ autoConfirmed: false, confidence: 0.55 })
+    })
+
+    it('스위치를 끄거나 부문 전송을 막으면 판정하지 않는다', async () => {
+      fake({ division: 0.99, project: 0.99 })
+      await ownerDb().aiSettings.update({ where: { id: 1 }, data: { judgeScope: false } })
+      const off = await ask(delivery, { requirement: `${REQ} 스위치 꺼짐` })
+      expect((await read(delivery, off.id)).status).toBe('awaiting_scope')
+      expect(asked.filter((a) => a.purpose === 'scope')).toHaveLength(0)
+
+      await ownerDb().aiSettings.update({ where: { id: 1 }, data: { judgeScope: true } })
+      const fin = await ownerDb().division.findUniqueOrThrow({ where: { code: 'FIN' } })
+      await ownerDb().aiDivisionPolicy.create({
+        data: { divisionId: fin.id, externalTransfer: false, updatedBy: admin.id },
+      })
+      const blocked = await ask(delivery, { requirement: `${REQ} 전송 막힘` })
+      expect((await read(delivery, blocked.id)).status).toBe('awaiting_scope')
+      expect(asked.filter((a) => a.purpose === 'scope')).toHaveLength(0)
+    })
+
+    it('관리자는 기능별 판정을 켜고 끄며, 키 여부를 본다', async () => {
+      const view = (await call('get', '/admin/ai/settings', admin).expect(200)).body as {
+        etag: string
+        judgeAvailable: boolean
+        judgeClaims: boolean
+      }
+      expect(view).toMatchObject({ judgeAvailable: true, judgeClaims: true })
+      const updated = (
+        await call('put', '/admin/ai/settings', admin)
+          .set('If-Match', view.etag)
+          .send({ judgeClaims: false, judgeCompliance: false })
+          .expect(200)
+      ).body as { judgeClaims: boolean; judgeCompliance: boolean; judgeScope: boolean }
+      expect(updated).toMatchObject({ judgeClaims: false, judgeCompliance: false, judgeScope: true })
+      await call('put', '/admin/ai/settings', admin)
+        .set('If-Match', view.etag)
+        .send({ judgeClaims: true })
+        .expect(409)
+      const audit = await ownerDb().auditEntry.findFirstOrThrow({
+        where: { action: 'advisor.settings_updated' },
+        orderBy: { occurredAt: 'desc' },
+      })
+      expect(audit.after).toMatchObject({ judgeClaims: false, judgeCompliance: false })
+      await ownerDb().aiSettings.update({
+        where: { id: 1 },
+        data: { judgeClaims: true, judgeCompliance: true },
+      })
     })
   })
 

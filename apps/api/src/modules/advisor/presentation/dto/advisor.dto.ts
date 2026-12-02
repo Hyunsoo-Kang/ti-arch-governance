@@ -159,11 +159,52 @@ export class AiProgressDto {
   @ApiProperty({ type: String, nullable: true }) lastTool: string | null
 }
 
+export class ScopeChoiceDto {
+  @ApiProperty() code: string
+  @ApiProperty({ description: '0~1' }) confidence: number
+}
+
+export class ScopeProjectChoiceDto {
+  @ApiProperty({ description: '프로젝트 코드, new(새 프로젝트), none(특정 프로젝트 없음)' }) choice: string
+  @ApiProperty({ description: '0~1' }) confidence: number
+}
+
+export class ScopeAreasDto {
+  @ApiProperty() AA: number
+  @ApiProperty() TA: number
+  @ApiProperty() DA: number
+}
+
+export class ScopeJudgmentDto {
+  @ApiProperty({ description: '판정 모델 판' }) model: string
+  @ApiProperty({ type: ScopeChoiceDto }) division: ScopeChoiceDto
+  @ApiProperty({ type: ScopeProjectChoiceDto }) project: ScopeProjectChoiceDto
+  @ApiProperty({ type: ScopeAreasDto, description: '영역별 필요 확률' }) areas: ScopeAreasDto
+  @ApiProperty({ description: '부문·프로젝트 신뢰도 중 낮은 쪽' }) confidence: number
+  @ApiProperty({ description: '판정이 AI 제안과 같음' }) agrees: boolean
+  @ApiProperty({ description: '신뢰도가 높아 범위 확인을 건너뜀' }) autoConfirmed: boolean
+}
+
 export class ProposedScopeDto {
   @ApiProperty() divisionCode: string
   @ApiProperty({ type: String, nullable: true }) projectCode: string | null
   @ApiProperty({ type: String, nullable: true }) newProjectName: string | null
   @ApiProperty() reason: string
+  @ApiPropertyOptional({ type: ScopeJudgmentDto, description: '011 범위 신뢰도(판정이 있을 때만)' })
+  judgment?: ScopeJudgmentDto
+}
+
+export class SupportDto {
+  @ApiProperty({ description: '인용 내용이 주장을 뒷받침할 확률(0~1)' }) probability: number
+  @ApiProperty({ enum: ['supported', 'check', 'weak'], enumName: 'SupportLevel' }) level:
+    'supported' | 'check' | 'weak'
+  @ApiProperty({ description: '판정 모델 판' }) model: string
+}
+
+export class SupportSummaryDto {
+  @ApiProperty({ description: '판정한 주장 수' }) judged: number
+  @ApiProperty({ description: '근거 약함' }) weak: number
+  @ApiProperty({ description: '확인 필요' }) check: number
 }
 
 export class ClaimCitationDto {
@@ -171,6 +212,8 @@ export class ClaimCitationDto {
   @ApiProperty({ enum: ['verified', 'superseded'] }) verdict: 'verified' | 'superseded'
   @ApiProperty({ type: Number, nullable: true }) currentVersionNo: number | null
   @ApiProperty({ type: String, nullable: true }) title: string | null
+  @ApiProperty({ type: Number, nullable: true, description: '011 뒷받침 확률(판정 없으면 null)' })
+  support: number | null
 }
 
 export class BaselineVerdictDto {
@@ -211,6 +254,8 @@ export class ClaimDto {
   @ApiProperty() changedSince: boolean
   @ApiProperty({ type: [SourceRefDto] }) sourceRefs: SourceRefDto[]
   @ApiProperty() grounded: boolean
+  @ApiProperty({ type: SupportDto, nullable: true, description: '011 인용 뒷받침(판정 없으면 null)' })
+  support: SupportDto | null
 }
 
 export class AdviceSectionsDto {
@@ -228,6 +273,12 @@ export class AdviceViewDto {
   @ApiProperty() citationTotal: number
   @ApiProperty() citationVerified: number
   @ApiProperty() citationRemoved: number
+  @ApiProperty({
+    type: SupportSummaryDto,
+    nullable: true,
+    description: '011 인용 뒷받침 요약(판정 없으면 null)',
+  })
+  support: SupportSummaryDto | null
   @ApiProperty({ type: AdviceSectionsDto }) sections: AdviceSectionsDto
 }
 
@@ -254,6 +305,8 @@ export class AiRequestDto extends AiRequestSummaryDto {
   failure: string | null
   @ApiProperty({ type: AiProgressDto }) progress: AiProgressDto
   @ApiProperty({ type: ProposedScopeDto, nullable: true }) proposedScope: ProposedScopeDto | null
+  @ApiProperty({ enum: AREAS, isArray: true, description: '관심 영역(요청자 지정 또는 판정)' })
+  areas: string[]
   @ApiProperty({ description: '가린 요구사항(요청자·감사자만)' }) requirement: string
   @ApiProperty({ type: RedactionsDto }) redactions: RedactionsDto
   @ApiProperty({ type: AiSystemRefDto, nullable: true }) system: AiSystemRefDto | null
@@ -452,6 +505,11 @@ export class AiSettingsDto {
   @ApiProperty() dailyLimit: number
   @ApiProperty({ description: '사용자별 하루 채팅 질문 수(008 FR-023)' }) chatDailyLimit: number
   @ApiProperty({ description: 'AI 배치 사용(009 FR-016)' }) layoutEnabled: boolean
+  @ApiProperty({ description: '011 인용 뒷받침 판정' }) judgeClaims: boolean
+  @ApiProperty({ description: '011 범위 신뢰도 판정' }) judgeScope: boolean
+  @ApiProperty({ description: '011 ADR 점검 항목별 점수' }) judgeAdrCheck: boolean
+  @ApiProperty({ description: '011 컴플라이언스 사전 판정' }) judgeCompliance: boolean
+  @ApiProperty({ description: '판정 키(TYPESAFE_API_KEY)가 있어 판정을 쓸 수 있음' }) judgeAvailable: boolean
   @ApiProperty({ type: [String], description: '키가 있는 제공자' }) configuredProviders: string[]
   @ApiProperty({ type: [AiDivisionPolicyDto] }) divisions: AiDivisionPolicyDto[]
   @ApiProperty() etag: string
@@ -496,6 +554,22 @@ export class UpdateAiSettingsDto {
   @IsOptional()
   @IsBoolean()
   layoutEnabled?: boolean
+  @ApiPropertyOptional({ description: '011 인용 뒷받침 판정' })
+  @IsOptional()
+  @IsBoolean()
+  judgeClaims?: boolean
+  @ApiPropertyOptional({ description: '011 범위 신뢰도 판정' })
+  @IsOptional()
+  @IsBoolean()
+  judgeScope?: boolean
+  @ApiPropertyOptional({ description: '011 ADR 점검 항목별 점수' })
+  @IsOptional()
+  @IsBoolean()
+  judgeAdrCheck?: boolean
+  @ApiPropertyOptional({ description: '011 컴플라이언스 사전 판정' })
+  @IsOptional()
+  @IsBoolean()
+  judgeCompliance?: boolean
   @ApiPropertyOptional({ type: [AiDivisionPolicyInputDto] })
   @IsOptional()
   @IsArray()
@@ -532,7 +606,26 @@ export class AiChatMetricsDto {
   @ApiProperty({ type: Number, nullable: true }) helpfulRate: number | null
 }
 
+export class AiJudgmentFeatureMetricsDto {
+  @ApiProperty({ enum: ['claims', 'scope', 'adrCheck', 'compliance'] }) feature: string
+  @ApiProperty() calls: number
+  @ApiProperty() failed: number
+  @ApiProperty({ type: Number, nullable: true }) avgMs: number | null
+  @ApiProperty({ type: Number, nullable: true }) p95Ms: number | null
+  @ApiProperty() inputTokens: number
+}
+
+export class AiJudgmentMetricsDto {
+  @ApiProperty() calls: number
+  @ApiProperty() failureRate: number
+  @ApiProperty({ type: Number, nullable: true }) p95Ms: number | null
+  @ApiProperty() inputTokens: number
+  @ApiProperty({ type: [AiJudgmentFeatureMetricsDto] }) byFeature: AiJudgmentFeatureMetricsDto[]
+}
+
 export class AiMetricsDto {
+  @ApiProperty({ type: AiJudgmentMetricsDto, description: '011 보정 판정 묶음' })
+  judgments: AiJudgmentMetricsDto
   @ApiProperty({ type: AiChatMetricsDto, description: '채팅 묶음(008 FR-025)' }) chat: AiChatMetricsDto
   @ApiProperty({ type: () => AiLayoutMetricsDto, description: 'AI 배치 묶음(009 FR-017)' })
   layout: AiLayoutMetricsDto

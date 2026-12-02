@@ -28,6 +28,7 @@ const claim = (key: string, section: SurfaceClaim['section']): SurfaceClaim => (
   changedSince: false,
   sourceRefs: [],
   grounded: true,
+  support: null,
 })
 
 const data: SurfaceData = {

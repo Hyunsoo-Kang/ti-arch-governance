@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
+import { SupportDto, SupportSummaryDto } from './advisor.dto.js'
 import {
   ArrayMaxSize,
   IsArray,
@@ -103,6 +104,7 @@ export class ChatCitationDto {
   removedReason?: string
   @ApiPropertyOptional() currentVersionNo?: number
   @ApiPropertyOptional() title?: string
+  @ApiPropertyOptional({ description: '011 뒷받침 확률(0~1)' }) support?: number
 }
 
 export class ChatTechnologyVerdictDto {
@@ -122,6 +124,8 @@ export class ChatBlockDto {
   @ApiProperty() opinion: boolean
   @ApiProperty() grounded: boolean
   @ApiProperty({ type: [ChatTechnologyVerdictDto] }) technologyVerdicts: ChatTechnologyVerdictDto[]
+  @ApiPropertyOptional({ type: () => SupportDto, description: '011 인용 뒷받침(판정 있을 때만)' })
+  support?: SupportDto
 }
 
 export class ChatAnswerStatsDto {
@@ -134,6 +138,8 @@ export class ChatAnswerDto {
   @ApiProperty({ enum: ['chat@1'] }) schema: string
   @ApiProperty({ type: [ChatBlockDto] }) blocks: ChatBlockDto[]
   @ApiProperty({ type: ChatAnswerStatsDto }) stats: ChatAnswerStatsDto
+  @ApiPropertyOptional({ type: () => SupportSummaryDto, description: '011 인용 뒷받침 요약(판정 있을 때만)' })
+  support?: SupportSummaryDto
 }
 
 export class ChatTechnologyFactDto {

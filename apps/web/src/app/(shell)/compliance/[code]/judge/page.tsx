@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { JudgmentEditor } from '@/features/compliance/judgment-editor'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../../admin/admin-heading'
+import { aiEnabled } from '../../../advisor/ai-status'
 import { adrOptions } from '../../../adrs/adr-options'
 import { BackToDetail, latestVersion } from '../self-check/editor-route'
 
@@ -13,7 +14,7 @@ export default async function JudgePage({ params }: { params: Promise<{ code: st
     adrOptions(),
     getTranslations('compliance.editor.pages'),
   ])
-  const found = await latestVersion(code)
+  const [found, ai] = await Promise.all([latestVersion(code), aiEnabled()])
   if (!found) notFound()
   const { detail, version } = found
   if (!version) redirect(`/compliance/${code}`)
@@ -32,6 +33,7 @@ export default async function JudgePage({ params }: { params: Promise<{ code: st
           initial={version}
           categories={categories}
           canJudge={detail.permissions?.judge ?? false}
+          aiEnabled={ai}
         />
       </div>
     </main>

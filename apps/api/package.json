@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch --import @swc-node/register/esm-register --env-file-if-exists=.env.local src/main.ts",
+    "dev": "node --watch --use-system-ca --import @swc-node/register/esm-register --env-file-if-exists=.env.local src/main.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
