@@ -8,26 +8,39 @@ import { AdminHeading } from '../../admin/admin-heading'
 import { getMe } from '../../me'
 import { manageableDivisions } from '../manageable'
 
+/** 프로젝트 허브(012 US2) */
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, api, me, t] = await Promise.all([params, serverApi(), getMe(), getTranslations('projects')])
-  const { data: project } = await api.GET('/api/v1/projects/{id}', { params: { path: { id } } })
-  if (!project) notFound()
-  const { data: divisions } = await api.GET('/api/v1/divisions')
+  const [{ data: overview }, { data: divisions }] = await Promise.all([
+    api.GET('/api/v1/projects/{id}/overview', { params: { path: { id } } }),
+    api.GET('/api/v1/divisions'),
+  ])
+  if (!overview) notFound()
+  const { project } = overview
   const manageable = manageableDivisions(
     me,
     (divisions ?? []).map((d) => ({ code: d.code, name: d.name })),
   )
   const canEdit = manageable.some((d) => d.code === project.division)
+  const inDivision = me.roles.some((r) => r.division?.code === project.division)
+  const canCreateAdr =
+    inDivision && (me.permissions.includes('adr.create') || me.permissions.includes('adr.propose'))
+  const canCreateReview = inDivision && me.permissions.includes('review.create')
   return (
     <main>
       <AdminHeading
         eyebrow={`${project.divisionName} / ${project.code}`}
         image={HERO.projectDetail}
+        compact
+        wrapTitle
         title={project.name}
-        lead={t('detail.lead', { n: project.systems.length })}
+        lead={t('detail.lead', {
+          phase: t(`phase.${project.phase}`),
+          n: project.systems.length,
+        })}
         action={canEdit ? <EditProjectButton project={project} divisions={manageable} /> : null}
       />
-      <ProjectDetail project={project} />
+      <ProjectDetail overview={overview} canCreateAdr={canCreateAdr} canCreateReview={canCreateReview} />
     </main>
   )
 }

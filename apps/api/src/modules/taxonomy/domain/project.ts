@@ -9,6 +9,21 @@ export const PROJECT_DESCRIPTION_MAX = 500
 
 export type ProjectStatus = 'active' | 'closed'
 
+/** 012 프로젝트 단계(spec FR-001). 순서가 진행 방향이다 */
+export const PROJECT_PHASES = [
+  'planning',
+  'analysis',
+  'design',
+  'build',
+  'test',
+  'transition',
+  'operation',
+] as const
+export type ProjectPhase = (typeof PROJECT_PHASES)[number]
+
+/** data-model ProjectGatePlan: 게이트 수만큼이면 충분하다 */
+export const PROJECT_GATE_PLAN_MAX = 20
+
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 const invalid = (field: string, message: string) =>

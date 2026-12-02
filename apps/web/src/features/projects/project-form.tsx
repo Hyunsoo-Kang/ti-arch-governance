@@ -1,5 +1,6 @@
 'use client'
 
+import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -14,12 +15,67 @@ import { Alert, Field, Input } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { SystemCombobox } from '@/shared/ui/system-combobox'
+import { PROJECT_PHASES, type ProjectPhase } from './project-filters'
 
 type Project = Schemas['ProjectDto']
 type DivisionCode = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'
 export type ProjectDivisionOption = { code: DivisionCode; name: string }
 
 const CODE = /^[A-Z0-9][A-Z0-9-]{1,19}$/
+const NONE = '__none__'
+
+/** 리드 아키텍트·PM 고르기(012 FR-002): 그 부문 후보에서 고르거나 지정하지 않는다 */
+function MemberSelect({
+  label,
+  role,
+  division,
+  value,
+  onChange,
+}: {
+  label: string
+  role: 'lead' | 'pm'
+  division: DivisionCode | undefined
+  value: { id: string; name: string } | null
+  onChange: (value: { id: string; name: string } | null) => void
+}) {
+  const t = useTranslations('projects.form')
+  const candidates = useQuery({
+    queryKey: ['project-member-candidates', division, role],
+    enabled: division !== undefined,
+    staleTime: 60_000,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/projects/member-candidates', {
+          params: { query: { division: division ?? 'FIN', role } },
+        }),
+      ),
+  })
+  const options = (candidates.data ?? []).map((u) => ({
+    value: u.id,
+    label: u.name,
+    adornment: <span className="ml-auto text-[11px] text-muted">{u.team}</span>,
+  }))
+  if (value && !options.some((o) => o.value === value.id))
+    options.unshift({ value: value.id, label: value.name, adornment: <span /> })
+  return (
+    <SpringDropdown
+      label={label}
+      placeholder={division ? t('memberPlaceholder') : t('divisionFirst')}
+      disabled={division === undefined}
+      value={value?.id ?? NONE}
+      maxRows={6}
+      options={[{ value: NONE, label: t('memberNone') }, ...options]}
+      onChange={(id) => {
+        if (id === NONE) {
+          onChange(null)
+          return
+        }
+        const picked = options.find((o) => o.value === id)
+        onChange(picked ? { id, name: picked.label } : null)
+      }}
+    />
+  )
+}
 
 /** 프로젝트 등록·고치기(007 FR-030). 부문은 등록할 때만 고른다 */
 export function ProjectForm({
@@ -49,6 +105,19 @@ export function ProjectForm({
   const [startsOn, setStartsOn] = useState(project?.startsOn ?? '')
   const [endsOn, setEndsOn] = useState(project?.endsOn ?? '')
   const [systems, setSystems] = useState(project?.systems.map((s) => ({ id: s.id, name: s.name })) ?? [])
+  const [phase, setPhase] = useState<ProjectPhase>(project?.phase ?? 'planning')
+  type Member = { id: string; name: string } | null
+  const [lead, setLead] = useState<Member>(project?.leadArchitect ?? null)
+  const [pm, setPm] = useState<Member>(project?.pm ?? null)
+  const [plan, setPlan] = useState<Record<string, string>>(
+    Object.fromEntries((project?.gatePlan ?? []).map((g) => [g.gateId, g.dueOn])),
+  )
+  const gates = useQuery({
+    queryKey: ['review-gates'],
+    staleTime: 60_000,
+    queryFn: () => unwrap(api.GET('/api/v1/review-gates')),
+  })
+  const tp = useTranslations('projects.phase')
   const [touched, setTouched] = useState(false)
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -74,6 +143,12 @@ export function ProjectForm({
         startsOn: startsOn || null,
         endsOn: endsOn || null,
         systemIds: systems.map((s) => s.id),
+        phase,
+        leadArchitectId: lead?.id ?? null,
+        pmId: pm?.id ?? null,
+        gatePlan: Object.entries(plan)
+          .filter(([, dueOn]) => dueOn)
+          .map(([gateId, dueOn]) => ({ gateId, dueOn })),
       }
       const saved = editing
         ? await unwrap(
@@ -126,7 +201,11 @@ export function ProjectForm({
                 value={division}
                 error={divisionError}
                 options={divisions.map((d) => ({ value: d.code, label: d.name }))}
-                onChange={setDivision}
+                onChange={(next) => {
+                  setDivision(next)
+                  setLead(null)
+                  setPm(null)
+                }}
               />
             )}
             <div className="grid gap-4 sm:grid-cols-[9rem_1fr]">
@@ -152,6 +231,28 @@ export function ProjectForm({
                   />
                 )}
               </Field>
+            </div>
+            <SpringDropdown
+              label={t('phase')}
+              placeholder={t('phase')}
+              value={phase}
+              maxRows={7}
+              options={PROJECT_PHASES.map((p, i) => ({
+                value: p,
+                label: tp(p),
+                adornment: <span className="ml-auto font-mono text-[11px] text-muted">{i + 1}/7</span>,
+              }))}
+              onChange={setPhase}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <MemberSelect
+                label={t('lead')}
+                role="lead"
+                division={division}
+                value={lead}
+                onChange={setLead}
+              />
+              <MemberSelect label={t('pm')} role="pm" division={division} value={pm} onChange={setPm} />
             </div>
             <label className="flex flex-col gap-1.5 text-sm font-bold">
               {t('description')}
@@ -192,6 +293,29 @@ export function ProjectForm({
               <p className="-mt-0.5 text-xs text-muted">{t('systemsHint')}</p>
               <SystemCombobox value={systems} onChange={setSystems} divisions={divisions} max={50} />
             </div>
+            {(gates.data ?? []).some((g) => g.active) ? (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="text-sm font-bold text-foreground">{t('gatePlan')}</legend>
+                <p className="-mt-0.5 text-xs text-muted">{t('gatePlanHint')}</p>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {(gates.data ?? [])
+                    .filter((g) => g.active || plan[g.id])
+                    .map((g) => (
+                      <Field key={g.id} label={g.name}>
+                        {(props) => (
+                          <Input
+                            {...props}
+                            type="date"
+                            value={plan[g.id] ?? ''}
+                            onChange={(event) => setPlan((p) => ({ ...p, [g.id]: event.target.value }))}
+                            className="font-mono"
+                          />
+                        )}
+                      </Field>
+                    ))}
+                </div>
+              </fieldset>
+            ) : null}
             {error ? <Alert tone="error">{error}</Alert> : null}
             <div className="flex justify-end gap-2 pt-1">
               <Dialog.Close asChild>

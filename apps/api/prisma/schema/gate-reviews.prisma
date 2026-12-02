@@ -48,6 +48,7 @@ model ReviewGate {
   checklists    ReviewChecklistVersion[]
   approvalLines ReviewApprovalLineVersion[]
   reviews       Review[]
+  projectPlans  ProjectGatePlan[]
 
   @@map("review_gate")
 }

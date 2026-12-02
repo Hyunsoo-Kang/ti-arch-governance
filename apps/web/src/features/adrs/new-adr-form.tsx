@@ -24,10 +24,13 @@ export function NewAdrForm({
   writable: architect,
   proposer,
   divisions,
+  initialProject = null,
 }: {
   writable: Partial<Record<Area, { common: boolean; divisions: ScopeCode[] }>>
   proposer: { common: boolean; divisions: ScopeCode[] } | null
   divisions: DivisionOption[]
+  /** 012 FR-008: 프로젝트 허브에서 왔을 때 미리 고른 프로젝트(`{부문}/{코드}`) */
+  initialProject?: string | null
 }) {
   const t = useTranslations('adrs.new')
   const ts = useTranslations('adrs.editor.scope')
@@ -37,15 +40,21 @@ export function NewAdrForm({
   const problem = useProblemMessage()
   const router = useRouter()
   const areas = AREAS.filter((a) => writable[a])
-  const [area, setArea] = useState<Area>(areas[0] ?? 'TA')
+  const presetDivision = initialProject?.split('/')[0] as ScopeCode | undefined
+  const [area, setArea] = useState<Area>(
+    areas.find((a) => presetDivision && writable[a]?.divisions.includes(presetDivision)) ?? areas[0] ?? 'TA',
+  )
   const allowed = writable[area] ?? { common: false, divisions: [] }
+  const preset = presetDivision && allowed.divisions.includes(presetDivision) ? presetDivision : null
   const initialScope = (): Scope =>
-    allowed.divisions.length > 0
-      ? { kind: 'divisions', codes: [allowed.divisions[0] as ScopeCode] }
-      : { kind: 'common' }
+    preset
+      ? { kind: 'divisions', codes: [preset] }
+      : allowed.divisions.length > 0
+        ? { kind: 'divisions', codes: [allowed.divisions[0] as ScopeCode] }
+        : { kind: 'common' }
   const [scope, setScope] = useState<Scope>(initialScope)
   const [name, setName] = useState('')
-  const [projectCode, setProjectCode] = useState<string | null>(null)
+  const [projectCode, setProjectCode] = useState<string | null>(preset ? (initialProject ?? null) : null)
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
   const codes = scope.kind === 'divisions' ? scope.codes : []

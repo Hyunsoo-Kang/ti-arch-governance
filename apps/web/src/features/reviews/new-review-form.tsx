@@ -230,11 +230,14 @@ export function NewReviewForm({
   gates,
   systemDivisions,
   initialSystem,
+  initialProject = null,
   tips,
 }: {
   gates: GateOption[]
   systemDivisions: { code: DivisionCode; name: string }[]
   initialSystem: SystemRef | null
+  /** 012 FR-008: 프로젝트 허브에서 왔을 때 미리 고른 프로젝트(`{부문}/{코드}`) */
+  initialProject?: string | null
   tips: string[]
 }) {
   const t = useTranslations('reviews.new')
@@ -245,7 +248,7 @@ export function NewReviewForm({
   const [cycleName, setCycleName] = useState('')
   const [range, setRange] = useState<{ start: string; end: string }>({ start: '', end: '' })
   const [gateId, setGateId] = useState<string | null>(null)
-  const [projectCode, setProjectCode] = useState<string | null>(null)
+  const [projectCode, setProjectCode] = useState<string | null>(initialProject)
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
   const [existing, setExisting] = useState<string | null>(null)

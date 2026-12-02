@@ -3,6 +3,7 @@ import { Type } from 'class-transformer'
 import {
   ArrayMaxSize,
   IsArray,
+  ValidateNested,
   IsIn,
   IsInt,
   IsOptional,
@@ -15,6 +16,7 @@ import {
   ValidateIf,
 } from 'class-validator'
 import { DIVISION_CODES } from '../../../../shared/authz/index.js'
+import { PROJECT_GATE_PLAN_MAX, PROJECT_PHASES } from '../../domain/project.js'
 
 const STATUSES = ['active', 'closed'] as const
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -33,20 +35,30 @@ export class ProjectSystemDto {
   @ApiProperty({ enum: DIVISION_CODES, enumName: 'DivisionCode' }) division: string
 }
 
+export class ProjectMemberDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty() name: string
+  @ApiProperty() active: boolean
+}
+
+export class ProjectGatePlanDto {
+  @ApiProperty({ format: 'uuid' }) gateId: string
+  @ApiProperty() gateName: string
+  @ApiProperty({ format: 'date' }) dueOn: string
+}
+
 export class ProjectDto extends ProjectRefDto {
   @ApiProperty() divisionName: string
   @ApiProperty({ type: String, nullable: true }) description: string | null
   @ApiProperty({ type: String, format: 'date', nullable: true }) startsOn: string | null
   @ApiProperty({ type: String, format: 'date', nullable: true }) endsOn: string | null
+  @ApiProperty({ enum: PROJECT_PHASES, enumName: 'ProjectPhase', description: '012 단계' }) phase: string
+  @ApiProperty({ type: ProjectMemberDto, nullable: true }) leadArchitect: ProjectMemberDto | null
+  @ApiProperty({ type: ProjectMemberDto, nullable: true }) pm: ProjectMemberDto | null
+  @ApiProperty({ type: [ProjectGatePlanDto], description: '게이트별 계획 기한(게이트 순서)' })
+  gatePlan: ProjectGatePlanDto[]
   @ApiProperty({ type: [ProjectSystemDto] }) systems: ProjectSystemDto[]
   @ApiProperty({ description: '수정 시 If-Match' }) etag: string
-}
-
-export class ProjectPageDto {
-  @ApiProperty({ type: [ProjectDto] }) items: ProjectDto[]
-  @ApiProperty() total: number
-  @ApiProperty() page: number
-  @ApiProperty() limit: number
 }
 
 export class ProjectQueryDto {
@@ -82,7 +94,46 @@ export class ProjectQueryDto {
   limit?: number
 }
 
+export class ProjectGatePlanInputDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  gateId: string
+
+  @ApiProperty({ format: 'date' })
+  @Matches(DATE)
+  dueOn: string
+}
+
 class ProjectFieldsDto {
+  @ApiPropertyOptional({ enum: PROJECT_PHASES, enumName: 'ProjectPhase' })
+  @IsOptional()
+  @IsIn(PROJECT_PHASES)
+  phase?: (typeof PROJECT_PHASES)[number]
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String, description: '리드 아키텍트' })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  leadArchitectId?: string | null
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String, description: 'PM' })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  pmId?: string | null
+
+  @ApiPropertyOptional({
+    type: [ProjectGatePlanInputDto],
+    maxItems: PROJECT_GATE_PLAN_MAX,
+    description: '게이트별 계획 기한. 주면 통째로 바꾼다',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PROJECT_GATE_PLAN_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => ProjectGatePlanInputDto)
+  gatePlan?: ProjectGatePlanInputDto[]
+
   @ApiPropertyOptional({ maxLength: 500, nullable: true, type: String })
   @IsOptional()
   @ValidateIf((_, v) => v !== null)

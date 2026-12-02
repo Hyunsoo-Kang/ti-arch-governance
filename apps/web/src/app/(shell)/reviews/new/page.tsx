@@ -20,6 +20,10 @@ export default async function NewReviewPage({
   if (!me.permissions.includes('review.create')) return <AdminForbidden message={t('forbidden')} />
   const systemId = typeof query['systemId'] === 'string' ? query['systemId'] : null
   const systemName = typeof query['systemName'] === 'string' ? query['systemName'] : null
+  const project =
+    typeof query['project'] === 'string' && /^[A-Z]+\/[A-Z0-9-]+$/.test(query['project'])
+      ? query['project']
+      : null
   return (
     <main>
       <AdminHeading eyebrow={t('eyebrow')} image={HERO.reviewNew} title={t('title')} lead={t('lead')} />
@@ -37,6 +41,7 @@ export default async function NewReviewPage({
             }))}
           systemDivisions={systemDivisions}
           initialSystem={systemId && systemName ? { id: systemId, name: systemName } : null}
+          initialProject={project}
           tips={t.raw('tips') as string[]}
         />
       </div>

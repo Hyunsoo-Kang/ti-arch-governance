@@ -25,8 +25,15 @@ export { SystemRefDto } from './presentation/dto/system.dto.js'
 export {
   ProjectService,
   projectEtag,
+  type ProjectInput,
   type ProjectRefView,
   type ProjectView,
 } from './application/project.service.js'
-export { ProjectRefDto } from './presentation/dto/project.dto.js'
-export { parseProjectKey, projectKey } from './domain/project.js'
+export {
+  CreateProjectDto,
+  ProjectDto,
+  ProjectQueryDto,
+  ProjectRefDto,
+  UpdateProjectDto,
+} from './presentation/dto/project.dto.js'
+export { PROJECT_PHASES, parseProjectKey, projectKey, type ProjectPhase } from './domain/project.js'

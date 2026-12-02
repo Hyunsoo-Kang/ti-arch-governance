@@ -77,10 +77,12 @@ model User {
   createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
-  team        Team             @relation(fields: [teamId], references: [id])
-  identities  AuthIdentity[]
-  sessions    Session[]
-  assignments RoleAssignment[] @relation("assignee")
+  team            Team             @relation(fields: [teamId], references: [id])
+  identities      AuthIdentity[]
+  sessions        Session[]
+  assignments     RoleAssignment[] @relation("assignee")
+  projectsLed     Project[]        @relation("project_lead_architect")
+  projectsManaged Project[]        @relation("project_pm")
 
   @@map("app_user")
 }

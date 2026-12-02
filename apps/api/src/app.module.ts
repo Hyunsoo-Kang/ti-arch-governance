@@ -9,6 +9,7 @@ import { ComplianceModule } from './modules/compliance/index.js'
 import { DecisionsModule } from './modules/decisions/index.js'
 import { GateReviewsModule } from './modules/gate-reviews/index.js'
 import { PrinciplesModule } from './modules/principles/index.js'
+import { ProjectsModule } from './modules/projects/index.js'
 import { SearchModule } from './modules/search/index.js'
 import { TaxonomyModule } from './modules/taxonomy/index.js'
 import { UsersModule } from './modules/users/index.js'
@@ -42,6 +43,7 @@ import { TraceMiddleware } from './shared/request-context/trace.middleware.js'
     GateReviewsModule,
     ComplianceModule,
     AdvisorModule,
+    ProjectsModule,
   ],
 })
 export class AppModule implements NestModule {

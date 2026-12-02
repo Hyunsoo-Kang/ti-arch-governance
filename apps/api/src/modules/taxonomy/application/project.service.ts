@@ -10,6 +10,8 @@ import {
   checkProjectPeriod,
   formatProjectDate,
   parseProjectDate,
+  PROJECT_GATE_PLAN_MAX,
+  type ProjectPhase,
   type ProjectStatus,
 } from '../domain/project.js'
 
@@ -21,11 +23,22 @@ export interface ProjectRefView {
   status: ProjectStatus
 }
 
+export interface ProjectMemberView {
+  id: string
+  name: string
+  active: boolean
+}
+
 export interface ProjectView extends ProjectRefView {
   divisionName: string
   description: string | null
   startsOn: string | null
   endsOn: string | null
+  phase: ProjectPhase
+  leadArchitect: ProjectMemberView | null
+  pm: ProjectMemberView | null
+  /** 게이트별 계획 기한(게이트 순서) */
+  gatePlan: { gateId: string; gateName: string; dueOn: string }[]
   systems: { id: string; name: string; division: string }[]
   etag: string
 }
@@ -46,6 +59,10 @@ export interface ProjectInput {
   endsOn?: string | null
   status?: ProjectStatus
   systemIds?: string[]
+  phase?: ProjectPhase
+  leadArchitectId?: string | null
+  pmId?: string | null
+  gatePlan?: { gateId: string; dueOn: string }[]
 }
 
 const select = {
@@ -56,8 +73,14 @@ const select = {
   startsOn: true,
   endsOn: true,
   status: true,
+  phase: true,
   version: true,
   division: { select: { code: true, name: true } },
+  leadArchitect: { select: { id: true, name: true, status: true } },
+  pm: { select: { id: true, name: true, status: true } },
+  gatePlans: {
+    select: { gateId: true, dueOn: true, gate: { select: { name: true, sortOrder: true } } },
+  },
   systems: {
     select: { system: { select: { id: true, name: true, division: { select: { code: true } } } } },
     orderBy: { system: { name: 'asc' } },
@@ -72,10 +95,17 @@ type Row = {
   startsOn: Date | null
   endsOn: Date | null
   status: ProjectStatus
+  phase: ProjectPhase
   version: number
   division: { code: string; name: string }
+  leadArchitect: { id: string; name: string; status: 'active' | 'inactive' } | null
+  pm: { id: string; name: string; status: 'active' | 'inactive' } | null
+  gatePlans: { gateId: string; dueOn: Date; gate: { name: string; sortOrder: number } }[]
   systems: { system: { id: string; name: string; division: { code: string } } }[]
 }
+
+const member = (u: { id: string; name: string; status: 'active' | 'inactive' } | null) =>
+  u ? { id: u.id, name: u.name, active: u.status === 'active' } : null
 
 export const projectEtag = (version: number): string => `"p${version}"`
 
@@ -89,6 +119,12 @@ const view = (row: Row): ProjectView => ({
   description: row.description,
   startsOn: formatProjectDate(row.startsOn),
   endsOn: formatProjectDate(row.endsOn),
+  phase: row.phase,
+  leadArchitect: member(row.leadArchitect),
+  pm: member(row.pm),
+  gatePlan: [...row.gatePlans]
+    .sort((a, b) => a.gate.sortOrder - b.gate.sortOrder)
+    .map((p) => ({ gateId: p.gateId, gateName: p.gate.name, dueOn: formatProjectDate(p.dueOn) ?? '' })),
   systems: row.systems.map(({ system }) => ({
     id: system.id,
     name: system.name,
@@ -117,9 +153,37 @@ export class ProjectService {
     actor: Subject,
     input: { q?: string; divisionCode?: string; status?: ProjectStatus; page: number; limit: number },
   ): Promise<ProjectPage> {
+    const where = this.where(actor, input)
+    const [total, rows] = await Promise.all([
+      this.db.client.project.count({ where }),
+      this.db.client.project.findMany({
+        where,
+        select,
+        orderBy: [{ status: 'asc' }, { division: { sortOrder: 'asc' } }, { code: 'asc' }],
+        skip: (input.page - 1) * input.limit,
+        take: input.limit,
+      }),
+    ])
+    return { items: rows.map(view), total, page: input.page, limit: input.limit }
+  }
+
+  /** 조건에 맞는 읽을 수 있는 프로젝트 전부(012 포트폴리오가 건강으로 정렬한 뒤 나눈다) */
+  async matching(
+    actor: Subject,
+    input: { q?: string; divisionCode?: string; status?: ProjectStatus; phase?: ProjectPhase },
+  ): Promise<ProjectView[]> {
+    const rows = await this.db.client.project.findMany({
+      where: { ...this.where(actor, input), ...(input.phase ? { phase: input.phase } : {}) },
+      select,
+      orderBy: [{ status: 'asc' }, { division: { sortOrder: 'asc' } }, { code: 'asc' }],
+    })
+    return rows.map(view)
+  }
+
+  private where(actor: Subject, input: { q?: string; divisionCode?: string; status?: ProjectStatus }) {
     const readable = this.readableDivisions(actor)
     const q = input.q?.trim()
-    const where = {
+    return {
       ...(readable ? { division: { code: { in: readable } } } : {}),
       ...(input.divisionCode ? { AND: [{ division: { code: input.divisionCode } }] } : {}),
       ...(input.status ? { status: input.status } : {}),
@@ -132,17 +196,6 @@ export class ProjectService {
           }
         : {}),
     }
-    const [total, rows] = await Promise.all([
-      this.db.client.project.count({ where }),
-      this.db.client.project.findMany({
-        where,
-        select,
-        orderBy: [{ status: 'asc' }, { division: { sortOrder: 'asc' } }, { code: 'asc' }],
-        skip: (input.page - 1) * input.limit,
-        take: input.limit,
-      }),
-    ])
-    return { items: rows.map(view), total, page: input.page, limit: input.limit }
   }
 
   async get(actor: Subject, id: string): Promise<ProjectView> {
@@ -181,6 +234,8 @@ export class ProjectService {
         })
       await this.requireUniqueCode(division.id, code)
       const systemIds = await this.checkSystems(input.systemIds ?? [])
+      await this.checkMembers(input)
+      const gatePlan = await this.checkGatePlan(input.gatePlan ?? [])
       const row = await this.db.client.project.create({
         data: {
           divisionId: division.id,
@@ -190,8 +245,12 @@ export class ProjectService {
           startsOn,
           endsOn,
           status: input.status ?? 'active',
+          phase: input.phase ?? 'planning',
+          leadArchitectId: input.leadArchitectId ?? null,
+          pmId: input.pmId ?? null,
           createdBy: actor.userId,
           systems: { create: systemIds.map((systemId) => ({ systemId })) },
+          gatePlans: { create: gatePlan },
         },
         select,
       })
@@ -240,6 +299,8 @@ export class ProjectService {
       const endsOn = input.endsOn !== undefined ? parseProjectDate('endsOn', input.endsOn) : current.endsOn
       checkProjectPeriod(startsOn, endsOn)
       const systemIds = input.systemIds ? await this.checkSystems(input.systemIds) : null
+      await this.checkMembers(input)
+      const gatePlan = input.gatePlan ? await this.checkGatePlan(input.gatePlan) : null
       const bumped = await this.db.client.project.updateMany({
         where: { id, version: current.version },
         data: {
@@ -251,6 +312,9 @@ export class ProjectService {
           startsOn,
           endsOn,
           ...(input.status ? { status: input.status } : {}),
+          ...(input.phase ? { phase: input.phase } : {}),
+          ...(input.leadArchitectId !== undefined ? { leadArchitectId: input.leadArchitectId } : {}),
+          ...(input.pmId !== undefined ? { pmId: input.pmId } : {}),
           version: { increment: 1 },
         },
       })
@@ -259,6 +323,12 @@ export class ProjectService {
         await this.db.client.projectSystem.deleteMany({ where: { projectId: id } })
         await this.db.client.projectSystem.createMany({
           data: systemIds.map((systemId) => ({ projectId: id, systemId })),
+        })
+      }
+      if (gatePlan) {
+        await this.db.client.projectGatePlan.deleteMany({ where: { projectId: id } })
+        await this.db.client.projectGatePlan.createMany({
+          data: gatePlan.map((p) => ({ ...p, projectId: id })),
         })
       }
       const updated = view(await this.db.client.project.findUniqueOrThrow({ where: { id }, select }))
@@ -309,6 +379,38 @@ export class ProjectService {
     return unique
   }
 
+  /** 리드 아키텍트·PM은 있는 활성 사용자여야 한다(spec FR-001) */
+  private async checkMembers(input: ProjectInput): Promise<void> {
+    for (const field of ['leadArchitectId', 'pmId'] as const) {
+      const id = input[field]
+      if (!id) continue
+      const user = await this.db.client.user.findUnique({ where: { id }, select: { status: true } })
+      if (user?.status !== 'active')
+        throw new DomainError('validation', '없거나 비활성인 사용자입니다', {
+          errors: [{ field, message: '없거나 비활성인 사용자입니다' }],
+        })
+    }
+  }
+
+  /** 게이트 계획 기한: 사용 중 게이트, 게이트당 하나(spec FR-001) */
+  private async checkGatePlan(
+    plan: readonly { gateId: string; dueOn: string }[],
+  ): Promise<{ gateId: string; dueOn: Date }[]> {
+    const invalid = (message: string) =>
+      new DomainError('validation', message, { errors: [{ field: 'gatePlan', message }] })
+    if (plan.length > PROJECT_GATE_PLAN_MAX)
+      throw invalid(`게이트 계획은 ${PROJECT_GATE_PLAN_MAX}개까지입니다`)
+    const ids = plan.map((p) => p.gateId)
+    if (new Set(ids).size !== ids.length) throw invalid('같은 게이트를 두 번 넣었습니다')
+    const found = await this.db.client.reviewGate.count({ where: { id: { in: ids }, active: true } })
+    if (found !== ids.length) throw invalid('없거나 사용 중지된 게이트가 있습니다')
+    return plan.map((p) => {
+      const dueOn = parseProjectDate('gatePlan', p.dueOn)
+      if (!dueOn) throw invalid('계획 기한 날짜가 필요합니다')
+      return { gateId: p.gateId, dueOn }
+    })
+  }
+
   private auditShape(p: ProjectView) {
     return {
       division: p.division,
@@ -318,6 +420,10 @@ export class ProjectService {
       startsOn: p.startsOn,
       endsOn: p.endsOn,
       status: p.status,
+      phase: p.phase,
+      leadArchitect: p.leadArchitect?.id ?? null,
+      pm: p.pm?.id ?? null,
+      gatePlan: p.gatePlan.map((g) => `${g.gateName}:${g.dueOn}`),
       systems: p.systems.map((s) => s.name),
     }
   }
