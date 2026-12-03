@@ -12,3 +12,6 @@ docs/design/
 specs/
 *.md
 apps/web/next-env.d.ts
+
+# archify가 생성·검증한 다이어그램(바이트 고정 산출물)
+docs/architecture/diagrams/
