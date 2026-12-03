@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
+import { formatRate } from '@/shared/lib/format-rate'
 import { StageDots as Dots } from '@/shared/review/approval-rail'
 
 export const GRADES = ['compliant', 'partial', 'noncompliant', 'none'] as const
@@ -63,10 +64,6 @@ const STAGE: Record<Stage, { icon: LucideIcon; tone: string }> = {
 }
 
 const badge = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap'
-
-export function formatRate(rate: number | null | undefined): string {
-  return rate === null || rate === undefined ? '—' : `${(rate / 10).toFixed(1)}%`
-}
 
 export function GradeBadge({ grade, className }: { grade: Grade | null; className?: string }) {
   const t = useTranslations('compliance.views.grade')

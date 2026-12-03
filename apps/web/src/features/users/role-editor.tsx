@@ -12,11 +12,11 @@ import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { type RoleGrant, usersApi } from './api'
 import { GLOBAL_ROLES, ROLE_META, ROLE_ORDER, type RoleKey } from './role-meta'
+import { AREAS } from '@/shared/lib/areas'
 
 type Area = NonNullable<RoleGrant['architectArea']>
 type DivisionCode = NonNullable<RoleGrant['divisionCode']>
 
-const AREAS: readonly Area[] = ['AA', 'TA', 'DA']
 const SUCCESS_HOLD = 900
 
 function grantedOn(iso: string): string {

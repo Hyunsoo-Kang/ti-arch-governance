@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { formatRate } from './grade-marks'
+import { formatRate } from '@/shared/lib/format-rate'
 
 const R = 80
 const ARC = Math.PI * R

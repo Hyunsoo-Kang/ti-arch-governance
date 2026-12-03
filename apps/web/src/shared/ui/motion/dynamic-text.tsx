@@ -16,6 +16,7 @@
 
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { clamp01 } from './spring'
 
 interface Greeting {
   text: string
@@ -87,7 +88,6 @@ function splitGraphemes(value: string): string[] {
 
 const isDigit = (char: string) => char >= '0' && char <= '9'
 const isBlank = (char: string) => char.trim() === ''
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
 
 function toGreeting(word: string | Greeting): Greeting {
   return typeof word === 'string' ? { text: word } : word

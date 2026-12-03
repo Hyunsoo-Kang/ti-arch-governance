@@ -2,8 +2,8 @@ import 'server-only'
 import type { DivisionOption, ScopeCode } from '@/features/principles/principle-editor'
 import { serverApi } from '@/shared/lib/api/server'
 import { getMe } from '../me'
+import type { Area } from '@/shared/lib/areas'
 
-export type Area = 'AA' | 'TA' | 'DA'
 export interface Writable {
   common: boolean
   divisions: ScopeCode[]

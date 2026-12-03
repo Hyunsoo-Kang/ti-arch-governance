@@ -6,8 +6,9 @@ import { useId } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
-import { AREA_STYLE, type AreaCode } from './principle-marks'
+import { AREA_STYLE } from './principle-marks'
 import { AREAS, type PrincipleFilters, STATUSES } from './principle-filters'
+import type { Area as AreaCode } from '@/shared/lib/areas'
 
 type AreaValue = (typeof AREAS)[number]
 type StatusValue = (typeof STATUSES)[number]

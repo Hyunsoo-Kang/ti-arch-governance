@@ -6,8 +6,9 @@ import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { formatKstDate, formatKstDateTime } from '@/shared/lib/datetime'
+import { formatRate } from '@/shared/lib/format-rate'
 import { PRINT_MUTED, PrintSection, PrintSheet, PrintStatus, usePrintLoad } from '@/shared/ui/print-sheet'
-import { formatRate, GRADES, STAGES } from './dashboard/grade-marks'
+import { GRADES, STAGES } from './dashboard/grade-marks'
 
 type Detail = Schemas['AssessmentDetailDto']
 type Version = Schemas['AssessmentVersionDto']

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { CatalogReader } from '@/features/principles/catalog-reader'
 import { serverApi } from '@/shared/lib/api/server'
+import { paramReader } from '@/shared/lib/search-params'
 import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../../admin/admin-heading'
 import { principleOptions } from '../principle-options'
@@ -19,10 +20,7 @@ export default async function CatalogPage({
     getTranslations('principles.catalog'),
     serverApi(),
   ])
-  const one = (key: string) => {
-    const value = query[key]
-    return Array.isArray(value) ? value[0] : value
-  }
+  const one = paramReader(query)
   const division = divisions.find((d) => d.code === one('division'))?.code
   const code = one('p') ?? null
   const { data: areas } = await api.GET('/api/v1/principles/catalog', {

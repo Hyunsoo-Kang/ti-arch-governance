@@ -2,14 +2,12 @@
 
 import { Check, Link2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Citation } from '@/shared/ui/citation'
+import { useCopied } from '@/shared/ui/use-copied'
 import { assessmentCitation } from './citation-text'
 
 export { actionCitation, assessmentCitation, itemCitation } from './citation-text'
-
-const COPIED_MS = 1500
 
 /** 누르면 `CMP-0031@v1 제목`을 복사한다 */
 export function AssessmentCitation({
@@ -37,13 +35,7 @@ export function CopyCitationButton({
   className?: string
 }) {
   const t = useTranslations('compliance.detail.citation')
-  const [copied, setCopied] = useState(false)
-
-  useEffect(() => {
-    if (!copied) return
-    const id = window.setTimeout(() => setCopied(false), COPIED_MS)
-    return () => window.clearTimeout(id)
-  }, [copied])
+  const [copied, copy] = useCopied()
 
   return (
     <>
@@ -53,7 +45,7 @@ export function CopyCitationButton({
         title={text}
         onClick={(event) => {
           event.stopPropagation()
-          void navigator.clipboard.writeText(text).then(() => setCopied(true))
+          copy(text)
         }}
         className={cn(
           'group inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 font-mono text-[11px] font-bold text-muted transition-colors hover:bg-surface-2 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',

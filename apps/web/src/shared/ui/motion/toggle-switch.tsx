@@ -2,7 +2,7 @@
 
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { spring, useSpringLoop } from './spring'
+import { clamp01, spring, useSpringLoop } from './spring'
 
 /** 손잡이 지름과 안쪽 여백(px). 트랙 44×24 */
 const KNOB = 18
@@ -40,7 +40,7 @@ export function ToggleSwitch({
     const track = trackRef.current
     const knob = knobRef.current
     if (!track || !knob) return
-    const p = Math.min(1, Math.max(0, pos.x))
+    const p = clamp01(pos.x)
     const stretch = Math.min(MAX_STRETCH, Math.abs(pos.v) * 1.6)
     const right = pos.v > 0
     // 오른쪽으로 갈 때는 오른쪽 끝이, 왼쪽으로 갈 때는 왼쪽 끝이 먼저 나간다(트랙 밖으로는 나가지 않는다)

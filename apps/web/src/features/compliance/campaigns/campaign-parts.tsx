@@ -4,7 +4,8 @@ import { CircleDashed, Lock, PlayCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { daysLeft, liveCounts, STAGE_TONE } from './campaign-filters'
+import { daysFromKstToday } from '@/shared/lib/datetime'
+import { liveCounts, STAGE_TONE } from './campaign-filters'
 
 type CampaignStatus = 'draft' | 'open' | 'closed'
 
@@ -33,7 +34,7 @@ export function CampaignStatusBadge({ status, className }: { status: CampaignSta
 
 export function DueLabel({ dueOn, status }: { dueOn: string; status: CampaignStatus }) {
   const t = useTranslations('compliance.campaigns')
-  const left = daysLeft(dueOn)
+  const left = daysFromKstToday(dueOn.slice(0, 10))
   return (
     <span className="inline-flex flex-col items-end leading-tight">
       <span className="font-mono text-xs text-muted tabular-nums">{dueOn.slice(0, 10)}</span>

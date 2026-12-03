@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { prefersReducedMotion, type Spring, spring, useSpringLoop } from '@/shared/ui/motion/spring'
+import { clamp01, prefersReducedMotion, type Spring, spring, useSpringLoop } from '@/shared/ui/motion/spring'
 import { GooDots } from '@/shared/ui/motion/goo-dots'
 import { stripTokens, streamWords } from './stream-text'
 
@@ -247,5 +247,3 @@ export function StreamingReply({
     </div>
   )
 }
-
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v))

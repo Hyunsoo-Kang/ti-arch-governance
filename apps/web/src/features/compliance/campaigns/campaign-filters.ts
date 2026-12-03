@@ -62,10 +62,3 @@ export function liveCounts(progress: Record<string, number>) {
   const done = (progress['approved'] ?? 0) + (progress['waived'] ?? 0)
   return { counts, total, done }
 }
-
-export function daysLeft(dueOn: string, now: Date = new Date()): number {
-  const today = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Seoul' }))
-  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
-  const [y, m, d] = dueOn.slice(0, 10).split('-').map(Number)
-  return Math.round((Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1) - start) / 86_400_000)
-}

@@ -11,8 +11,3 @@ export function withDivision(href: string, division: DivisionScope, key = 'divis
   if (!division || division === 'COMMON') return href
   return `${href}${href.includes('?') ? '&' : '?'}${key}=${division}`
 }
-
-/** 천분율(875) → "87.5%" */
-export function formatRate(rate: number | null | undefined): string {
-  return rate === null || rate === undefined ? '—' : `${(rate / 10).toFixed(1)}%`
-}

@@ -2,7 +2,7 @@
 
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { spring, useSpringLoop } from './spring'
+import { clamp01, spring, useSpringLoop } from './spring'
 
 /** 체크 표시·일부 선택 줄의 그리기 길이(대시 길이보다 조금 길게 잡아 끝이 남지 않게 한다) */
 const STROKE = 18
@@ -10,8 +10,6 @@ const CHECK = 'M6 12.5l4 4L18 8'
 const DASH = 'M7 12h10'
 /** 상자가 차고 나서 체크가 그려지기 시작하는 시점 */
 const DRAW_DELAY_MS = 80
-
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
 
 /**
  * 튀어 오르며 채워지는 체크박스(designbookmark "Checkbox list"의 움직임을 새로 구현, ADR-0018).

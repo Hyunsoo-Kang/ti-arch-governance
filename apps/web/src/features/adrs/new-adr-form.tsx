@@ -12,10 +12,9 @@ import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import type { DivisionOption, ScopeCode } from '@/shared/review/scope-picker'
+import { AREAS, type Area } from '@/shared/lib/areas'
 
-type Area = 'AA' | 'TA' | 'DA'
 type Scope = { kind: 'common' } | { kind: 'divisions'; codes: ScopeCode[] }
-const AREAS: readonly Area[] = ['AA', 'TA', 'DA']
 
 /** 아키텍트는 쓸 수 있는 영역·범위에서, 공통개발·수행팀은 소속 범위에서 제안으로 만든다(ADR-0021) */
 export function NewAdrForm({

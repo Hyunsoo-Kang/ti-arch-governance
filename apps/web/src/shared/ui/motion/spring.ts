@@ -47,6 +47,8 @@ export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+export const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
+
 export function spring(x: number, k = 400, c = 30): Spring {
   return new Spring(x).tune(k, c)
 }

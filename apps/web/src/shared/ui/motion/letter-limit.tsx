@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { spring, useSpringLoop } from './spring'
+import { clamp01, spring, useSpringLoop } from './spring'
 
 const R = 9
 const C = 2 * Math.PI * R
@@ -18,8 +18,7 @@ export function LetterLimit({ used, max, text }: { used: number; max: number; te
   const [s] = useState(() => spring(Math.min(1, used / max), 220, 24))
   const [list] = useState(() => [s])
   const kick = useSpringLoop(list, () => {
-    if (ringRef.current)
-      ringRef.current.style.strokeDashoffset = (C * (1 - Math.min(1, Math.max(0, s.x)))).toFixed(2)
+    if (ringRef.current) ringRef.current.style.strokeDashoffset = (C * (1 - clamp01(s.x))).toFixed(2)
   })
   const ratio = used / max
   const left = max - used

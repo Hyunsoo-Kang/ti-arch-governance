@@ -7,8 +7,7 @@ import { AdminHeading } from '../../admin/admin-heading'
 import { principleOptions } from '../../principles/principle-options'
 import { HERO } from '@/shared/ui/hero-images'
 import { firstParam } from '@/shared/lib/search-params'
-
-const AREAS = new Set(['AA', 'TA', 'DA'])
+import { AREAS, type Area } from '@/shared/lib/areas'
 
 export default async function RadarPage({
   searchParams,
@@ -24,7 +23,7 @@ export default async function RadarPage({
   const area = firstParam(query['area'])
   const division = firstParam(query['division'])
   const initial: RadarFilters = {
-    area: area && AREAS.has(area) ? (area as RadarFilters['area']) : 'all',
+    area: AREAS.includes(area as Area) ? (area as RadarFilters['area']) : 'all',
     division: divisions.some((d) => d.code === division) ? (division as RadarFilters['division']) : 'all',
   }
   const canExport = me.permissions.includes('baseline.create') || me.permissions.includes('users.manage')

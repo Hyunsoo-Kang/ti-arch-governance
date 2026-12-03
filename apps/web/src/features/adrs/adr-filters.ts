@@ -1,7 +1,8 @@
 import { paramReader, type SearchParams } from '@/shared/lib/search-params'
+import { AREAS as AREA_CODES } from '@/shared/lib/areas'
 
 export const STATUSES = ['all', 'approved', 'in_review', 'draft', 'proposal', 'rejected'] as const
-export const AREAS = ['all', 'AA', 'TA', 'DA'] as const
+export const AREAS = ['all', ...AREA_CODES] as const
 type Status = (typeof STATUSES)[number]
 type Area = (typeof AREAS)[number]
 export type ScopeCode = 'FIN' | 'AIR' | 'LOG' | 'MOB'

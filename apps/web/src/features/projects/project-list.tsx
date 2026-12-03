@@ -10,6 +10,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { daysFromKstToday } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { ListFooter } from '@/shared/ui/list-footer'
@@ -340,7 +341,7 @@ function NextGate({ project }: { project: Item }) {
         {s.gatesTotal > 0 && s.gatesPassed === s.gatesTotal ? t('allPassed') : t('noGate')}
       </span>
     )
-  const days = s.nextGate.dueOn ? daysFrom(s.nextGate.dueOn) : null
+  const days = s.nextGate.dueOn ? daysFromKstToday(s.nextGate.dueOn) : null
   return (
     <span className="flex min-w-0 flex-col gap-0.5">
       <span className="truncate text-xs font-bold text-foreground">{s.nextGate.name}</span>
@@ -351,11 +352,6 @@ function NextGate({ project }: { project: Item }) {
       )}
     </span>
   )
-}
-
-function daysFrom(date: string): number {
-  const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)
-  return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
 }
 
 function Counts({ project }: { project: Item }) {

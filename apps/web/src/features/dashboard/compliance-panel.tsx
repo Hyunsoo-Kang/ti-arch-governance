@@ -1,12 +1,13 @@
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { cn } from '@/shared/lib/cn'
+import { formatRate } from '@/shared/lib/format-rate'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { Meter, StackedBar } from './charts'
 import { loadComplianceDashboard } from './load'
 import { EmptyNote, WidgetError } from './panel'
 import { RingGauge } from './ring-gauge'
-import { type DashboardScope, formatRate, withDivision } from './scope'
+import { type DashboardScope, withDivision } from './scope'
 
 const GRADES = ['compliant', 'partial', 'noncompliant', 'none'] as const
 const GRADE_FILL: Record<(typeof GRADES)[number], string> = {

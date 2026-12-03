@@ -27,6 +27,7 @@ import { ListFooter } from '@/shared/ui/list-footer'
 import { SlidingMark } from '@/shared/ui/motion/sliding-mark'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
+import { useCopied } from '@/shared/ui/use-copied'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { AreaBadge, plainText, ScopeChips, StatusMark } from './principle-marks'
 import { AREAS, type PrincipleFilters, type ScopeCode, STATUSES } from './principle-filters'
@@ -38,7 +39,6 @@ type Density = 'comfortable' | 'compact'
 const DENSITIES: readonly Density[] = ['comfortable', 'compact']
 const DENSITY_KEY = 'tig.principles.density'
 const ROW_HEIGHT: Record<Density, number> = { comfortable: 72, compact: 52 }
-const COPIED_MS = 1500
 
 function urlOf(filters: PrincipleFilters): string {
   const search = new URLSearchParams()
@@ -153,12 +153,7 @@ export function PrincipleList({
   const from = total > 0 ? (shownPage - 1) * pageSize + 1 : 0
   const to = Math.min(total, shownPage * pageSize)
 
-  const [copied, setCopied] = useState<string | null>(null)
-  useEffect(() => {
-    if (!copied) return
-    const id = window.setTimeout(() => setCopied(null), COPIED_MS)
-    return () => window.clearTimeout(id)
-  }, [copied])
+  const [copied, copy] = useCopied()
 
   const areaOptions = AREAS.map((v) => ({ value: v, label: v === 'all' ? t('all') : v }))
   const statusOptions = STATUSES.map((v) => ({ value: v, label: v === 'all' ? t('all') : ts(v) }))
@@ -382,11 +377,7 @@ export function PrincipleList({
                         type="button"
                         aria-label={tc('copy', { citation })}
                         title={tc('copy', { citation })}
-                        onClick={() => {
-                          void navigator.clipboard
-                            .writeText(`${citation} ${item.name}`)
-                            .then(() => setCopied(item.code))
-                        }}
+                        onClick={() => copy(`${citation} ${item.name}`, item.code)}
                         className={actionClass}
                       >
                         {copied === item.code ? (

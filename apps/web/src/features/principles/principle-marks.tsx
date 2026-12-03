@@ -5,8 +5,7 @@ import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { STATUS_ICON, type VersionStatus } from '@/shared/ui/status-badge'
-
-export type AreaCode = 'AA' | 'TA' | 'DA'
+import type { Area as AreaCode } from '@/shared/lib/areas'
 
 /** 영역마다 아이콘·글자색·옅은 바탕(색 띠 없이 바탕 틴트로만 구분한다) */
 export const AREA_STYLE: Record<AreaCode, { icon: LucideIcon; text: string; tint: string; fill: string }> = {

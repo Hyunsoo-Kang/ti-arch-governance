@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { AdrPrint } from '@/features/adrs/adr-print'
 import { serverApi } from '@/shared/lib/api/server'
+import { firstParam } from '@/shared/lib/search-params'
 
 export default async function AdrPrintPage({
   params,
@@ -16,7 +17,7 @@ export default async function AdrPrintPage({
     api.GET('/api/v1/divisions'),
   ])
   if (!detail) notFound()
-  const requested = Number(Array.isArray(query['v']) ? query['v'][0] : query['v'])
+  const requested = Number(firstParam(query['v']))
   const versionNo = Number.isInteger(requested) && requested > 0 ? requested : detail.current.versionNo
   return (
     <AdrPrint

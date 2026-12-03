@@ -4,6 +4,7 @@ import type { Schemas } from '@tig/api-client'
 import { BadgeCheck, ChevronDown, Scale } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
+import { AREAS } from '@/shared/lib/areas'
 
 type ScopeJudgment = Schemas['ScopeJudgmentDto']
 
@@ -56,7 +57,7 @@ function ScopeJudgmentDetail({
         />
       </dl>
       <dl className="flex flex-col gap-2.5 border-t pt-3">
-        {(['AA', 'TA', 'DA'] as const).map((a) => (
+        {AREAS.map((a) => (
           <ConfidenceBar key={a} label={ta(a)} value={judgment.areas[a]} />
         ))}
       </dl>

@@ -1,4 +1,6 @@
 const KST = 'Asia/Seoul'
+const KST_OFFSET_MS = 9 * 3_600_000
+const DAY_MS = 86_400_000
 
 const dateTimeFormat = new Intl.DateTimeFormat('ko-KR', {
   timeZone: KST,
@@ -47,10 +49,20 @@ export function formatKstTime(iso: string | Date): string {
 
 /** KST 오늘(YYYY-MM-DD) */
 export function kstToday(now: Date = new Date()): string {
-  return new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10)
+  return new Date(now.getTime() + KST_OFFSET_MS).toISOString().slice(0, 10)
 }
 
 /** KST 오늘부터 `date`(YYYY-MM-DD)까지 남은 날 */
 export function daysFromKstToday(date: string): number {
-  return Math.round((Date.parse(date) - Date.parse(kstToday())) / 86_400_000)
+  return Math.round((Date.parse(date) - Date.parse(kstToday())) / DAY_MS)
+}
+
+/** KST 달력 날짜 번호(자정 기준으로 하루가 바뀐다) */
+export function kstDay(ms: number): number {
+  return Math.floor((ms + KST_OFFSET_MS) / DAY_MS)
+}
+
+/** 그날 KST 자정(ms) */
+export function kstMidnight(ms: number): number {
+  return kstDay(ms) * DAY_MS - KST_OFFSET_MS
 }

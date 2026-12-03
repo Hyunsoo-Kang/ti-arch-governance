@@ -1,8 +1,8 @@
 import { BaselinePrint } from '@/features/baselines/baseline-print'
 import { serverApi } from '@/shared/lib/api/server'
 import { firstParam } from '@/shared/lib/search-params'
+import { AREAS, type Area } from '@/shared/lib/areas'
 
-const AREAS = new Set(['AA', 'TA', 'DA'])
 const DIVISIONS = new Set(['FIN', 'AIR', 'LOG', 'MOB'])
 
 export default async function RadarPrintPage({
@@ -20,7 +20,7 @@ export default async function RadarPrintPage({
     <BaselinePrint
       target={{
         kind: 'radar',
-        ...(area && AREAS.has(area) ? { area: area as 'AA' | 'TA' | 'DA' } : {}),
+        ...(AREAS.includes(area as Area) ? { area: area as Area } : {}),
         ...(division && DIVISIONS.has(division)
           ? { division: division as 'FIN' | 'AIR' | 'LOG' | 'MOB' }
           : {}),

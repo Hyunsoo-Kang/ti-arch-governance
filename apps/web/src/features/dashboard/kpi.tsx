@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { formatRate } from '@/shared/lib/format-rate'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { MiniBars, Meter, Sparkline } from './charts'
 import { CountUp } from './count-up'
@@ -13,7 +14,7 @@ import {
   loadWorkItems,
 } from './load'
 import { RingGauge } from './ring-gauge'
-import { type DashboardScope, formatRate, withDivision } from './scope'
+import { type DashboardScope, withDivision } from './scope'
 import { arrivals, daysUntil, toQueue } from './work-buckets'
 
 const TILE =

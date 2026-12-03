@@ -3,9 +3,10 @@ import { ArrowRight, TrendingDown, TrendingUp } from 'lucide-react'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { formatRate, GradeBadge } from '@/features/compliance/dashboard/grade-marks'
+import { GradeBadge } from '@/features/compliance/dashboard/grade-marks'
 import { serverApi } from '@/shared/lib/api/server'
 import { cn } from '@/shared/lib/cn'
+import { formatRate } from '@/shared/lib/format-rate'
 import { paramReader } from '@/shared/lib/search-params'
 
 type Side = Schemas['CompareSideDto']

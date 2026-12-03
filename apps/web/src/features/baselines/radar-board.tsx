@@ -17,14 +17,14 @@ import { RelationList, SpecChips } from './relation-list'
 import { TechnologyDecisionsLink, useTechnologyDecisionCounts } from '@/shared/ui/technology-decisions'
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 import { daysFromKstToday } from '@/shared/lib/datetime'
+import { AREAS, type Area } from '@/shared/lib/areas'
 
 type Radar = Schemas['RadarDto']
 type Entry = Schemas['RadarEntryDto']
-type Area = 'all' | 'AA' | 'TA' | 'DA'
 type DivisionCode = ScopeCode
 
 export interface RadarFilters {
-  area: Area
+  area: 'all' | Area
   division: DivisionCode | 'all'
 }
 
@@ -325,7 +325,7 @@ export function RadarBoard({
         <FilterSelect
           label={t('area')}
           value={filters.area}
-          options={(['all', 'AA', 'TA', 'DA'] as const).map((v) => ({
+          options={(['all', ...AREAS] as const).map((v) => ({
             value: v,
             label: v === 'all' ? t('all') : v,
           }))}

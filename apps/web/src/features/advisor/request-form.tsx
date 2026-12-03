@@ -17,10 +17,10 @@ import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
 import { AttachmentPicker, needsConsent, type PickedAttachment } from './attachment-picker'
 import { UsageMeter } from './usage-meter'
+import { AREAS } from '@/shared/lib/areas'
 
 const MAX = 30_000
 const AUTO = '__auto__'
-const AREAS = ['AA', 'TA', 'DA'] as const
 type DivisionCode = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'
 
 /** 새 권고(007 FR-001): 요구사항·범위(비우면 AI가 제안)·관심 영역 */

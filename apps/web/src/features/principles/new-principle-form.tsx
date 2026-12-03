@@ -11,10 +11,9 @@ import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import type { DivisionOption, ScopeCode } from './principle-editor'
+import { AREAS, type Area } from '@/shared/lib/areas'
 
-type Area = 'AA' | 'TA' | 'DA'
 type Scope = { kind: 'common' } | { kind: 'divisions'; codes: ScopeCode[] }
-const AREAS: readonly Area[] = ['AA', 'TA', 'DA']
 
 export function NewPrincipleForm({
   writable,

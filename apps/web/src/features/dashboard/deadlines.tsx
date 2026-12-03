@@ -3,11 +3,12 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import type { CSSProperties } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { kstDay } from '@/shared/lib/datetime'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { loadComplianceDashboard, loadSunsets, loadWorkItems } from './load'
 import { WidgetError } from './panel'
 import { type DashboardScope, withDivision } from './scope'
-import { daysUntil, kstDay } from './work-buckets'
+import { daysUntil } from './work-buckets'
 
 /** 축 범위: 지난 14일(넘긴 기한) ~ 앞으로 60일 */
 const PAST = 14

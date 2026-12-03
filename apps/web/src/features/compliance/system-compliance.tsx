@@ -5,8 +5,9 @@ import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { formatRelative } from '@/shared/lib/datetime'
+import { formatRate } from '@/shared/lib/format-rate'
 import { NeedsReviewBadge } from '@/shared/ui/status-badge'
-import { formatRate, GRADE_TEXT, GradeBadge, StageBadge, StageDots } from './dashboard/grade-marks'
+import { GRADE_TEXT, GradeBadge, StageBadge, StageDots } from './dashboard/grade-marks'
 import { listHref } from './dashboard/list-filters'
 
 type SystemCompliance = Schemas['SystemComplianceDto']

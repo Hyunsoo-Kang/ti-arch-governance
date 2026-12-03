@@ -9,11 +9,11 @@ import { formatKstDateTime } from '@/shared/lib/datetime'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { PrintSheet, PrintStatus, usePrintLoad } from '@/shared/ui/print-sheet'
 import { LEVELS } from './level-badge'
+import type { Area } from '@/shared/lib/areas'
 
 type Result = Schemas['BaselineExportResultDto']
 type Radar = Schemas['RadarDto']
 type Version = Schemas['BaselineVersionDto']
-type Area = 'AA' | 'TA' | 'DA'
 type Division = 'FIN' | 'AIR' | 'LOG' | 'MOB'
 
 type PrintTarget =

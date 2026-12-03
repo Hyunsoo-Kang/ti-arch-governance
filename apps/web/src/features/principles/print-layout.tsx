@@ -3,18 +3,17 @@
 import type { Schemas } from '@tig/api-client'
 import { Check, Printer, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { PrintStatus, usePrintLoad } from '@/shared/ui/print-sheet'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { IMPACT_KEYS, LEGACY_FIELDS } from './actionable-body'
+import { AREAS } from '@/shared/lib/areas'
 
-type Result = Schemas['ExportResultDto']
 type Actionable = Schemas['PrincipleActionableDto']
 type ScopeCode = 'FIN' | 'AIR' | 'LOG' | 'MOB'
 const AREA_OF = /^PRN-(AA|TA|DA)-/
@@ -30,48 +29,27 @@ export function PrintLayout({
 }) {
   const t = useTranslations('principles.print')
   const tp = useTranslations('principles')
-  const problem = useProblemMessage()
-  const [result, setResult] = useState<Result | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const started = useRef(false)
-
-  useEffect(() => {
-    if (started.current) return
-    started.current = true
-    unwrap(
-      api.POST('/api/v1/principles/exports', {
-        body: { ...(code ? { code } : {}), ...(division ? { division } : {}) },
-      }),
-    ).then(setResult, (cause: unknown) => setError(problem(cause)))
-  }, [code, division, problem])
-
-  useEffect(() => {
-    if (!result) return
-    const id = window.setTimeout(() => window.print(), 300)
-    return () => window.clearTimeout(id)
-  }, [result])
-
-  if (error)
-    return (
-      <main className="mx-auto max-w-xl p-10">
-        <Alert tone="error">{error}</Alert>
-      </main>
-    )
-  if (!result)
-    return (
-      <main className="p-10 text-center text-sm text-muted" role="status">
-        {t('preparing')}
-      </main>
-    )
+  const load = useCallback(
+    () =>
+      unwrap(
+        api.POST('/api/v1/principles/exports', {
+          body: { ...(code ? { code } : {}), ...(division ? { division } : {}) },
+        }),
+      ),
+    [code, division],
+  )
+  const { result, error } = usePrintLoad(load, `${code ?? ''}|${division ?? ''}`)
+  if (!result) return <PrintStatus error={error} preparing={t('preparing')} />
 
   const mark = t('watermark', {
     name: result.exporter.name,
     at: formatKstDateTime(result.exportedAt),
     id: result.exportId.slice(0, 8),
   })
-  const areas = (['AA', 'TA', 'DA'] as const)
-    .map((area) => ({ area, entries: result.entries.filter((e) => AREA_OF.exec(e.code)?.[1] === area) }))
-    .filter((a) => a.entries.length > 0)
+  const areas = AREAS.map((area) => ({
+    area,
+    entries: result.entries.filter((e) => AREA_OF.exec(e.code)?.[1] === area),
+  })).filter((a) => a.entries.length > 0)
 
   return (
     <div className="print-sheet bg-white text-[#0b1437]">

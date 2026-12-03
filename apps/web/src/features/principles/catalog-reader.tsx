@@ -40,12 +40,11 @@ import {
   snippetAround,
 } from './principle-marks'
 import { ActionableCompact, actionableText, catalogColumn, LegacyBadge } from './actionable-body'
+import { AREAS, type Area as AreaCode } from '@/shared/lib/areas'
 
 type Area = Schemas['CatalogAreaDto']
 type Entry = Area['principles'][number]
-type AreaCode = 'AA' | 'TA' | 'DA'
 type ScopeCode = 'FIN' | 'AIR' | 'LOG' | 'MOB'
-const AREAS: readonly AreaCode[] = ['AA', 'TA', 'DA']
 const DETAIL_FIELDS = ['rationale', 'implications'] as const
 const FIELD_ICONS = { rationale: Scale, implications: Lightbulb } as const
 /** 영역 원칙이 이 수 이하면 옆 목차 대신 위쪽 가로 목차로 읽는다(빈 목차 칸이 생기지 않게) */

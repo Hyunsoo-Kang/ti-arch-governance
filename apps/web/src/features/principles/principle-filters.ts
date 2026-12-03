@@ -1,6 +1,8 @@
 import type { Schemas } from '@tig/api-client'
+import { paramReader, type SearchParams } from '@/shared/lib/search-params'
+import { AREAS as AREA_CODES } from '@/shared/lib/areas'
 
-export const AREAS = ['all', 'AA', 'TA', 'DA'] as const
+export const AREAS = ['all', ...AREA_CODES] as const
 export const STATUSES = ['all', 'approved', 'in_review', 'draft', 'rejected'] as const
 type Area = (typeof AREAS)[number]
 type Status = (typeof STATUSES)[number]
@@ -16,11 +18,8 @@ export interface PrincipleFilters {
   page: number
 }
 
-export function filtersFrom(search: Record<string, string | string[] | undefined>): PrincipleFilters {
-  const one = (key: string) => {
-    const value = search[key]
-    return Array.isArray(value) ? value[0] : value
-  }
+export function filtersFrom(search: SearchParams): PrincipleFilters {
+  const one = paramReader(search)
   const area = one('area')
   const status = one('status')
   return {

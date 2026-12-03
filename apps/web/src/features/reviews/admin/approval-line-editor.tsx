@@ -11,10 +11,11 @@ import { cn } from '@/shared/lib/cn'
 import { Alert } from '@/shared/ui/field'
 import type { LoadingState } from '@/shared/ui/motion/loading-button'
 import { PublishBar } from './checklist-editor'
+import { AREAS as AREA_CODES, type Area as AreaCode } from '@/shared/lib/areas'
 
 type Version = Schemas['ApprovalLineVersionDto']
-type Area = 'AA' | 'TA' | 'DA' | null
-const AREAS: readonly Area[] = [null, 'AA', 'TA', 'DA']
+type Area = AreaCode | null
+const AREAS: readonly Area[] = [null, ...AREA_CODES]
 
 interface DraftStage {
   key: string

@@ -3,7 +3,7 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { prefersReducedMotion, spring, useSpringLoop } from './spring'
+import { clamp01, prefersReducedMotion, spring, useSpringLoop } from './spring'
 
 /** designbookmark "Like burst" tokens: 눌림 520·13(켬 0.6·속도 9, 끔 0.85·속도 3), 채움 300·26, 점 고리 0.55초 */
 const BURST_S = 0.55
@@ -48,7 +48,7 @@ export function LikeBurst({
     const q = s.press.x
     // 눌릴 때 옆으로 퍼지고 세로로 납작해진다
     icon.style.transform = `scale(${(q * (2 - Math.min(q, 1.15))).toFixed(4)},${q.toFixed(4)})`
-    const f = Math.min(1, Math.max(0, s.fill.x))
+    const f = clamp01(s.fill.x)
     icon.style.setProperty('--fill', `${(f * 100).toFixed(1)}%`)
     icon.style.color = f > 0.5 ? tone : ''
   }, [s, tone])

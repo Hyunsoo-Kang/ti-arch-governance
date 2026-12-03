@@ -22,7 +22,8 @@ import { OpsPanel, OpsSkeleton } from '@/features/dashboard/ops'
 import { Panel, RowsSkeleton } from '@/features/dashboard/panel'
 import { QueuePanel } from '@/features/dashboard/queue-panel'
 import type { DashboardScope } from '@/features/dashboard/scope'
-import { kstMidnight } from '@/features/dashboard/work-buckets'
+import { kstMidnight } from '@/shared/lib/datetime'
+import { firstParam } from '@/shared/lib/search-params'
 import { getMe } from './me'
 
 const DIVISIONS: readonly string[] = ['COMMON', 'FIN', 'AIR', 'LOG', 'MOB']
@@ -40,7 +41,7 @@ export default async function HomePage({
     searchParams,
     aiEnabled(),
   ])
-  const raw = Array.isArray(query['division']) ? query['division'][0] : query['division']
+  const raw = firstParam(query['division'])
   const division = (raw && DIVISIONS.includes(raw) ? raw : null) as DivisionScope
   // 서버 컴포넌트는 요청마다 한 번 그린다 — 기한·추이 계산의 기준 시각
   const now = Date.now()

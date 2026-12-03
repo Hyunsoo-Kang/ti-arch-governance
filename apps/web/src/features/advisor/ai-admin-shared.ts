@@ -3,10 +3,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
+import { kstToday } from '@/shared/lib/datetime'
 
 /** 한국 시간 기준 오늘에서 `offset`일 전 날짜(YYYY-MM-DD) */
-export const kstDay = (offset: number) =>
-  new Date(Date.now() + 9 * 3_600_000 - offset * 86_400_000).toISOString().slice(0, 10)
+export const kstDay = (offset: number) => kstToday(new Date(Date.now() - offset * 86_400_000))
 
 /** 0~1 비율을 반올림한 백분율 정수로. 값이 없으면 null */
 export const percent = (v: number | null | undefined) =>

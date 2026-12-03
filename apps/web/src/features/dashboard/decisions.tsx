@@ -9,7 +9,7 @@ import { Sparkline } from './charts'
 import { loadDecisionLog } from './load'
 import { EmptyNote, WidgetError } from './panel'
 import type { DashboardScope } from './scope'
-import { kstDay } from './work-buckets'
+import { kstDay } from '@/shared/lib/datetime'
 
 const WEEKS = 12
 const SHOWN = 5

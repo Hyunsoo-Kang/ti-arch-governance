@@ -33,10 +33,11 @@ import { useId, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { GroundPicker, type GroundPick } from './ground-picker'
 import { Toggle } from '@/shared/ui/toggle'
+import { AREAS as AREA_CODES, type Area as AreaCode } from '@/shared/lib/areas'
 
 type Version = Schemas['TemplateVersionDto']
-export type Area = 'AA' | 'TA' | 'DA' | null
-export const AREAS: readonly Area[] = [null, 'AA', 'TA', 'DA']
+export type Area = AreaCode | null
+export const AREAS: readonly Area[] = [null, ...AREA_CODES]
 const ITEMS_MAX = 50
 
 export interface DraftItem {

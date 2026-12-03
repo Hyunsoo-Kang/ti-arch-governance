@@ -3,8 +3,8 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { formatRate } from '@/shared/lib/format-rate'
 import { prefersReducedMotion } from '@/shared/ui/motion/spring'
-import { formatRate } from './dashboard/grade-marks'
 import { GRADE_TONE, type Grade } from './detail-badges'
 
 const VIEW = 140

@@ -3,6 +3,8 @@
  * 서버가 요청 시각 기준으로 한 번 계산해 클라이언트 대기열에 넘긴다(시계 차이로 화면이 어긋나지 않게).
  */
 
+import { kstDay } from '@/shared/lib/datetime'
+
 export const BUCKETS = ['overdue', 'soon', 'turn', 'watch'] as const
 export type Bucket = (typeof BUCKETS)[number]
 
@@ -45,8 +47,6 @@ export interface QueueRow {
 
 /** 이 날수 안에 기한이 오면 "임박" */
 const SOON_DAYS = 7
-const DAY_MS = 86_400_000
-const KST_OFFSET_MS = 9 * 3_600_000
 
 /** 내가 처리해야 끝나는 일(결재·검토 차례, 배정, 반려 후 보완, 역할 요청 등) */
 const TURN_SUFFIX = /(_review|_stage_turn|_reviewer_needed|_rejected|_assigned|_reopened|_resolved)$/
@@ -69,16 +69,6 @@ const PREFIX: Record<string, Domain> = {
   adr: 'ADR',
   rev: 'REV',
   cmp: 'CMP',
-}
-
-/** KST 달력 날짜 번호(자정 기준으로 하루가 바뀐다) */
-export function kstDay(ms: number): number {
-  return Math.floor((ms + KST_OFFSET_MS) / DAY_MS)
-}
-
-/** 그날 KST 자정(ms) */
-export function kstMidnight(ms: number): number {
-  return kstDay(ms) * DAY_MS - KST_OFFSET_MS
 }
 
 /** KST 날짜(YYYY-MM-DD)까지 남은 날(오늘 0, 지났으면 음수) */

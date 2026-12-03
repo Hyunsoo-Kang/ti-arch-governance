@@ -19,7 +19,7 @@ import {
 } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { bubbleOffsets, type GooCorner, nearestCorner } from './goo-geometry'
-import { spring, useSpringLoop } from './spring'
+import { clamp01, spring, useSpringLoop } from './spring'
 
 interface GooMenuItem {
   key: string
@@ -88,8 +88,6 @@ function anchorStyle(corner: GooCorner): CSSProperties {
   else style.top = `calc(${edge} + env(safe-area-inset-top, 0px))`
   return style
 }
-
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
 
 interface DragState {
   id: number
