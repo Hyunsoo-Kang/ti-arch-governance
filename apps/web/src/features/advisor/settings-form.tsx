@@ -23,7 +23,8 @@ import {
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useId, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { cn } from '@/shared/lib/cn'
 import { api } from '@/shared/lib/api/client'
 import { ApiError } from '@/shared/lib/api/problem'
@@ -51,7 +52,15 @@ const JUDGE_FLAGS: { key: JudgeFlag; icon: LucideIcon }[] = [
 ]
 
 /** AI 설정(US7, FR-023): 사용 여부·제공자·모델·하루 한도·부문별 외부 전송 */
-export function SettingsForm({ initial }: { initial: Settings }) {
+export function SettingsForm({
+  initial,
+  actionsSlot = null,
+}: {
+  initial: Settings
+  /** 저장·되돌리기를 그릴 자리(탭 줄 오른쪽 끝). 없으면 폼 위에 그린다 */
+  actionsSlot?: HTMLElement | null
+}) {
+  const formId = useId()
   const t = useTranslations('advisor.settings')
   const problem = useProblemMessage()
   const router = useRouter()
@@ -158,20 +167,78 @@ export function SettingsForm({ initial }: { initial: Settings }) {
     }),
   ].filter((x): x is [string, string, string] => Array.isArray(x))
   const changed = diffs.length
-  const dirty = changed > 0 || error !== null || state !== 'idle'
   const allowed = form.divisions.filter((d) => d.externalTransfer).length
+
+  const actions = (
+    <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+      <span
+        key={changed}
+        className={cn('m-word text-sm tabular-nums', changed > 0 ? 'font-bold text-brand' : 'text-muted')}
+        aria-live="polite"
+      >
+        <span
+          aria-hidden
+          className={cn(
+            'mr-2 inline-block size-2 rounded-full align-middle',
+            changed > 0 ? 'bg-st-needs' : 'border-2 border-muted',
+          )}
+        />
+        {changed > 0 ? t('unsaved', { n: changed }) : t('clean')}
+      </span>
+      {changed > 0 ? (
+        <button
+          type="button"
+          onClick={() => {
+            setForm(settings)
+            setError(null)
+          }}
+          className="flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+        >
+          <Undo2 aria-hidden className="size-4" />
+          {t('reset')}
+        </button>
+      ) : null}
+      <div className="w-28 sm:w-32">
+        <LoadingButton type="submit" form={formId} state={state} successLabel={t('saved')}>
+          {t('save')}
+        </LoadingButton>
+      </div>
+    </div>
+  )
 
   return (
     <div className="flex flex-col gap-6">
+      {actionsSlot ? createPortal(actions, actionsSlot) : actions}
       <AiStatusStrip settings={settings} />
 
       <form
+        id={formId}
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault()
           void save()
         }}
       >
+        {/* 저장·되돌리기는 탭 줄 오른쪽 끝(actionsSlot)에 있다. 폼 위에는 오류와 바뀐 항목만 보인다(붙지 않음) */}
+        {error ? <Alert tone="error">{error}</Alert> : null}
+        {changed > 0 ? (
+          <ul aria-label={t('diff.label')} className="flex flex-wrap gap-1.5">
+            {diffs.slice(0, 3).map(([label, from, to]) => (
+              <li
+                key={label}
+                className="m-rise max-w-full truncate rounded-md bg-surface-2 px-2 py-0.5 text-[11px] text-foreground"
+              >
+                {t('diff.entry', { label, from, to })}
+              </li>
+            ))}
+            {changed > 3 ? (
+              <li className="rounded-md px-1 py-0.5 text-[11px] font-bold text-muted">
+                {t('diff.more', { n: changed - 3 })}
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
+
         <div className="overflow-hidden rounded-2xl border bg-surface shadow-card">
           <Section
             index="01"
@@ -435,75 +502,6 @@ export function SettingsForm({ initial }: { initial: Settings }) {
               </table>
             </div>
           </Section>
-        </div>
-
-        {/* 저장 바: 카드와 같은 너비, 저장 단추는 오른쪽 끝. 오른쪽 아래 AI 메뉴 버튼과 겹치지 않게 바를 그 버튼 위 높이에 둔다(붙을 때 bottom-24, 폼 끝에서는 버튼 높이만큼만 아래 여백 mb-8) */}
-        <div
-          className={cn(
-            'z-20 mb-8 flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border px-4 py-3 transition-[background-color,box-shadow] duration-300 sm:px-5',
-            dirty ? 'sticky bottom-24 bg-surface/95 shadow-card backdrop-blur' : 'bg-surface',
-          )}
-        >
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            {error ? (
-              <Alert tone="error">{error}</Alert>
-            ) : (
-              <span
-                key={changed}
-                className={cn(
-                  'm-word text-sm tabular-nums',
-                  changed > 0 ? 'font-bold text-brand' : 'text-muted',
-                )}
-                aria-live="polite"
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    'mr-2 inline-block size-2 rounded-full align-middle',
-                    changed > 0 ? 'bg-st-needs' : 'border-2 border-muted',
-                  )}
-                />
-                {changed > 0 ? t('unsaved', { n: changed }) : t('clean')}
-              </span>
-            )}
-            {changed > 0 ? (
-              <ul aria-label={t('diff.label')} className="flex flex-wrap gap-1.5">
-                {diffs.slice(0, 3).map(([label, from, to]) => (
-                  <li
-                    key={label}
-                    className="m-rise max-w-full truncate rounded-md bg-surface-2 px-2 py-0.5 text-[11px] text-foreground"
-                  >
-                    {t('diff.entry', { label, from, to })}
-                  </li>
-                ))}
-                {changed > 3 ? (
-                  <li className="rounded-md px-1 py-0.5 text-[11px] font-bold text-muted">
-                    {t('diff.more', { n: changed - 3 })}
-                  </li>
-                ) : null}
-              </ul>
-            ) : null}
-          </div>
-          <div className="ml-auto flex items-center gap-2">
-            {changed > 0 ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setForm(settings)
-                  setError(null)
-                }}
-                className="flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
-              >
-                <Undo2 aria-hidden className="size-4" />
-                {t('reset')}
-              </button>
-            ) : null}
-            <div className="w-28 sm:w-32">
-              <LoadingButton type="submit" state={state} successLabel={t('saved')}>
-                {t('save')}
-              </LoadingButton>
-            </div>
-          </div>
         </div>
       </form>
     </div>
