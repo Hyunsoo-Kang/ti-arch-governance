@@ -7,12 +7,12 @@
 | [0001](0001-monorepo-structure.md) | pnpm 모노레포 구조 | Accepted |
 | [0002](0002-frontend-stack.md) | 프론트엔드 스택 | Accepted |
 | [0003](0003-api-contract-and-client.md) | API 계약과 클라이언트 생성 | Accepted |
-| [0004](0004-backend-architecture.md) | 백엔드 아키텍처 | Accepted |
+| [0004](0004-backend-architecture.md) | 백엔드 아키텍처 | Accepted (비동기 결정은 0027로 대체) |
 | [0005](0005-testing-tools.md) | 테스트 도구 | Accepted |
 | [0006](0006-design-system.md) | 디자인 시스템과 모션 | Accepted |
 | [0007](0007-interim-email-code-auth.md) | 임시 인증: 회사 이메일 일회용 코드 | Accepted |
 | [0008](0008-vercel-deployment-topology.md) | Vercel 배포 구성과 외부 서비스 | Accepted |
-| [0009](0009-session-and-authorization.md) | 세션, 권한 판정, 공통 모듈 보완 | Accepted |
+| [0009](0009-session-and-authorization.md) | 세션, 권한 판정, 공통 모듈 보완 | Accepted (권한 판정 위치는 0029로 대체) |
 | [0010](0010-auth-hardening.md) | 인증 보강: 브라우저 결합, 비상 코드, 세션 시간 | Accepted |
 | [0011](0011-brand-visual-style.md) | 아시아나IDT 브랜드 화면 스타일 | Accepted |
 | [0012](0012-gmail-smtp-for-mvp.md) | MVP 인증 메일은 Gmail SMTP로 보낸다(ADR-0008의 메일 결정 대체) | Superseded by 0013 |
@@ -30,5 +30,8 @@
 | [0024](0024-object-storage.md) | 첨부 파일은 Supabase Storage 비공개 버킷에 둔다 | Accepted |
 | [0025](0025-ai-chat-streaming.md) | AI 채팅 답은 접수 응답으로 SSE를 흘리고 진행은 DB에 남긴다 | Accepted |
 | [0026](0026-a2ui-advice-surface.md) | 권고 결과 화면은 A2UI v1.0 + 자체 렌더러 + 거버넌스 카탈로그 | Accepted |
+| [0027](0027-in-process-events-and-cron.md) | 모듈 간 연쇄 처리는 프로세스 내 이벤트로, 시간 기반 작업은 Vercel Cron으로(ADR-0004의 비동기 결정 대체) | Accepted |
+| [0028](0028-typesafe-calibrated-judgments.md) | 보정 판정은 TypeSafe Jev를 `Judge` 포트 뒤에 두고 보조 신호로만 쓴다 | Accepted |
+| [0029](0029-authz-location-and-cross-module-reads.md) | 권한 판정은 `shared/authz`에, 다른 모듈 테이블은 조회 전용으로만 읽는다(ADR-0009의 권한 판정 위치 대체) | Accepted |
 
 새 ADR은 다음 번호로 만들고, 결정을 바꿀 때는 기존 ADR을 고치지 않고 새 ADR로 대체(Superseded)한다.
