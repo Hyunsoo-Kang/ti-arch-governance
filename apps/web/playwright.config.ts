@@ -19,10 +19,12 @@ export default defineConfig({
   fullyParallel: false,
   timeout: 60_000,
   retries: ci ? 1 : 0,
+  reporter: 'list',
   use: {
     baseURL: process.env['E2E_BASE_URL'] ?? webOrigin,
     locale: 'ko-KR',
     timezoneId: 'Asia/Seoul',
+    trace: ci ? 'retain-on-first-failure' : 'off',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [

@@ -1,4 +1,4 @@
-# 브라우저 E2E(약 15분): main 대상 PR(병합 전 게이트), 수동 실행, 매일 밤. 빠른 검사는 ci.yml
+# 브라우저 E2E(4개 샤드 병렬, 약 10분): main 대상 PR(병합 전 게이트), 수동 실행, 매일 밤. 빠른 검사는 ci.yml
 name: e2e
 
 on:
@@ -11,6 +11,10 @@ on:
 jobs:
   e2e:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       DATABASE_URL: postgresql://app_rw:app_rw@localhost:5432/tig
       MIGRATION_DATABASE_URL: postgresql://owner:owner@localhost:5432/tig
@@ -49,4 +53,10 @@ jobs:
           pnpm --filter api prisma migrate deploy
           pnpm --filter api prisma db seed
       - run: pnpm --filter web exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/4
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results-${{ matrix.shard }}
+          path: apps/web/test-results/
+          retention-days: 7
