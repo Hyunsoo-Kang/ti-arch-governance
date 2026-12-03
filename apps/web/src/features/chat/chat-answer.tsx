@@ -214,7 +214,6 @@ export function ChatAnswer({
         {answer.blocks.map((block) => (
           <div
             key={block.key}
-            className={cn(!block.grounded && 'opacity-90')}
             style={
               block.kind === 'list_item' && block.depth > 0
                 ? { paddingLeft: `${block.depth * 1.25}rem` }

@@ -34,11 +34,7 @@ export function ClaimItem({
     <li
       id={id}
       tabIndex={id ? -1 : undefined}
-      className={cn(
-        'group relative flex scroll-mt-24 gap-4 py-5 focus:outline-none',
-        !claim.grounded && 'opacity-90',
-        className,
-      )}
+      className={cn('group relative flex scroll-mt-24 gap-4 py-5 focus:outline-none', className)}
     >
       <span className="w-10 shrink-0 pt-0.5 font-mono text-xs font-bold text-muted">{claim.key}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
