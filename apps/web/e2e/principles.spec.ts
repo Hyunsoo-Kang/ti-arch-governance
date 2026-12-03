@@ -85,6 +85,9 @@ async function approvedPrinciple(
 }
 
 test.describe('원칙 (002)', () => {
+  // 작성자·검토자 여러 명을 만들고 로그인해 승인까지 가는 시나리오라 느린 러너에서 60초를 넘길 수 있다
+  test.describe.configure({ timeout: 120_000 })
+
   test('아키텍트가 원칙 초안을 만들고 실행형 구역을 쓰면 자동 저장된다 (US1, 010)', async ({ page }) => {
     await architect(page, '원칙작성자')
     await page.getByRole('link', { name: '원칙 목록' }).click()
