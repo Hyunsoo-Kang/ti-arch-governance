@@ -97,7 +97,7 @@ AI 기능은 MVP 범위 밖이지만, 데이터 준비는 MVP부터 한다.
 
 ## 설계 방법론
 
-아래 적용 수준까지만 적용하며(MUST), 확장하려면 Complexity Tracking에 근거를 남긴다. 세부는 ADR 0004.
+아래 적용 수준까지만 적용하며(MUST), 확장하려면 Complexity Tracking에 근거를 남긴다. 세부는 ADR 0004·0027.
 
 | 구분 | 채택 방법론 | 적용 수준 |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ AI 기능은 MVP 범위 밖이지만, 데이터 준비는 MVP부터 한다.
 | 계층 간 통신 | Dependency Injection | NestJS DI, application은 포트에 의존 |
 | 외부 연계 | Hexagonal | DB·인증·메일·스토리지·AI는 어댑터로만 접근 |
 | 조회/명령 | CQRS(경량) | Command/Query 핸들러 분리, 같은 DB 사용, Event Sourcing 없음 |
-| 비동기 | EDA(경량) | 도메인 이벤트 + Outbox·Cron, 메시지 브로커 없음 |
+| 비동기 | EDA(경량) | 같은 트랜잭션의 프로세스 내 도메인 이벤트 + 시간 기반 작업은 Vercel Cron, Outbox·메시지 브로커 없음(ADR-0027) |
 | 프론트엔드 | Feature-based | app → features → shared 단방향, feature 간 직접 import 금지 |
 | 코드 품질 | SOLID | PR 리뷰 체크 항목 |
 
@@ -133,4 +133,4 @@ AI 기능은 MVP 범위 밖이지만, 데이터 준비는 MVP부터 한다.
 - 버전(SemVer): MAJOR 원칙 삭제·재정의, MINOR 원칙·섹션 추가나 실질적 확장, PATCH 문구 정리.
 - 각 `/speckit-plan`의 Constitution Check에서 준수 여부를 점검하고, 분기마다 헌장을 재검토한다.
 
-**Version**: 1.5.0 | **Ratified**: 2026-11-18 | **Last Amended**: 2026-11-20
+**Version**: 1.6.0 | **Ratified**: 2026-11-18 | **Last Amended**: 2026-12-03
