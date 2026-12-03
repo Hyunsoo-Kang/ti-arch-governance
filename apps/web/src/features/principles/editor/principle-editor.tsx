@@ -1,0 +1,284 @@
+'use client'
+
+import type { Schemas } from '@tig/api-client'
+import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { api } from '@/shared/lib/api/client'
+import { ApiError } from '@/shared/lib/api/problem'
+import { unwrap } from '@/shared/lib/api/unwrap'
+import { cn } from '@/shared/lib/cn'
+import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { StatusBadge } from '@/shared/ui/status-badge'
+import { UserRef } from '@/shared/ui/user-ref'
+import { ConflictDialog } from '@/shared/review/conflict-dialog'
+import { MarkdownField } from '@/shared/review/markdown-field'
+import { RequestReviewButton } from '@/shared/review/request-review-button'
+import { type DivisionOption, ScopePicker, type ScopeCode } from '@/shared/review/scope-picker'
+import { useAutosave } from '@/shared/review/use-autosave'
+import { LEGACY_FIELDS } from '../body/body-model'
+import { LegacyBadge } from '../body/legacy-body'
+import { principleRoutes } from '../principle-routes'
+import { SECTION_KEYS, V1_FIELD_OF } from '../principle-sections'
+import { isFilled, REQUIRED, SECTION_OF_FIELD } from './actionable-draft'
+import { ActionableFields } from './actionable-fields'
+import {
+  type ActionableDraftFull,
+  conflictTexts,
+  type Draft,
+  draftOf,
+  isActionableDraft,
+  LEGACY_FIELD_MAX,
+  type LegacyDraft,
+  NAME_MAX,
+  scopeIsValid,
+} from './editor-model'
+import { RelatedPicker } from './related-picker'
+import { SaveIndicator } from './save-indicator'
+
+type Version = Schemas['PrincipleVersionDto']
+
+export function PrincipleEditor({
+  initial,
+  divisions,
+  writable,
+}: {
+  initial: Version
+  divisions: DivisionOption[]
+  writable: { common: boolean; divisions: ScopeCode[] }
+}) {
+  const t = useTranslations('principles.editor')
+  const tp = useTranslations('principles')
+  const router = useRouter()
+  const [version, setVersion] = useState(initial)
+  const [draft, setDraft] = useState<Draft>(() => draftOf(initial))
+  const [conflict, setConflict] = useState<Version | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const etag = useRef(initial.etag)
+  const path = { code: initial.code, versionNo: initial.versionNo }
+  const editable = version.permissions.edit
+
+  const showErrors = useCallback((errors: { field: string; message: string }[]) => {
+    setFieldErrors(Object.fromEntries(errors.map((e) => [e.field, e.message] as const)))
+    const first = errors.map((e) => SECTION_OF_FIELD[e.field]).find(Boolean)
+    if (first)
+      requestAnimationFrame(() =>
+        document.getElementById(`section-${first}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
+      )
+  }, [])
+
+  const patch = useCallback(
+    async (body: Partial<Draft> & { relatedCitations?: string[] }, ifMatch = etag.current) => {
+      const next = await unwrap(
+        api.PATCH('/api/v1/principles/{code}/versions/{versionNo}', {
+          params: { path, header: { 'If-Match': ifMatch } },
+          body,
+        }),
+      )
+      etag.current = next.etag
+      setVersion(next)
+      setFieldErrors({})
+      return next
+    },
+    [initial.code, initial.versionNo],
+  )
+
+  const save = useCallback(
+    async (value: Draft) => {
+      try {
+        await patch(value)
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'conflict') {
+          setConflict(
+            await unwrap(api.GET('/api/v1/principles/{code}/versions/{versionNo}', { params: { path } })),
+          )
+        } else if (error instanceof ApiError && error.code === 'validation') {
+          showErrors(error.problem?.errors ?? [])
+        }
+        throw error
+      }
+    },
+    [patch],
+  )
+
+  const beacon = useCallback(
+    (value: Draft) => {
+      void fetch(`/api/v1/principles/${initial.code}/versions/${initial.versionNo}`, {
+        method: 'PATCH',
+        keepalive: true,
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'If-Match': etag.current },
+        body: JSON.stringify(value),
+      })
+    },
+    [initial.code, initial.versionNo],
+  )
+
+  const valid = scopeIsValid(draft.scope)
+  const { state, flush, markSaved } = useAutosave({
+    value: draft,
+    save,
+    onBeforeUnload: beacon,
+    enabled: editable && valid,
+  })
+
+  const conflictFields = useMemo(() => {
+    if (!conflict) return []
+    const before = conflictTexts(draftOf(conflict))
+    const after = conflictTexts(draft)
+    const legacy = !isActionableDraft(draft)
+    return [
+      { key: 'name', label: t('name'), before: conflict.name, after: draft.name },
+      ...SECTION_KEYS.filter((key) => key in after).map((key) => {
+        const v1 = V1_FIELD_OF[key]
+        return {
+          key,
+          label: legacy && v1 ? t(`field.${v1}.label`) : tp(`sections.${key}`),
+          before: before[key] ?? '',
+          after: after[key] ?? '',
+        }
+      }),
+    ]
+  }, [conflict, draft, t, tp])
+
+  const actionable = isActionableDraft(draft) ? draft : null
+  const required = actionable
+    ? [draft.name.trim().length > 0, ...REQUIRED.map((key) => isFilled(actionable, key))]
+    : []
+  const done = required.filter(Boolean).length
+
+  const set = (change: Partial<LegacyDraft> | Partial<ActionableDraftFull>) =>
+    setDraft((d) => ({ ...d, ...change }))
+
+  return (
+    <div className="flex w-full flex-col gap-8">
+      <div className="sticky top-16 z-10 flex flex-wrap items-center gap-3 border-b bg-background/90 py-3 backdrop-blur">
+        <span className="font-mono text-sm font-bold text-brand">{version.citation}</span>
+        <StatusBadge status={version.status} />
+        <SaveIndicator state={state} />
+        {actionable ? (
+          <span className="inline-flex items-center gap-2 text-xs font-bold text-muted">
+            <span
+              role="progressbar"
+              aria-label={t('v2.progressLabel')}
+              aria-valuemin={0}
+              aria-valuemax={required.length}
+              aria-valuenow={done}
+              className="block h-1.5 w-16 overflow-hidden rounded-full bg-surface-2"
+            >
+              <span
+                className={cn(
+                  'block h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none',
+                  done === required.length ? 'bg-st-accepted' : 'bg-primary',
+                )}
+                style={{ width: `${(done / required.length) * 100}%` }}
+              />
+            </span>
+            <span className="tabular-nums">{t('v2.progress', { done, total: required.length })}</span>
+          </span>
+        ) : (
+          <LegacyBadge />
+        )}
+        <span className="ml-auto flex items-center gap-2">
+          {version.permissions.requestReview ? (
+            <RequestReviewButton
+              version={version}
+              divisionNames={Object.fromEntries(divisions.map((d) => [d.code, d.name]))}
+              beforeOpen={flush}
+              onInvalid={showErrors}
+              onDone={() => router.push(principleRoutes.detail(version.code, version.versionNo))}
+            />
+          ) : null}
+        </span>
+      </div>
+
+      {!editable ? (
+        <p role="alert" className="rounded-2xl border bg-surface p-4 text-sm text-muted">
+          {version.status === 'in_review' ? t('lockedReview') : t('readOnly')}
+        </p>
+      ) : null}
+
+      <SpringyInput
+        label={t('name')}
+        value={draft.name}
+        maxLength={NAME_MAX}
+        disabled={!editable}
+        error={fieldErrors['name']}
+        onChange={(event) => set({ name: event.target.value })}
+      />
+
+      {actionable ? (
+        <ActionableFields
+          draft={actionable}
+          errors={fieldErrors}
+          disabled={!editable}
+          onChange={(change) => set(change)}
+        />
+      ) : (
+        <>
+          <p className="text-xs text-muted">{t('legacyNotice')}</p>
+          {LEGACY_FIELDS.map((field) => (
+            <MarkdownField
+              key={field}
+              label={t(`field.${field}.label`)}
+              hint={t(`field.${field}.hint`)}
+              value={isActionableDraft(draft) ? '' : draft[field]}
+              maxLength={LEGACY_FIELD_MAX}
+              disabled={!editable}
+              error={fieldErrors[field]}
+              rows={field === 'statement' ? 4 : 6}
+              onChange={(value) => set({ [field]: value })}
+            />
+          ))}
+        </>
+      )}
+
+      <ScopePicker
+        value={draft.scope}
+        divisions={divisions}
+        writable={writable}
+        disabled={!editable}
+        onChange={(scope) => set({ scope })}
+      />
+
+      <RelatedPicker
+        code={version.code}
+        value={version.related}
+        disabled={!editable}
+        onChange={(relatedCitations) => void patch({ relatedCitations })}
+      />
+
+      <section className="flex flex-col gap-2 border-t pt-6">
+        <p className="text-sm font-black text-brand">{t('editors')}</p>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {version.editors.map((user) => (
+            <li key={user.id}>
+              <UserRef user={user} />
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-muted">{t('editorsHint')}</p>
+      </section>
+
+      <ConflictDialog
+        open={conflict !== null}
+        fields={conflictFields}
+        onUseLatest={() => {
+          if (!conflict) return
+          etag.current = conflict.etag
+          const latest = draftOf(conflict)
+          setVersion(conflict)
+          setDraft(latest)
+          markSaved(latest)
+          setConflict(null)
+        }}
+        onKeepMine={() => {
+          if (!conflict) return
+          const mine = draft
+          setConflict(null)
+          void patch(mine, conflict.etag).then(() => markSaved(mine))
+        }}
+      />
+    </div>
+  )
+}

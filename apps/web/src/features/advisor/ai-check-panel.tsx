@@ -13,7 +13,9 @@ import { formatKstDateTime } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { DraftScoreBoard } from './draft-score-board'
-import { RUNNING } from './request-header'
+import { GROUND_RETRY } from './advisor-constants'
+import { advisorKeys, advisorQueries } from './queries'
+import { isRunning } from './request-status'
 import { ResearchOrbit } from './research-orbit'
 
 type Finding = Schemas['DraftFindingDto']
@@ -37,25 +39,10 @@ export function AiCheckPanel({ target, editable, addGround }: AiCheckContext) {
   const client = useQueryClient()
   const [requestId, setRequestId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [code, versionNo] = target.split('@v')
-  const last = useQuery({
-    queryKey: ['advisor-last-check', target],
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/advisor/drafts/{code}/v/{versionNo}/last-check', {
-          params: { path: { code: code ?? '', versionNo: Number(versionNo) } },
-        }),
-      ),
-  })
+  const last = useQuery(advisorQueries.lastCheck(target))
   const shownId = requestId ?? last.data?.requestId ?? null
-  const request = useQuery({
-    queryKey: ['advisor-request', shownId],
-    enabled: shownId !== null,
-    refetchInterval: (q) => (RUNNING.has(q.state.data?.status ?? '') ? 2000 : false),
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/advisor/requests/{id}', { params: { path: { id: shownId ?? '' } } })),
-  })
-  const running = request.data ? RUNNING.has(request.data.status) : false
+  const request = useQuery(advisorQueries.request(shownId))
+  const running = isRunning(request.data?.status)
   const findings = request.data?.findings ?? []
   const open = findings.filter((f) => f.resolution === 'open')
 
@@ -74,9 +61,8 @@ export function AiCheckPanel({ target, editable, addGround }: AiCheckContext) {
   async function addFrom(finding: Finding) {
     if (!finding.suggestedGround || !shownId) return
     addGround(finding.suggestedGround)
-    // 편집기가 자동 저장(1.5초)한 뒤에 출처를 남긴다. 저장 전이면 서버가 거부하므로 몇 번 다시 시도한다
-    for (let attempt = 0; attempt < 6; attempt += 1) {
-      await new Promise((resolve) => window.setTimeout(resolve, 2000))
+    for (let attempt = 0; attempt < GROUND_RETRY.attempts; attempt += 1) {
+      await new Promise((resolve) => window.setTimeout(resolve, GROUND_RETRY.delayMs))
       try {
         await unwrap(
           api.POST('/api/v1/advisor/requests/{id}/applications', {
@@ -89,10 +75,10 @@ export function AiCheckPanel({ target, editable, addGround }: AiCheckContext) {
             },
           }),
         )
-        await client.invalidateQueries({ queryKey: ['advisor-request', shownId] })
+        await client.invalidateQueries({ queryKey: advisorKeys.request(shownId) })
         return
       } catch {
-        // 아직 저장 전
+        // 편집기 자동 저장 전이면 서버가 거부한다
       }
     }
     setError(t('notSaved'))
@@ -106,7 +92,7 @@ export function AiCheckPanel({ target, editable, addGround }: AiCheckContext) {
         body: { resolution: 'dismissed' },
       }),
     ).catch((cause: unknown) => setError(problem(cause)))
-    await client.invalidateQueries({ queryKey: ['advisor-request', shownId] })
+    await client.invalidateQueries({ queryKey: advisorKeys.request(shownId) })
   }
 
   return (

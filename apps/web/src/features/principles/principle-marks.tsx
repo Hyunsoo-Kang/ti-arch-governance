@@ -35,7 +35,6 @@ export function AreaBadge({ area, className }: { area: AreaCode; className?: str
   )
 }
 
-/** 적용 범위 칩. 전사 공통은 건물 아이콘, 부문은 이름 칩(넘치면 +N) */
 export function ScopeChips({
   scope,
   names,
@@ -76,7 +75,6 @@ export function ScopeChips({
   )
 }
 
-/** 상태: 아이콘 + 글자(테두리·배지 없이) */
 export function StatusMark({
   status,
   needsReview = false,
@@ -102,7 +100,6 @@ export function StatusMark({
   )
 }
 
-/** 검색어를 강조한 글자. 대소문자는 가리지 않는다 */
 export function Highlight({ text, needle }: { text: string; needle: string }): ReactNode {
   if (!needle) return text
   const lower = text.toLowerCase()
@@ -121,7 +118,6 @@ export function Highlight({ text, needle }: { text: string; needle: string }): R
   return parts
 }
 
-/** 마크다운을 한 줄 평문으로(목록 발췌·검색 일치 조각용) */
 export function plainText(markdown: string): string {
   return markdown
     .replace(/```[\s\S]*?```/g, ' ')
@@ -132,7 +128,6 @@ export function plainText(markdown: string): string {
     .trim()
 }
 
-/** 검색어 주변 조각(앞뒤 몇 글자). 없으면 null */
 export function snippetAround(text: string, needle: string, radius = 28): string | null {
   if (!needle) return null
   const hit = text.toLowerCase().indexOf(needle)
@@ -142,7 +137,6 @@ export function snippetAround(text: string, needle: string, radius = 28): string
   return `${start > 0 ? '…' : ''}${text.slice(start, end)}${end < text.length ? '…' : ''}`
 }
 
-/** 본문 안 링크(마크다운 링크·맨 주소)를 중복 없이 모은다 */
 export function linksIn(...sources: string[]): { label: string; href: string }[] {
   const seen = new Map<string, string>()
   for (const source of sources) {

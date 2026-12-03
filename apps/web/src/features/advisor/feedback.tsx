@@ -1,5 +1,6 @@
 'use client'
 
+import type { Schemas } from '@tig/api-client'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -10,7 +11,7 @@ import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 
-type Rating = 'helpful' | 'not_helpful'
+type Rating = NonNullable<Schemas['AiRequestDto']['feedback']>
 const RATINGS = [
   ['helpful', ThumbsUp],
   ['not_helpful', ThumbsDown],
@@ -23,12 +24,12 @@ export function Feedback({
   comment,
 }: {
   id: string
-  rating: string | null
+  rating: Rating | null
   comment: string | null
 }) {
   const t = useTranslations('advisor.feedback')
   const problem = useProblemMessage()
-  const [value, setValue] = useState<Rating | null>((rating as Rating | null) ?? null)
+  const [value, setValue] = useState<Rating | null>(rating)
   const [note, setNote] = useState(comment ?? '')
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)

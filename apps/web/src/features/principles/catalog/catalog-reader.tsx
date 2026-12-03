@@ -1,0 +1,215 @@
+'use client'
+
+import { BookX, Search } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { useEffect, useRef, useState } from 'react'
+import { AREAS, type Area } from '@/shared/lib/areas'
+import { cn } from '@/shared/lib/cn'
+import { FilterSelect } from '@/shared/ui/filter-select'
+import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { Segment } from '@/shared/ui/segment'
+import type { ScopeCode } from '../principle-filters'
+import { AREA_STYLE } from '../principle-marks'
+import { principleRoutes } from '../principle-routes'
+import { scopeText } from '../principle-scope'
+import { useCatalog, useCategoriesByCode } from '../queries'
+import { CatalogEntryView } from './catalog-entry'
+import {
+  type CatalogArea,
+  type CatalogEntry,
+  FEW_ENTRIES,
+  groupByCategory,
+  matches,
+  SEARCH_MAX,
+} from './catalog-model'
+import { CatalogPager } from './catalog-pager'
+import { CatalogToc } from './catalog-toc'
+import { useArrowPaging } from './use-arrow-paging'
+
+export function CatalogReader({
+  initial,
+  initialDivision,
+  initialCode,
+  divisions,
+  canExport = false,
+}: {
+  initial: CatalogArea[]
+  initialDivision: ScopeCode | 'all'
+  initialCode: string | null
+  divisions: { code: ScopeCode; name: string }[]
+  canExport?: boolean
+}) {
+  const t = useTranslations('principles.catalog')
+  const tf = useTranslations('principles.editor')
+  const [division, setDivision] = useState<ScopeCode | 'all'>(initialDivision)
+  const first = useRef(true)
+  const catalog = useCatalog(division, first.current ? initial : undefined)
+  const categories = useCategoriesByCode()
+  const [q, setQ] = useState('')
+  const needle = q.trim().toLowerCase()
+  const allOf = (area: Area) => catalog.data?.find((a) => a.area === area)?.principles ?? []
+  const listOf = (area: Area) => allOf(area).filter((p) => matches(p, needle))
+  const [area, setArea] = useState<Area>(
+    () =>
+      AREAS.find((a) => initialCode && listOf(a).some((p) => p.code === initialCode)) ??
+      AREAS.find((a) => listOf(a).length > 0) ??
+      'TA',
+  )
+  const [code, setCode] = useState<string | null>(initialCode)
+  const [tocOpen, setTocOpen] = useState(false)
+  const paneRef = useRef<HTMLDivElement>(null)
+
+  const names = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
+  const scopeOf = (scope: CatalogEntry['scope']) => scopeText(scope, names, tf('scope.common'))
+
+  const all = allOf(area)
+  // 카탈로그 번호는 검색과 무관하게 영역 안 순서로 고정(인용·인쇄본 번호와 같다)
+  const numberOf = new Map(all.map((p, i) => [p.code, i + 1]))
+  const groups = groupByCategory(all, listOf(area), categories.data, t('uncategorized'))
+  const entries = groups.flatMap((g) => g.entries)
+  const few = all.length <= FEW_ENTRIES
+
+  const index = Math.max(
+    0,
+    entries.findIndex((p) => p.code === code),
+  )
+  const selected: CatalogEntry | undefined = entries[index]
+
+  useEffect(() => {
+    first.current = false
+    window.history.replaceState(
+      null,
+      '',
+      principleRoutes.catalogOf({ division: division !== 'all' ? division : undefined, p: selected?.code }),
+    )
+  }, [division, selected])
+
+  useEffect(() => {
+    paneRef.current?.scrollTo({ top: 0 })
+  }, [selected?.code])
+
+  useEffect(() => {
+    if (!needle || listOf(area).length > 0) return
+    const other = AREAS.find((a) => listOf(a).length > 0)
+    if (other) setArea(other)
+  }, [needle])
+
+  // 앞으로 넘기면 오른쪽에서, 뒤로 넘기면 왼쪽에서 들어온다
+  const last = useRef(index)
+  const forward = index >= last.current
+  useEffect(() => {
+    last.current = index
+  }, [index])
+
+  const step = (delta: 1 | -1) => {
+    const target = entries[Math.min(Math.max(index + delta, 0), entries.length - 1)]
+    if (target) setCode(target.code)
+  }
+  useArrowPaging(step)
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="w-full sm:w-64">
+          <SpringyInput
+            label={t('search')}
+            type="text"
+            inputMode="search"
+            size="sm"
+            maxLength={SEARCH_MAX}
+            value={q}
+            trailing={<Search aria-hidden strokeWidth={1.75} className="size-4 text-muted" />}
+            onChange={(event) => {
+              setQ(event.target.value)
+              setCode(null)
+            }}
+          />
+        </div>
+        <Segment
+          label={t('areaTabs')}
+          options={AREAS}
+          value={area}
+          onChange={(value) => {
+            setArea(value)
+            setCode(null)
+          }}
+          text={(v) => t('areaTab', { area: v, count: listOf(v).length })}
+        />
+        <FilterSelect
+          label={t('division')}
+          value={division}
+          options={[
+            { value: 'all' as const, label: t('allDivisions') },
+            ...divisions.map((d) => ({ value: d.code, label: d.name })),
+          ]}
+          onChange={(value) => {
+            setDivision(value)
+            setCode(null)
+          }}
+        />
+        <span className="ml-auto hidden text-xs text-muted xl:inline">{t('keys')}</span>
+      </div>
+
+      {entries.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl bg-surface px-4 py-16 text-center">
+          <span className="grid size-12 place-items-center rounded-2xl bg-background text-muted shadow-sm">
+            <BookX aria-hidden strokeWidth={1.5} className="size-5" />
+          </span>
+          <p className="text-sm text-muted">{needle ? t('noMatch', { q: q.trim() }) : t('empty')}</p>
+        </div>
+      ) : (
+        <div
+          className={cn(
+            'grid min-h-0 flex-1 gap-4',
+            few
+              ? 'grid-rows-[auto_minmax(0,1fr)]'
+              : 'lg:grid-cols-[minmax(220px,250px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(250px,310px)_minmax(0,1fr)]',
+          )}
+        >
+          <CatalogToc
+            area={area}
+            total={all.length}
+            groups={groups}
+            entries={entries}
+            few={few}
+            needle={needle}
+            selectedCode={selected?.code}
+            position={index}
+            open={tocOpen}
+            onToggle={() => setTocOpen((open) => !open)}
+            onPick={(next) => {
+              setCode(next)
+              setTocOpen(false)
+            }}
+            onStep={step}
+            numberOf={numberOf}
+            scopeText={scopeOf}
+          />
+
+          {selected ? (
+            <div className="flex flex-col overflow-hidden rounded-2xl border bg-background shadow-card lg:min-h-0">
+              <div ref={paneRef} className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+                <CatalogEntryView
+                  entry={selected}
+                  area={area}
+                  number={numberOf.get(selected.code) ?? index + 1}
+                  forward={forward}
+                  names={names}
+                  canExport={canExport}
+                />
+              </div>
+              <CatalogPager
+                prev={entries[index - 1]}
+                next={entries[index + 1]}
+                index={index}
+                total={entries.length}
+                fill={AREA_STYLE[area].fill}
+                onStep={step}
+              />
+            </div>
+          ) : null}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,15 +1,15 @@
 import { Archive, CheckCircle2, GitBranch } from 'lucide-react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import type { CSSProperties } from 'react'
-import { formatRelative } from '@/shared/lib/datetime'
+import { formatRelative, kstDay } from '@/shared/lib/datetime'
 import { cn } from '@/shared/lib/cn'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { Sparkline } from './charts'
+import { routes } from '@/shared/lib/routes'
 import { loadDecisionLog } from './load'
+import { delayVar, STEP_MS } from './motion'
 import { EmptyNote, WidgetError } from './panel'
 import type { DashboardScope } from './scope'
-import { kstDay } from '@/shared/lib/datetime'
 
 const WEEKS = 12
 const SHOWN = 5
@@ -20,9 +20,6 @@ const KIND = {
   deprecated: { icon: Archive, tone: 'text-st-deprecated', ring: 'bg-st-deprecated/14' },
 } as const
 
-/**
- * 결정 기록: 승인·대체·폐기된 ADR의 최근 변화와 12주 추이(최근 바뀐 때 기준).
- */
 export async function DecisionFeed({ scope }: { scope: DashboardScope }) {
   const { now } = scope
   const [t, log] = await Promise.all([
@@ -66,10 +63,10 @@ export async function DecisionFeed({ scope }: { scope: DashboardScope }) {
             <li
               key={`${e.code}-${e.at}-${e.kind}`}
               className="m-fade-up relative"
-              style={{ '--d': `${i * 60}ms` } as CSSProperties}
+              style={delayVar(i * STEP_MS.row)}
             >
               <Link
-                href={`/adrs/${e.code}`}
+                href={routes.adrs.detail(e.code)}
                 className="group flex items-start gap-3 rounded-md py-1.5 pr-2 hover:bg-surface-2"
               >
                 <span

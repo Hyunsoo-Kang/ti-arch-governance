@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
-import { RequestView } from '@/features/advisor/request-view'
+import { RequestView } from '@/features/advisor/request-view/request-view'
 import { serverApi } from '@/shared/lib/api/server'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../admin/admin-heading'

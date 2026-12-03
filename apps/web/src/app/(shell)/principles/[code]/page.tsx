@@ -5,7 +5,11 @@ import { getTranslations } from 'next-intl/server'
 import { AdminHeading } from '../../admin/admin-heading'
 import { CommentThread } from '@/features/comments/comment-thread'
 import { GroundJudgmentsPanel } from '@/features/compliance/ground-judgments-panel'
-import { ActionableBody, LegacyBody } from '@/features/principles/actionable-body'
+import { ActionableBody } from '@/features/principles/body/actionable-body'
+import { LegacyBody } from '@/features/principles/body/legacy-body'
+import { principleRoutes } from '@/features/principles/principle-routes'
+import { scopeText } from '@/features/principles/principle-scope'
+import { isActionable } from '@/features/principles/principle-sections'
 import { DeprecateDialog, ReviseButton } from '@/shared/review/lifecycle-actions'
 import { MetadataEditor } from '@/shared/review/metadata-editor'
 import { RequestReviewButton } from '@/shared/review/request-review-button'
@@ -50,10 +54,7 @@ export default async function PrinciplePage({
       : detail.current
   if (!version) notFound()
   const divisionNames = Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name]))
-  const scopeLabel =
-    version.scope.kind === 'common'
-      ? t('editor.scope.common')
-      : (version.scope.codes ?? []).map((c) => divisionNames[c] ?? c).join(' · ')
+  const scopeLabel = scopeText(version.scope, divisionNames, t('editor.scope.common'))
   const latestApproved = version.latestApprovedVersionNo
   const stale =
     latestApproved !== null && version.versionNo !== latestApproved && version.status === 'superseded'
@@ -70,7 +71,7 @@ export default async function PrinciplePage({
           <div className="flex flex-wrap gap-2">
             {detail.versions.length > 1 ? (
               <Button asChild variant="outline" className={heroButton}>
-                <Link href={`/principles/${code}/compare`}>
+                <Link href={principleRoutes.compare(code)}>
                   <GitCompare aria-hidden strokeWidth={1.75} className="size-4" />
                   {t('detail.compare')}
                 </Link>
@@ -78,7 +79,7 @@ export default async function PrinciplePage({
             ) : null}
             {version.permissions.export && version.versionNo === detail.current.versionNo ? (
               <Button asChild variant="outline" className={heroButton}>
-                <Link href={`/principles/${code}/print`}>
+                <Link href={principleRoutes.print(code)}>
                   <Printer aria-hidden strokeWidth={1.75} className="size-4" />
                   {t('detail.print')}
                 </Link>
@@ -89,7 +90,7 @@ export default async function PrinciplePage({
             ) : null}
             {version.permissions.edit ? (
               <Button asChild className="rounded-full">
-                <Link href={`/principles/${code}/edit?v=${version.versionNo}`}>
+                <Link href={principleRoutes.edit(code, version.versionNo)}>
                   <Pencil aria-hidden strokeWidth={1.75} className="size-4" />
                   {t('detail.edit')}
                 </Link>
@@ -120,7 +121,7 @@ export default async function PrinciplePage({
               >
                 {t('detail.superseded')}{' '}
                 <Link
-                  href={`/principles/${code}`}
+                  href={principleRoutes.detail(code)}
                   className="font-bold text-link underline-offset-4 hover:underline"
                 >
                   {t('detail.latest', { versionNo: latestApproved })}
@@ -134,7 +135,7 @@ export default async function PrinciplePage({
                   <>
                     {' '}
                     <Link
-                      href={`/principles/${detail.replacedBy}`}
+                      href={principleRoutes.detail(detail.replacedBy)}
                       className="font-bold text-link underline-offset-4 hover:underline"
                     >
                       {t('detail.replacedBy', { code: detail.replacedBy })}
@@ -146,7 +147,7 @@ export default async function PrinciplePage({
             {detail.openDraftVersionNo && version.versionNo !== detail.openDraftVersionNo ? (
               <p className="text-sm text-muted">
                 <Link
-                  href={`/principles/${code}?v=${detail.openDraftVersionNo}`}
+                  href={principleRoutes.detail(code, detail.openDraftVersionNo)}
                   className="font-bold text-link underline-offset-4 hover:underline"
                 >
                   {t('detail.openDraft', { versionNo: detail.openDraftVersionNo })}
@@ -155,7 +156,7 @@ export default async function PrinciplePage({
             ) : null}
           </div>
 
-          {version.bodySchema === 'principle@2' && version.actionable ? (
+          {isActionable(version) ? (
             <ActionableBody body={version.actionable} referencedBy={detail.referencedBy} scope={scopeLabel} />
           ) : (
             <LegacyBody version={version} />
@@ -225,7 +226,7 @@ export default async function PrinciplePage({
               {[...detail.versions].reverse().map((v) => (
                 <li key={v.versionNo} className="py-2.5">
                   <Link
-                    href={`/principles/${code}?v=${v.versionNo}`}
+                    href={principleRoutes.detail(code, v.versionNo)}
                     aria-current={v.versionNo === version.versionNo ? 'page' : undefined}
                     className={cn(
                       'flex flex-wrap items-center gap-2 rounded-lg text-sm hover:text-primary',

@@ -5,7 +5,7 @@ import { Pencil, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Button } from '@/shared/ui/button'
-import { ProjectForm, type ProjectDivisionOption } from './project-form'
+import { ProjectForm, type ProjectDivisionOption } from './form/project-form'
 
 export function NewProjectButton({ divisions }: { divisions: ProjectDivisionOption[] }) {
   const t = useTranslations('projects')

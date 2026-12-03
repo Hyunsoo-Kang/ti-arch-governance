@@ -14,6 +14,7 @@ import { Button } from '@/shared/ui/button'
 import { Alert, Field, Input } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
+import { routes } from '@/shared/lib/routes'
 
 type Advice = NonNullable<Schemas['AiRequestDto']['advice']>
 type Preview = Schemas['AdrDraftPreviewDto']
@@ -87,7 +88,7 @@ export function AdrDraftDialog({
         }),
       )
       setState('success')
-      router.push(`/adrs/${created.code}/edit`)
+      router.push(routes.adrs.edit(created.code))
     } catch (cause) {
       setState('idle')
       setError(problem(cause))

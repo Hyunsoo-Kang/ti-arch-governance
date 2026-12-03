@@ -1,7 +1,6 @@
 'use client'
 
-import type { Schemas } from '@tig/api-client'
-import { Check, Printer, X } from 'lucide-react'
+import { Printer } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCallback } from 'react'
 import { api } from '@/shared/lib/api/client'
@@ -11,11 +10,18 @@ import { formatKstDateTime } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
 import { PrintStatus, usePrintLoad } from '@/shared/ui/print-sheet'
 import { Markdown } from '@/shared/ui/markdown/markdown'
-import { IMPACT_KEYS, LEGACY_FIELDS } from './actionable-body'
 import { AREAS } from '@/shared/lib/areas'
-
-type Actionable = Schemas['PrincipleActionableDto']
-type ScopeCode = 'FIN' | 'AIR' | 'LOG' | 'MOB'
+import {
+  type Actionable,
+  filledImpacts,
+  hasException,
+  LEGACY_FIELDS,
+  PRACTICE_ICON,
+  PRACTICE_KINDS,
+  type PracticeKind,
+} from './body/body-model'
+import type { ScopeCode } from './principle-filters'
+import { scopeText } from './principle-scope'
 const AREA_OF = /^PRN-(AA|TA|DA)-/
 
 export function PrintLayout({
@@ -82,10 +88,7 @@ export function PrintLayout({
             {entries.map((entry, i) => (
               <article key={entry.code} className="break-inside-avoid">
                 <p className="font-mono text-xs text-[#476996]">
-                  {entry.citation} ·{' '}
-                  {entry.scope.kind === 'common'
-                    ? tp('editor.scope.common')
-                    : (entry.scope.codes ?? []).map((c) => divisionNames[c] ?? c).join(' · ')}
+                  {entry.citation} · {scopeText(entry.scope, divisionNames, tp('editor.scope.common'))}
                 </p>
                 <h3 className="mt-1 text-xl font-black">
                   {code ? entry.name : tp('catalog.numbered', { n: i + 1, name: entry.name })}
@@ -114,13 +117,13 @@ export function PrintLayout({
   )
 }
 
-const PRACTICE = ['dos', 'donts'] as const
+const PRINT_MARK: Record<PracticeKind, string> = { dos: 'text-[#166534]', donts: 'text-[#b91c1c]' }
 const label = 'text-xs font-black tracking-wide text-[#476996]'
 
-/** 인쇄본의 실행형 본문: 종이에서도 ✓/✗ 기호와 제목으로 구분한다 */
+// 종이에서도 ✓/✗ 기호와 제목으로 구분한다(색만으로 구분하지 않음)
 function ActionablePrint({ body }: { body: Actionable }) {
   const t = useTranslations('principles.body')
-  const impacts = IMPACT_KEYS.filter((k) => body.impacts[k].trim())
+  const impacts = filledImpacts(body.impacts)
   const { conditions, process } = body.exceptions
   return (
     <div className="mt-3 flex flex-col gap-3 text-sm leading-6">
@@ -142,8 +145,8 @@ function ActionablePrint({ body }: { body: Actionable }) {
         </div>
       ) : null}
       <div className="grid grid-cols-2 gap-4">
-        {PRACTICE.map((kind) => {
-          const Icon = kind === 'dos' ? Check : X
+        {PRACTICE_KINDS.map((kind) => {
+          const Icon = PRACTICE_ICON[kind]
           return (
             <div key={kind} className="rounded-lg border border-[#c9d6e8] p-3">
               <h4 className={cn(label, 'flex items-center gap-1')}>
@@ -159,11 +162,7 @@ function ActionablePrint({ body }: { body: Actionable }) {
                       <Icon
                         aria-hidden
                         strokeWidth={2.5}
-                        className={
-                          kind === 'dos'
-                            ? 'mt-1 size-3.5 shrink-0 text-[#166534]'
-                            : 'mt-1 size-3.5 shrink-0 text-[#b91c1c]'
-                        }
+                        className={cn('mt-1 size-3.5 shrink-0', PRINT_MARK[kind])}
                       />
                       <span>{item}</span>
                     </li>
@@ -186,7 +185,7 @@ function ActionablePrint({ body }: { body: Actionable }) {
       ) : null}
       <div>
         <h4 className={label}>{t('exceptions')}</h4>
-        {conditions.trim() || process.trim() ? (
+        {hasException(body.exceptions) ? (
           <p className="mt-1 whitespace-pre-line">
             <b>{t('conditions')}</b> {conditions.trim() || t('empty')}
             <br />

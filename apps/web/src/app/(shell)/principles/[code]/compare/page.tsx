@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
+import { principleRoutes } from '@/features/principles/principle-routes'
+import { scopeText } from '@/features/principles/principle-scope'
 import { alignedSections, isActionable, V1_FIELD_OF } from '@/features/principles/principle-sections'
 import { VersionDiff } from '@/shared/review/version-diff'
 import { serverApi } from '@/shared/lib/api/server'
@@ -37,10 +39,7 @@ export default async function ComparePage({
   const [{ data: left }, { data: right }] = await Promise.all([load(a), load(b)])
   if (!left || !right) notFound()
   const names = Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name]))
-  const scopeText = (v: typeof left) =>
-    v.scope.kind === 'common'
-      ? t('editor.scope.common')
-      : (v.scope.codes ?? []).map((c) => names[c] ?? c).join(', ')
+  const scopeOf = (v: typeof left) => scopeText(v.scope, names, t('editor.scope.common'), ', ')
   const fields = [
     { key: 'name', label: t('editor.name'), before: left.name, after: right.name },
     ...alignedSections(
@@ -52,7 +51,7 @@ export default async function ComparePage({
       },
       (before, after) => t('compare.pair', { before, after }),
     ),
-    { key: 'scope', label: t('editor.scope.label'), before: scopeText(left), after: scopeText(right) },
+    { key: 'scope', label: t('editor.scope.label'), before: scopeOf(left), after: scopeOf(right) },
   ]
   const picker = (key: 'a' | 'b', current: number) => (
     <nav aria-label={t(`compare.${key}`)} className="flex flex-wrap items-center gap-1.5">
@@ -60,7 +59,7 @@ export default async function ComparePage({
       {numbers.map((n) => (
         <Link
           key={n}
-          href={`/principles/${code}/compare?a=${key === 'a' ? n : a}&b=${key === 'b' ? n : b}`}
+          href={principleRoutes.compare(code, { a: key === 'a' ? n : a, b: key === 'b' ? n : b })}
           aria-current={n === current ? 'page' : undefined}
           className={cn(
             'grid h-8 min-w-10 place-items-center rounded-full border px-3 font-mono text-xs font-bold',
@@ -77,7 +76,7 @@ export default async function ComparePage({
       <div className="flex w-full flex-col gap-6">
         <header className="flex flex-col gap-2">
           <Link
-            href={`/principles/${code}`}
+            href={principleRoutes.detail(code)}
             className="text-sm font-bold text-link underline-offset-4 hover:underline"
           >
             {code}

@@ -2,13 +2,12 @@
 
 import { FileText, FolderKanban, Plus, Server, X } from 'lucide-react'
 import { useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import type { ChatLabels } from './chat-labels'
+import { MAX_CONTEXT_CHIPS } from './limits'
+import { fetchContextChip } from './queries'
 import type { ContextChip } from './use-chat-stream'
 
-const MAX = 3
 const ICON = { artifact: FileText, project: FolderKanban, system: Server } as const
 
 /** 맥락 칩(FR-010~FR-012): 보고 있는 화면은 자동으로 붙고, 빼거나 산출물 코드로 더 붙인다 */
@@ -31,13 +30,11 @@ export function ContextChips({
   async function add() {
     const ref = code.trim().toUpperCase()
     if (!ref) return
-    if (chips.length >= MAX) {
+    if (chips.length >= MAX_CONTEXT_CHIPS) {
       setError(t('context.max'))
       return
     }
-    const chip = await unwrap(
-      api.GET('/api/v1/chat/context', { params: { query: { kind: 'artifact', ref } } }),
-    ).catch(() => null)
+    const chip = await fetchContextChip({ kind: 'artifact', ref }).catch(() => null)
     if (!chip) {
       setError(t('context.notFound'))
       return
@@ -83,7 +80,7 @@ export function ContextChips({
             </li>
           )
         })}
-        {chips.length < MAX && !adding ? (
+        {chips.length < MAX_CONTEXT_CHIPS && !adding ? (
           <li>
             <button
               type="button"

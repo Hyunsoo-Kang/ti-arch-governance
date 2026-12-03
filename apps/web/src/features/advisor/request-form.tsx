@@ -1,10 +1,12 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import type { Schemas } from '@tig/api-client'
 import { Check, Sparkles } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
+import { AREAS } from '@/shared/lib/areas'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
@@ -16,19 +18,20 @@ import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
 import { AttachmentPicker, needsConsent, type PickedAttachment } from './attachment-picker'
+import { advisorRoutes } from './advisor-routes'
+import { REQUIREMENT_MAX } from './advisor-constants'
+import { advisorQueries } from './queries'
+import type { DivisionOption } from './types'
 import { UsageMeter } from './usage-meter'
-import { AREAS } from '@/shared/lib/areas'
 
-const MAX = 30_000
 const AUTO = '__auto__'
-type DivisionCode = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'
 
 /** 새 권고(007 FR-001): 요구사항·범위(비우면 AI가 제안)·관심 영역 */
 export function RequestForm({
   divisions,
   initialProject = null,
 }: {
-  divisions: { code: string; name: string }[]
+  divisions: DivisionOption[]
   /** `부문/코드` — 프로젝트 허브에서 넘어온 미리 고른 프로젝트 */
   initialProject?: string | null
 }) {
@@ -36,17 +39,16 @@ export function RequestForm({
   const problem = useProblemMessage()
   const router = useRouter()
   const [requirement, setRequirement] = useState('')
-  const [division, setDivision] = useState<string>(initialProject?.split('/')[0] ?? AUTO)
+  const [division, setDivision] = useState<Schemas['DivisionCode'] | typeof AUTO>(
+    divisions.find((d) => d.code === initialProject?.split('/')[0])?.code ?? AUTO,
+  )
   const [project, setProject] = useState<string | null>(initialProject)
   const [areas, setAreas] = useState<(typeof AREAS)[number][]>([])
   const [files, setFiles] = useState<PickedAttachment[]>([])
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
-  const usage = useQuery({
-    queryKey: ['advisor-usage'],
-    queryFn: () => unwrap(api.GET('/api/v1/advisor/requests', { params: { query: { limit: 1 } } })),
-  })
-  const left = MAX - requirement.length
+  const usage = useQuery(advisorQueries.usage())
+  const left = REQUIREMENT_MAX - requirement.length
   const readyFiles = files.filter((f) => f.state === 'ready' && f.attachment)
   const ready =
     (requirement.trim().length > 0 || readyFiles.length > 0) &&
@@ -63,7 +65,7 @@ export function RequestForm({
           body: {
             kind: 'advice',
             ...(requirement.trim() ? { requirement: requirement.trim() } : {}),
-            ...(division !== AUTO ? { divisionCode: division as DivisionCode } : {}),
+            ...(division !== AUTO ? { divisionCode: division } : {}),
             ...(project ? { projectCode: project } : {}),
             ...(areas.length > 0 ? { areas } : {}),
             ...(readyFiles.length > 0
@@ -79,7 +81,7 @@ export function RequestForm({
         }),
       )
       setState('success')
-      router.push(`/advisor/${created.id}`)
+      router.push(advisorRoutes.request(created.id))
     } catch (cause) {
       setState('idle')
       setError(problem(cause))
@@ -116,7 +118,7 @@ export function RequestForm({
               id="advisor-requirement"
               rows={12}
               value={requirement}
-              maxLength={MAX}
+              maxLength={REQUIREMENT_MAX}
               onChange={(event) => setRequirement(event.target.value)}
               placeholder={t('placeholder')}
               className="block w-full resize-y rounded-t-xl bg-transparent px-4 py-3 text-sm leading-7 focus:outline-none"
@@ -124,7 +126,7 @@ export function RequestForm({
             <div className="flex items-center justify-end border-t border-dashed px-3 py-2">
               <LetterLimit
                 used={requirement.length}
-                max={MAX}
+                max={REQUIREMENT_MAX}
                 text={t('left', { n: left.toLocaleString() })}
               />
             </div>

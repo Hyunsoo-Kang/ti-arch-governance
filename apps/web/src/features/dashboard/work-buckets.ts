@@ -63,6 +63,8 @@ const TURN_KINDS = new Set([
   'baseline_sunset_passed',
 ])
 
+const ARTIFACT_DOMAINS: readonly Domain[] = ['PRN', 'BSL', 'ADR', 'REV', 'CMP']
+
 const PREFIX: Record<string, Domain> = {
   principle: 'PRN',
   baseline: 'BSL',
@@ -78,8 +80,7 @@ export function daysUntil(day: string, now: number): number {
 
 export function domainOf(item: Pick<WorkItemLike, 'kind' | 'source'>): Domain {
   const code = item.source?.match(/^(PRN|BSL|ADR|REV|CMP)-/)?.[1]
-  if (code) return code as Domain
-  return PREFIX[item.kind.split('_')[0] ?? ''] ?? 'SYS'
+  return ARTIFACT_DOMAINS.find((d) => d === code) ?? PREFIX[item.kind.split('_')[0] ?? ''] ?? 'SYS'
 }
 
 export function slaOf(item: Pick<WorkItemLike, 'dueAt' | 'createdAt'>, now: number): Sla {

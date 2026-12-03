@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { toApiError } from '@/shared/lib/api/problem'
 import { unwrap } from '@/shared/lib/api/unwrap'
+import { parseChatEvent, takeFrames } from './chat-events'
+import { LONG_CONVERSATION_TURNS, POLL_MS } from './limits'
 
 export type ChatTurn = Schemas['ChatTurnDto']
 type ChatStep = Schemas['ChatStepDto']
@@ -25,9 +27,6 @@ export interface LiveTurn {
   error: string | null
 }
 
-/** 끊긴 뒤 폴링 간격(ADR-0025) */
-const POLL_MS = 1000
-
 const fromTurn = (turn: ChatTurn): LiveTurn => ({
   key: turn.id,
   id: turn.id,
@@ -45,31 +44,6 @@ function mergeStep(steps: ChatStep[], step: ChatStep): ChatStep[] {
   const index = steps.findIndex((s) => s.seq === step.seq)
   if (index < 0) return [...steps, step].sort((a, b) => a.seq - b.seq)
   return steps.map((s, i) => (i === index ? step : s))
-}
-
-/** SSE 본문에서 끝난 프레임을 떼어 낸다(남은 조각은 다음 읽기와 이어 붙인다) */
-function takeFrames(buffer: string): { frames: { event: string; data: string }[]; rest: string } {
-  const parts = buffer.split('\n\n')
-  const rest = parts.pop() ?? ''
-  const frames = parts.flatMap((part) => {
-    const lines = part.split('\n').filter((l) => !l.startsWith(':'))
-    const data = lines
-      .find((l) => l.startsWith('data:'))
-      ?.slice(5)
-      .trim()
-    if (!data) return []
-    return [
-      {
-        event:
-          lines
-            .find((l) => l.startsWith('event:'))
-            ?.slice(6)
-            .trim() ?? 'message',
-        data,
-      },
-    ]
-  })
-  return { frames, rest }
 }
 
 /**
@@ -165,32 +139,38 @@ export function useChatStream() {
           const { frames, rest } = takeFrames(buffer + value)
           buffer = rest
           for (const frame of frames) {
-            const data = JSON.parse(frame.data) as Record<string, unknown>
-            if (frame.event === 'turn') {
-              const event = data as unknown as Schemas['ChatTurnEventDto']
-              turnId = event.turnId
-              setConversationId(event.conversationId)
-              patch(key, (t) => ({
-                ...t,
-                id: event.turnId,
-                context: event.context,
-                redactions: event.redactions,
-              }))
-            } else if (frame.event === 'step') {
-              const { step } = data as unknown as Schemas['ChatStepEventDto']
-              patch(key, (t) => ({ ...t, steps: mergeStep(t.steps, step) }))
-            } else if (frame.event === 'delta') {
-              const { text } = data as unknown as Schemas['ChatDeltaEventDto']
-              patch(key, (t) => ({ ...t, text: t.text + text }))
-            } else if (frame.event === 'answer') {
-              const { turn } = data as unknown as Schemas['ChatAnswerEventDto']
-              finished = true
-              // 흘려 받은 글은 남겨 둔다(단어가 다 드러난 뒤 검증된 답으로 바뀐다)
-              patch(key, (t) => ({ ...fromTurn(turn), key, text: t.text }))
-            } else if (frame.event === 'error') {
-              const event = data as unknown as Schemas['ChatErrorEventDto']
-              finished = true
-              patch(key, (t) => ({ ...t, status: 'failed', error: event.message }))
+            const event = parseChatEvent(frame)
+            if (!event) continue
+            switch (event.type) {
+              case 'turn':
+                turnId = event.turnId
+                setConversationId(event.conversationId)
+                patch(key, (t) => ({
+                  ...t,
+                  id: event.turnId,
+                  context: event.context,
+                  redactions: event.redactions,
+                }))
+                break
+              case 'step':
+                patch(key, (t) => ({ ...t, steps: mergeStep(t.steps, event.step) }))
+                break
+              case 'delta':
+                patch(key, (t) => ({ ...t, text: t.text + event.text }))
+                break
+              case 'answer':
+                finished = true
+                // 흘려 받은 글은 남겨 둔다(단어가 다 드러난 뒤 검증된 답으로 바뀐다)
+                patch(key, (t) => ({ ...fromTurn(event.turn), key, text: t.text }))
+                break
+              case 'error':
+                finished = true
+                patch(key, (t) => ({ ...t, status: 'failed', error: event.message }))
+                break
+              default: {
+                const exhaustive: never = event
+                return exhaustive
+              }
             }
           }
         }
@@ -236,7 +216,7 @@ export function useChatStream() {
     conversationId,
     turns,
     usage,
-    long: long || turns.length > 30,
+    long: long || turns.length > LONG_CONVERSATION_TURNS,
     busy: turns.some((t) => t.status === 'streaming'),
     ask,
     stop,

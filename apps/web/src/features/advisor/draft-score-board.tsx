@@ -5,16 +5,17 @@ import type { Schemas } from '@tig/api-client'
 import { CircleHelp, Gauge, TriangleAlert } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { prefersReducedMotion } from '@/shared/ui/motion/spring'
+import { advisorQueries } from './queries'
 
 type Dimension = Schemas['DraftDimensionDto']
 
 /** 판정 문턱(011 judge.ts NOUL_YES·NOUL_NO와 같은 값) */
 const CONFLICT_YES = 0.7
 const CONFLICT_NO = 0.3
+
+const LEVEL_KEYS = ['0', '1', '2', '3'] as const
 
 const pct = (v: number) => Math.round(v * 100)
 
@@ -30,11 +31,7 @@ function toneOf(score: number): { bar: string; text: string; stroke: string } {
  */
 export function DraftScoreBoard({ requestId }: { requestId: string }) {
   const t = useTranslations('advisor.check.scores')
-  const scores = useQuery({
-    queryKey: ['advisor-request-scores', requestId],
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/advisor/requests/{id}/scores', { params: { path: { id: requestId } } })),
-  })
+  const scores = useQuery(advisorQueries.scores(requestId))
   const board = scores.data?.board
   if (!board) return null
   const conflict = board.conflict
@@ -77,8 +74,8 @@ export function DraftScoreBoard({ requestId }: { requestId: string }) {
 
 function DimensionBar({ dimension: d, index }: { dimension: Dimension; index: number }) {
   const t = useTranslations('advisor.check.scores')
-  const name = t(`dimension.${d.key as 'context'}`)
-  const level = t(`level.${String(Math.min(3, d.level)) as '0'}`)
+  const name = t(`dimension.${d.key}`)
+  const level = t(`level.${LEVEL_KEYS[Math.min(LEVEL_KEYS.length - 1, Math.max(0, d.level))] ?? '0'}`)
   const tone = toneOf(d.score)
   return (
     <li className="flex flex-col gap-1">

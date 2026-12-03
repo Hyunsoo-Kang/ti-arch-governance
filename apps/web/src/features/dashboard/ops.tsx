@@ -6,6 +6,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { CountUp } from './count-up'
 import { loadOps } from './load'
 import { WidgetError } from './panel'
+import { routes, withQuery } from '@/shared/lib/routes'
 
 /**
  * 운영(관리자): 역할 미지정·비활성 사용자, 오늘 감사 이벤트. 권한이 있는 칸만 보인다.
@@ -30,14 +31,14 @@ export async function OpsPanel({
       ? [
           {
             key: 'unassigned',
-            href: '/admin/users?filter=unassigned',
+            href: withQuery(routes.admin.users(), { filter: 'unassigned' }),
             icon: UserMinus,
             value: ops.unassigned,
             tone: (ops.unassigned ?? 0) > 0 ? 'text-st-needs' : 'text-muted',
           },
           {
             key: 'inactive',
-            href: '/admin/users?filter=inactive',
+            href: withQuery(routes.admin.users(), { filter: 'inactive' }),
             icon: UserX,
             value: ops.inactive,
             tone: 'text-muted',
@@ -45,7 +46,15 @@ export async function OpsPanel({
         ]
       : []),
     ...(canAudit
-      ? [{ key: 'audit', href: '/admin/audit', icon: ScrollText, value: ops.audit, tone: 'text-st-review' }]
+      ? [
+          {
+            key: 'audit',
+            href: routes.admin.audit(),
+            icon: ScrollText,
+            value: ops.audit,
+            tone: 'text-st-review',
+          },
+        ]
       : []),
   ]
   return (

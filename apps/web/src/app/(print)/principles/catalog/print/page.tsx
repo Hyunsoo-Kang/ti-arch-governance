@@ -1,8 +1,7 @@
+import { isScopeCode } from '@/features/principles/principle-filters'
 import { PrintLayout } from '@/features/principles/print-layout'
 import { serverApi } from '@/shared/lib/api/server'
 import { firstParam } from '@/shared/lib/search-params'
-
-const DIVISIONS = new Set(['FIN', 'AIR', 'LOG', 'MOB'])
 
 export default async function CatalogPrintPage({
   searchParams,
@@ -14,7 +13,7 @@ export default async function CatalogPrintPage({
     (await serverApi()).GET('/api/v1/divisions'),
   ])
   const value = firstParam(query['division'])
-  const division = value && DIVISIONS.has(value) ? (value as 'FIN' | 'AIR' | 'LOG' | 'MOB') : undefined
+  const division = isScopeCode(value) ? value : undefined
   return (
     <PrintLayout
       {...(division ? { division } : {})}

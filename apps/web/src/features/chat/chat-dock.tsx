@@ -1,18 +1,23 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
 import { FilePlus2, History, MessageCircle } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { GooMenu, type GooMenuHandle } from '@/shared/ui/motion/goo-menu'
 import { useChatLabels } from './chat-labels'
 import { ChatPanel } from './chat-panel'
 import { contextFromPath } from './context-from-path'
+import { MAX_CONTEXT_CHIPS } from './limits'
+import { useHereContext } from './queries'
 import { type ContextChip, useChatStream } from './use-chat-stream'
 
 const sameChip = (a: ContextChip, b: { kind: string; ref: string }) => a.kind === b.kind && a.ref === b.ref
+
+const REFUSAL_TOAST: Partial<Record<string, 'toast.quota' | 'toast.disabled' | 'toast.busy'>> = {
+  'ai-quota-exceeded': 'toast.quota',
+  'ai-disabled': 'toast.disabled',
+  'ai-busy': 'toast.busy',
+}
 
 /**
  * 모든 화면의 AI 채팅(008 FR-001·FR-002). 셸 레이아웃에 한 번 붙어 화면을 옮겨도 창·대화·진행 중 답이 이어진다.
@@ -33,23 +38,12 @@ export function ChatDock() {
 
   const here = contextFromPath(pathname, new URLSearchParams(search.toString()))
   const hereKey = here ? `${here.kind}:${here.ref}` : null
-  const auto = useQuery({
-    queryKey: ['chat-context', hereKey],
-    enabled: open && here !== null,
-    retry: false,
-    staleTime: 60_000,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/chat/context', {
-          params: { query: { kind: here?.kind ?? 'artifact', ref: here?.ref ?? '' } },
-        }),
-      ),
-  })
+  const auto = useHereContext(here, open)
   const autoChip = auto.data && hereKey !== dismissed ? auto.data : null
   const chips = [
     ...(autoChip ? [autoChip] : []),
     ...manual.filter((m) => !autoChip || !sameChip(m, autoChip)),
-  ].slice(0, 3)
+  ].slice(0, MAX_CONTEXT_CHIPS)
 
   const { refreshUsage } = chat
   useEffect(() => {
@@ -80,14 +74,7 @@ export function ChatDock() {
           }}
           onAddChip={(chip) => setManual((list) => [...list.filter((m) => !sameChip(m, chip)), chip])}
           onRefused={(code) => {
-            const key =
-              code === 'ai-quota-exceeded'
-                ? 'toast.quota'
-                : code === 'ai-disabled'
-                  ? 'toast.disabled'
-                  : code === 'ai-busy'
-                    ? 'toast.busy'
-                    : null
+            const key = REFUSAL_TOAST[code]
             if (key) goo.current?.toast(t(key))
           }}
         />

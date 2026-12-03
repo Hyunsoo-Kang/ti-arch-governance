@@ -1,12 +1,10 @@
 'use client'
 
-import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Archive, MessagesSquare } from 'lucide-react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
 import type { ChatLabels } from './chat-labels'
+import { useArchiveConversation, useConversations } from './queries'
 
 /** 지난 대화(FR-016·FR-017): 최근순, 다시 열기·보관 */
 export function ConversationList({
@@ -19,15 +17,8 @@ export function ConversationList({
   labels: ChatLabels
 }) {
   const { t } = labels
-  const client = useQueryClient()
-  const list = useQuery({
-    queryKey: ['chat-conversations'],
-    queryFn: () => unwrap(api.GET('/api/v1/chat/conversations', { params: { query: { limit: 30 } } })),
-  })
-  const archive = async (id: string) => {
-    await unwrap(api.POST('/api/v1/chat/conversations/{id}/archive', { params: { path: { id } } }))
-    await client.invalidateQueries({ queryKey: ['chat-conversations'] })
-  }
+  const list = useConversations()
+  const archive = useArchiveConversation()
   const items = list.data?.items ?? []
   if (list.isSuccess && items.length === 0)
     return <p className="px-4 py-10 text-center text-sm text-muted">{t('panel.noConversations')}</p>
@@ -57,7 +48,7 @@ export function ConversationList({
           <button
             type="button"
             aria-label={`${c.title} ${t('panel.archive')}`}
-            onClick={() => void archive(c.id)}
+            onClick={() => archive.mutate(c.id)}
             className="grid size-7 place-items-center rounded-full text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:bg-surface-2 hover:text-foreground focus-visible:opacity-100"
           >
             <Archive aria-hidden className="size-3.5" />

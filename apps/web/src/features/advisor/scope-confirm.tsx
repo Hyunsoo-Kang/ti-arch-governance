@@ -9,24 +9,20 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { sharedQueries } from '@/shared/lib/query/shared-queries'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
+import { advisorKeys } from './queries'
 import { ProposalConfidence } from './scope-confidence'
+import type { DivisionOption } from './types'
 
 type AiRequest = Schemas['AiRequestDto']
-type DivisionCode = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'
 
 /** 범위 확인(FR-005): AI 제안과 내 선택을 나란히 두고, 바꾼 칸을 표시한다 */
-export function ScopeConfirm({
-  request,
-  divisions,
-}: {
-  request: AiRequest
-  divisions: { code: string; name: string }[]
-}) {
+export function ScopeConfirm({ request, divisions }: { request: AiRequest; divisions: DivisionOption[] }) {
   const t = useTranslations('advisor.scope')
   const problem = useProblemMessage()
   const client = useQueryClient()
@@ -36,14 +32,8 @@ export function ScopeConfirm({
   const [project, setProject] = useState<string | null>(proposedProject)
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
-  const refresh = () => client.invalidateQueries({ queryKey: ['advisor-request', request.id] })
-  // ProjectSelect와 같은 목록(같은 캐시)에서 이름을 찾는다
-  const projects = useQuery({
-    queryKey: ['project-options'],
-    staleTime: 60_000,
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/projects', { params: { query: { status: 'active', limit: 100 } } })),
-  })
+  const refresh = () => client.invalidateQueries({ queryKey: advisorKeys.request(request.id) })
+  const projects = useQuery(sharedQueries.activeProjects())
   const divisionName = (code: string) => divisions.find((d) => d.code === code)?.name ?? code
   const projectName = (value: string | null) =>
     value
@@ -72,7 +62,10 @@ export function ScopeConfirm({
       await unwrap(
         api.POST('/api/v1/advisor/requests/{id}/scope', {
           params: { path: { id: request.id } },
-          body: { divisionCode: division as DivisionCode, ...(project ? { projectCode: project } : {}) },
+          body: {
+            divisionCode: division as Schemas['DivisionCode'],
+            ...(project ? { projectCode: project } : {}),
+          },
         }),
       )
       setState('success')

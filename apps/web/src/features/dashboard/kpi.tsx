@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import type { CSSProperties, ReactNode } from 'react'
+import { type ReactNode, Suspense } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { formatRate } from '@/shared/lib/format-rate'
 import { Skeleton } from '@/shared/ui/skeleton'
@@ -13,9 +13,13 @@ import {
   loadSunsets,
   loadWorkItems,
 } from './load'
+import { cmpInReview, rateRatio, SUNSET_SOON_DAYS } from './metrics'
+import { delayVar, STEP_MS } from './motion'
 import { RingGauge } from './ring-gauge'
 import { type DashboardScope, withDivision } from './scope'
+import { DOMAIN_FILL } from './tones'
 import { arrivals, daysUntil, toQueue } from './work-buckets'
+import { routes, withQuery } from '@/shared/lib/routes'
 
 const TILE =
   'group relative flex h-full min-h-[8.5rem] flex-col gap-1 overflow-hidden rounded-xl border bg-surface p-3.5 shadow-card transition-colors hover:border-primary'
@@ -46,7 +50,7 @@ function Tile({
       </span>
       <span
         className="m-fade-up text-3xl leading-none font-black text-brand"
-        style={{ '--d': `${index * 70}ms` } as CSSProperties}
+        style={delayVar(index * STEP_MS.tile)}
       >
         {value === null ? '—' : <CountUp value={value} />}
       </span>
@@ -116,15 +120,11 @@ export async function PendingTile({ scope }: { scope: DashboardScope }) {
     loadComplianceDashboard(scope.division),
   ])
   const parts = [
-    { key: 'PRN', value: health?.PRN['in_review'] ?? 0, fill: 'bg-primary' },
-    { key: 'BSL', value: health?.BSL['in_review'] ?? 0, fill: 'bg-st-waiver' },
-    { key: 'ADR', value: health?.ADR['in_review'] ?? 0, fill: 'bg-st-superseded' },
-    { key: 'REV', value: health?.REV['in_review'] ?? 0, fill: 'bg-st-review' },
-    {
-      key: 'CMP',
-      value: (cmp?.progress['in_review'] ?? 0) + (cmp?.progress['self_submitted'] ?? 0),
-      fill: 'bg-st-accepted',
-    },
+    { key: 'PRN', value: health?.PRN['in_review'] ?? 0, fill: DOMAIN_FILL.PRN },
+    { key: 'BSL', value: health?.BSL['in_review'] ?? 0, fill: DOMAIN_FILL.BSL },
+    { key: 'ADR', value: health?.ADR['in_review'] ?? 0, fill: DOMAIN_FILL.ADR },
+    { key: 'REV', value: health?.REV['in_review'] ?? 0, fill: DOMAIN_FILL.REV },
+    { key: 'CMP', value: cmp ? cmpInReview(cmp.progress) : 0, fill: DOMAIN_FILL.CMP },
   ]
   const total = parts.reduce((n, p) => n + p.value, 0)
   return (
@@ -158,7 +158,7 @@ export async function FindingsTile({ scope }: { scope: DashboardScope }) {
   return (
     <Tile
       index={2}
-      href={withDivision('/reviews?open=1', scope.division)}
+      href={withDivision(withQuery(routes.reviews.list(), { open: 1 }), scope.division)}
       label={t('findings')}
       value={open}
       accent="text-st-needs"
@@ -179,7 +179,7 @@ export async function RateTile({ scope }: { scope: DashboardScope }) {
   const rate = data?.averageRate ?? null
   const [whole, fraction] = formatRate(rate).split('.')
   return (
-    <Link href={withDivision('/compliance', scope.division)} className={TILE}>
+    <Link href={withDivision(routes.compliance.dashboard(), scope.division)} className={TILE}>
       <span className="flex items-center gap-1.5 text-xs font-bold text-muted">
         <span aria-hidden className="size-1.5 rounded-full bg-st-accepted" />
         {t('rate')}
@@ -190,7 +190,7 @@ export async function RateTile({ scope }: { scope: DashboardScope }) {
           {fraction ? <span className="text-lg">.{fraction}</span> : null}
         </span>
         <RingGauge
-          ratio={rate === null ? null : rate / 1000}
+          ratio={rateRatio(rate)}
           label={`${t('rate')} ${formatRate(rate)}`}
           tone="text-st-accepted"
           className="-my-1 size-11 shrink-0"
@@ -200,7 +200,7 @@ export async function RateTile({ scope }: { scope: DashboardScope }) {
         {data ? t('rateSub', { count: approved }) : t('unavailable')}
       </span>
       <span className="mt-auto pt-1.5">
-        <Meter ratio={rate === null ? 0 : rate / 1000} fill="bg-st-accepted" />
+        <Meter ratio={rateRatio(rate) ?? 0} fill="bg-st-accepted" />
       </span>
     </Link>
   )
@@ -216,7 +216,10 @@ export async function ActionsTile({ scope }: { scope: DashboardScope }) {
   return (
     <Tile
       index={4}
-      href={withDivision('/compliance/assessments?overdueActions=true', scope.division)}
+      href={withDivision(
+        withQuery(routes.compliance.assessments(), { overdueActions: true }),
+        scope.division,
+      )}
       label={t('actions')}
       value={overdue}
       accent="text-st-rejected"
@@ -232,17 +235,39 @@ export async function SunsetTile({ scope }: { scope: DashboardScope }) {
   const soon =
     list?.filter((e) => {
       if (e.sunsetPassed || !e.sunsetOn) return false
-      return daysUntil(e.sunsetOn, scope.now) <= 60
+      return daysUntil(e.sunsetOn, scope.now) <= SUNSET_SOON_DAYS
     }).length ?? 0
   return (
     <Tile
       index={5}
-      href={withDivision('/baselines/radar', scope.division)}
+      href={withDivision(routes.baselines.radar(), scope.division)}
       label={t('sunset')}
       value={passed}
       accent="text-st-deprecated"
       sub={t('sunsetSub', { count: soon })}
       chart={<Dots count={passed ?? 0} label={t('sunsetDots', { passed: passed ?? 0, soon })} />}
     />
+  )
+}
+
+const TILES = [WorkTile, PendingTile, FindingsTile, RateTile, ActionsTile, SunsetTile]
+
+export async function KpiStrip({ scope }: { scope: DashboardScope }) {
+  const t = await getTranslations('home.dashboard.kpi')
+  return (
+    <section aria-labelledby="kpi-title">
+      <h2 id="kpi-title" className="sr-only">
+        {t('title')}
+      </h2>
+      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {TILES.map((Tile, i) => (
+          <li key={i}>
+            <Suspense fallback={<TileSkeleton />}>
+              <Tile scope={scope} />
+            </Suspense>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

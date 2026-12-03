@@ -4,8 +4,8 @@ import type { Schemas } from '@tig/api-client'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
-import { MetricsView } from './metrics-view'
-import { SettingsForm } from './settings-form'
+import { MetricsView } from './metrics/metrics-view'
+import { SettingsForm } from './settings/settings-form'
 
 const TABS = ['settings', 'metrics'] as const
 

@@ -6,16 +6,11 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { Meter, StackedBar } from './charts'
 import { loadComplianceDashboard } from './load'
 import { EmptyNote, WidgetError } from './panel'
+import { cmpInReview, rateRatio } from './metrics'
 import { RingGauge } from './ring-gauge'
 import { type DashboardScope, withDivision } from './scope'
-
-const GRADES = ['compliant', 'partial', 'noncompliant', 'none'] as const
-const GRADE_FILL: Record<(typeof GRADES)[number], string> = {
-  compliant: 'bg-st-accepted',
-  partial: 'bg-st-needs',
-  noncompliant: 'bg-st-rejected',
-  none: 'bg-st-superseded/50',
-}
+import { GRADE_FILL, GRADES } from './tones'
+import { routes } from '@/shared/lib/routes'
 
 /**
  * 컴플라이언스 요약: 평균 준수율 고리, 등급 분포 띠(등급별 목록 링크), 미준수가 많은 근거 상위 3.
@@ -30,7 +25,7 @@ export async function CompliancePanel({ scope }: { scope: DashboardScope }) {
   if (!data) return <WidgetError message={t('error')} />
   if (data.total === 0) return <EmptyNote>{t('empty')}</EmptyNote>
 
-  const list = (query: string) => withDivision(`/compliance/assessments?${query}`, scope.division)
+  const list = (query: string) => withDivision(`${routes.compliance.assessments()}?${query}`, scope.division)
   const segments = GRADES.map((g) => ({ key: g, value: data.grades[g], fill: GRADE_FILL[g], label: tg(g) }))
   const graded = segments.reduce((n, s) => n + s.value, 0)
   const top = data.topGrounds.slice(0, 3)
@@ -41,7 +36,7 @@ export async function CompliancePanel({ scope }: { scope: DashboardScope }) {
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-4">
         <RingGauge
-          ratio={rate === null ? null : rate / 1000}
+          ratio={rateRatio(rate)}
           label={`${t('rate')} ${formatRate(rate)}`}
           tone="text-st-accepted"
           className="size-28 shrink-0"
@@ -64,9 +59,7 @@ export async function CompliancePanel({ scope }: { scope: DashboardScope }) {
           </div>
           <div>
             <dt className="text-muted">{t('inReview')}</dt>
-            <dd className="text-lg font-black text-brand tabular-nums">
-              {(data.progress['in_review'] ?? 0) + (data.progress['self_submitted'] ?? 0)}
-            </dd>
+            <dd className="text-lg font-black text-brand tabular-nums">{cmpInReview(data.progress)}</dd>
           </div>
           <div>
             <dt className="text-muted">{t('incomplete')}</dt>

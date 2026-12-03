@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from 'react'
 
-type SurfaceView = 'ai' | 'basic'
+export const SURFACE_VIEWS = ['ai', 'basic'] as const
+export type SurfaceView = (typeof SURFACE_VIEWS)[number]
 
 const KEY = 'advisor.surface.view'
 const listeners = new Set<() => void>()

@@ -6,11 +6,12 @@ import { useTranslations } from 'next-intl'
 import { type ReactNode, useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
+import { CLOCK_TICK_MS } from './advisor-constants'
+import { type AiRequestStatus, isRunning, REQUEST_STEPS, stepPosition, type StepMode } from './request-status'
 import { AutoScopeChip } from './scope-confidence'
+import type { DivisionOption } from './types'
 
 type AiRequest = Schemas['AiRequestDto']
-export const RUNNING = new Set(['queued', 'scoping', 'researching', 'verifying'])
-const STEPS = ['scoping', 'researching', 'verifying', 'completed'] as const
 const MASK = /(\[가림:[^\]]+\])/
 
 /** 화면을 그린 뒤 1초마다 지금 시각(서버 그리기와 어긋나지 않게 처음엔 null) */
@@ -19,7 +20,7 @@ export function useNow(active: boolean): number | null {
   useEffect(() => {
     const tick = () => setNow(Date.now())
     const first = window.setTimeout(tick, 0)
-    const id = active ? window.setInterval(tick, 1000) : undefined
+    const id = active ? window.setInterval(tick, CLOCK_TICK_MS) : undefined
     return () => {
       window.clearTimeout(first)
       window.clearInterval(id)
@@ -57,7 +58,7 @@ function MaskedText({ text }: { text: string }) {
   )
 }
 
-const STATUS_TONE: Record<string, string> = {
+const STATUS_TONE: Record<AiRequestStatus, string> = {
   queued: 'bg-st-review/10 text-st-review',
   scoping: 'bg-st-review/10 text-st-review',
   researching: 'bg-st-review/10 text-st-review',
@@ -83,19 +84,13 @@ function Chip({ icon, children, className }: { icon?: ReactNode; children: React
 }
 
 /** 요청 머리(요구사항 첫머리·상태·범위·첨부·시각)와 진행 단계 */
-export function RequestHeader({
-  request,
-  divisions,
-}: {
-  request: AiRequest
-  divisions: { code: string; name: string }[]
-}) {
+export function RequestHeader({ request, divisions }: { request: AiRequest; divisions: DivisionOption[] }) {
   const t = useTranslations('advisor.request')
   const ta = useTranslations('area')
   const ts = useTranslations('advisor.scope')
   const judgment = request.proposedScope?.judgment
   const divisionName = (code: string) => divisions.find((d) => d.code === code)?.name ?? code
-  const live = RUNNING.has(request.status) || request.status === 'awaiting_scope'
+  const live = isRunning(request.status) || request.status === 'awaiting_scope'
   const scope = [
     request.division ? (divisions.find((d) => d.code === request.division)?.name ?? request.division) : null,
     request.project?.name ?? null,
@@ -148,11 +143,11 @@ export function RequestHeader({
               {request.areas.map((a) => (
                 <li
                   key={a}
-                  title={ta(a as 'AA')}
+                  title={ta(a)}
                   className="inline-flex h-7 items-center rounded-full bg-primary/10 px-2.5 font-mono text-xs font-black text-primary"
                 >
                   {a}
-                  <span className="sr-only"> {ta(a as 'AA')}</span>
+                  <span className="sr-only"> {ta(a)}</span>
                 </li>
               ))}
             </ul>
@@ -190,30 +185,9 @@ export function RequestHeader({
   )
 }
 
-type Mode = 'run' | 'wait' | 'failed' | 'canceled'
-
-function position(status: string, toolCalls: number): { at: number; mode: Mode } {
-  switch (status) {
-    case 'completed':
-      return { at: STEPS.length, mode: 'run' }
-    case 'awaiting_scope':
-      return { at: 0, mode: 'wait' }
-    case 'researching':
-      return { at: 1, mode: 'run' }
-    case 'verifying':
-      return { at: 2, mode: 'run' }
-    case 'failed':
-      return { at: toolCalls > 0 ? 1 : 0, mode: 'failed' }
-    case 'canceled':
-      return { at: 0, mode: 'canceled' }
-    default:
-      return { at: 0, mode: 'run' }
-  }
-}
-
 const SUB = { wait: 'waiting', failed: 'failed', canceled: 'canceled' } as const
 
-const NODE: Record<Mode, string> = {
+const NODE: Record<StepMode, string> = {
   run: 'bg-primary text-white',
   wait: 'bg-st-needs text-background',
   failed: 'bg-danger text-background',
@@ -221,12 +195,12 @@ const NODE: Record<Mode, string> = {
 }
 
 /** 범위 → 조사 → 인용 확인 → 완료. 끝난 단계는 체크, 지금 단계는 채움+맥박, 남은 단계는 흐리게 */
-function Stepper({ status, toolCalls }: { status: string; toolCalls: number }) {
+function Stepper({ status, toolCalls }: { status: AiRequestStatus; toolCalls: number }) {
   const t = useTranslations('advisor.request')
-  const { at, mode } = position(status, toolCalls)
+  const { at, mode } = stepPosition(status, toolCalls)
   return (
     <ol aria-label={t('stepper.label')} className="grid grid-cols-4">
-      {STEPS.map((step, i) => {
+      {REQUEST_STEPS.map((step, i) => {
         const done = i < at
         const current = i === at
         const sub = done
@@ -270,7 +244,7 @@ function Stepper({ status, toolCalls }: { status: string; toolCalls: number }) {
                   )}
                 </span>
               </span>
-              {i < STEPS.length - 1 ? (
+              {i < REQUEST_STEPS.length - 1 ? (
                 <span
                   aria-hidden
                   className="mx-1.5 h-1 flex-1 overflow-hidden rounded-full bg-border sm:mx-2"

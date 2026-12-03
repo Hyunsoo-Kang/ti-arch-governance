@@ -3,22 +3,15 @@
 import { CircleCheckBig } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { type CSSProperties, useState } from 'react'
+import { useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Segment } from '@/shared/ui/segment'
-import { BUCKETS, type Bucket, type Domain, type QueueRow, type SlaTone } from './work-buckets'
+import { delayVar, STEP_MS } from './motion'
+import { DOMAIN_FILL } from './tones'
+import { BUCKETS, type Bucket, type QueueRow, type SlaTone } from './work-buckets'
 
 type Filter = 'all' | Bucket
 const FILTERS: readonly Filter[] = ['all', ...BUCKETS]
-
-const DOMAIN_FILL: Record<Domain, string> = {
-  PRN: 'bg-primary',
-  BSL: 'bg-st-waiver',
-  ADR: 'bg-st-superseded',
-  REV: 'bg-st-review',
-  CMP: 'bg-st-accepted',
-  SYS: 'bg-st-draft',
-}
 
 const TONE: Record<SlaTone, string> = {
   late: 'bg-st-rejected/12 text-st-rejected',
@@ -150,11 +143,7 @@ export function WorkQueue({ rows }: { rows: readonly QueueRow[] }) {
                       'group flex items-center gap-3 rounded-lg border border-transparent bg-background px-3 py-2.5 transition-colors hover:border-primary',
                     )
                     return (
-                      <li
-                        key={row.id}
-                        className="m-fade-up"
-                        style={{ '--d': `${Math.min(i, 8) * 40}ms` } as CSSProperties}
-                      >
+                      <li key={row.id} className="m-fade-up" style={delayVar(Math.min(i, 8) * STEP_MS.queue)}>
                         {row.link ? (
                           <Link href={row.link} className={className}>
                             {body}

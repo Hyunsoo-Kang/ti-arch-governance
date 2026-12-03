@@ -2,6 +2,7 @@ import 'server-only'
 import type { Schemas } from '@tig/api-client'
 import { cache } from 'react'
 import { serverApi } from '@/shared/lib/api/server'
+import type { DivisionScope } from './scope'
 
 /**
  * 홈 대시보드 데이터. 위젯마다 따로 흘려보내므로(Suspense) 한 API가 느리거나 실패해도 나머지는 뜬다.
@@ -9,9 +10,7 @@ import { serverApi } from '@/shared/lib/api/server'
  * 같은 요청 안에서 여러 위젯이 같은 데이터를 쓰면 cache로 한 번만 부른다.
  */
 
-/** 상단 부문 선택(?division=) — 할 일은 COMMON까지, 산출물 목록은 사업부문만 거른다 */
-export type DivisionScope = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB' | null
-type BusinessDivision = 'FIN' | 'AIR' | 'LOG' | 'MOB'
+type BusinessDivision = Exclude<Schemas['DivisionCode'], 'COMMON'>
 
 const business = (d: DivisionScope): { division?: BusinessDivision } =>
   d && d !== 'COMMON' ? { division: d } : {}

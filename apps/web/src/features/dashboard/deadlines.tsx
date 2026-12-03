@@ -1,11 +1,12 @@
 import { CalendarCheck } from 'lucide-react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import type { CSSProperties } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { kstDay } from '@/shared/lib/datetime'
+import { routes } from '@/shared/lib/routes'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { loadComplianceDashboard, loadSunsets, loadWorkItems } from './load'
+import { delayVar, STEP_MS } from './motion'
 import { WidgetError } from './panel'
 import { type DashboardScope, withDivision } from './scope'
 import { daysUntil } from './work-buckets'
@@ -89,7 +90,7 @@ export async function DeadlineTimeline({ scope }: { scope: DashboardScope }) {
       days: daysUntil(s.sunsetOn ?? '', scope.now),
       label: `${s.technology.name} ${s.versionLabel}`.trim(),
       code: s.category,
-      href: withDivision('/baselines/radar', scope.division),
+      href: withDivision(routes.baselines.radar(), scope.division),
     })),
   ]
   const inWindow = all.filter((d) => d.days >= -PAST && d.days <= AHEAD).sort((a, b) => a.days - b.days)
@@ -169,13 +170,11 @@ export async function DeadlineTimeline({ scope }: { scope: DashboardScope }) {
                 'm-dot-pop absolute size-2.5 rounded-full ring-2 ring-surface',
                 KIND_FILL[d.kind],
               )}
-              style={
-                {
-                  left: `${x(d.days)}%`,
-                  top: `${10 + KINDS.indexOf(d.kind) * 16}px`,
-                  '--d': `${300 + i * 45}ms`,
-                } as CSSProperties
-              }
+              style={{
+                left: `${x(d.days)}%`,
+                top: `${10 + KINDS.indexOf(d.kind) * 16}px`,
+                ...delayVar(300 + i * STEP_MS.dot),
+              }}
             />
           ))}
         </div>

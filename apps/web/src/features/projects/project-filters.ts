@@ -1,4 +1,7 @@
-/** 프로젝트 목록 필터(주소에 남는다). 서버 페이지도 쓰므로 클라이언트 파일과 나눈다 */
+import type { Schemas } from '@tig/api-client'
+import { routes } from '@/shared/lib/routes'
+
+// 서버 페이지도 읽으므로 클라이언트 전용 코드를 두지 않는다
 export const PROJECT_STATUSES = ['all', 'active', 'closed'] as const
 export const PROJECT_PHASES = [
   'planning',
@@ -8,13 +11,18 @@ export const PROJECT_PHASES = [
   'test',
   'transition',
   'operation',
-] as const
-export const HEALTH_LEVELS = ['risk', 'watch', 'ok'] as const
+] as const satisfies readonly Schemas['ProjectPhase'][]
+export const HEALTH_LEVELS = [
+  'risk',
+  'watch',
+  'ok',
+] as const satisfies readonly Schemas['ProjectHealthLevel'][]
 export const PROJECT_SORTS = ['health', 'activity', 'ends', 'name'] as const
-const PROJECT_VIEWS = ['rows', 'table'] as const
+export const PROJECT_VIEWS = ['rows', 'table'] as const
 
-export type ProjectPhase = (typeof PROJECT_PHASES)[number]
-export type HealthLevel = (typeof HEALTH_LEVELS)[number]
+export type ProjectPhase = Schemas['ProjectPhase']
+export type HealthLevel = Schemas['ProjectHealthLevel']
+export type ProjectView = (typeof PROJECT_VIEWS)[number]
 
 export interface ProjectFilters {
   division: string
@@ -22,7 +30,7 @@ export interface ProjectFilters {
   phase: ProjectPhase | 'all'
   health: HealthLevel | 'all'
   sort: (typeof PROJECT_SORTS)[number]
-  view: (typeof PROJECT_VIEWS)[number]
+  view: ProjectView
   q: string
   page: number
 }
@@ -55,5 +63,5 @@ export function projectUrlOf(f: ProjectFilters): string {
   if (f.q) p.set('q', f.q)
   if (f.page > 1) p.set('page', String(f.page))
   const s = p.toString()
-  return `/projects${s ? `?${s}` : ''}`
+  return `${routes.projects.list()}${s ? `?${s}` : ''}`
 }

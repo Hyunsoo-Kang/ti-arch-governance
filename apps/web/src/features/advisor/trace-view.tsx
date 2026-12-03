@@ -2,18 +2,14 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { SkeletonList } from '@/shared/ui/skeleton'
+import { advisorQueries } from './queries'
 
 /** 조사 기록(FR-013): 도구 호출 순서·조건·돌려준 인용. 요구사항 원문은 없다 */
 export function TraceView({ id }: { id: string }) {
   const t = useTranslations('advisor.trace')
   const tt = useTranslations('advisor.request.tools')
-  const trace = useQuery({
-    queryKey: ['advisor-trace', id],
-    queryFn: () => unwrap(api.GET('/api/v1/advisor/requests/{id}/trace', { params: { path: { id } } })),
-  })
+  const trace = useQuery(advisorQueries.trace(id))
   if (trace.isPending) return <SkeletonList rows={4} />
   return (
     <ol className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto">

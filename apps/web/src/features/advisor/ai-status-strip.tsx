@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { RollingNumber } from '@/shared/ui/motion/rolling-number'
-import { kstDay, useAiMetrics } from './ai-admin-shared'
+import { kstDay } from './metrics-format'
+import { useAiMetrics } from './queries'
 
 type Settings = Schemas['AiSettingsDto']
 

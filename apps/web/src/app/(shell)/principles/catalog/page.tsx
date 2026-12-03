@@ -1,7 +1,8 @@
 import { ListOrdered, Printer } from 'lucide-react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import { CatalogReader } from '@/features/principles/catalog-reader'
+import { CatalogReader } from '@/features/principles/catalog/catalog-reader'
+import { principleRoutes } from '@/features/principles/principle-routes'
 import { serverApi } from '@/shared/lib/api/server'
 import { paramReader } from '@/shared/lib/search-params'
 import { Button } from '@/shared/ui/button'
@@ -43,7 +44,7 @@ export default async function CatalogPage({
                 variant="outline"
                 className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
               >
-                <Link href="/principles/catalog/order">
+                <Link href={principleRoutes.catalogOrder()}>
                   <ListOrdered aria-hidden strokeWidth={1.75} className="size-4" />
                   {t('order')}
                 </Link>
@@ -55,7 +56,7 @@ export default async function CatalogPage({
                 variant="outline"
                 className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
               >
-                <Link href={`/principles/catalog/print${division ? `?division=${division}` : ''}`}>
+                <Link href={principleRoutes.catalogPrint(division)}>
                   <Printer aria-hidden strokeWidth={1.75} className="size-4" />
                   {t('print')}
                 </Link>

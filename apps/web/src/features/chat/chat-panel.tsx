@@ -1,6 +1,5 @@
 'use client'
 
-import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowUp, History, Plus, Sparkles, Square, X } from 'lucide-react'
 import { type RefObject, useRef, useState } from 'react'
 import { ApiError } from '@/shared/lib/api/problem'
@@ -9,11 +8,11 @@ import { cn } from '@/shared/lib/cn'
 import type { ChatLabels } from './chat-labels'
 import { ContextChips } from './context-chips'
 import { ConversationList } from './conversation-list'
+import { QUESTION_MAX } from './limits'
+import { useInvalidateConversations } from './queries'
 import { TurnView } from './turn-view'
 import { useFollowBottom } from './use-follow-bottom'
 import type { ChatStream, ContextChip } from './use-chat-stream'
-
-const QUESTION_MAX = 4000
 
 /** 채팅 창(FR-002): 넓은 화면은 오른쪽에 겹치는 창, 좁은 화면은 전체 시트 */
 export function ChatPanel({
@@ -38,7 +37,7 @@ export function ChatPanel({
 }) {
   const { t } = labels
   const problem = useProblemMessage()
-  const client = useQueryClient()
+  const invalidateConversations = useInvalidateConversations()
   const [view, setView] = useState<'chat' | 'list'>('chat')
   const [question, setQuestion] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -56,9 +55,9 @@ export function ChatPanel({
     try {
       await chat.ask(
         q,
-        chips.filter((c) => !c.transferBlocked).map((c) => ({ kind: c.kind as 'artifact', ref: c.ref })),
+        chips.filter((c) => !c.transferBlocked).map(({ kind, ref }) => ({ kind, ref })),
       )
-      void client.invalidateQueries({ queryKey: ['chat-conversations'] })
+      void invalidateConversations()
     } catch (cause) {
       setQuestion(q)
       setError(problem(cause))

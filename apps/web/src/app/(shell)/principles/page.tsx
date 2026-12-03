@@ -2,7 +2,8 @@ import { BookOpenText, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { filtersFrom } from '@/features/principles/principle-filters'
-import { PrincipleList } from '@/features/principles/principle-list'
+import { PrincipleList } from '@/features/principles/list/principle-list'
+import { principleRoutes } from '@/features/principles/principle-routes'
 import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../admin/admin-heading'
 import { principleOptions } from './principle-options'
@@ -32,14 +33,14 @@ export default async function PrinciplesPage({
               variant="outline"
               className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
             >
-              <Link href="/principles/catalog">
+              <Link href={principleRoutes.catalog()}>
                 <BookOpenText aria-hidden strokeWidth={1.75} className="size-4" />
                 {t('catalog')}
               </Link>
             </Button>
             {me.permissions.includes('principle.create') ? (
               <Button asChild className="rounded-full">
-                <Link href="/principles/new">
+                <Link href={principleRoutes.create()}>
                   <Plus aria-hidden strokeWidth={2} className="size-4" />
                   {t('new')}
                 </Link>

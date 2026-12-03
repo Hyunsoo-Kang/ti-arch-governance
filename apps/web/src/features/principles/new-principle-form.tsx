@@ -10,16 +10,23 @@ import { cn } from '@/shared/lib/cn'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
-import type { DivisionOption, ScopeCode } from './principle-editor'
 import { AREAS, type Area } from '@/shared/lib/areas'
+import type { DivisionOption, Scope, ScopeCode } from '@/shared/review/scope-picker'
+import { NAME_MAX } from './editor/editor-model'
+import { principleRoutes } from './principle-routes'
 
-type Scope = { kind: 'common' } | { kind: 'divisions'; codes: ScopeCode[] }
+type Writable = { common: boolean; divisions: ScopeCode[] }
+
+const defaultScope = (allowed: Writable | undefined): Scope => {
+  const first = allowed?.divisions[0]
+  return first ? { kind: 'divisions', codes: [first] } : { kind: 'common' }
+}
 
 export function NewPrincipleForm({
   writable,
   divisions,
 }: {
-  writable: Partial<Record<Area, { common: boolean; divisions: ScopeCode[] }>>
+  writable: Partial<Record<Area, Writable>>
   divisions: DivisionOption[]
 }) {
   const t = useTranslations('principles.new')
@@ -29,11 +36,7 @@ export function NewPrincipleForm({
   const areas = AREAS.filter((a) => writable[a])
   const [area, setArea] = useState<Area>(areas[0] ?? 'TA')
   const allowed = writable[area] ?? { common: false, divisions: [] }
-  const initialScope = (): Scope =>
-    allowed.divisions.length > 0
-      ? { kind: 'divisions', codes: [allowed.divisions[0] as ScopeCode] }
-      : { kind: 'common' }
-  const [scope, setScope] = useState<Scope>(initialScope)
+  const [scope, setScope] = useState<Scope>(() => defaultScope(allowed))
   const [name, setName] = useState('')
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -48,7 +51,7 @@ export function NewPrincipleForm({
         api.POST('/api/v1/principles', { body: { area, name: name.trim(), scope } }),
       )
       setState('success')
-      router.push(`/principles/${code}/edit`)
+      router.push(principleRoutes.edit(code))
     } catch (cause) {
       setState('idle')
       setError(problem(cause))
@@ -74,12 +77,7 @@ export function NewPrincipleForm({
               aria-checked={area === a}
               onClick={() => {
                 setArea(a)
-                const next = writable[a]
-                setScope(
-                  next && next.divisions.length > 0
-                    ? { kind: 'divisions', codes: [next.divisions[0] as ScopeCode] }
-                    : { kind: 'common' },
-                )
+                setScope(defaultScope(writable[a]))
               }}
               className={cn(
                 'h-9 rounded-full border px-5 text-sm font-black transition-colors',
@@ -141,7 +139,7 @@ export function NewPrincipleForm({
       <SpringyInput
         label={t('name')}
         value={name}
-        maxLength={120}
+        maxLength={NAME_MAX}
         onChange={(event) => setName(event.target.value)}
       />
       <p className="-mt-3 text-xs text-muted">{t('nameHint')}</p>

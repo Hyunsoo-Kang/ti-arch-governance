@@ -16,17 +16,8 @@ import {
 } from './load'
 import { WidgetError } from './panel'
 import { type DashboardScope, withDivision } from './scope'
-
-/** 상태 → 채우기 색(배지·현황판과 같은 상태 색) */
-const STATUS_FILL: Record<string, string> = {
-  proposal: 'bg-st-waiver',
-  draft: 'bg-st-draft',
-  self_submitted: 'bg-st-needs',
-  in_review: 'bg-st-review',
-  approved: 'bg-st-accepted',
-  rejected: 'bg-st-rejected',
-  superseded: 'bg-st-superseded',
-}
+import { STATUS_FILL } from './tones'
+import { routes } from '@/shared/lib/routes'
 
 interface AreaRow {
   code: 'PRN' | 'BSL' | 'ADR' | 'REV' | 'CMP'
@@ -55,7 +46,7 @@ export async function HealthBoard({ scope }: { scope: DashboardScope }) {
     {
       code: 'PRN',
       key: 'principles',
-      href: '/principles',
+      href: routes.principles.list(),
       param: 'status',
       statuses: PRN_STATUSES,
       counts: health.PRN,
@@ -63,16 +54,23 @@ export async function HealthBoard({ scope }: { scope: DashboardScope }) {
     {
       code: 'BSL',
       key: 'baseline',
-      href: '/baselines',
+      href: routes.baselines.list(),
       param: 'status',
       statuses: PRN_STATUSES,
       counts: health.BSL,
     },
-    { code: 'ADR', key: 'adr', href: '/adrs', param: 'status', statuses: ADR_STATUSES, counts: health.ADR },
+    {
+      code: 'ADR',
+      key: 'adr',
+      href: routes.adrs.list(),
+      param: 'status',
+      statuses: ADR_STATUSES,
+      counts: health.ADR,
+    },
     {
       code: 'REV',
       key: 'review',
-      href: '/reviews',
+      href: routes.reviews.list(),
       param: 'status',
       statuses: REV_STATUSES,
       counts: health.REV,
@@ -80,7 +78,7 @@ export async function HealthBoard({ scope }: { scope: DashboardScope }) {
     {
       code: 'CMP',
       key: 'compliance',
-      href: '/compliance/assessments',
+      href: routes.compliance.assessments(),
       param: 'stage',
       statuses: CMP_STAGES,
       counts: cmp ? Object.fromEntries(CMP_STAGES.map((s) => [s, cmp.progress[s] ?? 0])) : null,

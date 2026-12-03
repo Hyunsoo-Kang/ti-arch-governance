@@ -1,29 +1,16 @@
-import { CircleCheck, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react'
+import type { Schemas } from '@tig/api-client'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { type HealthLevel, PROJECT_PHASES, type ProjectPhase } from './project-filters'
-
-// 색만으로 구분하지 않는다: 건강은 아이콘·글자, 단계는 칸 수·글자를 함께 쓴다.
-
-export const HEALTH_META: Record<HealthLevel, { icon: LucideIcon; text: string; dot: string; tint: string }> =
-  {
-    risk: { icon: OctagonAlert, text: 'text-st-rejected', dot: 'bg-st-rejected', tint: 'bg-st-rejected/10' },
-    watch: { icon: TriangleAlert, text: 'text-st-needs', dot: 'bg-st-needs', tint: 'bg-st-needs/12' },
-    ok: { icon: CircleCheck, text: 'text-st-accepted', dot: 'bg-st-accepted', tint: 'bg-st-accepted/10' },
-  }
-
-export const isHealth = (v: string): v is HealthLevel => v in HEALTH_META
-export const isPhase = (v: string): v is ProjectPhase => (PROJECT_PHASES as readonly string[]).includes(v)
+import { DUE_SOON_DAYS } from './project-limits'
+import { HEALTH_META } from './project-tones'
 
 /** 건강 점. 위험은 동작 줄이기가 아니면 잔잔히 번진다 */
-export function HealthDot({ level, closed = false }: { level: string; closed?: boolean }) {
+export function HealthDot({ level, closed = false }: { level: HealthLevel; closed?: boolean }) {
   const t = useTranslations('projects.health')
-  const meta = isHealth(level) && !closed ? HEALTH_META[level] : null
+  const meta = closed ? null : HEALTH_META[level]
   return (
-    <span
-      className="relative inline-flex size-2.5 shrink-0"
-      title={closed ? t('closed') : t(level as HealthLevel)}
-    >
+    <span className="relative inline-flex size-2.5 shrink-0" title={closed ? t('closed') : t(level)}>
       {meta && level === 'risk' ? (
         <span
           aria-hidden
@@ -31,14 +18,13 @@ export function HealthDot({ level, closed = false }: { level: string; closed?: b
         />
       ) : null}
       <span aria-hidden className={cn('relative size-2.5 rounded-full', meta?.dot ?? 'bg-muted/50')} />
-      <span className="sr-only">{closed ? t('closed') : t(level as HealthLevel)}</span>
+      <span className="sr-only">{closed ? t('closed') : t(level)}</span>
     </span>
   )
 }
 
-export function HealthBadge({ level, className }: { level: string; className?: string }) {
+export function HealthBadge({ level, className }: { level: HealthLevel; className?: string }) {
   const t = useTranslations('projects.health')
-  if (!isHealth(level)) return null
   const { icon: Icon, text, tint } = HEALTH_META[level]
   return (
     <span
@@ -56,10 +42,10 @@ export function HealthBadge({ level, className }: { level: string; className?: s
 }
 
 /** 단계 진행 막대: 일곱 칸, 지난 단계는 채우고 지금 단계는 진하게. 화면 읽기는 "단계 설계(3/7)" */
-export function PhaseTrack({ phase, closed = false }: { phase: string; closed?: boolean }) {
+export function PhaseTrack({ phase, closed = false }: { phase: ProjectPhase; closed?: boolean }) {
   const t = useTranslations('projects')
-  const at = PROJECT_PHASES.indexOf(isPhase(phase) ? phase : 'planning')
-  const label = t('phaseOf', { phase: t(`phase.${PROJECT_PHASES[at] ?? 'planning'}`), n: at + 1 })
+  const at = PROJECT_PHASES.indexOf(phase)
+  const label = t('phaseOf', { phase: t(`phase.${phase}`), n: at + 1 })
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
       <span role="img" aria-label={label} className="flex shrink-0 items-center gap-0.5">
@@ -76,7 +62,7 @@ export function PhaseTrack({ phase, closed = false }: { phase: string; closed?: 
         ))}
       </span>
       <span aria-hidden className="truncate text-xs font-bold text-foreground">
-        {t(`phase.${PROJECT_PHASES[at] ?? 'planning'}`)}
+        {t(`phase.${phase}`)}
       </span>
     </span>
   )
@@ -90,7 +76,7 @@ export function DueText({ daysLeft }: { daysLeft: number | null }) {
     <span
       className={cn(
         'font-mono text-xs font-bold whitespace-nowrap tabular-nums',
-        daysLeft < 0 ? 'text-st-rejected' : daysLeft <= 14 ? 'text-st-needs' : 'text-muted',
+        daysLeft < 0 ? 'text-st-rejected' : daysLeft <= DUE_SOON_DAYS ? 'text-st-needs' : 'text-muted',
       )}
     >
       {daysLeft < 0
@@ -123,7 +109,13 @@ export function PeriodBar({
   )
 }
 
-export function ProjectStatusBadge({ status, className }: { status: string; className?: string }) {
+export function ProjectStatusBadge({
+  status,
+  className,
+}: {
+  status: Schemas['ProjectStatus']
+  className?: string
+}) {
   const t = useTranslations('projects.status')
   return (
     <span
@@ -154,6 +146,6 @@ export function ProjectPeriod({ startsOn, endsOn }: { startsOn: string | null; e
 
 export function useSignalText() {
   const t = useTranslations('projects.signal')
-  return (signal: { key: string; count: number }) =>
-    t.has(signal.key) ? t(signal.key as 'gate_overdue', { count: signal.count }) : signal.key
+  return (signal: Pick<Schemas['HealthSignalDto'], 'key' | 'count'>) =>
+    t.has(signal.key) ? t(signal.key, { count: signal.count }) : signal.key
 }

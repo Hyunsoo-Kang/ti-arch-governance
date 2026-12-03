@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { delayVar, STEP_MS } from './motion'
 
 /**
  * 대시보드용 손으로 그린 작은 차트(외부 차트 라이브러리 없음).
@@ -44,7 +44,7 @@ export function Sparkline({
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
         className="m-draw"
-        style={{ '--d': `${delay}ms` } as CSSProperties}
+        style={delayVar(delay)}
       />
       {last ? (
         <circle
@@ -85,7 +85,7 @@ export function StackedBar({
       className="flex h-2.5 w-full overflow-hidden rounded-full bg-surface-2"
     >
       {total > 0 ? (
-        <span className="m-grow-x flex size-full gap-px" style={{ '--d': `${delay}ms` } as CSSProperties}>
+        <span className="m-grow-x flex size-full gap-px" style={delayVar(delay)}>
           {segments
             .filter((s) => s.value > 0)
             .map((s) => (
@@ -119,12 +119,10 @@ export function MiniBars({
           <span key={v.key} className="flex h-full flex-1 items-end rounded-sm bg-surface-2">
             <span
               className={cn('m-grow-y block w-full rounded-sm', v.fill)}
-              style={
-                {
-                  height: `${Math.max(v.value > 0 ? 12 : 0, (v.value / max) * 100)}%`,
-                  '--d': `${delay + i * 60}ms`,
-                } as CSSProperties
-              }
+              style={{
+                height: `${Math.max(v.value > 0 ? 12 : 0, (v.value / max) * 100)}%`,
+                ...delayVar(delay + i * STEP_MS.row),
+              }}
             />
           </span>
         ))}

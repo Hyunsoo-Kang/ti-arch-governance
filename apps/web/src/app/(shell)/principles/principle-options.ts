@@ -1,5 +1,6 @@
 import 'server-only'
-import type { DivisionOption, ScopeCode } from '@/features/principles/principle-editor'
+import { isScopeCode } from '@/features/principles/principle-filters'
+import type { DivisionOption, ScopeCode } from '@/shared/review/scope-picker'
 import { serverApi } from '@/shared/lib/api/server'
 import { getMe } from '../me'
 import type { Area } from '@/shared/lib/areas'
@@ -20,8 +21,8 @@ export async function principleOptions() {
     else entry.divisions.push(role.division.code)
     writable.set(area, entry)
   }
-  const options: DivisionOption[] = (divisions ?? [])
-    .filter((d) => d.code !== 'COMMON')
-    .map((d) => ({ code: d.code as ScopeCode, name: d.name }))
+  const options: DivisionOption[] = (divisions ?? []).flatMap((d) =>
+    isScopeCode(d.code) ? [{ code: d.code, name: d.name }] : [],
+  )
   return { me, writable, divisions: options }
 }

@@ -2,7 +2,8 @@ import { ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { PrincipleEditor } from '@/features/principles/principle-editor'
+import { PrincipleEditor } from '@/features/principles/editor/principle-editor'
+import { principleRoutes } from '@/features/principles/principle-routes'
 import { serverApi } from '@/shared/lib/api/server'
 import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../../../admin/admin-heading'
@@ -44,7 +45,7 @@ export default async function EditPrinciplePage({
             variant="outline"
             className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
           >
-            <Link href={`/principles/${code}?v=${version.versionNo}`}>
+            <Link href={principleRoutes.detail(code, version.versionNo)}>
               {t('toDetail')}
               <ArrowUpRight aria-hidden strokeWidth={1.75} className="size-4" />
             </Link>

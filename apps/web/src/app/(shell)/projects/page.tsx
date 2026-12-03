@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { NewProjectButton } from '@/features/projects/project-actions'
 import { projectFiltersFrom } from '@/features/projects/project-filters'
-import { ProjectList } from '@/features/projects/project-list'
+import { ProjectList } from '@/features/projects/list/project-list'
 import { serverApi } from '@/shared/lib/api/server'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../admin/admin-heading'

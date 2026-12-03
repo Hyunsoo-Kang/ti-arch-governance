@@ -5,13 +5,14 @@ import type { Schemas } from '@tig/api-client'
 import { FileSearch, Quote, Wrench } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useEffect, useMemo, useRef } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { type AgentStep, AgentSteps } from '@/shared/ui/agent-steps/agent-steps'
 import type { AgentStepsLabels } from '@/shared/ui/agent-steps/agent-steps-format'
 import { type StepLabelText, stepLabel } from '@/shared/ui/agent-steps/step-label'
 import { RollingNumber } from '@/shared/ui/motion/rolling-number'
-import { formatClock, RUNNING, useNow } from './request-header'
+import { REQUEST_POLL_MS } from './advisor-constants'
+import { advisorQueries } from './queries'
+import { formatClock, useNow } from './request-header'
+import { isRunning } from './request-status'
 import { ResearchOrbit } from './research-orbit'
 
 type AiRequest = Schemas['AiRequestDto']
@@ -50,12 +51,10 @@ export function ResearchLive({ request }: { request: AiRequest }) {
   const t = useTranslations('advisor.request')
   const tools = useTranslations('advisor.request.tools')
   const text = useStepText()
-  const running = RUNNING.has(request.status)
+  const running = isRunning(request.status)
   const trace = useQuery({
-    queryKey: ['advisor-trace-live', request.id],
-    refetchInterval: running ? 2000 : false,
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/advisor/requests/{id}/trace', { params: { path: { id: request.id } } })),
+    ...advisorQueries.traceLive(request.id),
+    refetchInterval: running ? REQUEST_POLL_MS : false,
   })
   const calls = useMemo(() => trace.data ?? [], [trace.data])
   const now = useNow(running)

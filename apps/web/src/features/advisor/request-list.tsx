@@ -5,8 +5,6 @@ import { ArrowRight, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { type CSSProperties, useRef, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
@@ -17,22 +15,28 @@ import { ListFooter } from '@/shared/ui/list-footer'
 import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
-import { RUNNING } from './request-header'
+import { advisorRoutes } from './advisor-routes'
+import { advisorQueries, type RequestListQuery } from './queries'
+import { type AiRequestStatus, isRunning } from './request-status'
 import { UsageMeter } from './usage-meter'
 
 const STATUSES = ['all', 'completed', 'awaiting_scope', 'researching', 'failed'] as const
 const FEEDBACK = ['all', 'helpful', 'not_helpful', 'none'] as const
 
-const STATUS_TONE: Record<string, { pill: string; dot: string }> = {
+const WORKING = { pill: 'bg-primary/10 text-primary', dot: 'bg-primary' }
+const STATUS_TONE: Record<AiRequestStatus, { pill: string; dot: string }> = {
+  queued: WORKING,
+  scoping: WORKING,
+  researching: WORKING,
+  verifying: WORKING,
   completed: { pill: 'bg-st-accepted/12 text-st-accepted', dot: 'bg-st-accepted' },
   failed: { pill: 'bg-danger/10 text-danger', dot: 'bg-danger' },
   awaiting_scope: { pill: 'bg-st-review/12 text-st-review', dot: 'bg-st-review' },
   canceled: { pill: 'bg-surface-2 text-muted', dot: 'bg-muted' },
 }
-const WORKING = { pill: 'bg-primary/10 text-primary', dot: 'bg-primary' }
 
-function StatusPill({ status, label }: { status: string; label: string }) {
-  const tone = STATUS_TONE[status] ?? WORKING
+function StatusPill({ status, label }: { status: AiRequestStatus; label: string }) {
+  const tone = STATUS_TONE[status]
   return (
     <span
       className={cn(
@@ -41,9 +45,7 @@ function StatusPill({ status, label }: { status: string; label: string }) {
       )}
     >
       <span aria-hidden className="relative grid size-1.5 place-items-center">
-        {RUNNING.has(status) ? (
-          <span className={cn('m-ping absolute inset-0 rounded-full', tone.dot)} />
-        ) : null}
+        {isRunning(status) ? <span className={cn('m-ping absolute inset-0 rounded-full', tone.dot)} /> : null}
         <span className={cn('relative size-1.5 rounded-full', tone.dot)} />
       </span>
       {label}
@@ -90,17 +92,16 @@ export function RequestList() {
   const boxRef = useRef<HTMLDivElement>(null)
   const { limit, rowStyle } = useFitRows(boxRef, 'advisor')
   const pageSize = limit ?? 10
-  const query = {
+  const query: RequestListQuery = {
     ...(status !== 'all' ? { status } : {}),
     ...(feedback !== 'all' ? { feedback } : {}),
     page,
     limit: pageSize,
   }
   const list = useQuery({
-    queryKey: ['advisor-requests', query],
+    ...advisorQueries.requests(query),
     enabled: limit !== null,
     placeholderData: keepPreviousData,
-    queryFn: () => unwrap(api.GET('/api/v1/advisor/requests', { params: { query } })),
   })
   const loading = !list.isError && (limit === null || list.isPending)
   const items = loading ? [] : (list.data?.items ?? [])
@@ -131,7 +132,7 @@ export function RequestList() {
             <UsageMeter className="w-44" used={list.data.todayUsed} limit={list.data.dailyLimit} />
           ) : null}
           <Button asChild className="rounded-full">
-            <Link href="/advisor/new">
+            <Link href={advisorRoutes.create()}>
               <Plus aria-hidden className="size-4" />
               {t('new')}
             </Link>
@@ -183,7 +184,7 @@ export function RequestList() {
                 <td className="hidden px-4 py-2 font-mono text-xs text-muted sm:table-cell">{r.displayId}</td>
                 <td className="px-4 py-2">
                   <Link
-                    href={`/advisor/${r.id}`}
+                    href={advisorRoutes.request(r.id)}
                     className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
                   >
                     {r.excerpt || t('noText')}
