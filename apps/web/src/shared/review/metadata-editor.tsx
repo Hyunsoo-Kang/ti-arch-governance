@@ -18,9 +18,7 @@ type Detail = Pick<Schemas['PrincipleDetailDto'], 'code' | 'etag' | 'terms' | 't
 
 type ProjectRef = { code: string; name: string; division: string } | null
 
-/**
- * 분류·태그 편집. ADR·리뷰는 프로젝트(007 FR-031)도 고친다: `project`를 주면 칩과 고르기가 나온다.
- */
+/** `project`를 주면(ADR·리뷰) 프로젝트 칩과 고르기도 나온다 */
 export function MetadataEditor({
   detail,
   editable,

@@ -17,15 +17,15 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 
-export interface Greeting {
+interface Greeting {
   text: string
   /** BCP 47 language tag, so screen readers pronounce each word correctly. */
   lang?: string
 }
 
-export type DynamicTextMode = 'morph' | 'decode' | 'cycle'
+type DynamicTextMode = 'morph' | 'decode' | 'cycle'
 
-export interface DynamicTextProps {
+interface DynamicTextProps {
   /**
    * `morph`: letters travel, fall and land. `decode`: monospace cells scramble
    * and lock left to right. `cycle`: morphs through `words` with a greeting
@@ -74,8 +74,6 @@ const DEFAULT_INTERVAL: Record<DynamicTextMode, number> = {
   decode: 2800,
   cycle: 900,
 }
-
-/* Text helpers ---------------------------------------------------------- */
 
 const segmenter =
   typeof Intl !== 'undefined' && 'Segmenter' in Intl
@@ -147,8 +145,6 @@ function useRunning(ref: RefObject<HTMLElement | null>) {
   }, [ref])
   return running
 }
-
-/* Morph physics --------------------------------------------------------- */
 
 type Phase = 'rest' | 'travel' | 'drop' | 'fall' | 'roll' | 'fade'
 
@@ -755,8 +751,6 @@ function MorphLayer({ text, reducedRef }: { text: string; reducedRef: RefObject<
   )
 }
 
-/* Decode ---------------------------------------------------------------- */
-
 const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&*+=<>/'
 const LOWER = 'abcdefghijklmnopqrstuvwxyz#%&*+=<>/'
 const DIGITS = '0123456789'
@@ -901,8 +895,6 @@ function DecodeLayer({
     </span>
   )
 }
-
-/* Component ------------------------------------------------------------- */
 
 const DynamicText = ({
   mode = 'morph',

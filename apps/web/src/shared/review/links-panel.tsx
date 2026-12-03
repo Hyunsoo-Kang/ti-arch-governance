@@ -5,10 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { serverApi } from '@/shared/lib/api/server'
 import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
 
-/**
- * "이 산출물을 인용한 평가"(006 FR-018, 001 FR-026 양방향): 리뷰·ADR 상세 옆에 둔다.
- * 아래 방향 참조 중 종류가 증빙이고 CMP- 인용인 것만 모은다. 없으면 아무것도 그리지 않는다.
- */
+/** 아래 방향 참조 중 종류가 증빙이고 CMP- 인용인 것만 모은다. 없으면 아무것도 그리지 않는다 */
 export async function LinksPanel({ code }: { code: string }) {
   const [api, t] = await Promise.all([serverApi(), getTranslations('compliance.editor.citedBy')])
   const { data } = await api.GET('/api/v1/artifacts/{code}/links', { params: { path: { code } } })

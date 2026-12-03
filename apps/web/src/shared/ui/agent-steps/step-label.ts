@@ -1,4 +1,4 @@
-// 도구 호출 → 단계 라벨(contracts/ui-motion.md). 문구는 템플릿 함수로 받아 i18n을 나중에 끼울 수 있게 한다.
+// 문구는 템플릿 함수로 받아 i18n을 끼울 수 있게 한다
 
 export interface StepLabelText {
   search: (query: string) => string

@@ -44,3 +44,13 @@ export function formatRelative(iso: string | Date, now: Date = new Date()): stri
 export function formatKstTime(iso: string | Date): string {
   return formatKstDateTime(iso).slice(11)
 }
+
+/** KST 오늘(YYYY-MM-DD) */
+export function kstToday(now: Date = new Date()): string {
+  return new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10)
+}
+
+/** KST 오늘부터 `date`(YYYY-MM-DD)까지 남은 날 */
+export function daysFromKstToday(date: string): number {
+  return Math.round((Date.parse(date) - Date.parse(kstToday())) / 86_400_000)
+}

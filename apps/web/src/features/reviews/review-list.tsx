@@ -24,7 +24,6 @@ import { StageDots } from './approval-rail'
 
 type Page = Schemas['ReviewPageDto']
 
-/** 리뷰 목록(005 FR-030): 상태·결과·게이트 필터, 검색, 화면 높이에 맞춘 페이지 */
 export function ReviewList({
   initial,
   gates,

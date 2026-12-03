@@ -1,6 +1,6 @@
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 
-/** 현황판 자리 잡기: 계기판·등급 띠·근거 막대와 같은 자리·높이(docs/guides/loading-states.md) */
+/** 실제 현황판과 같은 자리·높이(docs/guides/loading-states.md) */
 export function DashboardSkeleton() {
   return (
     <div aria-busy className="flex flex-col gap-8">

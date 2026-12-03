@@ -6,7 +6,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { FilterSelect } from './filter-select'
 
-/** ADR·리뷰 목록의 프로젝트 필터(007 FR-031). 값: all · none(프로젝트 없음) · `{부문}/{코드}` */
+/** 값: all · none(프로젝트 없음) · `{부문}/{코드}` */
 export function ProjectFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const t = useTranslations('projects.filterSelect')
   const list = useQuery({

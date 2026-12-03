@@ -9,11 +9,12 @@ import { serverApi } from '@/shared/lib/api/server'
 import { Button } from '@/shared/ui/button'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../admin/admin-heading'
+import { kstToday } from '@/shared/lib/datetime'
+import { paramReader } from '@/shared/lib/search-params'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
-/** 컴플라이언스 현황판(006 FR-043) */
 export default async function ComplianceDashboardPage({
   searchParams,
 }: {
@@ -26,10 +27,7 @@ export default async function ComplianceDashboardPage({
     api.GET('/api/v1/compliance/campaigns'),
     api.GET('/api/v1/divisions'),
   ])
-  const one = (key: string) => {
-    const v = query[key]
-    return Array.isArray(v) ? v[0] : v
-  }
+  const one = paramReader(query)
   const rawCampaign = one('campaignId')
   const campaignId = rawCampaign === 'adhoc' || (rawCampaign && UUID.test(rawCampaign)) ? rawCampaign : 'all'
   const from = campaignId === 'adhoc' && DAY.test(one('from') ?? '') ? (one('from') ?? '') : ''
@@ -93,6 +91,6 @@ async function DashboardData({
   })
   if (!data) throw new Error(error.detail ?? 'dashboard')
   // 서버 컴포넌트는 요청마다 한 번 그린다 — 남은 날 계산의 기준(KST 오늘)
-  const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)
+  const today = kstToday()
   return <DashboardView data={data} scope={scope} divisionNames={divisionNames} today={today} />
 }

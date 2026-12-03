@@ -16,6 +16,7 @@ import { LEVEL_META, LEVELS, type Level, LevelBadge } from './level-badge'
 import { RelationList, SpecChips } from './relation-list'
 import { TechnologyDecisionsLink, useTechnologyDecisionCounts } from '@/shared/ui/technology-decisions'
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
+import { daysFromKstToday } from '@/shared/lib/datetime'
 
 type Radar = Schemas['RadarDto']
 type Entry = Schemas['RadarEntryDto']
@@ -25,11 +26,6 @@ type DivisionCode = ScopeCode
 export interface RadarFilters {
   area: Area
   division: DivisionCode | 'all'
-}
-
-function daysUntil(date: string): number {
-  const today = new Date(new Date().getTime() + 9 * 3_600_000).toISOString().slice(0, 10)
-  return Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000)
 }
 
 function matches(entry: Entry, needle: string): boolean {
@@ -79,7 +75,7 @@ function Chip({
   group: Group
   dim: boolean
   selected: boolean
-  /** 고른 기술과 관계로 이어진 카드(스택 보기, FR-036) */
+  /** 고른 기술과 관계로 이어진 카드(스택 보기) */
   related: boolean
   onSelect: () => void
 }) {
@@ -127,7 +123,9 @@ function Chip({
           ) : null}
           {sunset?.sunsetOn ? (
             <span className={cn('font-medium', sunset.sunsetPassed ? 'text-st-rejected' : 'text-st-needs')}>
-              {sunset.sunsetPassed ? t('sunsetPassed') : t('sunsetIn', { days: daysUntil(sunset.sunsetOn) })}
+              {sunset.sunsetPassed
+                ? t('sunsetPassed')
+                : t('sunsetIn', { days: daysFromKstToday(sunset.sunsetOn) })}
             </span>
           ) : null}
         </span>
@@ -251,7 +249,6 @@ function Panel({
   )
 }
 
-/** 기술 기준표(US4): 카테고리(행) × 채택 수준(열) */
 export function RadarBoard({
   initial,
   divisions,

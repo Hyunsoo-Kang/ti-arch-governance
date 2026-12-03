@@ -31,7 +31,6 @@ export function CampaignStatusBadge({ status, className }: { status: CampaignSta
   )
 }
 
-/** 마감 표시: 날짜 + D-n(진행 중일 때만). 지나면 경고색 */
 export function DueLabel({ dueOn, status }: { dueOn: string; status: CampaignStatus }) {
   const t = useTranslations('compliance.campaigns')
   const left = daysLeft(dueOn)
@@ -52,10 +51,7 @@ export function DueLabel({ dueOn, status }: { dueOn: string; status: CampaignSta
   )
 }
 
-/**
- * 단계별 진행 띠: 단계 건수를 이어 붙인 막대. 처음 그릴 때 왼쪽에서 차오른다.
- * 그래픽은 숨기고 같은 내용을 글로 알린다(aria-label).
- */
+/** 그래픽은 숨기고 같은 내용을 글로 알린다(aria-label) */
 export function ProgressStrip({
   progress,
   className,

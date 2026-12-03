@@ -5,7 +5,7 @@ import { principleOptions, type Writable } from '../principles/principle-options
 export type DivisionCode = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'
 
 /**
- * ADR 화면 공통 선택지(004 FR-001, ADR-0021): 아키텍트는 영역별 쓸 수 있는 범위, 공통개발·수행팀은 제안할 수 있는 범위.
+ * 아키텍트는 영역별 쓸 수 있는 범위, 공통개발·수행팀은 제안할 수 있는 범위(ADR-0021).
  * 시스템 등록에 쓰는 소속 부문은 두 범위를 합친 것이다.
  */
 export async function adrOptions() {

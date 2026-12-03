@@ -50,10 +50,6 @@ function groundOfCitation(citation: string): FindingPrefill['grounds'][number] |
   }
 }
 
-/**
- * 지적사항 패널(005 US4): 상태별 묶음(열림·조치함·닫힘), 심각도 띠, 기한·초과, 이력 타임라인.
- * 결재자에게는 기준선 어긋남이 지적사항 후보로 보인다(FR-024). 동작 단추는 서버 규칙(FR-023)과 같은 사람에게만 보인다.
- */
 export function FindingsPanel({
   code,
   systemId,
@@ -231,7 +227,7 @@ export function FindingsPanel({
   )
 }
 
-/** 서버 규칙(FR-023)과 같은 판단: 조치함은 담당자, 종결·다시 열기는 지적자·결재자, 수용은 결재자 */
+/** 서버 규칙과 같은 판단: 조치함은 담당자, 종결·다시 열기는 지적자·결재자, 수용은 결재자 */
 function actionsFor(f: Finding, meId: string, isReviewer: boolean): FindingAction[] {
   const checker = f.createdBy.id === meId || isReviewer
   const out: FindingAction[] = []

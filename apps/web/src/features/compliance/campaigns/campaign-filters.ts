@@ -1,3 +1,5 @@
+import { paramReader, type SearchParams } from '@/shared/lib/search-params'
+
 export const CAMPAIGN_STATUSES = ['all', 'draft', 'open', 'closed'] as const
 
 export interface CampaignFilters {
@@ -6,12 +8,8 @@ export interface CampaignFilters {
   page: number
 }
 
-/** 주소 쿼리 → 필터(필터는 주소에 남는다) */
-export function campaignFiltersFrom(query: Record<string, string | string[] | undefined>): CampaignFilters {
-  const one = (key: string) => {
-    const v = query[key]
-    return Array.isArray(v) ? v[0] : v
-  }
+export function campaignFiltersFrom(query: SearchParams): CampaignFilters {
+  const one = paramReader(query)
   const status = one('status')
   const page = Number(one('page'))
   return {
@@ -33,8 +31,7 @@ export function campaignUrlOf(f: CampaignFilters, extra?: Record<string, string>
   return query ? `/compliance/campaigns?${query}` : '/compliance/campaigns'
 }
 
-/** 평가 단계(표시 순서). 진행 막대·건수가 이 순서를 쓴다 */
-export const ASSESSMENT_STAGES = [
+const ASSESSMENT_STAGES = [
   'draft',
   'self_submitted',
   'in_review',
@@ -57,7 +54,7 @@ export const STAGE_TONE: Record<AssessmentStage, { bar: string; text: string }> 
   discarded: { bar: 'bg-st-deprecated', text: 'text-st-deprecated' },
 }
 
-/** 진행 건수 합(대체·폐기는 뺀다: 회차 대상 하나에 살아 있는 평가 하나) */
+/** 대체·폐기는 뺀다: 회차 대상 하나에 살아 있는 평가 하나 */
 export function liveCounts(progress: Record<string, number>) {
   const counts = ASSESSMENT_STAGES.map((stage) => ({ stage, n: progress[stage] ?? 0 }))
   const live = counts.filter((c) => c.stage !== 'superseded' && c.stage !== 'discarded')
@@ -66,7 +63,6 @@ export function liveCounts(progress: Record<string, number>) {
   return { counts, total, done }
 }
 
-/** 마감까지 남은 날(KST 날짜 기준). 음수면 지남 */
 export function daysLeft(dueOn: string, now: Date = new Date()): number {
   const today = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Seoul' }))
   const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())

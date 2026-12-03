@@ -34,7 +34,6 @@ export const LEVEL_TONE: Record<string, string> = {
   prohibited: 'text-st-rejected',
 }
 
-/** 결정 한눈에 보기 줄: 영역·범위·프로젝트·결정일·담당·버전 */
 export function FactStrip({
   area,
   scope,
@@ -86,7 +85,6 @@ export function FactStrip({
   return <FactList rows={rows} />
 }
 
-/** 결정이 첫 문장: "대안 n · 이름", 이유, 판단 기준(동인) */
 export function DecisionLead({ version }: { version: Version }) {
   const t = useTranslations('adrs.detail')
   const d = version.decision
@@ -163,7 +161,6 @@ export function DecisionLead({ version }: { version: Version }) {
   )
 }
 
-/** 대안 비교표: 줄 = 대안, 칸 = 장점/단점. 고른 대안은 옅은 초록 바탕과 "결정" 표지 */
 export function OptionsMatrix({ version }: { version: Version }) {
   const t = useTranslations('adrs.detail')
   const chosen = version.decision?.optionNo
@@ -310,7 +307,6 @@ function Lines({
   )
 }
 
-/** 결과: 좋은 점·나쁜 점·위험 세 무리를 한 판에 나란히(카드 격자 대신 구분선) */
 export function Consequences({ version }: { version: Version }) {
   const t = useTranslations('adrs')
   const groups = [
@@ -385,7 +381,6 @@ export function Consequences({ version }: { version: Version }) {
   )
 }
 
-/** 근거: 원칙·기준선 인용 칩(코드 + 제목 + 수준 + 상태) */
 export function GroundChips({ grounds }: { grounds: Ground[] }) {
   const t = useTranslations('adrs.detail')
   const tl = useTranslations('baselines.levels')
@@ -441,7 +436,6 @@ export function GroundChips({ grounds }: { grounds: Ground[] }) {
   )
 }
 
-/** 대체 사슬: 앞선 결정들 → 이 결정 → 이 결정을 대체한 결정 */
 export function SupersedeChain({
   code,
   title,

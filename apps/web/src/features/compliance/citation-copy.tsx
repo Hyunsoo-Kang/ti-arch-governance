@@ -11,7 +11,7 @@ export { actionCitation, assessmentCitation, itemCitation } from './citation-tex
 
 const COPIED_MS = 1500
 
-/** 평가 인용 칩(006 FR-045): 누르면 `CMP-0031@v1 제목`을 복사한다 */
+/** 누르면 `CMP-0031@v1 제목`을 복사한다 */
 export function AssessmentCitation({
   code,
   versionNo,
@@ -25,18 +25,14 @@ export function AssessmentCitation({
   return <Citation citation={citation} copyText={`${citation} ${title}`} />
 }
 
-/**
- * 작은 인용 복사 단추(006 FR-045): 항목(`CMP-0031@v1 K-3`)·시정 조치(`CMP-0031@v1 A-1 제목`) 줄 옆에 붙는다.
- * 눈에는 짧은 표식(K-3·A-1)만, 화면 읽기에는 복사할 인용 전체를 알린다.
- */
+/** 눈에는 짧은 표식(K-3·A-1)만, 화면 읽기에는 복사할 인용 전체를 알린다 */
 export function CopyCitationButton({
   text,
   mark,
   className,
 }: {
-  /** 복사할 인용 전체 */
   text: string
-  /** 단추에 보일 짧은 표식(K-3·A-1). 없으면 고리 아이콘만 */
+  /** 없으면 고리 아이콘만 */
   mark?: string
   className?: string
 }) {

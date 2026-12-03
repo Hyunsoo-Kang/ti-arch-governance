@@ -24,7 +24,6 @@ import type { DivisionOption, TemplateOption } from './template-options'
 
 type Campaign = Schemas['CampaignDto']
 
-/** 회차 상세(T028): 개요·단계별 진행·대상 배정·시작·종료 */
 export function CampaignDetail({
   initial,
   divisions,
@@ -212,7 +211,6 @@ export function CampaignDetail({
   )
 }
 
-/** 회차 종료(관리자): 확인 대화상자를 거친다 */
 function CloseCampaignButton({ id, onClosed }: { id: string; onClosed: () => void }) {
   const t = useTranslations('compliance.campaigns.detail')
   const problem = useProblemMessage()

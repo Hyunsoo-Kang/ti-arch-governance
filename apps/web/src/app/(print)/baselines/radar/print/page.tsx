@@ -1,9 +1,9 @@
 import { BaselinePrint } from '@/features/baselines/baseline-print'
 import { serverApi } from '@/shared/lib/api/server'
+import { firstParam } from '@/shared/lib/search-params'
 
 const AREAS = new Set(['AA', 'TA', 'DA'])
 const DIVISIONS = new Set(['FIN', 'AIR', 'LOG', 'MOB'])
-const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
 
 export default async function RadarPrintPage({
   searchParams,
@@ -14,8 +14,8 @@ export default async function RadarPrintPage({
     searchParams,
     (await serverApi()).GET('/api/v1/divisions'),
   ])
-  const area = one(query['area'])
-  const division = one(query['division'])
+  const area = firstParam(query['area'])
+  const division = firstParam(query['division'])
   return (
     <BaselinePrint
       target={{

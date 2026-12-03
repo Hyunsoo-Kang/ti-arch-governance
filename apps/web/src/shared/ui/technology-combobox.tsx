@@ -18,7 +18,7 @@ import {
   topCategories,
 } from '@/shared/ui/category-picker'
 
-export interface TechnologyPick {
+interface TechnologyPick {
   id: string
   name: string
   defaultCategoryId: string
@@ -27,7 +27,6 @@ export interface TechnologyPick {
 
 export type { CategoryOption } from '@/shared/ui/category-picker'
 
-/** 공유 기술 목록에서 고르고, 없으면 그 자리에서 등록한다(FR-003a). */
 export function TechnologyCombobox({
   value,
   onChange,

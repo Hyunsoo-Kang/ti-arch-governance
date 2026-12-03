@@ -17,14 +17,13 @@ import { Alert } from '@/shared/ui/field'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { kstToday } from '@/shared/lib/datetime'
 
 type Action = Schemas['ActionDto']
 
-/** data-model ComplianceAction.title·body */
 const TITLE_MAX = 120
 const BODY_MAX = 5_000
 
-/** 관련 항목 후보: 보이는(최신) 버전에서 미준수로 판정된 항목 */
 export interface ActionItemOption {
   key: string
   question: string
@@ -38,9 +37,6 @@ interface Draft {
   dueOn: string
 }
 
-/** 오늘(KST) `YYYY-MM-DD` — 기한 입력의 최솟값 */
-const todayKst = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date())
-
 function draftOf(action: Action | null, preset: string[]): Draft {
   if (action)
     return {
@@ -53,10 +49,6 @@ function draftOf(action: Action | null, preset: string[]): Draft {
   return { title: '', body: '', itemKeys: preset, assigneeId: '', dueOn: '' }
 }
 
-/**
- * 시정 조치 만들기·고치기(006 FR-034): 제목(120자)·내용(5,000자)·관련 항목(미준수 판정 항목 1개 이상)·
- * 조치 담당자(그 부문 아키텍트·수행팀)·기한(필수).
- */
 export function ActionFormDialog({
   code,
   systemId,
@@ -69,10 +61,8 @@ export function ActionFormDialog({
 }: {
   code: string
   systemId: string
-  /** 있으면 고치기 */
   action: Action | null
   items: ActionItemOption[]
-  /** 새로 만들 때 미리 고를 항목 */
   presetKeys?: string[]
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -94,9 +84,9 @@ export function ActionFormDialog({
   const architects = option?.architects ?? []
   const delivery = (option?.delivery ?? []).filter((u) => !architects.some((a) => a.id === u.id))
   const known = [...architects, ...delivery].some((u) => u.id === draft.assigneeId)
-  // 고치기에서 현재 담당자가 후보에 없을 수 있다(역할 변경 등) — 그대로 보이게 둔다
+  // 현재 담당자가 후보에 없을 수 있다(역할 변경 등) — 그대로 보이게 둔다
   const current = action && !known && action.assignee.id === draft.assigneeId ? action.assignee : null
-  // 이미 고른 항목 중 지금은 미준수가 아닌 항목도 고치기에서는 보인다
+  // 이미 고른 항목은 지금 미준수가 아니어도 고치기에서 보인다
   const shownItems = [
     ...items,
     ...draft.itemKeys.filter((k) => !items.some((i) => i.key === k)).map((key) => ({ key, question: '' })),
@@ -222,7 +212,6 @@ export function ActionFormDialog({
           />
 
           <div className="grid gap-4 sm:grid-cols-2">
-            {/* 앱 공통 드롭다운. 사람이 많으면 6줄 높이로 스크롤하고, 역할은 줄 앞 표시로 구분한다 */}
             <SpringDropdown
               label={t('assignee')}
               placeholder={options.isPending ? '…' : t('pickAssignee')}
@@ -250,7 +239,7 @@ export function ActionFormDialog({
               <input
                 type="date"
                 required
-                min={action ? undefined : todayKst()}
+                min={action ? undefined : kstToday()}
                 value={draft.dueOn}
                 aria-invalid={fieldErrors['dueOn'] ? true : undefined}
                 onChange={(event) => set('dueOn', event.target.value)}
@@ -287,7 +276,6 @@ export function ActionFormDialog({
   )
 }
 
-/** 담당자 후보 줄 앞에 붙이는 역할 표시 */
 function roleMark(label: string) {
   return (
     <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-black text-muted">{label}</span>

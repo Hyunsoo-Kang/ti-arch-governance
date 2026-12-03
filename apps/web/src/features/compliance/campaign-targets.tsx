@@ -55,7 +55,6 @@ interface Flow {
 
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms))
 
-/** 한 쪽에 보이는 대상 행 수(부문 시스템이 수백 개여도 표는 가볍게 그린다) */
 const PAGE_SIZE = 20
 
 const signature = (rows: { systemId: string; assessorId: string | null; selfCheckerId: string | null }[]) =>
@@ -65,12 +64,7 @@ const signature = (rows: { systemId: string; assessorId: string | null; selfChec
       .map((r) => [r.systemId, r.assessorId, r.selfCheckerId]),
   )
 
-/**
- * 회차 대상 배정 표(T028, FR-005·FR-006):
- * - 대상 부문 시스템을 한꺼번에 고르고, 행마다 평가 담당(부문 아키텍트)·자가 점검 담당(부문 수행팀)을 정한다(기본값 있음).
- * - 준비 중: 저장하면 대상 목록을 통째로 바꾼다 → "회차 시작"으로 평가를 만든다.
- * - 진행 중: 이미 평가가 생긴 대상은 잠그고, 새로 고른 시스템은 더하는 즉시 평가가 생긴다.
- */
+/** 진행 중 회차: 평가가 생긴 대상은 잠그고, 새로 고른 시스템은 더하는 즉시 평가가 생긴다 */
 export function CampaignTargets({
   campaign,
   templateLabel,
@@ -78,7 +72,6 @@ export function CampaignTargets({
   onChanged,
 }: {
   campaign: Campaign
-  /** 시작 애니메이션 출발 마디에 쓸 평가표 이름 */
   templateLabel: string
   divisionName: (code: string) => string
   onChanged: () => void
@@ -89,7 +82,6 @@ export function CampaignTargets({
   const isDraft = campaign.status === 'draft'
   const targetOf = new Map(campaign.targets.map((target) => [target.systemId, target]))
 
-  // 부문 시스템·담당 후보·기본 담당을 한 번에 받는다(서버가 쿼리 몇 번으로 모은다)
   const options = useQuery({
     queryKey: ['cmp-target-options', campaign.id],
     enabled: editable,
@@ -115,7 +107,6 @@ export function CampaignTargets({
       },
     ]),
   )
-  // 대상(사용 중지됐어도) 먼저, 그다음 대상이 아닌 부문 시스템
   const entries: Entry[] = [
     ...campaign.targets.map((target) => ({
       id: target.systemId,
@@ -143,7 +134,7 @@ export function CampaignTargets({
     }
   const setRow = (id: string, patch: Partial<Row>) =>
     setDraft((current) => ({ ...current, [id]: { ...rowOf(id), ...current[id], ...patch } }))
-  /** 진행 중 회차의 기존 대상은 뺄 수 없고, 평가가 생겼으면 담당도 여기서 못 바꾼다(평가 화면에서 바꾼다) */
+  /** 진행 중 회차의 기존 대상은 뺄 수 없고, 평가가 생겼으면 담당은 평가 화면에서 바꾼다 */
   const fixedSelection = (id: string) => !editable || (!isDraft && targetOf.has(id))
   const lockedAssignees = (id: string) => !editable || Boolean(targetOf.get(id)?.assessmentCode)
 
@@ -161,7 +152,7 @@ export function CampaignTargets({
   const allOn = selectable.length > 0 && selectable.every((e) => rowOf(e.id).selected)
   const someOn = selectable.some((e) => rowOf(e.id).selected)
 
-  // 준비 중: 고른 행 전체가 저장 대상. 진행 중: 새로 고른 행과 아직 평가가 없는 대상 중 담당을 바꾼 행
+  // 진행 중: 새로 고른 행과 아직 평가가 없는 대상 중 담당을 바꾼 행만 저장한다
   const savedSig = signature(campaign.targets)
   const pending = isDraft
     ? selectedRows

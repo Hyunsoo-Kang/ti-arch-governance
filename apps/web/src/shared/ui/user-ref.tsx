@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 
-export interface UserRefValue {
+interface UserRefValue {
   id: string
   name: string
   active: boolean

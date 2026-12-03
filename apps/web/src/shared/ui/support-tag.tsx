@@ -7,10 +7,7 @@ import { cn } from '@/shared/lib/cn'
 
 export type SupportLevel = 'supported' | 'check' | 'weak'
 
-/**
- * 011 인용 뒷받침 표시: 인용 내용이 주장을 뒷받침할 확률이 낮으면 "근거 약함", 애매하면 "확인 필요".
- * 뒷받침되면 아무것도 그리지 않는다. 확률은 마우스·키보드 초점으로 여는 말풍선과 화면 읽기 글로 알린다.
- */
+/** 뒷받침 확률이 낮으면 "근거 약함", 애매하면 "확인 필요". 뒷받침되면 아무것도 그리지 않는다 */
 export function SupportTag({
   level,
   probability,

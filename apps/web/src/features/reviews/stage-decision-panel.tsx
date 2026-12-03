@@ -19,9 +19,8 @@ const RESULTS: readonly Result[] = ['pass', 'conditional']
 const REASON_MIN = 10
 
 /**
- * 현재 단계 결정 패널(005 FR-017~FR-019): 결재 차례인 사람에게만 보인다.
- * 마지막 단계 승인은 결과(통과·조건부 통과)를 함께 고른다 — 열린 높음 지적사항이 있으면 통과 불가,
- * 열린 지적사항이 없으면 조건부 통과 불가(data-model `Review.result`).
+ * 결재 차례인 사람에게만 보인다. 마지막 단계 승인은 결과를 함께 고른다 — 열린 높음 지적사항이 있으면
+ * 통과 불가, 열린 지적사항이 없으면 조건부 통과 불가.
  */
 export function StageDecisionPanel({
   code,

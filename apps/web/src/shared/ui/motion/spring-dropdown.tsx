@@ -14,7 +14,7 @@ import {
 import { cn } from '@/shared/lib/cn'
 import { spring, useSpringLoop } from './spring'
 
-export interface DropdownOption<V extends string> {
+interface DropdownOption<V extends string> {
   value: V
   label: string
   adornment?: ReactNode

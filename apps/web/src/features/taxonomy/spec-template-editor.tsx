@@ -54,7 +54,6 @@ function keyOf(label: string, index: number, taken: Set<string>): string {
   return key
 }
 
-/** 소분류 스펙 틀 편집(FR-032, 관리자) */
 export function SpecTemplateEditor({
   term,
   onSaved,

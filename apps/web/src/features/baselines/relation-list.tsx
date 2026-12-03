@@ -13,7 +13,6 @@ export function visibleRelations(relations: readonly Relation[]): (Relation & { 
     .map((r) => ({ ...r, label: r.direction === 'in' ? 'succeededBy' : r.kind }))
 }
 
-/** 기술 관계 한 줄 표시(FR-036). hrefOf가 주소를 주면 그 항목으로 이동한다. */
 export function RelationList({
   relations,
   hrefOf,
@@ -62,7 +61,6 @@ export function RelationList({
   )
 }
 
-/** 스펙 칩(예: `vCPU ≥ 4`) */
 export function SpecChips({
   specs,
   limit,

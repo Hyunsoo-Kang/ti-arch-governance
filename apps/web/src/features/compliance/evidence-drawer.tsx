@@ -17,7 +17,6 @@ import { CITATIONS_MAX, type CitationView } from './item-answers'
 
 type Candidates = Schemas['EvidenceCandidatesDto']
 
-/** 평가 버전의 항목별 참고 증빙(모든 항목 한 번에). 서랍·"참고 증빙 n" 배지가 같이 쓴다 */
 export function useEvidenceCandidates(code: string, versionNo: number, enabled = true) {
   return useQuery({
     queryKey: ['cmp-evidence', code, versionNo],
@@ -34,12 +33,11 @@ export function useEvidenceCandidates(code: string, versionNo: number, enabled =
   })
 }
 
-export function candidateCount(c: Candidates | undefined): number {
+function candidateCount(c: Candidates | undefined): number {
   if (!c) return 0
   return c.checklist.length + c.findings.length + c.adrs.length + (c.previousException ? 1 : 0)
 }
 
-/** 후보 → 인용 보기(인용 칩에 바로 쓸 수 있게 현재 상태를 함께) */
 function viewsOf(c: Candidates): Map<string, CitationView> {
   const out = new Map<string, CitationView>()
   for (const a of c.checklist)
@@ -89,10 +87,6 @@ const SEVERITY_TONE = {
   low: 'bg-surface-2 text-muted',
 } as const
 
-/**
- * 증빙 후보 서랍(T047, FR-016·FR-017): 항목 옆 "참고 증빙 n"을 누르면 오른쪽에서 열린다.
- * 리뷰 체크리스트 응답·지적사항(심각도·상태)·ADR 예외를 여러 개 골라 한 번에 인용한다(항목당 최대 5개).
- */
 export function EvidenceDrawer({
   code,
   versionNo,
@@ -104,7 +98,6 @@ export function EvidenceDrawer({
   code: string
   versionNo: number
   itemKey: string
-  /** 이미 인용한 것(라벨) */
   cited: CitationView[]
   disabled: boolean
   onCite: (added: CitationView[]) => void

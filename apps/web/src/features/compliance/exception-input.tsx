@@ -5,17 +5,16 @@ import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { useEvidenceCandidates } from './evidence-drawer'
-import { addMonths, ChoiceGroup, type Item, kstToday } from './item-answers'
+import { addMonths, ChoiceGroup, type Item } from './item-answers'
+import { kstToday } from '@/shared/lib/datetime'
 
 export type ExceptionDraft = { kind: 'adr'; adr: string } | { kind: 'own'; reason: string; expiresOn: string }
 
-/** 자체 예외 사유 길이(FR-023) */
-export const OWN_REASON_MIN = 10
-export const OWN_REASON_MAX = 2000
-/** 자체 예외 최대 기간(개월) */
-export const EXCEPTION_MAX_MONTHS = 12
+const OWN_REASON_MIN = 10
+const OWN_REASON_MAX = 2000
+const EXCEPTION_MAX_MONTHS = 12
 
-/** 예외 입력 문제(메시지 키) — 없으면 null. 서버 judgmentIssues·expiryProblem과 같은 규칙 */
+/** 서버 judgmentIssues·expiryProblem과 같은 규칙. 문제 없으면 null */
 export function exceptionProblem(
   draft: ExceptionDraft | null,
   today: string,
@@ -29,10 +28,7 @@ export function exceptionProblem(
   return null
 }
 
-/**
- * 예외 승인 근거(T037, FR-021·FR-023): (a) 예외 사유를 가진 승인 ADR 인용 — 참고 증빙의 ADR·항목의 예외 후보 ADR,
- * 또는 (b) 자체 예외 — 사유 10~2,000자와 만료일(오늘~12개월). 만료일은 12개월 눈금 위에 표시한다.
- */
+/** (a) 예외 사유를 가진 승인 ADR 인용 또는 (b) 자체 예외(사유 + 오늘~12개월 만료일) */
 export function ExceptionInput({
   code,
   versionNo,
@@ -47,7 +43,6 @@ export function ExceptionInput({
   item: Item
   value: ExceptionDraft | null
   disabled: boolean
-  /** 고른 뒤에만 문제를 보인다 */
   showErrors: boolean
   onChange: (next: ExceptionDraft) => void
 }) {
@@ -193,7 +188,7 @@ export function ExceptionInput({
   )
 }
 
-/** 오늘~12개월 눈금 위 만료일 표식(장식, 날짜는 입력란이 알린다) */
+/** 장식: 날짜는 입력란이 알린다 */
 function ExpiryTimeline({ today, max, value }: { today: string; max: string; value: string }) {
   const start = Date.parse(today)
   const span = Date.parse(max) - start

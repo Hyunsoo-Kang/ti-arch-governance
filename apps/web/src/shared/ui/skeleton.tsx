@@ -17,17 +17,9 @@ export function LoadingStatus({ label = '불러오는 중' }: { label?: string }
 /** 행마다 폭을 조금씩 달리해 실제 데이터처럼 보이게 한다 */
 const WIDTHS = ['w-[72%]', 'w-[88%]', 'w-[56%]', 'w-[64%]', 'w-[80%]', 'w-[48%]']
 
-/**
- * 스켈레톤 칸의 모양. 실제 글자·배지 크기에 맞춘 고정 폭이라 데이터가 들어와도 자리가 거의 그대로다.
- * - code: ID(고정폭 글꼴) · name: 이름 한 줄 · title: 이름 + 보조 줄 · text: 짧은 값
- * - badge: 상태 배지 · pill: 역할 같은 넓은 배지 · num / date: 오른쪽 정렬 값
- * - avatar: 원 + 이름·이메일 두 줄 · icon: 열기 화살표
- * `widths`로 행마다 돌아가며 쓸 폭을 바꿀 수 있다(예: 소속처럼 긴 값).
- */
-export type SkeletonCell =
-  'code' | 'name' | 'title' | 'text' | 'badge' | 'pill' | 'num' | 'date' | 'avatar' | 'icon'
-export type SkeletonColumn =
-  SkeletonCell | { kind: SkeletonCell; className?: string; widths?: readonly string[] }
+/** 실제 글자·배지 크기에 맞춘 고정 폭이라 데이터가 들어와도 자리가 거의 그대로다. `widths`는 행마다 돌아가며 쓸 폭 */
+type SkeletonCell = 'code' | 'name' | 'title' | 'text' | 'badge' | 'pill' | 'num' | 'date' | 'avatar' | 'icon'
+type SkeletonColumn = SkeletonCell | { kind: SkeletonCell; className?: string; widths?: readonly string[] }
 
 const NAME = ['w-[132px]', 'w-[112px]', 'w-[148px]', 'w-[120px]', 'w-[140px]', 'w-[104px]']
 const SUB = ['w-[176px]', 'w-[160px]', 'w-[188px]', 'w-[168px]']
@@ -72,10 +64,7 @@ function cellOf(kind: SkeletonCell, r: number, widths?: readonly string[]) {
   }
 }
 
-/**
- * 표 본문 스켈레톤(tbody 안에 둔다). 표가 보여 줄 행 수만큼, 실제 행과 같은 높이로 줄마다 그린다.
- * `columns`는 실제 칸과 같은 순서·반응형 클래스(숨김 등)로 준다.
- */
+/** tbody 안에 둔다. `columns`는 실제 칸과 같은 순서·반응형 클래스(숨김 등)로 준다 */
 export function SkeletonRows({
   rows,
   columns,
@@ -105,7 +94,6 @@ export function SkeletonRows({
   )
 }
 
-/** 목록·카드 스켈레톤(전체 폭). 댓글·후보 목록처럼 표가 아닌 곳에 쓴다 */
 export function SkeletonList({
   rows,
   className,

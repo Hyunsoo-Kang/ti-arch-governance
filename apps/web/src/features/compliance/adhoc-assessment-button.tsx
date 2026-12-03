@@ -16,10 +16,6 @@ import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-but
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { templateOptionsOf } from './campaigns/template-options'
 
-/**
- * 시스템 화면의 "수시 평가" 버튼(T029, FR-008). 시스템 부문 아키텍트에게만 보인다.
- * 인터페이스 고정(다른 화면이 import): props를 바꾸지 않는다.
- */
 export function AdhocAssessmentButton({ systemId, canCreate }: { systemId: string; canCreate: boolean }) {
   const t = useTranslations('compliance.campaigns.adhoc')
   const problem = useProblemMessage()

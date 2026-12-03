@@ -186,7 +186,6 @@ function MergeDialog({ tech, onDone }: { tech: Sys; onDone: () => void }) {
   )
 }
 
-/** 시스템 추가: 이름·별칭·소속 부문 */
 function CreateDialog({
   divisions,
   onDone,
@@ -278,7 +277,6 @@ function CreateDialog({
   )
 }
 
-/** 공유 시스템 목록 관리(004 FR-005, 관리자): 추가·편집·병합. 화면 높이에 맞춘 페이지(docs/guides/loading-states.md) */
 export function SystemTable({ divisions }: { divisions: { code: DivisionCode; name: string }[] }) {
   const t = useTranslations('taxonomy.system')
   const problem = useProblemMessage()

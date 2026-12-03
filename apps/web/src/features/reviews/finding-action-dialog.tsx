@@ -19,9 +19,7 @@ export type FindingAction = Schemas['FindingTransitionDto']['action']
 const NOTE_MIN = 10
 const NOTE_MAX = 2000
 
-/**
- * 지적사항 조치 대화상자(005 FR-023): 조치함(내용 10자 이상·증빙), 종결(의견 선택), 다시 열기·수용(사유 10자 이상).
- */
+/** 조치함(내용 10자 이상·증빙), 종결(의견 선택), 다시 열기·수용(사유 10자 이상) */
 export function FindingActionDialog({
   code,
   finding,

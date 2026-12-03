@@ -13,8 +13,8 @@ interface Change {
   after?: Item
 }
 
-/** 항목 번호로 맞춰 추가·삭제·변경을 고른다(FR-021). 상속 항목은 비교하지 않는다. */
-export function itemChanges(left: Item[], right: Item[]): Change[] {
+/** 항목 번호로 맞춘다. 상속 항목은 비교하지 않는다 */
+function itemChanges(left: Item[], right: Item[]): Change[] {
   const own = (items: Item[]) => new Map(items.filter((i) => i.origin !== 'inherited').map((i) => [i.no, i]))
   const a = own(left)
   const b = own(right)
@@ -43,8 +43,7 @@ const specKey = (item: Item) =>
     .sort()
     .join('\n')
 
-/** 스펙 변경(FR-036): 칸 이름으로 맞춰 추가·삭제·값 변경 */
-export function specChanges(before: Item, after: Item) {
+function specChanges(before: Item, after: Item) {
   const a = new Map(before.specs.map((s) => [s.label, s.display]))
   const b = new Map(after.specs.map((s) => [s.label, s.display]))
   const labels = [...new Set([...a.keys(), ...b.keys()])]

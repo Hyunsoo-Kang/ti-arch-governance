@@ -8,7 +8,7 @@ export interface Problem {
   [key: string]: unknown
 }
 
-export const PROBLEM_CODES = [
+const PROBLEM_CODES = [
   'validation',
   'invalid-code',
   'code-expired',
@@ -65,7 +65,7 @@ export const PROBLEM_CODES = [
   'internal',
   'network',
 ] as const
-export type ProblemCode = (typeof PROBLEM_CODES)[number]
+type ProblemCode = (typeof PROBLEM_CODES)[number]
 
 export class ApiError extends Error {
   constructor(
@@ -82,7 +82,7 @@ function isProblem(value: unknown): value is Problem {
   return typeof value === 'object' && value !== null && 'type' in value && 'status' in value
 }
 
-export function problemCode(problem: Problem): ProblemCode {
+function problemCode(problem: Problem): ProblemCode {
   const slug = problem.type.replace('/problems/', '')
   return (PROBLEM_CODES as readonly string[]).includes(slug) ? (slug as ProblemCode) : 'internal'
 }

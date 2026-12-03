@@ -2,10 +2,7 @@
 
 import { Pagination } from './pagination'
 
-/**
- * 목록 아래 줄: 왼쪽 "총 N건 1–8", 오른쪽 번호 페이지. 모든 목록이 같은 모양을 쓴다.
- * 자리를 항상 잡아 둔다(이 줄이 생겼다 없어지면 표 높이가 바뀌어 행 수를 다시 계산하며 깜빡인다).
- */
+/** 자리를 항상 잡아 둔다(이 줄이 생겼다 없어지면 표 높이가 바뀌어 행 수를 다시 계산하며 깜빡인다) */
 export function ListFooter({
   total,
   totalLabel,

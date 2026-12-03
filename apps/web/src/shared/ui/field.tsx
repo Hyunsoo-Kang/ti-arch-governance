@@ -8,10 +8,6 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cn(control, className)} {...props} />
 }
 
-export function Select({ className, ...props }: ComponentProps<'select'>) {
-  return <select className={cn(control, className)} {...props} />
-}
-
 export function Field({
   label,
   error,

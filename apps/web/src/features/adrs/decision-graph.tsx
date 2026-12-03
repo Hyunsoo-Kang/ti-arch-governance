@@ -25,7 +25,7 @@ const EDGE_TONE: Record<EdgeKind, string> = {
   'shares-technology': 'var(--muted)',
 }
 
-/** 노드가 가리키는 화면 주소. 기준선 항목 인용은 그 기준선 버전의 항목으로 간다 */
+/** 기준선 항목 인용은 그 기준선 버전의 항목으로 간다 */
 function hrefOf(node: Node): string | null {
   if (!node.accessible) return null
   if (node.kind === 'adr') return `/adrs/${node.id}`
@@ -37,10 +37,7 @@ function hrefOf(node: Node): string | null {
     : `/baselines/${code}?v=${version}${item ? `#item-${item}` : ''}`
 }
 
-/**
- * 관계 보기(004 FR-026·FR-028, D12): 세로 3열(근거 | 대체 사슬 | 같은 기술)로 그리고, 같은 내용을 표로도 볼 수 있다.
- * 새 의존성 없이 카드(HTML)와 선(SVG)을 겹쳐 그린다.
- */
+/** 새 의존성 없이 카드(HTML)와 선(SVG)을 겹쳐 그린다 */
 export function DecisionGraph({ graph }: { graph: Graph }) {
   const t = useTranslations('adrs.graph')
   const ts = useTranslations('adrs.status')
@@ -52,7 +49,7 @@ export function DecisionGraph({ graph }: { graph: Graph }) {
   const related = new Set(graph.edges.filter((e) => e.kind === 'shares-technology').map((e) => e.to))
   const columns: Node[][] = [
     graph.nodes.filter((n) => n.kind !== 'adr'),
-    // 대체 사슬: 새 결정이 위로(코드가 클수록 나중에 만든 ADR)
+    // 코드가 클수록 나중에 만든 ADR이라 새 결정이 위로 간다
     graph.nodes
       .filter((n) => n.kind === 'adr' && (n.focus || supersedeNodes.has(n.id)))
       .sort((a, b) => b.id.localeCompare(a.id)),
@@ -80,7 +77,6 @@ export function DecisionGraph({ graph }: { graph: Graph }) {
     const b = position.get(to)
     if (!a || !b) return null
     if (kind === 'supersedes' && a.x === b.x) {
-      // 같은 열(대체 사슬): 카드 오른쪽으로 둥글게 돌아 잇는다
       const x = a.x + CARD_W
       const y1 = a.y + CARD_H / 2
       const y2 = b.y + CARD_H / 2

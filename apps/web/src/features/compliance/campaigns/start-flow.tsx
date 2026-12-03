@@ -14,7 +14,6 @@ type StartResult = Schemas['StartResultDto']
 
 const ROW = 48
 
-/** 좁은 화면이면 출발 마디·부채꼴을 줄인다 */
 function useCompact(): boolean {
   const [compact, setCompact] = useState(false)
   useEffect(() => {
@@ -27,11 +26,7 @@ function useCompact(): boolean {
   return compact
 }
 
-/**
- * 시작 진행 애니메이션(T028): 왼쪽 평가표 마디에서 시스템마다 선이 뻗어 나가고, 결과가 오면
- * 선이 이어지며 시스템 옆에 평가(CMP-NNNN)가 하나씩 생긴다. 이미 있는 평가는 점선·호박색으로 안내한다.
- * 움직임 줄이기 설정이면 선이 흐르지 않고 곧바로 그려진다.
- */
+/** 움직임 줄이기 설정이면 선이 흐르지 않고 곧바로 그려진다 */
 export function StartFlow({
   open,
   mode,
@@ -115,7 +110,6 @@ export function StartFlow({
               className="relative"
               style={{ height, paddingLeft: FAN + SOURCE }}
             >
-              {/* 출발 마디: 평가표 */}
               <span
                 aria-hidden
                 className="absolute left-0 z-10 flex -translate-y-1/2 flex-col items-center gap-1 rounded-2xl bg-[linear-gradient(135deg,#0f2a86,#2a63d8)] px-2 py-3 text-center text-white shadow-card"
@@ -250,7 +244,7 @@ export function StartFlow({
   )
 }
 
-/** 만드는 동안 선을 따라 점선이 흐른다(움직임 줄이기면 멈춤) */
+/** 움직임 줄이기면 멈춘다 */
 const FLOW_CSS = `
 @keyframes cmp-flow-march { to { stroke-dashoffset: -0.6; } }
 @media (prefers-reduced-motion: no-preference) {

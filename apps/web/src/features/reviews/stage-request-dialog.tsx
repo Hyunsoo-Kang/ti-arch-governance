@@ -15,9 +15,7 @@ import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SkeletonList } from '@/shared/ui/skeleton'
 
-/**
- * 단계별 결재자 지정(005 FR-016): 결재선 단계마다 후보 중 한 명. 한 사람은 한 단계만 맡는다.
- */
+/** 한 사람은 한 단계만 맡는다 */
 export function StageRequestDialog({
   code,
   versionNo,
@@ -192,8 +190,8 @@ export function StageRequestDialog({
 }
 
 /**
- * 단계 결재자 재지정(005 FR-020, ADR-0022): 아직 차례가 오지 않은 단계는 언제든, 차례가 온 단계는
- * 결재자가 자격을 잃었을 때만 바꾼다. 다른 단계 결재자는 고를 수 없다.
+ * 아직 차례가 오지 않은 단계는 언제든, 차례가 온 단계는 결재자가 자격을 잃었을 때만 바꾼다(ADR-0022).
+ * 다른 단계 결재자는 고를 수 없다.
  */
 export function StageReassignDialog({
   code,
@@ -344,7 +342,7 @@ export function StageReassignDialog({
   )
 }
 
-/** 결재 요청 철회(005 FR-020): 작성 중으로 돌아가고 남은 결재 할 일이 닫힌다 */
+/** 작성 중으로 돌아가고 남은 결재 할 일이 닫힌다 */
 export function WithdrawRequestButton({
   code,
   versionNo,

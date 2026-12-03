@@ -44,10 +44,6 @@ function StationIcon({ state, order }: { state: State; order: number }) {
   return <span className="text-lg font-black">{order}</span>
 }
 
-/**
- * 시스템 게이트 현황(005 FR-033): 회차의 게이트를 노선처럼 잇는다. 통과한 구간은 차례로 차오르고,
- * 결재 중인 게이트 앞 구간은 흐르는 점선, 역은 숨 쉬듯 빛난다. 역을 누르면 그 리뷰로 간다.
- */
 export function GateProgress({
   gates,
   systemId,

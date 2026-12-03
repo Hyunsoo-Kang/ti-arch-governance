@@ -127,7 +127,6 @@ function bodyOf(draft: Draft) {
   }
 }
 
-/** ADR 편집기(004 US1·US2): 자동 저장·충돌 방지는 원칙·기준선 편집기와 같은 방식 */
 export function AdrEditor({
   initial,
   divisions,
@@ -141,7 +140,7 @@ export function AdrEditor({
   writable: { common: boolean; divisions: ScopeCode[] }
   categories: CategoryOption[]
   systemDivisions: { code: DivisionCode; name: string }[]
-  /** 007 AI 점검 패널 자리(app 계층이 끼운다) */
+  /** AI 점검 패널 자리(app 계층이 끼운다) */
   aiCheck?: (ctx: {
     target: string
     editable: boolean
@@ -159,7 +158,7 @@ export function AdrEditor({
   const etag = useRef(initial.etag)
   const path = { code: initial.code, versionNo: initial.versionNo }
   const editable = version.permissions.edit
-  // 승인본이 있는 개정 초안은 결정한 대안을 바꿀 수 없다(FR-013)
+  // 승인본이 있는 개정 초안은 결정한 대안을 바꿀 수 없다
   const locked = version.latestApprovedVersionNo !== null && version.decision !== null
 
   const patch = useCallback(
@@ -549,7 +548,7 @@ export function AdrEditor({
   )
 }
 
-/** 기준선 대비(FR-008): 금지·퇴출 기한이 지난 기술이 있으면 예외 사유와 해당 기준선 검토자가 필요하다 */
+/** 금지·퇴출 기한이 지난 기술이 있으면 예외 사유와 해당 기준선 검토자가 필요하다 */
 function Conformance({ version }: { version: Version }) {
   const t = useTranslations('adrs.editor.conformance')
   if (version.technologies.length === 0) return null

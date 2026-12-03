@@ -14,7 +14,7 @@ import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-but
 
 const REASON_MIN = 10
 
-/** 재리뷰 시작(005 FR-028): 승인본을 복사해 새 버전 초안을 열고 그 편집 화면으로 간다 */
+/** 승인본을 복사해 새 버전 초안을 열고 그 편집 화면으로 간다 */
 export function ReviseReviewButton({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('reviews.actions')
   const problem = useProblemMessage()
@@ -52,7 +52,7 @@ export function ReviseReviewButton({ code, className }: { code: string; classNam
   )
 }
 
-/** 미승인 리뷰 폐기(005 FR-029): 시스템 부문 아키텍트가 사유(10자 이상)와 함께. 같은 (회차, 게이트)로 다시 만들 수 있다 */
+/** 시스템 부문 아키텍트가 사유와 함께 폐기한다. 같은 (회차, 게이트)로 다시 만들 수 있다 */
 export function DiscardReviewDialog({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('reviews.actions')
   const problem = useProblemMessage()

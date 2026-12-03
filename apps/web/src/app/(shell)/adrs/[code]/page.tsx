@@ -64,10 +64,6 @@ const panel = 'flex flex-col gap-3 rounded-2xl bg-surface p-5'
 const chip =
   'inline-flex items-center rounded-full bg-background px-2.5 py-1 text-xs font-bold shadow-[0_0_0_1px_var(--border)] transition-colors hover:text-primary hover:shadow-[0_0_0_1px_var(--primary)]'
 
-/**
- * ADR 상세(004 FR-018): 결정 기록으로 읽는다. 머리(상태·요약 줄) → 결정(이유·동인) → 배경 →
- * 대안 비교표 → 결과 → 근거 → 대체 사슬 → 댓글. 옆 칸(고정): 검토·버전 이력·연결·분류
- */
 export default async function AdrPage({
   params,
   searchParams,

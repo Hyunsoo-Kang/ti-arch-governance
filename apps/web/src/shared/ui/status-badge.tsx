@@ -15,7 +15,6 @@ import { cn } from '@/shared/lib/cn'
 export type VersionStatus =
   'draft' | 'in_review' | 'approved' | 'rejected' | 'waived' | 'superseded' | 'deprecated'
 
-/** 상태별 아이콘·글자색(배지 없이 아이콘+글자로 쓸 때도 같은 조합) */
 export const STATUS_ICON: Record<VersionStatus, { icon: LucideIcon; tone: string }> = {
   draft: { icon: Pencil, tone: 'text-st-draft' },
   in_review: { icon: Clock, tone: 'text-st-review' },

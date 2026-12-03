@@ -7,17 +7,13 @@ import { formatRate } from './grade-marks'
 const R = 80
 const ARC = Math.PI * R
 
-/**
- * 평균 준수율 게이지: 반원 호가 0에서 값까지 차오르고, 통과 기준 눈금이 함께 선다.
- * 숫자는 글로 함께 보이며, 화면 읽기에는 aria-label 한 줄로 읽힌다(그림은 장식).
- */
+/** 그림은 장식이고 화면 읽기에는 aria-label 한 줄로 읽힌다 */
 export function RateGauge({
   rate,
   label,
   caption,
   tone = 'text-cyan',
 }: {
-  /** 천분율(875 = 87.5%), 없으면 null */
   rate: number | null
   label: string
   caption?: string
@@ -39,7 +35,6 @@ export function RateGauge({
             <stop offset="100%" stopColor="currentColor" />
           </linearGradient>
         </defs>
-        {/* 눈금 */}
         {Array.from({ length: 11 }, (_, i) => {
           const a = Math.PI * (1 - i / 10)
           const x1 = 100 + Math.cos(a) * (R + 10)

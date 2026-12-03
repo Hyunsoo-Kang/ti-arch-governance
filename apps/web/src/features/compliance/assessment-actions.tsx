@@ -15,7 +15,6 @@ import { AssigneesDialog } from './assignees-dialog'
 
 const REASON_MIN = 10
 
-/** 재평가(006 FR-038): 승인본을 복사해 새 버전 초안을 열고 판정 화면으로 간다 */
 export function ReviseAssessmentButton({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('compliance.detail.lifecycle')
   const problem = useProblemMessage()
@@ -56,7 +55,6 @@ export function ReviseAssessmentButton({ code, className }: { code: string; clas
   )
 }
 
-/** 미승인 평가 폐기(006 FR-039): 시스템 부문 아키텍트가 사유(10자 이상)와 함께. 같은 (회차, 시스템)에 새 평가를 만들 수 있다 */
 export function DiscardAssessmentDialog({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('compliance.detail.lifecycle')
   const problem = useProblemMessage()
@@ -157,7 +155,6 @@ export function DiscardAssessmentDialog({ code, className }: { code: string; cla
   )
 }
 
-/** 담당 변경(006 FR-009): 평가 담당·자가 점검 담당을 바꾸는 대화상자를 연다 */
 export function ReassignButton({
   code,
   systemId,

@@ -7,7 +7,7 @@ import { cn } from '@/shared/lib/cn'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { type Area, AreaRadio, newKey } from './template-items'
 
-export const STAGES_MAX = 5
+const STAGES_MAX = 5
 
 export interface DraftStage {
   key: string
@@ -24,7 +24,6 @@ export const stagesValid = (stages: DraftStage[]) =>
 export const stagesInput = (stages: DraftStage[]) =>
   stages.map((s) => ({ name: s.name.trim(), area: s.area }))
 
-/** 결재선 틀 편집기(T076, 005 결재선 편집기와 같은 모양): 1~5단계, 위쪽 레일이 고친 그대로 미리 보여 준다 */
 export function StagesEditor({
   stages,
   disabled,
@@ -122,7 +121,6 @@ export function StagesEditor({
   )
 }
 
-/** 발행 막대: 바뀐 게 있으면 떠올라 아래에 붙고, 다음 버전 번호를 보여 준다 */
 export function PublishBar({
   dirty,
   state,

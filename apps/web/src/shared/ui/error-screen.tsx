@@ -14,10 +14,7 @@ function isConnectionError(error: Error): boolean {
   )
 }
 
-/**
- * 오류 화면(error.tsx 공용): 연결 실패와 그 밖의 오류를 나눠 안내하고 다시 시도할 수 있게 한다.
- * 오류 내용은 콘솔에 남기고, 화면에는 문의용 번호(digest)만 보인다.
- */
+/** 오류 내용은 콘솔에 남기고, 화면에는 문의용 번호(digest)만 보인다 */
 export function ErrorScreen({
   error,
   reset,

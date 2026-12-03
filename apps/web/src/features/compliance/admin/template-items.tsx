@@ -32,12 +32,12 @@ import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { GroundPicker, type GroundPick } from './ground-picker'
-import { Toggle } from './toggle'
+import { Toggle } from '@/shared/ui/toggle'
 
 type Version = Schemas['TemplateVersionDto']
 export type Area = 'AA' | 'TA' | 'DA' | null
 export const AREAS: readonly Area[] = [null, 'AA', 'TA', 'DA']
-export const ITEMS_MAX = 50
+const ITEMS_MAX = 50
 
 export interface DraftItem {
   key: string
@@ -122,10 +122,7 @@ export function itemsInput(items: DraftItem[]): Schemas['TemplateItemInputDto'][
 const input =
   'w-full rounded-lg border bg-background px-3 text-[13px] outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60'
 
-/**
- * 평가 항목 편집기(T076): 손잡이를 끌어(또는 Space + ↑↓) 순서를 바꾸고, 필수·증빙·영역·근거를 정한다.
- * 지운 번호는 다시 쓰지 않는다(서버 규칙). 위쪽 통계 막대가 고칠 때마다 움직인다.
- */
+/** 지운 번호는 다시 쓰지 않는다(서버 규칙) */
 export function ItemsEditor({
   items,
   disabled,
@@ -387,7 +384,6 @@ function ItemRow({
   )
 }
 
-/** 영역 고르기(영역 무관·AA·TA·DA): 결재선 편집기와 같은 알약 라디오 */
 export function AreaRadio({
   label,
   value,
@@ -426,10 +422,7 @@ export function AreaRadio({
   )
 }
 
-/**
- * 등급 기준값(50~100%, 천분율로 저장): 반원 계기판 바늘이 값을 따라 튀어 움직인다.
- * 실제 조작은 아래 범위 입력(키보드 ←→)이 맡고, 계기판은 장식이다.
- */
+/** 천분율로 저장. 실제 조작은 범위 입력(키보드 ←→)이 맡고 계기판은 장식이다 */
 export function ThresholdGauge({
   value,
   disabled,
@@ -442,7 +435,6 @@ export function ThresholdGauge({
   const t = useTranslations('compliance.admin.threshold')
   const id = useId()
   const percent = value / 10
-  // 50% → 왼쪽 끝, 100% → 오른쪽 끝
   const ratio = (percent - 50) / 50
   const angle = -90 + ratio * 180
   const R = 54

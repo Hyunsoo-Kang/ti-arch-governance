@@ -9,7 +9,6 @@ import { VersionDiff } from '@/shared/review/version-diff'
 
 type Answer = Schemas['AnswerDto'] | null
 
-/** 리뷰 버전 비교(005 FR-032): 제목·설계 요약은 글 대조, 근거·기술은 더해짐·빠짐, 응답은 항목별 이전 → 이후 */
 export default async function ReviewComparePage({
   params,
   searchParams,

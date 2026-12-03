@@ -23,10 +23,7 @@ const SOURCE = {
   manual: { icon: Hand, tone: 'bg-surface-2 text-muted' },
 } as const
 
-/**
- * 사용 기술 편집기(T042, FR-019): 출처 배지(ADR·리뷰·직접)와 출처 인용, 공유 기술 목록에서 더하기,
- * 빼기는 사유(5~500자)를 받는다. 바꾸면 곧바로 저장하고 서버가 기준선 대조 항목을 다시 계산한다.
- */
+/** 바꾸면 곧바로 저장하고 서버가 기준선 대조 항목을 다시 계산한다 */
 export function TechnologiesEditor({
   technologies,
   removed,

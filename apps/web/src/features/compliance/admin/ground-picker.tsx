@@ -17,11 +17,10 @@ export interface GroundPick {
   label: string
   title: string | null
   retired: boolean
-  /** 인용한 버전보다 새 승인 버전이 있으면 그 번호 */
   latestVersionNo?: number | null
 }
 
-export const groundLabel = (code: string, versionNo: number, itemNo?: number) =>
+const groundLabel = (code: string, versionNo: number, itemNo?: number) =>
   `${code}@v${versionNo}${itemNo ? ` #${itemNo}` : ''}`
 
 const TYPE_TONE: Record<string, string> = {
@@ -29,10 +28,7 @@ const TYPE_TONE: Record<string, string> = {
   BSL: 'bg-st-accepted/12 text-st-accepted',
 }
 
-/**
- * 평가 항목 근거 선택기(T076): 승인된 원칙·기준선만(ADR 제외). 기준선은 항목 번호까지 고를 수 있다.
- * 리뷰 근거 선택기(005)와 같은 후보 API·모양을 쓰고, 새 버전이 있으면 한 번에 올린다.
- */
+/** 승인된 원칙·기준선만(ADR 제외). 리뷰 근거 선택기와 같은 후보 API를 쓴다 */
 export function GroundPicker({
   value,
   disabled,

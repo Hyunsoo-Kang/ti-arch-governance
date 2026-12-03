@@ -2,10 +2,9 @@ import type { Schemas } from '@tig/api-client'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 
-/** 공통 검토 워크플로(ADR-0020)를 쓰는 영역. 경로 접두어이자 문구 네임스페이스다. */
+/** 공통 검토 워크플로를 쓰는 영역. 경로 접두어이자 문구 네임스페이스다 */
 export type ReviewArea = 'principles' | 'baselines' | 'adrs'
 
-/** 검토 화면이 쓰는 버전 모양(원칙·기준선·ADR 공용) */
 export interface ReviewableVersion {
   code: string
   versionNo: number
@@ -14,16 +13,14 @@ export interface ReviewableVersion {
   permissions: { decide: boolean; manageReview: boolean }
 }
 
-/**
- * 재검토 필요(근거 변경)를 표시하는 영역. 리뷰(005)·컴플라이언스 평가(006)는 결재 흐름은 따로지만 재검토 완료는 같은 모양이다.
- */
+/** 리뷰·컴플라이언스 평가는 결재 흐름은 따로지만 재검토 완료는 같은 모양이다 */
 export type NeedsReviewArea = 'baselines' | 'adrs' | 'reviews' | 'compliance'
 
 type Path = { code: string; versionNo: number }
 type Decide = Schemas['DecideDto']
 type Deprecation = { reason: string; replacementCode?: string; reviewerIds?: string[] }
 
-/** 영역별 검토 경로. 요청·응답 모양은 세 영역이 같다(ADR은 검토 요청에 예외 사유가 더해짐). */
+/** 요청·응답 모양은 세 영역이 같다(ADR은 검토 요청에 예외 사유가 더해짐) */
 export const reviewApi = {
   candidates: (area: ReviewArea, path: Path) =>
     unwrap(
@@ -115,7 +112,7 @@ export const reviewApi = {
           ? api.POST('/api/v1/baselines/{code}/deprecation-request', { params: { path: { code } }, body })
           : api.POST('/api/v1/principles/{code}/deprecation-request', { params: { path: { code } }, body }),
     ),
-  /** 재검토 완료(의견 10자 이상, 003 FR-016·004 FR-022·005 FR-027·006 FR-037) */
+  /** 재검토 완료(의견 10자 이상) */
   clearNeedsReview: (area: NeedsReviewArea, path: Path, reason: string) =>
     unwrap(
       area === 'compliance'

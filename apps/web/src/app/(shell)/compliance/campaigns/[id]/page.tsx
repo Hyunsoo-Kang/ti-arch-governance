@@ -6,7 +6,6 @@ import { HERO } from '@/shared/ui/hero-images'
 import { AdminForbidden, AdminHeading } from '../../../admin/admin-heading'
 import { campaignOptions } from '../campaign-options'
 
-/** 회차 상세(T028): 대상 배정·시작·진행 */
 export default async function CampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, api, options, t] = await Promise.all([
     params,

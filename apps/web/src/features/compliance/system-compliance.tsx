@@ -12,10 +12,6 @@ import { listHref } from './dashboard/list-filters'
 type SystemCompliance = Schemas['SystemComplianceDto']
 type Progress = Schemas['AssessmentProgressDto']
 
-/**
- * 시스템 화면 탭(006 FR-044 ↔ 005 FR-033): 리뷰 게이트 현황과 컴플라이언스를 서로 오간다.
- * 두 화면이 같은 탭을 쓴다.
- */
 export function SystemTabs({
   systemId,
   active,
@@ -60,7 +56,6 @@ export function SystemTabs({
   )
 }
 
-/** 시스템 컴플라이언스 탭 본문: 회차 추이 선, 진행 중 평가, 유효 예외, 열린 시정 조치 */
 export function SystemComplianceView({
   systemId,
   data,
@@ -217,10 +212,7 @@ const W = 720
 const H = 220
 const PAD = { top: 18, right: 28, bottom: 28, left: 44 }
 
-/**
- * 승인 평가 준수율 추이(회차 순): 선이 왼쪽에서 그려지고 점은 등급 색. 점마다 평가로 가는 링크.
- * 같은 내용을 그림 아래 순서 목록으로도 읽는다(그림은 장식).
- */
+/** 그림은 장식이고 같은 내용을 그림 아래 순서 목록으로도 읽는다 */
 function TrendChart({ points }: { points: Progress[] }) {
   const t = useTranslations('compliance.views.system')
   const innerW = W - PAD.left - PAD.right

@@ -83,8 +83,7 @@ export function BaselineList({
         }),
       ),
   })
-  // 처음 불러올 때와 페이지·필터를 바꿔 다시 불러올 때 표 전체 행을 스켈레톤으로 그린다.
-  // 화면 크기로 행 수만 바뀌어 다시 불러올 때는 기존 행을 그대로 둬 깜빡이지 않게 한다.
+  // 화면 크기로 행 수만 바뀌어 다시 불러올 때는 기존 행을 그대로 둬 깜빡이지 않게 한다
   const shownFor = useRef(filters)
   if (page.data && !page.isPlaceholderData) shownFor.current = filters
   const loading =

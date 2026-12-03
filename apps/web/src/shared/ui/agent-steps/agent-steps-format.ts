@@ -38,11 +38,7 @@ export function formatStepTime(ms: number): string {
 
 export const isAllDone = (steps: AgentStep[]) => steps.length > 0 && steps.every((s) => s.status === 'done')
 
-/**
- * 머리 제목을 고른다.
- * 실패 > 완료 > 실행 중 > (단계 사이 빈틈이면 다음 단계) > 준비 중 순서.
- * totalMs 를 모르면(이미 끝난 채로 그려짐) 완료 문구만 쓴다.
- */
+/** 실패 > 완료 > 실행 중 > (단계 사이 빈틈이면 다음 단계) > 준비 중. totalMs를 모르면(이미 끝난 채로 그려짐) 완료 문구만 쓴다 */
 export function titleOf(
   steps: AgentStep[],
   labels: Pick<AgentStepsLabels, 'preparing' | 'workedFor' | 'done' | 'stoppedAt'>,

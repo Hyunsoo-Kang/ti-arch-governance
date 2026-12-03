@@ -32,7 +32,7 @@ import { TechnologyCombobox } from '@/shared/ui/technology-combobox'
 type ItemView = Schemas['ItemDto']
 type Relation = Schemas['TechnologyRelationDto']
 
-/** 함께 정할 기술 제안(동작 기반·제공 대상이 유효 항목에 없을 때, FR-035) */
+/** 동작 기반·제공 대상이 유효 항목에 없을 때 함께 정할 기술 제안 */
 export interface Suggestion {
   id: string
   name: string
@@ -75,7 +75,6 @@ export function specsOf(item: DraftItem, categories: readonly CategoryOption[]) 
   ]
 }
 
-/** 저장된 항목 스펙 → 화면 상태 */
 export function specStateOf(specs: ItemView['specs']): Pick<DraftItem, 'specValues' | 'customSpecs'> {
   return {
     specValues: Object.fromEntries(specs.filter((s) => s.key).map((s) => [s.key as string, s.value])),
@@ -125,7 +124,7 @@ function Row({
     disabled,
   })
   const set = <K extends keyof DraftItem>(key: K, value: DraftItem[K]) => onChange({ ...item, [key]: value })
-  // 후속 관계(다른 기술 → 이 기술 succeeds)가 있는 항목을 대체 후보 맨 앞에 둔다(FR-035)
+  // 후속 관계(다른 기술 → 이 기술 succeeds)가 있는 항목을 대체 후보 맨 앞에 둔다
   const successors = new Set(
     item.relations.filter((r) => r.kind === 'succeeds' && r.direction === 'in').map((r) => r.technology.id),
   )
@@ -331,7 +330,7 @@ function Row({
   )
 }
 
-/** 상속 항목(기반 기준선에서 물려받음). 고칠 수 없고 "재정의"로 같은 기술 항목을 미리 채워 더한다. */
+/** 상속 항목은 고칠 수 없고 "재정의"로 같은 기술 항목을 미리 채워 더한다 */
 function InheritedRow({
   item,
   disabled,

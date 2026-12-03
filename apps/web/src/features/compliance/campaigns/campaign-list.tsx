@@ -18,7 +18,6 @@ import { CampaignStatusBadge, DueLabel, ProgressStrip } from './campaign-parts'
 
 type Campaign = Schemas['CampaignDto']
 
-/** 회차 목록(T028): 상태·부문 필터(주소에 남음), 화면 높이에 맞춘 번호 페이지 */
 export function CampaignList({
   initial,
   divisions,

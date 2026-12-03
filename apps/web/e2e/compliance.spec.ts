@@ -1,30 +1,22 @@
-import { type Browser, expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import {
   createUser,
+  type E2eUser,
   expectNoA11yViolations,
+  expectStatus,
   grantAdmin,
   grantArchitect,
   grantRole,
-  login,
+  openAs,
   uniqueEmail,
 } from './support'
 
-type User = { email: string; phone: string; name: string }
+type User = E2eUser & { name: string }
 
 function makeUser(name: string): User {
   const email = uniqueEmail('e2e-cmp')
   const phone = createUser(email, name)
   return { email, phone, name }
-}
-
-async function as(browser: Browser, user: User, scheme: 'light' | 'dark' = 'light'): Promise<Page> {
-  const page = await (await browser.newContext({ colorScheme: scheme })).newPage()
-  await login(page, user.email, user.phone)
-  return page
-}
-
-async function ok(response: { status(): number; text(): Promise<string> }, status: number) {
-  expect(response.status(), await response.text()).toBe(status)
 }
 
 const NOTE = '근거를 확인한 결과 기준에 미달합니다'
@@ -56,16 +48,16 @@ test.describe('아키텍처 컴플라이언스 평가 (006, 헌장 IV)', () => {
     const salesUser = makeUser(`점검영업${tag}`)
     grantRole(salesUser.email, 'sales', 'FIN')
 
-    const admin = await as(browser, adminUser)
-    const delivery = await as(browser, deliveryUser)
-    const ta = await as(browser, taUser)
+    const admin = await openAs(browser, adminUser)
+    const delivery = await openAs(browser, deliveryUser)
+    const ta = await openAs(browser, taUser)
     const ids = async (page: Page) =>
       ((await (await page.request.get('/api/v1/me')).json()) as { id: string }).id
     const [deliveryId, taId, ta2Id, aaId] = [
       await ids(delivery),
       await ids(ta),
-      await ids(await as(browser, ta2User)),
-      await ids(await as(browser, aaUser)),
+      await ids(await openAs(browser, ta2User)),
+      await ids(await openAs(browser, aaUser)),
     ]
 
     // 준비(API): 평가표(항목 3개, 결재선 TA → 영역 무관), 시스템, 회차(대상 1개)
@@ -83,12 +75,12 @@ test.describe('아키텍처 컴플라이언스 평가 (006, 헌장 IV)', () => {
         ],
       },
     })
-    await ok(template, 201)
+    await expectStatus(template, 201)
     const templateId = ((await template.json()) as { id: string }).id
     const sys = await delivery.request.post('/api/v1/systems', {
       data: { name: `E2E 점검 시스템 ${tag}`, divisionCode: 'FIN' },
     })
-    await ok(sys, 201)
+    await expectStatus(sys, 201)
     const systemId = ((await sys.json()) as { id: string }).id
     const campaign = await admin.request.post('/api/v1/compliance/campaigns', {
       data: {
@@ -99,7 +91,7 @@ test.describe('아키텍처 컴플라이언스 평가 (006, 헌장 IV)', () => {
         targets: [{ systemId, assessorId: taId, selfCheckerId: deliveryId }],
       },
     })
-    await ok(campaign, 201)
+    await expectStatus(campaign, 201)
     const campaignId = ((await campaign.json()) as { id: string }).id
 
     // 1. 관리자: 회차 화면에서 시작한다
@@ -143,7 +135,7 @@ test.describe('아키텍처 컴플라이언스 평가 (006, 헌장 IV)', () => {
     ).json()) as {
       etag: string
     }
-    await ok(
+    await expectStatus(
       await ta.request.patch(`/api/v1/compliance/assessments/${code}/versions/1/judgment`, {
         headers: { 'If-Match': version.etag },
         data: {
@@ -160,13 +152,13 @@ test.describe('아키텍처 컴플라이언스 평가 (006, 헌장 IV)', () => {
       }),
       200,
     )
-    await ok(
+    await expectStatus(
       await ta.request.post(`/api/v1/compliance/assessments/${code}/actions`, {
         data: { title: '백업 복구 훈련', itemKeys: ['K-2'], assigneeId: deliveryId, dueOn: inMonths(1) },
       }),
       201,
     )
-    await ok(
+    await expectStatus(
       await ta.request.post(`/api/v1/compliance/assessments/${code}/versions/1/review-request`, {
         data: {
           stages: [
@@ -179,13 +171,13 @@ test.describe('아키텍처 컴플라이언스 평가 (006, 헌장 IV)', () => {
     )
 
     // 4. 1단계(TA)·2단계(AA) 결재 — 화면에서 승인
-    const ta2 = await as(browser, ta2User)
+    const ta2 = await openAs(browser, ta2User)
     await ta2.goto(`/compliance/${code}`)
     await expect(ta2.getByText('결재 차례입니다')).toBeVisible()
     await ta2.getByRole('button', { name: '승인', exact: true }).click()
     await expect(ta2.getByText('결재 차례입니다')).toBeHidden({ timeout: 15_000 })
 
-    const aa = await as(browser, aaUser, 'dark')
+    const aa = await openAs(browser, aaUser, 'dark')
     await aa.goto(`/compliance/${code}`)
     await expect(aa.getByText('결재 차례입니다')).toBeVisible()
     await expectNoA11yViolations(aa)
@@ -203,7 +195,7 @@ test.describe('아키텍처 컴플라이언스 평가 (006, 헌장 IV)', () => {
 
     // 5. 영업: 결과만 보이고 판정 의견·예외 사유·조치 내용은 없다
     for (const scheme of ['light', 'dark'] as const) {
-      const sales = await as(browser, salesUser, scheme)
+      const sales = await openAs(browser, salesUser, scheme)
       await sales.goto(`/compliance/${code}`)
       await expect(sales.getByText('결과만 보입니다')).toBeVisible()
       await expect(sales.getByText(NOTE)).toHaveCount(0)

@@ -8,10 +8,7 @@ import { SpringDropdown } from './motion/spring-dropdown'
 
 const NONE = '__none__'
 
-/**
- * 프로젝트 고르기(007 FR-031). 산출물 부문의 진행 중 프로젝트만 보이고 "프로젝트 없음"을 고를 수 있다.
- * 값은 `{부문}/{코드}` 또는 null. 이미 고른 종료 프로젝트는 그대로 보여 준다.
- */
+/** 산출물 부문의 진행 중 프로젝트만 보이고, 이미 고른 종료 프로젝트는 그대로 보여 준다. 값은 `{부문}/{코드}` 또는 null */
 export function ProjectSelect({
   divisions,
   systemId,

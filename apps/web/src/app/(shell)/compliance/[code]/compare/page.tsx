@@ -6,16 +6,13 @@ import { getTranslations } from 'next-intl/server'
 import { formatRate, GradeBadge } from '@/features/compliance/dashboard/grade-marks'
 import { serverApi } from '@/shared/lib/api/server'
 import { cn } from '@/shared/lib/cn'
+import { paramReader } from '@/shared/lib/search-params'
 
 type Side = Schemas['CompareSideDto']
 
 const OTHER = /^CMP-\d{4,}$/
 const JUDGMENTS = ['compliant', 'noncompliant', 'exception', 'na'] as const
 
-/**
- * 평가 비교(006 FR-042): 같은 평가의 두 버전, 또는 같은 시스템의 다른 회차 평가와 견준다.
- * 준수율 변화, 항목별 판정 변화(이전 → 이후), 사용 기술의 더해짐·빠짐을 보인다.
- */
 export default async function ComplianceComparePage({
   params,
   searchParams,
@@ -36,10 +33,7 @@ export default async function ComplianceComparePage({
   if (detail.kind === 'progress' || !detail.versions) redirect(`/compliance/${code}`)
   const numbers = detail.versions.map((v) => v.versionNo)
   const latest = numbers.at(-1) ?? 1
-  const one = (key: string) => {
-    const v = query[key]
-    return Array.isArray(v) ? v[0] : v
-  }
+  const one = paramReader(query)
   const pick = (key: string, fallback: number) => {
     const n = Number(one(key))
     return numbers.includes(n) ? n : fallback
@@ -221,7 +215,6 @@ export default async function ComplianceComparePage({
   )
 }
 
-/** 준수율 변화: 두 인용과 준수율·등급, 차이(%p) */
 async function RateChange({ from, to }: { from: Side; to: Side }) {
   const t = await getTranslations('compliance.views.compare')
   const delta = from.score.rate !== null && to.score.rate !== null ? to.score.rate - from.score.rate : null

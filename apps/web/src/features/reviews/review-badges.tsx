@@ -17,9 +17,6 @@ const STATUS: Record<string, { icon: typeof Clock; tone: string }> = {
   discarded: { icon: MinusCircle, tone: 'bg-surface-2 text-muted' },
 }
 
-export type ReviewStatus = keyof typeof STATUS
-
-/** 리뷰 버전 상태(작성 중·결재 중·승인·반려·폐기) */
 export function ReviewStatusBadge({ status, className }: { status: string; className?: string }) {
   const t = useTranslations('reviews.status')
   const { icon: Icon, tone } = STATUS[status] ?? { icon: CircleDashed, tone: 'bg-surface-2 text-muted' }
@@ -31,7 +28,6 @@ export function ReviewStatusBadge({ status, className }: { status: string; class
   )
 }
 
-/** 리뷰 결과(통과·조건부 통과) */
 export function ResultBadge({ result, className }: { result: 'pass' | 'conditional'; className?: string }) {
   const t = useTranslations('reviews.result')
   return (

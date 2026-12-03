@@ -10,19 +10,12 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { LEVEL_TONE } from './adr-record'
 
 type Path = { code: string; versionNo: number }
 type Ground = Schemas['AdrGroundDto']
 type Supersede = Schemas['AdrSupersedeDto']
 
-const LEVEL_TONE: Record<string, string> = {
-  standard: 'text-st-accepted',
-  allowed: 'text-link',
-  sunset: 'text-st-needs',
-  prohibited: 'text-st-rejected',
-}
-
-/** 고른 인용 칩 + 검색 드롭다운 공통 틀 */
 function PickerShell({
   label,
   hint,
@@ -138,10 +131,6 @@ function Chip({
   )
 }
 
-/**
- * 근거(004 FR-004): 승인된 원칙 버전(PRN@vN) 또는 기준선 항목(BSL@vN #n)을 인용한다.
- * 기준선은 항목 단위로 고르며, 항목의 채택 수준을 함께 보여 준다.
- */
 export function AdrGroundsPicker({
   path,
   value,
@@ -265,7 +254,6 @@ export function AdrGroundsPicker({
   )
 }
 
-/** 대체할 ADR(004 FR-012): 같은 범위에서 볼 수 있는 승인된 ADR 중 고른다 */
 export function SupersedesPicker({
   path,
   value,

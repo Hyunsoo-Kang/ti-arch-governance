@@ -15,7 +15,6 @@ import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-but
 
 const REASON_MIN = 10
 
-/** 이 ADR을 대체하는 새 초안을 만들고 편집기로 간다(004 FR-012) */
 export function SupersedeButton({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('adrs.detail')
   const problem = useProblemMessage()
@@ -48,7 +47,7 @@ export function SupersedeButton({ code, className }: { code: string; className?:
   )
 }
 
-/** 제안을 아키텍트가 담당자로 넘겨받는다(ADR-0021). 머리 영역 버튼이라 폭이 움직이지 않는 일반 버튼을 쓴다 */
+/** 머리 영역 버튼이라 폭이 움직이지 않는 일반 버튼을 쓴다 */
 export function TakeoverButton({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('adrs.editor.proposal')
   const problem = useProblemMessage()
@@ -79,7 +78,6 @@ export function TakeoverButton({ code, className }: { code: string; className?: 
   )
 }
 
-/** 제안을 사유와 함께 돌려보낸다(폐기 + 작성자 알림, ADR-0021) */
 export function ReturnProposalDialog({ code }: { code: string }) {
   const t = useTranslations('adrs.editor.proposal')
   const problem = useProblemMessage()

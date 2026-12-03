@@ -8,7 +8,7 @@ import { headLead } from '@/features/compliance/head-lead'
 import { AdminHeading } from '../../../../admin/admin-heading'
 import { getMe } from '../../../../me'
 
-/** 평가 버전 주소(006 FR-042·FR-045): `CMP-…@vN` 인용이 가리키는 그 버전 */
+/** `CMP-…@vN` 인용이 가리키는 그 버전 */
 export default async function AssessmentVersionPage({
   params,
 }: {

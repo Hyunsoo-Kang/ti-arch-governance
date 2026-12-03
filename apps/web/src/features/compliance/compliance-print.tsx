@@ -1,121 +1,26 @@
 'use client'
 
 import type { Schemas } from '@tig/api-client'
-import { Printer } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { formatKstDate, formatKstDateTime } from '@/shared/lib/datetime'
-import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { PRINT_MUTED, PrintSection, PrintSheet, PrintStatus, usePrintLoad } from '@/shared/ui/print-sheet'
 import { formatRate, GRADES, STAGES } from './dashboard/grade-marks'
 
-type Stamp = Schemas['ExportStampDto']
 type Detail = Schemas['AssessmentDetailDto']
 type Version = Schemas['AssessmentVersionDto']
 type Action = Schemas['ActionDto']
 
-const MUTED = 'text-[#476996]'
-
-/** 반출이 끝나면 한 번만 인쇄 창을 연다 */
-function useLoad<T>(load: () => Promise<T>, key: string) {
-  const problem = useProblemMessage()
-  const [result, setResult] = useState<T | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const started = useRef<string | null>(null)
-  useEffect(() => {
-    if (started.current === key) return
-    started.current = key
-    load().then(setResult, (cause: unknown) => setError(problem(cause)))
-  }, [key, load, problem])
-  useEffect(() => {
-    if (!result) return
-    const id = window.setTimeout(() => window.print(), 300)
-    return () => window.clearTimeout(id)
-  }, [result])
-  return { result, error }
-}
-
-function Sheet({
-  stamp,
-  eyebrow,
-  title,
-  meta,
-  children,
-}: {
-  stamp: Stamp
-  eyebrow: string
-  title: string
-  meta: ReactNode
-  children: ReactNode
-}) {
-  const t = useTranslations('compliance.views.print')
-  // 서버가 반출자·반출 시각(KST)·대외비를 한 줄로 만들어 준다
-  const mark = stamp.watermark
-  return (
-    <div className="print-sheet bg-white text-[#0b1437]">
-      <div className="print-mark print-mark-top">{mark}</div>
-      <div className="print-mark print-mark-bottom">{mark}</div>
-      <div className="mx-auto flex max-w-4xl flex-col gap-6 px-8 py-12">
-        <header className="flex items-start justify-between gap-6 border-b pb-6">
-          <div>
-            <p className="text-xs font-bold tracking-[0.3em] text-[#1e64dc]">{eyebrow}</p>
-            <h1 className="mt-2 text-3xl font-black">{title}</h1>
-            <div className={`mt-1 text-sm ${MUTED}`}>{meta}</div>
-            <p className={`mt-2 text-xs ${MUTED}`}>{mark}</p>
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            className="shrink-0 whitespace-nowrap print:hidden"
-            onClick={() => window.print()}
-          >
-            <Printer aria-hidden className="size-4" />
-            {t('print')}
-          </Button>
-        </header>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="break-inside-avoid-page">
-      <h2 className="border-b pb-1 text-base font-black">{title}</h2>
-      <div className="mt-2 text-sm">{children}</div>
-    </section>
-  )
-}
-
-function Status({ error, preparing }: { error: string | null; preparing: string }) {
-  if (error)
-    return (
-      <main className="mx-auto max-w-xl p-10">
-        <Alert tone="error">{error}</Alert>
-      </main>
-    )
-  return (
-    <main className="p-10 text-center text-sm text-muted" role="status">
-      {preparing}
-    </main>
-  )
-}
-
 interface AssessmentLoaded {
-  stamp: Stamp
+  stamp: Schemas['ExportStampDto']
   detail: Detail
   version: Version
   actions: Action[]
 }
 
-/**
- * 평가 반출(006 FR-050): 서버에 반출 기록(감사)을 남긴 뒤에만 내용을 그리고 워터마크를 찍는다.
- * 점수·항목별 자가 점검과 판정·근거·예외·사용 기술·결재 기록·시정 조치를 담는다.
- */
+/** 서버에 반출 기록(감사)을 남긴 뒤에만 내용을 그리고 워터마크를 찍는다 */
 export function AssessmentPrint({ code, versionNo }: { code: string; versionNo: number | null }) {
   const t = useTranslations('compliance.views')
   const [load] = useState(() => async (): Promise<AssessmentLoaded> => {
@@ -140,20 +45,21 @@ export function AssessmentPrint({ code, versionNo }: { code: string; versionNo: 
     ])
     return { stamp, detail, version, actions }
   })
-  const { result, error } = useLoad(load, `${code}@${versionNo ?? ''}`)
-  if (!result) return <Status error={error} preparing={t('print.preparing')} />
+  const { result, error } = usePrintLoad(load, `${code}@${versionNo ?? ''}`)
+  if (!result) return <PrintStatus error={error} preparing={t('print.preparing')} />
 
   const { stamp, detail, version, actions } = result
   const isLatest = detail.versions?.at(-1)?.versionNo === version.versionNo
-  const none = <p className={MUTED}>{t('print.none')}</p>
+  const none = <p className={PRINT_MUTED}>{t('print.none')}</p>
   const self = (answer: string | null) => (answer ? t(`print.self.${answer}`) : t('print.self.none'))
   const judgment = (value: string | null) =>
     value ? t(`compare.judgment.${value}`) : t('compare.judgment.none')
   const { counts } = version.score
 
   return (
-    <Sheet
-      stamp={stamp}
+    <PrintSheet
+      mark={stamp.watermark}
+      printLabel={t('print.print')}
       eyebrow={t('print.eyebrow')}
       title={version.title}
       meta={
@@ -173,7 +79,7 @@ export function AssessmentPrint({ code, versionNo }: { code: string; versionNo: 
         </>
       }
     >
-      <Section title={t('print.score')}>
+      <PrintSection title={t('print.score')}>
         <p>
           {t('compare.counts', {
             compliant: counts.compliant,
@@ -183,12 +89,12 @@ export function AssessmentPrint({ code, versionNo }: { code: string; versionNo: 
           })}
           {` · ${t('print.threshold', { rate: formatRate(version.score.passThreshold) })}`}
         </p>
-      </Section>
+      </PrintSection>
 
-      <Section title={`${t('print.items')} (${version.items.length})`}>
+      <PrintSection title={`${t('print.items')} (${version.items.length})`}>
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className={`border-b text-xs ${MUTED}`}>
+            <tr className={`border-b text-xs ${PRINT_MUTED}`}>
               <th className="w-12 py-1.5 pr-2">{t('print.key')}</th>
               <th className="py-1.5 pr-2">{t('print.question')}</th>
               <th className="w-20 py-1.5 pr-2">{t('print.selfCheck')}</th>
@@ -205,19 +111,19 @@ export function AssessmentPrint({ code, versionNo }: { code: string; versionNo: 
                     {item.technology ? ` · ${item.technology.name}` : ''}
                   </p>
                   {item.grounds.length > 0 ? (
-                    <p className={`mt-0.5 text-xs ${MUTED}`}>
+                    <p className={`mt-0.5 text-xs ${PRINT_MUTED}`}>
                       {item.grounds.map((g) => `${g.label}${g.title ? ` ${g.title}` : ''}`).join(' · ')}
                     </p>
                   ) : null}
                   {item.self.note ? (
                     <p className="mt-1 whitespace-pre-wrap">
-                      <span className={MUTED}>{t('print.selfNote')} </span>
+                      <span className={PRINT_MUTED}>{t('print.selfNote')} </span>
                       {item.self.note}
                     </p>
                   ) : null}
                   {item.judgment.note ? (
                     <p className="mt-1 whitespace-pre-wrap">
-                      <span className={MUTED}>{t('print.judgmentNote')} </span>
+                      <span className={PRINT_MUTED}>{t('print.judgmentNote')} </span>
                       {item.judgment.note}
                     </p>
                   ) : null}
@@ -237,17 +143,17 @@ export function AssessmentPrint({ code, versionNo }: { code: string; versionNo: 
             ))}
           </tbody>
         </table>
-      </Section>
+      </PrintSection>
 
-      <Section title={t('print.technologies')}>
+      <PrintSection title={t('print.technologies')}>
         <p>{version.technologies.map((x) => x.name).join(' · ') || t('print.none')}</p>
-      </Section>
+      </PrintSection>
 
-      <Section title={t('print.approval')}>
+      <PrintSection title={t('print.approval')}>
         {isLatest && detail.stages.length > 0 ? (
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className={`border-b text-xs ${MUTED}`}>
+              <tr className={`border-b text-xs ${PRINT_MUTED}`}>
                 <th className="w-10 py-1.5 pr-2">#</th>
                 <th className="py-1.5 pr-2">{t('print.stageName')}</th>
                 <th className="py-1.5 pr-2">{t('print.reviewer')}</th>
@@ -272,11 +178,11 @@ export function AssessmentPrint({ code, versionNo }: { code: string; versionNo: 
             </tbody>
           </table>
         ) : (
-          <p className={MUTED}>{isLatest ? t('print.noApproval') : t('print.olderVersion')}</p>
+          <p className={PRINT_MUTED}>{isLatest ? t('print.noApproval') : t('print.olderVersion')}</p>
         )}
-      </Section>
+      </PrintSection>
 
-      <Section title={`${t('print.actions')} (${actions.length})`}>
+      <PrintSection title={`${t('print.actions')} (${actions.length})`}>
         {actions.length === 0 ? (
           none
         ) : (
@@ -285,11 +191,11 @@ export function AssessmentPrint({ code, versionNo }: { code: string; versionNo: 
               <li key={a.no} className="break-inside-avoid">
                 <p className="font-bold">
                   {`A-${a.no} · ${a.title}`}
-                  <span className={`ml-2 text-xs font-bold ${MUTED}`}>
+                  <span className={`ml-2 text-xs font-bold ${PRINT_MUTED}`}>
                     {t(`system.actionStatus.${a.status}`)}
                   </span>
                 </p>
-                <p className={`mt-0.5 text-xs ${MUTED}`}>
+                <p className={`mt-0.5 text-xs ${PRINT_MUTED}`}>
                   {t('print.assignee')} {a.assignee.name} · {t('print.dueOn')} {a.dueOn}
                   {a.itemKeys.length > 0 ? ` · ${a.itemKeys.join(' ')}` : ''}
                 </p>
@@ -298,12 +204,12 @@ export function AssessmentPrint({ code, versionNo }: { code: string; versionNo: 
             ))}
           </ol>
         )}
-      </Section>
-    </Sheet>
+      </PrintSection>
+    </PrintSheet>
   )
 }
 
-/** 회차 요약 반출(006 FR-050): 부문별 등급·준수율 표와 평가별 한 줄. 요약 조회가 곧 반출 기록이다 */
+/** 요약 조회가 곧 반출 기록이다 */
 export function CampaignSummaryPrint({ id }: { id: string }) {
   const t = useTranslations('compliance.views')
   const [load] = useState(() => async () => {
@@ -316,8 +222,8 @@ export function CampaignSummaryPrint({ id }: { id: string }) {
       names: Object.fromEntries(names.map((d) => [d.code, d.name])),
     }
   })
-  const { result, error } = useLoad(load, id)
-  if (!result) return <Status error={error} preparing={t('print.preparing')} />
+  const { result, error } = usePrintLoad(load, id)
+  if (!result) return <PrintStatus error={error} preparing={t('print.preparing')} />
 
   const { campaign, divisions, rows, stamp } = result.summary
   const divisionName = (code: string) => result.names[code] ?? code
@@ -326,8 +232,9 @@ export function CampaignSummaryPrint({ id }: { id: string }) {
     (p['approved'] ?? 0) + (p['waived'] ?? 0) + (p['superseded'] ?? 0)
 
   return (
-    <Sheet
-      stamp={stamp}
+    <PrintSheet
+      mark={stamp.watermark}
+      printLabel={t('print.print')}
       eyebrow={t('print.campaignEyebrow')}
       title={campaign.name}
       meta={
@@ -338,13 +245,13 @@ export function CampaignSummaryPrint({ id }: { id: string }) {
         </p>
       }
     >
-      <Section title={t('print.byDivision')}>
+      <PrintSection title={t('print.byDivision')}>
         {divisions.length === 0 ? (
-          <p className={MUTED}>{t('print.none')}</p>
+          <p className={PRINT_MUTED}>{t('print.none')}</p>
         ) : (
           <table className="w-full border-collapse text-left tabular-nums">
             <thead>
-              <tr className={`border-b text-xs ${MUTED}`}>
+              <tr className={`border-b text-xs ${PRINT_MUTED}`}>
                 <th className="py-1.5 pr-2">{t('print.division')}</th>
                 <th className="py-1.5 pr-2 text-right">{t('print.progress')}</th>
                 {GRADES.map((g) => (
@@ -373,20 +280,20 @@ export function CampaignSummaryPrint({ id }: { id: string }) {
             </tbody>
           </table>
         )}
-      </Section>
+      </PrintSection>
 
-      <Section title={t('print.byStage')}>
+      <PrintSection title={t('print.byStage')}>
         <p>
           {STAGES.filter((s) => (campaign.progress[s] ?? 0) > 0)
             .map((s) => `${t(`stage.${s}`)} ${campaign.progress[s]}`)
             .join(' · ') || t('print.none')}
         </p>
-      </Section>
+      </PrintSection>
 
-      <Section title={`${t('print.assessments')} (${rows.length})`}>
+      <PrintSection title={`${t('print.assessments')} (${rows.length})`}>
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className={`border-b text-xs ${MUTED}`}>
+            <tr className={`border-b text-xs ${PRINT_MUTED}`}>
               <th className="w-24 py-1.5 pr-2">{t('print.code')}</th>
               <th className="py-1.5 pr-2">{t('print.system')}</th>
               <th className="w-16 py-1.5 pr-2">{t('print.division')}</th>
@@ -412,7 +319,7 @@ export function CampaignSummaryPrint({ id }: { id: string }) {
             ))}
           </tbody>
         </table>
-      </Section>
-    </Sheet>
+      </PrintSection>
+    </PrintSheet>
   )
 }

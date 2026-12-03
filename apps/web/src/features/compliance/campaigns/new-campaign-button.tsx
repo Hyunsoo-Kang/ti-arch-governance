@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/button'
 import { CampaignForm } from '../campaign-form'
 import type { DivisionOption, TemplateOption } from './template-options'
 
-/** "새 회차" 버튼. 주소에 `?new=1`(사이드바 "새 회차")이 있으면 바로 연다 */
+/** 주소에 `?new=1`(사이드바 "새 회차")이 있으면 바로 연다 */
 export function NewCampaignButton({
   templates,
   divisions,

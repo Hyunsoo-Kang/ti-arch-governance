@@ -80,7 +80,6 @@ function bodyOf(draft: Draft) {
   }
 }
 
-/** 리뷰 편집기(005 US1·US2): 자동 저장·충돌 대화상자는 원칙·기준선·ADR 편집기와 같다 */
 export function ReviewEditor({
   initial,
   systemId,
@@ -96,7 +95,7 @@ export function ReviewEditor({
   systemName: string
   canRequest: boolean
   categories: CategoryOption[]
-  /** 007 AI 점검 패널 자리(app 계층이 끼운다) */
+  /** AI 점검 패널 자리(app 계층이 끼운다) */
   aiCheck?: (ctx: {
     target: string
     editable: boolean

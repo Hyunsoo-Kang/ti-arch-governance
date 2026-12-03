@@ -1,113 +1,24 @@
-import { type Browser, expect, type Page, test } from '@playwright/test'
-import { createUser, expectNoA11yViolations, grantArchitect, grantRole, login, uniqueEmail } from './support'
+import { expect, type Page, test } from '@playwright/test'
+import {
+  approveVersion,
+  createUser,
+  type E2eUser,
+  expectNoA11yViolations,
+  expectStatus,
+  grantArchitect,
+  grantRole,
+  openAs,
+  prohibitingBaseline,
+  uniqueEmail,
+} from './support'
 
-type User = { email: string; phone: string }
+type User = E2eUser
 
 function makeUser(name: string, grant?: { area: 'TA'; division: string }): User {
   const email = uniqueEmail('e2e-adr')
   const phone = createUser(email, name)
   if (grant) grantArchitect(email, grant.area, grant.division)
   return { email, phone }
-}
-
-async function as(browser: Browser, user: User, scheme: 'light' | 'dark' = 'light'): Promise<Page> {
-  const page = await (await browser.newContext({ colorScheme: scheme })).newPage()
-  await login(page, user.email, user.phone)
-  return page
-}
-
-async function ok(response: { status(): number; text(): Promise<string> }, status: number) {
-  expect(response.status(), await response.text()).toBe(status)
-}
-
-/** 이름으로 공유 기술을 찾는다(기술 목록이 한 페이지를 넘는다) */
-async function technology(
-  page: Page,
-  name: string,
-): Promise<{ id: string; defaultCategory: { id: string } }> {
-  const found = (await (
-    await page.request.get(`/api/v1/technologies?limit=20&q=${encodeURIComponent(name)}`)
-  ).json()) as { items: { id: string; name: string; defaultCategory: { id: string } }[] }
-  const tech = found.items.find((t) => t.name === name)
-  expect(tech, name).toBeTruthy()
-  return tech as { id: string; defaultCategory: { id: string } }
-}
-
-/** 리뷰어 이름으로 후보 id를 찾아 검토 요청하고 리뷰어가 승인한다(원칙·기준선·ADR 공용 경로) */
-async function approve(
-  area: 'principles' | 'baselines' | 'adrs',
-  code: string,
-  versionNo: number,
-  author: Page,
-  reviewer: Page,
-  reviewerName: string,
-) {
-  const candidates = (await (
-    await author.request.get(`/api/v1/${area}/${code}/versions/${versionNo}/reviewer-candidates`)
-  ).json()) as { userId: string; name: string }[]
-  await ok(
-    await author.request.post(`/api/v1/${area}/${code}/versions/${versionNo}/review-request`, {
-      data: { reviewerIds: [candidates.find((c) => c.name === reviewerName)?.userId] },
-    }),
-    201,
-  )
-  await ok(
-    await reviewer.request.post(`/api/v1/${area}/${code}/versions/${versionNo}/decisions`, {
-      data: { decision: 'approve', acknowledgeUnresolved: true },
-    }),
-    200,
-  )
-}
-
-/** 금지 기술 하나가 든 금융·TA 승인 기준선(근거 원칙 포함)을 API로 만든다 */
-async function prohibitingBaseline(author: Page, reviewer: Page, reviewerName: string, tech: string) {
-  const prn = await author.request.post('/api/v1/principles', {
-    data: {
-      area: 'TA',
-      name: `ADR 근거 원칙 ${Date.now().toString(36)}`,
-      scope: { kind: 'divisions', codes: ['FIN'] },
-      statement: '검증된 기술을 쓴다.',
-      problem: '해결하는 문제',
-      benefits: ['기대 효과'],
-      dos: ['이렇게 한다'],
-      checks: ['지켰는가?'],
-      impacts: { organization: '조직 영향', technology: '', cost: '' },
-    },
-  })
-  await ok(prn, 201)
-  const prnCode = ((await prn.json()) as { code: string }).code
-  await approve('principles', prnCode, 1, author, reviewer, reviewerName)
-
-  const created = await author.request.post('/api/v1/baselines', {
-    data: {
-      area: 'TA',
-      name: `ADR 기준선 ${Date.now().toString(36)}`,
-      scope: { kind: 'divisions', codes: ['FIN'] },
-    },
-  })
-  await ok(created, 201)
-  const { code } = (await created.json()) as { code: string }
-  const found = await technology(author, tech)
-  const v = (await (await author.request.get(`/api/v1/baselines/${code}/versions/1`)).json()) as {
-    etag: string
-    name: string
-  }
-  await ok(
-    await author.request.patch(`/api/v1/baselines/${code}/versions/1`, {
-      headers: { 'If-Match': v.etag },
-      data: {
-        name: v.name,
-        scope: { kind: 'divisions', codes: ['FIN'] },
-        overview: '',
-        grounds: [`${prnCode}@v1`],
-        base: null,
-        items: [{ technologyId: found.id, categoryId: found.defaultCategory.id, level: 'prohibited' }],
-      },
-    }),
-    200,
-  )
-  await approve('baselines', code, 1, author, reviewer, reviewerName)
-  return code
 }
 
 /** 편집기에서 대안 두 개를 쓰고 첫 대안을 결정으로 고른다 */
@@ -132,9 +43,9 @@ test.describe('ADR (004)', () => {
     const reviewerUser = makeUser(reviewerName, { area: 'TA', division: 'FIN' })
     const salesUser = makeUser(`결정영업${tag}`)
     grantRole(salesUser.email, 'sales', 'FIN')
-    const author = await as(browser, authorUser)
-    const reviewer = await as(browser, reviewerUser)
-    const bsl = await prohibitingBaseline(reviewer, author, `결정작성${tag}`, 'CentOS')
+    const author = await openAs(browser, authorUser)
+    const reviewer = await openAs(browser, reviewerUser)
+    const bsl = await prohibitingBaseline(reviewer, author, `결정작성${tag}`, 'CentOS', 'ADR')
 
     await author.goto('/adrs/new')
     await expectNoA11yViolations(author)
@@ -172,7 +83,7 @@ test.describe('ADR (004)', () => {
     await reviewer.getByRole('button', { name: '승인' }).click()
     await expect(reviewer.getByText('기준선 예외').first()).toBeVisible()
 
-    const sales = await as(browser, salesUser)
+    const sales = await openAs(browser, salesUser)
     await sales.goto(`/adrs?q=${encodeURIComponent(`E2E 결정 ${tag}`)}`)
     await expect(sales.getByRole('link', { name: `E2E 결정 ${tag}` })).toBeVisible()
     await sales.goto(`/adrs/${code}`)
@@ -191,9 +102,9 @@ test.describe('ADR (004)', () => {
     grantRole(deliveryUser.email, 'delivery', 'FIN')
     const architectUser = makeUser(architectName, { area: 'TA', division: 'FIN' })
     const reviewerUser = makeUser(reviewerName, { area: 'TA', division: 'FIN' })
-    const delivery = await as(browser, deliveryUser)
-    const architect = await as(browser, architectUser, 'dark')
-    const reviewer = await as(browser, reviewerUser)
+    const delivery = await openAs(browser, deliveryUser)
+    const architect = await openAs(browser, architectUser, 'dark')
+    const reviewer = await openAs(browser, reviewerUser)
 
     await delivery.goto('/adrs/new')
     await expect(delivery.getByText('제안으로 만들어집니다')).toBeVisible()
@@ -215,10 +126,10 @@ test.describe('ADR (004)', () => {
       timeout: 10_000,
     })
     await expectNoA11yViolations(architect)
-    await approve('adrs', code, 1, architect, reviewer, reviewerName)
+    await approveVersion('adrs', code, 1, architect, reviewer, reviewerName)
 
     // 개정 초안에서 결정을 바꾸면 막힌다(D13)
-    await ok(await architect.request.post(`/api/v1/adrs/${code}/revisions`), 201)
+    await expectStatus(await architect.request.post(`/api/v1/adrs/${code}/revisions`), 201)
     const v2 = (await (await architect.request.get(`/api/v1/adrs/${code}/versions/2`)).json()) as {
       etag: string
       title: string
@@ -249,7 +160,7 @@ test.describe('ADR (004)', () => {
     const next = /ADR-\d{4}/.exec(architect.url())?.[0] ?? ''
     expect(next).not.toBe(code)
     await expect(architect.getByText(code).first()).toBeVisible()
-    await approve('adrs', next, 1, architect, reviewer, reviewerName)
+    await approveVersion('adrs', next, 1, architect, reviewer, reviewerName)
 
     await architect.goto(`/adrs/${code}`)
     await expect(architect.getByText(`이 ADR은 ${next}로 대체되었습니다`)).toBeVisible()

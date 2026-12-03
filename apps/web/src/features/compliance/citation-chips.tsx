@@ -25,16 +25,11 @@ const ANSWER_TONE: Record<string, string> = {
   na: 'text-muted',
 }
 
-/** 인용 → 그 산출물 버전 주소 */
 function hrefOf(c: CitationView): string {
   const base = c.code.startsWith('ADR-') ? '/adrs' : '/reviews'
   return `${base}/${c.code}?v=${c.versionNo}`
 }
 
-/**
- * 증빙 인용 칩(T047): `REV-0012@v1 F-2` + 현재 상태(지적사항 종결 등)·대체 표시. 평가 상세·편집기가 import한다.
- * 인터페이스 고정: props를 바꾸지 않는다.
- */
 export function CitationChips({
   citations,
   onRemove,

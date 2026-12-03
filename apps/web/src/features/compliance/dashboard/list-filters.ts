@@ -1,16 +1,13 @@
 import { GRADES, STAGES } from './grade-marks'
+import { paramReader, type SearchParams } from '@/shared/lib/search-params'
 
-/**
- * 평가 목록 필터(FR-040·FR-043: 필터는 주소에 남고, 현황판 숫자는 걸러진 목록 주소로 간다).
- * 서버 페이지와 클라이언트 목록이 함께 쓰므로 'use client'가 아닌 파일에 둔다.
- */
+/** 서버 페이지와 클라이언트 목록이 함께 쓰므로 'use client'가 아닌 파일에 둔다 */
 export const LIST_STAGES = ['all', ...STAGES] as const
 export const LIST_GRADES = ['all', ...GRADES] as const
 
 export interface AssessmentFilters {
   /** 'all' | 'adhoc' | 회차 id */
   campaignId: string
-  /** 'all' | 부문 코드 */
   division: string
   systemId: string | null
   stage: (typeof LIST_STAGES)[number]
@@ -18,7 +15,6 @@ export interface AssessmentFilters {
   needsReview: boolean
   openActions: boolean
   overdue: boolean
-  /** 열린 조치 중 기한 지난 것이 있는 평가 */
   overdueActions: boolean
   /** 평가 생성일 범위(YYYY-MM-DD, 수시 평가 기간) */
   from: string
@@ -29,7 +25,7 @@ export interface AssessmentFilters {
   page: number
 }
 
-export const EMPTY_FILTERS: AssessmentFilters = {
+const EMPTY_FILTERS: AssessmentFilters = {
   campaignId: 'all',
   division: 'all',
   systemId: null,
@@ -54,11 +50,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const GROUND = /^(PRN|BSL)-\d{4,}$/
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
-export function filtersFrom(query: Record<string, string | string[] | undefined>): AssessmentFilters {
-  const one = (key: string) => {
-    const v = query[key]
-    return Array.isArray(v) ? v[0] : v
-  }
+export function filtersFrom(query: SearchParams): AssessmentFilters {
+  const one = paramReader(query)
   const page = Number(one('page'))
   const campaign = one('campaignId')
   const system = one('systemId')
@@ -83,7 +76,6 @@ export function filtersFrom(query: Record<string, string | string[] | undefined>
   }
 }
 
-/** 목록 주소. 현황판·시스템 화면·역조회 패널이 숫자 링크로 쓴다 */
 export function listHref(patch: Partial<AssessmentFilters>): string {
   const f = { ...EMPTY_FILTERS, ...patch }
   const params = new URLSearchParams()
@@ -108,7 +100,6 @@ export function listHref(patch: Partial<AssessmentFilters>): string {
   return query ? `/compliance/assessments?${query}` : '/compliance/assessments'
 }
 
-/** 목록 API 쿼리 */
 export function apiQuery(f: AssessmentFilters) {
   return {
     ...(f.campaignId !== 'all' ? { campaignId: f.campaignId } : {}),

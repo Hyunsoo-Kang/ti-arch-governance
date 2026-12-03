@@ -3,10 +3,7 @@
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
-/**
- * 페이지 이동 중 상단 얇은 진행 막대. 내부 링크를 누르면 시작하고, 주소가 바뀌면 끝낸다.
- * 화면 모양을 흉내 내는 스켈레톤 대신 써서 머리 영역(이미지 히어로)이 깜빡이거나 깨지지 않게 한다.
- */
+/** 페이지 이동 진행 막대. 스켈레톤 대신 써서 머리 영역(이미지 히어로)이 깜빡이거나 깨지지 않게 한다 */
 export function RouteProgress() {
   const pathname = usePathname()
   const search = useSearchParams()

@@ -8,7 +8,6 @@ import { Skeleton } from '@/shared/ui/skeleton'
 
 type Readiness = Schemas['ReadinessDto']
 
-/** 사전 검사(005 FR-014·FR-015): 막는 문제·참고 경고·기준선과 어긋나는 기술 */
 export function ReadinessPanel({
   readiness,
   pending,

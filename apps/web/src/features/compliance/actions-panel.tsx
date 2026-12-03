@@ -23,7 +23,6 @@ type Action = Schemas['ActionDto']
 type Status = Action['status']
 
 const STATUSES: readonly Status[] = ['open', 'resolved', 'closed']
-/** 진행 띠 순서: 종결 → 조치함 → 열림 */
 const BAND_ORDER: readonly Status[] = ['closed', 'resolved', 'open']
 const BAND: Record<Status, string> = {
   closed: 'bg-st-accepted',
@@ -44,14 +43,9 @@ const EVENT_DOT: Record<string, string> = {
   reopened: 'bg-st-rejected',
 }
 
-export const actionsKey = (code: string) => ['cmp-actions', code] as const
+const actionsKey = (code: string) => ['cmp-actions', code] as const
 
-/**
- * 시정 조치 패널(006 FR-034~FR-036): 상세 맨 아래. 진행 띠(종결·조치함·열림)와 "시정 완료" 표시,
- * 상태별 목록(A-n·상태·담당자·기한·이력). 동작 단추는 서버 규칙과 같은 사람에게만 보인다:
- * 조치함은 조치 담당자, 종결·다시 열기는 평가 담당·결재자, 고치기는 열린 조치의 만든 사람·평가 담당.
- * `?action=n`으로 들어오면 그 조치로 스크롤해 펼치고 강조한다.
- */
+/** 동작 단추는 서버 규칙과 같은 사람에게만 보인다. `?action=n`으로 들어오면 그 조치로 스크롤해 펼친다 */
 export function ActionsPanel({
   code,
   systemId,
@@ -66,15 +60,13 @@ export function ActionsPanel({
 }: {
   code: string
   systemId: string
-  /** 인용 대체용 버전 번호(서버 인용이 없을 때) */
+  /** 서버 인용이 없을 때 쓸 버전 번호 */
   versionNo: number
   meId: string
   assessorId: string
   reviewerIds: string[]
   canAdd: boolean
-  /** 관련 항목 후보(미준수 판정 항목) */
   items: ActionItemOption[]
-  /** 항목 키 → 질문(관련 항목 표시용) */
   questions: Record<string, string>
   initialDone: boolean
 }) {
@@ -226,7 +218,7 @@ export function ActionsPanel({
   )
 }
 
-/** 서버 규칙(FR-035)과 같은 판단 */
+/** 서버 규칙과 같은 판단 */
 function movesFor(a: Action, meId: string, overseer: boolean): ActionMove[] {
   const out: ActionMove[] = []
   if (a.status === 'open' && a.assignee.id === meId) out.push('resolve')

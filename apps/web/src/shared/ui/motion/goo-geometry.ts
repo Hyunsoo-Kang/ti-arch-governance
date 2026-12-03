@@ -1,6 +1,6 @@
 export type GooCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 
-export interface GooPoint {
+interface GooPoint {
   x: number
   y: number
 }

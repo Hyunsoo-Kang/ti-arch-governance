@@ -23,7 +23,7 @@ const MAX_LINES = 3
 const TICK_MS = 500
 const SEP = '·'
 
-// motion.css 는 건드리지 않기로 해서 이 컴포넌트 전용 키프레임을 한 번 같이 그린다
+// 전용 키프레임은 motion.css 대신 컴포넌트와 함께 그린다
 const CSS = `
 @keyframes ag-spin { to { transform: rotate(360deg); } }
 @keyframes ag-wave { 50% { opacity: .3; } }
@@ -175,7 +175,6 @@ function StepLog({ lines }: { lines: string[] }) {
   )
 }
 
-/** 에이전트가 도구를 차례로 쓰는 과정을 접히는 단계 목록으로 보여 준다. */
 export function AgentSteps({
   steps,
   labels,

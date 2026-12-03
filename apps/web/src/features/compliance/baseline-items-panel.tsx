@@ -18,10 +18,7 @@ interface Presence {
   delta: { added: number; removed: number } | null
 }
 
-/**
- * 재계산 때 들어오고 나가는 항목을 잠깐 함께 그린다. 나가는 항목은 EXIT_MS 뒤에 사라진다.
- * 처음 그릴 때는 애니메이션이 없다.
- */
+/** 처음 그릴 때는 애니메이션이 없다 */
 function usePresence(items: Item[]) {
   const sig = items.map((i) => i.key).join('|')
   const [state, setState] = useState<Presence>({
@@ -63,10 +60,6 @@ function usePresence(items: Item[]) {
   return { rows, delta: state.delta }
 }
 
-/**
- * 기준선 대조 패널(T042, FR-020~FR-022): B-n 항목(금지·퇴출 예정 띠, 예외 후보 ADR 칩).
- * 사용 기술을 바꿔 서버가 다시 계산하면 항목이 미끄러져 들어오고 흐려지며 나간다.
- */
 export function BaselineItemsPanel({
   items,
   technologyCount,
@@ -75,7 +68,6 @@ export function BaselineItemsPanel({
   renderAside,
   renderAnswer,
 }: {
-  /** B-n 항목만 */
   items: Item[]
   technologyCount: number
   flagged: ReadonlySet<string>
@@ -159,8 +151,7 @@ export function BaselineItemsPanel({
   )
 }
 
-/** 예외 후보 ADR 칩(FR-021): 그 기술을 예외 사유와 함께 채택한 승인 ADR */
-export function AdrCandidateChip({ adr }: { adr: string }) {
+function AdrCandidateChip({ adr }: { adr: string }) {
   const t = useTranslations('compliance.editor.baseline')
   const code = adr.split('@')[0] ?? adr
   const v = adr.split('@v')[1]

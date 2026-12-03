@@ -6,9 +6,9 @@ import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../../admin/admin-heading'
 import { principleOptions } from '../../principles/principle-options'
 import { HERO } from '@/shared/ui/hero-images'
+import { firstParam } from '@/shared/lib/search-params'
 
 const AREAS = new Set(['AA', 'TA', 'DA'])
-const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
 
 export default async function RadarPage({
   searchParams,
@@ -21,8 +21,8 @@ export default async function RadarPage({
     getTranslations('baselines.radar'),
     getTranslations('baselines.list'),
   ])
-  const area = one(query['area'])
-  const division = one(query['division'])
+  const area = firstParam(query['area'])
+  const division = firstParam(query['division'])
   const initial: RadarFilters = {
     area: area && AREAS.has(area) ? (area as RadarFilters['area']) : 'all',
     division: divisions.some((d) => d.code === division) ? (division as RadarFilters['division']) : 'all',

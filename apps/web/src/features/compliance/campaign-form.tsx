@@ -20,10 +20,7 @@ type Campaign = Schemas['CampaignDto']
 
 const MAX_NAME = 60
 
-/**
- * 회차 만들기·고치기(T028, FR-001). 만들기: 이름·마감일·평가표·대상 부문 → 상세로 이동해 대상을 배정한다.
- * 고치기: 준비 중이면 전부, 진행 중이면 이름·마감일만(서버 규칙과 같다).
- */
+/** 고치기: 준비 중이면 전부, 진행 중이면 이름·마감일만(서버 규칙과 같다) */
 export function CampaignForm({
   open,
   onOpenChange,
@@ -35,9 +32,8 @@ export function CampaignForm({
   open: boolean
   onOpenChange: (open: boolean) => void
   templates: TemplateOption[]
-  /** 고를 수 있는 대상 부문(관리자는 전부, 아키텍트는 자기 부문) */
+  /** 관리자는 전부, 아키텍트는 자기 부문 */
   divisions: DivisionOption[]
-  /** 있으면 고치기 */
   campaign?: Campaign
   onSaved?: (campaign: Campaign) => void
 }) {
@@ -63,7 +59,7 @@ export function CampaignForm({
   const templateError = touched && draftOnly && !templateId ? t('required') : undefined
   const divisionError = touched && draftOnly && codes.length === 0 ? t('pickDivision') : undefined
   const valid = name.trim() && dueOn && (!draftOnly || (templateId && codes.length > 0))
-  // 고치기에서 고를 수 없는 부문이 이미 들어 있으면(관리자가 만든 회차 등) 그대로 보여 준다
+  // 고를 수 없는 부문이 이미 들어 있으면(관리자가 만든 회차 등) 그대로 보여 준다
   const divisionChoices = [
     ...divisions,
     ...(campaign?.divisionCodes ?? [])

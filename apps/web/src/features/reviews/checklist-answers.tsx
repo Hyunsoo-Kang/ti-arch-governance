@@ -8,7 +8,7 @@ import { cn } from '@/shared/lib/cn'
 import { type LinkItem, LinkListEditor } from './link-list-editor'
 
 type Item = Schemas['ChecklistItemDto']
-export type AnswerValue = 'met' | 'unmet' | 'na'
+type AnswerValue = 'met' | 'unmet' | 'na'
 export interface DraftAnswer {
   itemNo: number
   answer: AnswerValue | null
@@ -28,12 +28,11 @@ const CHOICES: { value: AnswerValue; icon: typeof Check; on: string }[] = [
   { value: 'na', icon: Minus, on: 'border-muted bg-muted text-white' },
 ]
 
-export function summarize(answers: DraftAnswer[]) {
+function summarize(answers: DraftAnswer[]) {
   const count = (v: AnswerValue | null) => answers.filter((a) => a.answer === v).length
   return { met: count('met'), unmet: count('unmet'), na: count('na'), unanswered: count(null) }
 }
 
-/** 응답 요약 막대: 충족·미충족·해당 없음·미응답 비율이 차오른다 */
 export function AnswerSummaryBar({ summary }: { summary: ReturnType<typeof summarize> }) {
   const t = useTranslations('reviews.editor')
   const total = summary.met + summary.unmet + summary.na + summary.unanswered
@@ -57,7 +56,6 @@ export function AnswerSummaryBar({ summary }: { summary: ReturnType<typeof summa
   )
 }
 
-/** 응답 고르기: 화살표로 옮기는 라디오 그룹(충족·미충족·해당 없음) */
 function AnswerChoice({
   item,
   value,
@@ -119,7 +117,7 @@ function AnswerChoice({
   )
 }
 
-/** 체크리스트 응답 표(005 FR-011·FR-012): 미충족·해당 없음은 설명 필수, 증빙 필요 항목이 충족이면 증빙 ≥1 */
+/** 미충족·해당 없음은 설명 필수, 증빙 필요 항목이 충족이면 증빙 ≥1 */
 export function ChecklistAnswers({
   items,
   answers,

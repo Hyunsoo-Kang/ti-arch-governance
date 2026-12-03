@@ -10,10 +10,6 @@ const STEPS = [
   { key: 'approve', icon: CheckCircle2 },
 ] as const
 
-/**
- * 새 문서(원칙·기준선·ADR) 화면 공통 틀: 왼쪽 입력, 오른쪽 작성 흐름과 알아 둘 점.
- * 화면 전체 폭을 쓰고, 좁은 화면에서는 안내가 입력 아래로 내려간다.
- */
 export function NewDocumentShell({ tips, children }: { tips: string[]; children: ReactNode }) {
   const t = useTranslations('newDocument')
   return (

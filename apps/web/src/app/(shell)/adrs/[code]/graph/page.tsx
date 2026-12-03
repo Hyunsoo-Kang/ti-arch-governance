@@ -8,7 +8,6 @@ import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../../../admin/admin-heading'
 import { HERO } from '@/shared/ui/hero-images'
 
-/** 관계 보기(004 FR-026): 대체 사슬·근거·같은 기술 ADR */
 export default async function AdrGraphPage({ params }: { params: Promise<{ code: string }> }) {
   const [{ code }, t, api] = await Promise.all([params, getTranslations('adrs'), serverApi()])
   const [{ data: graph }, { data: detail }] = await Promise.all([

@@ -14,16 +14,13 @@ import { listHref } from './dashboard/list-filters'
 
 const SHOWN = 6
 
-/**
- * 원칙·기준선 상세의 역조회 패널(006 FR-047): 이 원칙(또는 기준선 항목)을 근거로
- * 미준수·예외 승인 판정한 현재 승인 평가 수와 목록. 볼 수 없으면(권한 없음) 그리지 않는다.
- */
+/** 볼 수 없으면(권한 없음) 그리지 않는다 */
 export function GroundJudgmentsPanel({
   code,
   items = [],
 }: {
   code: string
-  /** 기준선 자기 항목(번호·이름). 고르면 그 항목만 센다 */
+  /** 고르면 그 기준선 항목만 센다 */
   items?: { no: number; label: string }[]
 }) {
   const t = useTranslations('compliance.views.grounds')

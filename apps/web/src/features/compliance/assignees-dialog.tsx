@@ -19,10 +19,6 @@ interface Person {
   name: string
 }
 
-/**
- * 평가 담당·자가 점검 담당 변경 대화상자(T029, FR-009). 평가 상세가 import한다.
- * 인터페이스 고정: props를 바꾸지 않는다.
- */
 export function AssigneesDialog({
   code,
   systemId,
@@ -163,7 +159,6 @@ export function AssigneesDialog({
   )
 }
 
-/** 사람 고르기: 알약 단추 묶음(radiogroup). 고른 알약에 체크가 튀어나온다 */
 function PeoplePicker({
   legend,
   hint,

@@ -19,10 +19,7 @@ export interface SystemRef {
 
 type DivisionCode = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'
 
-/**
- * 공유 시스템 목록에서 여러 개를 고르고, 없으면 그 자리에서 등록한다(004 FR-005). 기술 콤보박스와 같은 모양.
- * `divisions`는 등록할 때 고를 수 있는 소속 부문(사용자 권한 범위)이다.
- */
+/** `divisions`는 등록할 때 고를 수 있는 소속 부문(사용자 권한 범위)이다 */
 export function SystemCombobox({
   value,
   onChange,

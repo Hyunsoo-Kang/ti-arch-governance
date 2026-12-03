@@ -8,10 +8,7 @@ import { cn } from '@/shared/lib/cn'
 
 type Gate = Schemas['GateDto']
 
-/**
- * 게이트 노선(005 FR-001~FR-003): 게이트를 역처럼 가로로 잇고 점선이 다음 역으로 흐른다.
- * 관리자는 역을 끌어서(또는 Alt+←→로) 순서를 바꾸고, 끝의 + 역에서 게이트를 더한다. 게이트는 지우지 않는다.
- */
+/** 관리자는 역을 끌어서(또는 Alt+←→로) 순서를 바꾼다. 게이트는 지우지 않는다 */
 export function GateRoute({
   gates,
   selectedId,

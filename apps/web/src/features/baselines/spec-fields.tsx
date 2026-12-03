@@ -80,7 +80,6 @@ function Field({
   )
 }
 
-/** 소분류 스펙 틀 칸 + 자유 칸(FR-033) */
 export function SpecFields({
   template,
   values,

@@ -13,7 +13,7 @@ export interface DivisionOption {
   name: string
 }
 
-/** 사용 중인 평가표 → 회차·수시 평가 선택지(서버·클라이언트 공용) */
+/** 서버·클라이언트 공용 */
 export function templateOptionsOf(templates: readonly Schemas['TemplateDto'][]): TemplateOption[] {
   return templates
     .filter((tpl) => tpl.active)

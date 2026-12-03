@@ -2,7 +2,6 @@
 
 import { cn } from '@/shared/lib/cn'
 
-/** 작은 켜기·끄기 스위치(튀어 오르듯 움직인다) */
 export function Toggle({
   on,
   label,

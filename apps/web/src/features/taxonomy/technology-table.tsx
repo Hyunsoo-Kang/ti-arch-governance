@@ -199,7 +199,6 @@ function MergeDialog({ tech, onDone }: { tech: Tech; onDone: () => void }) {
   )
 }
 
-/** 기술 간 관계 편집(FR-034): 나가는·들어오는 관계 목록, 추가·삭제 */
 function RelationsDialog({ tech, onDone }: { tech: Tech; onDone: () => void }) {
   const t = useTranslations('taxonomy.technology.relations')
   const problem = useProblemMessage()
@@ -364,7 +363,6 @@ function RelationsDialog({ tech, onDone }: { tech: Tech; onDone: () => void }) {
   )
 }
 
-/** 기술 추가: 이름·별칭·기본 카테고리 */
 function CreateDialog({ categories, onDone }: { categories: CategoryOption[]; onDone: () => void }) {
   const t = useTranslations('taxonomy.technology')
   const problem = useProblemMessage()
@@ -451,7 +449,6 @@ function CreateDialog({ categories, onDone }: { categories: CategoryOption[]; on
   )
 }
 
-/** 공유 기술 목록 관리(FR-003b, 관리자): 추가·편집·관계·병합. 화면 높이에 맞춘 페이지(docs/guides/loading-states.md) */
 export function TechnologyTable({ categories }: { categories: CategoryOption[] }) {
   const t = useTranslations('taxonomy.technology')
   const problem = useProblemMessage()

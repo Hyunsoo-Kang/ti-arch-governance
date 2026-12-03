@@ -9,7 +9,7 @@ import { headLead } from '@/features/compliance/head-lead'
 import { AdminHeading } from '../../admin/admin-heading'
 import { getMe } from '../../me'
 
-/** 평가 상세(006 FR-042): 승인본(없으면 최신). 영업은 결과 화면(FR-041) */
+/** 승인본(없으면 최신). 영업은 결과 화면 */
 export default async function AssessmentPage({ params }: { params: Promise<{ code: string }> }) {
   const [{ code }, api, me] = await Promise.all([params, serverApi(), getMe()])
   const { data: detail } = await api.GET('/api/v1/compliance/assessments/{code}', {

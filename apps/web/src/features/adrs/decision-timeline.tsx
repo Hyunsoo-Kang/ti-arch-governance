@@ -54,7 +54,6 @@ function urlOf(target: TimelineTarget | null): string {
   return `/adrs/timeline?${search.toString()}`
 }
 
-/** 결정 타임라인(004 FR-027·FR-028): 시스템이나 기술 하나를 골라 승인·대체·폐기 사건을 시간순으로, 표로도 본다 */
 export function DecisionTimeline({
   initial,
   categories,
@@ -318,10 +317,6 @@ export function DecisionTimeline({
 const ROTATE_MS = 2000
 const CLOUD_SKELETON = ['w-[160px]', 'w-[90px]', 'w-[120px]', 'w-[70px]', 'w-[110px]', 'w-[80px]'] as const
 
-/**
- * 대상 고르기: 큰 문장 속 대상 이름이 Dynamic text로 바뀌며 결정이 많은 대상을 돌아가며 보여 주고(누르면 그 타임라인),
- * 아래에는 결정 건수만큼 글자가 큰 단어 지도로 후보를 펼친다. 직접 검색도 할 수 있다.
- */
 function TargetPicker({
   categories,
   systemDivisions,
@@ -459,7 +454,6 @@ function TargetPicker({
         </section>
       </div>
 
-      {/* 순위 막대: 결정이 많은 순. 문장에 나온 대상은 함께 강조된다 */}
       <section aria-labelledby="cloud-title" className="flex flex-1 flex-col border-t pt-6">
         <h3 id="cloud-title" className="text-xs font-bold text-muted">
           {picking === 'system' ? t('topSystems') : t('topTechnologies')}
@@ -505,7 +499,6 @@ function TargetPicker({
                     <span className="text-xs text-muted tabular-nums">
                       {t('decisions', { count: item.count })}
                     </span>
-                    {/* 건수만큼 차오르는 막대. 처음에는 0에서 차례로 늘어난다 */}
                     <span
                       aria-hidden
                       className="col-start-2 col-end-4 mt-2 block h-1 overflow-hidden rounded-full bg-surface-2"

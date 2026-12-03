@@ -4,7 +4,8 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { prefersReducedMotion } from '@/shared/ui/motion/spring'
-import { GRADE_TONE, type Grade, rateText } from './detail-badges'
+import { formatRate } from './dashboard/grade-marks'
+import { GRADE_TONE, type Grade } from './detail-badges'
 
 const VIEW = 140
 const R = 58
@@ -14,11 +15,7 @@ const DURATION_MS = 1200
 
 const easeOut = (x: number) => 1 - (1 - x) ** 3
 
-/**
- * 원형 준수율 다이얼(006 FR-031·FR-032): 마운트 때 0에서 준수율까지 호가 차오르고 숫자가 함께 오른다.
- * 통과 기준선(passThreshold)은 바깥 눈금 표시로 보인다. 동작 줄이기 설정이면 바로 최종 값을 그린다.
- * 그림은 장식이고, 같은 내용을 글(준수율·등급·기준)로도 읽는다.
- */
+/** 그림은 장식이고, 같은 내용을 글(준수율·등급·기준)로도 읽는다 */
 export function ScoreDial({
   rate,
   grade,
@@ -29,7 +26,6 @@ export function ScoreDial({
   /** 천분율(875 = 87.5%), 판정 대상이 없으면 null */
   rate: number | null
   grade: Grade | null
-  /** 천분율 기준(900 = 90%) */
   passThreshold?: number | undefined
   size?: 'lg' | 'sm'
   className?: string
@@ -64,9 +60,9 @@ export function ScoreDial({
     rate === null
       ? t('summaryNone')
       : t('summary', {
-          rate: rateText(rate),
+          rate: formatRate(rate),
           grade: grade ? tg(grade) : tg('none'),
-        }) + (passThreshold !== undefined ? ` ${t('threshold', { rate: rateText(passThreshold) })}` : '')
+        }) + (passThreshold !== undefined ? ` ${t('threshold', { rate: formatRate(passThreshold) })}` : '')
 
   return (
     <figure className={cn('relative inline-grid shrink-0 place-items-center', className)}>

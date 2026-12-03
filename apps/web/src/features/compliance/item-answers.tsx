@@ -9,22 +9,20 @@ import { CitationChips } from './citation-chips'
 
 export type Item = Schemas['AssessmentItemDto']
 export type CitationView = Schemas['CitationViewDto']
-export type CitationRef = Schemas['CitationRefDto']
+type CitationRef = Schemas['CitationRefDto']
 export type SelfAnswer = 'met' | 'unmet' | 'na'
 export type JudgmentValue = 'compliant' | 'noncompliant' | 'exception' | 'na'
 
-/** 설명·의견 최대 길이(FR-010·FR-013) */
 export const NOTE_MAX = 2000
-/** 판정 의견 최소 길이(미준수·예외 승인·해당 없음, FR-013) */
+/** 미준수·예외 승인·해당 없음 판정 의견 최소 길이 */
 export const JUDGMENT_NOTE_MIN = 10
-/** 항목당 증빙 링크·인용 최대 개수(FR-010) */
 export const LINKS_MAX = 5
 export const CITATIONS_MAX = 5
 
 const URL_HINT = 'https://'
 const isUrl = (url: string) => /^https?:\/\/\S+$/.test(url.trim())
 
-/** 인용 보기 → 저장용 인용 참조(version이면 번호 없음) */
+/** target이 version이면 번호를 싣지 않는다 */
 export function citationRefOf(c: Pick<CitationView, 'code' | 'versionNo' | 'target' | 'no'>): CitationRef {
   return {
     code: c.code,
@@ -34,14 +32,13 @@ export function citationRefOf(c: Pick<CitationView, 'code' | 'versionNo' | 'targ
   }
 }
 
-/** `ADR-0046@v2` → 인용 참조(버전 전체) */
 export function parseVersionCitation(text: string): CitationRef | null {
   const match = /^([A-Z]+(?:-[A-Z]{2})?-\d{4,})@v(\d+)$/.exec(text.trim())
   if (!match?.[1] || !match[2]) return null
   return { code: match[1], versionNo: Number(match[2]), target: 'version' }
 }
 
-/** 판정 기대값(서버 answers.differs와 같다): 충족→준수, 미충족→미준수·예외, 해당 없음→해당 없음 */
+/** 서버 answers.differs와 같은 규칙 */
 const EXPECTED: Record<SelfAnswer, readonly JudgmentValue[]> = {
   met: ['compliant'],
   unmet: ['noncompliant', 'exception'],
@@ -51,12 +48,7 @@ export function differs(answer: SelfAnswer | null, value: JudgmentValue | null):
   return answer !== null && value !== null && !EXPECTED[answer].includes(value)
 }
 
-/** 한국 시간 오늘(YYYY-MM-DD) */
-export function kstToday(now: Date = new Date()): string {
-  return new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10)
-}
-
-/** 날짜 + n개월(월말 보정, 서버 exception.addMonths와 같다) */
+/** 월말 보정, 서버 exception.addMonths와 같다 */
 export function addMonths(date: string, months: number): string {
   const [y = 1970, m = 1, d = 1] = date.split('-').map(Number)
   const target = new Date(Date.UTC(y, m - 1 + months, 1))
@@ -70,13 +62,10 @@ export const cleanLinks = (links: { name: string; url: string }[]) =>
     .filter((l) => isUrl(l.url))
     .map((l) => ({ name: l.name.trim() || l.url.trim().slice(0, 80), url: l.url.trim() }))
 
-/* ───────────────────────── 선택(라디오 그룹) ───────────────────────── */
-
-export interface ChoiceOption<V extends string> {
+interface ChoiceOption<V extends string> {
   value: V
   label: string
   icon: typeof Check
-  /** 고른 상태 색 */
   on: string
 }
 
@@ -113,9 +102,7 @@ export const JUDGMENT_TONE: Record<JudgmentValue, { icon: typeof Check; on: stri
   na: { icon: Minus, on: 'border-muted bg-muted text-white', soft: 'bg-surface-2 text-muted' },
 }
 
-/**
- * 분할 선택(라디오 그룹): 화살표·Home·End로 옮기며 고른다. 고르지 않았으면 첫 칸이 탭 자리를 갖는다.
- */
+/** 고르지 않았으면 첫 칸이 탭 자리를 갖는다 */
 export function ChoiceGroup<V extends string>({
   label,
   options,
@@ -185,8 +172,6 @@ export function ChoiceGroup<V extends string>({
   )
 }
 
-/* ───────────────────────── 설명·의견 ───────────────────────── */
-
 export function NoteField({
   label,
   value,
@@ -232,14 +217,11 @@ export function NoteField({
   )
 }
 
-/* ───────────────────────── 증빙 링크 ───────────────────────── */
-
 export interface LinkItem {
   name: string
   url: string
 }
 
-/** 이름·주소 증빙 링크(최대 5개, http·https만). 리뷰 편집기의 링크 목록과 같은 모양 */
 export function LinkListEditor({
   value,
   onChange,
@@ -318,9 +300,6 @@ export function LinkListEditor({
   )
 }
 
-/* ───────────────────────── 진행 막대 ───────────────────────── */
-
-/** 응답 진행: 숫자와 함께 막대가 차오르고, 다 차면 끝 눈금이 체크로 바뀐다 */
 export function AnswerProgress({ done, total, label }: { done: number; total: number; label: string }) {
   const pct = total === 0 ? 100 : Math.round((done / total) * 100)
   const complete = total > 0 && done >= total
@@ -353,8 +332,6 @@ export function AnswerProgress({ done, total, label }: { done: number; total: nu
   )
 }
 
-/* ───────────────────────── 항목 머리(공용) ───────────────────────── */
-
 export function LevelBadge({ level }: { level: Item['level'] }) {
   const t = useTranslations('compliance.editor.level')
   if (!level) return null
@@ -372,9 +349,6 @@ export function LevelBadge({ level }: { level: Item['level'] }) {
   )
 }
 
-/**
- * 항목 한 줄: 키·질문·안내·근거 인용·필수·증빙 표시, B-n이면 기술과 금지·퇴출 예정 배지(옅은 바탕). 응답 칸은 children.
- */
 export function ItemRow({
   item,
   tone,
@@ -385,10 +359,8 @@ export function ItemRow({
   exiting = false,
 }: {
   item: Item
-  /** 키 배지 색(응답·판정 결과) */
   tone?: string | undefined
   flagged?: boolean
-  /** 질문 오른쪽(선택 칸 등) */
   aside?: ReactNode
   children?: ReactNode
   className?: string
@@ -489,7 +461,6 @@ export function ItemRow({
   )
 }
 
-/** 항목 응답 표(T036): 머리(제목·진행 막대)와 항목 목록. 항목별 응답 칸은 renderItem이 그린다 */
 export function ItemAnswers({
   id,
   title,
@@ -523,7 +494,6 @@ export function ItemAnswers({
   )
 }
 
-/** 자가 점검 응답 읽기 전용(판정 화면·잠긴 자가 점검) */
 export function SelfAnswerView({ self }: { self: Item['self'] }) {
   const t = useTranslations('compliance.editor')
   const answer = self.answer

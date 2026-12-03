@@ -3,8 +3,8 @@ import { DecisionTimeline, type TimelineTarget } from '@/features/adrs/decision-
 import { AdminHeading } from '../../admin/admin-heading'
 import { adrOptions } from '../adr-options'
 import { HERO } from '@/shared/ui/hero-images'
+import { paramReader } from '@/shared/lib/search-params'
 
-/** 결정 타임라인(004 FR-027) */
 export default async function AdrTimelinePage({
   searchParams,
 }: {
@@ -15,10 +15,7 @@ export default async function AdrTimelinePage({
     searchParams,
     getTranslations('adrs.timeline'),
   ])
-  const one = (key: string) => {
-    const value = query[key]
-    return Array.isArray(value) ? value[0] : value
-  }
+  const one = paramReader(query)
   const systemId = one('systemId')
   const technologyId = one('technologyId')
   const initial: TimelineTarget | null = systemId

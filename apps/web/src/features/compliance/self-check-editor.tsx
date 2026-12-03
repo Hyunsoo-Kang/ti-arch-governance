@@ -45,12 +45,9 @@ type TechnologyChange = Schemas['TechnologyChangeDto']
 type Kind = 'self-check' | 'judgment'
 type I = Schemas['SelfItemInputDto'] | Schemas['JudgmentItemInputDto']
 
-/* ───────────────────────── 공용 편집 훅(자가 점검·판정) ───────────────────────── */
-
 /**
- * 평가 편집 공용(FR-015): 항목별 초안, 1.5초 자동 저장(If-Match), 충돌 대화상자, 사용 기술 변경.
- * 규칙에 어긋난 항목은 보내지 않고 그 자리에서 알린다(서버는 한 항목이라도 어긋나면 저장 전체를 거절한다).
- * 바뀐 항목 키만 보내므로 다른 항목은 덮어쓰지 않는다.
+ * 규칙에 어긋난 항목은 보내지 않는다(서버는 한 항목이라도 어긋나면 저장 전체를 거절한다).
+ * 바뀐 항목 키만 보내 다른 항목을 덮어쓰지 않는다.
  */
 export function useAssessmentEditor<D>({
   initial,
@@ -65,7 +62,6 @@ export function useAssessmentEditor<D>({
   enabled: boolean
   draftOfItem: (item: Item) => D
   toInput: (item: Item, draft: D) => I | null
-  /** 규칙 문제(메시지) — 있으면 저장하지 않는다 */
   problemOf: (item: Item, draft: D) => string | null
 }) {
   const [version, setVersion] = useState(initial)
@@ -84,7 +80,6 @@ export function useAssessmentEditor<D>({
     setVersion(next)
   }, [])
 
-  /** 보낼 수 있는(규칙에 맞는) 항목 입력 */
   const sendable = useMemo(() => {
     const out: Record<string, I> = {}
     for (const item of version.items) {
@@ -135,7 +130,7 @@ export function useAssessmentEditor<D>({
     [path],
   )
 
-  /** 저장 실패 공통 처리: 충돌 → 최신과 비교, 잠김 → 최신을 읽기 전용으로, 검증 → 항목 옆 메시지 */
+  /** 충돌 → 최신과 비교, 잠김 → 최신을 읽기 전용으로, 검증 → 항목 옆 메시지 */
   const onFailure = useCallback(
     async (error: unknown) => {
       if (!(error instanceof ApiError)) return
@@ -192,7 +187,7 @@ export function useAssessmentEditor<D>({
 
   const { state, flush, markSaved } = useAutosave({ value: sendable, save, onBeforeUnload: beacon, enabled })
 
-  /** 사용 기술을 바꾸면 곧바로 저장한다. 서버가 B-n을 다시 계산해 돌려준다 */
+  /** 서버가 B-n을 다시 계산해 돌려준다 */
   const changeTechnologies = useCallback(
     async (technologies: TechnologyChange) => {
       await flush()
@@ -277,7 +272,6 @@ function draftsOf<D>(version: Version, draftOfItem: (item: Item) => D): Record<s
   return Object.fromEntries(version.items.map((item) => [item.key, draftOfItem(item)]))
 }
 
-/** 저장 상태 표시 + 규칙에 어긋나 저장을 미룬 항목 수 */
 export function SaveIndicator({ state, pending }: { state: SaveState; pending: number }) {
   const t = useTranslations('compliance.editor.save')
   const Icon = {
@@ -310,7 +304,7 @@ export function SaveIndicator({ state, pending }: { state: SaveState; pending: n
   )
 }
 
-/** 충돌 대화상자 칸: 최신과 내 초안이 다른 항목만 */
+/** 최신과 내 초안이 다른 항목만 */
 export function conflictFields<D>(
   latest: Version | null,
   drafts: Record<string, D>,
@@ -327,7 +321,6 @@ export function conflictFields<D>(
   })
 }
 
-/** 편집기 위쪽 고정 줄(인용·저장 상태·진행·동작) */
 export function EditorBar({ citation, children }: { citation: string; children: ReactNode }) {
   return (
     <div className="sticky top-16 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-background/90 py-3 backdrop-blur">
@@ -336,8 +329,6 @@ export function EditorBar({ citation, children }: { citation: string; children: 
     </div>
   )
 }
-
-/* ───────────────────────── 자가 점검 ───────────────────────── */
 
 interface SelfDraft {
   answer: SelfAnswer | null
@@ -371,10 +362,6 @@ function selfProblem(item: Item, d: SelfDraft): SelfProblem {
   return null
 }
 
-/**
- * 자가 점검 편집기(T036, FR-010·FR-011·FR-015): 자동 저장·충돌 대화상자는 리뷰 편집기와 같다.
- * 필수 항목을 모두 응답하면 확인을 거쳐 제출하고, 제출하면 응답이 잠긴다.
- */
 export function SelfCheckEditor({
   initial,
   categories,
@@ -382,7 +369,7 @@ export function SelfCheckEditor({
 }: {
   initial: Version
   categories: CategoryOption[]
-  /** 자가 점검 담당(또는 담당이 없을 때 아키텍트) */
+  /** 담당이 없을 때는 아키텍트 */
   canSubmit: boolean
 }) {
   const t = useTranslations('compliance.editor')
@@ -603,8 +590,6 @@ export function LockedNotice({
     </div>
   )
 }
-
-/* ───────────────────────── 제출 ───────────────────────── */
 
 interface NotReadyProblem {
   code: string

@@ -10,7 +10,7 @@ import { cn } from '@/shared/lib/cn'
 
 const MAX = 100
 
-/** 여러 기술의 "이 기술을 다룬 결정" 건수를 한 번에 묻는다(004 FR-025). 0건인 기술은 빠진다 */
+/** 여러 기술의 결정 건수를 한 번에 묻는다. 0건인 기술은 빠진다 */
 export function useTechnologyDecisionCounts(technologyIds: readonly string[]): Record<string, number> {
   const ids = [...new Set(technologyIds)].sort().slice(0, MAX)
   const counts = useQuery({
@@ -25,7 +25,6 @@ export function useTechnologyDecisionCounts(technologyIds: readonly string[]): R
   return counts.data ?? {}
 }
 
-/** 기술 기준표 패널·기준선 상세 항목에서 그 기술을 다룬 ADR 목록으로 가는 링크(건수가 있을 때만) */
 export function TechnologyDecisionsLink({
   technology,
   count,

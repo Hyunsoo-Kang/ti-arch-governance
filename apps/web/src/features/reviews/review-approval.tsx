@@ -9,10 +9,7 @@ import { StageReassignDialog, WithdrawRequestButton } from './stage-request-dial
 
 type Detail = Schemas['ReviewDetailDto']
 
-/**
- * 리뷰 결재 구역(005 US3): 진행 레일 + (편집자) 단계 결재자 바꾸기·철회 + (결재 차례) 결정 패널.
- * 결재 동작은 결재 중인 최신 버전에 건다.
- */
+/** 결재 동작은 결재 중인 최신 버전에 건다 */
 export function ReviewApproval({ detail }: { detail: Detail }) {
   const t = useTranslations('reviews.rail')
   const router = useRouter()

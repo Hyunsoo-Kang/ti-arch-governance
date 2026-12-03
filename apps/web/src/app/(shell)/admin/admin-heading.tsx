@@ -94,7 +94,7 @@ export function AdminHeading({
   )
 }
 
-/** 접근 거부(403): 점 구가 403을 쓰고, 왜 막혔는지와 다음 행동을 알려 준다 */
+/** 접근 거부(403): 왜 막혔는지와 다음 행동을 알려 준다 */
 export function AdminForbidden({ message }: { message: string }) {
   const t = useTranslations('systemPages')
   return (

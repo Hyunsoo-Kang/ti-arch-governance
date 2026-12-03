@@ -4,13 +4,10 @@ import { Plus, X } from 'lucide-react'
 import { useId } from 'react'
 import { cn } from '@/shared/lib/cn'
 
-export const LINES_MAX = 20
-export const LINE_MAX = 500
+const LINES_MAX = 20
+const LINE_MAX = 500
 
-/**
- * 한 줄씩 적는 목록(결정 동인·장단점·결과). 빈 줄은 저장할 때 빠진다.
- * Enter로 다음 줄을 추가하고, 빈 줄에서 Backspace로 지운다.
- */
+/** 빈 줄은 저장할 때 빠진다 */
 export function LinesEditor({
   label,
   hint,

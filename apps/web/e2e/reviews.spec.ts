@@ -1,98 +1,22 @@
-import { type Browser, expect, type Page, test } from '@playwright/test'
-import { createUser, expectNoA11yViolations, grantArchitect, grantRole, login, uniqueEmail } from './support'
+import { expect, type Page, test } from '@playwright/test'
+import {
+  createUser,
+  type E2eUser,
+  expectNoA11yViolations,
+  expectStatus,
+  grantArchitect,
+  grantRole,
+  openAs,
+  prohibitingBaseline,
+  uniqueEmail,
+} from './support'
 
-type User = { email: string; phone: string; name: string }
+type User = E2eUser & { name: string }
 
 function makeUser(name: string): User {
   const email = uniqueEmail('e2e-rev')
   const phone = createUser(email, name)
   return { email, phone, name }
-}
-
-async function as(browser: Browser, user: User, scheme: 'light' | 'dark' = 'light'): Promise<Page> {
-  const page = await (await browser.newContext({ colorScheme: scheme })).newPage()
-  await login(page, user.email, user.phone)
-  return page
-}
-
-async function ok(response: { status(): number; text(): Promise<string> }, status: number) {
-  expect(response.status(), await response.text()).toBe(status)
-}
-
-/** 원칙·기준선 검토 요청 후 검토자가 승인한다 */
-async function approveArtifact(
-  area: 'principles' | 'baselines',
-  code: string,
-  author: Page,
-  reviewer: Page,
-  reviewerName: string,
-) {
-  const candidates = (await (
-    await author.request.get(`/api/v1/${area}/${code}/versions/1/reviewer-candidates`)
-  ).json()) as { userId: string; name: string }[]
-  await ok(
-    await author.request.post(`/api/v1/${area}/${code}/versions/1/review-request`, {
-      data: { reviewerIds: [candidates.find((c) => c.name === reviewerName)?.userId] },
-    }),
-    201,
-  )
-  await ok(
-    await reviewer.request.post(`/api/v1/${area}/${code}/versions/1/decisions`, {
-      data: { decision: 'approve', acknowledgeUnresolved: true },
-    }),
-    200,
-  )
-}
-
-/** CentOS를 금지하는 금융·TA 승인 기준선(근거 원칙 포함)을 API로 만든다 — 리뷰의 지적사항 후보가 된다 */
-async function prohibitingBaseline(author: Page, reviewer: Page, reviewerName: string) {
-  const tag = Date.now().toString(36)
-  const prn = await author.request.post('/api/v1/principles', {
-    data: {
-      area: 'TA',
-      name: `리뷰 근거 원칙 ${tag}`,
-      scope: { kind: 'divisions', codes: ['FIN'] },
-      statement: '검증된 런타임을 쓴다.',
-      problem: '해결하는 문제',
-      benefits: ['기대 효과'],
-      dos: ['이렇게 한다'],
-      checks: ['지켰는가?'],
-      impacts: { organization: '조직 영향', technology: '', cost: '' },
-    },
-  })
-  await ok(prn, 201)
-  const prnCode = ((await prn.json()) as { code: string }).code
-  await approveArtifact('principles', prnCode, author, reviewer, reviewerName)
-
-  const created = await author.request.post('/api/v1/baselines', {
-    data: { area: 'TA', name: `리뷰 기준선 ${tag}`, scope: { kind: 'divisions', codes: ['FIN'] } },
-  })
-  await ok(created, 201)
-  const { code } = (await created.json()) as { code: string }
-  const found = (await (await author.request.get('/api/v1/technologies?limit=20&q=CentOS')).json()) as {
-    items: { id: string; name: string; defaultCategory: { id: string } }[]
-  }
-  const tech = found.items.find((t) => t.name === 'CentOS')
-  expect(tech, 'CentOS').toBeTruthy()
-  const v = (await (await author.request.get(`/api/v1/baselines/${code}/versions/1`)).json()) as {
-    etag: string
-    name: string
-  }
-  await ok(
-    await author.request.patch(`/api/v1/baselines/${code}/versions/1`, {
-      headers: { 'If-Match': v.etag },
-      data: {
-        name: v.name,
-        scope: { kind: 'divisions', codes: ['FIN'] },
-        overview: '',
-        grounds: [`${prnCode}@v1`],
-        base: null,
-        items: [{ technologyId: tech?.id, categoryId: tech?.defaultCategory.id, level: 'prohibited' }],
-      },
-    }),
-    200,
-  )
-  await approveArtifact('baselines', code, author, reviewer, reviewerName)
 }
 
 /** 체크리스트 항목마다 "충족"을 고르고, 증빙이 필요한 항목은 링크를 채운다 */
@@ -135,17 +59,17 @@ test.describe('아키텍처 리뷰 (005)', () => {
     const salesUser = makeUser(`리뷰영업${tag}`)
     grantRole(salesUser.email, 'sales', 'FIN')
 
-    const ta = await as(browser, taUser)
-    const ta2 = await as(browser, ta2User)
-    await prohibitingBaseline(ta, ta2, ta2User.name)
+    const ta = await openAs(browser, taUser)
+    const ta2 = await openAs(browser, ta2User)
+    await prohibitingBaseline(ta, ta2, ta2User.name, 'CentOS', '리뷰')
 
     // 1. 수행팀: 시스템 등록(API) → 새 리뷰(새 회차·첫 게이트) → 설계 요약·기술·체크리스트 응답 → 결재 요청
-    const delivery = await as(browser, deliveryUser)
+    const delivery = await openAs(browser, deliveryUser)
     const systemName = `E2E 리뷰 시스템 ${tag}`
     const sys = await delivery.request.post('/api/v1/systems', {
       data: { name: systemName, divisionCode: 'FIN' },
     })
-    await ok(sys, 201)
+    await expectStatus(sys, 201)
     const systemId = ((await sys.json()) as { id: string }).id
 
     await delivery.goto(`/reviews/new?systemId=${systemId}&systemName=${encodeURIComponent(systemName)}`)
@@ -189,7 +113,7 @@ test.describe('아키텍처 리뷰 (005)', () => {
     await expect(ta.getByText('결재 차례입니다')).toBeHidden({ timeout: 10_000 })
 
     // 3. 2단계(AA): 기준선 어긋남 후보 → 지적사항 → 조건부 통과
-    const aa = await as(browser, aaUser, 'dark')
+    const aa = await openAs(browser, aaUser, 'dark')
     await aa.goto(`/reviews/${code}`)
     await expect(aa.getByText('결재 차례입니다')).toBeVisible()
     await expectNoA11yViolations(aa)
@@ -223,7 +147,7 @@ test.describe('아키텍처 리뷰 (005)', () => {
 
     // 6. 영업: 진행만 보이고 설계 요약·지적사항 내용은 보이지 않는다(SC-007)
     for (const scheme of ['light', 'dark'] as const) {
-      const sales = await as(browser, salesUser, scheme)
+      const sales = await openAs(browser, salesUser, scheme)
       await sales.goto(`/reviews/${code}`)
       await expect(sales.getByText('진행 상태만 볼 수 있습니다')).toBeVisible()
       await expect(sales.getByText('정산 배치를 시간 단위로 바꾼다.')).toHaveCount(0)

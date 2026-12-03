@@ -32,7 +32,6 @@ type Page = Schemas['AssessmentPageDto']
 const chip =
   'inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] font-bold transition-colors has-[:checked]:border-transparent has-[:checked]:bg-action has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary'
 
-/** 평가 목록(006 FR-040): 한 줄 툴바 필터는 주소에 남고, 표는 화면 높이에 맞춘 번호 페이지 */
 export function AssessmentList({
   initial,
   campaigns,
@@ -42,7 +41,6 @@ export function AssessmentList({
   initial: AssessmentFilters
   campaigns: { id: string; name: string }[]
   divisions: { code: string; name: string }[]
-  /** systemId 필터가 있을 때 칩에 보일 이름 */
   systemName: string | null
 }) {
   const t = useTranslations('compliance.views.list')

@@ -6,8 +6,8 @@ import { serverApi } from '@/shared/lib/api/server'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../../admin/admin-heading'
 import { getMe } from '../../../me'
+import { kstToday } from '@/shared/lib/datetime'
 
-/** 시스템 컴플라이언스 탭(006 FR-044): 회차별 추이·진행 중 평가·유효 예외·열린 시정 조치 */
 export default async function SystemCompliancePage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, t, api, me] = await Promise.all([
     params,
@@ -24,11 +24,11 @@ export default async function SystemCompliancePage({ params }: { params: Promise
   }
   const systemName = data.system.name
   const division = data.system.division
-  // 수시 평가는 그 시스템 부문의 아키텍트만(FR-008). 최종 판단은 서버
+  // 수시 평가는 그 시스템 부문의 아키텍트만. 최종 판단은 서버
   const canCreate =
     me.permissions.includes('compliance.adhoc') &&
     me.roles.some((r) => r.role === 'architect' && r.division?.code === division)
-  const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)
+  const today = kstToday()
 
   return (
     <main>

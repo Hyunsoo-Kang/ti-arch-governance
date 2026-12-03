@@ -33,8 +33,7 @@ function useStageCandidates(code: string, versionNo: number, enabled: boolean) {
 }
 
 /**
- * 결재 요청(006 FR-028, ADR-0022 단계 결재): 결재선 단계마다 후보 중 한 명. 한 사람은 한 단계만 맡는다.
- * 자체 사유 예외가 있으면 그 근거 영역의 아키텍트가 결재자에 한 명 이상 있어야 한다는 요건을 함께 보인다.
+ * 한 사람은 한 단계만 맡는다. 자체 사유 예외가 있으면 그 근거 영역의 아키텍트가 결재자에 한 명 이상 있어야 한다.
  * `etag`가 없으면(보이는 버전이 최신이 아니면) 열 때 최신 버전의 etag를 읽는다.
  */
 export function RequestDialog({
@@ -233,10 +232,7 @@ export function RequestDialog({
   )
 }
 
-/**
- * 단계 결재자 재지정(006 FR-028 → 005 FR-020): 차례가 오지 않은 단계는 언제든, 차례가 온 단계는
- * 결재자가 자격을 잃었을 때만 바꾼다. 다른 단계 결재자는 고를 수 없다.
- */
+/** 차례가 오지 않은 단계는 언제든, 차례가 온 단계는 결재자가 자격을 잃었을 때만 바꾼다 */
 export function StageReassignDialog({
   code,
   versionNo,
@@ -377,7 +373,7 @@ export function StageReassignDialog({
   )
 }
 
-/** 결재 요청 철회(006 FR-028 → 005 FR-020): 작성 중으로 돌아가고 남은 결재 할 일이 닫힌다 */
+/** 철회하면 작성 중으로 돌아가고 남은 결재 할 일이 닫힌다 */
 export function WithdrawRequestButton({
   code,
   versionNo,

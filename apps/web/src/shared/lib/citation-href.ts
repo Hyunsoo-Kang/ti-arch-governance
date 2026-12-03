@@ -1,4 +1,4 @@
-/** 인용 `CODE@vN [항목]` → 그 버전 화면 주소(007 FR-005) */
+/** 인용 `CODE@vN [항목]` → 그 버전 화면 주소 */
 export function citationHref(ref: string): string | null {
   const match = /^((PRN|BSL|ADR|REV|CMP)[A-Z0-9-]*)@v(\d+)/.exec(ref)
   if (!match) return null

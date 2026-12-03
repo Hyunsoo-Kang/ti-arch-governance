@@ -32,7 +32,7 @@ import {
   stagesSignature,
   stagesValid,
 } from './template-stages'
-import { Toggle } from './toggle'
+import { Toggle } from '@/shared/ui/toggle'
 
 type Template = Schemas['TemplateDto']
 type Tab = 'items' | 'line' | 'history'
@@ -44,7 +44,6 @@ const TABS = [
 const NEW = '__new__'
 const NEW_TABS = ['items', 'line'] as const
 
-/** 평가표 관리(T076, US9): 왼쪽 평가표 목록, 오른쪽 고른 평가표의 항목·결재선 틀·버전 이력 */
 export function TemplatesAdmin({
   initial,
   initialTemplateId,
@@ -422,7 +421,6 @@ function LineTab({ template, onPublished }: { template: Template; onPublished: (
   )
 }
 
-/** 버전 이력: 항목 버전을 시간 순 가지로 그리고, 고르면 그 버전 항목을 읽기 전용으로 보여 준다 */
 function HistoryTab({ template }: { template: Template }) {
   const t = useTranslations('compliance.admin.history')
   const tv = useTranslations('compliance.admin')
@@ -510,7 +508,6 @@ function HistoryTab({ template }: { template: Template }) {
   )
 }
 
-/** 새 평가표: 이름·설명·항목·기준값·결재선 틀을 한 번에 v1으로 만든다 */
 function NewTemplatePanel({
   onCreated,
   onCancel,

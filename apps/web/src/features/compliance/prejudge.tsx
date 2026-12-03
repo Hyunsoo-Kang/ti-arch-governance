@@ -16,13 +16,11 @@ import type { PrejudgeOrder } from './prejudge-order'
 
 export type Suggestion = Schemas['ComplianceSuggestionDto'] & { choice: JudgmentValue }
 
-/** 이보다 낮은 신뢰도는 흐리게 "신뢰도 낮음"(서버 기준표 점수와 같은 문턱) */
+/** 서버 기준표 점수와 같은 문턱 */
 const LOW_CONFIDENCE = 0.5
-/** 증빙 뒷받침 확률이 이보다 낮으면 알린다(noul 아니오 문턱) */
 const EVIDENCE_NO = 0.3
 const pct = (v: number) => Math.round(v * 100)
 
-/** 마지막 사전 판정과 새로 부르기(011 US4). AI가 꺼져 있으면 부르지 않는다 */
 export function usePrejudgment(code: string, versionNo: number, enabled: boolean) {
   const client = useQueryClient()
   const key = ['cmp-prejudgment', code, versionNo]
@@ -46,7 +44,6 @@ export function usePrejudgment(code: string, versionNo: number, enabled: boolean
   return { latest: latest.data, suggestions, run }
 }
 
-/** 판정 화면 위쪽 막대: 사전 판정 단추·마지막 실행·정렬 */
 export function PrejudgeBar({
   prejudgment,
   canRun,
@@ -113,7 +110,7 @@ export function PrejudgeBar({
   )
 }
 
-/** 항목별 제안 칩. 누르면 기존 판정 흐름으로 그 값을 고른다(자동으로 고르지 않는다) */
+/** 누르면 기존 판정 흐름으로 그 값을 고른다(자동으로 고르지 않는다) */
 export function SuggestionChip({
   suggestion,
   current,

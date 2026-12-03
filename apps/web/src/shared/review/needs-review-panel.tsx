@@ -9,7 +9,6 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { type NeedsReviewArea, reviewApi } from './review-area'
 
-/** 재검토 필요 원인과 재검토 완료(003 FR-016, 004 FR-022, 005 FR-027). 기준선·ADR·리뷰 공용 */
 export function NeedsReviewPanel({
   area = 'baselines',
   code,

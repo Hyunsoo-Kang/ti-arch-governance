@@ -14,7 +14,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { ApprovalLineEditor } from './approval-line-editor'
 import { ChecklistEditor } from './checklist-editor'
 import { GateRoute } from './gate-route'
-import { Toggle } from './toggle'
+import { Toggle } from '@/shared/ui/toggle'
 
 type Gate = Schemas['GateDto']
 type Tab = 'checklist' | 'line'
@@ -23,7 +23,6 @@ const TABS = [
   { key: 'line', icon: Users },
 ] as const
 
-/** 리뷰 게이트 관리(005 US7): 왼쪽 게이트 노선, 오른쪽 고른 게이트의 체크리스트·결재선 틀 */
 export function ReviewGatesAdmin({
   initial,
   canManage,
@@ -226,7 +225,6 @@ function PanelSkeleton() {
   )
 }
 
-/** 게이트 머리: 번호 배지, 이름·설명(관리자는 그 자리에서 고친다), 사용·건너뜀 스위치와 순서 옮기기 */
 function GateHeader({
   gate,
   index,

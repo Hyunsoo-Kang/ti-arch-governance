@@ -27,7 +27,7 @@ const draftOf = (version: Version | null): DraftStage[] =>
   (version?.stages ?? []).map((s) => ({ key: `s${s.order}-${++seq}`, name: s.name, area: s.area }))
 const signature = (stages: DraftStage[]) => JSON.stringify(stages.map((s) => [s.name.trim(), s.area]))
 
-/** 결재선 틀 편집기(005 FR-005): 1~5단계. 위쪽 레일이 고친 그대로 미리 보여 준다 */
+/** 1~5단계 */
 export function ApprovalLineEditor({
   gateId,
   initial,

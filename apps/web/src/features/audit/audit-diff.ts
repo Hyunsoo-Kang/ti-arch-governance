@@ -1,4 +1,4 @@
-export interface DiffRow {
+interface DiffRow {
   key: string
   before: string | null
   after: string | null

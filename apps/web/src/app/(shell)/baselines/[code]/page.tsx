@@ -42,10 +42,6 @@ const panel = 'flex flex-col gap-3 rounded-2xl bg-surface p-5'
 const refChip =
   'group inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-xl bg-background px-3 py-1.5 text-sm transition-colors hover:bg-surface-2'
 
-/**
- * 기준선 상세(003 FR-019): 머리(상태·요약 줄) → 개요 → 기준 항목 매트릭스(수준 범례·거르개) →
- * 근거·계보 → 댓글. 옆 칸(고정): 검토·컴플라이언스 역조회·버전 이력·연결·분류
- */
 export default async function BaselinePage({
   params,
   searchParams,

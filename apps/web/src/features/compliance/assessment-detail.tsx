@@ -35,8 +35,8 @@ type Version = Schemas['AssessmentVersionDto']
 type Item = Schemas['AssessmentItemDto']
 type Ground = Schemas['CmpGroundDto']
 
-/** 평가 상세의 댓글 구역(features 경계 — 페이지가 `CommentThread`를 넘긴다) */
-export interface AssessmentCommentSlot {
+/** features 경계: 페이지가 `CommentThread`를 넘긴다 */
+interface AssessmentCommentSlot {
   code: string
   versionNo: number
   canWrite: boolean
@@ -50,7 +50,6 @@ const SELF_TONE = {
   na: 'text-muted',
 } as const
 
-/** 근거 인용 → 그 산출물 버전 주소 */
 function groundHref(g: Pick<Ground, 'code' | 'versionNo'>): string {
   const base = g.code.startsWith('PRN-')
     ? '/principles'
@@ -64,7 +63,6 @@ function groundHref(g: Pick<Ground, 'code' | 'versionNo'>): string {
   return `${base}/${g.code}?v=${g.versionNo}`
 }
 
-/** "ADR-0046@v2" → ADR 버전 주소 */
 function adrHref(citation: string): string | null {
   const m = /^(ADR-\d+)@v(\d+)/.exec(citation.trim())
   return m?.[1] && m[2] ? `/adrs/${m[1]}?v=${m[2]}` : null
@@ -73,7 +71,6 @@ function adrHref(citation: string): string | null {
 export const heroButton =
   'rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20'
 
-/** 머리 영역 동작: 비교·인쇄·재평가·폐기·자가 점검·판정 */
 export async function AssessmentHeroActions({ detail, versionNo }: { detail: Detail; versionNo: number }) {
   const t = await getTranslations('compliance.detail')
   const latest = detail.latestVersionNo ?? detail.versions?.at(-1)?.versionNo
@@ -124,12 +121,7 @@ export async function AssessmentHeroActions({ detail, versionNo }: { detail: Det
   )
 }
 
-/**
- * 평가 상세 본문(006 FR-042): 맨 위 준수율 다이얼·등급·상태·결재 진행·재검토 필요, 그 아래 항목별 자가 점검·판정·근거·증빙,
- * 기준선 대조 항목, 사용 기술, 예외, 시정 조치, 버전 이력, 댓글.
- * `version`은 보여 줄 버전(상세 = 승인본 또는 최신, `/v/{n}` = 그 버전). `latest`는 보이는 버전이 최신이 아닐 때의 최신 버전
- * (시정 조치 관련 항목 후보를 최신 판정에서 고른다).
- */
+/** `latest`는 보이는 버전이 최신이 아닐 때의 최신 버전(시정 조치 관련 항목 후보를 그 판정에서 고른다) */
 export async function AssessmentDetailView({
   detail,
   version,
@@ -142,7 +134,7 @@ export async function AssessmentDetailView({
   version: Version
   latest?: Version | undefined
   meId: string
-  /** 상세 기본 주소(`/compliance/{code}`)면 true — 결재 구역은 최신 버전 기준으로 늘 보인다 */
+  /** 상세 기본 주소면 결재 구역은 최신 버전 기준으로 늘 보인다 */
   primary: boolean
   comments: (props: AssessmentCommentSlot) => ReactNode
 }) {
@@ -489,7 +481,6 @@ export async function AssessmentDetailView({
   )
 }
 
-/** 항목 판정 범례 */
 async function Legend() {
   const t = await getTranslations('compliance.detail.judgment')
   const values: JudgmentValue[] = ['compliant', 'noncompliant', 'exception', 'na']
@@ -517,9 +508,6 @@ async function ItemList({ items, code, versionNo }: { items: Item[]; code: strin
   )
 }
 
-/**
- * 항목 한 줄: 왼쪽 키 표식(판정 색), 질문·근거, 자가 점검과 판정을 나란히, 차이 표시, 예외.
- */
 async function ItemRow({ item, code, versionNo }: { item: Item; code: string; versionNo: number }) {
   const t = await getTranslations('compliance.detail')
   const tj = await getTranslations('compliance.detail.judgment')

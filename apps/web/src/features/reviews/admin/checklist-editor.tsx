@@ -22,7 +22,7 @@ import { cn } from '@/shared/lib/cn'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { type GroundPick, ReviewGroundsPicker } from '../review-grounds-picker'
-import { Toggle } from './toggle'
+import { Toggle } from '@/shared/ui/toggle'
 
 type Version = Schemas['ChecklistVersionDto']
 
@@ -75,7 +75,7 @@ const signature = (items: DraftItem[]) =>
 const input =
   'w-full rounded-lg border bg-background px-3 text-[13px] outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60'
 
-/** 체크리스트 템플릿 편집기(005 FR-004): 고치면 새 버전으로 발행한다. 지운 번호는 다시 쓰지 않는다 */
+/** 고치면 새 버전으로 발행한다. 지운 번호는 다시 쓰지 않는다 */
 export function ChecklistEditor({
   gateId,
   initial,
@@ -360,7 +360,6 @@ export function ChecklistEditor({
   )
 }
 
-/** 발행 막대: 바뀐 게 있으면 떠오르고, 다음 버전 번호를 보여 준다 */
 export function PublishBar({
   dirty,
   state,

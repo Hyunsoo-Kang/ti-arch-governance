@@ -23,7 +23,6 @@ import { AdrStatusBadge } from './adr-status-badge'
 
 type Page = Schemas['AdrPageDto']
 
-/** ADR 목록(004 FR-017): 상태·영역·부문·시스템·기술 필터, 검색, 화면 높이에 맞춘 페이지 */
 export function AdrList({
   initial,
   divisions,
@@ -70,7 +69,6 @@ export function AdrList({
         }),
       ),
   })
-  // 처음 불러올 때와 페이지·필터를 바꿀 때 표 전체 행을 스켈레톤으로(docs/guides/loading-states.md)
   const shownFor = useRef(filters)
   if (page.data && !page.isPlaceholderData) shownFor.current = filters
   const loading =

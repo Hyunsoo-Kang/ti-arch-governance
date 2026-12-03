@@ -5,7 +5,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 
 export type Me = Schemas['MeDto']
-export type SignupVerify = Schemas['SignupVerifyDto']
+type SignupVerify = Schemas['SignupVerifyDto']
 
 export const authApi = {
   signupEmailCode: (email: string) => unwrap(api.POST('/api/v1/auth/signup/email-code', { body: { email } })),

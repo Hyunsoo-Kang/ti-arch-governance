@@ -12,7 +12,7 @@ import { SpringyInput } from './motion/springy-input'
 const DEBOUNCE_MS = 150
 const MAX_TAGS = 30
 
-export function normalizeTag(raw: string): string {
+function normalizeTag(raw: string): string {
   return raw.normalize('NFC').trim().replace(/^#+/, '').trim().replace(/\s+/g, ' ').toLowerCase()
 }
 

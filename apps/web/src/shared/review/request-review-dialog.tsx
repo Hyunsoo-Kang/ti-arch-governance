@@ -29,7 +29,7 @@ const CONTENT_FIELDS = [
   'impacts',
 ]
 
-export function scopeCodes(version: Pick<Version, 'scope'>): string[] {
+function scopeCodes(version: Pick<Version, 'scope'>): string[] {
   return version.scope.kind === 'common' ? ['COMMON'] : (version.scope.codes ?? [])
 }
 
@@ -48,7 +48,7 @@ export function ReviewerPicker<V extends Version>({
   area?: ReviewArea
   /** 검토 요청이 본문 필수 항목 누락으로 막혔을 때(편집기가 그 구역을 표시한다) */
   onInvalid?: ((errors: { field: string; message: string }[]) => void) | undefined
-  /** ADR: 기준선과 어긋난 항목. 있으면 예외 사유와 그 기준선 쪽 검토자가 필요하다(004 FR-008·FR-008a) */
+  /** ADR: 기준선과 어긋난 항목. 있으면 예외 사유와 그 기준선 쪽 검토자가 필요하다 */
   exception?: { citation: string; technology: string; requirement: string }[]
   version: V
   divisionNames: Record<string, string>

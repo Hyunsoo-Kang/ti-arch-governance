@@ -6,7 +6,6 @@ import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 
 export type SpecField = Schemas['SpecFieldDto']
 
-/** 기술 카테고리 선택지(대분류·소분류 모두). 소분류는 parentId와 스펙 틀을 가진다. */
 export interface CategoryOption {
   id: string
   label: string
@@ -31,7 +30,7 @@ export function categoryPath(categories: readonly CategoryOption[], id: string):
   return [parent?.label, leaf?.label].filter(Boolean).join(' › ')
 }
 
-/** 대분류 → 소분류 두 단계로 고른다(FR-031). 값은 항상 소분류 id. */
+/** 값은 항상 소분류 id */
 export function CategoryPicker({
   categories,
   value,

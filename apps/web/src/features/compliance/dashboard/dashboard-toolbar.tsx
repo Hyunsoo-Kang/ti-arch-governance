@@ -14,7 +14,7 @@ export interface DashboardScope {
   to: string
 }
 
-export function dashboardHref(scope: DashboardScope): string {
+function dashboardHref(scope: DashboardScope): string {
   const params = new URLSearchParams()
   if (scope.campaignId !== 'all') params.set('campaignId', scope.campaignId)
   if (scope.campaignId === 'adhoc') {
@@ -29,7 +29,6 @@ export function dashboardHref(scope: DashboardScope): string {
 const dateInput =
   'h-9 rounded-full border bg-background px-3.5 text-[13px] tabular-nums focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
 
-/** 현황판 한 줄 툴바(FR-043): 회차(또는 수시 평가 기간)와 부문. 고르면 주소가 바뀌고 서버가 다시 집계한다 */
 export function DashboardToolbar({
   scope,
   campaigns,

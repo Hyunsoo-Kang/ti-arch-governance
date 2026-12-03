@@ -14,7 +14,7 @@ import { SpringyInput } from '@/shared/ui/motion/springy-input'
 type Reference = Schemas['ReferenceDto']
 type Path = { code: string; versionNo: number }
 
-/** 근거 원칙 선택(FR-008): 범위를 덮는 승인 원칙만 후보로 나온다. */
+/** 범위를 덮는 승인 원칙만 후보로 나온다 */
 export function GroundsPicker({
   path,
   value,
@@ -121,7 +121,7 @@ export function GroundsPicker({
   )
 }
 
-/** 기반 기준선 선택(FR-010a): 부문 범위일 때만, 같은 영역 전사 공통 승인 기준선 중 하나. */
+/** 부문 범위일 때만, 같은 영역 전사 공통 승인 기준선 중 하나 */
 export function BasePicker({
   path,
   value,

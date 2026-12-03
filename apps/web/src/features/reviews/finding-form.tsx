@@ -28,7 +28,7 @@ const TITLE_MAX = 120
 const BODY_MAX = 5_000
 const SEVERITIES: readonly Severity[] = ['high', 'medium', 'low']
 
-/** 새 지적사항에 미리 채울 값(기준선 어긋남 후보 → 지적사항, FR-024) */
+/** 새 지적사항에 미리 채울 값(기준선 어긋남 후보 → 지적사항) */
 export interface FindingPrefill {
   title: string
   severity: Severity
@@ -74,9 +74,6 @@ function draftOf(finding: Finding | null, prefill: FindingPrefill | null, ownerI
   }
 }
 
-/**
- * 지적사항 만들기·고치기(005 FR-022): 제목·내용·심각도·근거(승인 버전 고정)·관련 체크리스트 항목·조치 담당자(기본값 리뷰 담당자)·기한.
- */
 export function FindingFormDialog({
   code,
   systemId,

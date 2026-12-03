@@ -8,7 +8,7 @@ import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../admin/admin-heading'
 import { getMe } from '../../me'
 
-/** 리뷰 상세(005 FR-032): 승인본(없으면 최신). 영업은 진행 화면(FR-031) */
+/** 승인본(없으면 최신). 영업은 진행 화면 */
 export default async function ReviewPage({ params }: { params: Promise<{ code: string }> }) {
   const [{ code }, api, me] = await Promise.all([params, serverApi(), getMe()])
   const { data: detail } = await api.GET('/api/v1/reviews/{code}', { params: { path: { code } } })

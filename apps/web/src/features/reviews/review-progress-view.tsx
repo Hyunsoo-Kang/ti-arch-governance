@@ -7,9 +7,7 @@ import { cn } from '@/shared/lib/cn'
 
 const SEVERITIES = ['high', 'medium', 'low'] as const
 
-/**
- * 영업용 진행 화면(005 FR-031): 상태·결과·결재 진행과 열린 지적사항 수만. 본문·응답·지적 내용·댓글은 응답에 없다(SC-007).
- */
+/** 영업용: 본문·응답·지적 내용·댓글은 응답에 없다 */
 export async function ReviewProgressView({ detail }: { detail: Schemas['ReviewDetailDto'] }) {
   const t = await getTranslations('reviews.detail')
   const tr = await getTranslations('reviews.rail')

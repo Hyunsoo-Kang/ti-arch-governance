@@ -5,9 +5,9 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { LinesEditor } from './lines-editor'
 
-export const OPTIONS_MAX = 10
-export const OPTION_NAME_MAX = 120
-export const OPTION_DESCRIPTION_MAX = 5000
+const OPTIONS_MAX = 10
+const OPTION_NAME_MAX = 120
+const OPTION_DESCRIPTION_MAX = 5000
 
 /** 화면에서 다루는 대안. `key`는 화면 전용, `no`는 서버가 매긴 안정 번호(저장 후 생김) */
 export interface DraftOption {
@@ -23,10 +23,7 @@ export function newOptionKey() {
   return Math.random().toString(36).slice(2, 10)
 }
 
-/**
- * 검토한 대안 목록(004 FR-002). 대안마다 이름·설명·장단점을 적고 하나를 결정으로 고른다.
- * 개정 초안에서는 결정한 대안을 바꿀 수 없다(decision-locked, FR-013) — 바꾸려면 새 ADR로 대체.
- */
+/** 개정 초안에서는 결정한 대안을 바꿀 수 없다(decision-locked) — 바꾸려면 새 ADR로 대체 */
 export function OptionsEditor({
   options,
   decisionKey,

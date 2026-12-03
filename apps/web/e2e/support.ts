@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, type Page } from '@playwright/test'
+import { type Browser, expect, type Page } from '@playwright/test'
 
 function allowedDomain(): string {
   const fromEnv = process.env['E2E_EMAIL_DOMAIN']
@@ -128,4 +128,116 @@ export async function signup(
   await page.getByRole('button', { name: '가입하기' }).click()
   await expect(page.getByRole('heading', { name: `${name}님, 환영합니다` })).toBeVisible()
   releaseCodes()
+}
+
+export type E2eUser = { email: string; phone: string }
+
+export async function openAs(
+  browser: Browser,
+  user: E2eUser,
+  scheme: 'light' | 'dark' = 'light',
+): Promise<Page> {
+  const page = await (await browser.newContext({ colorScheme: scheme })).newPage()
+  await login(page, user.email, user.phone)
+  return page
+}
+
+export async function expectStatus(
+  response: { status(): number; text(): Promise<string> },
+  status: number,
+): Promise<void> {
+  expect(response.status(), await response.text()).toBe(status)
+}
+
+/** 이름으로 공유 기술을 찾는다(기술 목록이 한 페이지를 넘는다) */
+export async function findTechnology(
+  page: Page,
+  name: string,
+): Promise<{ id: string; defaultCategory: { id: string } }> {
+  const found = (await (
+    await page.request.get(`/api/v1/technologies?limit=20&q=${encodeURIComponent(name)}`)
+  ).json()) as { items: { id: string; name: string; defaultCategory: { id: string } }[] }
+  const tech = found.items.find((t) => t.name === name)
+  expect(tech, name).toBeTruthy()
+  return tech as { id: string; defaultCategory: { id: string } }
+}
+
+/** 리뷰어 이름으로 후보 id를 찾아 검토 요청하고 리뷰어가 승인한다 */
+export async function approveVersion(
+  area: 'principles' | 'baselines' | 'adrs',
+  code: string,
+  versionNo: number,
+  author: Page,
+  reviewer: Page,
+  reviewerName: string,
+): Promise<void> {
+  const candidates = (await (
+    await author.request.get(`/api/v1/${area}/${code}/versions/${versionNo}/reviewer-candidates`)
+  ).json()) as { userId: string; name: string }[]
+  await expectStatus(
+    await author.request.post(`/api/v1/${area}/${code}/versions/${versionNo}/review-request`, {
+      data: { reviewerIds: [candidates.find((c) => c.name === reviewerName)?.userId] },
+    }),
+    201,
+  )
+  await expectStatus(
+    await reviewer.request.post(`/api/v1/${area}/${code}/versions/${versionNo}/decisions`, {
+      data: { decision: 'approve', acknowledgeUnresolved: true },
+    }),
+    200,
+  )
+}
+
+/** 금지 기술 하나가 든 금융·TA 승인 기준선(근거 원칙 포함)을 API로 만든다 */
+export async function prohibitingBaseline(
+  author: Page,
+  reviewer: Page,
+  reviewerName: string,
+  tech: string,
+  label: string,
+): Promise<string> {
+  const tag = Date.now().toString(36)
+  const prn = await author.request.post('/api/v1/principles', {
+    data: {
+      area: 'TA',
+      name: `${label} 근거 원칙 ${tag}`,
+      scope: { kind: 'divisions', codes: ['FIN'] },
+      statement: '검증된 기술을 쓴다.',
+      problem: '해결하는 문제',
+      benefits: ['기대 효과'],
+      dos: ['이렇게 한다'],
+      checks: ['지켰는가?'],
+      impacts: { organization: '조직 영향', technology: '', cost: '' },
+    },
+  })
+  await expectStatus(prn, 201)
+  const prnCode = ((await prn.json()) as { code: string }).code
+  await approveVersion('principles', prnCode, 1, author, reviewer, reviewerName)
+
+  const created = await author.request.post('/api/v1/baselines', {
+    data: { area: 'TA', name: `${label} 기준선 ${tag}`, scope: { kind: 'divisions', codes: ['FIN'] } },
+  })
+  await expectStatus(created, 201)
+  const { code } = (await created.json()) as { code: string }
+  const found = await findTechnology(author, tech)
+  const v = (await (await author.request.get(`/api/v1/baselines/${code}/versions/1`)).json()) as {
+    etag: string
+    name: string
+  }
+  await expectStatus(
+    await author.request.patch(`/api/v1/baselines/${code}/versions/1`, {
+      headers: { 'If-Match': v.etag },
+      data: {
+        name: v.name,
+        scope: { kind: 'divisions', codes: ['FIN'] },
+        overview: '',
+        grounds: [`${prnCode}@v1`],
+        base: null,
+        items: [{ technologyId: found.id, categoryId: found.defaultCategory.id, level: 'prohibited' }],
+      },
+    }),
+    200,
+  )
+  await approveVersion('baselines', code, 1, author, reviewer, reviewerName)
+  return code
 }

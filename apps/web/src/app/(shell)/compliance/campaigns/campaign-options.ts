@@ -3,10 +3,7 @@ import { templateOptionsOf } from '@/features/compliance/campaigns/template-opti
 import { serverApi } from '@/shared/lib/api/server'
 import { getMe } from '../../me'
 
-/**
- * 회차 화면 공통 선택지: 전체 부문(필터·표시용), 회차 대상으로 고를 수 있는 부문(관리자는 전부, 아키텍트는 자기 부문),
- * 사용 중인 평가표(회차를 관리할 수 있을 때만).
- */
+/** 회차 대상 부문: 관리자는 전부, 아키텍트는 자기 부문. 평가표는 회차를 관리할 수 있을 때만 */
 export async function campaignOptions() {
   const me = await getMe()
   const canManage = me.permissions.includes('compliance.campaign.manage')

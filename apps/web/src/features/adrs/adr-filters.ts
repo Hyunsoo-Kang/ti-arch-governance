@@ -1,3 +1,5 @@
+import { paramReader, type SearchParams } from '@/shared/lib/search-params'
+
 export const STATUSES = ['all', 'approved', 'in_review', 'draft', 'proposal', 'rejected'] as const
 export const AREAS = ['all', 'AA', 'TA', 'DA'] as const
 type Status = (typeof STATUSES)[number]
@@ -12,16 +14,13 @@ export interface AdrFilters {
   system: { id: string; name: string } | null
   q: string
   includeRetired: boolean
-  /** 007: all · none · `{부문}/{코드}` */
+  /** all · none · `{부문}/{코드}` */
   project: string
   page: number
 }
 
-export function filtersFrom(search: Record<string, string | string[] | undefined>): AdrFilters {
-  const one = (key: string) => {
-    const value = search[key]
-    return Array.isArray(value) ? value[0] : value
-  }
+export function filtersFrom(search: SearchParams): AdrFilters {
+  const one = paramReader(search)
   const status = one('status')
   const area = one('area')
   const technologyId = one('technologyId')

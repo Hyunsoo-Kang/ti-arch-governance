@@ -1,3 +1,5 @@
+import { paramReader, type SearchParams } from '@/shared/lib/search-params'
+
 export const LIST_STATUSES = ['all', 'draft', 'in_review', 'approved', 'rejected', 'discarded'] as const
 export const RESULTS = ['all', 'pass', 'conditional'] as const
 
@@ -8,7 +10,7 @@ export interface ReviewFilters {
   systemId: string | null
   openFindings: boolean
   q: string
-  /** 007: all · none · `{부문}/{코드}` */
+  /** all · none · `{부문}/{코드}` */
   project: string
   page: number
 }
@@ -16,12 +18,9 @@ export interface ReviewFilters {
 const pick = <T extends readonly string[]>(values: T, raw: unknown, fallback: T[number]): T[number] =>
   typeof raw === 'string' && (values as readonly string[]).includes(raw) ? raw : fallback
 
-/** 주소 쿼리 → 필터(FR-030: 필터는 주소에 남는다) */
-export function filtersFrom(query: Record<string, string | string[] | undefined>): ReviewFilters {
-  const one = (key: string) => {
-    const v = query[key]
-    return Array.isArray(v) ? v[0] : v
-  }
+/** 필터는 주소에 남는다 */
+export function filtersFrom(query: SearchParams): ReviewFilters {
+  const one = paramReader(query)
   const page = Number(one('page'))
   return {
     status: pick(LIST_STATUSES, one('status'), 'all'),

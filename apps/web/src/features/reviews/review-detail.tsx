@@ -35,7 +35,7 @@ type Detail = Schemas['ReviewDetailDto']
 type Version = Schemas['ReviewVersionDto']
 type Citation = Schemas['CitationDto']
 
-export interface CommentSlot {
+interface CommentSlot {
   code: string
   versionNo: number
   canWrite: boolean
@@ -64,7 +64,6 @@ export function groundHref(g: Pick<Citation, 'code' | 'versionNo'>): string {
 export const heroButton =
   'rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20'
 
-/** 머리 영역 동작: 비교·게이트 현황·인쇄·재리뷰·폐기·편집 */
 export async function ReviewHeroActions({ detail, versionNo }: { detail: Detail; versionNo: number }) {
   const t = await getTranslations('reviews.detail')
   const latest = detail.versions?.at(-1)?.versionNo
@@ -111,10 +110,7 @@ export async function ReviewHeroActions({ detail, versionNo }: { detail: Detail;
   )
 }
 
-/**
- * 리뷰 상세 본문(005 FR-032): 상태·결과·결재 진행, 설계 요약·기술·근거·첨부, 체크리스트 응답, 지적사항, 버전 이력, 댓글.
- * `version`은 보여 줄 버전(상세 = 승인본 또는 최신, `/v/{n}` = 그 버전).
- */
+/** `version`은 보여 줄 버전(상세 = 승인본 또는 최신, `/v/{n}` = 그 버전) */
 export async function ReviewDetailView({
   detail,
   version,
@@ -124,7 +120,7 @@ export async function ReviewDetailView({
   detail: Detail
   version: Version
   meId: string
-  /** 댓글 구역(features 경계 — 페이지가 `CommentThread`를 넘긴다) */
+  /** 페이지가 `CommentThread`를 넘긴다(feature 간 import 금지) */
   comments: (props: CommentSlot) => ReactNode
 }) {
   const t = await getTranslations('reviews.detail')

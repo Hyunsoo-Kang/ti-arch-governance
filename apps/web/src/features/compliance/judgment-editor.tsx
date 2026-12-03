@@ -25,7 +25,6 @@ import {
   JUDGMENT_NOTE_MIN,
   JUDGMENT_TONE,
   type JudgmentValue,
-  kstToday,
   NoteField,
   parseVersionCitation,
   SELF_TONE,
@@ -43,6 +42,7 @@ import {
   type Version,
 } from './self-check-editor'
 import { TechnologiesEditor } from './technologies-editor'
+import { kstToday } from '@/shared/lib/datetime'
 
 interface JudgmentDraft {
   value: JudgmentValue | null
@@ -90,10 +90,6 @@ function judgmentProblem(_item: Item, d: JudgmentDraft): JudgmentProblem {
   return null
 }
 
-/**
- * 판정 편집기(T037, FR-013~FR-015·FR-021·FR-023): 항목마다 자가 점검 값을 읽기 전용으로 옆에 두고
- * 판정 4종과 의견을 고른다. 자가 점검과 판정이 어긋나면 "자가 점검: 충족 / 판정: 미준수" 차이 표시.
- */
 export function JudgmentEditor({
   initial,
   categories,
@@ -103,7 +99,6 @@ export function JudgmentEditor({
   initial: Version
   categories: CategoryOption[]
   canJudge: boolean
-  /** AI 기능이 켜져 있으면 사전 판정 제안(011 US4)을 보이고 부를 수 있다 */
   aiEnabled?: boolean
 }) {
   const t = useTranslations('compliance.editor')
@@ -364,7 +359,6 @@ export function JudgmentEditor({
   )
 }
 
-/** 차이 표시: "자가 점검: 충족 / 판정: 미준수" — 두 값을 화살표로 잇는다 */
 function DiffBadge({ self, judgment }: { self: 'met' | 'unmet' | 'na'; judgment: JudgmentValue }) {
   const t = useTranslations('compliance.editor')
   return (

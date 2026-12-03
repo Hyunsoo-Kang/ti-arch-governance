@@ -24,15 +24,10 @@ const STAGE_DOT: Record<Stage, string> = {
   discarded: 'bg-white/25',
 }
 
-/** KST 오늘(YYYY-MM-DD) 기준 남은 날 */
 function daysUntil(day: string, today: string): number {
   return Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS)
 }
 
-/**
- * 컴플라이언스 현황판(006 FR-043): 계기판(평균 준수율·진행 단계), 부문별 등급 분포 띠, 미준수 상위 근거,
- * 만료 임박 예외와 기한 지난 시정 조치. 모든 숫자는 걸러진 평가 목록으로 가는 링크다.
- */
 export function DashboardView({
   data,
   scope,
@@ -40,7 +35,6 @@ export function DashboardView({
   today,
 }: {
   data: Dashboard
-  /** 목록 링크에 함께 실을 범위(회차·부문) */
   scope: Pick<AssessmentFilters, 'campaignId' | 'division' | 'from' | 'to'>
   divisionNames: Record<string, string>
   today: string
@@ -61,7 +55,6 @@ export function DashboardView({
 
   return (
     <div className="flex flex-col gap-8">
-      {/* 계기판 */}
       <section
         aria-labelledby="cmp-board-title"
         className="relative overflow-hidden rounded-2xl bg-navy text-white shadow-card"
@@ -129,7 +122,6 @@ export function DashboardView({
         </div>
       </section>
 
-      {/* 부문별 등급 분포 */}
       <section aria-labelledby="cmp-grades-title" className="flex flex-col gap-4">
         <SectionTitle id="cmp-grades-title" title={t('gradesTitle')} lead={t('gradesLead')} />
         <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
@@ -163,7 +155,6 @@ export function DashboardView({
       </section>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        {/* 미준수 상위 근거 */}
         <section aria-labelledby="cmp-top-title" className="flex flex-col gap-4">
           <SectionTitle id="cmp-top-title" title={t('topTitle')} lead={t('topLead')} />
           {data.topGrounds.length === 0 ? (
@@ -212,7 +203,6 @@ export function DashboardView({
         </section>
 
         <div className="flex flex-col gap-8">
-          {/* 만료 임박 예외 */}
           <section aria-labelledby="cmp-exp-title" className="flex flex-col gap-3">
             <SectionTitle
               id="cmp-exp-title"
@@ -263,7 +253,6 @@ export function DashboardView({
             )}
           </section>
 
-          {/* 기한 지난 시정 조치 */}
           <section aria-labelledby="cmp-act-title" className="flex flex-col gap-3">
             <SectionTitle
               id="cmp-act-title"
@@ -392,7 +381,6 @@ function Empty({ children }: { children: ReactNode }) {
   )
 }
 
-/** 부문 하나의 등급 띠: 조각마다 그 등급 목록으로 가는 링크, 숫자는 글로도 보인다 */
 function GradeBand({
   label,
   grades,
@@ -435,7 +423,7 @@ function GradeBand({
               )}
               style={{ flexGrow: grades[g], flexBasis: 0 }}
             >
-              {/* 보이는 숫자 대신 읽을 문장(aria-label을 쓰면 보이는 글자와 이름이 어긋난다) */}
+              {/* aria-label을 쓰면 보이는 글자와 이름이 어긋나 읽을 문장을 따로 둔다 */}
               <span aria-hidden className="tabular-nums">
                 {grades[g]}
               </span>

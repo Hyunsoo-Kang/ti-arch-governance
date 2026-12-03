@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl'
 import { Button } from './button'
 import { StatusScreen } from './status-screen'
 
-/** 없는 화면(404) */
 export function NotFoundScreen({ fullHeight = false }: { fullHeight?: boolean }) {
   const t = useTranslations('systemPages')
   return (

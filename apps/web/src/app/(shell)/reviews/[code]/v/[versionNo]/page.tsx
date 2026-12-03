@@ -6,7 +6,7 @@ import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../../../admin/admin-heading'
 import { getMe } from '../../../../me'
 
-/** 리뷰 버전 주소(005 FR-032): `REV-…@vN` 인용이 가리키는 그 버전 */
+/** `REV-…@vN` 인용이 가리키는 그 버전 */
 export default async function ReviewVersionPage({
   params,
 }: {

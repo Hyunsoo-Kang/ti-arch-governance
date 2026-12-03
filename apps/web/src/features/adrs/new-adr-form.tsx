@@ -17,9 +17,7 @@ type Area = 'AA' | 'TA' | 'DA'
 type Scope = { kind: 'common' } | { kind: 'divisions'; codes: ScopeCode[] }
 const AREAS: readonly Area[] = ['AA', 'TA', 'DA']
 
-/**
- * 새 ADR(004 FR-001, ADR-0021): 아키텍트는 쓸 수 있는 영역·범위에서, 공통개발·수행팀은 소속 범위에서 제안으로 만든다.
- */
+/** 아키텍트는 쓸 수 있는 영역·범위에서, 공통개발·수행팀은 소속 범위에서 제안으로 만든다(ADR-0021) */
 export function NewAdrForm({
   writable: architect,
   proposer,
@@ -29,7 +27,7 @@ export function NewAdrForm({
   writable: Partial<Record<Area, { common: boolean; divisions: ScopeCode[] }>>
   proposer: { common: boolean; divisions: ScopeCode[] } | null
   divisions: DivisionOption[]
-  /** 012 FR-008: 프로젝트 허브에서 왔을 때 미리 고른 프로젝트(`{부문}/{코드}`) */
+  /** 프로젝트 허브에서 왔을 때 미리 고른 프로젝트(`{부문}/{코드}`) */
   initialProject?: string | null
 }) {
   const t = useTranslations('adrs.new')

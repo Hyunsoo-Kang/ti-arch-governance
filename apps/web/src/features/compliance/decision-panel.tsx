@@ -20,9 +20,8 @@ type Stage = Schemas['CmpStageProgressDto']
 const REASON_MIN = 10
 
 /**
- * 평가 결재 구역(006 FR-028·FR-029): 진행 레일 + (평가 담당) 단계 결재자 바꾸기·철회 + (결재 차례) 결정 패널.
- * 결재 동작은 결재 중인 최신 버전에 건다. 마지막 단계 승인이 기준선 대조 변화로 막히면(409 assessment-stale)
- * 결재가 평가 담당에게 돌아가므로, 그 안내는 결정 패널이 사라진 뒤에도 이 구역에 남는다.
+ * 결재 동작은 결재 중인 최신 버전에 건다. 마지막 단계 승인이 409 assessment-stale로 막히면 결재가
+ * 평가 담당에게 돌아가므로, 그 안내는 결정 패널이 사라진 뒤에도 이 구역에 남는다.
  */
 export function AssessmentApproval({ detail }: { detail: Detail }) {
   const t = useTranslations('compliance.detail.rail')
@@ -112,10 +111,6 @@ function StaleNotice({ onRefresh }: { onRefresh: () => void }) {
   )
 }
 
-/**
- * 현재 단계 결정 패널(006 FR-028): 결재 차례인 사람에게만 보인다. 반려는 사유 10자 이상.
- * 해결 안 된 댓글이 있으면 확인 후 승인한다.
- */
 function DecisionPanel({
   code,
   versionNo,

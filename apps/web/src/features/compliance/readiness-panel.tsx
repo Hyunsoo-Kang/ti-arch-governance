@@ -19,7 +19,6 @@ import { ScoreDial } from './score-dial'
 type ReadinessItem = Schemas['CmpReadinessItemDto']
 type Counts = Schemas['CountsDto']
 
-/** 문제 항목 키(K-3·B-1) */
 const keysOf = (item: ReadinessItem): string[] => item.itemKeys ?? []
 
 const COUNT_TONE: Record<Exclude<keyof Counts, 'total'>, string> = {
@@ -29,19 +28,15 @@ const COUNT_TONE: Record<Exclude<keyof Counts, 'total'>, string> = {
   na: 'bg-muted/40',
 }
 
-/**
- * 결재 요청 전 사전 검사(006 FR-027·FR-033): 막는 문제·참고 경고·준수율과 등급 미리보기·예외 결재자 요건.
- * 막는 문제가 없을 때만 결재 요청 대화상자를 연다.
- */
+/** 막는 문제가 없을 때만 결재 요청 대화상자를 연다 */
 export function ReadinessPanel({
   code,
   versionNo,
   etag,
 }: {
   code: string
-  /** 결재를 요청할(최신) 버전 */
   versionNo: number
-  /** 그 버전의 etag(보이는 버전이 최신일 때만) */
+  /** 보이는 버전이 최신일 때만 */
   etag?: string | undefined
 }) {
   const t = useTranslations('compliance.detail.readiness')
@@ -190,7 +185,6 @@ export function ReadinessPanel({
   )
 }
 
-/** 판정 분포 띠: 준수·예외 승인·미준수·해당 없음 */
 export function CountsBar({ counts, className }: { counts: Counts; className?: string }) {
   const t = useTranslations('compliance.detail.counts')
   const keys = ['compliant', 'exception', 'noncompliant', 'na'] as const

@@ -15,9 +15,6 @@ import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-but
 const REASON_MIN = 10
 const REASON_MAX = 2000
 
-/**
- * 보완 요청(T037, FR-011): 제출된 자가 점검을 사유(10자 이상)와 함께 자가 점검 담당에게 돌려보낸다.
- */
 export function ReturnDialog({
   code,
   versionNo,

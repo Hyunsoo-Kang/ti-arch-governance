@@ -5,10 +5,11 @@ import { USER_FILTERS, type UserFilter } from '@/features/users/user-filter'
 import { getMe } from '../../me'
 import { AdminForbidden, AdminHeading } from '../admin-heading'
 import { HERO } from '@/shared/ui/hero-images'
+import { firstParam } from '@/shared/lib/search-params'
 
 type Search = Promise<Record<string, string | string[] | undefined>>
 
-const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? ''
+const one = (value: string | string[] | undefined) => firstParam(value) ?? ''
 
 export default async function UsersPage({ searchParams }: { searchParams: Search }) {
   const [me, params, t] = await Promise.all([getMe(), searchParams, getTranslations('users')])

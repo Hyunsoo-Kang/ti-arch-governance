@@ -19,7 +19,6 @@ type LinkItem = Schemas['CmpLinkDto']
 
 const NOTE_MIN = 10
 const NOTE_MAX = 2000
-/** data-model ComplianceActionEvent.links 최대 */
 const LINKS_MAX = 5
 const URL_HINT = 'https://'
 const isUrl = (url: string) => /^https?:\/\/\S+$/.test(url.trim())
@@ -28,10 +27,6 @@ const cleanLinks = (links: LinkItem[]): LinkItem[] =>
     .filter((l) => isUrl(l.url))
     .map((l) => ({ name: l.name.trim() || l.url.trim().slice(0, 80), url: l.url.trim() }))
 
-/**
- * 시정 조치 전이(006 FR-035): 조치함(조치 담당자, 조치 내용 10자 이상 + 증빙 링크), 종결(의견 선택),
- * 다시 열기(사유 10자 이상). 응답의 `actionsDone`으로 평가의 시정 완료를 알린다.
- */
 export function ActionTransitionDialog({
   code,
   action,

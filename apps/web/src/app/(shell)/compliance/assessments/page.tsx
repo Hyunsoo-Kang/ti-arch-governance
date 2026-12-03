@@ -5,7 +5,6 @@ import { serverApi } from '@/shared/lib/api/server'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../admin/admin-heading'
 
-/** 컴플라이언스 평가 목록(006 FR-040) */
 export default async function ComplianceAssessmentsPage({
   searchParams,
 }: {

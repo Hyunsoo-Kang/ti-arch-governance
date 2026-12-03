@@ -20,7 +20,7 @@ import { ProjectSelect } from '@/shared/ui/project-select'
 import { type SystemRef, SystemCombobox } from '@/shared/ui/system-combobox'
 
 type DivisionCode = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'
-export interface GateOption {
+interface GateOption {
   id: string
   name: string
   description: string | null
@@ -33,7 +33,6 @@ type CycleChoice = { kind: 'existing'; id: string } | { kind: 'new' }
 /** "2027-01-01" 같은 날짜 → "2027.01" */
 const monthOf = (date: string | null) => (date ? formatYearMonth(date.slice(0, 7)) : '')
 
-/** 단계 하나: 왼쪽 레일의 역(번호 → 체크)과 카드. 앞 단계를 마치면 레일이 차오른다 */
 function Step({
   n,
   title,
@@ -101,7 +100,6 @@ function Step({
   )
 }
 
-/** 탑승권 모양 미리 보기: 고른 시스템 → 게이트를 노선처럼 잇고, 값이 바뀌면 굴러 들어온다 */
 function Ticket({
   system,
   cycle,
@@ -223,9 +221,7 @@ function Ticket({
   )
 }
 
-/**
- * 새 리뷰(005 FR-006·FR-007): 시스템 → 회차(고르기·새로 만들기) → 게이트. 같은 회차·게이트 리뷰가 있으면 그리로 안내한다.
- */
+/** 같은 회차·게이트 리뷰가 있으면 그리로 안내한다 */
 export function NewReviewForm({
   gates,
   systemDivisions,
@@ -236,7 +232,7 @@ export function NewReviewForm({
   gates: GateOption[]
   systemDivisions: { code: DivisionCode; name: string }[]
   initialSystem: SystemRef | null
-  /** 012 FR-008: 프로젝트 허브에서 왔을 때 미리 고른 프로젝트(`{부문}/{코드}`) */
+  /** 프로젝트 허브에서 왔을 때 미리 고른 프로젝트(`{부문}/{코드}`) */
   initialProject?: string | null
   tips: string[]
 }) {

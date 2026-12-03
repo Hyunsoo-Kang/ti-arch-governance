@@ -10,7 +10,6 @@ import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../../admin/admin-heading'
 import { getMe } from '../../../me'
 
-/** 시스템 게이트 현황(005 FR-033): 회차를 고르면 게이트마다 어디까지 왔는지 노선으로 보여 준다 */
 export default async function SystemGatesPage({
   params,
   searchParams,

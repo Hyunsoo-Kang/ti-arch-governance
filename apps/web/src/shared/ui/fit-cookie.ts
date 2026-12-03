@@ -6,7 +6,6 @@ export interface Fit {
   height: number | null
 }
 
-/** 쿠키 목록에서 표별 기억값을 읽는다(서버 레이아웃에서 호출) */
 export function fitsFromCookies(all: { name: string; value: string }[]): Record<string, Fit> {
   const fits: Record<string, Fit> = {}
   for (const { name, value } of all) {

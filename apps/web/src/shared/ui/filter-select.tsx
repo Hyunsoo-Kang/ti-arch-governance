@@ -2,7 +2,6 @@
 
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 
-/** 목록 툴바용 필터. 회원가입과 같은 표준 드롭다운(SpringDropdown)의 작은 크기다. */
 export function FilterSelect<V extends string>({
   label,
   value,

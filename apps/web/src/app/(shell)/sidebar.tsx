@@ -141,7 +141,7 @@ export function Brand({ collapsed = false }: { collapsed?: boolean }) {
   )
 }
 
-export interface SidebarAction {
+interface SidebarAction {
   href: string
   label: string
   /** 이 경로 아래에서 우선 보이는 동작(없으면 기본) */

@@ -12,7 +12,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 
-export type AdrDisplayStatus =
+type AdrDisplayStatus =
   | 'draft'
   | 'in_review'
   | 'approved'
@@ -35,7 +35,7 @@ const META: Record<AdrDisplayStatus, { icon: LucideIcon; tone: string }> = {
   superseded_by: { icon: GitBranch, tone: 'text-st-superseded' },
 }
 
-/** ADR 상태(제안·대체됨 포함). 색만으로 구분하지 않게 아이콘·글자를 함께 쓴다 */
+/** 색만으로 구분하지 않게 아이콘·글자를 함께 쓴다 */
 export function AdrStatusBadge({
   status,
   supersededBy,

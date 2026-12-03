@@ -25,7 +25,7 @@ const TYPE_TONE: Record<string, string> = {
   ADR: 'bg-st-review/12 text-st-review',
 }
 
-/** 근거 선택기(005 FR-010): 승인된 원칙·기준선·ADR. 이 시스템을 다룬 ADR을 맨 위에 보여 준다 */
+/** 이 시스템을 다룬 ADR을 맨 위에 보여 준다 */
 export function ReviewGroundsPicker({
   systemId,
   value,

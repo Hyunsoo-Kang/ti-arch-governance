@@ -20,7 +20,7 @@ import { SkeletonList } from '@/shared/ui/skeleton'
 type Comment = Schemas['CommentDto']
 const BODY_MAX = 4000
 
-export function commentsKey(code: string, versionNo: number) {
+function commentsKey(code: string, versionNo: number) {
   return ['comments', code, versionNo] as const
 }
 
@@ -163,7 +163,7 @@ export function CommentThread({
   canWrite: boolean
   /** 대상 선택의 "전체" 이름(기본: 기준선 전체) */
   anchorAllLabel?: string
-  /** 댓글을 달 수 있는 위치(예: 기준선 항목). 주면 작성 시 대상을 고를 수 있다(B9) */
+  /** 댓글을 달 수 있는 위치(예: 기준선 항목). 주면 작성 시 대상을 고를 수 있다 */
   anchors?: { value: string; label: string }[]
 }) {
   const t = useTranslations('comments')

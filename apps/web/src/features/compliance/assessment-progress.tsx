@@ -8,10 +8,7 @@ import { ApprovalRail } from './approval-rail'
 import { GradeBadge, StageBadge } from './detail-badges'
 import { ScoreDial } from './score-dial'
 
-/**
- * 영업용 결과 화면(006 FR-041): 상태·등급·준수율·결재 진행·시정 조치 수만. 항목 응답·판정 의견·예외 사유·
- * 시정 조치 내용·증빙·댓글은 응답에 없다.
- */
+/** 영업용: 항목 응답·판정 의견·예외 사유·시정 조치 내용·증빙·댓글은 응답에 없다 */
 export async function AssessmentProgressView({ detail }: { detail: Schemas['AssessmentDetailDto'] }) {
   const t = await getTranslations('compliance.detail')
   const open = detail.actionCounts.open

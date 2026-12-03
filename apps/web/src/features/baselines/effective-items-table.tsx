@@ -11,13 +11,9 @@ import { stagger } from '@/shared/ui/record'
 import { useTechnologyDecisionCounts } from '@/shared/ui/technology-decisions'
 import { LEVEL_META, LEVELS, type Level, LevelBadge } from './level-badge'
 import { SpecChips, visibleRelations } from './relation-list'
+import { daysFromKstToday } from '@/shared/lib/datetime'
 
 type Item = Schemas['ItemDto']
-
-function daysUntil(date: string): number {
-  const today = new Date(new Date().getTime() + 9 * 3_600_000).toISOString().slice(0, 10)
-  return Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000)
-}
 
 function CopyButton({ text, label }: { text: string; label: string }) {
   const t = useTranslations('baselines.detail')
@@ -51,10 +47,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 const ROW =
   'grid grid-cols-[2.25rem_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 md:grid-cols-[2.75rem_minmax(0,1.5fr)_6.5rem_7.5rem_minmax(0,1fr)_4rem] md:gap-x-4'
 
-/**
- * 채택 수준 범례 겸 거르개: 다섯 수준을 한 띠에 늘어놓고, 칸마다 아이콘·이름·개수·비율 막대.
- * 항목이 하나여도 빈 수준이 옅게 남아 "무엇이 없는지"까지 읽힌다. 누르면 그 수준만 본다.
- */
+/** 항목이 하나여도 빈 수준이 옅게 남아 "무엇이 없는지"까지 읽힌다 */
 function AdoptionMix({
   items,
   active,
@@ -178,10 +171,7 @@ function RelationChips({
   )
 }
 
-/**
- * 기준 항목 매트릭스(FR-019·FR-022): 채택 수준 범례(누르면 거름) + 카테고리별 묶음 표.
- * 항목마다 수준 알약·버전 범위·관계 칩·결정 수·인용 복사. 자기 항목은 `#item-n` 앵커를 둔다.
- */
+/** 자기 항목은 `#item-n` 앵커를 둔다 */
 export function EffectiveItemsTable({ items }: { items: Item[] }) {
   const t = useTranslations('baselines.detail')
   const tl = useTranslations('baselines.levels')
@@ -205,7 +195,7 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
   const scoped = ownOnly ? items.filter((i) => i.origin !== 'inherited') : items
   const pickedLevel = level && scoped.some((i) => i.level === level) ? level : null
   const shown = pickedLevel ? scoped.filter((i) => i.level === pickedLevel) : scoped
-  // 대분류 > 소분류로 묶는다(FR-036). 같은 대분류의 소분류는 붙여 둔다.
+  // 같은 대분류의 소분류는 붙여 둔다
   const firstOfParent = new Map<string, number>()
   shown.forEach((item, index) => {
     const key = item.category.parent?.id ?? item.category.id
@@ -373,7 +363,7 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
                             {item.sunsetOn} ·{' '}
                             {item.sunsetPassed
                               ? t('sunsetPassed')
-                              : t('sunsetIn', { days: daysUntil(item.sunsetOn) })}
+                              : t('sunsetIn', { days: daysFromKstToday(item.sunsetOn) })}
                           </span>
                         ) : null}
                       </span>

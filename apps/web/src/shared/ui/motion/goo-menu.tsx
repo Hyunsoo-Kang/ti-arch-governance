@@ -21,7 +21,7 @@ import { cn } from '@/shared/lib/cn'
 import { bubbleOffsets, type GooCorner, nearestCorner } from './goo-geometry'
 import { spring, useSpringLoop } from './spring'
 
-export interface GooMenuItem {
+interface GooMenuItem {
   key: string
   label: string
   icon: ReactNode
@@ -515,7 +515,6 @@ export const GooMenu = forwardRef<
           className={cn('absolute top-0 flex items-center justify-center', right ? 'right-0' : 'left-0')}
           style={{ width: BUTTON, height: BUTTON }}
         >
-          {/* 닫힘: AI 반짝임, 열림: 닫기(X). 회전하며 바뀐다 */}
           <Sparkles
             className={cn(
               'absolute size-6 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none',

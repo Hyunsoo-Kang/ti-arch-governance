@@ -5,7 +5,7 @@ import { HERO } from '@/shared/ui/hero-images'
 import { getMe } from '../../me'
 import { AdminForbidden, AdminHeading } from '../admin-heading'
 
-/** 평가표 관리(T076): 항목·등급 기준값·결재선 틀·버전 이력. 할 일 링크는 `?template=<id>`로 들어온다 */
+/** 할 일 링크는 `?template=<id>`로 들어온다 */
 export default async function ComplianceTemplatesPage({
   searchParams,
 }: {

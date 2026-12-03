@@ -50,7 +50,7 @@ function diff(prev: string, next: string): { start: number; removed: number; ins
   return { start, removed: prev.length - start - tail, inserted: next.slice(start, next.length - tail) }
 }
 
-export type SpringyInputProps = Omit<ComponentProps<'input'>, 'ref' | 'size'> & {
+type SpringyInputProps = Omit<ComponentProps<'input'>, 'ref' | 'size'> & {
   label: string
   error?: string | undefined
   hint?: string | undefined

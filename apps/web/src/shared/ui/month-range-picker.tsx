@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 
 /** 연-월 문자열(YYYY-MM). 비어 있으면 '' */
-export type YearMonth = string
+type YearMonth = string
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const ym = (year: number, month: number): YearMonth => `${year}-${pad(month)}`
@@ -28,10 +28,6 @@ function plus(value: YearMonth, months: number): YearMonth {
   return ym(Math.floor(index / 12), (index % 12) + 1)
 }
 
-/**
- * 월 범위 달력: 시작 월을 누르고 끝 월을 누른다. 마우스를 올리면 범위가 미리 칠해지고, 해를 넘기면 판이 미끄러진다.
- * 값은 연-월(YYYY-MM) 문자열이며 끝 월은 비워 둘 수 있다.
- */
 export function MonthRangePicker({
   label,
   start,

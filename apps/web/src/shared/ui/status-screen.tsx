@@ -2,10 +2,6 @@ import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { DotSphere } from './motion/dot-sphere'
 
-/**
- * 오류·접근 거부·없는 화면 공통 틀: 왼쪽 점 구(글자를 쓰는 애니메이션), 오른쪽 코드·제목·설명·다음 행동.
- * 좁은 화면에서는 위아래로 쌓인다.
- */
 export function StatusScreen({
   sphereText,
   sphereLabel,

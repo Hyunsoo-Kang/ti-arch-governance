@@ -30,14 +30,12 @@ const STAGE: Record<AssessmentStage, { icon: LucideIcon; tone: string }> = {
   discarded: { icon: Archive, tone: 'text-st-deprecated' },
 }
 
-/** 등급 색(다이얼·배지 공용) */
 export const GRADE_TONE: Record<Grade, string> = {
   compliant: 'text-st-accepted',
   partial: 'text-st-needs',
   noncompliant: 'text-st-rejected',
 }
 
-/** 판정 색: 채움 배경 */
 export const JUDGMENT_TONE: Record<JudgmentValue, string> = {
   compliant: 'bg-st-accepted text-white',
   noncompliant: 'bg-st-rejected text-white',
@@ -50,7 +48,6 @@ const badge =
 
 const isStage = (value: string): value is AssessmentStage => value in STAGE
 
-/** 평가 버전 상태(작성 중·판정 중·결재 중·승인·예외 승인·반려·대체됨·폐기) */
 export function StageBadge({ stage, className }: { stage: string; className?: string }) {
   const t = useTranslations('compliance.detail.stage')
   if (!isStage(stage)) return <span className={cn(badge, 'text-muted', className)}>{stage}</span>
@@ -63,7 +60,6 @@ export function StageBadge({ stage, className }: { stage: string; className?: st
   )
 }
 
-/** 등급(준수·부분 준수·미준수). 없으면 "등급 없음" */
 export function GradeBadge({ grade, className }: { grade: Grade | null; className?: string }) {
   const t = useTranslations('compliance.detail.grade')
   if (!grade)
@@ -75,7 +71,3 @@ export function GradeBadge({ grade, className }: { grade: Grade | null; classNam
     )
   return <span className={cn(badge, 'font-bold', GRADE_TONE[grade], className)}>{t(grade)}</span>
 }
-
-/** 천분율 → "87.5%" */
-export const rateText = (rate: number | null | undefined): string =>
-  rate === null || rate === undefined ? '—' : `${(rate / 10).toFixed(1)}%`

@@ -7,7 +7,6 @@ import type { Schemas } from '@tig/api-client'
 import { serverApi } from '@/shared/lib/api/server'
 import { cn } from '@/shared/lib/cn'
 
-/** ADR 버전 비교(004 FR-018): 항목마다 이전·이후 글을 줄 단위로 대조한다 */
 export default async function AdrComparePage({
   params,
   searchParams,
