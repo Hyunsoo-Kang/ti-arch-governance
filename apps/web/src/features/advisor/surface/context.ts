@@ -24,7 +24,7 @@ export function useSurface(): SurfaceEnv {
 }
 
 /** 제목 깊이: Section 안에 들어갈 때마다 하나씩 내려간다(h2 → h3 → h4) */
-export interface Outline {
+interface Outline {
   level: 2 | 3 | 4
   inSection: boolean
 }

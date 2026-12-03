@@ -5,12 +5,12 @@ import { BadgeCheck, ChevronDown, Scale } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 
-export type ScopeJudgment = Schemas['ScopeJudgmentDto']
+type ScopeJudgment = Schemas['ScopeJudgmentDto']
 
 const pct = (v: number) => Math.round(v * 100)
 
 /** 신뢰도 한 줄: 이름·백분율·막대(0.9 이상 초록, 0.6 이상 호박, 그 아래 회색) */
-export function ConfidenceBar({ label, value, detail }: { label: string; value: number; detail?: string }) {
+function ConfidenceBar({ label, value, detail }: { label: string; value: number; detail?: string }) {
   const tone = value >= 0.9 ? 'bg-st-accepted' : value >= 0.6 ? 'bg-st-waiver' : 'bg-muted'
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
@@ -30,7 +30,7 @@ export function ConfidenceBar({ label, value, detail }: { label: string; value: 
 }
 
 /** 판정 세부: 부문·프로젝트·영역 신뢰도와 판정 모델 */
-export function ScopeJudgmentDetail({
+function ScopeJudgmentDetail({
   judgment,
   divisionName,
   projectLabel,

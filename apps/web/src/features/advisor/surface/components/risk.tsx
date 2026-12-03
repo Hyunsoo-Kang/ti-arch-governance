@@ -10,7 +10,6 @@ import { useOutline, useSurface } from '../context'
 
 const LEVEL = { high: 3, medium: 2, low: 1 } as const
 
-/** 확신도: 막대 셋 + 글자 */
 function Confidence({ value }: { value: SurfaceClaim['confidence'] }) {
   const t = useTranslations('advisor.claim.confidence')
   const n = LEVEL[value]

@@ -86,15 +86,12 @@ export function ProjectDetail({
   )
 }
 
-/* ───────────────────────── 머리: 단계 진행 + 건강 이유 ───────────────────────── */
-
 function HubHeader({ overview }: { overview: Overview }) {
   const { project, health } = overview
   const closed = project.status === 'closed'
   return (
     <header className="m-fade-up flex flex-col gap-4" style={stagger(0)}>
       <div className="flex flex-wrap items-center gap-2">
-        {/* 머리 배지 셋은 같은 높이(h-6)·글자(text-xs) */}
         <span className="inline-flex h-6 items-center rounded-md bg-surface-2 px-2.5 font-mono text-xs font-bold">
           {project.division}/{project.code}
         </span>
@@ -168,7 +165,6 @@ function PhaseStepper({ phase, closed }: { phase: string; closed: boolean }) {
 const stepState = (i: number, at: number) => (i < at ? 'done' : i === at ? 'current' : 'next')
 const refChip =
   'inline-flex h-5 items-center rounded-md bg-background/80 px-1.5 font-mono text-[11px] text-foreground'
-/** 배지 크기 두 가지: 머리(h-6·text-xs), 목록 줄 안(h-5·11px) */
 const HEAD_PILL = 'h-6 px-2.5 py-0 text-xs'
 const ROW_PILL = 'h-5 px-2 py-0 text-[11px]'
 
@@ -251,8 +247,6 @@ function HealthReasons({ overview }: { overview: Overview }) {
     </section>
   )
 }
-
-/* ───────────────────────── 게이트 진행 ───────────────────────── */
 
 const GATE_META: Record<string, { icon: LucideIcon; tone: string; node: string }> = {
   passed: { icon: CheckCircle2, tone: 'text-st-accepted', node: 'bg-st-accepted text-white' },
@@ -377,8 +371,6 @@ function GatesSection({ overview }: { overview: Overview }) {
   )
 }
 
-/* ───────────────────────── 결정(ADR) ───────────────────────── */
-
 const DECISION_BAR: { key: keyof Overview['decisions']['counts']; tone: string }[] = [
   { key: 'approved', tone: 'bg-st-accepted' },
   { key: 'in_review', tone: 'bg-st-review' },
@@ -474,8 +466,6 @@ function DecisionsSection({ overview, projectKey }: { overview: Overview; projec
   )
 }
 
-/* ───────────────────────── 기술 기준 적합성 ───────────────────────── */
-
 const LEVEL_META: Record<string, { icon: LucideIcon; tone: string; tint: string }> = {
   standard: { icon: CheckCircle2, tone: 'text-st-accepted', tint: '' },
   allowed: { icon: CircleCheck, tone: 'text-st-review', tint: '' },
@@ -563,8 +553,6 @@ function TechSection({ overview }: { overview: Overview }) {
     </section>
   )
 }
-
-/* ───────────────────────── 컴플라이언스 ───────────────────────── */
 
 const GRADE_BAR = [
   { key: 'compliant', tone: 'bg-st-accepted' },
@@ -724,8 +712,6 @@ function ComplianceSection({ overview }: { overview: Overview }) {
   )
 }
 
-/* ───────────────────────── AI 권고 ───────────────────────── */
-
 function AiSection({ overview }: { overview: Overview }) {
   const t = useTranslations('projects.detail')
   const { ai } = overview
@@ -756,8 +742,6 @@ function AiSection({ overview }: { overview: Overview }) {
     </section>
   )
 }
-
-/* ───────────────────────── 활동 ───────────────────────── */
 
 const ACTIVITY_DOT: Record<string, string> = {
   adr_created: 'bg-st-draft',
@@ -819,8 +803,6 @@ function ActivitySection({ overview }: { overview: Overview }) {
     </section>
   )
 }
-
-/* ───────────────────────── 옆 칸 ───────────────────────── */
 
 function SideRow({ label, children }: { label: string; children: ReactNode }) {
   return (

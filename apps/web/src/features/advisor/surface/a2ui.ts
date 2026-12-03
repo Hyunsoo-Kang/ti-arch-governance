@@ -8,15 +8,15 @@ export type SurfaceClaim = SurfaceData['claims'][string]
 export type SurfaceSection = SurfaceClaim['section']
 export type ActionName = Schemas['SurfaceActionEventDto']['name']
 export type ActionContext = NonNullable<Schemas['SurfaceActionEventDto']['context']>
-export type Binding = string | Schemas['PathBindingDto'] | undefined
+type Binding = string | Schemas['PathBindingDto'] | undefined
 
 export const CATALOG_ID = 'https://tig.local/a2ui/governance/v1'
 /** 렌더러가 아는 카탈로그 큰 판. 모르는 판이면 기본 보기로 돌린다 */
-export const CATALOG_MAJOR = '1'
+const CATALOG_MAJOR = '1'
 /** 서버 한도와 같은 깊이. 서버가 이미 걸렀지만 렌더러가 무한히 내려가지 않게 */
 const MAX_DEPTH = 8
 
-export const COMPONENTS: ReadonlySet<ComponentName> = new Set<ComponentName>([
+const COMPONENTS: ReadonlySet<ComponentName> = new Set<ComponentName>([
   'Column',
   'Row',
   'Tabs',
@@ -164,7 +164,6 @@ export function claimKeysIn(node: SurfaceNode): string[] {
   return [...own, ...node.children.flatMap(claimKeysIn)]
 }
 
-/** 하위 트리 안에 주어진 컴포넌트가 있는지 */
 export function contains(node: SurfaceNode | null, name: ComponentName): boolean {
   if (!node) return false
   return node.component.component === name || node.children.some((child) => contains(child, name))

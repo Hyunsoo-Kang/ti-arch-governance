@@ -298,7 +298,6 @@ export function SettingsForm({
                 )}
               </Field>
 
-              {/* 기본 → 대체로 이어지는 경로 */}
               <div className="flex items-center gap-2 py-1 text-xs font-bold text-muted">
                 <span aria-hidden className="grid size-6 place-items-center rounded-full bg-surface-2">
                   <CornerDownRight className="size-3.5" />

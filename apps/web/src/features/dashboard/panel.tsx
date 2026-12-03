@@ -75,11 +75,10 @@ export function EmptyNote({ children }: { children: ReactNode }) {
   )
 }
 
-/** 줄 목록 스켈레톤(대기열·피드) */
-export function RowsSkeleton({ rows = 4 }: { rows?: number }) {
+export function RowsSkeleton() {
   return (
     <ul aria-hidden className="grid gap-1.5">
-      {Array.from({ length: rows }, (_, i) => (
+      {Array.from({ length: 5 }, (_, i) => (
         <li key={i} className="flex items-center gap-3 rounded-lg bg-background px-3 py-3">
           <Skeleton className="size-2 rounded-full" />
           <span className="flex min-w-0 flex-1 flex-col gap-2">

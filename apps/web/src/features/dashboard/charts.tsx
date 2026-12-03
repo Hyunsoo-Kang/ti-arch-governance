@@ -71,12 +71,10 @@ export interface Segment {
 export function StackedBar({
   segments,
   label,
-  className,
   delay = 0,
 }: {
   segments: readonly Segment[]
   label: string
-  className?: string
   delay?: number
 }) {
   const total = segments.reduce((n, s) => n + s.value, 0)
@@ -84,7 +82,7 @@ export function StackedBar({
     <div
       role="img"
       aria-label={label}
-      className={cn('flex h-2.5 w-full overflow-hidden rounded-full bg-surface-2', className)}
+      className="flex h-2.5 w-full overflow-hidden rounded-full bg-surface-2"
     >
       {total > 0 ? (
         <span className="m-grow-x flex size-full gap-px" style={{ '--d': `${delay}ms` } as CSSProperties}>
@@ -103,24 +101,19 @@ export function StackedBar({
   )
 }
 
-/** 세로 막대 몇 개(영역별 대기 건수 등). 이름은 범례·aria-label로 */
+/** 세로 막대와 그 아래 짧은 이름(코드, 장식 — 읽기는 label) */
 export function MiniBars({
   values,
   label,
-  className,
   delay = 0,
-  showKeys = false,
 }: {
   values: readonly { key: string; value: number; fill: string }[]
   label: string
-  className?: string
   delay?: number
-  /** 막대 아래 짧은 이름(코드)을 함께 적는다(장식, 읽기는 label) */
-  showKeys?: boolean
 }) {
   const max = Math.max(1, ...values.map((v) => v.value))
   return (
-    <div role="img" aria-label={label} className={cn('flex flex-col gap-0.5', className)}>
+    <div role="img" aria-label={label} className="flex flex-col gap-0.5">
       <span className="flex h-6 items-end gap-1">
         {values.map((v, i) => (
           <span key={v.key} className="flex h-full flex-1 items-end rounded-sm bg-surface-2">
@@ -136,26 +129,21 @@ export function MiniBars({
           </span>
         ))}
       </span>
-      {showKeys ? (
-        <span aria-hidden className="flex gap-1 font-mono text-[9px] font-bold text-muted">
-          {values.map((v) => (
-            <span key={v.key} className="flex-1 text-center">
-              {v.key}
-            </span>
-          ))}
-        </span>
-      ) : null}
+      <span aria-hidden className="flex gap-1 font-mono text-[9px] font-bold text-muted">
+        {values.map((v) => (
+          <span key={v.key} className="flex-1 text-center">
+            {v.key}
+          </span>
+        ))}
+      </span>
     </div>
   )
 }
 
-/** 0~1 비율 막대(계기) */
-export function Meter({ ratio, fill, className }: { ratio: number; fill: string; className?: string }) {
+/** 0~1 비율 막대 */
+export function Meter({ ratio, fill }: { ratio: number; fill: string }) {
   return (
-    <span
-      aria-hidden
-      className={cn('block h-1.5 w-full overflow-hidden rounded-full bg-surface-2', className)}
-    >
+    <span aria-hidden className="block h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
       <span
         className={cn('m-grow-x block h-full rounded-full', fill)}
         style={{ width: `${Math.max(0, Math.min(1, ratio)) * 100}%` }}

@@ -8,7 +8,6 @@ import { AdminHeading } from '../../admin/admin-heading'
 import { getMe } from '../../me'
 import { manageableDivisions } from '../manageable'
 
-/** 프로젝트 허브(012 US2) */
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, api, me, t] = await Promise.all([params, serverApi(), getMe(), getTranslations('projects')])
   const [{ data: overview }, { data: divisions }] = await Promise.all([

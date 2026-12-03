@@ -18,7 +18,7 @@ import { WidgetError } from './panel'
 import { type DashboardScope, withDivision } from './scope'
 
 /** 상태 → 채우기 색(배지·현황판과 같은 상태 색) */
-export const STATUS_FILL: Record<string, string> = {
+const STATUS_FILL: Record<string, string> = {
   proposal: 'bg-st-waiver',
   draft: 'bg-st-draft',
   self_submitted: 'bg-st-needs',

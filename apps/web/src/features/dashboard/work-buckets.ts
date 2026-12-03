@@ -7,10 +7,9 @@ export const BUCKETS = ['overdue', 'soon', 'turn', 'watch'] as const
 export type Bucket = (typeof BUCKETS)[number]
 
 /** 영역 코드: 원칙·기준선·ADR·리뷰·컴플라이언스, 그 밖(역할 요청 등)은 SYS */
-export const DOMAINS = ['PRN', 'BSL', 'ADR', 'REV', 'CMP', 'SYS'] as const
-export type Domain = (typeof DOMAINS)[number]
+export type Domain = 'PRN' | 'BSL' | 'ADR' | 'REV' | 'CMP' | 'SYS'
 
-export type Sla =
+type Sla =
   | { kind: 'late'; days: number }
   | { kind: 'today' }
   | { kind: 'due'; days: number }
@@ -45,7 +44,7 @@ export interface QueueRow {
 }
 
 /** 이 날수 안에 기한이 오면 "임박" */
-export const SOON_DAYS = 7
+const SOON_DAYS = 7
 const DAY_MS = 86_400_000
 const KST_OFFSET_MS = 9 * 3_600_000
 
@@ -77,6 +76,11 @@ export function kstDay(ms: number): number {
   return Math.floor((ms + KST_OFFSET_MS) / DAY_MS)
 }
 
+/** 그날 KST 자정(ms) */
+export function kstMidnight(ms: number): number {
+  return kstDay(ms) * DAY_MS - KST_OFFSET_MS
+}
+
 /** KST 날짜(YYYY-MM-DD)까지 남은 날(오늘 0, 지났으면 음수) */
 export function daysUntil(day: string, now: number): number {
   return kstDay(Date.parse(`${day.slice(0, 10)}T00:00:00+09:00`)) - kstDay(now)
@@ -99,7 +103,7 @@ export function slaOf(item: Pick<WorkItemLike, 'dueAt' | 'createdAt'>, now: numb
   return waited <= 0 ? { kind: 'new' } : { kind: 'waiting', days: waited }
 }
 
-export function bucketOf(item: WorkItemLike, sla: Sla): Bucket {
+function bucketOf(item: WorkItemLike, sla: Sla): Bucket {
   if (sla.kind === 'late') return 'overdue'
   if (sla.kind === 'today' || (sla.kind === 'due' && sla.days <= SOON_DAYS)) return 'soon'
   if (TURN_KINDS.has(item.kind) || TURN_SUFFIX.test(item.kind)) return 'turn'

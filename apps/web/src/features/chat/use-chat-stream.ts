@@ -7,9 +7,9 @@ import { toApiError } from '@/shared/lib/api/problem'
 import { unwrap } from '@/shared/lib/api/unwrap'
 
 export type ChatTurn = Schemas['ChatTurnDto']
-export type ChatStep = Schemas['ChatStepDto']
+type ChatStep = Schemas['ChatStepDto']
 export type ContextChip = Schemas['ChatContextChipDto']
-export type ContextInput = Schemas['ChatContextInputDto']
+type ContextInput = Schemas['ChatContextInputDto']
 
 /** 화면에 그리는 질문 하나(흐르는 중이면 turn이 없다) */
 export interface LiveTurn {
@@ -48,7 +48,7 @@ function mergeStep(steps: ChatStep[], step: ChatStep): ChatStep[] {
 }
 
 /** SSE 본문에서 끝난 프레임을 떼어 낸다(남은 조각은 다음 읽기와 이어 붙인다) */
-export function takeFrames(buffer: string): { frames: { event: string; data: string }[]; rest: string } {
+function takeFrames(buffer: string): { frames: { event: string; data: string }[]; rest: string } {
   const parts = buffer.split('\n\n')
   const rest = parts.pop() ?? ''
   const frames = parts.flatMap((part) => {

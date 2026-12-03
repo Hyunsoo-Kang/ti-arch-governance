@@ -19,7 +19,7 @@ export interface ActionableDraft {
 }
 
 /** data-model PrincipleBodyV2 한도 */
-export const LIMITS = {
+const LIMITS = {
   statement: 300,
   problem: 1000,
   item: 300,
@@ -29,10 +29,10 @@ export const LIMITS = {
   impact: 600,
 } as const
 
-export type ListKey = 'benefits' | 'dos' | 'donts' | 'checks'
+type ListKey = 'benefits' | 'dos' | 'donts' | 'checks'
 /** 검토 요청에 필요한 구역(FR-002). 이름은 편집기 위쪽에서 따로 다룬다 */
 export const REQUIRED = ['statement', 'problem', 'benefits', 'dos', 'checks', 'impacts'] as const
-export type RequiredKey = (typeof REQUIRED)[number]
+type RequiredKey = (typeof REQUIRED)[number]
 
 const filled = (items: string[]) => items.some((item) => item.trim())
 

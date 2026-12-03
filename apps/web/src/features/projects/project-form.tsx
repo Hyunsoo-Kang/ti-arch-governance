@@ -83,14 +83,12 @@ export function ProjectForm({
   onOpenChange,
   divisions,
   project,
-  onSaved,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** 관리할 수 있는 부문(관리자는 전부, 아키텍트는 자기 부문) */
   divisions: ProjectDivisionOption[]
   project?: Project
-  onSaved?: (project: Project) => void
 }) {
   const t = useTranslations('projects.form')
   const problem = useProblemMessage()
@@ -162,7 +160,6 @@ export function ProjectForm({
       window.setTimeout(() => {
         setState('idle')
         onOpenChange(false)
-        onSaved?.(saved)
         if (!editing) router.push(`/projects/${saved.id}`)
         else router.refresh()
       }, 600)

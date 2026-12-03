@@ -7,10 +7,9 @@ import { spring, useSpringLoop } from '@/shared/ui/motion/spring'
 const NEAR_PX = 80
 
 /**
- * 흐르는 답을 따라 대화창이 부드럽게 내려간다(스프링 220·28). 내용 높이가 바뀔 때마다(말풍선이 한 줄씩 자랄 때) 바닥을 좇고,
- * 사용자가 위로 올려 읽는 중이면 멈췄다가 다시 바닥 근처로 오면 이어서 따라간다.
+ * 흐르는 답을 따라 대화창이 부드럽게 내려간다. 사용자가 위로 올려 읽는 중이면 멈췄다가
+ * 다시 바닥 근처로 오면 이어서 따라간다. `active`가 바뀌면(대화 목록 ↔ 대화) 다시 붙는다.
  */
-/** `active`가 바뀌면(대화 목록 ↔ 대화) 다시 붙는다 */
 export function useFollowBottom(
   box: RefObject<HTMLElement | null>,
   content: RefObject<HTMLElement | null>,

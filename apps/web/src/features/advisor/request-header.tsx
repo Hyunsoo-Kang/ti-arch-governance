@@ -39,7 +39,7 @@ export function formatClock(ms: number): string {
 }
 
 /** 가린 자리("[가림:전화]")를 작은 표로 바꿔 보인다. 원문 표기는 요구사항 패널에 그대로 있다 */
-export function MaskedText({ text }: { text: string }) {
+function MaskedText({ text }: { text: string }) {
   const t = useTranslations('advisor.request.header')
   return text.split(MASK).map((part, i) =>
     i % 2 === 1 ? (

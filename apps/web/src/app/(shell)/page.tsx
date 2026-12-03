@@ -22,20 +22,12 @@ import { OpsPanel, OpsSkeleton } from '@/features/dashboard/ops'
 import { Panel, RowsSkeleton } from '@/features/dashboard/panel'
 import { QueuePanel } from '@/features/dashboard/queue-panel'
 import type { DashboardScope } from '@/features/dashboard/scope'
-import { kstDay } from '@/features/dashboard/work-buckets'
+import { kstMidnight } from '@/features/dashboard/work-buckets'
 import { getMe } from './me'
 
 const DIVISIONS: readonly string[] = ['COMMON', 'FIN', 'AIR', 'LOG', 'MOB']
-const DAY_MS = 86_400_000
-const KST_OFFSET_MS = 9 * 3_600_000
 
-/**
- * 홈 = 거버넌스 운영 콘솔. 하늘·비행기 머리 띠(인사·소속·KST 시각·바로 만들기) 위에 핵심 지표 6칸을 걸치고,
- * 둘째 줄 대기열 | 컴플라이언스+다가오는 기한, 셋째 줄 영역 상태판 | 결정 기록+(관리자) 운영 지표.
- * 줄마다 왼쪽이 오른쪽 기둥 높이에 맞춰 늘어나 빈 칸이 남지 않는다.
- * 위젯마다 Suspense로 따로 흘려보내 느린 API 하나가 화면 전체를 붙잡지 않는다.
- * 상단 부문 선택(?division=)이 모든 위젯에 같이 걸린다.
- */
+/** 위젯마다 Suspense로 따로 흘려보내 느린 API 하나가 화면 전체를 붙잡지 않는다 */
 export default async function HomePage({
   searchParams,
 }: {
@@ -53,7 +45,7 @@ export default async function HomePage({
   // 서버 컴포넌트는 요청마다 한 번 그린다 — 기한·추이 계산의 기준 시각
   const now = Date.now()
   const scope: DashboardScope = { division, now }
-  const since = new Date(kstDay(now) * DAY_MS - KST_OFFSET_MS).toISOString()
+  const since = new Date(kstMidnight(now)).toISOString()
   const can = (p: string) => me.permissions.includes(p)
   const canUsers = can('users.manage')
   const canAudit = can('audit.read')
@@ -172,7 +164,7 @@ export default async function HomePage({
             className="xl:col-span-8"
             bodyClassName="flex flex-col"
           >
-            <Suspense fallback={<RowsSkeleton rows={5} />}>
+            <Suspense fallback={<RowsSkeleton />}>
               <QueuePanel scope={scope} />
             </Suspense>
           </Panel>

@@ -17,6 +17,7 @@ import { ListFooter } from '@/shared/ui/list-footer'
 import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
+import { RUNNING } from './request-header'
 import { UsageMeter } from './usage-meter'
 
 const STATUSES = ['all', 'completed', 'awaiting_scope', 'researching', 'failed'] as const
@@ -29,8 +30,6 @@ const STATUS_TONE: Record<string, { pill: string; dot: string }> = {
   canceled: { pill: 'bg-surface-2 text-muted', dot: 'bg-muted' },
 }
 const WORKING = { pill: 'bg-primary/10 text-primary', dot: 'bg-primary' }
-/** 아직 끝나지 않아 점이 퍼지는 상태 */
-const IN_FLIGHT = new Set(['queued', 'scoping', 'researching', 'verifying'])
 
 function StatusPill({ status, label }: { status: string; label: string }) {
   const tone = STATUS_TONE[status] ?? WORKING
@@ -42,7 +41,7 @@ function StatusPill({ status, label }: { status: string; label: string }) {
       )}
     >
       <span aria-hidden className="relative grid size-1.5 place-items-center">
-        {IN_FLIGHT.has(status) ? (
+        {RUNNING.has(status) ? (
           <span className={cn('m-ping absolute inset-0 rounded-full', tone.dot)} />
         ) : null}
         <span className={cn('relative size-1.5 rounded-full', tone.dot)} />

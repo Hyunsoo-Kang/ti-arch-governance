@@ -3,10 +3,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { type HealthLevel, PROJECT_PHASES, type ProjectPhase } from './project-filters'
 
-/**
- * 프로젝트 화면 공통 조각(012): 건강 점·배지, 단계 진행 막대, 기한 표시, 기간 진척.
- * 색만으로 구분하지 않는다: 건강은 아이콘·글자, 단계는 칸 수·글자를 함께 쓴다.
- */
+// 색만으로 구분하지 않는다: 건강은 아이콘·글자, 단계는 칸 수·글자를 함께 쓴다.
 
 export const HEALTH_META: Record<HealthLevel, { icon: LucideIcon; text: string; dot: string; tint: string }> =
   {
@@ -59,22 +56,12 @@ export function HealthBadge({ level, className }: { level: string; className?: s
 }
 
 /** 단계 진행 막대: 일곱 칸, 지난 단계는 채우고 지금 단계는 진하게. 화면 읽기는 "단계 설계(3/7)" */
-export function PhaseTrack({
-  phase,
-  closed = false,
-  showLabel = true,
-  className,
-}: {
-  phase: string
-  closed?: boolean
-  showLabel?: boolean
-  className?: string
-}) {
+export function PhaseTrack({ phase, closed = false }: { phase: string; closed?: boolean }) {
   const t = useTranslations('projects')
   const at = PROJECT_PHASES.indexOf(isPhase(phase) ? phase : 'planning')
   const label = t('phaseOf', { phase: t(`phase.${PROJECT_PHASES[at] ?? 'planning'}`), n: at + 1 })
   return (
-    <span className={cn('inline-flex min-w-0 items-center gap-2', className)}>
+    <span className="inline-flex min-w-0 items-center gap-2">
       <span role="img" aria-label={label} className="flex shrink-0 items-center gap-0.5">
         {PROJECT_PHASES.map((p, i) => (
           <span
@@ -88,17 +75,15 @@ export function PhaseTrack({
           />
         ))}
       </span>
-      {showLabel ? (
-        <span aria-hidden className="truncate text-xs font-bold text-foreground">
-          {t(`phase.${PROJECT_PHASES[at] ?? 'planning'}`)}
-        </span>
-      ) : null}
+      <span aria-hidden className="truncate text-xs font-bold text-foreground">
+        {t(`phase.${PROJECT_PHASES[at] ?? 'planning'}`)}
+      </span>
     </span>
   )
 }
 
 /** 남은 일수: D-n / D-day / n일 지남 */
-export function DueText({ daysLeft, className }: { daysLeft: number | null; className?: string }) {
+export function DueText({ daysLeft }: { daysLeft: number | null }) {
   const t = useTranslations('projects.due')
   if (daysLeft === null) return null
   return (
@@ -106,7 +91,6 @@ export function DueText({ daysLeft, className }: { daysLeft: number | null; clas
       className={cn(
         'font-mono text-xs font-bold whitespace-nowrap tabular-nums',
         daysLeft < 0 ? 'text-st-rejected' : daysLeft <= 14 ? 'text-st-needs' : 'text-muted',
-        className,
       )}
     >
       {daysLeft < 0
@@ -168,7 +152,6 @@ export function ProjectPeriod({ startsOn, endsOn }: { startsOn: string | null; e
   )
 }
 
-/** 건강 신호 한 줄 문구 */
 export function useSignalText() {
   const t = useTranslations('projects.signal')
   return (signal: { key: string; count: number }) =>

@@ -3,7 +3,7 @@ import type { Schemas } from '@tig/api-client'
 type Actionable = Schemas['PrincipleActionableDto']
 
 /** 실행형(`principle@2`) 구역을 글 한 칸씩 펼친 키. 비교·충돌 대화상자가 쓴다 */
-export const SECTION_KEYS = [
+const SECTION_KEYS = [
   'statement',
   'problem',
   'benefits',
@@ -16,7 +16,7 @@ export const SECTION_KEYS = [
   'technology',
   'cost',
 ] as const
-export type SectionKey = (typeof SECTION_KEYS)[number]
+type SectionKey = (typeof SECTION_KEYS)[number]
 
 /** 이전 형식 필드가 옮겨 가는 구역(010 data-model @1 → @2) */
 export const V1_FIELD_OF: Partial<Record<SectionKey, 'statement' | 'rationale' | 'implications'>> = {
@@ -57,7 +57,7 @@ export function isActionable(v: VersionLike): v is VersionLike & { actionable: A
 }
 
 /** 버전의 구역 글. 이전 형식은 대응 구역(서술→원칙, 근거→문제, 시사점→한다)에만 글이 있다 */
-export function sectionTexts(v: VersionLike): Partial<Record<SectionKey, string>> {
+function sectionTexts(v: VersionLike): Partial<Record<SectionKey, string>> {
   if (isActionable(v)) return v2Texts(v.actionable)
   return { statement: v.statement, problem: v.rationale, dos: v.implications }
 }

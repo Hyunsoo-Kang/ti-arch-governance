@@ -16,9 +16,10 @@ import { RingGauge } from './ring-gauge'
 import { type DashboardScope, formatRate, withDivision } from './scope'
 import { arrivals, daysUntil, toQueue } from './work-buckets'
 
-/**
- * 핵심 지표 한 칸: 이름, 굴러가는 큰 숫자, 보조 줄, 작은 그림. 칸 전체가 해당 목록으로 가는 링크다.
- */
+const TILE =
+  'group relative flex h-full min-h-[8.5rem] flex-col gap-1 overflow-hidden rounded-xl border bg-surface p-3.5 shadow-card transition-colors hover:border-primary'
+
+/** 핵심 지표 한 칸. 칸 전체가 해당 목록으로 가는 링크다 */
 function Tile({
   href,
   label,
@@ -37,10 +38,7 @@ function Tile({
   index: number
 }) {
   return (
-    <Link
-      href={href}
-      className="group relative flex h-full min-h-[8.5rem] flex-col gap-1 overflow-hidden rounded-xl border bg-surface p-3.5 shadow-card transition-colors hover:border-primary"
-    >
+    <Link href={href} className={TILE}>
       <span className="flex items-center gap-1.5 text-xs font-bold text-muted">
         <span aria-hidden className={cn('size-1.5 rounded-full bg-current', accent)} />
         {label}
@@ -68,15 +66,17 @@ export function TileSkeleton() {
   )
 }
 
-/** 점 띠: 건수만큼 점(최대 n개), 남는 자리는 빈 점 */
-function Dots({ count, max = 14, label }: { count: number; max?: number; label: string }) {
+const DOTS = 14
+
+/** 건수만큼 채운 점, 남는 자리는 빈 점 */
+function Dots({ count, label }: { count: number; label: string }) {
   return (
     <span role="img" aria-label={label} className="flex flex-wrap gap-1">
-      {Array.from({ length: max }, (_, i) => (
+      {Array.from({ length: DOTS }, (_, i) => (
         <span
           key={i}
           className={cn('size-2 rounded-full', i < count ? 'bg-current' : 'bg-surface-2')}
-          style={{ opacity: i < count ? 1 - (i / max) * 0.5 : 1 }}
+          style={{ opacity: i < count ? 1 - (i / DOTS) * 0.5 : 1 }}
         />
       ))}
     </span>
@@ -137,7 +137,6 @@ export async function PendingTile({ scope }: { scope: DashboardScope }) {
       chart={
         <MiniBars
           values={parts}
-          showKeys
           label={t('pendingBars', {
             parts: parts.map((p) => `${ta(p.key)} ${p.value}`).join(', '),
           })}
@@ -179,10 +178,7 @@ export async function RateTile({ scope }: { scope: DashboardScope }) {
   const rate = data?.averageRate ?? null
   const [whole, fraction] = formatRate(rate).split('.')
   return (
-    <Link
-      href={withDivision('/compliance', scope.division)}
-      className="group relative flex h-full min-h-[8.5rem] flex-col gap-1 overflow-hidden rounded-xl border bg-surface p-3.5 shadow-card transition-colors hover:border-primary"
-    >
+    <Link href={withDivision('/compliance', scope.division)} className={TILE}>
       <span className="flex items-center gap-1.5 text-xs font-bold text-muted">
         <span aria-hidden className="size-1.5 rounded-full bg-st-accepted" />
         {t('rate')}

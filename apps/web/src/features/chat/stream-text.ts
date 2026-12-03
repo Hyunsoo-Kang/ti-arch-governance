@@ -1,7 +1,7 @@
 // 흐르는 답 글을 블록·토큰으로 나누는 순수 함수(R2 인용 토큰 ⟦CODE@vN #n⟧, ⟦의견⟧).
 
-export const TOKEN_RE = /⟦([^⟦⟧]*)⟧/g
-export const OPINION = '의견'
+const TOKEN_RE = /⟦([^⟦⟧]*)⟧/g
+const OPINION = '의견'
 const FENCE_RE = /^\s*(```|~~~)/
 
 /** 아직 닫히지 않은 끝의 `⟦…`를 떼어 낸다 — 조각 경계에서 토큰이 날것으로 보이지 않게. */
@@ -11,7 +11,7 @@ export function holdBackPartialToken(text: string): string {
   return text.indexOf('⟧', open) === -1 ? text.slice(0, open) : text
 }
 
-export interface BlockSplit {
+interface BlockSplit {
   closed: string[]
   open: string | null
 }
@@ -44,7 +44,7 @@ export function splitBlocks(text: string, done: boolean): BlockSplit {
   return { closed: blocks, open }
 }
 
-export interface ExtractedTokens {
+interface ExtractedTokens {
   text: string
   refs: string[]
   opinion: boolean
@@ -82,7 +82,7 @@ export function stripTokens(text: string): string {
     .join('\n\n')
 }
 
-export interface StreamWord {
+interface StreamWord {
   /** 전체 순서(드러낼 차례) */
   i: number
   text: string
@@ -90,7 +90,7 @@ export interface StreamWord {
   kind: 'word' | 'ref' | 'opinion'
 }
 
-export interface StreamLine {
+interface StreamLine {
   key: string
   kind: 'heading' | 'paragraph' | 'list_item' | 'quote' | 'code'
   depth: number

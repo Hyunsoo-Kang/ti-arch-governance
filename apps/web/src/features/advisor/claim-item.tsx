@@ -150,7 +150,6 @@ export function CitationChips({
   )
 }
 
-/** "근거 없음" 표시(007과 같은 모양) */
 export function UngroundedBadge() {
   const t = useTranslations('advisor.claim')
   return (

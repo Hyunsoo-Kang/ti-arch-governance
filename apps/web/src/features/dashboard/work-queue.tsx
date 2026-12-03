@@ -11,7 +11,7 @@ import { BUCKETS, type Bucket, type Domain, type QueueRow, type SlaTone } from '
 type Filter = 'all' | Bucket
 const FILTERS: readonly Filter[] = ['all', ...BUCKETS]
 
-export const DOMAIN_FILL: Record<Domain, string> = {
+const DOMAIN_FILL: Record<Domain, string> = {
   PRN: 'bg-primary',
   BSL: 'bg-st-waiver',
   ADR: 'bg-st-superseded',

@@ -10,13 +10,12 @@ import { citationHref } from '@/shared/lib/citation-href'
 import { cn } from '@/shared/lib/cn'
 import { SupportTag } from '@/shared/ui/support-tag'
 
-export type ChatCitationView = Schemas['ChatCitationDto']
-export type ChatBlockView = Schemas['ChatBlockDto']
-export type ChatAnswerView = Schemas['ChatAnswerDto']
-export type TechnologyFactView = Schemas['ChatTechnologyFactDto']
-export type TechnologyVerdictValue = Schemas['ChatTechnologyVerdictDto']['verdict']
+type ChatCitationView = Schemas['ChatCitationDto']
+type ChatBlockView = Schemas['ChatBlockDto']
+type ChatAnswerView = Schemas['ChatAnswerDto']
+type TechnologyFactView = Schemas['ChatTechnologyFactDto']
 
-export type ChatAnswerStatus = 'completed' | 'stopped' | 'failed' | 'streaming'
+type ChatAnswerStatus = 'completed' | 'stopped' | 'failed' | 'streaming'
 
 export interface ChatAnswerLabels {
   ungrounded: string

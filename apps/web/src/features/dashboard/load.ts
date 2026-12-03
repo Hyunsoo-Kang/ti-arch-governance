@@ -46,7 +46,7 @@ export const loadComplianceDashboard = cache((division: DivisionScope) =>
 
 /** 영역별 상태 → 건수. 목록 API를 limit=1로 불러 total만 쓴다 */
 export type AreaCounts = Record<string, number>
-export interface Health {
+interface Health {
   PRN: AreaCounts
   BSL: AreaCounts
   ADR: AreaCounts
@@ -98,7 +98,7 @@ export const loadOpenFindingReviews = cache((division: DivisionScope) =>
   }),
 )
 
-export type RadarEntry = Schemas['RadarEntryDto'] & { category: string }
+type RadarEntry = Schemas['RadarEntryDto'] & { category: string }
 
 /** 기술 기준표에서 퇴출 기한이 있는 기술(퇴출 예정·금지 등 모든 칸) */
 export const loadSunsets = cache((division: DivisionScope) =>
@@ -120,7 +120,7 @@ export const loadSunsets = cache((division: DivisionScope) =>
   }),
 )
 
-export interface DecisionEvent {
+interface DecisionEvent {
   at: string
   kind: 'approved' | 'superseded' | 'deprecated'
   code: string

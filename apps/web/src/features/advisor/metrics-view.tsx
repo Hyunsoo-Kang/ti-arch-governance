@@ -8,7 +8,7 @@ import { cn } from '@/shared/lib/cn'
 import { RollingNumber } from '@/shared/ui/motion/rolling-number'
 import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
 import { LoadingStatus } from '@/shared/ui/skeleton'
-import { kstDay, percent, useAiMetrics } from './ai-admin-shared'
+import { kstDay, percent, percentText, useAiMetrics } from './ai-admin-shared'
 import { DailyChart } from './daily-chart'
 
 type Metrics = Schemas['AiMetricsDto']
@@ -77,7 +77,6 @@ export function MetricsView() {
   )
 }
 
-/** 맨 위 핵심 지표 띠: 한 판을 칸으로 나눈다 */
 function Kpis({ m }: { m: Metrics }) {
   const t = useTranslations('advisor.metrics')
   const items: {
@@ -99,7 +98,7 @@ function Kpis({ m }: { m: Metrics }) {
       label: t('verified'),
       value: percent(m.verifiedRate),
       unit: '%',
-      sub: `${t('chat.group')} ${pctText(percent(m.chat.avgVerifiedRate))}`,
+      sub: `${t('chat.group')} ${percentText(percent(m.chat.avgVerifiedRate))}`,
       hue: HUE.advice,
       ring: true,
     },
@@ -107,7 +106,7 @@ function Kpis({ m }: { m: Metrics }) {
       label: t('helpful'),
       value: percent(m.helpfulRate),
       unit: '%',
-      sub: `${t('chat.group')} ${pctText(percent(m.chat.helpfulRate))}`,
+      sub: `${t('chat.group')} ${percentText(percent(m.chat.helpfulRate))}`,
       hue: HUE.advice,
       ring: true,
     },
@@ -228,7 +227,6 @@ function BigCount({ value, label }: { value: number; label: string }) {
   )
 }
 
-/** 비율 막대 한 줄 */
 function RateBar({ label, value, tone }: { label: string; value: number | null; tone?: 'danger' }) {
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
@@ -327,9 +325,9 @@ function ChatBand({ m }: { m: Metrics }) {
   )
   const stats: [string, string][] = [
     [t('chat.avg'), c.avgMs === null ? '—' : t('chat.seconds', { n: (c.avgMs / 1000).toFixed(1) })],
-    [t('verified'), pctText(percent(c.avgVerifiedRate))],
-    [t('helpful'), pctText(percent(c.helpfulRate))],
-    [t('chat.failure'), pctText(percent(c.failureRate))],
+    [t('verified'), percentText(percent(c.avgVerifiedRate))],
+    [t('helpful'), percentText(percent(c.helpfulRate))],
+    [t('chat.failure'), percentText(percent(c.failureRate))],
   ]
   return (
     <Band
@@ -391,7 +389,9 @@ function LayoutBand({ m }: { m: Metrics }) {
       <div className="flex items-center gap-3">
         <Ring value={rate} hue={HUE.layout} size={52} />
         <div className="flex flex-col">
-          <span className="font-mono text-xl font-black text-foreground tabular-nums">{pctText(rate)}</span>
+          <span className="font-mono text-xl font-black text-foreground tabular-nums">
+            {percentText(rate)}
+          </span>
           <span className="text-xs text-muted">{t('layout.rate')}</span>
         </div>
       </div>
@@ -410,7 +410,7 @@ function JudgmentBand({ m }: { m: Metrics }) {
   const seconds = (ms: number | null | undefined) =>
     ms === null || ms === undefined ? '—' : t('seconds', { n: (ms / 1000).toFixed(2) })
   const stats: [string, string][] = [
-    [t('failure'), pctText(percent(j.failureRate))],
+    [t('failure'), percentText(percent(j.failureRate))],
     [t('p95'), seconds(j.p95Ms)],
     [t('tokens'), j.inputTokens.toLocaleString()],
   ]
@@ -523,5 +523,3 @@ function ReasonList({ title, items }: { title: string; items: { label: string; n
     </div>
   )
 }
-
-const pctText = (v: number | null) => (v === null ? '—' : `${v}%`)

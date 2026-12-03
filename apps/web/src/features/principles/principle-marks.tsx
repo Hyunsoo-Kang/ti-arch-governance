@@ -41,19 +41,17 @@ export function ScopeChips({
   scope,
   names,
   max = 2,
-  className,
 }: {
   scope: { kind: 'common' | 'divisions'; codes?: string[] }
   names: Record<string, string>
   max?: number
-  className?: string
 }) {
   const t = useTranslations('principles.list')
   const chip =
     'inline-flex h-6 items-center gap-1 rounded-full bg-surface-2/70 px-2 text-xs font-medium text-foreground/85'
   if (scope.kind === 'common')
     return (
-      <span className={cn('flex flex-wrap gap-1', className)}>
+      <span className="flex flex-wrap gap-1">
         <span className={chip}>
           <Building2 aria-hidden strokeWidth={1.75} className="size-3.5 text-muted" />
           {t('common')}
@@ -64,7 +62,7 @@ export function ScopeChips({
   const shown = codes.slice(0, max)
   const rest = codes.slice(max)
   return (
-    <span className={cn('flex flex-wrap gap-1', className)}>
+    <span className="flex flex-wrap gap-1">
       {shown.map((code) => (
         <span key={code} className={chip}>
           {names[code] ?? code}
@@ -83,16 +81,14 @@ export function ScopeChips({
 export function StatusMark({
   status,
   needsReview = false,
-  className,
 }: {
   status: VersionStatus
   needsReview?: boolean
-  className?: string
 }) {
   const t = useTranslations('status')
   const { icon: Icon, tone } = STATUS_ICON[status]
   return (
-    <span className={cn('inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px]', className)}>
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px]">
       <span className={cn('inline-flex items-center gap-1.5 font-semibold', tone)}>
         <Icon aria-hidden strokeWidth={2} className="size-4" />
         {t(status)}

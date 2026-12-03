@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { type KeyboardEvent, useRef } from 'react'
 import { cn } from '@/shared/lib/cn'
 
-export interface ProviderOption<T extends string> {
+interface ProviderOption<T extends string> {
   value: T
   label: string
   /** 제공자 이름 첫 글자 같은 짧은 표식. 없으면 '대체 없음' 같은 빈 선택지로 그린다 */

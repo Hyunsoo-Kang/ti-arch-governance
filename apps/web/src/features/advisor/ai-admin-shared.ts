@@ -12,6 +12,8 @@ export const kstDay = (offset: number) =>
 export const percent = (v: number | null | undefined) =>
   v === null || v === undefined ? null : Math.round(v * 100)
 
+export const percentText = (v: number | null) => (v === null ? '—' : `${v}%`)
+
 /** 품질 지표(`/api/v1/admin/ai/metrics`). 같은 기간은 설정·현황 탭이 캐시를 나눠 쓴다 */
 export function useAiMetrics(from: string, to: string) {
   const query = { from, to }

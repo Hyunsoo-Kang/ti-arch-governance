@@ -29,7 +29,7 @@ export const IMPACT_ICONS: Record<(typeof IMPACT_KEYS)[number], LucideIcon> = {
   cost: Wallet,
 }
 const IMPACT_COLS = ['', '', 'sm:grid-cols-2', 'sm:grid-cols-3'] as const
-const LEGACY_FIELDS = ['statement', 'rationale', 'implications'] as const
+export const LEGACY_FIELDS = ['statement', 'rationale', 'implications'] as const
 
 const reveal =
   'animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-500 motion-reduce:animate-none'
@@ -123,7 +123,7 @@ function Empty() {
 }
 
 /** 한다(✓)·하지 않는다(✗) 한 쪽. 색만이 아니라 아이콘과 제목으로 구분한다 */
-export function PracticeList({
+function PracticeList({
   kind,
   items,
   compact = false,
@@ -181,8 +181,7 @@ export function PracticeList({
   )
 }
 
-/** 번호 붙은 준수 확인 질문 */
-export function CheckList({ items, compact = false }: { items: string[]; compact?: boolean }) {
+function CheckList({ items, compact = false }: { items: string[]; compact?: boolean }) {
   const t = useTranslations('principles.body')
   if (items.length === 0) return <Empty />
   return (
@@ -481,16 +480,10 @@ export function ActionableBody({
   )
 }
 
-/** "이전 형식" 표시 */
-export function LegacyBadge({ className }: { className?: string }) {
+export function LegacyBadge() {
   const t = useTranslations('principles.body')
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-muted',
-        className,
-      )}
-    >
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-muted">
       <FileClock aria-hidden strokeWidth={1.75} className="size-3.5" />
       {t('legacy')}
     </span>

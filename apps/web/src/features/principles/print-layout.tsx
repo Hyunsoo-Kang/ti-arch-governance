@@ -12,12 +12,11 @@ import { formatKstDateTime } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { Markdown } from '@/shared/ui/markdown/markdown'
-import { IMPACT_KEYS } from './actionable-body'
+import { IMPACT_KEYS, LEGACY_FIELDS } from './actionable-body'
 
 type Result = Schemas['ExportResultDto']
 type Actionable = Schemas['PrincipleActionableDto']
 type ScopeCode = 'FIN' | 'AIR' | 'LOG' | 'MOB'
-const FIELDS = ['statement', 'rationale', 'implications'] as const
 const AREA_OF = /^PRN-(AA|TA|DA)-/
 
 export function PrintLayout({
@@ -118,7 +117,7 @@ export function PrintLayout({
                 ) : (
                   <>
                     <p className="mt-2 text-[11px] font-bold text-[#476996]">{tp('body.legacy')}</p>
-                    {FIELDS.map((field) => (
+                    {LEGACY_FIELDS.map((field) => (
                       <div key={field} className="mt-3">
                         <h4 className="text-xs font-black tracking-wide text-[#476996]">
                           {tp(`editor.field.${field}.label`)}

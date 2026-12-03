@@ -11,7 +11,7 @@ export const PROJECT_PHASES = [
 ] as const
 export const HEALTH_LEVELS = ['risk', 'watch', 'ok'] as const
 export const PROJECT_SORTS = ['health', 'activity', 'ends', 'name'] as const
-export const PROJECT_VIEWS = ['rows', 'table'] as const
+const PROJECT_VIEWS = ['rows', 'table'] as const
 
 export type ProjectPhase = (typeof PROJECT_PHASES)[number]
 export type HealthLevel = (typeof HEALTH_LEVELS)[number]

@@ -3,9 +3,9 @@
 import { useTranslations } from 'next-intl'
 import { type KeyboardEvent, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { percent } from './ai-admin-shared'
+import { percent, percentText } from './ai-admin-shared'
 
-export interface DailyPoint {
+interface DailyPoint {
   date: string
   requests: number
   verifiedRate: number | null
@@ -51,7 +51,7 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
   if (current.length) segments.push(current.join(' '))
 
   const describe = (p: DailyPoint) =>
-    t('dayValue', { date: p.date, n: p.requests, rate: fmt(percent(p.verifiedRate)) })
+    t('dayValue', { date: p.date, n: p.requests, rate: percentText(percent(p.verifiedRate)) })
   const onKey = (event: KeyboardEvent) => {
     const keys: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, Home: -n, End: n }
     const delta = keys[event.key]
@@ -170,7 +170,7 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
                 <span className="font-bold">{hot.date}</span>
                 <span className="tabular-nums">
                   {t('legendRequests')} {t('count', { n: hot.requests })} · {t('verified')}{' '}
-                  {fmt(percent(hot.verifiedRate))}
+                  {percentText(percent(hot.verifiedRate))}
                 </span>
               </div>
             </>
@@ -220,7 +220,7 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
             <tr key={p.date}>
               <th scope="row">{p.date}</th>
               <td>{p.requests}</td>
-              <td>{fmt(percent(p.verifiedRate))}</td>
+              <td>{percentText(percent(p.verifiedRate))}</td>
             </tr>
           ))}
         </tbody>
@@ -228,5 +228,3 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
     </div>
   )
 }
-
-const fmt = (v: number | null) => (v === null ? '—' : `${v}%`)

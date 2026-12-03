@@ -34,14 +34,12 @@ export function StreamingReply({
   done,
   labels,
   onRevealed,
-  className,
 }: {
   text: string
   done: boolean
   labels: Labels
   /** 마지막 단어까지 드러나면 한 번 부른다(검증된 답으로 바꿀 때) */
   onRevealed?: () => void
-  className?: string
 }) {
   const { lines, complete } = streamWords(text, done)
   const [shown, setShown] = useState(0)
@@ -71,7 +69,6 @@ export function StreamingReply({
     }
   }, [revealed, onRevealed])
 
-  // ── 스프링: 말풍선 너비·높이, "생각 중", 단어별 ──
   const bubbleRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
   const wordEls = useRef(new Map<number, HTMLElement>())
@@ -100,7 +97,6 @@ export function StreamingReply({
   }, [springs])
   const kick = useSpringLoop(list, render)
 
-  // 처음 크기: 생각 중 알약
   useLayoutEffect(() => {
     springs.w.snap(PILL_W)
     render()
@@ -186,7 +182,7 @@ export function StreamingReply({
   }
 
   return (
-    <div className={cn('relative w-full', className)}>
+    <div className="relative w-full">
       {opened ? null : (
         <span
           aria-hidden

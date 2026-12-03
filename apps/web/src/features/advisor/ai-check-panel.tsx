@@ -13,13 +13,13 @@ import { formatKstDateTime } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { DraftScoreBoard } from './draft-score-board'
+import { RUNNING } from './request-header'
 import { ResearchOrbit } from './research-orbit'
 
 type Finding = Schemas['DraftFindingDto']
-const RUNNING = new Set(['queued', 'scoping', 'researching', 'verifying'])
 
 /** 편집기가 AI 점검 패널에 주는 것(feature 간 import 없이 app 계층이 끼운다) */
-export interface AiCheckContext {
+interface AiCheckContext {
   /** 점검할 초안 `CODE@vN` */
   target: string
   editable: boolean

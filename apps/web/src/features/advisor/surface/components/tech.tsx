@@ -25,7 +25,7 @@ const VERDICT: Record<Verdict, { tone: string; Icon: typeof Ban }> = {
 const BLOCKED = new Set<Verdict>(['forbidden', 'sunset', 'sunset_overdue'])
 
 /** 기준선 판정 칩: 색과 함께 글자·아이콘으로도 읽힌다(FR-015) */
-export function VerdictChip({ verdict }: { verdict: SurfaceClaim['baselineVerdict'] }) {
+function VerdictChip({ verdict }: { verdict: SurfaceClaim['baselineVerdict'] }) {
   const t = useTranslations('advisor.claim.verdict')
   const ts = useTranslations('advisor.surface.table')
   if (!verdict) return <span className="text-xs text-muted">{ts('noVerdict')}</span>

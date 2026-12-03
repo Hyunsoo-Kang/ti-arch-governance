@@ -18,7 +18,7 @@ import { MarkdownField } from '@/shared/review/markdown-field'
 import { RequestReviewButton } from '@/shared/review/request-review-button'
 import { ScopePicker } from '@/shared/review/scope-picker'
 import { type SaveState, useAutosave } from '@/shared/review/use-autosave'
-import { LegacyBadge } from './actionable-body'
+import { LEGACY_FIELDS, LegacyBadge } from './actionable-body'
 import {
   type ActionableDraft,
   ActionableFields,
@@ -47,7 +47,6 @@ type Draft = LegacyDraft | ActionableDraftFull
 
 const FIELD_MAX = 10_000
 const NAME_MAX = 120
-const FIELDS = ['statement', 'rationale', 'implications'] as const
 
 const isActionableDraft = (draft: Draft): draft is ActionableDraftFull => 'problem' in draft
 
@@ -385,7 +384,7 @@ export function PrincipleEditor({
       ) : (
         <>
           <p className="text-xs text-muted">{t('legacyNotice')}</p>
-          {FIELDS.map((field) => (
+          {LEGACY_FIELDS.map((field) => (
             <MarkdownField
               key={field}
               label={t(`field.${field}.label`)}

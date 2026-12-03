@@ -1,8 +1,8 @@
 // 화면 경로 → 채팅 맥락(research R4). 화면마다 등록하지 않고 경로 규칙 하나로 뽑는다.
 
-export type ChatContextKind = 'artifact' | 'project' | 'system'
+type ChatContextKind = 'artifact' | 'project' | 'system'
 
-export interface PathContext {
+interface PathContext {
   kind: ChatContextKind
   ref: string
 }
