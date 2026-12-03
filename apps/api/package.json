@@ -30,6 +30,7 @@
     "seed:principles": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-principles.ts",
     "seed:reference": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-reference.ts",
     "seed:projects": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-projects.ts",
+    "seed:kumho": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-kumho.ts",
     "advisor:smoke": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/advisor-smoke.ts"
   },
   "prisma": {
