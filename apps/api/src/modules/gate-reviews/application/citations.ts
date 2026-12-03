@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { invalidField } from '../../../shared/errors/domain-error.js'
 import { ArtifactReader, formatCitation } from '../../artifacts/index.js'
 import { BaselineConformance } from '../../baselines/index.js'
 import type { GroundRef } from '../domain/templates.js'
@@ -36,13 +36,16 @@ export class Citations {
     for (const [text, g] of unique) {
       if (kept.has(text)) continue
       if (g.itemNo !== undefined && !g.code.startsWith('BSL-'))
-        throw invalid(field, `${text}: 항목 번호는 기준선에만 붙일 수 있습니다`)
+        throw invalidField(field, `${text}: 항목 번호는 기준선에만 붙일 수 있습니다`)
       const target = await this.reader.unchecked(g.code).catch(() => null)
       const approved = target?.artifact.approved
       if (!target || target.artifact.snapshot.lifecycle !== 'active' || approved?.versionNo !== g.versionNo)
-        throw invalid(field, `${text}은 현재 승인된 버전이 아닙니다`)
+        throw invalidField(field, `${text}은 현재 승인된 버전이 아닙니다`)
       if (g.itemNo !== undefined && !(await this.conformance.hasOwnItem(g.code, g.versionNo, g.itemNo)))
-        throw invalid(field, `${text}: 그 기준선 버전에 없는 항목입니다(상속 항목은 기반 기준선으로 인용)`)
+        throw invalidField(
+          field,
+          `${text}: 그 기준선 버전에 없는 항목입니다(상속 항목은 기반 기준선으로 인용)`,
+        )
     }
     return [...unique.values()]
   }
@@ -98,7 +101,3 @@ export class Citations {
 
 const groundKind = (code: string): string =>
   code.startsWith('PRN-') ? '근거 원칙' : code.startsWith('BSL-') ? '근거 기준선' : '근거 ADR'
-
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
-}

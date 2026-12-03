@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { kstToday } from './kst-date.js'
+import { kstToday } from '../../../shared/time/date.js'
 import { overdueItems } from './sunset.js'
 import { item, JAVA, ORACLE, PG } from './test-items.js'
 

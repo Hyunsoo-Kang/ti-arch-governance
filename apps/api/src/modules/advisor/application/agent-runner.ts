@@ -7,7 +7,7 @@ import { adviceSubmission, citationStats, skeletonOf } from '../domain/advice.js
 import { REQUIREMENT_MAX } from '../domain/request.js'
 import { AdvisorStore, type RequestRow, type Settings } from '../infrastructure/advisor.store.js'
 import { AdvisorTools } from './advisor-tools.js'
-import { type ArtifactDigest, ArtifactDigests } from './artifact-digest.js'
+import { ArtifactDigests, cachedDigests } from './artifact-digest.js'
 import { DraftCheck } from './draft-check.js'
 import { findingsSubmission } from '../domain/findings.js'
 import { AttachmentsService } from './attachments.service.js'
@@ -18,9 +18,10 @@ import {
   ADVISOR_MODEL,
   type AdvisorModel,
   type AgentPart,
+  type AgentRunResult,
   type AgentTool,
-  type ModelChoice,
   ModelFailure,
+  modelChoices,
 } from './ports.js'
 import { LayoutRunner } from './layout-runner.js'
 import { ADVICE_INSTRUCTIONS, DRAFT_CHECK_INSTRUCTIONS, SCOPING_INSTRUCTIONS } from './prompts.js'
@@ -37,6 +38,20 @@ export const AGENT_LIMITS = {
   scopingToolCalls: 8,
   draftToolCalls: 15,
 } as const
+
+const NO_TARGET: ToolContext['target'] = {
+  divisionCode: null,
+  projectId: null,
+  projectKey: null,
+  projectSystemIds: [],
+}
+
+const runMeta = (result: AgentRunResult) => ({
+  provider: result.provider,
+  model: result.model,
+  fallbackUsed: result.fallbackUsed,
+  limitReached: result.limitReached,
+})
 
 /**
  * 요청 하나를 끝까지 돌린다(research R2·R3): 범위 확인 → (사람 확인) → 조사 → 인용 검증 → 저장.
@@ -79,8 +94,7 @@ export class AgentRunner {
       else if (request.kind === 'advice') await this.research(request, actor, settings, gate, started)
       else await this.checkDraft(request, actor, settings, gate, started)
     } catch (error) {
-      const failure =
-        error instanceof ModelFailure ? error : new ModelFailure('provider_error', String(error))
+      const failure = ModelFailure.of(error)
       this.logger.warn(`AI 요청 ${requestId} 실패: ${failure.kind} ${failure.message}`)
       const moved = await this.store.fail(requestId, failure.kind, { fallbackUsed: failure.fallbackUsed })
       if (!moved) return
@@ -110,7 +124,7 @@ export class AgentRunner {
     const ctx: ToolContext = {
       actor,
       phase: 'scoping',
-      target: { divisionCode: null, projectId: null, projectKey: null, projectSystemIds: [] },
+      target: { ...NO_TARGET },
       gate,
     }
     const result = await this.model.run({
@@ -120,7 +134,7 @@ export class AgentRunner {
       submitTool: 'propose_scope',
       maxToolCalls: AGENT_LIMITS.scopingToolCalls,
       timeoutMs: AGENT_LIMITS.timeoutMs,
-      ...this.choices(settings),
+      ...modelChoices(settings, this.model),
     })
     const parsed = proposeScopeInput.safeParse(result.submitted)
     if (!parsed.success)
@@ -183,13 +197,7 @@ export class AgentRunner {
     gate: TransferGate,
     started: number,
   ): Promise<void> {
-    if (
-      !(await this.store.move(request.id, ['queued', 'researching'], 'researching', {
-        groundsAsOf: new Date(),
-        startedAt: new Date(),
-      }))
-    )
-      return
+    if (!(await this.startResearch(request.id, ['queued', 'researching']))) return
     const divisionCode = request.division?.code ?? 'COMMON'
     const projectKey = request.project ? `${request.project.division.code}/${request.project.code}` : null
     const ctx: ToolContext = {
@@ -215,17 +223,12 @@ export class AgentRunner {
       submitTool: 'submit_advice',
       maxToolCalls: AGENT_LIMITS.maxToolCalls,
       timeoutMs: AGENT_LIMITS.timeoutMs,
-      ...this.choices(settings),
+      ...modelChoices(settings, this.model),
     })
     const parsed = adviceSubmission.safeParse(result.submitted)
     if (!parsed.success)
       throw new ModelFailure('invalid_output', '권고 형식이 맞지 않음', result.fallbackUsed)
-    const meta = {
-      provider: result.provider,
-      model: result.model,
-      fallbackUsed: result.fallbackUsed,
-      limitReached: result.limitReached,
-    }
+    const meta = runMeta(result)
     if (!(await this.store.move(request.id, ['researching'], 'verifying', meta))) return
     const advice = skeletonOf(parsed.data)
     const seen = await this.store.seen(request.id)
@@ -238,7 +241,7 @@ export class AgentRunner {
     const [, support] = await Promise.all([
       this.layout.run(request, advice, stats, {
         enabled: settings.layoutEnabled,
-        ...this.choices(settings),
+        ...modelChoices(settings, this.model),
       }),
       this.support
         .forAdvice(actor, advice, { requestId: request.id, divisionId: request.divisionId })
@@ -248,20 +251,7 @@ export class AgentRunner {
       this.support.applyToAdvice(advice, support)
       await this.store.saveAdvice(request.id, advice, stats)
     }
-    if (!(await this.store.move(request.id, ['verifying'], 'completed', { finishedAt: new Date() }))) return
-    await this.audit.record({
-      action: 'advisor.completed',
-      targetType: 'ai_request',
-      targetId: request.id,
-      actorId: request.requesterId,
-      after: {
-        ...meta,
-        toolCalls: await this.store.toolCallCount(request.id),
-        citations: stats,
-        ms: Date.now() - started,
-      },
-    })
-    await this.notifier.completed(request.id, request.requesterId, true)
+    await this.complete(request, started, { ...meta, citations: stats })
   }
 
   /** 초안 점검(US4): 초안·시스템 사실을 데이터 블록으로 주고 지적을 받는다 */
@@ -273,13 +263,7 @@ export class AgentRunner {
     started: number,
   ): Promise<void> {
     if (!request.targetVersion) throw new ModelFailure('invalid_output', '점검 대상 없음')
-    if (
-      !(await this.store.move(request.id, ['queued'], 'researching', {
-        groundsAsOf: new Date(),
-        startedAt: new Date(),
-      }))
-    )
-      return
+    if (!(await this.startResearch(request.id, ['queued']))) return
     const target = await this.drafts.target(
       actor,
       `${request.targetVersion.artifact.code}@v${request.targetVersion.versionNo}`,
@@ -288,12 +272,7 @@ export class AgentRunner {
     const ctx: ToolContext = {
       actor,
       phase: 'research',
-      target: {
-        divisionCode: target.divisionCodes[0] ?? null,
-        projectId: null,
-        projectKey: null,
-        projectSystemIds: [],
-      },
+      target: { ...NO_TARGET, divisionCode: target.divisionCodes[0] ?? null },
       gate,
     }
     const result = await this.model.run({
@@ -311,29 +290,24 @@ export class AgentRunner {
       submitTool: 'submit_findings',
       maxToolCalls: AGENT_LIMITS.draftToolCalls,
       timeoutMs: AGENT_LIMITS.timeoutMs,
-      ...this.choices(settings),
+      ...modelChoices(settings, this.model),
     })
     const parsed = findingsSubmission.safeParse(result.submitted)
     if (!parsed.success)
       throw new ModelFailure('invalid_output', '지적 형식이 맞지 않음', result.fallbackUsed)
-    const meta = {
-      provider: result.provider,
-      model: result.model,
-      fallbackUsed: result.fallbackUsed,
-      limitReached: result.limitReached,
-    }
+    const meta = runMeta(result)
     if (!(await this.store.move(request.id, ['researching'], 'verifying', meta))) return
     const seen = await this.store.seen(request.id)
-    const cache = new Map<string, Promise<ArtifactDigest | null>>()
-    const load = (base: string) => {
-      let found = cache.get(base)
-      if (!found) {
-        found = this.digests.digest(actor, base)
-        cache.set(base, found)
-      }
-      return found
-    }
+    const load = cachedDigests(this.digests, actor)
     const count = await this.drafts.save(request.id, target.type, facts, parsed.data, seen, load)
+    await this.complete(request, started, { ...meta, kind: 'draft_check', findings: count })
+  }
+
+  private async complete(
+    request: RequestRow,
+    started: number,
+    after: Record<string, unknown>,
+  ): Promise<void> {
     if (!(await this.store.move(request.id, ['verifying'], 'completed', { finishedAt: new Date() }))) return
     await this.audit.record({
       action: 'advisor.completed',
@@ -341,9 +315,7 @@ export class AgentRunner {
       targetId: request.id,
       actorId: request.requesterId,
       after: {
-        ...meta,
-        kind: 'draft_check',
-        findings: count,
+        ...after,
         toolCalls: await this.store.toolCallCount(request.id),
         ms: Date.now() - started,
       },
@@ -373,16 +345,9 @@ export class AgentRunner {
     ]
   }
 
-  private choices(settings: Settings): { primary: ModelChoice; fallback: ModelChoice | null } {
-    return {
-      primary: { provider: settings.primaryProvider, model: settings.primaryModel },
-      fallback:
-        settings.fallbackProvider &&
-        settings.fallbackModel &&
-        this.model.configured(settings.fallbackProvider)
-          ? { provider: settings.fallbackProvider, model: settings.fallbackModel }
-          : null,
-    }
+  private startResearch(id: string, from: Parameters<AdvisorStore['move']>[1]): Promise<boolean> {
+    const now = new Date()
+    return this.store.move(id, from, 'researching', { groundsAsOf: now, startedAt: now })
   }
 
   private recorder(requestId: string, phase: 'scoping' | 'research') {

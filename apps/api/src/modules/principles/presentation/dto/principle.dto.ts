@@ -81,7 +81,7 @@ export class PrincipleActionableDto {
 }
 
 class PrincipleFieldsDto {
-  // ── principle@2(010). 새 원칙·새 버전 초안은 이 칸들을 쓴다 ──
+  // principle@2(010): 새 원칙·새 버전 초안은 이 칸들을 쓴다
   @ApiPropertyOptional({ maxLength: 1000 }) @IsOptional() @IsString() @MaxLength(1000) problem?: string
 
   @ApiPropertyOptional(ITEMS)
@@ -128,7 +128,6 @@ class PrincipleFieldsDto {
   @Type(() => PrincipleImpactsDto)
   impacts?: PrincipleImpactsDto
 
-  // ── 공통 ──
   @ApiPropertyOptional({ maxLength: FIELD_MAX, description: '마크다운' })
   @IsOptional()
   @IsString()

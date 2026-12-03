@@ -37,6 +37,37 @@ export interface Script {
 
 const MARKER = /#scenario:([a-z0-9-]+)/
 
+type Pick_<I, S> = S | ((input: I) => S)
+
+/** next()로 넣은 것 → 글 안의 `#scenario:이름` → 기본 각본 */
+function pickScript<I, S extends object>(
+  queued: Pick_<I, S> | undefined,
+  scenarios: Record<string, Pick_<I, S>>,
+  text: string,
+  input: I,
+): S {
+  const picked = queued ?? scenarios[MARKER.exec(text)?.[1] ?? ''] ?? scenarios['default']
+  if (!picked) throw new ModelFailure('provider_error', '각본 없음')
+  return typeof picked === 'function' ? picked(input) : picked
+}
+
+async function playWithFallback<S extends { primaryFailure?: Script['primaryFailure'] }, R>(
+  script: S,
+  choices: { primary: ModelChoice; fallback: ModelChoice | null },
+  play: (script: S, choice: ModelChoice) => Promise<R>,
+): Promise<R> {
+  if (!script.primaryFailure) return play(script, choices.primary)
+  if (!choices.fallback) throw new ModelFailure(script.primaryFailure, '각본: 기본 제공자 실패')
+  return { ...(await play({ ...script, primaryFailure: undefined }, choices.fallback)), fallbackUsed: true }
+}
+
+async function runTool(tool: AgentTool, raw: unknown): Promise<unknown> {
+  const parsed = tool.input.safeParse(raw)
+  return parsed.success
+    ? await tool.execute(parsed.data).catch((e: unknown) => ({ error: String(e) }))
+    : { error: 'invalid input' }
+}
+
 /**
  * 각본 모델(research R14): 정해진 도구 호출을 차례로 실행하고 제출한다. 테스트·E2E 전용(production 금지, config).
  * 각본은 next()로 넣은 것이 먼저, 없으면 요구사항 안의 `#scenario:이름`, 그것도 없으면 기본 각본.
@@ -44,7 +75,7 @@ const MARKER = /#scenario:([a-z0-9-]+)/
 @Injectable()
 export class ScriptedModel implements AdvisorModel {
   private readonly queue: (Script | ((input: AgentRunInput) => Script))[] = []
-  /** 마지막 실행이 받은 입력(테스트에서 보낸 파트·도구를 확인) */
+  /** 실행마다 받은 입력(테스트에서 보낸 파트·도구를 확인) */
   readonly calls: AgentRunInput[] = []
   private readonly chatQueue: (ChatScript | ((input: ChatRunInput) => ChatScript))[] = []
   /** 채팅 질문마다 받은 입력(테스트에서 맥락·이어 묻기 확인) */
@@ -57,21 +88,8 @@ export class ScriptedModel implements AdvisorModel {
   async stream(input: ChatRunInput, sink: ChatSink): Promise<ChatRunResult> {
     this.chatCalls.push(input)
     const question = input.messages.at(-1)?.text ?? ''
-    const picked =
-      this.chatQueue.shift() ?? CHAT_SCENARIOS[MARKER.exec(question)?.[1] ?? ''] ?? CHAT_SCENARIOS['default']
-    if (!picked) throw new ModelFailure('provider_error', '각본 없음')
-    const script = typeof picked === 'function' ? picked(input) : picked
-    if (script.primaryFailure) {
-      if (!input.fallback) throw new ModelFailure(script.primaryFailure, '각본: 기본 제공자 실패')
-      const result = await this.playChat(
-        { ...script, primaryFailure: undefined },
-        input,
-        sink,
-        input.fallback,
-      )
-      return { ...result, fallbackUsed: true }
-    }
-    return this.playChat(script, input, sink, input.primary)
+    const script = pickScript(this.chatQueue.shift(), CHAT_SCENARIOS, question, input)
+    return playWithFallback(script, input, (s, choice) => this.playChat(s, input, sink, choice))
   }
 
   private async playChat(
@@ -91,11 +109,7 @@ export class ScriptedModel implements AdvisorModel {
       calls++
       const raw =
         typeof step.input === 'function' ? (step.input as (c: ChatScriptContext) => unknown)(ctx) : step.input
-      const parsed = tool.input.safeParse(raw)
-      const output = parsed.success
-        ? await tool.execute(parsed.data).catch((e: unknown) => ({ error: String(e) }))
-        : { error: 'invalid input' }
-      ctx.results.push({ tool: step.tool, output })
+      ctx.results.push({ tool: step.tool, output: await runTool(tool, raw) })
     }
     const answer = typeof script.answer === 'function' ? script.answer(ctx) : script.answer
     const size = script.chunk ?? 40
@@ -130,17 +144,8 @@ export class ScriptedModel implements AdvisorModel {
   async run(input: AgentRunInput): Promise<AgentRunResult> {
     this.calls.push(input)
     const text = input.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n')
-    const picked = this.queue.shift() ?? SCENARIOS[MARKER.exec(text)?.[1] ?? ''] ?? SCENARIOS['default']
-    if (!picked) throw new ModelFailure('provider_error', '각본 없음')
-    const script = typeof picked === 'function' ? picked(input) : picked
-    if (script.primaryFailure) {
-      if (!input.fallback) throw new ModelFailure(script.primaryFailure, '각본: 기본 제공자 실패')
-      return {
-        ...(await this.play({ ...script, primaryFailure: undefined }, input, text, input.fallback)),
-        fallbackUsed: true,
-      }
-    }
-    return this.play(script, input, text, input.primary)
+    const script = pickScript(this.queue.shift(), SCENARIOS, text, input)
+    return playWithFallback(script, input, (s, choice) => this.play(s, input, text, choice))
   }
 
   private async play(
@@ -169,11 +174,7 @@ export class ScriptedModel implements AdvisorModel {
       }
       if (calls >= input.maxToolCalls) continue
       calls++
-      const parsed = tool.input.safeParse(raw)
-      const output = parsed.success
-        ? await tool.execute(parsed.data).catch((e: unknown) => ({ error: String(e) }))
-        : { error: 'invalid input' }
-      ctx.results.push({ tool: step.tool, output })
+      ctx.results.push({ tool: step.tool, output: await runTool(tool, raw) })
     }
     return {
       submitted: null,

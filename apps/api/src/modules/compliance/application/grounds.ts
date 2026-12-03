@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { ArtifactReader } from '../../artifacts/index.js'
 import { BaselineConformance } from '../../baselines/index.js'
 import { type GroundRef, groundText } from '../domain/templates.js'
@@ -9,10 +9,6 @@ export interface GroundView extends GroundRef {
   title: string | null
   latestVersionNo: number | null
   retired: boolean
-}
-
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
 }
 
 /** `BSL-TA-0003@v2 #7` → GroundRef */
@@ -55,7 +51,10 @@ export class Grounds {
           data: { citations: [text] },
         })
       if (g.itemNo !== undefined && !(await this.conformance.hasOwnItem(g.code, g.versionNo, g.itemNo)))
-        throw invalid(field, `${text}: 그 기준선 버전에 없는 항목입니다(상속 항목은 기반 기준선으로 인용)`)
+        throw invalidField(
+          field,
+          `${text}: 그 기준선 버전에 없는 항목입니다(상속 항목은 기반 기준선으로 인용)`,
+        )
     }
     return [...unique.values()]
   }

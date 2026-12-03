@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import {
   addRedactions,
@@ -145,10 +145,7 @@ export class AttachmentsService {
 
   /** 요청 만들 때 첨부 확인(FR-001b): 내 것, 준비됨, 아직 안 씀, 그림·개인정보 원본 전송은 확인 필요 */
   async checkUses(actor: Subject, uses: readonly AttachmentUse[]) {
-    if (uses.length > ATTACHMENT_LIMITS.perRequest)
-      throw new DomainError('validation', '첨부는 5개까지입니다', {
-        errors: [{ field: 'attachments', message: '첨부는 5개까지입니다' }],
-      })
+    if (uses.length > ATTACHMENT_LIMITS.perRequest) throw invalidField('attachments', '첨부는 5개까지입니다')
     const rows = await this.db.client.aiAttachment.findMany({ where: { id: { in: uses.map((u) => u.id) } } })
     return uses.map((use) => {
       const row = rows.find((r) => r.id === use.id)

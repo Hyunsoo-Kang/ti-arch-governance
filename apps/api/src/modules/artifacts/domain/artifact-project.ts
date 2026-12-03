@@ -1,5 +1,5 @@
 import type { ArtifactType } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { invalidField } from '../../../shared/errors/domain-error.js'
 
 /** 007 FR-031: 프로젝트는 ADR·리뷰에만 붙는다 */
 export const projectAllowed = (type: ArtifactType): boolean => type === 'ADR' || type === 'REV'
@@ -9,8 +9,7 @@ export interface ProjectRef {
   status: 'active' | 'closed'
 }
 
-const invalid = (message: string) =>
-  new DomainError('validation', message, { errors: [{ field: 'projectCode', message }] })
+const invalid = (message: string) => invalidField('projectCode', message)
 
 /**
  * 산출물에 프로젝트를 붙일 수 있는지(data-model §2). 프로젝트 부문이 산출물 부문 중 하나여야 하고, 종료된 프로젝트는 새로 붙일 수 없다.

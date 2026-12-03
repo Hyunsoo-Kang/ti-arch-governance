@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common'
-import type { ArchitectArea, DivisionCode, Subject } from '../../../shared/authz/index.js'
+import type { ArchitectArea, Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { unionDivisions } from '../../../shared/scope/document-scope.js'
 import { AuditRecorder } from '../../audit/index.js'
 import {
   ArtifactKernel,
@@ -276,13 +277,7 @@ export class PrincipleWriter {
     const { artifact } = await this.reader.visible(actor, code)
     const open = artifact.versions.filter((v) => !v.approvedAt && EDITABLE_OR_REVIEW.has(v.status))
     const scopes = [artifact.approved, ...open].flatMap((v) => (v ? [parseScope(v.body)] : []))
-    const union = [...new Set(scopes.flatMap(scopeDivisions))] as DivisionCode[]
-    // 전사 공통과 부문이 섞이면 전사 공통을 남겨 승인본이 계속 모두에게 보이게 한다(ADR-0019)
-    await this.kernel.setDivisions(
-      actor,
-      code,
-      union.includes('COMMON') || union.length === 0 ? ['COMMON'] : union,
-    )
+    await this.kernel.setDivisions(actor, code, unionDivisions(scopes))
   }
 
   /** 커널이 승인본(@1)을 그대로 복사한 새 버전을 내용을 옮긴 실행형 초안으로 바꾼다(010 FR-004) */

@@ -1,4 +1,4 @@
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { invalidField } from '../../../shared/errors/domain-error.js'
 
 const VERSION = /^\d{1,6}(\.\d{1,6}){0,3}$/
 const PARTS = 4
@@ -9,15 +9,12 @@ export interface VersionRange {
   max: string | null
 }
 
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
-}
-
 /** 버전 문자열을 정리한다. "3.x", "3.*"는 "3"으로 받는다(최대로 쓰면 3.x 전체). */
 export function checkVersion(field: string, raw: string | null | undefined): string | null {
   const trimmed = (raw ?? '').trim().replace(/(\.(x|X|\*))+$/, '')
   if (trimmed.length === 0) return null
-  if (!VERSION.test(trimmed)) throw invalid(field, '버전은 숫자와 점으로 최대 4단계입니다(예: 17, 3.2.1)')
+  if (!VERSION.test(trimmed))
+    throw invalidField(field, '버전은 숫자와 점으로 최대 4단계입니다(예: 17, 3.2.1)')
   return trimmed
 }
 
@@ -52,7 +49,7 @@ export function checkRange(range: VersionRange, field = 'version'): VersionRange
   const lo = minKey(min)
   const hi = maxKey(max)
   if (lo && hi && compare(lo, hi) > 0)
-    throw invalid(`${field}.min`, '최소 버전이 최대 버전보다 클 수 없습니다')
+    throw invalidField(`${field}.min`, '최소 버전이 최대 버전보다 클 수 없습니다')
   return { min, max }
 }
 

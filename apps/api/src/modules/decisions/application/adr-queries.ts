@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, DivisionCode, Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { scopeFrom } from '../../../shared/scope/document-scope.js'
 import {
   ArtifactReader,
   formatCitation,
@@ -43,7 +44,7 @@ export interface AdrListFilter {
   tag?: string | undefined
   q?: string | undefined
   includeRetired?: boolean | undefined
-  /** 007: `{부문}/{코드}` 또는 none */
+  /** 프로젝트 `{부문}/{코드}` 또는 none */
   project?: string | undefined
   page: number
   limit: number
@@ -112,12 +113,6 @@ export interface TimelineEvent {
   versionNo: number | null
   /** 대체한 ADR 코드 */
   by: string | null
-}
-
-function scopeOf(codes: readonly DivisionCode[]): AdrScope {
-  return codes.includes('COMMON') || codes.length === 0
-    ? { kind: 'common' }
-    : { kind: 'divisions', codes: [...codes].sort() }
 }
 
 /** ADR 조회(US3): 목록·상세·후보·기술별 결정. */
@@ -455,7 +450,7 @@ export class AdrQueries {
         status: supersededBy ? 'superseded_by' : item.status,
         supersededBy,
         architectArea: rowOf(item.code)?.architectArea ?? 'TA',
-        scope: scopeOf(item.divisions.map((d) => d.code)),
+        scope: scopeFrom(item.divisions.map((d) => d.code)),
         decision: option?.name ?? null,
         systems: body.systemIds.map((id) => ({
           id: systems.get(id)?.id ?? id,

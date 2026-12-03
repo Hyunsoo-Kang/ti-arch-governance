@@ -1,4 +1,5 @@
 import type { z } from 'zod'
+import { DomainError } from '../../../shared/errors/domain-error.js'
 
 /** 에이전트가 부르는 도구(contracts/agent-tools.md). 실행은 요청자 권한으로, 결과는 JSON으로 바꿀 수 있는 값 */
 export interface AgentTool<I = unknown> {
@@ -48,6 +49,10 @@ export class ModelFailure extends Error {
     super(message)
     this.name = 'ModelFailure'
   }
+
+  static of(error: unknown): ModelFailure {
+    return error instanceof ModelFailure ? error : new ModelFailure('provider_error', String(error))
+  }
 }
 
 export interface ChatMessage {
@@ -95,6 +100,33 @@ export interface AdvisorModel {
   stream(input: ChatRunInput, sink: ChatSink): Promise<ChatRunResult>
 }
 export const ADVISOR_MODEL = Symbol('ADVISOR_MODEL')
+
+export function assertAiAvailable(
+  settings: { enabled: boolean; primaryProvider: ModelChoice['provider'] },
+  model: Pick<AdvisorModel, 'configured'>,
+): void {
+  if (!settings.enabled) throw new DomainError('ai-disabled', 'AI 기능이 꺼져 있음')
+  if (!model.configured(settings.primaryProvider)) throw new DomainError('ai-unavailable', '제공자 키 없음')
+}
+
+/** 설정의 기본·대체 모델. 대체는 키가 있을 때만 */
+export function modelChoices(
+  settings: {
+    primaryProvider: ModelChoice['provider']
+    primaryModel: string
+    fallbackProvider: ModelChoice['provider'] | null
+    fallbackModel: string | null
+  },
+  model: Pick<AdvisorModel, 'configured'>,
+): { primary: ModelChoice; fallback: ModelChoice | null } {
+  return {
+    primary: { provider: settings.primaryProvider, model: settings.primaryModel },
+    fallback:
+      settings.fallbackProvider && settings.fallbackModel && model.configured(settings.fallbackProvider)
+        ? { provider: settings.fallbackProvider, model: settings.fallbackModel }
+        : null,
+  }
+}
 
 /** 첨부 객체 저장소(research R4, ADR-0024) */
 export interface ObjectStorage {

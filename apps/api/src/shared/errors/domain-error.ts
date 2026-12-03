@@ -75,3 +75,7 @@ export class DomainError extends Error {
     this.name = 'DomainError'
   }
 }
+
+export function invalidField(field: string, message: string, data?: Record<string, unknown>): DomainError {
+  return new DomainError('validation', message, { errors: [{ field, message }], ...(data ? { data } : {}) })
+}

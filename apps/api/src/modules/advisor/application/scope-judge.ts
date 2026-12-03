@@ -3,7 +3,7 @@ import type { Subject } from '../../../shared/authz/index.js'
 import { ProjectService } from '../../taxonomy/index.js'
 import { AdvisorStore } from '../infrastructure/advisor.store.js'
 import { JudgeGate } from './judge-gate.js'
-import { type JudgeAnswer, type JudgeQuestion, NOUL_YES } from './judge.js'
+import { type JudgeAnswer, type JudgeQuestion, NOUL_YES, round3 } from './judge.js'
 import { TransferPolicy } from './transfer-policy.js'
 
 export type Area = 'AA' | 'TA' | 'DA'
@@ -25,7 +25,6 @@ export interface ScopeJudgment {
   areas: Record<Area, number>
   /** 부문·프로젝트 신뢰도 중 낮은 쪽 */
   confidence: number
-  /** 판정과 AI 제안이 같은가 */
   agrees: boolean
   autoConfirmed: boolean
 }
@@ -42,8 +41,6 @@ const AREA_QUESTION: Record<Area, string> = {
   DA: '이 요구사항을 검토하려면 데이터 아키텍처(DA: 데이터 모델, 데이터 저장·이관, 데이터 품질·거버넌스, 분석·데이터 흐름) 관점이 필요한가?',
 }
 
-const r3 = (p: number) => Math.round(p * 1000) / 1000
-
 /** 판정 답 → 저장 모양. 답 꼴이 맞지 않으면 null */
 export function decideScope(
   model: string,
@@ -56,7 +53,7 @@ export function decideScope(
   const areas = Object.fromEntries(
     AREAS.map((a) => {
       const answer = answers[`area_${a}`]
-      return [a, answer?.type === 'noul' ? r3(answer.noul) : 0]
+      return [a, answer?.type === 'noul' ? round3(answer.noul) : 0]
     }),
   ) as Record<Area, number>
   const expectedProject = proposal.projectCode ?? (proposal.newProjectName ? NEW : NONE)
@@ -64,10 +61,10 @@ export function decideScope(
   const confidence = Math.min(division.confidence, project.confidence)
   return {
     model,
-    division: { code: division.choice, confidence: r3(division.confidence) },
-    project: { choice: project.choice, confidence: r3(project.confidence) },
+    division: { code: division.choice, confidence: round3(division.confidence) },
+    project: { choice: project.choice, confidence: round3(project.confidence) },
     areas,
-    confidence: r3(confidence),
+    confidence: round3(confidence),
     agrees,
     // 새 프로젝트는 사람이 만들지 정해야 하므로 늘 묻는다
     autoConfirmed: agrees && confidence >= AUTO_CONFIRM && project.choice !== NEW,

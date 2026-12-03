@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { isoDay, kstToday } from '../../../shared/time/date.js'
 import { ArtifactReader } from '../../artifacts/index.js'
 import { InboxService } from '../../inbox/index.js'
 import {
@@ -7,7 +8,6 @@ import {
   addDays,
   CAMPAIGN_NOTICE_DAYS,
   EXCEPTION_NOTICE_DAYS,
-  kstToday,
 } from '../domain/exception.js'
 import {
   assessmentLink,
@@ -18,7 +18,6 @@ import {
 } from './kinds.js'
 
 const dateOf = (day: string): Date => new Date(`${day}T00:00:00.000Z`)
-const dayOf = (d: Date): string => d.toISOString().slice(0, 10)
 
 /**
  * 기한·만료 알림(US10, FR-026·FR-048, research C17). Vercel Cron이 매일 08:20 KST에 부른다. 모든 알림은 *_at 열로 한 번만
@@ -79,7 +78,7 @@ export class ComplianceDeadlines {
         await this.inbox.notify({
           recipientId: userId,
           kind: CMP_DUE,
-          title: `${row.artifact.code} ${row.campaign?.name ?? ''} 평가 마감이 ${dayOf(row.campaign?.dueOn ?? now)}입니다`,
+          title: `${row.artifact.code} ${row.campaign?.name ?? ''} 평가 마감이 ${isoDay(row.campaign?.dueOn ?? now)}입니다`,
           link: assessmentLink(row.artifact.code),
         })
       await this.db.client.complianceAssessment.update({
@@ -105,7 +104,7 @@ export class ComplianceDeadlines {
       await this.inbox.notify({
         recipientId: row.assigneeId,
         kind: CMP_ACTION_DUE,
-        title: `${code} A-${row.no} 시정 조치 기한이 ${dayOf(row.dueOn)}입니다: ${row.title}`,
+        title: `${code} A-${row.no} 시정 조치 기한이 ${isoDay(row.dueOn)}입니다: ${row.title}`,
         link: `${assessmentLink(code)}?action=${row.no}`,
       })
       await this.db.client.complianceAction.update({ where: { id: row.id }, data: { remindedAt: now } })
@@ -126,7 +125,7 @@ export class ComplianceDeadlines {
         kind: CMP_ACTION_DUE,
         sourceArtifactId: row.assessment.artifactId,
         reason: '시정 조치 기한 지남',
-        title: `${code} A-${row.no} 시정 조치 기한(${dayOf(row.dueOn)})이 지났습니다: ${row.title}`,
+        title: `${code} A-${row.no} 시정 조치 기한(${isoDay(row.dueOn)})이 지났습니다: ${row.title}`,
         link: `${assessmentLink(code)}?action=${row.no}`,
         dueAt: row.dueOn,
       })
@@ -145,7 +144,7 @@ export class ComplianceDeadlines {
       await this.inbox.notify({
         recipientId: row.assessment.assessorId,
         kind: CMP_EXCEPTION_EXPIRING,
-        title: `${row.code} ${row.itemKey} 예외가 ${dayOf(row.expiresOn ?? now)}에 만료됩니다`,
+        title: `${row.code} ${row.itemKey} 예외가 ${isoDay(row.expiresOn ?? now)}에 만료됩니다`,
         link: assessmentLink(row.code),
       })
       await this.db.client.complianceException.update({
@@ -165,7 +164,7 @@ export class ComplianceDeadlines {
         kind: CMP_EXCEPTION_EXPIRED,
         sourceArtifactId: row.assessmentId,
         reason: '예외 만료',
-        title: `${row.code} ${row.itemKey} 예외가 만료되었습니다(${dayOf(row.expiresOn ?? now)}). 재평가를 검토해 주세요`,
+        title: `${row.code} ${row.itemKey} 예외가 만료되었습니다(${isoDay(row.expiresOn ?? now)}). 재평가를 검토해 주세요`,
         link: assessmentLink(row.code),
       })
       await this.db.client.complianceException.update({ where: { id: row.id }, data: { expiredAt: now } })

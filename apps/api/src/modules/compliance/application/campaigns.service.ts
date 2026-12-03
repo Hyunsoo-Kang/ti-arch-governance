@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { hasRole, requireAdmin, type Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { isoDay } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import {
@@ -11,14 +12,13 @@ import {
   checkCampaignTransition,
   checkDueOn,
   checkTarget,
-  isDivisionArchitect,
   isDivisionMember,
   START_CHUNK,
 } from '../domain/campaign.js'
 import { AssessmentRepository, type SystemRow } from '../infrastructure/prisma-assessment.repository.js'
 import { CampaignRepository, type CampaignRow } from '../infrastructure/prisma-campaign.repository.js'
 import { TemplateRepository } from '../infrastructure/prisma-template.repository.js'
-import { seesDivision, seesProgressOnly } from './access.js'
+import { isDivisionArchitect, seesDivision, seesProgressOnly } from './access.js'
 import { AssessmentWriter } from './assessment-writer.js'
 import { stageOf } from './stage.js'
 import { TemplatesService } from './templates.service.js'
@@ -42,12 +42,7 @@ export interface StartResult {
   skipped: { systemId: string; code: string; reason: 'exists' | 'inactive' }[]
 }
 
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
-}
-
 const dateOf = (value: string): Date => new Date(`${checkDueOn(value)}T00:00:00.000Z`)
-const dayText = (date: Date): string => date.toISOString().slice(0, 10)
 
 /**
  * 평가 회차와 배정(US1, FR-005~FR-009, research C16). 시작하면 대상마다 평가를 만든다. 대상 하나가 트랜잭션 하나이고,
@@ -99,7 +94,7 @@ export class CampaignsService {
     requireAdmin(actor, 'compliance.campaign.manage')
     return this.db.transaction(async () => {
       if (!input.name || !input.dueOn || !input.templateId || !input.divisionCodes)
-        throw invalid('name', '이름·마감일·평가표·대상 부문을 모두 적어 주세요')
+        throw invalidField('name', '이름·마감일·평가표·대상 부문을 모두 적어 주세요')
       const name = await this.uniqueName(input.name)
       const divisionCodes = checkCampaignDivisions(actor, input.divisionCodes)
       await this.templates.current(input.templateId)
@@ -140,7 +135,7 @@ export class CampaignsService {
         'cmp_campaign.updated',
         id,
         { ...input },
-        { name: before.name, dueOn: dayText(before.dueOn) },
+        { name: before.name, dueOn: isoDay(before.dueOn) },
       )
       return this.view(actor, row, true)
     })
@@ -151,7 +146,7 @@ export class CampaignsService {
     let campaign = await this.manageable(actor, id)
     if (campaign.status === 'closed') throw new DomainError('conflict', '종료된 회차')
     const targets = await this.campaigns.targets(id)
-    if (targets.length === 0) throw invalid('targets', '대상 시스템을 하나 이상 넣어 주세요')
+    if (targets.length === 0) throw invalidField('targets', '대상 시스템을 하나 이상 넣어 주세요')
     if (campaign.status === 'draft') {
       checkCampaignTransition('draft', 'open')
       const { version, line } = await this.templates.current(campaign.templateId)
@@ -214,7 +209,7 @@ export class CampaignsService {
     const system = await this.writer.requireSystem(input.systemId)
     if (!isDivisionArchitect(actor, system.divisionCode))
       throw new DomainError('forbidden', '시스템 부문 아키텍트만 수시 평가를 만들 수 있음')
-    if (!system.active) throw invalid('systemId', '사용 중지된 시스템으로는 평가를 만들 수 없습니다')
+    if (!system.active) throw invalidField('systemId', '사용 중지된 시스템으로는 평가를 만들 수 없습니다')
     const { template, version, line } = await this.templates.current(input.templateId)
     return this.writer.create({
       system,
@@ -339,8 +334,6 @@ export class CampaignsService {
     }
   }
 
-  /* ---------- 내부 ---------- */
-
   private async createFor(
     campaign: CampaignRow,
     targets: readonly { systemId: string; assessorId: string; selfCheckerId: string | null }[],
@@ -385,12 +378,12 @@ export class CampaignsService {
     campaign: Pick<CampaignRow, 'divisionCodes'>,
     targets: readonly TargetInput[],
   ): Promise<{ systemId: string; assessorId: string; selfCheckerId: string | null }[]> {
-    if (targets.length > 200) throw invalid('targets', '대상은 한 번에 200개까지입니다')
+    if (targets.length > 200) throw invalidField('targets', '대상은 한 번에 200개까지입니다')
     const seen = new Set<string>()
     const result = []
     for (const target of targets) {
       const system = await this.assessments.system(target.systemId)
-      if (!system) throw invalid('systemId', '없는 시스템입니다')
+      if (!system) throw invalidField('systemId', '없는 시스템입니다')
       checkTarget(campaign, system)
       if (seen.has(system.id)) continue
       seen.add(system.id)
@@ -414,7 +407,7 @@ export class CampaignsService {
         : isDivisionMember(subject, system.divisionCode, 'delivery') ||
           isDivisionArchitect(subject, system.divisionCode))
     if (!ok)
-      throw invalid(
+      throw invalidField(
         kind === 'assessor' ? 'assessorId' : 'selfCheckerId',
         `${system.name}: ${kind === 'assessor' ? '평가 담당은 그 부문 아키텍트' : '자가 점검 담당은 그 부문 수행팀'}여야 합니다`,
       )
@@ -465,7 +458,7 @@ export class CampaignsService {
     const base = {
       id: row.id,
       name: row.name,
-      dueOn: dayText(row.dueOn),
+      dueOn: isoDay(row.dueOn),
       status: row.status,
       template: { id: row.templateId, name: template?.name ?? '', versionNo: version?.versionNo ?? null },
       divisionCodes: row.divisionCodes,

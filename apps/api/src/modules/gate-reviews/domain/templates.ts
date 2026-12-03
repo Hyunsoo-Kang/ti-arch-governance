@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ARCHITECT_AREAS } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { invalidField } from '../../../shared/errors/domain-error.js'
 
 /** data-model ReviewGate.name */
 export const GATE_NAME_MAX = 40
@@ -53,14 +53,10 @@ export function parseStages(value: unknown): Stage[] {
   return z.array(stageSchema).parse(value)
 }
 
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
-}
-
 export function checkGateName(name: string): string {
   const trimmed = name.trim()
   if (trimmed.length === 0 || trimmed.length > GATE_NAME_MAX)
-    throw invalid('name', `게이트 이름은 1~${GATE_NAME_MAX}자로 적어 주세요`)
+    throw invalidField('name', `게이트 이름은 1~${GATE_NAME_MAX}자로 적어 주세요`)
   return trimmed
 }
 
@@ -83,14 +79,15 @@ export function numberItems(
   nextItemNo: number,
 ): { items: ChecklistItem[]; nextItemNo: number } {
   if (input.length === 0 || input.length > ITEMS_MAX)
-    throw invalid('items', `체크리스트 항목은 1~${ITEMS_MAX}개여야 합니다`)
+    throw invalidField('items', `체크리스트 항목은 1~${ITEMS_MAX}개여야 합니다`)
   const known = new Set(previousNos)
   const used = new Set<number>()
   let next = nextItemNo
   const items = input.map((item, index) => {
     let no = item.no
     if (no === undefined) no = next++
-    else if (!known.has(no) || used.has(no)) throw invalid(`items.${index}.no`, '알 수 없는 항목 번호입니다')
+    else if (!known.has(no) || used.has(no))
+      throw invalidField(`items.${index}.no`, '알 수 없는 항목 번호입니다')
     used.add(no)
     const parsed = checklistItemSchema.safeParse({
       no,
@@ -100,7 +97,7 @@ export function numberItems(
       evidenceRequired: item.evidenceRequired,
       grounds: item.grounds ?? [],
     })
-    if (!parsed.success) throw invalid(`items.${index}`, `${index + 1}번째 항목을 확인해 주세요`)
+    if (!parsed.success) throw invalidField(`items.${index}`, `${index + 1}번째 항목을 확인해 주세요`)
     return parsed.data
   })
   return { items, nextItemNo: next }
@@ -109,10 +106,10 @@ export function numberItems(
 /** 결재선 틀 단계: 1~5개, 순서는 1..n으로 매긴다 */
 export function numberStages(input: readonly { name: string; area: Stage['area'] }[]): Stage[] {
   if (input.length === 0 || input.length > STAGES_MAX)
-    throw invalid('stages', `결재 단계는 1~${STAGES_MAX}개여야 합니다`)
+    throw invalidField('stages', `결재 단계는 1~${STAGES_MAX}개여야 합니다`)
   return input.map((stage, index) => {
     const parsed = stageSchema.safeParse({ order: index + 1, name: stage.name, area: stage.area })
-    if (!parsed.success) throw invalid(`stages.${index}`, `${index + 1}단계를 확인해 주세요`)
+    if (!parsed.success) throw invalidField(`stages.${index}`, `${index + 1}단계를 확인해 주세요`)
     return parsed.data
   })
 }

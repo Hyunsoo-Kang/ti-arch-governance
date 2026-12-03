@@ -1,7 +1,10 @@
 import { z } from 'zod'
 import { DIVISION_CODES, type DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError, type FieldError } from '../../../shared/errors/domain-error.js'
+import { type DocumentScope, scopeSchema } from '../../../shared/scope/document-scope.js'
 import { stripMarkdown } from '../../../shared/text/markdown.js'
+
+export { scopeDivisions, scopeSchema } from '../../../shared/scope/document-scope.js'
 
 export const ADR_SCHEMA = 'adr@1'
 /** 커널 title(data-model "title = 제목(1~120자)") */
@@ -18,13 +21,6 @@ export const SYSTEMS_MAX = 10
 export const REASON_MIN = 10
 export const REASON_MAX = 2_000
 const SUMMARY_MAX = 1000
-
-const DIVISIONS = DIVISION_CODES.filter((c) => c !== 'COMMON') as [DivisionCode, ...DivisionCode[]]
-
-export const scopeSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('common') }).strict(),
-  z.object({ kind: z.literal('divisions'), codes: z.array(z.enum(DIVISIONS)).min(1) }).strict(),
-])
 
 const line = z.string().min(1).max(LINE_MAX)
 const lines = z.array(line).max(LINES_MAX)
@@ -75,7 +71,7 @@ const bodySchema = z
   })
   .strict()
 
-export type AdrScope = z.infer<typeof scopeSchema>
+export type AdrScope = DocumentScope
 export type AdrOption = z.infer<typeof optionSchema>
 export type AdrBody = z.infer<typeof bodySchema>
 export type StoredConflict = z.infer<typeof conflictSchema>
@@ -137,10 +133,6 @@ export function upgradeLegacy(raw: unknown): unknown {
         }
       : {}),
   }
-}
-
-export function scopeDivisions(scope: AdrScope): DivisionCode[] {
-  return scope.kind === 'common' ? ['COMMON'] : [...scope.codes]
 }
 
 function invalid(errors: FieldError[]): DomainError {

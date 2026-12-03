@@ -15,7 +15,3 @@ export function maskPhone(e164: string): string {
   const local = e164.startsWith('+82') ? `0${e164.slice(3)}` : e164
   return `${local.slice(0, 3)}-****-${local.slice(-4)}`
 }
-
-export function maskFromLast4(last4: string): string {
-  return `010-****-${last4}`
-}

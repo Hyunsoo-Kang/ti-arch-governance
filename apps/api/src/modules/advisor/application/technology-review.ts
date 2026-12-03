@@ -4,6 +4,7 @@ import { BaselineConformance } from '../../baselines/index.js'
 import { TechnologyService } from '../../taxonomy/index.js'
 import type { BaselineVerdict, StoredAdvice, StoredClaim } from '../domain/advice.js'
 import { verdictOf } from './tools/research-tools.js'
+import { citationBase } from './tools/tool-kit.js'
 
 const RETIRED = new Set(['forbidden', 'sunset_overdue'])
 const ACCEPTED = new Set(['standard', 'allowed'])
@@ -76,13 +77,13 @@ export class TechnologyReview {
         (claim.stance === 'avoid' && ACCEPTED.has(verdict))
       if (!claim.citations.some((c) => c.ref === entry.citation))
         claim.citations.unshift({ ref: entry.citation, verdict: 'removed' })
-      input.seen.add(entry.citation.split(' ')[0] ?? entry.citation)
+      input.seen.add(citationBase(entry.citation))
     }
     for (const name of techCandidates(input.requirement)) {
       const { tech, entry, verdict } = judged(name)
       if (!tech || !entry || covered.has(tech.id) || !RETIRED.has(verdict)) continue
       covered.add(tech.id)
-      input.seen.add(entry.citation.split(' ')[0] ?? entry.citation)
+      input.seen.add(citationBase(entry.citation))
       const claim: StoredClaim = {
         key: `T-${claims.length + 1}`,
         statement: `${tech.name}은(는) 이 부문 기준선에서 ${verdict === 'forbidden' ? '금지' : '기한이 지난 퇴출 예정'} 기술입니다.`,

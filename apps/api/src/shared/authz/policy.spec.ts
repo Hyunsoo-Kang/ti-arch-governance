@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { authorize, authorizeAdmin, type ArtifactResource, canManageProject, readScope } from './policy.js'
+import {
+  authorize,
+  authorizeAdmin,
+  type ArtifactResource,
+  canManageProject,
+  isDivisionArchitect,
+  readScope,
+  seesDivision,
+} from './policy.js'
 import type { Assignment, Subject } from './subject.js'
 
 const subject = (assignments: Assignment[], overrides: Partial<Subject> = {}): Subject => ({
@@ -299,6 +307,26 @@ describe('권한 정책 (contracts/kernel.md)', () => {
       expect(authorizeAdmin(subject([as('admin')]), 'ai.manage')).toBe(true)
       expect(authorizeAdmin(subject([as('architect', 'FIN', 'TA')]), 'ai.manage')).toBe(false)
       expect(authorizeAdmin(subject([as('auditor')]), 'ai.manage')).toBe(false)
+    })
+  })
+
+  describe('부문 단위 판정(리뷰·컴플라이언스 공용)', () => {
+    it('부문 아키텍트는 영역과 무관하게 그 부문 배정만 본다', () => {
+      expect(isDivisionArchitect(subject([as('architect', 'FIN', 'AA')]), 'FIN')).toBe(true)
+      expect(isDivisionArchitect(subject([as('architect', 'AIR', 'TA')]), 'FIN')).toBe(false)
+      expect(isDivisionArchitect(subject([as('delivery', 'FIN')]), 'FIN')).toBe(false)
+      expect(isDivisionArchitect(subject([as('admin')]), 'FIN')).toBe(false)
+      expect(isDivisionArchitect(subject([as('architect', 'FIN', 'TA')], { active: false }), 'FIN')).toBe(
+        false,
+      )
+    })
+
+    it('부문 정보는 그 부문 사용자·관리자·감사자가 보고, 전사 공통은 모두가 본다', () => {
+      expect(seesDivision(subject([as('sales', 'FIN')]), 'FIN')).toBe(true)
+      expect(seesDivision(subject([as('sales', 'FIN')]), 'AIR')).toBe(false)
+      expect(seesDivision(subject([as('sales', 'FIN')]), 'COMMON')).toBe(true)
+      expect(seesDivision(subject([as('auditor')]), 'AIR')).toBe(true)
+      expect(seesDivision(subject([as('admin')], { active: false }), 'COMMON')).toBe(false)
     })
   })
 })

@@ -36,9 +36,6 @@ export function move(from: RequestStatus, to: RequestStatus): RequestStatus {
 export const isRunning = (status: RequestStatus): boolean =>
   status === 'queued' || status === 'scoping' || status === 'researching' || status === 'verifying'
 
-export const isFinished = (status: RequestStatus): boolean =>
-  status === 'completed' || status === 'failed' || status === 'canceled'
-
 /** 마지막 진행 기록 뒤 이만큼 지나면 읽을 때 failed(timeout)으로 본다(research R3) */
 export const STALL_MS = 5 * 60_000
 

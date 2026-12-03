@@ -5,10 +5,11 @@ import { chatTurnStale, kstDayStart, quotaResetAt } from '../domain/quota.js'
 import { redact } from '../domain/redaction.js'
 import { LONG_CONVERSATION } from '../domain/chat-history.js'
 import { AdvisorStore, type TurnRow } from '../infrastructure/advisor.store.js'
-import { type ArtifactDigest, ArtifactDigests } from './artifact-digest.js'
+import { ArtifactDigests, cachedDigests } from './artifact-digest.js'
 import type { ContextChip } from './chat-context.js'
 import type { StoredChatAnswer, StoredChatBlock, TechnologyFact } from './chat-verifier.js'
 import { supportSummary, supportView } from './claim-support.js'
+import { citationBase } from './tools/tool-kit.js'
 
 export interface ChatStepView {
   seq: number
@@ -152,16 +153,8 @@ export class ChatQueries {
    * 지운 인용은 ref를 싣지 않는다(존재 비노출, 007 R5). 저장 뒤 지금은 볼 수 없게 된 인용도 가린다(Edge Case).
    */
   private async visible(actor: Subject, answer: StoredChatAnswer): Promise<ChatAnswerView> {
-    const cache = new Map<string, Promise<ArtifactDigest | null>>()
-    const readable = (ref: string) => {
-      const base = ref.split(' ')[0] ?? ref
-      let found = cache.get(base)
-      if (!found) {
-        found = this.digests.digest(actor, base)
-        cache.set(base, found)
-      }
-      return found.then(Boolean)
-    }
+    const load = cachedDigests(this.digests, actor)
+    const readable = (ref: string) => load(citationBase(ref)).then(Boolean)
     const blocks = await Promise.all(
       answer.blocks.map(async (b) => ({
         ...b,

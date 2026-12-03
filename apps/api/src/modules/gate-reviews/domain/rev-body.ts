@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { DIVISION_CODES } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { invalidField } from '../../../shared/errors/domain-error.js'
 import { stripMarkdown } from '../../../shared/text/markdown.js'
 
 /** 리뷰 버전 본문(data-model rev@1, research R2) */
@@ -59,14 +59,10 @@ export function parseBody(value: unknown): RevBody {
   return revBodySchema.parse(value)
 }
 
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
-}
-
 export function checkTitle(title: string): string {
   const trimmed = title.trim()
   if (trimmed.length === 0 || trimmed.length > TITLE_MAX)
-    throw invalid('title', `제목은 1~${TITLE_MAX}자로 적어 주세요`)
+    throw invalidField('title', `제목은 1~${TITLE_MAX}자로 적어 주세요`)
   return trimmed
 }
 
@@ -81,11 +77,11 @@ export function checkBody(input: unknown, itemNos: readonly number[]): RevBody {
   const parsed = revBodySchema.safeParse(input)
   if (!parsed.success) {
     const issue = parsed.error.issues[0]
-    throw invalid(issue?.path.join('.') || 'body', '입력값을 확인해 주세요')
+    throw invalidField(issue?.path.join('.') || 'body', '입력값을 확인해 주세요')
   }
   const nos = parsed.data.answers.map((a) => a.itemNo)
   if (nos.length !== itemNos.length || nos.some((no, i) => no !== itemNos[i]))
-    throw invalid('body.answers', '체크리스트 항목이 맞지 않습니다. 새로 고친 뒤 다시 저장해 주세요')
+    throw invalidField('body.answers', '체크리스트 항목이 맞지 않습니다. 새로 고친 뒤 다시 저장해 주세요')
   return parsed.data
 }
 

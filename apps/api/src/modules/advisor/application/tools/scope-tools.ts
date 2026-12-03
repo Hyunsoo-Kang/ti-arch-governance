@@ -9,7 +9,6 @@ export const proposeScopeInput = z.object({
   newProjectName: z.string().max(80).optional().describe('맞는 프로젝트가 없으면 새 프로젝트 이름 제안'),
   reason: z.string().min(1).max(300).describe('추정 근거 한두 문장'),
 })
-export type ProposedScope = z.infer<typeof proposeScopeInput>
 
 export function listDivisions(db: Database, projects: ProjectService): ToolSpec<Record<string, never>> {
   return {

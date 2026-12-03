@@ -1,14 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { canManageProject, type DivisionCode, readScope, type Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { isoDay } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
 import {
   checkProjectCode,
   checkProjectDescription,
   checkProjectName,
   checkProjectPeriod,
-  formatProjectDate,
   parseProjectDate,
   PROJECT_GATE_PLAN_MAX,
   type ProjectPhase,
@@ -117,14 +117,14 @@ const view = (row: Row): ProjectView => ({
   divisionName: row.division.name,
   status: row.status,
   description: row.description,
-  startsOn: formatProjectDate(row.startsOn),
-  endsOn: formatProjectDate(row.endsOn),
+  startsOn: isoDay(row.startsOn),
+  endsOn: isoDay(row.endsOn),
   phase: row.phase,
   leadArchitect: member(row.leadArchitect),
   pm: member(row.pm),
   gatePlan: [...row.gatePlans]
     .sort((a, b) => a.gate.sortOrder - b.gate.sortOrder)
-    .map((p) => ({ gateId: p.gateId, gateName: p.gate.name, dueOn: formatProjectDate(p.dueOn) ?? '' })),
+    .map((p) => ({ gateId: p.gateId, gateName: p.gate.name, dueOn: isoDay(p.dueOn) })),
   systems: row.systems.map(({ system }) => ({
     id: system.id,
     name: system.name,
@@ -396,8 +396,7 @@ export class ProjectService {
   private async checkGatePlan(
     plan: readonly { gateId: string; dueOn: string }[],
   ): Promise<{ gateId: string; dueOn: Date }[]> {
-    const invalid = (message: string) =>
-      new DomainError('validation', message, { errors: [{ field: 'gatePlan', message }] })
+    const invalid = (message: string) => invalidField('gatePlan', message)
     if (plan.length > PROJECT_GATE_PLAN_MAX)
       throw invalid(`게이트 계획은 ${PROJECT_GATE_PLAN_MAX}개까지입니다`)
     const ids = plan.map((p) => p.gateId)

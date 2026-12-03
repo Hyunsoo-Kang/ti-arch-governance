@@ -8,6 +8,7 @@ import {
 } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { kstToday } from '../../../shared/time/date.js'
 import {
   ArtifactReader,
   COMMENT_POLICIES,
@@ -35,7 +36,6 @@ import {
   scopeSchema,
 } from '../domain/baseline-body.js'
 import { effectiveItems, type Origin } from '../domain/effective-items.js'
-import { kstToday } from '../domain/kst-date.js'
 import { type DependencyEdge, readiness, type ReadinessProblem } from '../domain/readiness.js'
 import { rangeLabel } from '../domain/version-range.js'
 import { CategoryCatalog, type CategoryRef, type SpecView, specViews } from './category-catalog.js'

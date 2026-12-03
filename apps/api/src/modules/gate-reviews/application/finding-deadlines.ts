@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
+import { isoDay, kstToday } from '../../../shared/time/date.js'
 import { InboxService } from '../../inbox/index.js'
 import { FINDING_STORE, type FindingStore } from './finding.store.js'
 import { findingLink, REV_FINDING_DUE } from './findings.service.js'
@@ -18,7 +19,7 @@ export class FindingDeadlines {
   ) {}
 
   async run(now = new Date()): Promise<{ reminded: number }> {
-    const todayKst = new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10)
+    const todayKst = kstToday(now)
     const until = new Date(`${todayKst}T00:00:00.000Z`)
     until.setUTCDate(until.getUTCDate() + REMIND_DAYS)
     const due = await this.findings.dueSoon(until)
@@ -26,7 +27,7 @@ export class FindingDeadlines {
       await this.inbox.notify({
         recipientId: finding.assigneeId,
         kind: REV_FINDING_DUE,
-        title: `${finding.code} F-${finding.no} 지적사항 기한이 ${finding.dueOn?.toISOString().slice(0, 10)}입니다: ${finding.title}`,
+        title: `${finding.code} F-${finding.no} 지적사항 기한이 ${isoDay(finding.dueOn)}입니다: ${finding.title}`,
         link: findingLink(finding.code, finding.no),
       })
       await this.findings.update(finding.id, { remindedAt: now })

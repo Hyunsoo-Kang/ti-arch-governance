@@ -9,9 +9,9 @@ import { ReviewViews } from '../src/modules/gate-reviews/application/review-view
 import { ReviewWriter } from '../src/modules/gate-reviews/application/review-writer.js'
 import { SystemService } from '../src/modules/taxonomy/application/system.service.js'
 import { SUBJECT_READER, type SubjectReader } from '../src/modules/users/index.js'
-import type { ArchitectArea, DivisionCode, Subject } from '../src/shared/authz/index.js'
-import { PiiCipher } from '../src/shared/crypto/pii-cipher.js'
+import type { Subject } from '../src/shared/authz/index.js'
 import { Database } from '../src/shared/prisma/transaction.js'
+import { ensureSeedUser, ms } from './seed-user.js'
 
 /**
  * 리뷰 기준 데이터 시드(005 research R15). 게이트가 하나도 없을 때만 기본 게이트 3개와 게이트별 체크리스트·결재선 틀 v1을 넣는다
@@ -140,48 +140,7 @@ async function seedBase(db: PrismaClient): Promise<void> {
   console.log(`기본 게이트 ${GATES.length}개를 넣었습니다: ${GATES.map((g) => g.name).join(' → ')}`)
 }
 
-type Db = Database['client']
-type Role = { role: 'architect'; area: ArchitectArea } | { role: 'delivery' | 'sales' }
 type Severity = 'high' | 'medium' | 'low'
-
-/** 시험 사용자를 만들거나 읽는다(seed:baselines·seed:decisions와 같은 이메일 규칙) */
-async function ensureUser(
-  db: Db,
-  key: string,
-  name: string,
-  grant: Role,
-  division: DivisionCode,
-  last4: string,
-) {
-  const email = `seed-${key}@example.com`
-  const team = await db.team.findUniqueOrThrow({ where: { code: 'DTI' } })
-  const cipher = new PiiCipher(process.env['PII_ENCRYPTION_KEY'] ?? '')
-  const user = await db.user.upsert({
-    where: { email },
-    update: {},
-    create: {
-      email,
-      name,
-      jobTitle: '시험',
-      teamId: team.id,
-      phoneCipher: cipher.encrypt(`+8210001${last4}`),
-      phoneLast4: last4,
-    },
-  })
-  const divisionId = (await db.division.findUniqueOrThrow({ where: { code: division } })).id
-  const where = {
-    userId: user.id,
-    role: grant.role,
-    architectArea: grant.role === 'architect' ? grant.area : null,
-    divisionId,
-    revokedAt: null,
-  }
-  if (!(await db.roleAssignment.findFirst({ where })))
-    await db.roleAssignment.create({ data: { ...where, revokedAt: undefined, grantedBy: user.id } })
-  return user.id
-}
-
-const ms = (started: number) => `${Date.now() - started}ms`
 
 async function seedScenarios(mode: 'demo' | 'perf', a: string | undefined, b: string | undefined) {
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error'] })
@@ -201,15 +160,15 @@ async function seedScenarios(mode: 'demo' | 'perf', a: string | undefined, b: st
     const systems = app.get(SystemService, { strict: false })
 
     const ta = await load(
-      await ensureUser(db, 'kim-ta', '김TA', { role: 'architect', area: 'TA' }, 'FIN', '0001'),
+      await ensureSeedUser(db, 'kim-ta', '김TA', { role: 'architect', area: 'TA' }, 'FIN', '0001'),
     )
     const aa = await load(
-      await ensureUser(db, 'han-aa', '한AA', { role: 'architect', area: 'AA' }, 'FIN', '0201'),
+      await ensureSeedUser(db, 'han-aa', '한AA', { role: 'architect', area: 'AA' }, 'FIN', '0201'),
     )
     const delivery = await load(
-      await ensureUser(db, 'park-delivery', '박수행', { role: 'delivery' }, 'FIN', '0202'),
+      await ensureSeedUser(db, 'park-delivery', '박수행', { role: 'delivery' }, 'FIN', '0202'),
     )
-    await ensureUser(db, 'lee-sales', '이영업', { role: 'sales' }, 'FIN', '0203')
+    await ensureSeedUser(db, 'lee-sales', '이영업', { role: 'sales' }, 'FIN', '0203')
 
     const gates = await db.reviewGate.findMany({ where: { active: true }, orderBy: { sortOrder: 'asc' } })
     if (gates.length === 0) throw new Error('게이트가 없습니다. 먼저 seed:reviews 로 기본 게이트를 넣으세요')
@@ -341,7 +300,9 @@ async function seedScenarios(mode: 'demo' | 'perf', a: string | undefined, b: st
         process.stdout.write(`${label}: ${ms(t)}\n`)
       }
       const base = { page: 1, limit: 20 }
-      const sales = await load(await ensureUser(db, 'lee-sales', '이영업', { role: 'sales' }, 'FIN', '0203'))
+      const sales = await load(
+        await ensureSeedUser(db, 'lee-sales', '이영업', { role: 'sales' }, 'FIN', '0203'),
+      )
       const firstCycle = cycles.get(`${systemIds[0] ?? ''}:성능 1차`) ?? ''
       await timed('목록(첫 페이지)', () => queries.search(ta, base))
       await timed('목록 검색 "리뷰 성능 시스템 17"', () =>

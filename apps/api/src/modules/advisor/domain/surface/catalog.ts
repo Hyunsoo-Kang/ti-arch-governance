@@ -57,7 +57,6 @@ export const PROPS: Record<ComponentName, readonly string[]> = {
   RemainingClaims: ['claims'],
 }
 
-/** 고정 경로 바인딩 */
 export const FIXED_PATH: Partial<Record<ComponentName, { prop: string; path: string }>> = {
   Summary: { prop: 'text', path: '/summary' },
   ScopeNote: { prop: 'text', path: '/scopeNote' },
@@ -73,13 +72,6 @@ export const CLAIM_SECTIONS: Partial<Record<ComponentName, readonly Section[] | 
   SimilarList: ['similar'],
   RiskTable: ['risks'],
   RemainingClaims: null,
-}
-
-export const ENUMS: Record<string, readonly string[]> = {
-  gap: ['sm', 'md', 'lg'],
-  emphasis: ['primary', 'default', 'subtle'],
-  tone: ['neutral', 'info', 'warning', 'danger'],
-  variant: ['list', 'cards', 'compact', 'primary', 'default'],
 }
 
 /** 결과 화면 동작(FR-013). 서버로 보내지 않고 007 사람 확인 흐름을 연다 */

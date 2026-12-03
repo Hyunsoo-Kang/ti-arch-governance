@@ -1,4 +1,4 @@
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import type { Severity } from './result.js'
 
 /** data-model ReviewFinding.title·body */
@@ -34,8 +34,7 @@ export function transition(
 ): { status: FindingStatus; kind: FindingEventKind; note: string | null } {
   const reason = note?.trim() ?? ''
   const needNote = (message: string) => {
-    if (reason.length < NOTE_MIN || reason.length > NOTE_MAX)
-      throw new DomainError('validation', message, { errors: [{ field: 'note', message }] })
+    if (reason.length < NOTE_MIN || reason.length > NOTE_MAX) throw invalidField('note', message)
   }
   const deny = (message: string) => new DomainError('forbidden', message)
   const conflict = () => new DomainError('conflict', '지금 상태에서는 할 수 없는 동작')
@@ -76,16 +75,14 @@ export function checkFinding(input: FindingInput): {
   dueOn: Date | null
 } {
   const title = input.title.trim()
-  const invalid = (field: string, message: string) =>
-    new DomainError('validation', message, { errors: [{ field, message }] })
   if (title.length === 0 || title.length > FINDING_TITLE_MAX)
-    throw invalid('title', `제목은 1~${FINDING_TITLE_MAX}자로 적어 주세요`)
+    throw invalidField('title', `제목은 1~${FINDING_TITLE_MAX}자로 적어 주세요`)
   const body = input.body?.trim() ?? ''
-  if (body.length > FINDING_BODY_MAX) throw invalid('body', `내용은 ${FINDING_BODY_MAX}자까지입니다`)
+  if (body.length > FINDING_BODY_MAX) throw invalidField('body', `내용은 ${FINDING_BODY_MAX}자까지입니다`)
   let dueOn: Date | null = null
   if (input.dueOn) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dueOn) || Number.isNaN(Date.parse(input.dueOn)))
-      throw invalid('dueOn', '기한 날짜가 올바르지 않습니다')
+      throw invalidField('dueOn', '기한 날짜가 올바르지 않습니다')
     dueOn = new Date(`${input.dueOn}T00:00:00.000Z`)
   }
   return { title, body, severity: input.severity, dueOn }

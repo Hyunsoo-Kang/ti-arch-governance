@@ -4,7 +4,7 @@ import { APP_CONFIG } from '../../../shared/config/config.module.js'
 import type { AppConfig } from '../../../shared/config/config.schema.js'
 import { PII_CIPHER } from '../../../shared/crypto/crypto.module.js'
 import type { PiiCipher } from '../../../shared/crypto/pii-cipher.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { smsBypassed } from '../../../shared/sms/sms-mode.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
@@ -23,10 +23,6 @@ const smsPayload = z.object({ phoneCipher: z.string().min(1), phoneLast4: z.stri
 export interface AuthenticatedResult {
   userId: string
   session: IssuedSession
-}
-
-function invalidField(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
 }
 
 @Injectable()

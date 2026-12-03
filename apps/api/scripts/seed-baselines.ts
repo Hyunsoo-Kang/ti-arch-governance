@@ -6,50 +6,11 @@ import type { ItemInput, Level } from '../src/modules/baselines/domain/baseline-
 import { PrincipleReview } from '../src/modules/principles/application/principle-review.js'
 import { PrincipleWriter } from '../src/modules/principles/application/principle-writer.js'
 import { SUBJECT_READER, type SubjectReader } from '../src/modules/users/index.js'
-import type { ArchitectArea, DivisionCode, Subject } from '../src/shared/authz/index.js'
-import { PiiCipher } from '../src/shared/crypto/pii-cipher.js'
+import type { Subject } from '../src/shared/authz/index.js'
 import { Database } from '../src/shared/prisma/transaction.js'
+import { ensureSeedUser } from './seed-user.js'
 
 const USAGE = '사용법: seed:baselines demo | seed:baselines perf <기준선 수 1~200> <항목 수 1~200>'
-
-type Db = Database['client']
-
-/** 시험 사용자를 만들거나 읽는다(seed.dev와 같은 이메일 규칙). */
-async function ensureUser(
-  db: Db,
-  key: string,
-  name: string,
-  area: ArchitectArea,
-  division: DivisionCode,
-  last4: string,
-) {
-  const email = `seed-${key}@example.com`
-  const team = await db.team.findUniqueOrThrow({ where: { code: 'DTI' } })
-  const cipher = new PiiCipher(process.env['PII_ENCRYPTION_KEY'] ?? '')
-  const user = await db.user.upsert({
-    where: { email },
-    update: {},
-    create: {
-      email,
-      name,
-      jobTitle: '시험',
-      teamId: team.id,
-      phoneCipher: cipher.encrypt(`+8210001${last4}`),
-      phoneLast4: last4,
-    },
-  })
-  const divisionId = (await db.division.findUniqueOrThrow({ where: { code: division } })).id
-  const where = {
-    userId: user.id,
-    role: 'architect' as const,
-    architectArea: area,
-    divisionId,
-    revokedAt: null,
-  }
-  if (!(await db.roleAssignment.findFirst({ where })))
-    await db.roleAssignment.create({ data: { ...where, revokedAt: undefined, grantedBy: user.id } })
-  return user.id
-}
 
 async function main(): Promise<void> {
   if (process.env['NODE_ENV'] === 'production') throw new Error('production에서는 쓸 수 없다')
@@ -69,12 +30,24 @@ async function main(): Promise<void> {
     const writer = app.get(BaselineWriter, { strict: false })
     const review = app.get(BaselineReview, { strict: false })
 
-    const common1 = await load(await ensureUser(db, 'common-ta1', '공통TA1', 'TA', 'COMMON', '0101'))
-    const common2 = await load(await ensureUser(db, 'common-ta2', '공통TA2', 'TA', 'COMMON', '0102'))
-    const fin1 = await load(await ensureUser(db, 'kim-ta', '김TA', 'TA', 'FIN', '0001'))
-    const fin2 = await load(await ensureUser(db, 'seo-ta', '서TA', 'TA', 'FIN', '0004'))
-    const air1 = await load(await ensureUser(db, 'park-ta', '박TA', 'TA', 'AIR', '0003'))
-    const air2 = await load(await ensureUser(db, 'air-ta2', '항공TA2', 'TA', 'AIR', '0103'))
+    const common1 = await load(
+      await ensureSeedUser(db, 'common-ta1', '공통TA1', { role: 'architect', area: 'TA' }, 'COMMON', '0101'),
+    )
+    const common2 = await load(
+      await ensureSeedUser(db, 'common-ta2', '공통TA2', { role: 'architect', area: 'TA' }, 'COMMON', '0102'),
+    )
+    const fin1 = await load(
+      await ensureSeedUser(db, 'kim-ta', '김TA', { role: 'architect', area: 'TA' }, 'FIN', '0001'),
+    )
+    const fin2 = await load(
+      await ensureSeedUser(db, 'seo-ta', '서TA', { role: 'architect', area: 'TA' }, 'FIN', '0004'),
+    )
+    const air1 = await load(
+      await ensureSeedUser(db, 'park-ta', '박TA', { role: 'architect', area: 'TA' }, 'AIR', '0003'),
+    )
+    const air2 = await load(
+      await ensureSeedUser(db, 'air-ta2', '항공TA2', { role: 'architect', area: 'TA' }, 'AIR', '0103'),
+    )
 
     const techs = new Map(
       (await db.technology.findMany({ where: { mergedIntoId: null } })).map((t) => [t.name, t]),

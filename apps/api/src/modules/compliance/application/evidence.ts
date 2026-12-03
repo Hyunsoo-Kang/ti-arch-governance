@@ -1,10 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
+import { isoDay, kstToday } from '../../../shared/time/date.js'
 import { ArtifactReader, formatCitation } from '../../artifacts/index.js'
 import { AdrExceptions } from '../../decisions/index.js'
 import { ReviewEvidence } from '../../gate-reviews/index.js'
 import { isBaselineKey, keyNo } from '../domain/cmp-body.js'
-import { exceptionGroundKey, isExpired, kstToday } from '../domain/exception.js'
+import { exceptionGroundKey, isExpired } from '../domain/exception.js'
 import { groundKeyOf } from '../domain/templates.js'
 import { AssessmentRepository } from '../infrastructure/prisma-assessment.repository.js'
 import { AssessmentReadiness } from './assessment-readiness.js'
@@ -111,7 +112,7 @@ export class EvidenceCandidates {
           }))
         const groundKey = exceptionGroundKey(item.key, baseline)
         const prev = previousExceptions.find((e) => e.groundKey === groundKey)
-        const expiresOn = prev?.expiresOn ? prev.expiresOn.toISOString().slice(0, 10) : null
+        const expiresOn = isoDay(prev?.expiresOn)
         const prevAdr = prev?.adrArtifactId ? adrCode.get(prev.adrArtifactId) : null
         return {
           key: item.key,

@@ -8,7 +8,6 @@ export const AI_FINDING_CATEGORIES = [
   'design_mismatch',
   'weak_alternatives',
 ] as const
-export type FindingCategory = 'baseline_conflict' | (typeof AI_FINDING_CATEGORIES)[number]
 
 export const findingsSubmission = z.object({
   findings: z

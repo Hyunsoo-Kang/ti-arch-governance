@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { Prisma } from '../../../generated/prisma/client.js'
 import {
   type DivisionCode,
+  isRequestedStatus,
   readScope,
   seesReviewProgressOnly,
   type Subject,
@@ -118,9 +119,7 @@ export class SearchQuery {
     if (row.type !== 'REV' && row.type !== 'CMP') return null
     const divisions = row.divisions.map((d) => d.division.code as DivisionCode)
     if (!seesReviewProgressOnly(actor, divisions)) return null
-    const requested = row.versions.filter((v) =>
-      ['in_review', 'approved', 'waived', 'rejected', 'superseded'].includes(v.status),
-    )
+    const requested = row.versions.filter((v) => isRequestedStatus(v.status))
     const shown = requested.at(-1)
     if (!shown) return null
     return { code: row.code, title: shown.title, type: row.type, status: shown.status, needsReview: false }

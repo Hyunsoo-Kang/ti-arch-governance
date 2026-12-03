@@ -4,7 +4,14 @@ import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { GetArtifactQuery, parseItemCitation } from '../../artifacts/index.js'
 import { isProposer } from '../../decisions/index.js'
-import { allClaims, type Section, SECTIONS, type StoredAdvice, type StoredClaim } from '../domain/advice.js'
+import {
+  allClaims,
+  noVerifiedGrounds,
+  type Section,
+  SECTIONS,
+  type StoredAdvice,
+  type StoredClaim,
+} from '../domain/advice.js'
 import { emptyRedactions, type Redactions } from '../domain/redaction.js'
 import type { ActionName } from '../domain/surface/catalog.js'
 import type { Component } from '../domain/surface/component.js'
@@ -17,6 +24,7 @@ import type { Prisma } from '../../../generated/prisma/client.js'
 import { AttachmentsService } from './attachments.service.js'
 import { supportSummary, supportView } from './claim-support.js'
 import { RequestService } from './request.service.js'
+import { citationBase } from './tools/tool-kit.js'
 
 export interface ClaimView extends Omit<StoredClaim, 'citations' | 'support'> {
   citations: {
@@ -59,7 +67,7 @@ export class RequestQueries {
         ? {
             summary: advice.summary,
             scopeNote: advice.scopeNote,
-            noVerifiedGrounds: !allClaims(advice).some((c) => c.grounded),
+            noVerifiedGrounds: noVerifiedGrounds(advice),
             citationTotal: request.advice.citationTotal,
             citationVerified: request.advice.citationVerified,
             citationRemoved: request.advice.citationRemoved,
@@ -292,7 +300,7 @@ export class RequestQueries {
       })),
       support: supportView(claim.support),
       removedCount: claim.citations.length - shown.length,
-      changedSince: shown.some((c) => changed.has(c.ref.split(' ')[0] ?? c.ref)),
+      changedSince: shown.some((c) => changed.has(citationBase(c.ref))),
       ...(auditor
         ? {
             removed: claim.citations

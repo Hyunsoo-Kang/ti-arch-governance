@@ -1,9 +1,12 @@
 import { z } from 'zod'
-import { DIVISION_CODES, type DivisionCode } from '../../../shared/authz/index.js'
+import type { DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError, type FieldError } from '../../../shared/errors/domain-error.js'
+import { type DocumentScope, scopeSchema } from '../../../shared/scope/document-scope.js'
 import { SPECS_MAX, type SpecInput, specValueSchema } from '../../../shared/spec/spec-field.js'
 import { stripMarkdown } from '../../../shared/text/markdown.js'
 import { checkRange, type VersionRange } from './version-range.js'
+
+export { scopeDivisions, scopeSchema } from '../../../shared/scope/document-scope.js'
 
 export const BASELINE_SCHEMA = 'baseline@1'
 export const NAME_MAX = 120
@@ -19,13 +22,7 @@ export const REPLACEMENT_LEVELS: readonly Level[] = ['standard', 'allowed', 'ass
 /** 대체 항목이 없으면 경고하는 수준 */
 export const RETIRING_LEVELS: readonly Level[] = ['sunset', 'prohibited']
 
-const DIVISIONS = DIVISION_CODES.filter((c) => c !== 'COMMON') as [DivisionCode, ...DivisionCode[]]
 const DATE = /^\d{4}-\d{2}-\d{2}$/
-
-export const scopeSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('common') }).strict(),
-  z.object({ kind: z.literal('divisions'), codes: z.array(z.enum(DIVISIONS)).min(1) }).strict(),
-])
 
 const itemSchema = z
   .object({
@@ -51,7 +48,7 @@ const bodySchema = z
   })
   .strict()
 
-export type BaselineScope = z.infer<typeof scopeSchema>
+export type BaselineScope = DocumentScope
 export type BaselineItem = z.infer<typeof itemSchema>
 export type BaselineBody = z.infer<typeof bodySchema>
 /** 편집기에서 받는 항목. 새 항목은 번호가 없고, 스펙은 틀 칸 키 또는 자유 칸 이름으로 받는다 */
@@ -137,10 +134,6 @@ export function checkReplacements(items: readonly BaselineItem[]): void {
       })
   })
   if (errors.length > 0) throw new DomainError('validation', '대체 항목 오류', { errors })
-}
-
-export function scopeDivisions(scope: BaselineScope): DivisionCode[] {
-  return scope.kind === 'common' ? ['COMMON'] : [...scope.codes]
 }
 
 /** 원칙 범위가 기준선 범위를 모두 덮는지(FR-008): 전사 공통 원칙이거나 기준선의 모든 부문을 포함 */

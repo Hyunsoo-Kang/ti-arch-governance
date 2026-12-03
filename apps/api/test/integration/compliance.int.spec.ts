@@ -363,7 +363,6 @@ describe('아키텍처 컴플라이언스 평가 (006)', () => {
       ])
       // 판정자는 자가 점검 칸을 바꿀 수 없다
       await saveSelf(finTA2, code, [{ key: 'K-2', self: { answer: 'met' } }], 403)
-      // 충돌
       await call('patch', `/compliance/assessments/${code}/versions/1/self-check`, delivery)
         .set('If-Match', v.etag)
         .send({ items: [{ key: 'K-2', self: { answer: 'met' } }] })
@@ -1035,8 +1034,6 @@ describe('아키텍처 컴플라이언스 평가 (006)', () => {
       expect(today).toMatch(/^\d{4}/)
     })
   })
-
-  /* ---------- 기준 데이터 도우미 ---------- */
 
   async function approvedPrinciple(area = 'TA') {
     const author = area === 'TA' ? finTA : finAA

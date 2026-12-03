@@ -3,11 +3,11 @@ import { Inject, Injectable } from '@nestjs/common'
 import { hasRole, readScope, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { isoDay, kstToday } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactReader, formatCitation, userRef } from '../../artifacts/index.js'
 import { rulesOf } from '../domain/answers.js'
 import { checkBody, type CmpBody, isBaselineKey, keyNo } from '../domain/cmp-body.js'
-import { kstToday } from '../domain/exception.js'
 import { AssessmentRepository } from '../infrastructure/prisma-assessment.repository.js'
 import { TemplateRepository } from '../infrastructure/prisma-template.repository.js'
 import { type AssessmentSource, AssessmentViews, scoreOfBody } from './assessment-views.js'
@@ -143,7 +143,7 @@ export class AssessmentQueries {
         }
         if (filter.overdue) {
           const done = s.approvedVersionNo !== null || stage === 'discarded'
-          if (done || !a.campaign || a.campaign.dueOn.toISOString().slice(0, 10) >= today) return false
+          if (done || !a.campaign || isoDay(a.campaign.dueOn) >= today) return false
         }
         return true
       })

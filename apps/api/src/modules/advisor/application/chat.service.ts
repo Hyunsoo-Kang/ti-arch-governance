@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import type { Prisma } from '../../../generated/prisma/client.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { CHAT_STALE_MS, kstDayStart, quotaExceeded, quotaResetAt } from '../domain/quota.js'
@@ -8,7 +8,7 @@ import { redact } from '../domain/redaction.js'
 import { AdvisorStore, type TurnRow } from '../infrastructure/advisor.store.js'
 import { CONTEXT_MAX, type ContextChip, ChatContexts, type ContextInput } from './chat-context.js'
 import { ChatRunner } from './chat-runner.js'
-import { ADVISOR_MODEL, type AdvisorModel } from './ports.js'
+import { ADVISOR_MODEL, type AdvisorModel, assertAiAvailable } from './ports.js'
 import { CHAT_PROMPT_VERSION } from './prompts.js'
 import { TransferPolicy } from './transfer-policy.js'
 
@@ -16,9 +16,6 @@ export const QUESTION_MAX = 4000
 /** 사용자당 동시에 진행 중인 질문 수(research R7) */
 export const STREAMING_PER_USER = 2
 const TITLE_CHARS = 60
-
-const invalid = (field: string, message: string) =>
-  new DomainError('validation', message, { errors: [{ field, message }] })
 
 /** 채팅 접수·멈춤·평가·보관(008 FR-003·FR-009·FR-017·FR-023·FR-026) */
 @Injectable()
@@ -32,7 +29,6 @@ export class ChatService {
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
   ) {}
 
-  /** 맥락 칩 하나 풀기(GET /chat/context) */
   async chip(actor: Subject, input: ContextInput): Promise<ContextChip> {
     return this.contexts.chip(actor, input, await this.transfer.load())
   }
@@ -43,15 +39,13 @@ export class ChatService {
     input: { conversationId?: string | undefined; question: string; context?: ContextInput[] | undefined },
   ): Promise<TurnRow> {
     const settings = await this.store.settings()
-    if (!settings.enabled) throw new DomainError('ai-disabled', 'AI 기능이 꺼져 있음')
-    if (!this.model.configured(settings.primaryProvider))
-      throw new DomainError('ai-unavailable', '제공자 키 없음')
+    assertAiAvailable(settings, this.model)
     const question = input.question.trim()
-    if (!question) throw invalid('question', '질문을 넣어 주세요')
+    if (!question) throw invalidField('question', '질문을 넣어 주세요')
     if (question.length > QUESTION_MAX)
-      throw invalid('question', `질문은 ${QUESTION_MAX.toLocaleString()}자까지입니다`)
+      throw invalidField('question', `질문은 ${QUESTION_MAX.toLocaleString()}자까지입니다`)
     if ((input.context?.length ?? 0) > CONTEXT_MAX)
-      throw invalid('context', `맥락은 ${CONTEXT_MAX}개까지입니다`)
+      throw invalidField('context', `맥락은 ${CONTEXT_MAX}개까지입니다`)
     if (input.conversationId) {
       const conversation = await this.store.conversation(input.conversationId)
       if (conversation?.ownerId !== actor.userId) throw new DomainError('not-found', '대화 없음')

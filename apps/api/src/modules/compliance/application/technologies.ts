@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { invalidField } from '../../../shared/errors/domain-error.js'
 import { BaselineConformance } from '../../baselines/index.js'
 import { AdrExceptions } from '../../decisions/index.js'
 import { ReviewEvidence } from '../../gate-reviews/index.js'
@@ -11,10 +11,6 @@ import type { SystemRow } from '../infrastructure/prisma-assessment.repository.j
 export interface TechnologyChange {
   add?: readonly string[] | undefined
   remove?: readonly { technologyId: string; reason: string }[] | undefined
-}
-
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
 }
 
 /**
@@ -62,10 +58,10 @@ export class Technologies {
     let removed = [...body.removedTechnologies]
     for (const [i, r] of (change.remove ?? []).entries()) {
       if (!technologies.some((t) => t.technologyId === r.technologyId))
-        throw invalid(`technologies.remove.${i}`, '목록에 없는 기술입니다')
+        throw invalidField(`technologies.remove.${i}`, '목록에 없는 기술입니다')
       const reason = r.reason.trim()
       if (reason.length < 5 || reason.length > 500)
-        throw invalid(`technologies.remove.${i}.reason`, '삭제 사유를 5~500자로 적어 주세요')
+        throw invalidField(`technologies.remove.${i}.reason`, '삭제 사유를 5~500자로 적어 주세요')
       technologies = technologies.filter((t) => t.technologyId !== r.technologyId)
       removed = [
         ...removed.filter((x) => x.technologyId !== r.technologyId),
@@ -76,14 +72,15 @@ export class Technologies {
     const resolved = await this.technologies.resolve(add)
     add.forEach((id, i) => {
       const tech = resolved.get(id)
-      if (!tech) throw invalid(`technologies.add.${i}`, '기술 목록에 없는 기술입니다')
+      if (!tech) throw invalidField(`technologies.add.${i}`, '기술 목록에 없는 기술입니다')
       if (technologies.some((t) => t.technologyId === tech.id)) return
-      if (!tech.active) throw invalid(`technologies.add.${i}`, '사용 중지된 기술은 새로 고를 수 없습니다')
+      if (!tech.active)
+        throw invalidField(`technologies.add.${i}`, '사용 중지된 기술은 새로 고를 수 없습니다')
       technologies.push({ technologyId: tech.id, source: 'manual' })
       removed = removed.filter((x) => x.technologyId !== tech.id)
     })
     if (technologies.length > TECHNOLOGIES_MAX)
-      throw invalid('technologies', `사용 기술은 ${TECHNOLOGIES_MAX}개까지입니다`)
+      throw invalidField('technologies', `사용 기술은 ${TECHNOLOGIES_MAX}개까지입니다`)
     return { ...body, technologies, removedTechnologies: removed }
   }
 

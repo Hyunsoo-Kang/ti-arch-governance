@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import type { ClaimSupport, StoredCitation } from '../domain/advice.js'
 import { groundExempt, parseChatAnswer, stripTokens } from '../domain/chat-blocks.js'
-import { type ArtifactDigest, ArtifactDigests } from './artifact-digest.js'
+import { ArtifactDigests, cachedDigests } from './artifact-digest.js'
 import { CitationVerifier } from './citation-verifier.js'
 
 export interface TechnologyFact {
@@ -49,15 +49,7 @@ export class ChatVerifier {
     text: string,
     ctx: { actor: Subject; seen: ReadonlySet<string>; facts: readonly TechnologyFact[] },
   ): Promise<{ answer: StoredChatAnswer; text: string }> {
-    const cache = new Map<string, Promise<ArtifactDigest | null>>()
-    const load = (base: string) => {
-      let found = cache.get(base)
-      if (!found) {
-        found = this.digests.digest(ctx.actor, base)
-        cache.set(base, found)
-      }
-      return found
-    }
+    const load = cachedDigests(this.digests, ctx.actor)
     const retired = ctx.facts.filter((f) => RETIRED.has(f.verdict))
     const kept = new Set<string>()
     const blocks: StoredChatBlock[] = []

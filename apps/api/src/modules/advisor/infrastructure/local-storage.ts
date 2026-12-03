@@ -24,18 +24,11 @@ export class LocalStorage implements ObjectStorage {
 
   uploadUrl(key: string): Promise<{ url: string; expiresAt: Date }> {
     const expires = Date.now() + TTL_MS
-    const token = this.sign(key, expires)
-    return Promise.resolve({
-      url: `/api/v1/advisor/dev-storage/${key}?expires=${expires}&token=${token}`,
-      expiresAt: new Date(expires),
-    })
+    return Promise.resolve({ url: this.signedUrl(key, expires), expiresAt: new Date(expires) })
   }
 
   downloadUrl(key: string): Promise<string> {
-    const expires = Date.now() + 5 * 60_000
-    return Promise.resolve(
-      `/api/v1/advisor/dev-storage/${key}?expires=${expires}&token=${this.sign(key, expires)}`,
-    )
+    return Promise.resolve(this.signedUrl(key, Date.now() + 5 * 60_000))
   }
 
   async read(key: string): Promise<Uint8Array | null> {
@@ -62,6 +55,10 @@ export class LocalStorage implements ObjectStorage {
     const expected = Buffer.from(this.sign(key, expires))
     const given = Buffer.from(token)
     return expected.length === given.length && timingSafeEqual(expected, given)
+  }
+
+  private signedUrl(key: string, expires: number): string {
+    return `/api/v1/advisor/dev-storage/${key}?expires=${expires}&token=${this.sign(key, expires)}`
   }
 
   private sign(key: string, expires: number): string {

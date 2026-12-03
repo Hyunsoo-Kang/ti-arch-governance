@@ -11,11 +11,6 @@ export const CAMPAIGN_NOTICE_DAYS = 7
 /** 시정 조치 기한 알림(기한 N일 전) */
 export const ACTION_NOTICE_DAYS = 3
 
-/** KST 오늘(YYYY-MM-DD) */
-export function kstToday(now: Date = new Date()): string {
-  return new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10)
-}
-
 export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() + days)

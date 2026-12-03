@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { isoDay, kstToday } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactKernel, ArtifactReader, formatCitation } from '../../artifacts/index.js'
 import { InboxService } from '../../inbox/index.js'
@@ -15,7 +16,7 @@ import {
   selfIssues,
   unansweredRequired,
 } from '../domain/answers.js'
-import { isDivisionArchitect, isDivisionMember } from '../domain/campaign.js'
+import { isDivisionMember } from '../domain/campaign.js'
 import {
   alignItems,
   type CitationRef,
@@ -29,7 +30,7 @@ import {
   type SelfPart,
   summaryOf,
 } from '../domain/cmp-body.js'
-import { exceptionGroundKey, isExpired, kstToday } from '../domain/exception.js'
+import { exceptionGroundKey, isExpired } from '../domain/exception.js'
 import { type GroundRef, groundText, type TemplateItem } from '../domain/templates.js'
 import {
   AssessmentRepository,
@@ -41,14 +42,13 @@ import {
   TemplateRepository,
   type TemplateVersionRow,
 } from '../infrastructure/prisma-template.repository.js'
-import { canJudge, canReassign, canSelfCheck } from './access.js'
+import { canJudge, canReassign, canSelfCheck, isDivisionArchitect } from './access.js'
 import { EvidenceCitations } from './citations.js'
 import { Grounds, parseGroundCitation } from './grounds.js'
 import { assessmentLink, CMP_ASSIGNED, CMP_REJECTED, CMP_SELF_RETURNED, CMP_SELF_SUBMITTED } from './kinds.js'
 import { type TechnologyChange, Technologies } from './technologies.js'
 
 type Loaded = Awaited<ReturnType<ArtifactReader['visible']>>
-export type AssessmentArtifact = Loaded['artifact']
 export type AssessmentVersionState = Loaded['versions'][number]
 
 const EDITABLE = new Set(['draft', 'rejected'])
@@ -85,13 +85,9 @@ export interface JudgmentInput {
   exception?: ExceptionInput | undefined
 }
 
-function invalid(field: string, message: string, data?: Record<string, unknown>): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }], ...(data ? { data } : {}) })
-}
-
 function lockOf(ifMatch: string | undefined): number {
   const lock = Number(ifMatch?.replaceAll('"', ''))
-  if (!ifMatch || !Number.isInteger(lock)) throw invalid('If-Match', 'If-Match 헤더가 필요합니다')
+  if (!ifMatch || !Number.isInteger(lock)) throw invalidField('If-Match', 'If-Match 헤더가 필요합니다')
   return lock
 }
 
@@ -245,7 +241,7 @@ export class AssessmentWriter {
         const rule = rulesOf(ctx.templateVersion.items)
         const issues = selfIssues(next.items, rule)
         if (issues.length > 0)
-          throw invalid(
+          throw invalidField(
             `items.${issues[0]?.key}.${issues[0]?.field}`,
             issues[0]?.message ?? '자가 점검을 확인해 주세요',
             {
@@ -326,7 +322,7 @@ export class AssessmentWriter {
   async returnSelfCheck(actor: Subject, code: string, versionNo: number, reason: string): Promise<void> {
     const text = reason.trim()
     if (text.length < 10 || text.length > 2000)
-      throw invalid('reason', '보완 요청 사유를 10자 이상 적어 주세요')
+      throw invalidField('reason', '보완 요청 사유를 10자 이상 적어 주세요')
     await insideArea('CMP', () =>
       this.db.transaction(async () => {
         const ctx = await this.loadEditable(actor, code, versionNo)
@@ -379,7 +375,7 @@ export class AssessmentWriter {
         next = { ...next, items: normalizeExceptions(next.items) }
         const issues = judgmentIssues(next.items, kstToday())
         if (issues.length > 0)
-          throw invalid(
+          throw invalidField(
             `items.${issues[0]?.key}.${issues[0]?.field}`,
             issues[0]?.message ?? '판정을 확인해 주세요',
             {
@@ -508,7 +504,8 @@ export class AssessmentWriter {
   /** 미승인 평가 폐기(FR-039): 시스템 부문 아키텍트, 사유. 폐기 후 같은 (회차, 시스템)에 새 평가를 만들 수 있다 */
   async discard(actor: Subject, code: string, reason: string): Promise<void> {
     const text = reason.trim()
-    if (text.length < 10 || text.length > 2000) throw invalid('reason', '폐기 사유를 10자 이상 적어 주세요')
+    if (text.length < 10 || text.length > 2000)
+      throw invalidField('reason', '폐기 사유를 10자 이상 적어 주세요')
     await insideArea('CMP', () =>
       this.db.transaction(async () => {
         const { artifact } = await this.loadLatest(actor, code)
@@ -532,8 +529,6 @@ export class AssessmentWriter {
       }),
     )
   }
-
-  /* ---------- 읽기·공용 ---------- */
 
   async loadLatest(actor: Subject, code: string) {
     const { artifact, versions } = await this.reader.visible(actor, code)
@@ -597,8 +592,6 @@ export class AssessmentWriter {
     )
   }
 
-  /* ---------- 내부 ---------- */
-
   private async loadEditable(actor: Subject, code: string, versionNo: number) {
     const { artifact, version } = await this.load(actor, code, versionNo)
     if (artifact.snapshot.lifecycle !== 'active') throw new DomainError('conflict', '폐기된 평가')
@@ -655,7 +648,7 @@ export class AssessmentWriter {
   private mergeSelf(body: CmpBody, inputs: readonly SelfInput[]): CmpBody {
     const byKey = new Map(inputs.map((i) => [i.key, i]))
     for (const key of byKey.keys())
-      if (!body.items.some((i) => i.key === key)) throw invalid('items', `알 수 없는 항목입니다: ${key}`)
+      if (!body.items.some((i) => i.key === key)) throw invalidField('items', `알 수 없는 항목입니다: ${key}`)
     return {
       ...body,
       items: body.items.map((item): ItemRow => {
@@ -677,7 +670,7 @@ export class AssessmentWriter {
   private mergeJudgment(body: CmpBody, inputs: readonly JudgmentInput[]): CmpBody {
     const byKey = new Map(inputs.map((i) => [i.key, i]))
     for (const key of byKey.keys())
-      if (!body.items.some((i) => i.key === key)) throw invalid('items', `알 수 없는 항목입니다: ${key}`)
+      if (!body.items.some((i) => i.key === key)) throw invalidField('items', `알 수 없는 항목입니다: ${key}`)
     return {
       ...body,
       items: body.items.map((item): ItemRow => {
@@ -717,7 +710,7 @@ export class AssessmentWriter {
   private async checkAssessor(userId: string, system: SystemRow): Promise<Subject> {
     const subject = await this.subjects.load(userId)
     if (!subject?.active || !isDivisionArchitect(subject, system.divisionCode))
-      throw invalid('assessorId', `${system.name}: 평가 담당은 그 부문 아키텍트여야 합니다`)
+      throw invalidField('assessorId', `${system.name}: 평가 담당은 그 부문 아키텍트여야 합니다`)
     return subject
   }
 
@@ -731,7 +724,7 @@ export class AssessmentWriter {
         isDivisionArchitect(subject, system.divisionCode)
       )
     )
-      throw invalid('selfCheckerId', `${system.name}: 자가 점검 담당은 그 부문 수행팀이어야 합니다`)
+      throw invalidField('selfCheckerId', `${system.name}: 자가 점검 담당은 그 부문 수행팀이어야 합니다`)
   }
 
   /**
@@ -758,7 +751,7 @@ export class AssessmentWriter {
         items.push(item)
         continue
       }
-      const expiresOn = found.expiresOn ? found.expiresOn.toISOString().slice(0, 10) : null
+      const expiresOn = isoDay(found.expiresOn)
       let expired = isExpired(expiresOn, today)
       let exception: ItemRow['exception'] = null
       if (!expired && found.kind === 'adr' && found.adrArtifactId && found.adrVersionNo) {

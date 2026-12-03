@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ProjectService, SystemService } from '../../taxonomy/index.js'
 import { inputHash } from '../domain/input-hash.js'
@@ -11,7 +11,13 @@ import { AdvisorStore } from '../infrastructure/advisor.store.js'
 import { AgentRunner } from './agent-runner.js'
 import { DraftCheck } from './draft-check.js'
 import { type AttachmentUse, AttachmentsService } from './attachments.service.js'
-import { ADVISOR_MODEL, type AdvisorModel, BACKGROUND_RUNNER, type BackgroundRunner } from './ports.js'
+import {
+  ADVISOR_MODEL,
+  type AdvisorModel,
+  BACKGROUND_RUNNER,
+  type BackgroundRunner,
+  assertAiAvailable,
+} from './ports.js'
 import { PROMPT_VERSION } from './prompts.js'
 
 export interface AdviceInput {
@@ -22,9 +28,6 @@ export interface AdviceInput {
   systemId?: string | null | undefined
   areas?: ('AA' | 'TA' | 'DA')[] | undefined
 }
-
-const invalid = (field: string, message: string) =>
-  new DomainError('validation', message, { errors: [{ field, message }] })
 
 /** 권고 요청(FR-001·FR-004·FR-023·FR-029, research R11) */
 @Injectable()
@@ -43,10 +46,7 @@ export class RequestService {
 
   /** 기능 사용 가능 여부(설정·제공자 키) */
   async requireAvailable(): Promise<void> {
-    const settings = await this.store.settings()
-    if (!settings.enabled) throw new DomainError('ai-disabled', 'AI 기능이 꺼져 있음')
-    if (!this.model.configured(settings.primaryProvider))
-      throw new DomainError('ai-unavailable', '제공자 키 없음')
+    assertAiAvailable(await this.store.settings(), this.model)
   }
 
   async createAdvice(
@@ -57,13 +57,13 @@ export class RequestService {
     await this.requireAvailable()
     const raw = input.requirement?.trim() ?? ''
     const attachments = await this.attachments.checkUses(actor, input.attachments ?? [])
-    if (!raw && attachments.length === 0) throw invalid('requirement', '요구사항을 넣거나 파일을 올려 주세요')
+    if (!raw && attachments.length === 0)
+      throw invalidField('requirement', '요구사항을 넣거나 파일을 올려 주세요')
     if (raw.length > REQUIREMENT_MAX)
-      throw invalid('requirement', `요구사항은 ${REQUIREMENT_MAX.toLocaleString()}자까지입니다`)
+      throw invalidField('requirement', `요구사항은 ${REQUIREMENT_MAX.toLocaleString()}자까지입니다`)
     const scope = await this.resolveScope(actor, input)
     const { text, redactions } = redact(raw)
     const now = new Date()
-    const settings = await this.store.settings()
     const hash = inputHash({
       kind: 'advice',
       requirement: text,
@@ -78,11 +78,7 @@ export class RequestService {
       const reused = await this.store.reusable(actor.userId, hash, new Date(now.getTime() - REUSE_WINDOW_MS))
       if (reused) return { id: reused, reused: true }
     }
-    const used = await this.store.countSince(actor.userId, kstDayStart(now))
-    if (quotaExceeded(used, settings.dailyLimit))
-      throw new DomainError('ai-quota-exceeded', '하루 한도 초과', {
-        data: { resetAt: quotaResetAt(now).toISOString(), dailyLimit: settings.dailyLimit },
-      })
+    await this.requireQuota(actor, now)
     const id = await this.store.create({
       kind: 'advice',
       requesterId: actor.userId,
@@ -127,12 +123,7 @@ export class RequestService {
     await this.requireAvailable()
     const draft = await this.drafts.target(actor, target)
     const now = new Date()
-    const settings = await this.store.settings()
-    const used = await this.store.countSince(actor.userId, kstDayStart(now))
-    if (quotaExceeded(used, settings.dailyLimit))
-      throw new DomainError('ai-quota-exceeded', '하루 한도 초과', {
-        data: { resetAt: quotaResetAt(now).toISOString(), dailyLimit: settings.dailyLimit },
-      })
+    await this.requireQuota(actor, now)
     const id = await this.store.create({
       kind: 'draft_check',
       requesterId: actor.userId,
@@ -201,8 +192,8 @@ export class RequestService {
     if (!request || request.requesterId !== actor.userId) throw new DomainError('not-found', '요청 없음')
     if (request.status !== 'awaiting_scope') throw new DomainError('scope-required', '범위 확인 대기가 아님')
     await this.requireAvailable()
-    const scope = await this.resolveScope(actor, { ...input, divisionCode: input.divisionCode })
-    if (!scope.divisionId) throw invalid('divisionCode', '부문을 골라 주세요')
+    const scope = await this.resolveScope(actor, input)
+    if (!scope.divisionId) throw invalidField('divisionCode', '부문을 골라 주세요')
     await this.store.setScope(id, {
       divisionId: scope.divisionId,
       projectId: scope.projectId,
@@ -246,6 +237,17 @@ export class RequestService {
     return !request.division || readable === null || readable.includes(request.division.code)
   }
 
+  private async requireQuota(actor: Subject, now: Date): Promise<void> {
+    const [settings, used] = await Promise.all([
+      this.store.settings(),
+      this.store.countSince(actor.userId, kstDayStart(now)),
+    ])
+    if (quotaExceeded(used, settings.dailyLimit))
+      throw new DomainError('ai-quota-exceeded', '하루 한도 초과', {
+        data: { resetAt: quotaResetAt(now).toISOString(), dailyLimit: settings.dailyLimit },
+      })
+  }
+
   private async resolveScope(
     actor: Subject,
     input: {
@@ -267,22 +269,22 @@ export class RequestService {
     if (input.projectCode) {
       const [division, code] = input.projectCode.split('/')
       const project = division && code ? await this.projects.findByKey(actor, division, code) : null
-      if (!project) throw invalid('projectCode', '없거나 볼 수 없는 프로젝트입니다')
-      if (project.status !== 'active') throw invalid('projectCode', '종료된 프로젝트는 고를 수 없습니다')
+      if (!project) throw invalidField('projectCode', '없거나 볼 수 없는 프로젝트입니다')
+      if (project.status !== 'active') throw invalidField('projectCode', '종료된 프로젝트는 고를 수 없습니다')
       if (divisionCode && divisionCode !== project.division)
-        throw invalid('projectCode', '프로젝트 부문이 고른 부문과 다릅니다')
+        throw invalidField('projectCode', '프로젝트 부문이 고른 부문과 다릅니다')
       divisionCode = project.division
       projectKey = `${project.division}/${project.code}`
       projectId = project.id
     }
     if (divisionCode && readable !== null && !readable.includes(divisionCode))
-      throw invalid('divisionCode', '볼 수 없는 부문입니다')
+      throw invalidField('divisionCode', '볼 수 없는 부문입니다')
     const divisionId = divisionCode ? await this.store.divisionId(divisionCode) : null
-    if (divisionCode && !divisionId) throw invalid('divisionCode', '없는 부문입니다')
+    if (divisionCode && !divisionId) throw invalidField('divisionCode', '없는 부문입니다')
     let systemId: string | null = null
     if (input.systemId) {
       const resolved = (await this.systems.resolve([input.systemId])).get(input.systemId)
-      if (!resolved) throw invalid('systemId', '없는 시스템입니다')
+      if (!resolved) throw invalidField('systemId', '없는 시스템입니다')
       systemId = resolved.id
     }
     return { divisionCode, divisionId, projectKey, projectId, systemId }

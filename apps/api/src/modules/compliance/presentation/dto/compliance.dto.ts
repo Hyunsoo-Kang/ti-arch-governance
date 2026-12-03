@@ -41,8 +41,6 @@ const JUDGMENTS = ['compliant', 'noncompliant', 'exception', 'na'] as const
 const ACTION_STATUSES = ['open', 'resolved', 'closed'] as const
 const CAMPAIGN_STATUSES = ['draft', 'open', 'closed'] as const
 
-/* ---------- 공통 ---------- */
-
 export class CmpLinkDto {
   @ApiProperty({ maxLength: 80 }) @IsString() @MaxLength(80) name: string
   @ApiProperty({ maxLength: 500, pattern: '^https?://' })
@@ -138,8 +136,6 @@ export class ScoreDto {
   @ApiProperty({ type: CountsDto }) counts: CountsDto
   @ApiProperty() passThreshold: number
 }
-
-/* ---------- 평가표 ---------- */
 
 export class TemplateItemInputDto {
   @ApiPropertyOptional({ description: '기존 항목이면 번호 유지, 새 항목은 생략' })
@@ -309,8 +305,6 @@ export class TemplateQueryDto {
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(1) versionNo?: number
 }
 
-/* ---------- 회차 ---------- */
-
 export class TargetInputDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() systemId: string
   @ApiProperty({ format: 'uuid' }) @IsUUID() assessorId: string
@@ -464,8 +458,6 @@ export class TargetOptionsDto {
   })
   systems: TargetSystemOptionDto[]
 }
-
-/* ---------- 평가 ---------- */
 
 export class CreateAdhocDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() systemId: string
@@ -884,8 +876,6 @@ export class RevisedDto {
   @ApiProperty() created: boolean
 }
 
-/* ---------- 증빙 후보 ---------- */
-
 export class EvidenceChecklistDto {
   @ApiProperty({ description: 'REV-0012@v1 C-3' }) citation: string
   @ApiProperty() code: string
@@ -935,8 +925,6 @@ export class EvidenceCandidatesDto {
 export class EvidenceQueryDto {
   @ApiPropertyOptional({ pattern: '^[KB]-\\d+$' }) @IsOptional() @IsString() @Matches(ITEM_KEY) key?: string
 }
-
-/* ---------- 시정 조치 ---------- */
 
 export class ActionInputDto {
   @ApiProperty({ maxLength: 120 }) @IsString() @MaxLength(120) title: string
@@ -1001,8 +989,6 @@ export class ActionRowDto {
   @ApiProperty({ format: 'date' }) dueOn: string
   @ApiProperty() overdue: boolean
 }
-
-/* ---------- 목록·현황 ---------- */
 
 export class ListAssessmentsQueryDto {
   @ApiPropertyOptional({ description: 'uuid 또는 adhoc(수시)' }) @IsOptional() @IsString() campaignId?: string

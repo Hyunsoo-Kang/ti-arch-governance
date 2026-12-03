@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { isoDay } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactReader, userRef } from '../../artifacts/index.js'
 import { InboxService } from '../../inbox/index.js'
@@ -291,7 +292,7 @@ export class FindingsService {
         grounds: await this.citations.views(r.grounds),
         checklistItemNos: r.checklistItemNos,
         assignee: userRef(users, r.assigneeId),
-        dueOn: r.dueOn?.toISOString().slice(0, 10) ?? null,
+        dueOn: isoDay(r.dueOn),
         overdue: Boolean(r.dueOn && isOpenStatus(r.status) && r.dueOn < today),
         createdBy: userRef(users, r.createdBy),
         createdAt: r.createdAt.toISOString(),
@@ -374,7 +375,7 @@ export class FindingsService {
       severity: f.severity,
       status: f.status,
       assigneeId: f.assigneeId,
-      dueOn: f.dueOn?.toISOString().slice(0, 10) ?? null,
+      dueOn: isoDay(f.dueOn),
     })
     return this.audit.record({
       action,

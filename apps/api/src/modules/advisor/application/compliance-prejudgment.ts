@@ -145,6 +145,14 @@ export class CompliancePrejudgment {
     return { detail, version }
   }
 
+  private async versionId(code: string, versionNo: number): Promise<string> {
+    const row = await this.db.client.artifactVersion.findFirstOrThrow({
+      where: { versionNo, artifact: { code } },
+      select: { id: true },
+    })
+    return row.id
+  }
+
   async run(actor: Subject, code: string, versionNo: number): Promise<PrejudgmentView> {
     const { detail, version } = await this.fullVersion(actor, code, versionNo)
     if (!version.editable.judgment) throw new DomainError('forbidden', '이 평가를 판정할 수 없음')
@@ -157,12 +165,7 @@ export class CompliancePrejudgment {
       where: { code: detail.system.division },
       select: { id: true },
     })
-    const versionId = (
-      await this.db.client.artifactVersion.findFirstOrThrow({
-        where: { versionNo, artifact: { code } },
-        select: { id: true },
-      })
-    ).id
+    const versionId = await this.versionId(code, versionNo)
     const results = await Promise.all(
       chunks(answered, ITEMS_PER_REQUEST).map(async (group) => {
         const result = await this.gate.run(actor, 'compliance', {
@@ -204,12 +207,7 @@ export class CompliancePrejudgment {
   /** 이 버전의 마지막 사전 판정 */
   async latest(actor: Subject, code: string, versionNo: number): Promise<PrejudgmentView> {
     await this.fullVersion(actor, code, versionNo)
-    const versionId = (
-      await this.db.client.artifactVersion.findFirstOrThrow({
-        where: { versionNo, artifact: { code } },
-        select: { id: true },
-      })
-    ).id
+    const versionId = await this.versionId(code, versionNo)
     const last = await this.db.client.aiComplianceSuggestion.findFirst({
       where: { versionId },
       orderBy: { createdAt: 'desc' },

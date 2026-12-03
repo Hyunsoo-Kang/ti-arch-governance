@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { DIVISION_CODES } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { invalidField } from '../../../shared/errors/domain-error.js'
 
 /** 평가 버전 본문(data-model cmp@1, research C2) */
 export const CMP_SCHEMA = 'cmp@1'
@@ -86,7 +86,6 @@ export const exceptionSchema = z.union([
     })
     .strict(),
 ])
-export type ExceptionPart = z.infer<typeof exceptionSchema>
 
 export const ITEM_KEY = /^[KB]-[1-9]\d*$/
 
@@ -119,7 +118,6 @@ export const removedTechnologySchema = z
     reason: z.string().trim().min(REMOVE_REASON_MIN).max(REMOVE_REASON_MAX),
   })
   .strict()
-export type RemovedTechnology = z.infer<typeof removedTechnologySchema>
 
 /** 기준선 대조 항목(B-n, research C9) */
 export const baselineItemSchema = z
@@ -180,32 +178,28 @@ export function alignItems(
   )
 }
 
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
-}
-
 /** 본문 검증: 모양(zod) + K 키 집합 = 평가표 항목, B 키 집합 = 기준선 대조 항목(FR-012) */
 export function checkBody(value: unknown, templateNos: readonly number[]): CmpBody {
   const parsed = cmpBodySchema.safeParse(value)
   if (!parsed.success) {
     const issue = parsed.error.issues[0]
-    throw invalid(issue?.path.join('.') || 'body', issue?.message ?? '평가 내용을 확인해 주세요')
+    throw invalidField(issue?.path.join('.') || 'body', issue?.message ?? '평가 내용을 확인해 주세요')
   }
   const body = parsed.data
   const keys = body.items.map((i) => i.key)
-  if (new Set(keys).size !== keys.length) throw invalid('items', '같은 항목이 두 번 있습니다')
+  if (new Set(keys).size !== keys.length) throw invalidField('items', '같은 항목이 두 번 있습니다')
   const expected = [...templateNos.map(kKey), ...body.baselineItems.map((b) => bKey(b.no))].sort()
   if (JSON.stringify([...keys].sort()) !== JSON.stringify(expected))
-    throw invalid('items', '평가 항목이 평가표·기준선 대조와 다릅니다')
+    throw invalidField('items', '평가 항목이 평가표·기준선 대조와 다릅니다')
   const techs = body.technologies.map((t) => t.technologyId)
-  if (new Set(techs).size !== techs.length) throw invalid('technologies', '같은 기술이 두 번 있습니다')
+  if (new Set(techs).size !== techs.length) throw invalidField('technologies', '같은 기술이 두 번 있습니다')
   return body
 }
 
 export function checkTitle(title: string): string {
   const trimmed = title.trim()
   if (trimmed.length === 0 || trimmed.length > TITLE_MAX)
-    throw invalid('title', `제목은 1~${TITLE_MAX}자로 적어 주세요`)
+    throw invalidField('title', `제목은 1~${TITLE_MAX}자로 적어 주세요`)
   return trimmed
 }
 

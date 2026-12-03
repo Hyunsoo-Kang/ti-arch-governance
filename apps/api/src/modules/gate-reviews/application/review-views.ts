@@ -1,8 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
-import { authorize, type DivisionCode, hasRole, type Subject } from '../../../shared/authz/index.js'
+import {
+  authorize,
+  type DivisionCode,
+  hasRole,
+  isRequestedStatus,
+  type Subject,
+} from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { isoDay } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
 import {
   ArtifactReader,
@@ -19,7 +26,7 @@ import { pendingPreviousGates } from '../domain/gate-order.js'
 import { answerSummary, parseBody } from '../domain/rev-body.js'
 import { canCreateReview, isDivisionArchitect, seesDivision, seesProgressOnly } from './access.js'
 import { Citations } from './citations.js'
-import { CyclesService, REQUESTED_STATUSES } from './cycles.service.js'
+import { CyclesService } from './cycles.service.js'
 import { GATE_REPOSITORY, type GateRepository } from './gate.repository.js'
 import { REVIEW_STORE, type ReviewStore } from './review.store.js'
 import { ReviewWriter } from './review-writer.js'
@@ -98,8 +105,6 @@ export interface ProgressSource {
   } | null
 }
 
-const date = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null
-
 /**
  * 리뷰 읽기 화면(US5, FR-030~FR-034). 영업(그 부문에서 영업 역할만)은 진행 모양(ReviewProgress)만 받는다(FR-031, R8).
  */
@@ -133,9 +138,7 @@ export class ReviewViews {
     )
     if (full) return 'full'
     const division = divisions[0]
-    const requested = source.versions.some((v) =>
-      (REQUESTED_STATUSES as readonly string[]).includes(v.status),
-    )
+    const requested = source.versions.some((v) => isRequestedStatus(v.status))
     return division && requested && !source.review?.discardedAt && seesProgressOnly(actor, division)
       ? 'progress'
       : null
@@ -192,8 +195,8 @@ export class ReviewViews {
           },
           cycle: {
             ...review.cycle,
-            startsOn: date(review.cycle.startsOn),
-            endsOn: date(review.cycle.endsOn),
+            startsOn: isoDay(review.cycle.startsOn),
+            endsOn: isoDay(review.cycle.endsOn),
           },
           gate: review.gate,
           project: projectRefOf(s.project),

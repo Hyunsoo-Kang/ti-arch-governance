@@ -39,5 +39,3 @@ export const ORG_UNITS = [
     ],
   },
 ] as const
-
-export type TeamCode = (typeof ORG_UNITS)[number]['teams'][number]['code']

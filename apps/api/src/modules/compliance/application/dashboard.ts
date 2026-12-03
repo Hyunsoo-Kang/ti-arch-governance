@@ -2,8 +2,9 @@ import { Inject, Injectable } from '@nestjs/common'
 import { type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { isoDay, kstToday } from '../../../shared/time/date.js'
 import { ArtifactReader, userRef, type UserRefView } from '../../artifacts/index.js'
-import { addDays, EXCEPTION_NOTICE_DAYS, isExpired, kstToday } from '../domain/exception.js'
+import { addDays, EXCEPTION_NOTICE_DAYS, isExpired } from '../domain/exception.js'
 import { AssessmentRepository } from '../infrastructure/prisma-assessment.repository.js'
 import { seesDivision, seesProgressOnly } from './access.js'
 import { AssessmentQueries, type ListFilter } from './assessment-queries.js'
@@ -13,7 +14,6 @@ import { stageOf } from './stage.js'
 
 type Grades = { compliant: number; partial: number; noncompliant: number; none: number }
 const emptyGrades = (): Grades => ({ compliant: 0, partial: 0, noncompliant: 0, none: 0 })
-const day = (d: Date): string => d.toISOString().slice(0, 10)
 const DONE = new Set(['approved', 'waived', 'superseded'])
 
 /**
@@ -155,8 +155,6 @@ export class ComplianceDashboard {
     }
   }
 
-  /* ---------- 내부 ---------- */
-
   private summarize(sources: readonly AssessmentSource[]) {
     const progress: Record<string, number> = {}
     const grades = emptyGrades()
@@ -176,7 +174,8 @@ export class ComplianceDashboard {
         grades[grade ?? 'none'] += 1
         if (approved.complianceVersion?.rate !== null && approved.complianceVersion?.rate !== undefined)
           rates.push(approved.complianceVersion.rate)
-      } else if (a?.campaign && !DONE.has(stage) && day(a.campaign.dueOn) < kstToday()) incompleteAtClose += 1
+      } else if (a?.campaign && !DONE.has(stage) && isoDay(a.campaign.dueOn) < kstToday())
+        incompleteAtClose += 1
     }
     return {
       progress,
@@ -289,8 +288,8 @@ export class ComplianceDashboard {
       title: options.withTitle ? r.title : null,
       status: r.status,
       assignee: options.withTitle ? userRef(users, r.assigneeId) : null,
-      dueOn: day(r.dueOn),
-      overdue: day(r.dueOn) < today,
+      dueOn: isoDay(r.dueOn),
+      overdue: isoDay(r.dueOn) < today,
     }))
   }
 }

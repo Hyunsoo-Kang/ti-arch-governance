@@ -12,7 +12,7 @@ import { etagOf } from './artifact-views.js'
 export interface MetadataChange {
   termIds?: string[] | undefined
   tags?: string[] | undefined
-  /** 007: `{부문}/{코드}` 또는 null(해제) */
+  /** `{부문}/{코드}` 또는 null(해제) */
   projectCode?: string | null | undefined
 }
 

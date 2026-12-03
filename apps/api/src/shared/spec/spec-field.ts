@@ -6,7 +6,6 @@ export const SPEC_TYPES = ['text', 'number', 'select', 'boolean', 'date'] as con
 export type SpecType = (typeof SPEC_TYPES)[number]
 /** 숫자 칸의 뜻: 이상·이하·같음(null) */
 export const SPEC_BOUNDS = ['min', 'max'] as const
-export type SpecBound = (typeof SPEC_BOUNDS)[number]
 
 export const TEMPLATE_MAX = 12
 export const SPECS_MAX = 20

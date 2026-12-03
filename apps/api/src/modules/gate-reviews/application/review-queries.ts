@@ -15,7 +15,7 @@ export interface ReviewListFilter {
   needsReview?: boolean | undefined
   openFindings?: boolean | undefined
   q?: string | undefined
-  /** 007: `{부문}/{코드}` 또는 none */
+  /** 프로젝트 `{부문}/{코드}` 또는 none */
   project?: string | undefined
   page: number
   limit: number

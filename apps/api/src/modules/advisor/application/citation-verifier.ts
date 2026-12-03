@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { formatCitation, parseItemCitation } from '../../artifacts/index.js'
 import { allClaims, type StoredAdvice, type StoredCitation } from '../domain/advice.js'
-import { type ArtifactDigest, ArtifactDigests } from './artifact-digest.js'
+import { type ArtifactDigest, ArtifactDigests, cachedDigests } from './artifact-digest.js'
 
 export interface VerifyContext {
   actor: Subject
@@ -23,15 +23,7 @@ export class CitationVerifier {
   constructor(@Inject(ArtifactDigests) private readonly digests: ArtifactDigests) {}
 
   async verify(advice: StoredAdvice, ctx: VerifyContext): Promise<StoredAdvice> {
-    const cache = new Map<string, Promise<ArtifactDigest | null>>()
-    const load = (base: string) => {
-      let found = cache.get(base)
-      if (!found) {
-        found = this.digests.digest(ctx.actor, base)
-        cache.set(base, found)
-      }
-      return found
-    }
+    const load = cachedDigests(this.digests, ctx.actor)
     const pages = new Map(ctx.attachments.map((a) => [a.id, a.pageCount]))
     for (const claim of allClaims(advice)) {
       for (const citation of claim.citations)

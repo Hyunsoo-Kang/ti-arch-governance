@@ -6,7 +6,7 @@ import type {
   DivisionCode,
   Subject,
 } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { EventBus } from '../../../shared/events/in-process-dispatcher.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
@@ -62,7 +62,7 @@ export class ArtifactKernel {
       const message = requiresArea(input.type)
         ? '이 유형은 영역이 필요합니다'
         : '이 유형은 영역을 지정하지 않습니다'
-      throw new DomainError('validation', message, { errors: [{ field: 'architectArea', message }] })
+      throw invalidField('architectArea', message)
     }
     const ownerId = input.ownerId ?? actor.userId
     this.require(actor, 'artifact.write', {

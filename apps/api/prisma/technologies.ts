@@ -1,6 +1,5 @@
 /** 공유 기술 목록 초기값(B4·US7). 카테고리는 taxonomy.ts의 소분류 code를 쓴다. */
 export const TECHNOLOGIES: readonly { name: string; category: string; aliases?: readonly string[] }[] = [
-  // 인프라
   { name: 'Red Hat Enterprise Linux', category: 'infra-server-os', aliases: ['RHEL'] },
   { name: 'Rocky Linux', category: 'infra-server-os' },
   { name: 'CentOS', category: 'infra-server-os' },
@@ -17,7 +16,6 @@ export const TECHNOLOGIES: readonly { name: string; category: string; aliases?: 
   { name: 'Amazon S3', category: 'infra-storage', aliases: ['S3'] },
   { name: 'F5 BIG-IP', category: 'infra-network', aliases: ['F5'] },
   { name: 'NGINX', category: 'infra-network' },
-  // 클라우드
   { name: 'AWS', category: 'cloud-platform', aliases: ['Amazon Web Services'] },
   { name: 'Microsoft Azure', category: 'cloud-platform', aliases: ['Azure'] },
   { name: 'Google Cloud', category: 'cloud-platform', aliases: ['GCP'] },
@@ -31,7 +29,6 @@ export const TECHNOLOGIES: readonly { name: string; category: string; aliases?: 
   { name: 'Azure Functions', category: 'cloud-serverless' },
   { name: 'Terraform', category: 'cloud-iac' },
   { name: 'AWS CloudFormation', category: 'cloud-iac', aliases: ['CloudFormation'] },
-  // 컨테이너
   { name: 'Kubernetes', category: 'container-orchestration', aliases: ['k8s'] },
   { name: 'Amazon EKS', category: 'container-orchestration', aliases: ['EKS'] },
   { name: 'Azure Kubernetes Service', category: 'container-orchestration', aliases: ['AKS'] },
@@ -42,7 +39,6 @@ export const TECHNOLOGIES: readonly { name: string; category: string; aliases?: 
   { name: 'Helm', category: 'container-delivery' },
   { name: 'Argo CD', category: 'container-delivery' },
   { name: 'Istio', category: 'container-delivery' },
-  // 백엔드
   { name: 'Java', category: 'backend-language' },
   { name: 'Kotlin', category: 'backend-language' },
   { name: 'Python', category: 'backend-language' },
@@ -60,7 +56,6 @@ export const TECHNOLOGIES: readonly { name: string; category: string; aliases?: 
   { name: 'WildFly', category: 'backend-was', aliases: ['JBoss'] },
   { name: 'Spring Batch', category: 'backend-batch' },
   { name: 'Quartz', category: 'backend-batch' },
-  // 프론트엔드
   { name: 'TypeScript', category: 'frontend-language' },
   { name: 'JavaScript', category: 'frontend-language', aliases: ['ECMAScript'] },
   { name: 'React', category: 'frontend-framework' },
@@ -74,7 +69,6 @@ export const TECHNOLOGIES: readonly { name: string; category: string; aliases?: 
   { name: 'TanStack Query', category: 'frontend-state', aliases: ['React Query'] },
   { name: 'Flutter', category: 'frontend-mobile' },
   { name: 'React Native', category: 'frontend-mobile' },
-  // 데이터
   { name: 'PostgreSQL', category: 'data-rdbms', aliases: ['Postgres'] },
   { name: 'Oracle Database', category: 'data-rdbms', aliases: ['Oracle'] },
   { name: 'MySQL', category: 'data-rdbms' },
@@ -90,7 +84,6 @@ export const TECHNOLOGIES: readonly { name: string; category: string; aliases?: 
   { name: 'Apache Airflow', category: 'data-analytics', aliases: ['Airflow'] },
   { name: 'Databricks', category: 'data-analytics' },
   { name: 'Snowflake', category: 'data-analytics' },
-  // 메시징·연계
   { name: 'Apache Kafka', category: 'integration-broker', aliases: ['Kafka'] },
   { name: 'RabbitMQ', category: 'integration-broker' },
   { name: 'Amazon SQS', category: 'integration-broker', aliases: ['SQS'] },
@@ -102,7 +95,6 @@ export const TECHNOLOGIES: readonly { name: string; category: string; aliases?: 
   { name: 'Kong Gateway', category: 'integration-gateway', aliases: ['Kong'] },
   { name: 'Amazon API Gateway', category: 'integration-gateway', aliases: ['AWS API Gateway'] },
   { name: 'SFTP', category: 'integration-eai' },
-  // 보안
   { name: 'Keycloak', category: 'security-iam' },
   { name: 'OAuth 2.0', category: 'security-iam', aliases: ['OAuth2'] },
   { name: 'OpenID Connect', category: 'security-iam', aliases: ['OIDC'] },
@@ -113,7 +105,6 @@ export const TECHNOLOGIES: readonly { name: string; category: string; aliases?: 
   { name: 'AWS KMS', category: 'security-secrets', aliases: ['KMS'] },
   { name: 'SonarQube', category: 'security-scan' },
   { name: 'Trivy', category: 'security-scan' },
-  // 관측·운영
   { name: 'Prometheus', category: 'observability-metrics' },
   { name: 'Grafana', category: 'observability-metrics' },
   { name: 'Datadog', category: 'observability-metrics' },
@@ -121,7 +112,6 @@ export const TECHNOLOGIES: readonly { name: string; category: string; aliases?: 
   { name: 'Grafana Loki', category: 'observability-logging', aliases: ['Loki'] },
   { name: 'OpenTelemetry', category: 'observability-tracing', aliases: ['OTel'] },
   { name: 'Jaeger', category: 'observability-tracing' },
-  // DevOps
   { name: 'GitLab', category: 'devops-scm' },
   { name: 'GitHub', category: 'devops-scm' },
   { name: 'Jenkins', category: 'devops-cicd' },
@@ -129,7 +119,6 @@ export const TECHNOLOGIES: readonly { name: string; category: string; aliases?: 
   { name: 'GitLab CI', category: 'devops-cicd' },
   { name: 'Sonatype Nexus', category: 'devops-artifact', aliases: ['Nexus'] },
   { name: 'JFrog Artifactory', category: 'devops-artifact', aliases: ['Artifactory'] },
-  // AI
   { name: 'PyTorch', category: 'ai-ml' },
   { name: 'TensorFlow', category: 'ai-ml' },
   { name: 'vLLM', category: 'ai-llm' },

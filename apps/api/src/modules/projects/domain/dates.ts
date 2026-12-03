@@ -1,8 +1,3 @@
-/** KST 기준 오늘(YYYY-MM-DD) */
-export function kstToday(now: Date = new Date()): string {
-  return new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10)
-}
-
 /** 두 날짜(YYYY-MM-DD) 사이 일수: to − from */
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)

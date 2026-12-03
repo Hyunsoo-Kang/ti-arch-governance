@@ -67,12 +67,18 @@ function rolesInAny(subject: Subject, divisions: readonly DivisionCode[]): Assig
   return divisions.flatMap((division) => rolesIn(subject, division))
 }
 
-function isDivisionArchitect(subject: Subject, divisions: readonly DivisionCode[]): boolean {
-  return rolesInAny(subject, divisions).some((a) => a.role === 'architect')
+function isArchitectInAny(subject: Subject, divisions: readonly DivisionCode[]): boolean {
+  return divisions.some((division) => isDivisionArchitect(subject, division))
 }
 
 /** 영업에게 본문을 보이지 않는 유형: 리뷰(005 R8)·컴플라이언스 평가(006 C15) */
 const PROGRESS_ONLY_TYPES: readonly ArtifactType[] = ['REV', 'CMP']
+
+/** 결재 요청 이후 버전 상태. 그 부문 영업은 이 상태의 리뷰·평가만 진행 모양으로 본다 */
+export const REQUESTED_STATUSES = ['in_review', 'approved', 'waived', 'rejected', 'superseded'] as const
+
+export const isRequestedStatus = (status: string): boolean =>
+  (REQUESTED_STATUSES as readonly string[]).includes(status)
 
 /**
  * 리뷰(REV)·컴플라이언스 평가(CMP)는 영업에게 본문을 보이지 않는다(005 FR-031, 006 FR-041). 그 부문에서 영업 역할만 가진
@@ -98,7 +104,7 @@ function canRead(subject: Subject, resource: ArtifactResource): boolean {
       isInvolved(subject, resource)
     )
   }
-  return isInvolved(subject, resource) || isDivisionArchitect(subject, resource.divisionCodes)
+  return isInvolved(subject, resource) || isArchitectInAny(subject, resource.divisionCodes)
 }
 
 function canWrite(subject: Subject, resource: ArtifactResource): boolean {
@@ -134,9 +140,9 @@ export function authorize(subject: Subject, action: ArtifactAction, resource: Ar
     case 'artifact.review':
       return canReview(subject, resource)
     case 'artifact.metadata':
-      return canWrite(subject, resource) || isDivisionArchitect(subject, resource.divisionCodes)
+      return canWrite(subject, resource) || isArchitectInAny(subject, resource.divisionCodes)
     case 'artifact.export':
-      return hasRole(subject, 'admin') || isDivisionArchitect(subject, resource.divisionCodes)
+      return hasRole(subject, 'admin') || isArchitectInAny(subject, resource.divisionCodes)
   }
 }
 
@@ -170,8 +176,21 @@ export function readScope(subject: Subject): ReadScope {
 
 /** 프로젝트 등록·수정·종료(007 FR-030): 관리자, 또는 그 부문의 아키텍트(영역 무관) */
 export function canManageProject(subject: Subject, divisionCode: DivisionCode): boolean {
+  return subject.active && (hasRole(subject, 'admin') || isDivisionArchitect(subject, divisionCode))
+}
+
+/** 그 부문에 아키텍트 역할이 있다(영역 무관) */
+export function isDivisionArchitect(subject: Subject, division: DivisionCode): boolean {
+  return (
+    subject.active && subject.assignments.some((a) => a.role === 'architect' && a.divisionCode === division)
+  )
+}
+
+/** 부문 정보(회차·현황판·시스템 화면)를 볼 수 있다. 전사 공통은 모든 로그인 사용자 */
+export function seesDivision(subject: Subject, division: DivisionCode): boolean {
   if (!subject.active) return false
-  return hasRole(subject, 'admin') || isDivisionArchitect(subject, [divisionCode])
+  if (hasRole(subject, 'admin') || hasRole(subject, 'auditor')) return true
+  return division === 'COMMON' || subject.assignments.some((a) => a.divisionCode === division)
 }
 
 export function requireAdmin(subject: Subject, action: AdminAction): void {

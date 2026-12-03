@@ -24,7 +24,3 @@ export interface Subject {
 export function hasRole(subject: Subject, role: Role): boolean {
   return subject.assignments.some((a) => a.role === role)
 }
-
-export function isUnassigned(subject: Subject): boolean {
-  return subject.assignments.length === 0
-}

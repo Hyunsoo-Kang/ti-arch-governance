@@ -1,13 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
+  type ArtifactType,
   authorize,
   authorizeAdmin,
-  type ArtifactType,
   type DivisionCode,
+  isRequestedStatus,
   seesReviewProgressOnly,
   type Subject,
 } from '../../../shared/authz/index.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { isoDay } from '../../../shared/time/date.js'
 import { summarizeArtifact, summaryInclude } from '../../artifacts/index.js'
 import { BaselineConformance } from '../../baselines/index.js'
 import type { ProjectView } from '../../taxonomy/index.js'
@@ -16,13 +18,6 @@ import type { ProjectView } from '../../taxonomy/index.js'
  * 프로젝트 허브가 읽는 자료(spec FR-003). 각 영역의 열람 규칙을 그대로 적용한다:
  * ADR은 커널 열람 규칙, 리뷰·평가는 전체(full)·진행만(progress, 그 부문에서 영업 역할만)·안 보임으로 나눈다.
  */
-
-/** 영업이 진행 모양으로 보는 리뷰 상태(005 R8) */
-const REV_REQUESTED = ['in_review', 'approved', 'rejected', 'superseded']
-/** 영업이 진행 모양으로 보는 평가 상태(006 C15) */
-const CMP_REQUESTED = ['in_review', 'approved', 'waived', 'rejected', 'superseded']
-
-const day = (d: Date | null): string | null => d?.toISOString().slice(0, 10) ?? null
 
 type Access = 'full' | 'progress' | null
 
@@ -57,9 +52,8 @@ function progressAccess(
     }),
   )
   if (full) return 'full'
-  const requested = type === 'REV' ? REV_REQUESTED : CMP_REQUESTED
   return !source.discarded &&
-    source.versions.some((v) => requested.includes(v.status)) &&
+    source.versions.some((v) => isRequestedStatus(v.status)) &&
     seesReviewProgressOnly(actor, [source.division])
     ? 'progress'
     : null
@@ -73,8 +67,7 @@ function shownVersion<V extends VersionAccessRow>(
   source: { authorId: string; ownerId: string; division: DivisionCode; versions: V[] },
 ): V | undefined {
   if (access === 'progress') {
-    const requested = type === 'REV' ? REV_REQUESTED : CMP_REQUESTED
-    return source.versions.filter((v) => requested.includes(v.status)).at(-1)
+    return source.versions.filter((v) => isRequestedStatus(v.status)).at(-1)
   }
   return source.versions
     .filter((v) =>
@@ -357,7 +350,7 @@ export class ProjectHubReader {
             severity: f.severity,
             status: f.status,
             open: f.status === 'open',
-            dueOn: day(f.dueOn),
+            dueOn: isoDay(f.dueOn),
           })),
         },
       ]
@@ -469,7 +462,7 @@ export class ProjectHubReader {
             title: progressOnly ? null : x.title,
             status: x.status,
             open: x.status !== 'closed' && x.status !== 'resolved',
-            dueOn: day(x.dueOn) ?? '',
+            dueOn: isoDay(x.dueOn),
             createdAt: x.createdAt.toISOString(),
           })),
           // 예외 근거(ADR·사유)는 전체 접근만 본다
@@ -482,7 +475,7 @@ export class ProjectHubReader {
                   itemKey: e.itemKey,
                   kind: e.kind,
                   adrCode: e.adrArtifactId ? (adrCodes.get(e.adrArtifactId) ?? null) : null,
-                  expiresOn: day(e.expiresOn),
+                  expiresOn: isoDay(e.expiresOn),
                   expired: e.expiredAt !== null,
                 })),
         },

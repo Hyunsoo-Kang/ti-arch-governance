@@ -7,52 +7,11 @@ import { AdrViews } from '../src/modules/decisions/application/adr-views.js'
 import { ReviewWorkflow } from '../src/modules/reviews/application/review-workflow.js'
 import { SystemService } from '../src/modules/taxonomy/application/system.service.js'
 import { SUBJECT_READER, type SubjectReader } from '../src/modules/users/index.js'
-import type { ArchitectArea, DivisionCode, Subject } from '../src/shared/authz/index.js'
-import { PiiCipher } from '../src/shared/crypto/pii-cipher.js'
+import type { Subject } from '../src/shared/authz/index.js'
 import { Database } from '../src/shared/prisma/transaction.js'
+import { ensureSeedUser, ms } from './seed-user.js'
 
 const USAGE = '사용법: seed:decisions demo | seed:decisions perf [ADR 수 1~1000] [시스템 수 1~200]'
-
-type Db = Database['client']
-
-/** 시험 아키텍트를 만들거나 읽는다(seed:baselines와 같은 이메일 규칙) */
-async function ensureUser(
-  db: Db,
-  key: string,
-  name: string,
-  area: ArchitectArea,
-  division: DivisionCode,
-  last4: string,
-) {
-  const email = `seed-${key}@example.com`
-  const team = await db.team.findUniqueOrThrow({ where: { code: 'DTI' } })
-  const cipher = new PiiCipher(process.env['PII_ENCRYPTION_KEY'] ?? '')
-  const user = await db.user.upsert({
-    where: { email },
-    update: {},
-    create: {
-      email,
-      name,
-      jobTitle: '시험',
-      teamId: team.id,
-      phoneCipher: cipher.encrypt(`+8210001${last4}`),
-      phoneLast4: last4,
-    },
-  })
-  const divisionId = (await db.division.findUniqueOrThrow({ where: { code: division } })).id
-  const where = {
-    userId: user.id,
-    role: 'architect' as const,
-    architectArea: area,
-    divisionId,
-    revokedAt: null,
-  }
-  if (!(await db.roleAssignment.findFirst({ where })))
-    await db.roleAssignment.create({ data: { ...where, revokedAt: undefined, grantedBy: user.id } })
-  return user.id
-}
-
-const ms = (started: number) => `${Date.now() - started}ms`
 
 async function main(): Promise<void> {
   if (process.env['NODE_ENV'] === 'production') throw new Error('production에서는 쓸 수 없다')
@@ -74,10 +33,14 @@ async function main(): Promise<void> {
     const workflow = app.get(ReviewWorkflow, { strict: false })
     const systems = app.get(SystemService, { strict: false })
 
-    const fin1 = await load(await ensureUser(db, 'kim-ta', '김TA', 'TA', 'FIN', '0001'))
-    const fin2 = await load(await ensureUser(db, 'seo-ta', '서TA', 'TA', 'FIN', '0004'))
-    await ensureUser(db, 'common-ta1', '공통TA1', 'TA', 'COMMON', '0101')
-    await ensureUser(db, 'common-ta2', '공통TA2', 'TA', 'COMMON', '0102')
+    const fin1 = await load(
+      await ensureSeedUser(db, 'kim-ta', '김TA', { role: 'architect', area: 'TA' }, 'FIN', '0001'),
+    )
+    const fin2 = await load(
+      await ensureSeedUser(db, 'seo-ta', '서TA', { role: 'architect', area: 'TA' }, 'FIN', '0004'),
+    )
+    await ensureSeedUser(db, 'common-ta1', '공통TA1', { role: 'architect', area: 'TA' }, 'COMMON', '0101')
+    await ensureSeedUser(db, 'common-ta2', '공통TA2', { role: 'architect', area: 'TA' }, 'COMMON', '0102')
 
     const techs = new Map(
       (await db.technology.findMany({ where: { mergedIntoId: null } })).map((t) => [t.name, t]),

@@ -350,8 +350,6 @@ export class ListAdrsQueryDto {
   limit?: number
 }
 
-// ---------- 응답 ----------
-
 export class AdrScopeViewDto {
   @ApiProperty({ enum: ['common', 'divisions'] }) kind: string
   @ApiPropertyOptional({ type: [String] }) codes?: string[]

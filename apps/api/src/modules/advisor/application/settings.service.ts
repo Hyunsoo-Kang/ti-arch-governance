@@ -28,34 +28,15 @@ export interface SettingsInput {
 const etagOf = (version: number) => `"ai${version}"`
 
 /** 감사에 남길 값(키·etag 없음) */
-const auditShape = (s: {
-  enabled: boolean
-  primaryProvider: string
-  primaryModel: string
-  fallbackProvider: string | null
-  fallbackModel: string | null
-  dailyLimit: number
-  chatDailyLimit: number
-  layoutEnabled: boolean
-  judgeClaims: boolean
-  judgeScope: boolean
-  judgeAdrCheck: boolean
-  judgeCompliance: boolean
-  divisions: { code: string; externalTransfer: boolean }[]
-}) => ({
-  enabled: s.enabled,
-  primaryProvider: s.primaryProvider,
-  primaryModel: s.primaryModel,
-  fallbackProvider: s.fallbackProvider,
-  fallbackModel: s.fallbackModel,
-  dailyLimit: s.dailyLimit,
-  chatDailyLimit: s.chatDailyLimit,
-  layoutEnabled: s.layoutEnabled,
-  judgeClaims: s.judgeClaims,
-  judgeScope: s.judgeScope,
-  judgeAdrCheck: s.judgeAdrCheck,
-  judgeCompliance: s.judgeCompliance,
-  blockedDivisions: s.divisions.filter((d) => !d.externalTransfer).map((d) => d.code),
+const auditShape = ({
+  divisions,
+  judgeAvailable: _available,
+  configuredProviders: _providers,
+  etag: _etag,
+  ...settings
+}: Awaited<ReturnType<SettingsService['read']>>) => ({
+  ...settings,
+  blockedDivisions: divisions.filter((d) => !d.externalTransfer).map((d) => d.code),
 })
 
 /** AI 운영 설정(US7, FR-023~FR-026). 제공자 키는 환경 변수만 보고 DB에는 두지 않는다 */

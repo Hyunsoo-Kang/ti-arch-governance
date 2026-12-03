@@ -46,6 +46,8 @@ export function normalizedScore(answer: JudgeAnswer | undefined, levels: number)
   return Math.min(1, Math.max(0, answer.score / (levels - 1)))
 }
 
+export const round3 = (p: number): number => Math.round(p * 1000) / 1000
+
 /** noul 확률. 문서 권장 경계 0.7(예)·0.3(아니오), 그 사이는 사람 확인 */
 export const NOUL_YES = 0.7
 export const NOUL_NO = 0.3

@@ -27,6 +27,7 @@ import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { UserRefDto } from '../../artifacts/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
+import { isoDay } from '../../../shared/time/date.js'
 import { CyclesService } from '../application/cycles.service.js'
 import { FindingsService } from '../application/findings.service.js'
 import { ReviewQueries } from '../application/review-queries.js'
@@ -411,7 +412,7 @@ export class ReviewsController {
 function cycleView<T extends { startsOn: Date | null; endsOn: Date | null }>(cycle: T) {
   return {
     ...cycle,
-    startsOn: cycle.startsOn?.toISOString().slice(0, 10) ?? null,
-    endsOn: cycle.endsOn?.toISOString().slice(0, 10) ?? null,
+    startsOn: isoDay(cycle.startsOn),
+    endsOn: isoDay(cycle.endsOn),
   }
 }

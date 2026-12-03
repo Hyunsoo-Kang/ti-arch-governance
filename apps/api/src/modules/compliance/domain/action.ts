@@ -1,4 +1,4 @@
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { type Link, linkSchema } from './cmp-body.js'
 
 /** data-model ComplianceAction.title·body */
@@ -18,10 +18,6 @@ export interface ActionActor {
   isOverseer: boolean
 }
 
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
-}
-
 /**
  * 시정 조치 전이(data-model ComplianceAction.status, FR-034):
  * 열림 → 조치함(조치 담당자, 조치 내용 10자 이상) → 종결(평가 담당·결재자),
@@ -35,7 +31,7 @@ export function moveAction(
 ): { status: ActionStatus; kind: ActionEventKind; note: string | null } {
   const text = note?.trim() ?? ''
   const needNote = (message: string) => {
-    if (text.length < NOTE_MIN || text.length > NOTE_MAX) throw invalid('note', message)
+    if (text.length < NOTE_MIN || text.length > NOTE_MAX) throw invalidField('note', message)
   }
   const deny = (message: string) => new DomainError('forbidden', message)
   const conflict = () => new DomainError('conflict', '지금 상태에서는 할 수 없는 동작')
@@ -74,26 +70,26 @@ export function checkAction(
 ): { title: string; body: string; itemKeys: string[]; dueOn: string } {
   const title = input.title.trim()
   if (title.length === 0 || title.length > ACTION_TITLE_MAX)
-    throw invalid('title', `제목은 1~${ACTION_TITLE_MAX}자로 적어 주세요`)
+    throw invalidField('title', `제목은 1~${ACTION_TITLE_MAX}자로 적어 주세요`)
   const body = input.body?.trim() ?? ''
-  if (body.length > ACTION_BODY_MAX) throw invalid('body', `내용은 ${ACTION_BODY_MAX}자까지입니다`)
+  if (body.length > ACTION_BODY_MAX) throw invalidField('body', `내용은 ${ACTION_BODY_MAX}자까지입니다`)
   const itemKeys = [...new Set(input.itemKeys)]
-  if (itemKeys.length === 0) throw invalid('itemKeys', '관련 항목을 하나 이상 골라 주세요')
+  if (itemKeys.length === 0) throw invalidField('itemKeys', '관련 항목을 하나 이상 골라 주세요')
   const wrong = itemKeys.filter((k) => !noncompliantKeys.has(k))
   if (wrong.length > 0)
-    throw invalid('itemKeys', `미준수로 판정된 항목만 고를 수 있습니다: ${wrong.join(', ')}`)
+    throw invalidField('itemKeys', `미준수로 판정된 항목만 고를 수 있습니다: ${wrong.join(', ')}`)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dueOn) || Number.isNaN(Date.parse(input.dueOn)))
-    throw invalid('dueOn', '기한 날짜가 올바르지 않습니다')
+    throw invalidField('dueOn', '기한 날짜가 올바르지 않습니다')
   return { title, body, itemKeys, dueOn: input.dueOn }
 }
 
 /** data-model ComplianceActionEvent.links: 조치 증빙 링크 5개까지 */
 export function checkActionLinks(links: readonly unknown[] | undefined): Link[] {
   const list = links ?? []
-  if (list.length > LINKS_MAX) throw invalid('links', `링크는 ${LINKS_MAX}개까지입니다`)
+  if (list.length > LINKS_MAX) throw invalidField('links', `링크는 ${LINKS_MAX}개까지입니다`)
   return list.map((l, i) => {
     const parsed = linkSchema.safeParse(l)
-    if (!parsed.success) throw invalid(`links.${i}`, '링크 이름과 http(s) 주소를 확인해 주세요')
+    if (!parsed.success) throw invalidField(`links.${i}`, '링크 이름과 http(s) 주소를 확인해 주세요')
     return parsed.data
   })
 }
@@ -102,5 +98,3 @@ export function checkActionLinks(links: readonly unknown[] | undefined): Link[] 
 export function remediated(statuses: readonly ActionStatus[]): boolean {
   return statuses.length > 0 && statuses.every((s) => s === 'closed')
 }
-
-export const isOpenAction = (status: ActionStatus): boolean => status !== 'closed'

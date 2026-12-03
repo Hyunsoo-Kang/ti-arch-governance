@@ -1,11 +1,11 @@
 import type { BaselineVerdict, Section } from '../advice.js'
 import type { ActionName, ComponentName } from './catalog.js'
 
-/** 검사를 통과한 A2UI v1.0 컴포넌트(인접 목록 한 칸). 화면 DTO GovernanceComponentDto와 같은 모양 */
 export interface PathBinding {
   '@path': string
 }
 
+/** 검사를 통과한 A2UI v1.0 컴포넌트(인접 목록 한 칸). 화면 DTO GovernanceComponentDto와 같은 모양 */
 export interface Component {
   id: string
   component: ComponentName

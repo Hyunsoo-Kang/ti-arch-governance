@@ -1,8 +1,8 @@
 import type { PrismaClient } from '../src/generated/prisma/client.js'
 import { normalizeSystemName } from '../src/modules/taxonomy/domain/system.js'
 import type { ArchitectArea, DivisionCode } from '../src/shared/authz/index.js'
-import { PiiCipher } from '../src/shared/crypto/pii-cipher.js'
 import { createPrismaClient } from '../src/shared/prisma/prisma.service.js'
+import { ensureSeedUser, type SeedGrant } from './seed-user.js'
 
 const USAGE = '사용법: seed:projects demo'
 
@@ -152,38 +152,14 @@ const dayFromToday = (offset: number): Date => {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset))
 }
 
-/** 시험 사용자를 만들거나 읽는다(seed:reviews와 같은 이메일 규칙) */
 async function ensureMember(db: PrismaClient, member: Member | string, division: DivisionCode) {
   if (typeof member === 'string') {
     const user = await db.user.findUnique({ where: { email: member }, select: { id: true } })
     return user?.id ?? null
   }
-  const email = `seed-${member.key}@example.com`
-  const team = await db.team.findUniqueOrThrow({ where: { code: 'DTI' } })
-  const cipher = new PiiCipher(process.env['PII_ENCRYPTION_KEY'] ?? '')
-  const user = await db.user.upsert({
-    where: { email },
-    update: {},
-    create: {
-      email,
-      name: member.name,
-      jobTitle: '시험',
-      teamId: team.id,
-      phoneCipher: cipher.encrypt(`+8210001${member.last4}`),
-      phoneLast4: member.last4,
-    },
-  })
-  const divisionId = (await db.division.findUniqueOrThrow({ where: { code: division } })).id
-  const where = {
-    userId: user.id,
-    role: member.role,
-    architectArea: member.role === 'architect' ? (member.area ?? null) : null,
-    divisionId,
-    revokedAt: null,
-  }
-  if (!(await db.roleAssignment.findFirst({ where })))
-    await db.roleAssignment.create({ data: { ...where, revokedAt: undefined, grantedBy: user.id } })
-  return user.id
+  const grant: SeedGrant =
+    member.role === 'architect' ? { role: 'architect', area: member.area } : { role: member.role }
+  return ensureSeedUser(db, member.key, member.name, grant, division, member.last4)
 }
 
 async function ensureSystem(db: PrismaClient, name: string, divisionId: string, createdBy: string) {

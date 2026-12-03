@@ -72,6 +72,41 @@ function failureOf(error: unknown): ModelFailure {
   return new ModelFailure('provider_error', error instanceof Error ? error.message : String(error))
 }
 
+/** 제출 도구는 실행하지 않는다(입력이 곧 결과) */
+function toolSet(tools: readonly AgentTool[], submit?: string): ToolSet {
+  return Object.fromEntries(
+    tools.map((t) => [
+      t.name,
+      t.name === submit
+        ? tool({ description: t.description, inputSchema: t.input })
+        : tool({
+            description: t.description,
+            inputSchema: t.input,
+            execute: (value: unknown) => t.execute(value),
+          }),
+    ]),
+  )
+}
+
+/** 기본 제공자가 실패하면 대체 제공자로 처음부터 한 번 다시 한다 */
+async function withFallback<T>(
+  choices: { primary: ModelChoice; fallback: ModelChoice | null },
+  attempt: (choice: ModelChoice) => Promise<T>,
+  canRetry: () => boolean = () => true,
+): Promise<T> {
+  try {
+    return await attempt(choices.primary)
+  } catch (error) {
+    if (!choices.fallback || !canRetry()) throw failureOf(error)
+    try {
+      return { ...(await attempt(choices.fallback)), fallbackUsed: true }
+    } catch (second) {
+      const failure = failureOf(second)
+      throw new ModelFailure(failure.kind, failure.message, true)
+    }
+  }
+}
+
 /**
  * Vercel AI SDK 어댑터(research R1·R2, ADR-0023). 도구 루프 → 한도에 닿으면 제출 도구만 허용 → 그래도 제출하지 않으면
  * 한 번 되돌려 보낸다. 기본 제공자가 실패하면 대체 제공자로 처음부터 한 번 다시 한다.
@@ -87,37 +122,23 @@ export class AiSdkModel implements AdvisorModel {
   }
 
   async run(input: AgentRunInput): Promise<AgentRunResult> {
-    try {
-      return await this.once(input, input.primary)
-    } catch (error) {
-      if (!input.fallback) throw failureOf(error)
-      try {
-        return { ...(await this.once(input, input.fallback)), fallbackUsed: true }
-      } catch (second) {
-        const failure = failureOf(second)
-        throw new ModelFailure(failure.kind, failure.message, true)
-      }
-    }
+    return withFallback(input, (choice) => this.once(input, choice))
   }
 
   private async once(input: AgentRunInput, choice: ModelChoice): Promise<AgentRunResult> {
     const model = this.factory(choice)
     const submit = input.submitTool
-    const tools: ToolSet = Object.fromEntries(
-      input.tools.map((t) => [
-        t.name,
-        t.name === submit
-          ? tool({ description: t.description, inputSchema: t.input })
-          : tool({
-              description: t.description,
-              inputSchema: t.input,
-              execute: (value: unknown) => t.execute(value),
-            }),
-      ]),
-    )
+    const tools = toolSet(input.tools, submit)
     const deadline = AbortSignal.timeout(input.timeoutMs)
     const messages: ModelMessage[] = [{ role: 'user', content: toContent(input.parts) }]
     let forced = false
+    const result = (submitted: unknown): AgentRunResult => ({
+      submitted,
+      provider: choice.provider,
+      model: choice.model,
+      fallbackUsed: false,
+      limitReached: forced,
+    })
     const first = await generateText({
       model,
       instructions: input.instructions,
@@ -133,14 +154,7 @@ export class AiSdkModel implements AdvisorModel {
       },
     })
     const found = submittedIn(first.steps, submit)
-    if (found !== null)
-      return {
-        submitted: found,
-        provider: choice.provider,
-        model: choice.model,
-        fallbackUsed: false,
-        limitReached: forced,
-      }
+    if (found !== null) return result(found)
     // 제출 없이 끝났다: 지금까지의 대화에 한 번 되돌려 보낸다(research R2). 도구 강제에도 글로 답하면 SDK가 던진다
     const retry = await generateText({
       model,
@@ -160,13 +174,7 @@ export class AiSdkModel implements AdvisorModel {
     })
     const late = submittedIn(retry.steps, submit)
     if (late === null) throw new ModelFailure('invalid_output', '제출 도구를 부르지 않음')
-    return {
-      submitted: late,
-      provider: choice.provider,
-      model: choice.model,
-      fallbackUsed: false,
-      limitReached: forced,
-    }
+    return result(late)
   }
 
   async stream(input: ChatRunInput, sink: ChatSink): Promise<ChatRunResult> {
@@ -178,37 +186,22 @@ export class AiSdkModel implements AdvisorModel {
         sink.delta(text)
       },
     }
-    try {
-      return await this.streamOnce(input, input.primary, guarded)
-    } catch (error) {
+    return withFallback(
+      input,
+      (choice) => this.streamOnce(input, choice, guarded),
       // 글이 나간 뒤라면 다시 하지 않는다(반쪽 글 두 개 방지, research R6)
-      if (out.emitted || !input.fallback || input.signal.aborted) throw failureOf(error)
-      try {
-        return { ...(await this.streamOnce(input, input.fallback, guarded)), fallbackUsed: true }
-      } catch (second) {
-        const failure = failureOf(second)
-        throw new ModelFailure(failure.kind, failure.message, true)
-      }
-    }
+      () => !out.emitted && !input.signal.aborted,
+    )
   }
 
   private async streamOnce(input: ChatRunInput, choice: ModelChoice, sink: ChatSink): Promise<ChatRunResult> {
     const model = this.factory(choice)
-    const tools: ToolSet = Object.fromEntries(
-      input.tools.map((t: AgentTool) => [
-        t.name,
-        tool({
-          description: t.description,
-          inputSchema: t.input,
-          execute: (value: unknown) => t.execute(value),
-        }),
-      ]),
-    )
+    const tools = toolSet(input.tools)
     const deadline = AbortSignal.timeout(input.timeoutMs)
     const signal = AbortSignal.any([input.signal, deadline])
     let forced = false
     let text = ''
-    const result = streamText({
+    const stream = streamText({
       model,
       instructions: input.instructions,
       messages: input.messages.map((m): ModelMessage => ({ role: m.role, content: m.text })),
@@ -224,7 +217,7 @@ export class AiSdkModel implements AdvisorModel {
       },
     })
     try {
-      for await (const part of result.stream) {
+      for await (const part of stream.stream) {
         if (part.type === 'text-delta') {
           text += part.text
           sink.delta(part.text)

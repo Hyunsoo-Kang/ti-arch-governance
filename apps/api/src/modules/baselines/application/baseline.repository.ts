@@ -1,4 +1,4 @@
-import type { BaselineItem, Level } from '../domain/baseline-body.js'
+import type { BaselineItem } from '../domain/baseline-body.js'
 
 export const BASELINE_REPOSITORY = Symbol('BASELINE_REPOSITORY')
 
@@ -6,15 +6,6 @@ export interface BaselineRow {
   artifactId: string
   nextItemNo: number
   replacedByArtifactId: string | null
-}
-
-export interface ItemRow {
-  versionId: string
-  itemNo: number
-  technologyId: string
-  categoryId: string
-  level: Level
-  sunsetOn: string | null
 }
 
 export interface BaselineRepository {

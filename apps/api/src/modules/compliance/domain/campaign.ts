@@ -1,5 +1,5 @@
 import { type DivisionCode, DIVISION_CODES, hasRole, type Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 
 /** data-model ComplianceCampaign.name */
 export const CAMPAIGN_NAME_MAX = 60
@@ -8,21 +8,17 @@ export const START_CHUNK = 50
 
 export type CampaignStatus = 'draft' | 'open' | 'closed'
 
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
-}
-
 export function checkCampaignName(name: string): string {
   const trimmed = name.trim()
   if (trimmed.length === 0 || trimmed.length > CAMPAIGN_NAME_MAX)
-    throw invalid('name', `회차 이름은 1~${CAMPAIGN_NAME_MAX}자로 적어 주세요`)
+    throw invalidField('name', `회차 이름은 1~${CAMPAIGN_NAME_MAX}자로 적어 주세요`)
   return trimmed
 }
 
 /** data-model ComplianceCampaign.dueOn: KST 날짜(YYYY-MM-DD) */
 export function checkDueOn(value: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`)))
-    throw invalid('dueOn', '마감일을 YYYY-MM-DD로 적어 주세요')
+    throw invalidField('dueOn', '마감일을 YYYY-MM-DD로 적어 주세요')
   return value
 }
 
@@ -35,10 +31,6 @@ export function architectDivisions(actor: Subject): DivisionCode[] {
   ]
 }
 
-export function isDivisionArchitect(actor: Subject, division: DivisionCode): boolean {
-  return actor.active && architectDivisions(actor).includes(division)
-}
-
 export function isDivisionMember(actor: Subject, division: DivisionCode, role: string): boolean {
   return actor.active && actor.assignments.some((a) => a.role === role && a.divisionCode === division)
 }
@@ -49,9 +41,9 @@ export function isDivisionMember(actor: Subject, division: DivisionCode, role: s
  */
 export function checkCampaignDivisions(actor: Subject, codes: readonly string[]): DivisionCode[] {
   const unique = [...new Set(codes)]
-  if (unique.length === 0) throw invalid('divisionCodes', '대상 부문을 하나 이상 골라 주세요')
+  if (unique.length === 0) throw invalidField('divisionCodes', '대상 부문을 하나 이상 골라 주세요')
   if (unique.some((c) => !(DIVISION_CODES as readonly string[]).includes(c)))
-    throw invalid('divisionCodes', '알 수 없는 부문입니다')
+    throw invalidField('divisionCodes', '알 수 없는 부문입니다')
   const divisions = unique as DivisionCode[]
   if (hasRole(actor, 'admin')) return divisions
   const own = architectDivisions(actor)
@@ -84,7 +76,7 @@ export function checkTarget(
   campaign: { divisionCodes: readonly DivisionCode[] },
   system: { name: string; divisionCode: DivisionCode; active: boolean },
 ): void {
-  if (!system.active) throw invalid('systemId', `${system.name}: 사용 중지된 시스템입니다`)
+  if (!system.active) throw invalidField('systemId', `${system.name}: 사용 중지된 시스템입니다`)
   if (!campaign.divisionCodes.includes(system.divisionCode))
-    throw invalid('systemId', `${system.name}: 회차 대상 부문의 시스템이 아닙니다`)
+    throw invalidField('systemId', `${system.name}: 회차 대상 부문의 시스템이 아닙니다`)
 }

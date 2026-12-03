@@ -1,14 +1,21 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { authorize, type DivisionCode, hasRole, type Subject } from '../../../shared/authz/index.js'
+import {
+  authorize,
+  type DivisionCode,
+  hasRole,
+  isRequestedStatus,
+  type Subject,
+} from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { isoDay, kstToday } from '../../../shared/time/date.js'
 import { ArtifactReader, etagOf, formatCitation, userRef, type UserRefView } from '../../artifacts/index.js'
 import { evidenceLabel, ReviewEvidence } from '../../gate-reviews/index.js'
 import { REVIEW_REPOSITORY, type ReviewRepository, type ReviewRequestRow } from '../../reviews/index.js'
 import { remediated, type ActionStatus } from '../domain/action.js'
 import { differs, rulesOf } from '../domain/answers.js'
 import { type CitationRef, checkBody, type CmpBody, isBaselineKey, keyNo } from '../domain/cmp-body.js'
-import { addDays, EXCEPTION_NOTICE_DAYS, isExpired, kstToday } from '../domain/exception.js'
+import { addDays, EXCEPTION_NOTICE_DAYS, isExpired } from '../domain/exception.js'
 import { scoreOf } from '../domain/score.js'
 import { AssessmentRepository } from '../infrastructure/prisma-assessment.repository.js'
 import { TemplateRepository } from '../infrastructure/prisma-template.repository.js'
@@ -98,8 +105,6 @@ export type AssessmentSource = NonNullable<Awaited<ReturnType<Prisma['artifact']
   } | null
 }
 
-const day = (d: Date): string => d.toISOString().slice(0, 10)
-
 /**
  * 평가 읽기 모양(US7, FR-040~FR-042, research C15·C20). 영업은 결재 요청 이후 평가의 진행 모양(AssessmentProgress)만 받는다.
  */
@@ -137,9 +142,7 @@ export class AssessmentViews {
       }),
     )
     if (full) return 'full'
-    const requested = source.versions.some((v) =>
-      ['in_review', 'approved', 'waived', 'rejected', 'superseded'].includes(v.status),
-    )
+    const requested = source.versions.some((v) => isRequestedStatus(v.status))
     return requested && !source.complianceAssessment?.discardedAt && seesProgressOnly(actor, division)
       ? 'progress'
       : null
@@ -190,7 +193,7 @@ export class AssessmentViews {
             originalName: a.system.mergedInto ? a.system.name : null,
           },
           campaign: a.campaign
-            ? { id: a.campaign.id, name: a.campaign.name, dueOn: day(a.campaign.dueOn) }
+            ? { id: a.campaign.id, name: a.campaign.name, dueOn: isoDay(a.campaign.dueOn) }
             : null,
           stage,
           currentStage: stages.find((st) => st.decision === 'pending')?.order ?? null,
@@ -200,7 +203,7 @@ export class AssessmentViews {
           grade: approved?.complianceVersion?.grade ?? null,
           exceptionCount: approved ? a.exceptions.filter((e) => e.versionId === approved.id).length : 0,
           needsReview: s.versions.some((v) => v.needsReviewSince !== null && v.approvedAt !== null),
-          overdue: !done && a.campaign !== null && day(a.campaign.dueOn) < today,
+          overdue: !done && a.campaign !== null && isoDay(a.campaign.dueOn) < today,
           actionCounts: {
             open: a.actions.filter((x) => x.status !== 'closed').length,
             total: a.actions.length,
@@ -426,7 +429,7 @@ export class AssessmentViews {
       if (r.adrArtifactId && !adrCodes.has(r.adrArtifactId))
         adrCodes.set(r.adrArtifactId, await this.reader.codeOf(r.adrArtifactId))
     return rows.map((r) => {
-      const expiresOn = r.expiresOn ? day(r.expiresOn) : null
+      const expiresOn = isoDay(r.expiresOn)
       const adrCode = r.adrArtifactId ? adrCodes.get(r.adrArtifactId) : null
       return {
         assessmentCode: code,

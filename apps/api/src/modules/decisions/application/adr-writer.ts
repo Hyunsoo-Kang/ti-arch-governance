@@ -7,8 +7,9 @@ import {
   forbiddenScopeChanges,
   type Subject,
 } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { unionDivisions } from '../../../shared/scope/document-scope.js'
 import { AuditRecorder } from '../../audit/index.js'
 import {
   ArtifactKernel,
@@ -54,7 +55,7 @@ export interface CreateAdrInput {
   area: ArchitectArea
   title: string
   scope: AdrScope
-  /** 007 프로젝트 `{부문}/{코드}` */
+  /** 프로젝트 `{부문}/{코드}` */
   projectCode?: string
 }
 
@@ -90,10 +91,6 @@ function lockOf(ifMatch: string | undefined): number {
       errors: [{ field: 'If-Match', message: '필요합니다' }],
     })
   return lock
-}
-
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
 }
 
 /** ADR 작성·제안·저장·개정·넘겨받기(US1·US4). 커널 공개 API만 쓰고 조회용 행은 같은 트랜잭션에서 맞춘다. */
@@ -167,7 +164,8 @@ export class AdrWriter {
         const current = parseBody(version.body)
         const scope = this.checkScope(change.scope)
         this.checkScopeChange(actor, area, artifact, scopeDivisions(current.scope), scopeDivisions(scope))
-        if (change.options.length > OPTIONS_MAX) throw invalid('options', `대안은 ${OPTIONS_MAX}개까지입니다`)
+        if (change.options.length > OPTIONS_MAX)
+          throw invalidField('options', `대안은 ${OPTIONS_MAX}개까지입니다`)
         const row = await this.adrs.adr(artifact.snapshot.id)
         if (!row) throw new DomainError('not-found', 'ADR 없음')
 
@@ -342,7 +340,7 @@ export class AdrWriter {
   /** 제안 돌려보내기: 사유와 함께 제안 초안을 폐기하고 작성자에게 알린다(FR-001a). */
   async returnProposal(actor: Subject, code: string, reason: string): Promise<void> {
     const trimmed = reason.trim()
-    if (trimmed.length < 10) throw invalid('reason', '사유를 10자 이상 적어 주세요')
+    if (trimmed.length < 10) throw invalidField('reason', '사유를 10자 이상 적어 주세요')
     await insideArea('ADR', () =>
       this.db.transaction(async () => {
         const { artifact } = await this.reader.visible(actor, code)
@@ -374,17 +372,11 @@ export class AdrWriter {
     )
   }
 
-  /** 산출물 부문 = 승인본 범위 ∪ 열린 초안 범위(원칙·기준선과 같음). */
   async syncDivisions(actor: Subject, code: string): Promise<void> {
     const { artifact } = await this.reader.visible(actor, code)
     const open = artifact.versions.filter((v) => !v.approvedAt && OPEN.has(v.status))
     const scopes = [artifact.approved, ...open].flatMap((v) => (v ? [parseBody(v.body).scope] : []))
-    const union = [...new Set(scopes.flatMap(scopeDivisions))] as DivisionCode[]
-    await this.kernel.setDivisions(
-      actor,
-      code,
-      union.includes('COMMON') || union.length === 0 ? ['COMMON'] : union,
-    )
+    await this.kernel.setDivisions(actor, code, unionDivisions(scopes))
   }
 
   /** 검토 요청 시 예외 사유와 그 시점 어긋남 스냅숏을 본문에 남긴다(FR-008, data-model adr@1.exception). */
@@ -449,7 +441,7 @@ export class AdrWriter {
 
   private checkScope(scope: AdrScope): AdrScope {
     const parsed = scopeSchema.safeParse(scope)
-    if (!parsed.success) throw invalid('scope', '적용 범위는 전사 공통 또는 사업부문 1개 이상입니다')
+    if (!parsed.success) throw invalidField('scope', '적용 범위는 전사 공통 또는 사업부문 1개 이상입니다')
     const value = parsed.data
     return value.kind === 'divisions' ? { kind: 'divisions', codes: [...new Set(value.codes)].sort() } : value
   }
@@ -484,14 +476,14 @@ export class AdrWriter {
   private async checkTechnologies(ids: readonly string[], before: readonly string[]): Promise<string[]> {
     const unique = [...new Set(ids)]
     if (unique.length > TECHNOLOGIES_MAX)
-      throw invalid('technologyIds', `관련 기술은 ${TECHNOLOGIES_MAX}개까지입니다`)
+      throw invalidField('technologyIds', `관련 기술은 ${TECHNOLOGIES_MAX}개까지입니다`)
     const resolved = await this.technologies.resolve(unique)
     const result: string[] = []
     unique.forEach((id, i) => {
       const tech = resolved.get(id)
-      if (!tech) throw invalid(`technologyIds.${i}`, '기술 목록에 없는 기술입니다')
+      if (!tech) throw invalidField(`technologyIds.${i}`, '기술 목록에 없는 기술입니다')
       if (!tech.active && !before.includes(id) && !before.includes(tech.id))
-        throw invalid(`technologyIds.${i}`, '사용 중지된 기술은 새로 고를 수 없습니다')
+        throw invalidField(`technologyIds.${i}`, '사용 중지된 기술은 새로 고를 수 없습니다')
       if (!result.includes(tech.id)) result.push(tech.id)
     })
     return result
@@ -500,14 +492,15 @@ export class AdrWriter {
   /** data-model adr@1.systemIds: 병합 해석, 새로 고르는 사용 중지 시스템은 거부, 중복 제거 */
   private async checkSystems(ids: readonly string[], before: readonly string[]): Promise<string[]> {
     const unique = [...new Set(ids)]
-    if (unique.length > SYSTEMS_MAX) throw invalid('systemIds', `대상 시스템은 ${SYSTEMS_MAX}개까지입니다`)
+    if (unique.length > SYSTEMS_MAX)
+      throw invalidField('systemIds', `대상 시스템은 ${SYSTEMS_MAX}개까지입니다`)
     const resolved = await this.systems.resolve(unique)
     const result: string[] = []
     unique.forEach((id, i) => {
       const system = resolved.get(id)
-      if (!system) throw invalid(`systemIds.${i}`, '시스템 목록에 없는 시스템입니다')
+      if (!system) throw invalidField(`systemIds.${i}`, '시스템 목록에 없는 시스템입니다')
       if (!system.active && !before.includes(id) && !before.includes(system.id))
-        throw invalid(`systemIds.${i}`, '사용 중지된 시스템은 새로 고를 수 없습니다')
+        throw invalidField(`systemIds.${i}`, '사용 중지된 시스템은 새로 고를 수 없습니다')
       if (!result.includes(system.id)) result.push(system.id)
     })
     return result
@@ -525,17 +518,17 @@ export class AdrWriter {
     grounds: readonly string[],
   ): Promise<void> {
     const unique = [...new Set(grounds.map((g) => g.trim()))]
-    if (unique.length > GROUNDS_MAX) throw invalid('grounds', `근거는 ${GROUNDS_MAX}개까지입니다`)
+    if (unique.length > GROUNDS_MAX) throw invalidField('grounds', `근거는 ${GROUNDS_MAX}개까지입니다`)
     const existing = new Set(await this.groundCitations(version.id))
     const items = new Map<string, number[]>()
     unique.forEach((ground, i) => {
       const match = GROUND.exec(ground)
       const parsed = match?.[1] ? parseCitation(match[1]) : null
-      if (!match?.[1] || !parsed) throw invalid(`grounds.${i}`, '근거 인용 형식이 올바르지 않습니다')
+      if (!match?.[1] || !parsed) throw invalidField(`grounds.${i}`, '근거 인용 형식이 올바르지 않습니다')
       const isPrinciple = parsed.code.startsWith('PRN-')
       const isBaseline = parsed.code.startsWith('BSL-')
       if ((isPrinciple && match[2]) || (isBaseline && !match[2]) || (!isPrinciple && !isBaseline))
-        throw invalid(`grounds.${i}`, '근거는 원칙 버전(PRN-…@vN) 또는 기준선 항목(BSL-…@vN #n)입니다')
+        throw invalidField(`grounds.${i}`, '근거는 원칙 버전(PRN-…@vN) 또는 기준선 항목(BSL-…@vN #n)입니다')
       items.set(match[1], [...(items.get(match[1]) ?? []), ...(match[2] ? [Number(match[2])] : [])])
     })
     for (const [citation, nos] of items) {
@@ -550,10 +543,13 @@ export class AdrWriter {
         pinned.versionNo !== parsed.versionNo ||
         target.artifact.snapshot.lifecycle !== 'active'
       )
-        throw invalid('grounds', `${citation}은 현재 승인된 버전이 아닙니다`)
+        throw invalidField('grounds', `${citation}은 현재 승인된 버전이 아닙니다`)
       for (const no of nos)
         if (!(await this.conformance.hasOwnItem(parsed.code, parsed.versionNo, no)))
-          throw invalid('grounds', `${citation}에 #${no} 항목이 없습니다(상속 항목은 기반 기준선으로 인용)`)
+          throw invalidField(
+            'grounds',
+            `${citation}에 #${no} 항목이 없습니다(상속 항목은 기반 기준선으로 인용)`,
+          )
     }
     await this.kernel.setReferences(actor, { code, versionNo }, 'grounds', [...items.keys()])
     const refs = await this.db.client.artifactReference.findMany({
@@ -590,7 +586,7 @@ export class AdrWriter {
       fresh.map(async (target) => {
         const loaded = await this.reader.visible(actor, target).catch(() => null)
         if (!loaded || loaded.artifact.snapshot.type !== 'ADR')
-          throw invalid('supersedes', `${target}를 찾을 수 없습니다`)
+          throw invalidField('supersedes', `${target}를 찾을 수 없습니다`)
         const row = await this.adrs.adr(loaded.artifact.snapshot.id)
         return {
           code: target,

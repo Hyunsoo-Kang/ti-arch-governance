@@ -1,9 +1,10 @@
 import { z } from 'zod'
-import { DIVISION_CODES, type DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
+import { type DocumentScope, scopeSchema } from '../../../shared/scope/document-scope.js'
 import { stripMarkdown } from '../../../shared/text/markdown.js'
 
 export { stripMarkdown }
+export { scopeDivisions, scopeFrom } from '../../../shared/scope/document-scope.js'
 
 /** 기존 판(서술·근거·시사점). 읽기 전용 — 새 원칙·새 버전은 늘 V2(010) */
 export const PRINCIPLE_SCHEMA_V1 = 'principle@1'
@@ -14,14 +15,6 @@ export const NAME_MAX = 120
 const FIELD_MAX = 10_000
 const SUMMARY_MAX = 1000
 export const PRINCIPLE_FIELDS = ['statement', 'rationale', 'implications'] as const
-export type PrincipleField = (typeof PRINCIPLE_FIELDS)[number]
-
-const DIVISIONS = DIVISION_CODES.filter((c) => c !== 'COMMON') as [DivisionCode, ...DivisionCode[]]
-
-const scopeSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('common') }).strict(),
-  z.object({ kind: z.literal('divisions'), codes: z.array(z.enum(DIVISIONS)).min(1) }).strict(),
-])
 
 const bodySchema = z
   .object({
@@ -32,7 +25,7 @@ const bodySchema = z
   })
   .strict()
 
-export type PrincipleScope = z.infer<typeof scopeSchema>
+export type PrincipleScope = DocumentScope
 export type PrincipleBody = z.infer<typeof bodySchema>
 
 export function emptyBody(scope: PrincipleScope): PrincipleBody {
@@ -71,16 +64,6 @@ export function requireComplete(name: string, body: PrincipleBody): void {
   if (errors.length > 0) throw new DomainError('validation', '필수 항목 누락', { errors })
 }
 
-export function scopeDivisions(scope: PrincipleScope): DivisionCode[] {
-  return scope.kind === 'common' ? ['COMMON'] : [...scope.codes]
-}
-
-export function scopeFrom(codes: readonly DivisionCode[]): PrincipleScope {
-  return codes.includes('COMMON')
-    ? { kind: 'common' }
-    : { kind: 'divisions', codes: [...new Set(codes)].sort() }
-}
-
 export function summaryOf(statement: string): string {
   const first = statement.trim().split(/\n\s*\n/)[0] ?? ''
   return stripMarkdown(first).slice(0, SUMMARY_MAX)
@@ -91,8 +74,6 @@ export function plainTextOf(body: PrincipleBody): string {
     .filter(Boolean)
     .join(' ')
 }
-
-// ── principle@2 실행형 원칙(010) ─────────────────────────────────────
 
 export const V2_LIMITS = {
   statement: 300,
@@ -105,7 +86,6 @@ export const V2_LIMITS = {
 } as const
 
 export const V2_LIST_FIELDS = ['benefits', 'dos', 'donts', 'checks'] as const
-export type V2ListField = (typeof V2_LIST_FIELDS)[number]
 
 /** 목록 항목: 앞뒤 공백을 지우고 빈 항목은 버린다 */
 const itemList = z

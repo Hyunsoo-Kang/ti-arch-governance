@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, DivisionCode, Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { scopeFrom } from '../../../shared/scope/document-scope.js'
 import {
   ArtifactReader,
   formatCitation,
@@ -146,7 +147,7 @@ export class BaselineQueries {
         status: item.status,
         versionNo: item.latestVersionNo,
         hasOpenDraft: item.approvedVersionNo !== null && item.latestVersionNo > item.approvedVersionNo,
-        scope: scopeOfDivisions(item.divisions.map((d) => d.code)),
+        scope: scopeFrom(item.divisions.map((d) => d.code)),
         itemCount: counts.get(item.code) ?? 0,
         needsReview: item.needsReview,
         terms: item.terms,
@@ -322,10 +323,4 @@ export class BaselineQueries {
       rows.map((r) => r.code),
     )
   }
-}
-
-function scopeOfDivisions(codes: readonly DivisionCode[]): BaselineScope {
-  return codes.includes('COMMON') || codes.length === 0
-    ? { kind: 'common' }
-    : { kind: 'divisions', codes: [...new Set(codes)].sort() }
 }

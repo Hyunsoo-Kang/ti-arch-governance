@@ -3,10 +3,10 @@ import type { Subject } from '../../../shared/authz/index.js'
 import { formatCitation, parseItemCitation } from '../../artifacts/index.js'
 import { allClaims, type ClaimSupport, type StoredAdvice } from '../domain/advice.js'
 import { AdvisorStore } from '../infrastructure/advisor.store.js'
-import { type ArtifactDigest, ArtifactDigests } from './artifact-digest.js'
+import { type ArtifactDigest, ArtifactDigests, cachedDigests } from './artifact-digest.js'
 import type { StoredChatAnswer } from './chat-verifier.js'
 import { JudgeGate } from './judge-gate.js'
-import { NOUL_NO, NOUL_YES, type JudgeQuestion } from './judge.js'
+import { NOUL_NO, NOUL_YES, type JudgeQuestion, round3 } from './judge.js'
 
 export type SupportLevel = 'supported' | 'check' | 'weak'
 
@@ -153,15 +153,7 @@ export class ClaimSupportJudge {
       if (!unique.has(id) && unique.size < MAX_PAIRS) unique.set(id, { ...p, id: `p${unique.size + 1}` })
     }
     if (unique.size === 0) return null
-    const cache = new Map<string, Promise<ArtifactDigest | null>>()
-    const load = (base: string) => {
-      let found = cache.get(base)
-      if (!found) {
-        found = this.digests.digest(actor, base)
-        cache.set(base, found)
-      }
-      return found
-    }
+    const load = cachedDigests(this.digests, actor)
     const evidence: Record<string, { claim: string; evidence: string }> = {}
     const divisionCodes = new Set<string>()
     for (const pair of unique.values()) {
@@ -231,10 +223,8 @@ function apply(
     if (c.verdict === 'removed') continue
     const p = result.byPair.get(`${claimText}\u0000${c.ref}`)
     if (p === undefined) continue
-    c.support = round(p)
+    c.support = round3(p)
     best = best === null ? p : Math.max(best, p)
   }
-  if (best !== null) set({ probability: round(best), model: result.model })
+  if (best !== null) set({ probability: round3(best), model: result.model })
 }
-
-const round = (p: number) => Math.round(p * 1000) / 1000

@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { kstToday } from '../../../shared/time/date.js'
 import { ArtifactKernel, formatCitation } from '../../artifacts/index.js'
 import { InboxService } from '../../inbox/index.js'
 import { TechnologyService } from '../../taxonomy/index.js'
 import { parseBody } from '../domain/baseline-body.js'
-import { kstToday } from '../domain/kst-date.js'
 import { overdueItems } from '../domain/sunset.js'
 import { BASELINE_SUNSET_PASSED } from './baseline-review.js'
 

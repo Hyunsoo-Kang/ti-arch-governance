@@ -93,6 +93,16 @@ export const turnSelect = {
 
 export type TurnRow = Prisma.AiChatTurnGetPayload<{ select: typeof turnSelect }>
 
+const toolCallData = (call: ToolCallRecord) => ({
+  tool: call.tool,
+  args: call.args ?? {},
+  returnedCitations: call.citations,
+  excludedByPolicy: call.excluded,
+  truncated: call.truncated,
+  durationMs: call.durationMs,
+  error: call.error,
+})
+
 /** advisor 저장소(data-model §3). 모듈 밖에서는 쓰지 않는다 */
 @Injectable()
 export class AdvisorStore {
@@ -145,7 +155,7 @@ export class AdvisorStore {
     promptVersion: string
   }): Promise<string> {
     const row = await this.db.client.aiRequest.create({
-      data: { ...data, redactions: data.redactions },
+      data,
       select: { id: true },
     })
     return row.id
@@ -207,13 +217,7 @@ export class AdvisorStore {
           requestId,
           seq,
           phase,
-          tool: call.tool,
-          args: call.args ?? {},
-          returnedCitations: call.citations,
-          excludedByPolicy: call.excluded,
-          truncated: call.truncated,
-          durationMs: call.durationMs,
-          error: call.error,
+          ...toolCallData(call),
         },
       }),
       this.db.client.aiRequest.update({
@@ -248,23 +252,13 @@ export class AdvisorStore {
     advice: StoredAdvice,
     stats: { total: number; verified: number; removed: number },
   ): Promise<void> {
-    const body = advice as unknown as Prisma.InputJsonValue
-    await this.db.client.aiAdvice.upsert({
-      where: { requestId },
-      update: {
-        body,
-        citationTotal: stats.total,
-        citationVerified: stats.verified,
-        citationRemoved: stats.removed,
-      },
-      create: {
-        requestId,
-        body,
-        citationTotal: stats.total,
-        citationVerified: stats.verified,
-        citationRemoved: stats.removed,
-      },
-    })
+    const row = {
+      body: advice as unknown as Prisma.InputJsonValue,
+      citationTotal: stats.total,
+      citationVerified: stats.verified,
+      citationRemoved: stats.removed,
+    }
+    await this.db.client.aiAdvice.upsert({ where: { requestId }, update: row, create: { requestId, ...row } })
   }
 
   /** 권고 화면 배치(009). 권고 1:1, 다시 만들면 덮어쓴다 */
@@ -394,8 +388,6 @@ export class AdvisorStore {
     await this.db.client.aiJudgment.create({ data })
   }
 
-  // ── 채팅(008 data-model) ─────────────────────────────────────────
-
   conversation(id: string) {
     return this.db.client.aiConversation.findUnique({ where: { id } })
   }
@@ -496,13 +488,7 @@ export class AdvisorStore {
         turnId,
         seq,
         phase: 'chat',
-        tool: call.tool,
-        args: call.args ?? {},
-        returnedCitations: call.citations,
-        excludedByPolicy: call.excluded,
-        truncated: call.truncated,
-        durationMs: call.durationMs,
-        error: call.error,
+        ...toolCallData(call),
       },
     })
   }

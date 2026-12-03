@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { kstToday } from '../../src/modules/projects/domain/dates.js'
+import { kstToday } from '../../src/shared/time/date.js'
 import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import { ownerDb, resetDatabase } from '../support/db.js'
 import { governanceData } from '../support/governance-data.js'

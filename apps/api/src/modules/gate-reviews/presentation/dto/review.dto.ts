@@ -54,8 +54,6 @@ const GATE_STATES = [
 const MONTH = /^\d{4}-\d{2}(-\d{2})?$/
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
-/* ---------- 공통 ---------- */
-
 export class ReviewLinkDto {
   @ApiProperty({ maxLength: 80 })
   @IsString()
@@ -93,8 +91,6 @@ export class CitationDto {
   @ApiProperty({ type: Number, nullable: true }) latestVersionNo: number | null
   @ApiProperty({ description: '대체·폐기되어 더는 현재 버전이 아님' }) retired: boolean
 }
-
-/* ---------- 게이트·템플릿 ---------- */
 
 export class GateDto {
   @ApiProperty({ format: 'uuid' }) id: string
@@ -240,8 +236,6 @@ export class TemplateVersionQueryDto {
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt() @Min(1) versionNo?: number
 }
 
-/* ---------- 회차 ---------- */
-
 export class CycleDto {
   @ApiProperty({ format: 'uuid' }) id: string
   @ApiProperty({ format: 'uuid' }) systemId: string
@@ -280,8 +274,6 @@ export class UpdateCycleDto {
   @ApiPropertyOptional({ enum: ['open', 'closed'] }) @IsOptional() @IsIn(['open', 'closed']) status?:
     'open' | 'closed'
 }
-
-/* ---------- 리뷰 ---------- */
 
 export class CreateReviewDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() systemId: string
@@ -648,8 +640,6 @@ export class ReviewGroundCandidateDto {
   @ApiProperty() title: string
   @ApiProperty({ description: '이 리뷰 시스템을 대상으로 한 ADR' }) forSystem: boolean
 }
-
-/* ---------- 지적사항 ---------- */
 
 export class FindingInputDto {
   @ApiProperty({ maxLength: 120 }) @IsString() @MaxLength(120) title: string

@@ -143,7 +143,7 @@ export class Artifact {
     return this.divisionsDirty
   }
 
-  /** 담당자를 바꾼다. 같으면 false */
+  /** 같은 담당자면 false */
   transferOwner(ownerId: string): boolean {
     if (this.state.ownerId === ownerId) return false
     this.state.ownerId = ownerId

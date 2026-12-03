@@ -11,9 +11,9 @@ import { ComplianceReview } from '../src/modules/compliance/application/complian
 import { ComplianceDashboard } from '../src/modules/compliance/application/dashboard.js'
 import { SystemService } from '../src/modules/taxonomy/application/system.service.js'
 import { SUBJECT_READER, type SubjectReader } from '../src/modules/users/index.js'
-import type { ArchitectArea, DivisionCode, Subject } from '../src/shared/authz/index.js'
-import { PiiCipher } from '../src/shared/crypto/pii-cipher.js'
+import type { Subject } from '../src/shared/authz/index.js'
 import { Database } from '../src/shared/prisma/transaction.js'
+import { ensureSeedUser, ms } from './seed-user.js'
 
 /**
  * 컴플라이언스 기준 데이터 시드(006 research C22, FR-004). 평가표가 하나도 없을 때만 예시 평가표 "운영 시스템 정기 점검"
@@ -181,47 +181,7 @@ export async function seedBase(db: PrismaClient): Promise<void> {
   )
 }
 
-type Db = Database['client']
-type Role = { role: 'architect'; area: ArchitectArea } | { role: 'delivery' | 'sales' }
-const ms = (started: number) => `${Date.now() - started}ms`
 const NOTE = '근거를 확인한 결과 기준에 미달합니다'
-
-/** 시험 사용자를 만들거나 읽는다(seed:reviews와 같은 이메일 규칙) */
-async function ensureUser(
-  db: Db,
-  key: string,
-  name: string,
-  grant: Role,
-  division: DivisionCode,
-  last4: string,
-) {
-  const email = `seed-${key}@example.com`
-  const team = await db.team.findUniqueOrThrow({ where: { code: 'DTI' } })
-  const cipher = new PiiCipher(process.env['PII_ENCRYPTION_KEY'] ?? '')
-  const user = await db.user.upsert({
-    where: { email },
-    update: {},
-    create: {
-      email,
-      name,
-      jobTitle: '시험',
-      teamId: team.id,
-      phoneCipher: cipher.encrypt(`+8210001${last4}`),
-      phoneLast4: last4,
-    },
-  })
-  const divisionId = (await db.division.findUniqueOrThrow({ where: { code: division } })).id
-  const where = {
-    userId: user.id,
-    role: grant.role,
-    architectArea: grant.role === 'architect' ? grant.area : null,
-    divisionId,
-    revokedAt: null,
-  }
-  if (!(await db.roleAssignment.findFirst({ where })))
-    await db.roleAssignment.create({ data: { ...where, revokedAt: undefined, grantedBy: user.id } })
-  return user.id
-}
 
 async function seedScenarios(mode: 'demo' | 'perf', args: (string | undefined)[]) {
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error'] })
@@ -243,18 +203,20 @@ async function seedScenarios(mode: 'demo' | 'perf', args: (string | undefined)[]
     const systems = app.get(SystemService, { strict: false })
 
     const ta = await load(
-      await ensureUser(db, 'kim-ta', '김TA', { role: 'architect', area: 'TA' }, 'FIN', '0001'),
+      await ensureSeedUser(db, 'kim-ta', '김TA', { role: 'architect', area: 'TA' }, 'FIN', '0001'),
     )
     const ta2 = await load(
-      await ensureUser(db, 'choi-ta', '최TA', { role: 'architect', area: 'TA' }, 'FIN', '0204'),
+      await ensureSeedUser(db, 'choi-ta', '최TA', { role: 'architect', area: 'TA' }, 'FIN', '0204'),
     )
     const aa = await load(
-      await ensureUser(db, 'han-aa', '한AA', { role: 'architect', area: 'AA' }, 'FIN', '0201'),
+      await ensureSeedUser(db, 'han-aa', '한AA', { role: 'architect', area: 'AA' }, 'FIN', '0201'),
     )
     const delivery = await load(
-      await ensureUser(db, 'park-delivery', '박수행', { role: 'delivery' }, 'FIN', '0202'),
+      await ensureSeedUser(db, 'park-delivery', '박수행', { role: 'delivery' }, 'FIN', '0202'),
     )
-    const sales = await load(await ensureUser(db, 'lee-sales', '이영업', { role: 'sales' }, 'FIN', '0203'))
+    const sales = await load(
+      await ensureSeedUser(db, 'lee-sales', '이영업', { role: 'sales' }, 'FIN', '0203'),
+    )
     const template = await db.complianceTemplate.findFirst({ where: { name: TEMPLATE_NAME, active: true } })
     if (!template) throw new Error('기본 평가표가 없습니다. 먼저 seed:compliance 로 넣으세요')
 

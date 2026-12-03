@@ -16,8 +16,8 @@ import {
   type AdvisorModel,
   type AgentTool,
   type ChatMessage,
-  type ModelChoice,
   ModelFailure,
+  modelChoices,
 } from './ports.js'
 import { CHAT_INSTRUCTIONS } from './prompts.js'
 import type { ToolCallRecord, ToolContext } from './tools/tool-kit.js'
@@ -113,8 +113,7 @@ export class ChatRunner {
           tools,
           maxToolCalls: CHAT_LIMITS.maxToolCalls,
           timeoutMs: CHAT_LIMITS.timeoutMs,
-          primary: { provider: settings.primaryProvider, model: settings.primaryModel },
-          fallback: this.fallback(settings),
+          ...modelChoices(settings, this.model),
           signal: abort.signal,
         },
         {
@@ -160,8 +159,7 @@ export class ChatRunner {
       const saved = await this.store.turn(turnId)
       if (saved) emit({ type: 'answer', turn: await this.queries.view(actor, saved, true) })
     } catch (error) {
-      const failure =
-        error instanceof ModelFailure ? error : new ModelFailure('provider_error', String(error))
+      const failure = ModelFailure.of(error)
       this.logger.warn(`채팅 ${turnId} 실패: ${failure.kind} ${failure.message}`)
       await flushing.catch(() => undefined)
       const moved = await this.store.finishTurn(turnId, 'failed', {
@@ -209,14 +207,12 @@ export class ChatRunner {
       },
       gate,
     }
-    const names = this.tools.research(ctx, () => Promise.resolve()).map((t) => t.name)
-    return names.map((name) => {
-      const template = this.tools.research(ctx, () => Promise.resolve()).find((t) => t.name === name)
-      if (!template) throw new Error(`도구 없음: ${name}`)
-      return {
+    return this.tools
+      .research(ctx, () => Promise.resolve())
+      .map(({ name, description, input: schema }) => ({
         name,
-        description: template.description,
-        input: template.input,
+        description,
+        input: schema,
         execute: async (input: unknown) => {
           if (abort.signal.aborted || (await this.store.stopRequested(turnId))) {
             abort.abort()
@@ -278,8 +274,7 @@ export class ChatRunner {
             })
           }
         },
-      }
-    })
+      }))
   }
 
   /** 모델 입력(contracts/chat-agent.md 순서): 요약 → 최근 문답 → 맥락 + 질문 */
@@ -329,17 +324,6 @@ export class ChatRunner {
   private homeDivision(actor: Subject): string | null {
     const own = this.projects.readableDivisions(actor)?.filter((d) => d !== 'COMMON') ?? []
     return own.length === 1 ? (own[0] ?? null) : null
-  }
-
-  private fallback(settings: {
-    fallbackProvider: ModelChoice['provider'] | null
-    fallbackModel: string | null
-  }): ModelChoice | null {
-    return settings.fallbackProvider &&
-      settings.fallbackModel &&
-      this.model.configured(settings.fallbackProvider)
-      ? { provider: settings.fallbackProvider, model: settings.fallbackModel }
-      : null
   }
 
   private async record(

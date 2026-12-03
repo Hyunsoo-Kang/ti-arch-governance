@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactKernel, ArtifactReader, formatCitation, ArtifactProjects } from '../../artifacts/index.js'
@@ -32,7 +32,7 @@ export interface CreateReviewInput {
   cycleId?: string | undefined
   newCycle?: CycleInput | undefined
   title?: string | undefined
-  /** 007 프로젝트 `{부문}/{코드}` */
+  /** 프로젝트 `{부문}/{코드}` */
   projectCode?: string | undefined
 }
 
@@ -47,18 +47,13 @@ export interface ReviewDraftChange {
 
 type Loaded = Awaited<ReturnType<ArtifactReader['visible']>>
 export type ReviewArtifact = Loaded['artifact']
-export type ReviewVersion = Loaded['versions'][number]
 
 const EDITABLE = new Set(['draft', 'rejected'])
 const GROUNDS_MAX = 30
 
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
-}
-
 function lockOf(ifMatch: string | undefined): number {
   const lock = Number(ifMatch?.replaceAll('"', ''))
-  if (!ifMatch || !Number.isInteger(lock)) throw invalid('If-Match', 'If-Match 헤더가 필요합니다')
+  if (!ifMatch || !Number.isInteger(lock)) throw invalidField('If-Match', 'If-Match 헤더가 필요합니다')
   return lock
 }
 
@@ -86,9 +81,9 @@ export class ReviewWriter {
         const system = await this.cycles.requireSystem(input.systemId)
         if (!canCreateReview(actor, system.divisionCode))
           throw new DomainError('forbidden', '이 시스템의 리뷰를 만들 권한 없음')
-        if (!system.active) throw invalid('systemId', '사용 중지된 시스템으로는 리뷰를 만들 수 없습니다')
+        if (!system.active) throw invalidField('systemId', '사용 중지된 시스템으로는 리뷰를 만들 수 없습니다')
         const gate = await this.gates.gate(input.gateId)
-        if (!gate?.active) throw invalid('gateId', '사용 중인 게이트를 골라 주세요')
+        if (!gate?.active) throw invalidField('gateId', '사용 중인 게이트를 골라 주세요')
         const cycle = input.cycleId
           ? await this.store.cycle(input.cycleId)
           : input.newCycle
@@ -96,8 +91,9 @@ export class ReviewWriter {
             : null
         const family = await this.store.systemFamily(system.id)
         if (!cycle || !family.includes(cycle.systemId))
-          throw invalid('cycleId', '이 시스템의 회차를 골라 주세요')
-        if (cycle.status !== 'open') throw invalid('cycleId', '종료된 회차에는 새 리뷰를 만들 수 없습니다')
+          throw invalidField('cycleId', '이 시스템의 회차를 골라 주세요')
+        if (cycle.status !== 'open')
+          throw invalidField('cycleId', '종료된 회차에는 새 리뷰를 만들 수 없습니다')
         const existing = await this.store.existing(cycle.id, gate.id)
         if (existing)
           throw new DomainError('review-exists', `${existing}가 이미 있음`, { data: { code: existing } })
@@ -331,7 +327,7 @@ export class ReviewWriter {
     versionId: string,
     grounds: readonly GroundRef[],
   ): Promise<void> {
-    if (grounds.length > GROUNDS_MAX) throw invalid('grounds', `근거는 ${GROUNDS_MAX}개까지입니다`)
+    if (grounds.length > GROUNDS_MAX) throw invalidField('grounds', `근거는 ${GROUNDS_MAX}개까지입니다`)
     const checked = await this.citations.check('grounds', grounds, await this.groundsOf(versionId))
     const versions = [...new Set(checked.map((g) => formatCitation(g.code, g.versionNo)))]
     await this.kernel.setReferences(actor, { code, versionNo }, 'grounds', versions)
@@ -353,14 +349,14 @@ export class ReviewWriter {
   private async checkTechnologies(ids: readonly string[], before: readonly string[]): Promise<string[]> {
     const unique = [...new Set(ids)]
     if (unique.length > TECHNOLOGIES_MAX)
-      throw invalid('technologyIds', `기술은 ${TECHNOLOGIES_MAX}개까지입니다`)
+      throw invalidField('technologyIds', `기술은 ${TECHNOLOGIES_MAX}개까지입니다`)
     const resolved = await this.technologies.resolve(unique)
     const result: string[] = []
     unique.forEach((id, i) => {
       const tech = resolved.get(id)
-      if (!tech) throw invalid(`technologyIds.${i}`, '기술 목록에 없는 기술입니다')
+      if (!tech) throw invalidField(`technologyIds.${i}`, '기술 목록에 없는 기술입니다')
       if (!tech.active && !before.includes(id) && !before.includes(tech.id))
-        throw invalid(`technologyIds.${i}`, '사용 중지된 기술은 새로 고를 수 없습니다')
+        throw invalidField(`technologyIds.${i}`, '사용 중지된 기술은 새로 고를 수 없습니다')
       if (!result.includes(tech.id)) result.push(tech.id)
     })
     return result

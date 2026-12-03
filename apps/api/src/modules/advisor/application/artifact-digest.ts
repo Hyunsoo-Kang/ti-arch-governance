@@ -126,3 +126,19 @@ export class ArtifactDigests {
     }
   }
 }
+
+/** 한 요청 안에서 같은 산출물 요약을 한 번만 읽는다 */
+export function cachedDigests(
+  digests: Pick<ArtifactDigests, 'digest'>,
+  actor: Subject,
+): (base: string) => Promise<ArtifactDigest | null> {
+  const cache = new Map<string, Promise<ArtifactDigest | null>>()
+  return (base) => {
+    let found = cache.get(base)
+    if (!found) {
+      found = digests.digest(actor, base)
+      cache.set(base, found)
+    }
+    return found
+  }
+}

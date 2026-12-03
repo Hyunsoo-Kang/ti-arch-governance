@@ -1,14 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common'
-import type { Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { REQUESTED_STATUSES, type Subject } from '../../../shared/authz/index.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { canManageCycle, seesDivision, seesProgressOnly } from './access.js'
 import { type CycleRow, REVIEW_STORE, type ReviewStore, type SystemRow } from './review.store.js'
 
 const NAME_MAX = 60
-/** 결재 요청 이후(영업에게 보이는) 리뷰 버전 상태 */
-export const REQUESTED_STATUSES = ['in_review', 'approved', 'rejected', 'superseded'] as const
 
 export interface CycleInput {
   name: string
@@ -21,15 +19,11 @@ export interface CycleView extends CycleRow {
   label: string
 }
 
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
-}
-
 /** 달(YYYY-MM 또는 YYYY-MM-DD)을 그달 1일로 */
 function month(value: string | null | undefined, field: string): Date | null {
   if (!value) return null
   const match = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(value)
-  if (!match) throw invalid(field, '기간은 연-월로 적어 주세요')
+  if (!match) throw invalidField(field, '기간은 연-월로 적어 주세요')
   return new Date(`${match[1]}-${match[2]}-01T00:00:00.000Z`)
 }
 
@@ -75,7 +69,7 @@ export class CyclesService {
     const startsOn = month(input.startsOn, 'newCycle.startsOn')
     const endsOn = month(input.endsOn, 'newCycle.endsOn')
     if (startsOn && endsOn && endsOn < startsOn)
-      throw invalid('newCycle.endsOn', '종료 월이 시작 월보다 빠릅니다')
+      throw invalidField('newCycle.endsOn', '종료 월이 시작 월보다 빠릅니다')
     const cycle = await this.store.createCycle({
       systemId: system.id,
       name,
@@ -113,7 +107,8 @@ export class CyclesService {
       }
       const startsOn = patch.startsOn !== undefined ? patch.startsOn : before.startsOn
       const endsOn = patch.endsOn !== undefined ? patch.endsOn : before.endsOn
-      if (startsOn && endsOn && endsOn < startsOn) throw invalid('endsOn', '종료 월이 시작 월보다 빠릅니다')
+      if (startsOn && endsOn && endsOn < startsOn)
+        throw invalidField('endsOn', '종료 월이 시작 월보다 빠릅니다')
       const cycle = await this.store.updateCycle(cycleId, patch)
       await this.audit.record({
         action:
@@ -154,7 +149,7 @@ export class CyclesService {
   private async uniqueName(systemId: string, value: string, exceptId?: string): Promise<string> {
     const name = value.trim()
     if (name.length === 0 || name.length > NAME_MAX)
-      throw invalid('name', `회차 이름은 1~${NAME_MAX}자로 적어 주세요`)
+      throw invalidField('name', `회차 이름은 1~${NAME_MAX}자로 적어 주세요`)
     if (await this.store.cycleNameTaken(systemId, name, exceptId))
       throw new DomainError('conflict', '같은 이름의 회차가 있음', {
         errors: [{ field: 'name', message: '이 시스템에 같은 이름의 회차가 이미 있습니다' }],

@@ -3,11 +3,10 @@ import {
   type ArchitectArea,
   areasOf,
   canEditAreaDocument,
-  type DivisionCode,
   forbiddenScopeChanges,
   type Subject,
 } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactKernel, ArtifactReader, formatCitation, parseCitation } from '../../artifacts/index.js'
@@ -32,6 +31,7 @@ import {
   summaryOf,
 } from '../domain/baseline-body.js'
 import { assignNumbers } from '../domain/item-numbering.js'
+import { unionDivisions } from '../../../shared/scope/document-scope.js'
 import { normalizeSpecs, readTemplate } from '../../../shared/spec/spec-field.js'
 import { BASELINE_REPOSITORY, type BaselineRepository } from './baseline.repository.js'
 
@@ -67,10 +67,6 @@ function lockOf(ifMatch: string | undefined): number {
       errors: [{ field: 'If-Match', message: '필요합니다' }],
     })
   return lock
-}
-
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
 }
 
 /** 기준선 작성·저장·개정(US1·US5). 커널 공개 API만 쓰고 항목 행은 같은 트랜잭션에서 맞춘다. */
@@ -139,7 +135,8 @@ export class BaselineWriter {
           forbiddenScopeChanges(actor, area, scopeDivisions(current.scope), scopeDivisions(scope)).length > 0
         )
           throw new DomainError('forbidden', '권한 없는 사업부문')
-        if (change.items.length > ITEMS_MAX) throw invalid('items', `기준 항목은 ${ITEMS_MAX}개까지입니다`)
+        if (change.items.length > ITEMS_MAX)
+          throw invalidField('items', `기준 항목은 ${ITEMS_MAX}개까지입니다`)
 
         const items = await this.checkItems(change.items, current)
         const row = await this.baselines.baseline(artifact.snapshot.id)
@@ -201,22 +198,16 @@ export class BaselineWriter {
     )
   }
 
-  /** 산출물 부문 = 승인본 범위 ∪ 열린 초안 범위(002 P1과 같음). */
   async syncDivisions(actor: Subject, code: string): Promise<void> {
     const { artifact } = await this.reader.visible(actor, code)
     const open = artifact.versions.filter((v) => !v.approvedAt && OPEN.has(v.status))
     const scopes = [artifact.approved, ...open].flatMap((v) => (v ? [parseBody(v.body).scope] : []))
-    const union = [...new Set(scopes.flatMap(scopeDivisions))] as DivisionCode[]
-    await this.kernel.setDivisions(
-      actor,
-      code,
-      union.includes('COMMON') || union.length === 0 ? ['COMMON'] : union,
-    )
+    await this.kernel.setDivisions(actor, code, unionDivisions(scopes))
   }
 
   private checkScope(scope: BaselineScope): BaselineScope {
     const parsed = scopeSchema.safeParse(scope)
-    if (!parsed.success) throw invalid('scope', '적용 범위는 전사 공통 또는 사업부문 1개 이상입니다')
+    if (!parsed.success) throw invalidField('scope', '적용 범위는 전사 공통 또는 사업부문 1개 이상입니다')
     const value = parsed.data
     return value.kind === 'divisions' ? { kind: 'divisions', codes: [...new Set(value.codes)].sort() } : value
   }
@@ -240,17 +231,17 @@ export class BaselineWriter {
     return shaped.map((item, index) => {
       const tech = resolved.get(item.technologyId)
       const before = item.no !== undefined ? previous.get(item.no) : undefined
-      if (!tech) throw invalid(`items.${index}.technologyId`, '기술 목록에 없는 기술입니다')
+      if (!tech) throw invalidField(`items.${index}.technologyId`, '기술 목록에 없는 기술입니다')
       if (!tech.active && before?.technologyId !== item.technologyId && before?.technologyId !== tech.id)
-        throw invalid(`items.${index}.technologyId`, '사용 중지된 기술은 새로 고를 수 없습니다')
+        throw invalidField(`items.${index}.technologyId`, '사용 중지된 기술은 새로 고를 수 없습니다')
       const category = categories.get(item.categoryId)
-      if (!category) throw invalid(`items.${index}.categoryId`, '기술 카테고리가 아닙니다')
+      if (!category) throw invalidField(`items.${index}.categoryId`, '기술 카테고리가 아닙니다')
       const unchanged = before?.categoryId === item.categoryId
       if (!category.active && !unchanged)
-        throw invalid(`items.${index}.categoryId`, '사용 중지된 카테고리는 새로 고를 수 없습니다')
+        throw invalidField(`items.${index}.categoryId`, '사용 중지된 카테고리는 새로 고를 수 없습니다')
       // FR-031: 항목은 소분류만 가리킨다(예전 한 단계 카테고리는 그대로 둘 때만 허용)
       if (category.parentId === null && !unchanged)
-        throw invalid(`items.${index}.categoryId`, '대분류가 아니라 소분류를 골라 주세요')
+        throw invalidField(`items.${index}.categoryId`, '대분류가 아니라 소분류를 골라 주세요')
       const { specs: specInputs, ...rest } = item
       const specs = normalizeSpecs(specInputs ?? [], readTemplate(category.specTemplate), `items.${index}`)
       return { ...rest, technologyId: tech.id, specs }
@@ -266,13 +257,13 @@ export class BaselineWriter {
     citations: readonly string[],
   ): Promise<void> {
     const unique = [...new Set(citations)]
-    if (unique.length > 20) throw invalid('grounds', '근거 원칙은 20개까지입니다')
+    if (unique.length > 20) throw invalidField('grounds', '근거 원칙은 20개까지입니다')
     const existing = new Set(await this.citationsOf(version.id, 'grounds'))
     const scope = scopeDivisions(baselineScope)
     for (const citation of unique) {
       const parsed = parseCitation(citation)
       if (!parsed || !parsed.code.startsWith('PRN-'))
-        throw invalid('grounds', '근거는 원칙 인용(PRN-…@vN)이어야 합니다')
+        throw invalidField('grounds', '근거는 원칙 인용(PRN-…@vN)이어야 합니다')
       if (existing.has(citation)) continue
       const target = await this.reader.visible(actor, parsed.code).catch(() => null)
       const pinned = target?.artifact.approved
@@ -282,7 +273,7 @@ export class BaselineWriter {
         pinned.versionNo !== parsed.versionNo ||
         target.artifact.snapshot.lifecycle !== 'active'
       )
-        throw invalid('grounds', `${citation}은 현재 승인된 원칙 버전이 아닙니다`)
+        throw invalidField('grounds', `${citation}은 현재 승인된 원칙 버전이 아닙니다`)
       if (!coversScope(scopeDivisions(scopeSchema.parse((pinned.body as { scope: unknown }).scope)), scope))
         throw new DomainError('grounds-scope', `${citation}의 적용 범위가 기준선 범위를 덮지 않습니다`)
     }
@@ -300,7 +291,7 @@ export class BaselineWriter {
   ): Promise<void> {
     const existing = await this.citationsOf(version.id, 'extends')
     if (citation === null || scope.kind === 'common') {
-      if (citation !== null) throw invalid('base', '전사 공통 기준선은 기반을 가질 수 없습니다')
+      if (citation !== null) throw invalidField('base', '전사 공통 기준선은 기반을 가질 수 없습니다')
       if (existing.length > 0) await this.kernel.setReferences(actor, { code, versionNo }, 'extends', [])
       return
     }
@@ -320,7 +311,7 @@ export class BaselineWriter {
       target.artifact.snapshot.architectArea !== artifact.snapshot.architectArea ||
       parseBody(approved.body).scope.kind !== 'common'
     )
-      throw invalid('base', '기반은 같은 영역 전사 공통 기준선의 현재 승인 버전이어야 합니다')
+      throw invalidField('base', '기반은 같은 영역 전사 공통 기준선의 현재 승인 버전이어야 합니다')
     await this.kernel.setReferences(actor, { code, versionNo }, 'extends', [citation])
   }
 

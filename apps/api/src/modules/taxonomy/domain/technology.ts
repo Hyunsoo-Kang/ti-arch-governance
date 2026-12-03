@@ -1,12 +1,8 @@
-import { DomainError } from '../../../shared/errors/domain-error.js'
+import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 
 export const TECH_NAME_MAX = 120
 export const ALIAS_MAX = 60
 export const ALIASES_MAX = 10
-
-function invalid(field: string, message: string): DomainError {
-  return new DomainError('validation', message, { errors: [{ field, message }] })
-}
 
 /** 같은 기술 판정용 값: 소문자로 바꾸고 공백·하이픈·점을 뺀다("Node.js" = "NodeJS"). */
 export function normalizeTechName(name: string): string {
@@ -17,7 +13,7 @@ export function checkTechName(name: string): { name: string; normalized: string 
   const trimmed = name.trim().replace(/\s+/g, ' ')
   const normalized = normalizeTechName(trimmed)
   if (trimmed.length < 1 || trimmed.length > TECH_NAME_MAX || normalized.length === 0)
-    throw invalid('name', `기술 이름은 1~${TECH_NAME_MAX}자입니다`)
+    throw invalidField('name', `기술 이름은 1~${TECH_NAME_MAX}자입니다`)
   return { name: trimmed, normalized }
 }
 
@@ -31,13 +27,13 @@ export function checkAliases(
   for (const raw of aliases) {
     const alias = raw.trim().replace(/\s+/g, ' ')
     if (alias.length === 0) continue
-    if (alias.length > ALIAS_MAX) throw invalid('aliases', `별칭은 ${ALIAS_MAX}자 이하입니다`)
+    if (alias.length > ALIAS_MAX) throw invalidField('aliases', `별칭은 ${ALIAS_MAX}자 이하입니다`)
     const key = normalizeTechName(alias)
     if (key.length === 0 || seen.has(key)) continue
     seen.add(key)
     kept.push(alias)
   }
-  if (kept.length > ALIASES_MAX) throw invalid('aliases', `별칭은 ${ALIASES_MAX}개까지입니다`)
+  if (kept.length > ALIASES_MAX) throw invalidField('aliases', `별칭은 ${ALIASES_MAX}개까지입니다`)
   return { aliases: kept, normalized: kept.map(normalizeTechName) }
 }
 

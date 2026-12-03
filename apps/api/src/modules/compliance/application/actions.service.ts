@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { authorize, type DivisionCode, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { isoDay, kstToday } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactReader, formatCitation, userRef } from '../../artifacts/index.js'
 import { InboxService } from '../../inbox/index.js'
@@ -15,7 +16,6 @@ import {
   moveAction,
   remediated,
 } from '../domain/action.js'
-import { kstToday } from '../domain/exception.js'
 import { ActionRepository, type ActionRow } from '../infrastructure/prisma-action.repository.js'
 import { AssessmentRepository } from '../infrastructure/prisma-assessment.repository.js'
 import { canJudge } from './access.js'
@@ -26,8 +26,6 @@ import {
   CMP_ACTION_REOPENED,
   CMP_ACTION_RESOLVED,
 } from './kinds.js'
-
-const day = (d: Date): string => d.toISOString().slice(0, 10)
 
 /**
  * 시정 조치(US6, FR-034~FR-036, research C14). 버전에 묶지 않고 평가에 속한다. 점수는 바뀌지 않고 진행률만 바뀐다.
@@ -115,7 +113,7 @@ export class ActionsService {
         itemKeys: checked.itemKeys,
         assigneeId: input.assigneeId,
         dueOn: new Date(`${checked.dueOn}T00:00:00.000Z`),
-        ...(checked.dueOn !== day(before.dueOn) ? { remindedAt: null, overdueAt: null } : {}),
+        ...(checked.dueOn !== isoDay(before.dueOn) ? { remindedAt: null, overdueAt: null } : {}),
       })
       const reassigned = input.assigneeId !== before.assigneeId
       await this.actions.addEvent({
@@ -199,8 +197,6 @@ export class ActionsService {
     })
   }
 
-  /* ---------- 내부 ---------- */
-
   private async load(actor: Subject, code: string) {
     const { artifact, versions } = await this.reader.visible(actor, code)
     if (artifact.snapshot.type !== 'CMP') throw new DomainError('not-found', '평가 없음')
@@ -278,7 +274,7 @@ export class ActionsService {
       kind,
       sourceArtifactId: artifactId,
       reason,
-      title: `${code} A-${row.no} ${row.title} (기한 ${day(row.dueOn)})`,
+      title: `${code} A-${row.no} ${row.title} (기한 ${isoDay(row.dueOn)})`,
       link: `${assessmentLink(code)}?action=${row.no}`,
       dueAt: row.dueOn,
     })
@@ -304,8 +300,8 @@ export class ActionsService {
       itemKeys: r.itemKeys,
       status: r.status,
       assignee: userRef(users, r.assigneeId),
-      dueOn: day(r.dueOn),
-      overdue: r.status !== 'closed' && day(r.dueOn) < today,
+      dueOn: isoDay(r.dueOn),
+      overdue: r.status !== 'closed' && isoDay(r.dueOn) < today,
       createdBy: userRef(users, r.createdBy),
       createdAt: r.createdAt.toISOString(),
       events: events
