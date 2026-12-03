@@ -18,12 +18,20 @@ function allowedDomain(): string {
 
 export const DOMAIN = allowedDomain()
 
+/** 자식의 stderr는 담아 둔다 — `.env.local`이 없는 CI에서 Node가 매번 찍는 안내를 감추고, 실패하면 던진 오류에 남는다 */
+export function apiScript(script: string, ...args: string[]): string {
+  return execFileSync('pnpm', ['--filter', 'api', '--silent', script, ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+}
+
 export function uniqueEmail(prefix: string): string {
   return `${prefix}-${randomUUID().slice(0, 8)}@${DOMAIN}`
 }
 
 export function lastMailCode(email: string): string {
-  const out = execFileSync('pnpm', ['--filter', 'api', '--silent', 'mail:last', email], { encoding: 'utf8' })
+  const out = apiScript('mail:last', email)
   const code = /인증 코드: (\d{6})/.exec(out)?.[1]
   if (!code) throw new Error(`코드를 찾지 못함: ${out}`)
   return code
@@ -35,14 +43,12 @@ export function uniquePhone(): string {
 }
 
 export function createUser(email: string, name: string, phone = uniquePhone()): string {
-  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:user', email, name, 'DTI', phone], {
-    encoding: 'utf8',
-  })
+  apiScript('dev:user', email, name, 'DTI', phone)
   return phone
 }
 
 export function grantAdmin(email: string): void {
-  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:grant', email, 'admin'], { encoding: 'utf8' })
+  apiScript('dev:grant', email, 'admin')
 }
 
 /** 새 DB(CI)에는 리뷰 게이트가 없다. 운영과 같은 기본 게이트 시드(seed:reviews, 게이트가 없을 때만 넣음)를 돌린다 */
@@ -50,19 +56,15 @@ export function ensureReviewGates(): void {
   const email = uniqueEmail('e2e-gate')
   createUser(email, '게이트관리자')
   grantAdmin(email)
-  execFileSync('pnpm', ['--filter', 'api', '--silent', 'seed:reviews'], { encoding: 'utf8' })
+  apiScript('seed:reviews')
 }
 
 export function grantRole(email: string, role: 'sales' | 'delivery' | 'common_dev', division: string): void {
-  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:grant', email, role, division], {
-    encoding: 'utf8',
-  })
+  apiScript('dev:grant', email, role, division)
 }
 
 export function grantArchitect(email: string, area: 'AA' | 'TA' | 'DA', division: string): void {
-  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:grant', email, 'architect', area, division], {
-    encoding: 'utf8',
-  })
+  apiScript('dev:grant', email, 'architect', area, division)
 }
 
 export async function login(page: Page, email: string, phone: string): Promise<void> {
@@ -75,13 +77,11 @@ export async function login(page: Page, email: string, phone: string): Promise<v
 }
 
 function releaseCodes(): void {
-  execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:reset-codes', 'e2e-', '--consumed'], {
-    encoding: 'utf8',
-  })
+  apiScript('dev:reset-codes', 'e2e-', '--consumed')
 }
 
 export function lastSmsCode(phone: string): string {
-  const out = execFileSync('pnpm', ['--filter', 'api', '--silent', 'sms:last', phone], { encoding: 'utf8' })
+  const out = apiScript('sms:last', phone)
   const code = /인증 코드 (\d{6})/.exec(out)?.[1]
   if (!code) throw new Error(`문자에서 코드를 찾지 못함: ${out}`)
   return code
