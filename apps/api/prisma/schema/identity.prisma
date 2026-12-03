@@ -83,6 +83,7 @@ model User {
   assignments     RoleAssignment[] @relation("assignee")
   projectsLed     Project[]        @relation("project_lead_architect")
   projectsManaged Project[]        @relation("project_pm")
+  adrImports      AdrImportBatch[]
 
   @@map("app_user")
 }

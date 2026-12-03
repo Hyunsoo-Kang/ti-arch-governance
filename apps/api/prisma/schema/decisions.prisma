@@ -49,3 +49,26 @@ model AdrSystem {
   @@index([systemId], map: "adr_system_system_idx")
   @@map("adr_system")
 }
+
+enum AdrImportStatus {
+  ready
+  committed
+}
+
+model AdrImportBatch {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  createdBy       String          @map("created_by") @db.Uuid
+  status          AdrImportStatus @default(ready)
+  templateVersion Int             @map("template_version")
+  adrCount        Int             @map("adr_count")
+  payload         Json?
+  result          Json?
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt       DateTime        @map("expires_at") @db.Timestamptz
+  committedAt     DateTime?       @map("committed_at") @db.Timestamptz
+
+  creator User @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([expiresAt], map: "adr_import_batch_expiry_idx")
+  @@map("adr_import_batch")
+}

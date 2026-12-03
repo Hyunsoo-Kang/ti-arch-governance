@@ -32,6 +32,9 @@ import { AdrRelations } from './application/adr-relations.js'
 import { AdrSelections } from './application/adr-selections.js'
 import { AdrDrafts } from './application/adr-drafts.js'
 import { AdrExports } from './application/adr-exports.js'
+import { AdrImportCleanup } from './application/adr-import-cleanup.js'
+import { AdrImportPreview } from './application/adr-import-preview.js'
+import { AdrImportCommit } from './application/adr-import-commit.js'
 import { AdrQueries } from './application/adr-queries.js'
 import { AdrReview } from './application/adr-review.js'
 import { AdrViews } from './application/adr-views.js'
@@ -39,10 +42,12 @@ import { AdrWriter } from './application/adr-writer.js'
 import { ADR_SCHEMA, parseBody, plainTextOf } from './domain/adr-body.js'
 import { PrismaAdrRepository } from './infrastructure/prisma-adr.repository.js'
 import { AdrsController } from './presentation/adrs.controller.js'
+import { AdrImportController } from './presentation/adr-import.controller.js'
+import { AdrImportCronController } from './presentation/adr-import-cron.controller.js'
 
 @Module({
   imports: [ArtifactsModule, UsersModule, InboxModule, ReviewsModule, TaxonomyModule, BaselinesModule],
-  controllers: [AdrsController],
+  controllers: [AdrsController, AdrImportController, AdrImportCronController],
   providers: [
     AdrLoader,
     AdrReferences,
@@ -58,6 +63,9 @@ import { AdrsController } from './presentation/adrs.controller.js'
     AdrQueries,
     AdrExports,
     AdrExceptions,
+    AdrImportPreview,
+    AdrImportCommit,
+    AdrImportCleanup,
     { provide: ADR_REPOSITORY, useClass: PrismaAdrRepository },
   ],
   exports: [AdrExceptions, AdrDrafts, AdrViews],

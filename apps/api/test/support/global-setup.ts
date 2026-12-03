@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process'
+import { createRequire } from 'node:module'
+import { dirname, resolve } from 'node:path'
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql'
 import type { TestProject } from 'vitest/node'
 import { createPrismaClient } from '../../src/shared/prisma/prisma.service.js'
@@ -21,7 +23,10 @@ export async function setup(project: TestProject): Promise<void> {
 
   const owner = createPrismaClient(ownerUrl)
   await owner.$executeRawUnsafe(`CREATE ROLE app_rw LOGIN PASSWORD 'app_rw'`)
-  execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
+  const require = createRequire(import.meta.url)
+  const manifest = require.resolve('prisma/package.json')
+  const { bin } = require(manifest) as { bin: { prisma: string } }
+  execFileSync(process.execPath, [resolve(dirname(manifest), bin.prisma), 'migrate', 'deploy'], {
     env: { ...process.env, MIGRATION_DATABASE_URL: ownerUrl },
     stdio: 'ignore',
   })

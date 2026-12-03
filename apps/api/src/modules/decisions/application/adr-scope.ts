@@ -58,3 +58,26 @@ export function checkScopeChange(
   })
   if (!allowed) throw new DomainError('forbidden', '권한 없는 사업부문')
 }
+
+/** 일괄 미리보기에서 단건 생성의 영역 판정과 커널의 부문 인가를 함께 확인한다. */
+export function adrCreationIsProposal(
+  actor: Subject,
+  area: ArchitectArea,
+  divisions: readonly DivisionCode[],
+): boolean {
+  const architect = checkCreator(actor, area, divisions)
+  if (
+    !architect &&
+    !authorize(actor, 'artifact.write', {
+      type: 'ADR',
+      architectArea: null,
+      divisionCodes: [...divisions],
+      authorId: actor.userId,
+      ownerId: actor.userId,
+      participantIds: [],
+      approved: false,
+    })
+  )
+    throw new DomainError('forbidden', '권한 없는 사업부문')
+  return !architect
+}
