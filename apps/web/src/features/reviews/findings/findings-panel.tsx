@@ -13,6 +13,7 @@ import { type FindingPrefill, FindingFormDialog } from './finding-form'
 import { FindingRow } from './finding-row'
 import { actionsFor, bySeverityThenNo, groundOfCitation, groupOf, GROUPS } from './finding-rules'
 import { SeverityMeter } from './severity-meter'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Finding = Schemas['FindingDto']
 type Conflict = Schemas['ReviewConflictDto']
@@ -133,7 +134,7 @@ export function FindingsPanel({
       {list.isPending ? (
         <SkeletonList rows={3} itemClassName="h-20" />
       ) : findings.length === 0 ? (
-        <p className="text-sm text-muted">{t('empty')}</p>
+        <EmptyState compact variant="done" className="rounded-xl border border-dashed" title={t('empty')} />
       ) : (
         GROUPS.map((group) => {
           const rows = findings.filter((f) => groupOf(f) === group).sort(bySeverityThenNo)

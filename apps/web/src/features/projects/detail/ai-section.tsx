@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl'
 import { formatKstDate } from '@/shared/lib/datetime'
 import { routes } from '@/shared/lib/routes'
 import { SectionHead, stagger } from '@/shared/ui/record'
-import { EMPTY_TEXT } from './detail-styles'
+import { EMPTY_BOX } from './detail-styles'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 export function AiSection({ ai }: { ai: Schemas['ProjectAiDto'] }) {
   const t = useTranslations('projects.detail')
@@ -18,7 +19,7 @@ export function AiSection({ ai }: { ai: Schemas['ProjectAiDto'] }) {
         meta={ai.total > 0 ? t('aiMeta', { n: ai.total }) : undefined}
       />
       {ai.items.length === 0 ? (
-        <p className={EMPTY_TEXT}>{t('noAi')}</p>
+        <EmptyState compact className={EMPTY_BOX} title={t('noAi')} />
       ) : (
         <ul className="flex flex-col gap-1">
           {ai.items.map((r) => (

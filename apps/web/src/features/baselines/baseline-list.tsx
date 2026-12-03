@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { hasFilters } from '@/shared/lib/list-filters'
+import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 import { formatRelative } from '@/shared/lib/datetime'
 import { scopeLabelOf } from '@/shared/lib/divisions'
 import { Alert } from '@/shared/ui/field'
@@ -17,8 +19,10 @@ import { FilterSelect } from '@/shared/ui/filter-select'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
 import { routes } from '@/shared/lib/routes'
 import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
-import { AREAS, type BaselineFilters, type ScopeCode, STATUSES, urlOf } from './baseline-filters'
+import { AREAS, type BaselineFilters, filtersFrom, type ScopeCode, STATUSES, urlOf } from './baseline-filters'
 import { baselineQueries } from './queries'
+
+const DEFAULT_FILTERS = filtersFrom({})
 
 export function BaselineList({
   initial,
@@ -28,11 +32,13 @@ export function BaselineList({
   divisions: { code: ScopeCode; name: string }[]
 }) {
   const t = useTranslations('baselines.list')
+  const te = useTranslations('emptyState')
   const ts = useTranslations('status')
   const problem = useProblemMessage()
   const [filters, setFilters] = useState(initial)
   const [draft, setDraft] = useState(initial.q)
   const set = (patch: Partial<BaselineFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
+  const filtered = hasFilters(filters, DEFAULT_FILTERS)
   const divisionName = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
 
   useEffect(() => {
@@ -132,7 +138,10 @@ export function BaselineList({
         </label>
       </div>
 
-      <div ref={boxRef} className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1">
+      <div
+        ref={boxRef}
+        className="flex flex-col overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1"
+      >
         <table className="w-full table-fixed text-[13px]">
           <caption className="sr-only">{t('caption')}</caption>
           <thead className="border-b bg-surface text-left text-xs text-muted">
@@ -222,7 +231,21 @@ export function BaselineList({
             <Alert tone="error">{problem(page.error)}</Alert>
           </div>
         ) : items.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
+          <EmptyState
+            variant={filtered ? 'filtered' : 'empty'}
+            title={t('empty')}
+            hint={filtered ? te('filteredHint') : undefined}
+            action={
+              filtered ? (
+                <ClearFiltersButton
+                  onClick={() => {
+                    setDraft('')
+                    setFilters(DEFAULT_FILTERS)
+                  }}
+                />
+              ) : undefined
+            }
+          />
         ) : null}
       </div>
       <ListFooter

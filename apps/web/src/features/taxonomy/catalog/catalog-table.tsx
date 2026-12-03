@@ -19,6 +19,7 @@ import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import type { CatalogPageArgs } from '../queries'
 import type { CatalogEntry, CatalogNamespace } from './catalog-ns'
+import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 
 type Page = { items: CatalogEntry[]; total: number }
 
@@ -44,12 +45,14 @@ export function CatalogTable<TPage extends Page, K extends QueryKey>({
   actions: (item: TPage['items'][number], refresh: () => void) => ReactNode
 }) {
   const t = useTranslations(ns)
+  const te = useTranslations('emptyState')
   const problem = useProblemMessage()
   const client = useQueryClient()
   const [draft, setDraft] = useState('')
   const [q, setQ] = useState('')
   const [includeInactive, setIncludeInactive] = useState(false)
   const [page, setPage] = useState(1)
+  const filtered = q !== '' || includeInactive
   const boxRef = useRef<HTMLDivElement>(null)
   const { limit, rowStyle } = useFitRows(boxRef, fitKey)
   const pageSize = limit ?? 10
@@ -105,7 +108,10 @@ export function CatalogTable<TPage extends Page, K extends QueryKey>({
         </label>
         <span className="ml-auto">{create(refresh)}</span>
       </div>
-      <div ref={boxRef} className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1">
+      <div
+        ref={boxRef}
+        className="flex flex-col overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1"
+      >
         <table className="w-full table-fixed text-[13px]">
           <thead className="border-b bg-surface text-left text-xs text-muted">
             <tr className="h-11">
@@ -166,7 +172,23 @@ export function CatalogTable<TPage extends Page, K extends QueryKey>({
             <Alert tone="error">{problem(list.error)}</Alert>
           </div>
         ) : items.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
+          <EmptyState
+            variant={filtered ? 'filtered' : 'empty'}
+            title={t('empty')}
+            hint={filtered ? te('filteredHint') : undefined}
+            action={
+              filtered ? (
+                <ClearFiltersButton
+                  onClick={() => {
+                    setDraft('')
+                    setQ('')
+                    setIncludeInactive(false)
+                    setPage(1)
+                  }}
+                />
+              ) : undefined
+            }
+          />
         ) : null}
       </div>
       <ListFooter

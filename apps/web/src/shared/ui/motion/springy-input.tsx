@@ -181,6 +181,11 @@ export function SpringyInput({
     render()
   }, [render, springs, sync])
 
+  const { value } = props
+  useEffect(() => {
+    if (typeof value === 'string') sync()
+  }, [value, sync])
+
   useLayoutEffect(() => {
     moveCaret()
   }, [glyphs, moveCaret])

@@ -10,6 +10,7 @@ import { NeedsReviewBadge } from '@/shared/ui/status-badge'
 import { GRADE_TEXT, GradeBadge, StageBadge, StageDots } from './dashboard/grade-marks'
 import { listHref } from './dashboard/list-filters'
 import { routes } from '@/shared/lib/routes'
+import { EmptyState, type EmptyVariant } from '@/shared/ui/empty-state'
 
 type SystemCompliance = Schemas['SystemComplianceDto']
 type Progress = Schemas['AssessmentProgressDto']
@@ -131,7 +132,7 @@ export function SystemComplianceView({
             count={data.exceptions.length}
           />
           {data.exceptions.length === 0 ? (
-            <Empty>{t('exceptionsEmpty')}</Empty>
+            <Empty variant="done">{t('exceptionsEmpty')}</Empty>
           ) : (
             <ul className="flex flex-col divide-y rounded-xl border">
               {data.exceptions.map((e) => (
@@ -173,7 +174,7 @@ export function SystemComplianceView({
             count={data.actions.length}
           />
           {data.actions.length === 0 ? (
-            <Empty>{t('actionsEmpty')}</Empty>
+            <Empty variant="done">{t('actionsEmpty')}</Empty>
           ) : (
             <ul className="flex flex-col divide-y rounded-xl border">
               {data.actions.map((a) => (
@@ -349,8 +350,6 @@ function Heading({
   )
 }
 
-function Empty({ children }: { children: ReactNode }) {
-  return (
-    <p className="rounded-xl border border-dashed px-4 py-5 text-center text-xs text-muted">{children}</p>
-  )
+function Empty({ children, variant }: { children: ReactNode; variant?: EmptyVariant }) {
+  return <EmptyState compact variant={variant} className="rounded-xl border border-dashed" title={children} />
 }

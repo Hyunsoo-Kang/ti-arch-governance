@@ -13,6 +13,7 @@ import { LEVEL_META, LEVELS, type Level, LevelBadge } from './level-badge'
 import { SpecChips, visibleRelations } from './relation-list'
 import { daysFromKstToday } from '@/shared/lib/datetime'
 import { routes } from '@/shared/lib/routes'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Item = Schemas['ItemDto']
 
@@ -190,7 +191,7 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
     document.getElementById(`item-${no}`)?.scrollIntoView({ block: 'center' })
   }, [])
 
-  if (items.length === 0) return <p className="text-sm text-muted">{t('emptyItems')}</p>
+  if (items.length === 0) return <EmptyState className="rounded-xl border" title={t('emptyItems')} />
   const ownCount = items.filter((i) => i.origin !== 'inherited').length
   const hasInherited = ownCount < items.length
   const scoped = ownOnly ? items.filter((i) => i.origin !== 'inherited') : items

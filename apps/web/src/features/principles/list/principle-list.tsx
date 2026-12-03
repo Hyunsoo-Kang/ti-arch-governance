@@ -1,9 +1,10 @@
 'use client'
 
-import { Search, SearchX } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 import { Alert } from '@/shared/ui/field'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { ListFooter } from '@/shared/ui/list-footer'
@@ -40,6 +41,7 @@ export function PrincipleList({
   const t = useTranslations('principles.list')
   const ts = useTranslations('status')
   const tc = useTranslations('citation')
+  const te = useTranslations('emptyState')
   const problem = useProblemMessage()
   const [filters, setFilters] = useState(initial)
   const [draft, setDraft] = useState(initial.q)
@@ -164,7 +166,10 @@ export function PrincipleList({
         onStatus={(status) => set({ status })}
       />
 
-      <div ref={boxRef} className="overflow-hidden rounded-2xl border bg-background lg:min-h-0 lg:flex-1">
+      <div
+        ref={boxRef}
+        className="flex flex-col overflow-hidden rounded-2xl border bg-background lg:min-h-0 lg:flex-1"
+      >
         <table className="w-full table-fixed text-[13px]">
           <caption className="sr-only">{t('caption')}</caption>
           <thead className="border-b bg-surface/70 text-left text-xs text-muted">
@@ -240,24 +245,22 @@ export function PrincipleList({
             <Alert tone="error">{problem(page.error)}</Alert>
           </div>
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-            <span className="grid size-11 place-items-center rounded-2xl bg-surface text-muted">
-              <SearchX aria-hidden strokeWidth={1.5} className="size-5" />
-            </span>
-            <p className="text-sm text-muted">{t('empty')}</p>
-            {isFiltered(filters) ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setDraft('')
-                  setFilters(clearedFilters(initial))
-                }}
-                className="h-8 rounded-full px-3 text-[13px] font-semibold text-link hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-              >
-                {t('clearFilters')}
-              </button>
-            ) : null}
-          </div>
+          <EmptyState
+            variant={isFiltered(filters) ? 'filtered' : 'empty'}
+            title={t('empty')}
+            hint={isFiltered(filters) ? te('filteredHint') : undefined}
+            action={
+              isFiltered(filters) ? (
+                <ClearFiltersButton
+                  label={t('clearFilters')}
+                  onClick={() => {
+                    setDraft('')
+                    setFilters(clearedFilters(initial))
+                  }}
+                />
+              ) : undefined
+            }
+          />
         ) : null}
       </div>
       <ListFooter

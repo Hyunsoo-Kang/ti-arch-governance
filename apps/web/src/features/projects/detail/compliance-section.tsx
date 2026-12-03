@@ -9,7 +9,8 @@ import { DUE_ITEMS_SHOWN } from '../project-limits'
 import { DueText } from '../project-parts'
 import { GRADE_BAR, GRADE_TEXT } from '../project-tones'
 import { formatPermille, sharePct } from './detail-model'
-import { EMPTY_TEXT } from './detail-styles'
+import { EMPTY_BOX } from './detail-styles'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Compliance = Schemas['ProjectComplianceDto']
 
@@ -25,7 +26,7 @@ export function ComplianceSection({ compliance }: { compliance: Compliance }) {
         meta={total > 0 ? t('count', { n: total }) : undefined}
       />
       {total === 0 ? (
-        <p className={EMPTY_TEXT}>{t('noAssessments')}</p>
+        <EmptyState compact className={EMPTY_BOX} title={t('noAssessments')} />
       ) : (
         <>
           <GradeMix grades={compliance.grades} total={total} />

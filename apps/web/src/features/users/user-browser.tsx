@@ -17,6 +17,7 @@ import { UserStatusBadge } from './user-status-badge'
 import { SkeletonRows } from '@/shared/ui/skeleton'
 import { routes, withQuery } from '@/shared/lib/routes'
 import { userQueries } from './queries'
+import { ClearFiltersButton, EmptyRow } from '@/shared/ui/empty-state'
 
 function urlOf(q: string, filter: UserFilter, page: number): string {
   return withQuery(routes.admin.users(), {
@@ -35,6 +36,7 @@ export function UserBrowser({
   initialFilter: UserFilter
   initialPage: number
 }) {
+  const te = useTranslations('emptyState')
   const t = useTranslations('users')
   const tAll = useTranslations()
   const [draft, setDraft] = useState(initialQ)
@@ -62,6 +64,7 @@ export function UserBrowser({
 
   const from = data && data.total > 0 ? (data.page - 1) * data.limit + 1 : 0
   const to = data ? Math.min(data.total, from + data.items.length - 1) : 0
+  const filtered = q !== '' || filter !== 'all'
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -141,11 +144,25 @@ export function UserBrowser({
                 rowStyle={rowStyle}
               />
             ) : data.items.length === 0 ? (
-              <tr className="h-14" style={rowStyle}>
-                <td colSpan={5} className="px-5 text-center text-muted">
-                  {t('empty')}
-                </td>
-              </tr>
+              <EmptyRow
+                colSpan={5}
+                minHeight={rowStyle && limit ? rowStyle.height * limit : undefined}
+                variant={filtered ? 'filtered' : 'empty'}
+                title={t('empty')}
+                hint={filtered ? te('filteredHint') : undefined}
+                action={
+                  filtered ? (
+                    <ClearFiltersButton
+                      onClick={() => {
+                        setDraft('')
+                        setQ('')
+                        setFilter('all')
+                        setPage(1)
+                      }}
+                    />
+                  ) : undefined
+                }
+              />
             ) : (
               data.items.map((user) => (
                 <tr

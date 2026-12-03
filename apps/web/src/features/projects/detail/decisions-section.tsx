@@ -10,7 +10,8 @@ import { DECISIONS_SHOWN } from '../project-limits'
 import { projectKeyOf } from '../project-routes'
 import { DECISION_BAR } from '../project-tones'
 import { isVersionStatus, sharePct } from './detail-model'
-import { EMPTY_TEXT, ROW_PILL } from './detail-styles'
+import { EMPTY_BOX, ROW_PILL } from './detail-styles'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Decisions = Schemas['ProjectDecisionsDto']
 
@@ -42,7 +43,7 @@ export function DecisionsSection({
         ) : null}
       </div>
       {decisions.total === 0 ? (
-        <p className={EMPTY_TEXT}>{t('noDecisions')}</p>
+        <EmptyState compact className={EMPTY_BOX} title={t('noDecisions')} />
       ) : (
         <>
           <DecisionMix decisions={decisions} />

@@ -19,6 +19,7 @@ import { AREAS } from '@/shared/lib/areas'
 import { routes } from '@/shared/lib/routes'
 import { baselineQueries } from './queries'
 import { type RadarFilters, radarQueryString } from './radar-filters'
+import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 
 type Entry = Schemas['RadarEntryDto']
 
@@ -252,9 +253,11 @@ export function RadarBoard({
 }) {
   const t = useTranslations('baselines.radar')
   const tl = useTranslations('baselines.levels')
+  const te = useTranslations('emptyState')
   const [filters, setFilters] = useState(initial)
   const [q, setQ] = useState('')
   const [conflictsOnly, setConflictsOnly] = useState(false)
+  const filtered = filters.area !== 'all' || filters.division !== 'all' || conflictsOnly
   const [selected, setSelected] = useState<string | null>(null)
   const divisionNames = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
 
@@ -433,7 +436,22 @@ export function RadarBoard({
               ))}
             </div>
           ) : categories.length === 0 ? (
-            <p className="px-4 py-12 text-center text-sm text-muted">{t('empty')}</p>
+            <EmptyState
+              size="lg"
+              variant={filtered ? 'filtered' : 'empty'}
+              title={t('empty')}
+              hint={filtered ? te('filteredHint') : t('emptyHint')}
+              action={
+                filtered ? (
+                  <ClearFiltersButton
+                    onClick={() => {
+                      setConflictsOnly(false)
+                      setFilters({ area: 'all', division: 'all' })
+                    }}
+                  />
+                ) : undefined
+              }
+            />
           ) : null}
         </div>
         {selectedGroup ? (

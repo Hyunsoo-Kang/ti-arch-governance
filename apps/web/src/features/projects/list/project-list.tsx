@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { hasFilters } from '@/shared/lib/list-filters'
+import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 import { Alert } from '@/shared/ui/field'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { ListFooter } from '@/shared/ui/list-footer'
@@ -16,6 +18,7 @@ import {
   PROJECT_SORTS,
   PROJECT_STATUSES,
   type ProjectFilters,
+  projectFiltersFrom,
   projectUrlOf,
 } from '../project-filters'
 import { PAGE_SIZE, SEARCH_DEBOUNCE_MS } from '../project-limits'
@@ -25,6 +28,8 @@ import { PortfolioPulse } from './portfolio-pulse'
 import { PortfolioRow } from './portfolio-row'
 import { PortfolioTable } from './portfolio-table'
 import { ViewToggle } from './view-toggle'
+
+const DEFAULT_FILTERS = projectFiltersFrom({})
 
 /**
  * 프로젝트 포트폴리오(012 FR-006): 단계 분포 띠·건강 묶음으로 거르고, 줄마다 건강·단계·다음 게이트·기간·수를 본다.
@@ -38,10 +43,15 @@ export function ProjectList({
   divisions: { code: Schemas['DivisionCode']; name: string }[]
 }) {
   const t = useTranslations('projects')
+  const te = useTranslations('emptyState')
   const problem = useProblemMessage()
   const [filters, setFilters] = useState(initial)
   const [q, setQ] = useState(initial.q)
   const set = (patch: Partial<ProjectFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
+  const filtered = hasFilters(
+    { ...filters, sort: DEFAULT_FILTERS.sort, view: DEFAULT_FILTERS.view },
+    DEFAULT_FILTERS,
+  )
   useEffect(() => {
     window.history.replaceState(null, '', projectUrlOf(filters))
   }, [filters])
@@ -125,7 +135,21 @@ export function ProjectList({
           </div>
         ) : null}
         {!list.isPending && !list.error && items.length === 0 ? (
-          <p className="px-4 py-4 text-sm text-muted">{t('empty')}</p>
+          <EmptyState
+            variant={filtered ? 'filtered' : 'empty'}
+            title={t('empty')}
+            hint={filtered ? te('filteredHint') : undefined}
+            action={
+              filtered ? (
+                <ClearFiltersButton
+                  onClick={() => {
+                    setQ('')
+                    setFilters({ ...DEFAULT_FILTERS, sort: filters.sort, view: filters.view })
+                  }}
+                />
+              ) : undefined
+            }
+          />
         ) : null}
         {items.length > 0 ? (
           filters.view === 'table' ? (

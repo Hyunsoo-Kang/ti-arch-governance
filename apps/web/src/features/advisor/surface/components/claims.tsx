@@ -6,6 +6,7 @@ import { cn } from '@/shared/lib/cn'
 import { CitationChips, ClaimItem, ClaimSupportTag, STANCE_TONE, UngroundedBadge } from '../../claim-item'
 import { claimAnchor, claimsOf, type SurfaceClaim, type SurfaceNode } from '../a2ui'
 import { useOutline, useSurface } from '../context'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 const SECTION_ORDER = ['principles', 'technologies', 'decisions', 'similar', 'risks'] as const
 
@@ -14,7 +15,7 @@ const stagger = (i: number) => ({ '--d': `${Math.min(i, 8) * 40}ms` }) as CSSPro
 
 function Empty() {
   const t = useTranslations('advisor.surface')
-  return <p className="py-5 text-sm text-muted">{t('empty')}</p>
+  return <EmptyState compact title={t('empty')} />
 }
 
 function Items({ claims, className }: { claims: SurfaceClaim[]; className?: string }) {

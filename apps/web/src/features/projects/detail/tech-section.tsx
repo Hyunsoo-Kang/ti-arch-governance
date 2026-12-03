@@ -7,7 +7,8 @@ import { routes } from '@/shared/lib/routes'
 import { SectionHead, stagger } from '@/shared/ui/record'
 import { baselineCodeOf } from '../project-routes'
 import { TECH_LEVEL_META } from '../project-tones'
-import { EMPTY_TEXT } from './detail-styles'
+import { EMPTY_BOX } from './detail-styles'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Tech = Schemas['TechConformanceDto']
 
@@ -27,7 +28,7 @@ export function TechSection({ technologies, divisionName }: { technologies: Tech
         meta={technologies.length > 0 ? t('techMeta', { n: technologies.length, flagged }) : undefined}
       />
       {technologies.length === 0 ? (
-        <p className={EMPTY_TEXT}>{t('noTech')}</p>
+        <EmptyState compact className={EMPTY_BOX} title={t('noTech')} />
       ) : (
         <>
           <p className="text-xs text-muted">{t('techLead', { division: divisionName })}</p>

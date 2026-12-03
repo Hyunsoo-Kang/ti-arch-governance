@@ -9,6 +9,7 @@ import { Segment } from '@/shared/ui/segment'
 import { delayVar, STEP_MS } from './motion'
 import { DOMAIN_FILL } from './tones'
 import { BUCKETS, type Bucket, type QueueRow, type SlaTone } from './work-buckets'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Filter = 'all' | Bucket
 const FILTERS: readonly Filter[] = ['all', ...BUCKETS]
@@ -93,9 +94,12 @@ export function WorkQueue({ rows }: { rows: readonly QueueRow[] }) {
                 <span aria-hidden className="h-px flex-1 bg-border" />
               </h3>
               {list.length === 0 ? (
-                <p className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted">
-                  {t('groupEmpty')}
-                </p>
+                <EmptyState
+                  compact
+                  variant="done"
+                  className="rounded-lg border border-dashed py-3"
+                  title={t('groupEmpty')}
+                />
               ) : (
                 <ul className="grid grid-cols-[minmax(0,1fr)] gap-1">
                   {list.map((row, i) => {

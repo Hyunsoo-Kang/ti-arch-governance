@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { hasFilters } from '@/shared/lib/list-filters'
+import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 import { formatRelative } from '@/shared/lib/datetime'
 import { scopeLabelOf } from '@/shared/lib/divisions'
 import { routes } from '@/shared/lib/routes'
@@ -17,9 +19,11 @@ import { ListFooter } from '@/shared/ui/list-footer'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { NeedsReviewBadge } from '@/shared/ui/status-badge'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
-import { type AdrFilters, AREAS, type ScopeCode, STATUSES, urlOf } from './adr-filters'
+import { type AdrFilters, AREAS, filtersFrom, type ScopeCode, STATUSES, urlOf } from './adr-filters'
 import { AdrStatusBadge } from './adr-status-badge'
 import { adrQueries } from './queries'
+
+const DEFAULT_FILTERS = filtersFrom({})
 
 export function AdrList({
   initial,
@@ -29,11 +33,13 @@ export function AdrList({
   divisions: { code: ScopeCode; name: string }[]
 }) {
   const t = useTranslations('adrs.list')
+  const te = useTranslations('emptyState')
   const tst = useTranslations('adrs.status')
   const problem = useProblemMessage()
   const [filters, setFilters] = useState(initial)
   const [draft, setDraft] = useState(initial.q)
   const set = (patch: Partial<AdrFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
+  const filtered = hasFilters(filters, DEFAULT_FILTERS)
   const divisionName = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
 
   useEffect(() => {
@@ -134,7 +140,10 @@ export function AdrList({
         </label>
       </div>
 
-      <div ref={boxRef} className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1">
+      <div
+        ref={boxRef}
+        className="flex flex-col overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1"
+      >
         <table className="w-full table-fixed text-[13px]">
           <caption className="sr-only">{t('caption')}</caption>
           <thead className="border-b bg-surface text-left text-xs text-muted">
@@ -236,7 +245,21 @@ export function AdrList({
             <Alert tone="error">{problem(page.error)}</Alert>
           </div>
         ) : items.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
+          <EmptyState
+            variant={filtered ? 'filtered' : 'empty'}
+            title={t('empty')}
+            hint={filtered ? te('filteredHint') : undefined}
+            action={
+              filtered ? (
+                <ClearFiltersButton
+                  onClick={() => {
+                    setDraft('')
+                    setFilters(DEFAULT_FILTERS)
+                  }}
+                />
+              ) : undefined
+            }
+          />
         ) : null}
       </div>
       <ListFooter
