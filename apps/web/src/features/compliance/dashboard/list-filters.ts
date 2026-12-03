@@ -1,5 +1,6 @@
 import { GRADES, STAGES } from './grade-marks'
 import { paramReader, type SearchParams } from '@/shared/lib/search-params'
+import { artifactTypeOf } from '@/shared/lib/artifact-code'
 import { routes } from '@/shared/lib/routes'
 
 /** 서버 페이지와 클라이언트 목록이 함께 쓰므로 'use client'가 아닌 파일에 둔다 */
@@ -48,8 +49,8 @@ const pick = <T extends readonly string[]>(values: T, raw: unknown, fallback: T[
   typeof raw === 'string' && (values as readonly string[]).includes(raw) ? raw : fallback
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const GROUND = /^(PRN|BSL)-\d{4,}$/
 const DAY = /^\d{4}-\d{2}-\d{2}$/
+const isGroundCode = (code: string) => ['PRN', 'BSL'].includes(artifactTypeOf(code) ?? '')
 
 export function filtersFrom(query: SearchParams): AssessmentFilters {
   const one = paramReader(query)
@@ -70,7 +71,7 @@ export function filtersFrom(query: SearchParams): AssessmentFilters {
     overdueActions: one('overdueActions') === 'true',
     from: DAY.test(one('from') ?? '') ? (one('from') ?? '') : '',
     to: DAY.test(one('to') ?? '') ? (one('to') ?? '') : '',
-    groundCode: ground && GROUND.test(ground) ? ground : null,
+    groundCode: ground && isGroundCode(ground) ? ground : null,
     groundItemNo: ground && Number.isInteger(itemNo) && itemNo > 0 ? itemNo : null,
     q: one('q') ?? '',
     page: Number.isInteger(page) && page > 0 ? page : 1,
