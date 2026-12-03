@@ -26,8 +26,6 @@ type DeprecationInput = Parameters<ReviewWorkflow['requestDeprecation']>[3]
 type VersionLike = { id: string; title: string; body: unknown; versionNo: number }
 type Conflicts = Awaited<ReturnType<BaselineConformance['check']>>
 
-const CLEAR_REASON_MIN = 10
-
 /** 어긋남이 있으면 새 사유로 스냅숏을 남기고, 사유가 없으면 이미 남긴 예외를 유지한다 */
 function exceptionFor(conflicts: Conflicts, reason: string | undefined, body: AdrBody): AdrBody['exception'] {
   if (conflicts.length === 0) return null
@@ -152,11 +150,7 @@ export class AdrReview implements OnModuleInit {
     const area = await this.loader.areaOf(artifact)
     if (!canEditAreaDocument(actor, area, artifact.snapshot.divisionCodes))
       throw new DomainError('forbidden', 'ADR 편집 권한 없음')
-    if (reason.trim().length < CLEAR_REASON_MIN)
-      throw new DomainError('validation', '의견이 너무 짧음', {
-        errors: [{ field: 'reason', message: `의견을 ${CLEAR_REASON_MIN}자 이상 적어 주세요` }],
-      })
-    await this.kernel.clearNeedsReview(actor, code, versionNo, reason.trim())
+    await this.kernel.clearNeedsReview(actor, code, versionNo, reason, 'reason')
   }
 
   private async checkReady(version: VersionLike, code: string): Promise<void> {

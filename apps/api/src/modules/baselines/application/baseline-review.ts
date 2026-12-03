@@ -108,11 +108,7 @@ export class BaselineReview implements OnModuleInit {
     if (artifact.snapshot.type !== 'BSL' || !area) throw new DomainError('not-found', '기준선 없음')
     if (!canEditAreaDocument(actor, area, artifact.snapshot.divisionCodes))
       throw new DomainError('forbidden', '기준선 편집 권한 없음')
-    if (reason.trim().length < 10)
-      throw new DomainError('validation', '의견이 너무 짧음', {
-        errors: [{ field: 'reason', message: '의견을 10자 이상 적어 주세요' }],
-      })
-    await this.kernel.clearNeedsReview(actor, code, versionNo, reason.trim())
+    await this.kernel.clearNeedsReview(actor, code, versionNo, reason, 'reason')
     await this.inbox.completeWorkItems({
       kind: BASELINE_WORK.sunsetPassed,
       sourceArtifactId: artifact.snapshot.id,

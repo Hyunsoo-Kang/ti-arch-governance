@@ -13,6 +13,7 @@ import { AuditRecorder } from '../../audit/index.js'
 import { InboxService } from '../../inbox/index.js'
 import { Artifact, type DraftContent, normalizeDivisions, type VersionState } from '../domain/artifact.js'
 import { formatCitation, formatCode, parseCitation, requiresArea } from '../domain/artifact-code.js'
+import { checkClearComment } from '../domain/needs-review.js'
 import { ensureReferenceable, type ReferenceRelation } from '../domain/reference.js'
 import { TRANSITION_RULES, type TransitionRules } from '../domain/transition-rule.js'
 import { APPROVING_STATUSES, type VersionStatus } from '../domain/version-status.js'
@@ -186,7 +187,15 @@ export class ArtifactKernel {
     })
   }
 
-  async clearNeedsReview(actor: Subject, code: string, versionNo: number, reason: string): Promise<void> {
+  /** 재검토 완료. 의견 규칙은 여기 한 곳에서 본다(field: 그 엔드포인트 계약의 필드 이름) */
+  async clearNeedsReview(
+    actor: Subject,
+    code: string,
+    versionNo: number,
+    comment: string,
+    field: 'reason' | 'comment',
+  ): Promise<void> {
+    const reason = checkClearComment(comment, field)
     await this.db.transaction(async () => {
       const artifact = await this.load(actor, code, versionNo)
       const version = artifact.version(versionNo)

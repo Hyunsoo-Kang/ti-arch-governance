@@ -106,7 +106,7 @@ describe('산출물 커널 (US3)', () => {
       ],
     })
 
-    await kernel.clearNeedsReview(finActor, adr.code, 1, '검토 완료, 영향 없음')
+    await kernel.clearNeedsReview(finActor, adr.code, 1, '검토 완료, 영향 없음', 'reason')
     expect(
       (await ownerDb().artifactVersion.findFirstOrThrow({ where: { artifact: { code: adr.code } } }))
         .needsReviewSince,

@@ -139,11 +139,7 @@ export class RevReview implements OnModuleInit {
     if (artifact.snapshot.type !== 'REV' || !division) throw new DomainError('not-found', '리뷰 없음')
     if (!isDivisionArchitect(actor, division))
       throw new DomainError('forbidden', '부문 아키텍트만 재검토를 완료할 수 있음')
-    if (comment.trim().length < 10)
-      throw new DomainError('validation', '의견이 너무 짧음', {
-        errors: [{ field: 'comment', message: '의견을 10자 이상 적어 주세요' }],
-      })
-    await this.kernel.clearNeedsReview(actor, code, versionNo, comment.trim())
+    await this.kernel.clearNeedsReview(actor, code, versionNo, comment, 'comment')
   }
 
   async reviewOf(code: string) {
