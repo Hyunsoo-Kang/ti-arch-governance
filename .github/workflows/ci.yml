@@ -1,4 +1,4 @@
-# 빠른 검사(약 3분): push·PR마다. 브라우저 E2E는 e2e.yml(수동·매일 밤)
+# 빠른 검사(약 3분): push·PR마다. 브라우저 E2E는 e2e.yml(PR·수동·매일 밤)
 name: ci
 
 on:

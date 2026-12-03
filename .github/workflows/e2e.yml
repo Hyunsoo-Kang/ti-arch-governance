@@ -1,7 +1,9 @@
-# 브라우저 E2E(약 15분): 수동 실행 또는 매일 밤. 빠른 검사는 ci.yml
+# 브라우저 E2E(약 15분): main 대상 PR(병합 전 게이트), 수동 실행, 매일 밤. 빠른 검사는 ci.yml
 name: e2e
 
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '0 18 * * *' # 매일 03:00 KST

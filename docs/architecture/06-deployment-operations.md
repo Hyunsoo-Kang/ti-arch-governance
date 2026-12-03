@@ -41,14 +41,14 @@ flowchart LR
     b --> c["format:check"] --> d["typecheck"] --> e["lint<br/>(경계·i18n 규칙 포함)"] --> f["test (단위)"]
     f --> g["openapi:check<br/>명세 diff"] --> h["migrate deploy → db seed →<br/>migrate diff --exit-code<br/>(스키마 드리프트)"] --> i["test:int<br/>(Testcontainers)"]
   end
-  subgraph e2e["e2e.yml — 수동·매일 03:00 KST (약 15분)"]
+  subgraph e2e["e2e.yml — main 대상 PR·수동·매일 03:00 KST (약 15분)"]
     direction TB
     j["migrate deploy + seed"] --> k["playwright install chromium"] --> l["test:e2e"]
   end
 ```
 
 - 두 워크플로 모두 `postgres:17` 서비스 컨테이너, `MAIL_DRIVER=capture`·`SMS_DRIVER=capture`, CI 전용 더미 비밀값을 쓴다.
-- E2E는 PR 게이트가 아니라 야간·수동 실행이다(헌장은 병합 전 E2E 통과를 요구하므로 운영상 차이가 있다 **[확인 필요: 병합 전 E2E 확인 절차]**).
+- E2E는 `main` 대상 PR마다 돌아 병합 전 게이트가 된다(헌장: 병합 전 E2E 통과). 수동 실행과 매일 03:00 KST 야간 실행도 그대로 둔다.
 - 테스트 도구(ADR-0005): Vitest(api·web), `@nestjs/testing` + Testcontainers(PostgreSQL), Playwright + `@axe-core/playwright`.
   AI는 각본 모델(`AI_PROVIDER=scripted`)로 에이전트 루프 전체를 결정적으로 돌린다.
 
