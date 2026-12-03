@@ -1,14 +1,14 @@
-import { Controller, Get, HttpCode, Inject, Param, ParseIntPipe, ParseUUIDPipe, Post } from '@nestjs/common'
+import { Controller, Get, HttpCode, Inject, Param, ParseIntPipe, Post } from '@nestjs/common'
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { CompliancePrejudgment } from '../application/compliance-prejudgment.js'
 import { DraftScoring } from '../application/draft-scoring.js'
 import { RequestQueries } from '../application/request.queries.js'
 import { CompliancePrejudgmentDto, DraftScoresDto } from './dto/judgment.dto.js'
+import { uuidOr404 } from '../../../shared/http/uuid-param.js'
 
-const requestId = new ParseUUIDPipe({ exceptionFactory: () => new DomainError('not-found', '요청 없음') })
+const requestId = uuidOr404('요청 없음')
 
 /** 011 보정 판정 결과: ADR 점검 기준표 점수(US3), 컴플라이언스 사전 판정(US4) */
 @ApiTags('advisor')

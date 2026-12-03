@@ -1,7 +1,6 @@
-import { Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common'
+import { Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post } from '@nestjs/common'
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { TechnologyService } from '../application/technology.service.js'
@@ -14,8 +13,9 @@ import {
   TechnologyQueryDto,
   UpdateTechnologyDto,
 } from './dto/taxonomy.dto.js'
+import { uuidOr404 } from '../../../shared/http/uuid-param.js'
 
-const techId = new ParseUUIDPipe({ exceptionFactory: () => new DomainError('not-found', '기술 없음') })
+const techId = uuidOr404('기술 없음')
 
 @ApiTags('technologies')
 @Controller('technologies')

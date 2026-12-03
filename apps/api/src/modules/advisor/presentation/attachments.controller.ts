@@ -1,15 +1,15 @@
-import { Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Res } from '@nestjs/common'
+import { Controller, Get, HttpCode, Inject, Param, Post, Res } from '@nestjs/common'
 import { ApiCreatedResponse, ApiFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import type { Response } from 'express'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody } from '../../../shared/http/valid-body.js'
 import { AttachmentsService } from '../application/attachments.service.js'
 import { RequestService } from '../application/request.service.js'
 import { AttachmentDto, IssueAttachmentDto, IssuedAttachmentDto } from './dto/advisor.dto.js'
+import { uuidOr404 } from '../../../shared/http/uuid-param.js'
 
-const attachmentId = new ParseUUIDPipe({ exceptionFactory: () => new DomainError('not-found', '첨부 없음') })
+const attachmentId = uuidOr404('첨부 없음')
 
 @ApiTags('advisor')
 @Controller('advisor/attachments')

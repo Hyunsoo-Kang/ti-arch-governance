@@ -1,8 +1,9 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { Inject, Injectable } from '@nestjs/common'
 import { APP_CONFIG } from '../../../shared/config/config.module.js'
+import { sameSecret } from '../../../shared/crypto/same-secret.js'
 import type { AppConfig } from '../../../shared/config/config.schema.js'
 import type { ObjectStorage } from '../application/ports.js'
 
@@ -52,9 +53,7 @@ export class LocalStorage implements ObjectStorage {
 
   verify(key: string, expires: number, token: string): boolean {
     if (!KEY.test(key) || !Number.isFinite(expires) || expires < Date.now()) return false
-    const expected = Buffer.from(this.sign(key, expires))
-    const given = Buffer.from(token)
-    return expected.length === given.length && timingSafeEqual(expected, given)
+    return sameSecret(this.sign(key, expires), token)
   }
 
   private signedUrl(key: string, expires: number): string {

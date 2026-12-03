@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Res } from '@nestjs/common'
+import { Controller, Get, HttpCode, Inject, Param, Post, Put, Res } from '@nestjs/common'
 import {
   ApiExtraModels,
   ApiNoContentResponse,
@@ -9,7 +9,6 @@ import {
 } from '@nestjs/swagger'
 import type { Response } from 'express'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { chipView, ChatQueries } from '../application/chat.queries.js'
@@ -32,8 +31,9 @@ import {
   ConversationPageDto,
   ListConversationsQueryDto,
 } from './dto/chat.dto.js'
+import { uuidOr404 } from '../../../shared/http/uuid-param.js'
 
-const uuid = new ParseUUIDPipe({ exceptionFactory: () => new DomainError('not-found', '없음') })
+const uuid = uuidOr404('없음')
 /** 중간 장비가 조용한 연결을 끊지 않게(ADR-0025) */
 const PING_MS = 15_000
 

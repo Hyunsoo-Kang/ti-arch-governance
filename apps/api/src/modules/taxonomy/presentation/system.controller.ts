@@ -1,7 +1,6 @@
-import { Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common'
+import { Controller, Get, HttpCode, Inject, Param, Patch, Post } from '@nestjs/common'
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { SystemService } from '../application/system.service.js'
@@ -13,8 +12,9 @@ import {
   SystemQueryDto,
   UpdateSystemDto,
 } from './dto/system.dto.js'
+import { uuidOr404 } from '../../../shared/http/uuid-param.js'
 
-const systemId = new ParseUUIDPipe({ exceptionFactory: () => new DomainError('not-found', '시스템 없음') })
+const systemId = uuidOr404('시스템 없음')
 
 @ApiTags('systems')
 @Controller('systems')

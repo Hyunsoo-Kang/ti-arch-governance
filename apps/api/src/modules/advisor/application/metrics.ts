@@ -2,8 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { authorizeAdmin, hasRole, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-
-const KST = 9 * 3_600_000
+import { kstDayStartOf, kstToday } from '../../../shared/time/date.js'
 
 /** 품질 지표(US6, FR-022): 원문 없이 집계만. 집계 테이블 없이 요청 행에서 바로 센다 */
 @Injectable()
@@ -13,8 +12,8 @@ export class AdvisorMetrics {
   async summary(actor: Subject, range: { from: string; to: string }) {
     if (!authorizeAdmin(actor, 'ai.manage') && !hasRole(actor, 'architect'))
       throw new DomainError('forbidden', '지표는 관리자·아키텍트만')
-    const from = new Date(new Date(`${range.from}T00:00:00Z`).getTime() - KST)
-    const to = new Date(new Date(`${range.to}T00:00:00Z`).getTime() - KST + 86_400_000)
+    const from = kstDayStartOf(range.from)
+    const to = new Date(kstDayStartOf(range.to).getTime() + 86_400_000)
     if (!(from < to))
       throw new DomainError('validation', '기간 오류', {
         errors: [{ field: 'from', message: '시작일이 종료일보다 늦습니다' }],
@@ -48,7 +47,7 @@ export class AdvisorMetrics {
     const completedAdvice = rows.filter((r) => r.kind === 'advice' && r.status === 'completed')
     const daily = new Map<string, { requests: number; total: number; verified: number }>()
     for (const r of rows) {
-      const day = new Date(r.createdAt.getTime() + KST).toISOString().slice(0, 10)
+      const day = kstToday(r.createdAt)
       const cur = daily.get(day) ?? { requests: 0, total: 0, verified: 0 }
       cur.requests += 1
       cur.total += r.advice?.citationTotal ?? 0

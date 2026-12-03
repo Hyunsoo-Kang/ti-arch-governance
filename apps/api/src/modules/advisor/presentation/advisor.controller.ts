@@ -1,15 +1,4 @@
-import {
-  Controller,
-  Get,
-  HttpCode,
-  Inject,
-  Param,
-  ParseIntPipe,
-  ParseUUIDPipe,
-  Patch,
-  Post,
-  Put,
-} from '@nestjs/common'
+import { Controller, Get, HttpCode, Inject, Param, ParseIntPipe, Patch, Post, Put } from '@nestjs/common'
 import {
   ApiAcceptedResponse,
   ApiCreatedResponse,
@@ -18,7 +7,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { ApplicationsService } from '../application/applications.service.js'
@@ -41,8 +29,9 @@ import {
   ResolveFindingDto,
   ToolCallDto,
 } from './dto/advisor.dto.js'
+import { uuidOr404 } from '../../../shared/http/uuid-param.js'
 
-const requestId = new ParseUUIDPipe({ exceptionFactory: () => new DomainError('not-found', '요청 없음') })
+const requestId = uuidOr404('요청 없음')
 
 @ApiTags('advisor')
 @Controller('advisor/requests')

@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common'
+import { Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post } from '@nestjs/common'
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -13,6 +13,7 @@ import {
   TermsQueryDto,
   UpdateTermDto,
 } from './dto/taxonomy.dto.js'
+import { uuidOr404 } from '../../../shared/http/uuid-param.js'
 
 @ApiTags('taxonomy')
 @Controller()
@@ -41,7 +42,7 @@ export class TaxonomyController {
   @ApiProblems(400, 401, 403, 404)
   update(
     @CurrentSubject() subject: Subject,
-    @Param('termId', new ParseUUIDPipe({ exceptionFactory: () => new DomainError('not-found', '분류 없음') }))
+    @Param('termId', uuidOr404('분류 없음'))
     termId: string,
     @ValidBody(UpdateTermDto) body: UpdateTermDto,
   ): Promise<TaxonomyTermDetailDto> {
@@ -65,7 +66,7 @@ export class TaxonomyController {
   @ApiProblems(401, 403, 404, 409)
   async remove(
     @CurrentSubject() subject: Subject,
-    @Param('termId', new ParseUUIDPipe({ exceptionFactory: () => new DomainError('not-found', '분류 없음') }))
+    @Param('termId', uuidOr404('분류 없음'))
     termId: string,
   ): Promise<void> {
     await this.taxonomy.remove(subject, termId)
