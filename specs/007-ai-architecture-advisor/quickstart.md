@@ -85,3 +85,12 @@ pnpm --filter web e2e:isolated            # 002~006 회귀(ADR·리뷰 작성 �
 | 도구 호출 수 | 11~16회 | 한도 30 |
 | PPTX 30슬라이드 추출(글 600줄·그림 30개, 합성) | 2.9ms | 3초 |
 | 각본 모델 E2E(요구사항 → 범위 확인 → 권고) | 약 10초 | — |
+
+## 운영 반영 기록 (T075, 009 T024, 011·012 포함)
+
+- 2026-12-03 운영 DB(Supabase)에 `0025_projects`~`0032_project_hub` 8개 적용(`prisma migrate deploy`, 사용자가 직접 실행). 모두 추가만 있는
+  마이그레이션(새 테이블·컬럼·제약, 0027은 0026에서 만든 컬럼의 NOT NULL 완화)이고, 적용 후 `prisma migrate diff` 결과 스키마 차이 없음.
+  새 테이블 권한은 0001의 기본 권한(`app_rw`)으로 부여된다.
+- 같은 날 `main` fast-forward 병합·push로 배포(007~012).
+- Vercel API 환경 변수(`AI_PROVIDER=live`, `ANTHROPIC_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `TYPESAFE_API_KEY`, `OBJECT_STORAGE=supabase`,
+  `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`)와 Supabase 비공개 버킷 `advisor-attachments`는 사용자가 대시보드에서 설정한다(키는 저장소·대화에 두지 않음).

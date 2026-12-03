@@ -367,7 +367,7 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
 - [X] T072 [P] 접근성 E2E 셸 목록에 `/advisor`, `/advisor/new`, `/projects`, `/admin/ai` 추가: `apps/web/e2e/a11y.spec.ts`
 - [X] T073 [P] 헤더 이미지 키(advisor, advisorNew, advisorDetail, projects, projectDetail, adminAi)와 홈 화면 "AI 조언" 진입점: `apps/web/src/shared/ui/hero-images.ts`, `apps/web/src/app/(shell)/page.tsx`
 - [X] T074 성능 기록(quickstart "성능 기록": 스모크 10회 p50·p95·도구 호출 수, 30슬라이드 PPTX 추출 시간, 프로젝트 필터 목록 2초): `specs/007-ai-architecture-advisor/quickstart.md`
-- [ ] T075 운영 반영
+- [X] T075 운영 반영
   - 운영 DB에 `0025`·`0026` 적용, `prisma migrate diff`로 차이 없음 확인
   - Vercel 환경 변수(`ANTHROPIC_API_KEY`, `AI_PROVIDER=live`, `OBJECT_STORAGE=supabase`, Supabase 키), 비공개 버킷 생성, 배포
   - quickstart에 기록
