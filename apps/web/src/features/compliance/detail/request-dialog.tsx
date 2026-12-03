@@ -15,6 +15,7 @@ import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { complianceQueries } from '../queries'
+import { type WithdrawReturnStage } from './withdraw-target'
 
 type Requirement = Schemas['RequirementDto']
 
@@ -350,14 +351,15 @@ export function StageReassignDialog({
   )
 }
 
-/** 철회하면 작성 중으로 돌아가고 남은 결재 할 일이 닫힌다 */
 export function WithdrawRequestButton({
   code,
   versionNo,
+  returnsTo,
   onDone,
 }: {
   code: string
   versionNo: number
+  returnsTo: WithdrawReturnStage
   onDone: () => void
 }) {
   const t = useTranslations('compliance.detail.withdraw')
@@ -374,7 +376,7 @@ export function WithdrawRequestButton({
     )
   return (
     <span role="group" aria-label={t('label')} className="flex flex-wrap items-center gap-2">
-      <span className="text-xs text-muted">{t('confirm')}</span>
+      <span className="text-xs text-muted">{t(`confirm.${returnsTo}`)}</span>
       <Button
         type="button"
         size="sm"

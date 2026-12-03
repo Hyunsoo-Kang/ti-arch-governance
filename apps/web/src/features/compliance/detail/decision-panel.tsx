@@ -13,6 +13,7 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { ApprovalRail } from './approval-rail'
 import { StageReassignDialog, WithdrawRequestButton } from './request-dialog'
+import { withdrawReturnStage } from './withdraw-target'
 
 type Detail = Schemas['AssessmentDetailDto']
 type Stage = Schemas['CmpStageProgressDto']
@@ -52,7 +53,12 @@ export function AssessmentApproval({ detail }: { detail: Detail }) {
           ) : null}
           {manage ? (
             <span className="ml-auto">
-              <WithdrawRequestButton code={detail.code} versionNo={versionNo} onDone={refresh} />
+              <WithdrawRequestButton
+                code={detail.code}
+                versionNo={versionNo}
+                returnsTo={withdrawReturnStage({ hasSelfChecker: Boolean(detail.selfChecker) })}
+                onDone={refresh}
+              />
             </span>
           ) : null}
         </div>
