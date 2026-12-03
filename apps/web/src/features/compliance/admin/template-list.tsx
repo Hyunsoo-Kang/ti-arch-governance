@@ -5,6 +5,7 @@ import { AlertTriangle, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { NEW_TEMPLATE } from './panel-styles'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 export function TemplateList({
   list,
@@ -32,7 +33,7 @@ export function TemplateList({
         <Plus aria-hidden className="size-4" />
         {t('new')}
       </button>
-      {list.length === 0 ? <p className="p-3 text-xs text-muted">{t('empty')}</p> : null}
+      {list.length === 0 ? <EmptyState compact title={t('empty')} /> : null}
       <ol className="relative flex flex-col gap-1.5">
         <span aria-hidden className="absolute top-4 bottom-4 left-[19px] w-0.5 bg-surface-2" />
         {list.map((tpl, i) => {

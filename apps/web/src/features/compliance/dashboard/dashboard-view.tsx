@@ -9,6 +9,7 @@ import { GRADE_FILL, GRADES, type Grade, STAGES, type Stage } from './grade-mark
 import { type AssessmentFilters, listHref } from './list-filters'
 import { RateGauge } from './rate-gauge'
 import { routes } from '@/shared/lib/routes'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Dashboard = Schemas['DashboardDto']
 type Grades = Schemas['GradeCountsDto']
@@ -48,12 +49,7 @@ export function DashboardView({
   const approved = GRADES.reduce((n, g) => n + data.grades[g], 0)
   const stages = STAGES.filter((s) => (data.progress[s] ?? 0) > 0)
 
-  if (data.total === 0)
-    return (
-      <p className="rounded-2xl border border-dashed px-6 py-14 text-center text-sm text-muted">
-        {t('empty')}
-      </p>
-    )
+  if (data.total === 0) return <EmptyState className="rounded-2xl border border-dashed" title={t('empty')} />
 
   return (
     <div className="flex flex-col gap-8">
@@ -378,9 +374,7 @@ function SectionTitle({
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return (
-    <p className="rounded-xl border border-dashed px-4 py-5 text-center text-xs text-muted">{children}</p>
-  )
+  return <EmptyState compact variant="done" className="rounded-xl border border-dashed" title={children} />
 }
 
 function GradeBand({

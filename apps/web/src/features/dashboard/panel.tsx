@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 /**
  * 대시보드 패널 틀: 머리줄(고정폭 영문 표식 · 제목 · 보조 글 · 바로 가기)과 본문.
@@ -70,9 +71,7 @@ export function WidgetError({ message }: { message: string }) {
 }
 
 export function EmptyNote({ children }: { children: ReactNode }) {
-  return (
-    <p className="rounded-lg border border-dashed px-4 py-5 text-center text-xs text-muted">{children}</p>
-  )
+  return <EmptyState compact className="rounded-lg border border-dashed" title={children} />
 }
 
 export function RowsSkeleton() {

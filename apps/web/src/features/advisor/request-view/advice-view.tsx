@@ -16,6 +16,7 @@ import { TraceView } from '../trace-view'
 import { SupportCounts, VerifiedDial } from '../verified-dial'
 import { Regenerate, RegenerateConfirm } from './regenerate'
 import { ViewBar } from './view-bar'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type AiRequest = Schemas['AiRequestDto']
 const SECTIONS = ['principles', 'technologies', 'decisions', 'similar', 'risks'] as const
@@ -185,7 +186,7 @@ export function AdviceView({
                     </span>
                   </h2>
                   {claims.length === 0 ? (
-                    <p className="py-5 text-sm text-muted">{t('emptySection')}</p>
+                    <EmptyState compact title={t('emptySection')} />
                   ) : (
                     <ol className="divide-y">
                       {claims.map((c) => (

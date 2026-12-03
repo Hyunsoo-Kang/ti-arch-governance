@@ -17,6 +17,7 @@ import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { UserRef } from '@/shared/ui/user-ref'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { commentKeys, commentQueries } from './queries'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Comment = Schemas['CommentDto']
 const BODY_MAX = 4000
@@ -207,7 +208,11 @@ export function CommentThread({
       {comments.isPending ? (
         <SkeletonList rows={2} />
       ) : list.length === 0 ? (
-        <p className="text-sm text-muted">{canWrite ? t('emptyWritable') : t('empty')}</p>
+        <EmptyState
+          compact
+          className="rounded-xl border border-dashed"
+          title={canWrite ? t('emptyWritable') : t('empty')}
+        />
       ) : (
         <ul className="flex flex-col gap-3">
           {list.map((comment) => (

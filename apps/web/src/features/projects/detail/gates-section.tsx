@@ -9,7 +9,8 @@ import { StatusBadge } from '@/shared/ui/status-badge'
 import { DueText } from '../project-parts'
 import { GATE_META } from '../project-tones'
 import { isVersionStatus } from './detail-model'
-import { EMPTY_TEXT, ROW_PILL } from './detail-styles'
+import { EMPTY_BOX, ROW_PILL } from './detail-styles'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Gate = Schemas['GateProgressDto']
 
@@ -29,7 +30,7 @@ export function GatesSection({ gates, findings }: { gates: Gate[]; findings: Sch
         meta={gates.length > 0 ? t('detail.gatesMeta', { passed, total: gates.length }) : undefined}
       />
       {gates.length === 0 ? (
-        <p className={EMPTY_TEXT}>{t('detail.noGates')}</p>
+        <EmptyState compact className={EMPTY_BOX} title={t('detail.noGates')} />
       ) : (
         <ol className="flex flex-col gap-0 md:grid md:grid-flow-col md:auto-cols-fr md:gap-3">
           {gates.map((g, i) => (

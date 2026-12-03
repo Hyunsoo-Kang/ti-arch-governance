@@ -17,6 +17,7 @@ import { type ActionItemOption, ActionFormDialog } from './action-form'
 import { type ActionMove, ActionTransitionDialog } from './action-transition-dialog'
 import { CopyCitationButton, actionCitation } from './citation-copy'
 import { complianceKeys, complianceQueries } from '../queries'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Action = Schemas['ActionDto']
 type Status = Action['status']
@@ -158,7 +159,7 @@ export function ActionsPanel({
       ) : list.isPending ? (
         <SkeletonList rows={2} itemClassName="h-20" />
       ) : total === 0 ? (
-        <p className="text-sm text-muted">{t('empty')}</p>
+        <EmptyState compact className="rounded-xl border border-dashed" title={t('empty')} />
       ) : (
         STATUSES.map((status) => {
           const rows = actions

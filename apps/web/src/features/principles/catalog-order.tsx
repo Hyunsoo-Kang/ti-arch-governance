@@ -26,6 +26,7 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Alert } from '@/shared/ui/field'
 import { Segment } from '@/shared/ui/segment'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Area = Schemas['CatalogAreaDto']
 type Entry = Area['principles'][number]
@@ -118,7 +119,7 @@ export function CatalogOrder({ areas }: { areas: Area[] }) {
       </div>
       {error ? <Alert tone="error">{error}</Alert> : null}
       {items.length === 0 ? (
-        <p className="rounded-2xl border bg-surface p-8 text-center text-sm text-muted">{t('empty')}</p>
+        <EmptyState className="rounded-2xl border bg-surface" title={t('empty')} />
       ) : (
         <DndContext
           sensors={sensors}

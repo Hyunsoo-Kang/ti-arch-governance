@@ -15,6 +15,7 @@ import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { CatalogDialog } from '../catalog/catalog-dialog'
 import { PickList } from '../catalog/pick-list'
 import { taxonomyQueries } from '../queries'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Tech = Schemas['TechnologyDto']
 type Kind = Schemas['TechnologyRelationDto']['kind']
@@ -94,7 +95,7 @@ export function RelationsDialog({ tech, onDone }: { tech: Tech; onDone: () => vo
       descriptionClassName="text-sm leading-relaxed text-muted"
     >
       {relations.length === 0 ? (
-        <p className="text-sm text-muted">{t('empty')}</p>
+        <EmptyState compact className="rounded-xl border border-dashed" title={t('empty')} />
       ) : (
         <ul className="flex flex-col divide-y rounded-xl border bg-background">
           {relations.map((r) => (

@@ -40,6 +40,7 @@ import { formatRelative } from '@/shared/lib/datetime'
 import { MorphPanel } from '@/shared/ui/motion/morph-panel'
 import { WordRoll } from '@/shared/ui/motion/word-roll'
 import { inboxKeys, inboxQueries } from './queries'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Note = Schemas['NotificationDto']
 
@@ -239,7 +240,7 @@ export function NotificationPopover({ over = false }: { over?: boolean }) {
               <span className="mt-0.5 block text-xs">{t('silencedHint')}</span>
             </p>
             {shown.length === 0 && !focused ? (
-              <p className="pt-8 text-center text-sm text-muted">{t('emptyNotifications')}</p>
+              <EmptyState compact variant="done" className="pt-8" title={t('emptyNotifications')} />
             ) : null}
             <ul aria-live="polite" aria-hidden={focused} inert={focused}>
               {shown.map((note, i) => (

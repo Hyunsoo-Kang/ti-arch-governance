@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { hasFilters } from '@/shared/lib/list-filters'
+import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 import { cn } from '@/shared/lib/cn'
 import { formatRelative } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
@@ -16,9 +18,17 @@ import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { NeedsReviewBadge } from '@/shared/ui/status-badge'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { GradeBadge, RateMeter, StageBadge, StageDots } from './dashboard/grade-marks'
-import { type AssessmentFilters, LIST_GRADES, LIST_STAGES, listHref } from './dashboard/list-filters'
+import {
+  type AssessmentFilters,
+  filtersFrom,
+  LIST_GRADES,
+  LIST_STAGES,
+  listHref,
+} from './dashboard/list-filters'
 import { complianceQueries } from './queries'
 import { routes } from '@/shared/lib/routes'
+
+const DEFAULT_FILTERS = filtersFrom({})
 
 const chip =
   'inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] font-bold transition-colors has-[:checked]:border-transparent has-[:checked]:bg-action has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary'
@@ -35,12 +45,14 @@ export function AssessmentList({
   systemName: string | null
 }) {
   const t = useTranslations('compliance.views.list')
+  const te = useTranslations('emptyState')
   const tg = useTranslations('compliance.views.grade')
   const ts = useTranslations('compliance.views.stage')
   const problem = useProblemMessage()
   const [filters, setFilters] = useState(initial)
   const [draft, setDraft] = useState(initial.q)
   const set = (patch: Partial<AssessmentFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
+  const filtered = hasFilters(filters, DEFAULT_FILTERS)
 
   useEffect(() => {
     window.history.replaceState(null, '', listHref(filters))
@@ -199,7 +211,10 @@ export function AssessmentList({
         </Link>
       </div>
 
-      <div ref={boxRef} className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1">
+      <div
+        ref={boxRef}
+        className="flex flex-col overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1"
+      >
         <table className="w-full table-fixed text-[13px]">
           <caption className="sr-only">{t('caption')}</caption>
           <thead className="border-b bg-surface text-left text-xs text-muted">
@@ -320,7 +335,21 @@ export function AssessmentList({
             <Alert tone="error">{problem(page.error)}</Alert>
           </div>
         ) : items.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
+          <EmptyState
+            variant={filtered ? 'filtered' : 'empty'}
+            title={t('empty')}
+            hint={filtered ? te('filteredHint') : undefined}
+            action={
+              filtered ? (
+                <ClearFiltersButton
+                  onClick={() => {
+                    setDraft('')
+                    setFilters(DEFAULT_FILTERS)
+                  }}
+                />
+              ) : undefined
+            }
+          />
         ) : null}
       </div>
       <ListFooter

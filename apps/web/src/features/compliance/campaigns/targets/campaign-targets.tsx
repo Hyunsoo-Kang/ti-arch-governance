@@ -28,6 +28,7 @@ import {
 } from './targets-model'
 import { StartFlow } from './start-flow'
 import { complianceQueries } from '../../queries'
+import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 
 type Campaign = Schemas['CampaignDto']
 type StartResult = Schemas['StartResultDto']
@@ -293,9 +294,20 @@ export function CampaignTargets({
             <Alert tone="error">{problem(loadError)}</Alert>
           </div>
         ) : entries.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
+          <EmptyState title={t('empty')} />
         ) : visible.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted">{t('noMatch')}</p>
+          <EmptyState
+            variant="filtered"
+            title={t('noMatch')}
+            action={
+              <ClearFiltersButton
+                onClick={() => {
+                  setQ('')
+                  setPage(1)
+                }}
+              />
+            }
+          />
         ) : null}
       </div>
       {!loading && pageCount > 1 ? (

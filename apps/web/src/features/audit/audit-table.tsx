@@ -17,6 +17,7 @@ import { SkeletonRows } from '@/shared/ui/skeleton'
 import { ListFooter } from '@/shared/ui/list-footer'
 import { routes, withQuery } from '@/shared/lib/routes'
 import { auditQueries } from './queries'
+import { ClearFiltersButton, EmptyRow } from '@/shared/ui/empty-state'
 
 type Entry = Schemas['AuditEntryDto']
 
@@ -109,6 +110,7 @@ export function AuditTable({
 }) {
   const t = useTranslations('audit')
   const label = useActionLabel()
+  const te = useTranslations('emptyState')
   const [period, setPeriod] = useState(initialPeriod)
   const [kind, setKind] = useState(initialKind)
   const [actor, setActor] = useState(initialActor)
@@ -131,6 +133,7 @@ export function AuditTable({
   }, [period, kind, actor])
 
   const restart = () => setPage(1)
+  const filtered = period !== 'week' || kind !== 'all' || actor !== ''
   const pageCount = data ? Math.max(1, Math.ceil(data.total / (limit ?? 10))) : 1
   const rowFrom = data && data.total > 0 ? (data.page - 1) * (limit ?? 10) + 1 : 0
   const rowTo = data ? Math.min(data.total, rowFrom + data.items.length - 1) : 0
@@ -197,11 +200,25 @@ export function AuditTable({
                 rowStyle={rowStyle}
               />
             ) : data.items.length === 0 ? (
-              <tr className="h-14" style={rowStyle}>
-                <td colSpan={5} className="px-5 text-center text-muted">
-                  {t('empty')}
-                </td>
-              </tr>
+              <EmptyRow
+                colSpan={5}
+                minHeight={rowStyle && limit ? rowStyle.height * limit : undefined}
+                variant={filtered ? 'filtered' : 'empty'}
+                title={t('empty')}
+                hint={filtered ? te('filteredHint') : undefined}
+                action={
+                  filtered ? (
+                    <ClearFiltersButton
+                      onClick={() => {
+                        setPeriod('week')
+                        setKind('all')
+                        setActor('')
+                        restart()
+                      }}
+                    />
+                  ) : undefined
+                }
+              />
             ) : (
               data.items.map((entry) => (
                 <tr

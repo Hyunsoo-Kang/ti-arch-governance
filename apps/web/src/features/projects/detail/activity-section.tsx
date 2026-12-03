@@ -6,7 +6,8 @@ import { cn } from '@/shared/lib/cn'
 import { formatKstDate } from '@/shared/lib/datetime'
 import { SectionHead, stagger } from '@/shared/ui/record'
 import { ACTIVITY_DOT } from '../project-tones'
-import { EMPTY_TEXT } from './detail-styles'
+import { EMPTY_BOX } from './detail-styles'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Entry = Schemas['ActivityDto']
 
@@ -16,7 +17,7 @@ export function ActivitySection({ activity }: { activity: Entry[] }) {
     <section aria-labelledby="activity-title" className="m-fade-up flex flex-col gap-3" style={stagger(6)}>
       <SectionHead id="activity-title" icon={Activity} title={t('activity')} />
       {activity.length === 0 ? (
-        <p className={EMPTY_TEXT}>{t('noActivity')}</p>
+        <EmptyState compact className={EMPTY_BOX} title={t('noActivity')} />
       ) : (
         <ol className="relative flex flex-col">
           {activity.map((e, i) => (

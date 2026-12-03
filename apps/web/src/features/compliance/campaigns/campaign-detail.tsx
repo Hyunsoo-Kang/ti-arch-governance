@@ -23,6 +23,7 @@ import { CampaignStatusBadge, DueLabel, ProgressStrip } from './campaign-parts'
 import type { DivisionOption, TemplateOption } from './template-options'
 import { complianceKeys, complianceQueries } from '../queries'
 import { routes } from '@/shared/lib/routes'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 type Campaign = Schemas['CampaignDto']
 
@@ -160,9 +161,7 @@ export function CampaignDetail({
             <span className="text-xs text-muted">{t('progressCaption', { total })}</span>
           </div>
           {total === 0 ? (
-            <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted">
-              {t('progressEmpty')}
-            </p>
+            <EmptyState className="rounded-2xl border border-dashed" title={t('progressEmpty')} />
           ) : (
             <>
               <ProgressStrip progress={campaign.progress} thick />

@@ -24,6 +24,7 @@ import {
 } from './timeline-model'
 import { TimelineSkeleton } from './timeline-skeleton'
 import { TimelineTable } from './timeline-table'
+import { EmptyState } from '@/shared/ui/empty-state'
 
 export function DecisionTimeline({
   initial,
@@ -123,10 +124,7 @@ export function DecisionTimeline({
       ) : events.error ? (
         <Alert tone="error">{problem(events.error)}</Alert>
       ) : list.length === 0 ? (
-        <div className="py-16 text-center">
-          <p className="text-base font-bold">{t('empty')}</p>
-          <p className="mt-2 text-sm text-muted">{t('emptyHint')}</p>
-        </div>
+        <EmptyState title={t('empty')} hint={t('emptyHint')} />
       ) : view === 'list' ? (
         <TimelineList byDate={groupByDay(newest)} />
       ) : (

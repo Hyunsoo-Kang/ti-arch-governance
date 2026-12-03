@@ -1,6 +1,6 @@
 'use client'
 
-import { BookX, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { AREAS, type Area } from '@/shared/lib/areas'
@@ -25,6 +25,7 @@ import { CatalogPager } from './catalog-pager'
 import { CatalogToc } from './catalog-toc'
 import { useArrowPaging } from './use-arrow-paging'
 import { routes } from '@/shared/lib/routes'
+import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 
 export function CatalogReader({
   initial,
@@ -151,12 +152,12 @@ export function CatalogReader({
       </div>
 
       {entries.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl bg-surface px-4 py-16 text-center">
-          <span className="grid size-12 place-items-center rounded-2xl bg-background text-muted shadow-sm">
-            <BookX aria-hidden strokeWidth={1.5} className="size-5" />
-          </span>
-          <p className="text-sm text-muted">{needle ? t('noMatch', { q: q.trim() }) : t('empty')}</p>
-        </div>
+        <EmptyState
+          className="rounded-2xl bg-surface"
+          variant={needle ? 'filtered' : 'empty'}
+          title={needle ? t('noMatch', { q: q.trim() }) : t('empty')}
+          action={needle ? <ClearFiltersButton onClick={() => setQ('')} /> : undefined}
+        />
       ) : (
         <div
           className={cn(

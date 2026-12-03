@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
+import { EmptyState } from '@/shared/ui/empty-state'
 const VIEWS = ['diagram', 'table'] as const
 const EDGE_KINDS = ['supersedes', 'grounds', 'shares-technology'] as const
 
@@ -280,13 +281,11 @@ export function DecisionGraph({ graph }: { graph: Graph }) {
               ))}
             </tbody>
           </table>
-          {graph.edges.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-muted">{t('empty')}</p>
-          ) : null}
+          {graph.edges.length === 0 ? <EmptyState title={t('empty')} /> : null}
         </div>
       )}
       {focus && graph.edges.length === 0 && view === 'diagram' ? (
-        <p className="text-sm text-muted">{t('empty')}</p>
+        <EmptyState title={t('empty')} className="rounded-xl border" />
       ) : null}
     </div>
   )

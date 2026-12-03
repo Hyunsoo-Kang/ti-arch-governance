@@ -19,6 +19,7 @@ import { advisorQueries, type RequestListQuery } from './queries'
 import { type AiRequestStatus, isRunning } from './request-status'
 import { UsageMeter } from './usage-meter'
 import { routes } from '@/shared/lib/routes'
+import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 
 const STATUSES = ['all', 'completed', 'awaiting_scope', 'researching', 'failed'] as const
 const FEEDBACK = ['all', 'helpful', 'not_helpful', 'none'] as const
@@ -84,11 +85,13 @@ function MiniRing({ rate }: { rate: number | null }) {
 /** 권고 이력(FR-020): 상태·평가 필터, 오늘 사용 수 */
 export function RequestList() {
   const t = useTranslations('advisor.list')
+  const te = useTranslations('emptyState')
   const ts = useTranslations('advisor.request.status')
   const problem = useProblemMessage()
   const [status, setStatus] = useState<(typeof STATUSES)[number]>('all')
   const [feedback, setFeedback] = useState<(typeof FEEDBACK)[number]>('all')
   const [page, setPage] = useState(1)
+  const filtered = status !== 'all' || feedback !== 'all'
   const boxRef = useRef<HTMLDivElement>(null)
   const { limit, rowStyle } = useFitRows(boxRef, 'advisor')
   const pageSize = limit ?? 10
@@ -139,7 +142,10 @@ export function RequestList() {
           </Button>
         </div>
       </div>
-      <div ref={boxRef} className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1">
+      <div
+        ref={boxRef}
+        className="flex flex-col overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1"
+      >
         <table className="w-full table-fixed text-[13px]">
           <caption className="sr-only">{t('caption')}</caption>
           <thead className="border-b bg-surface text-left text-xs text-muted">
@@ -217,7 +223,22 @@ export function RequestList() {
             <Alert tone="error">{problem(list.error)}</Alert>
           </div>
         ) : items.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
+          <EmptyState
+            variant={filtered ? 'filtered' : 'empty'}
+            title={t('empty')}
+            hint={filtered ? te('filteredHint') : undefined}
+            action={
+              filtered ? (
+                <ClearFiltersButton
+                  onClick={() => {
+                    setStatus('all')
+                    setFeedback('all')
+                    setPage(1)
+                  }}
+                />
+              ) : undefined
+            }
+          />
         ) : null}
       </div>
       <ListFooter

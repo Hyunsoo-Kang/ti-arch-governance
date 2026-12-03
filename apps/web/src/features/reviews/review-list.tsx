@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { hasFilters } from '@/shared/lib/list-filters'
+import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 import { formatRelative } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
 import { FilterSelect } from '@/shared/ui/filter-select'
@@ -16,10 +18,12 @@ import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { NeedsReviewBadge } from '@/shared/ui/status-badge'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { ResultBadge, ReviewStatusBadge } from './review-badges'
-import { LIST_STATUSES, RESULTS, type ReviewFilters, urlOf } from './review-filters'
+import { filtersFrom, LIST_STATUSES, RESULTS, type ReviewFilters, urlOf } from './review-filters'
 import { StageDots } from './approval-rail'
 import { reviewQueries } from './queries'
 import { routes } from '@/shared/lib/routes'
+
+const DEFAULT_FILTERS = filtersFrom({})
 
 export function ReviewList({
   initial,
@@ -29,12 +33,14 @@ export function ReviewList({
   gates: { id: string; name: string }[]
 }) {
   const t = useTranslations('reviews.list')
+  const te = useTranslations('emptyState')
   const tst = useTranslations('reviews.status')
   const tr = useTranslations('reviews.result')
   const problem = useProblemMessage()
   const [filters, setFilters] = useState(initial)
   const [draft, setDraft] = useState(initial.q)
   const set = (patch: Partial<ReviewFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
+  const filtered = hasFilters(filters, DEFAULT_FILTERS)
 
   useEffect(() => {
     window.history.replaceState(null, '', urlOf(filters))
@@ -122,7 +128,10 @@ export function ReviewList({
         ) : null}
       </div>
 
-      <div ref={boxRef} className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1">
+      <div
+        ref={boxRef}
+        className="flex flex-col overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1"
+      >
         <table className="w-full table-fixed text-[13px]">
           <caption className="sr-only">{t('caption')}</caption>
           <thead className="border-b bg-surface text-left text-xs text-muted">
@@ -233,7 +242,21 @@ export function ReviewList({
             <Alert tone="error">{problem(page.error)}</Alert>
           </div>
         ) : items.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
+          <EmptyState
+            variant={filtered ? 'filtered' : 'empty'}
+            title={t('empty')}
+            hint={filtered ? te('filteredHint') : undefined}
+            action={
+              filtered ? (
+                <ClearFiltersButton
+                  onClick={() => {
+                    setDraft('')
+                    setFilters(DEFAULT_FILTERS)
+                  }}
+                />
+              ) : undefined
+            }
+          />
         ) : null}
       </div>
       <ListFooter

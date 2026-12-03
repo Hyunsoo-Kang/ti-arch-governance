@@ -14,6 +14,7 @@ import { CAMPAIGN_STATUSES, type CampaignFilters, campaignUrlOf } from './campai
 import { CampaignStatusBadge, DueLabel, ProgressStrip } from './campaign-parts'
 import { complianceQueries } from '../queries'
 import { routes } from '@/shared/lib/routes'
+import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 
 export function CampaignList({
   initial,
@@ -23,9 +24,11 @@ export function CampaignList({
   divisions: { code: string; name: string }[]
 }) {
   const t = useTranslations('compliance.campaigns')
+  const te = useTranslations('emptyState')
   const problem = useProblemMessage()
   const [filters, setFilters] = useState(initial)
   const set = (patch: Partial<CampaignFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
+  const filtered = filters.status !== 'all' || filters.division !== 'all'
 
   useEffect(() => {
     window.history.replaceState(null, '', campaignUrlOf(filters))
@@ -76,7 +79,10 @@ export function CampaignList({
         />
       </div>
 
-      <div ref={boxRef} className="overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1">
+      <div
+        ref={boxRef}
+        className="flex flex-col overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1"
+      >
         <table className="w-full table-fixed text-[13px]">
           <caption className="sr-only">{t('caption')}</caption>
           <thead className="border-b bg-surface text-left text-xs text-muted">
@@ -161,7 +167,20 @@ export function CampaignList({
             <Alert tone="error">{problem(list.error)}</Alert>
           </div>
         ) : items.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
+          <EmptyState
+            variant={filtered ? 'filtered' : 'empty'}
+            title={t('empty')}
+            hint={filtered ? te('filteredHint') : undefined}
+            action={
+              filtered ? (
+                <ClearFiltersButton
+                  onClick={() => {
+                    setFilters({ ...filters, status: 'all', division: 'all', page: 1 })
+                  }}
+                />
+              ) : undefined
+            }
+          />
         ) : null}
       </div>
       <ListFooter
