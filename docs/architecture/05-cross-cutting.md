@@ -4,7 +4,7 @@
 
 ## 1. 권한 모델
 
-근거: 헌장 II, ADR-0009·0019·0021, 코드 `apps/api/src/shared/authz/{subject,actions,policy}.ts`.
+근거: 헌장 II, ADR-0009·0019·0021·0029, 코드 `apps/api/src/shared/authz/{subject,actions,policy}.ts`.
 
 ### 주체(Subject)
 
@@ -71,7 +71,7 @@ Subject = { userId, active, assignments: [{ role, architectArea (AA|TA|DA|null),
 2. **부문 전송 정책**: `ai_division_policy.external_transfer = false`인 부문의 산출물은 도구 결과에서 빠진다(`TransferPolicy`, 요청 시작 때 한 번 읽음).
    행이 없으면 허용, `COMMON`은 정책 대상이 아니다. 제외 건수는 `ai_request.excluded_by_policy`에 남는다.
 3. **가림**: §3의 규칙으로 보낸 뒤가 아니라 **보내기 전** 가린다. 첨부 원본 전송(`sendMode = original`)은 사용자 확인이 필요하다.
-4. **판정(011)**: `JudgeGate`가 키·AI 켬·기능 스위치·부문 전송 통제를 모두 통과할 때만 가린 상태로 TypeSafe를 부르고, 호출마다 지표(`ai_judgment`)와 감사를 남긴다.
+4. **판정(011, ADR-0028)**: `JudgeGate`가 키·AI 켬·기능 스위치·부문 전송 통제를 모두 통과할 때만 가린 상태로 TypeSafe를 부르고, 호출마다 지표(`ai_judgment`)와 감사를 남긴다.
    실패·거부는 `null`로 기존 동작에 넘어간다.
 5. **기록**: 요청·도구 호출(`ai_tool_call`)·실패·한도 도달을 DB와 감사에 남긴다. 관리 화면 `admin/ai`에서 지표를 본다.
 6. **한도**: 사용자별 하루 권고 한도(`daily_limit`, 기본 20)와 채팅 한도(`chat_daily_limit`, 기본 50). 초과 시 429 `ai-quota-exceeded`.

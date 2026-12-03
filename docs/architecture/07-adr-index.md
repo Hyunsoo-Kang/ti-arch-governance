@@ -10,12 +10,12 @@
 | [0001](../adr/0001-monorepo-structure.md) | pnpm 모노레포 구조 | `apps/api`·`apps/web`·`packages/api-client`·`packages/config`를 한 저장소에 두어 계약 변경을 한 PR로 검토 | 유효 |
 | [0002](../adr/0002-frontend-stack.md) | 프론트엔드 스택 | Next.js App Router + shadcn/Radix + Tailwind + TanStack Query + RHF/zod + next-intl, `app → features → shared` | 유효 |
 | [0003](../adr/0003-api-contract-and-client.md) | API 계약과 클라이언트 생성 | `@nestjs/swagger` → 커밋된 `openapi.json` → openapi-typescript/openapi-fetch, Scalar, RFC 9457, 화이트리스트 검증 | 유효(명세 생성 방식은 0014가 보완) |
-| [0004](../adr/0004-backend-architecture.md) | 백엔드 아키텍처 | Modular Monolith, Clean/Hexagonal 4계층, 경량 CQRS·EDA, eslint-plugin-boundaries | 유효. 모듈 이름은 실제로 `decisions`·`gate-reviews` 등. 예고한 Outbox 테이블은 아직 없음 |
+| [0004](../adr/0004-backend-architecture.md) | 백엔드 아키텍처 | Modular Monolith, Clean/Hexagonal 4계층, 경량 CQRS·EDA, eslint-plugin-boundaries | 부분 유효: 비동기(Outbox)는 0027이 대체. 모듈 이름은 실제로 `decisions`·`gate-reviews` 등 |
 | [0005](../adr/0005-testing-tools.md) | 테스트 도구 | Vitest, Testcontainers(PostgreSQL), Playwright + axe | 유효 |
 | [0006](../adr/0006-design-system.md) | 디자인 시스템과 모션 | CI 색을 의미 토큰으로, 상태는 색+아이콘+레이블, designbookmark 모션 참고 | 유효(모션 원본 사용 방식은 0018이 대체) |
 | [0007](../adr/0007-interim-email-code-auth.md) | 임시 인증: 회사 이메일 일회용 코드 | OIDC 전까지 회사 도메인 6자리 코드 로그인, 비밀번호 없음, 인증은 포트 뒤 | 유효(전달 채널은 0013·0016이 조정) |
 | [0008](../adr/0008-vercel-deployment-topology.md) | Vercel 배포 구성과 외부 서비스 | Vercel 프로젝트 2개, 웹이 `/api/*`를 프록시해 같은 출처 쿠키 | 부분 유효: DB(Neon)는 0014, 메일(Resend)은 0012→0013→0015가 대체 |
-| [0009](../adr/0009-session-and-authorization.md) | 세션, 권한 판정, 공통 모듈 보완 | DB 세션(`tig_session`, 토큰 해시), Origin 검사, 순수 함수 `authorize`, 다른 부문 단건은 404, 공통 모듈 artifacts·taxonomy·inbox·search 추가 | 유효(세션 시간은 0010→0013이 대체). `authorize`는 `auth` domain이 아니라 `shared/authz`에 있음 |
+| [0009](../adr/0009-session-and-authorization.md) | 세션, 권한 판정, 공통 모듈 보완 | DB 세션(`tig_session`, 토큰 해시), Origin 검사, 순수 함수 `authorize`, 다른 부문 단건은 404, 공통 모듈 artifacts·taxonomy·inbox·search 추가 | 부분 유효: 세션 시간은 0010→0013, `authorize` 위치(`shared/authz`)는 0029가 대체 |
 | [0010](../adr/0010-auth-hardening.md) | 인증 보강 | 챌린지 쿠키로 브라우저 결합, 관리자 비상 코드, 2시간/12시간 세션, 자동 갱신은 활동 아님 | 유효(세션 시간은 0013이 대체) |
 | [0011](../adr/0011-brand-visual-style.md) | 아시아나IDT 브랜드 화면 스타일 | 네이비 브랜드 영역, 공항 키비주얼, 출도착 보드 타일, Pretendard | 유효 |
 | [0012](../adr/0012-gmail-smtp-for-mvp.md) | MVP 인증 메일은 Gmail SMTP | Resend 대신 Gmail SMTP(앱 비밀번호) | Superseded by 0013 (SMTP 어댑터는 0015가 다시 채택) |
@@ -33,6 +33,9 @@
 | [0024](../adr/0024-object-storage.md) | 첨부는 Supabase Storage 비공개 버킷 | `ObjectStorage` 포트, 서명 URL 직접 업로드, 확인 단계 검사, 개발은 로컬 어댑터 | 유효 |
 | [0025](../adr/0025-ai-chat-streaming.md) | AI 채팅 응답 흘려 보내기 | 접수 응답을 SSE로, 생성은 `BackgroundRunner`로 분리, 진행은 DB, 끊기면 폴링 | 유효(Vercel 경유 버퍼링 확인은 남음) |
 | [0026](../adr/0026-a2ui-advice-surface.md) | A2UI 권고 결과 화면 | A2UI v1.0 메시지 + 거버넌스 카탈로그 + 자체 렌더러, AI는 배치·강조만(`submit_layout`) | 유효 |
+| [0027](../adr/0027-in-process-events-and-cron.md) | 프로세스 내 이벤트와 Cron | 연쇄 처리는 같은 트랜잭션의 `EventBus`, 시간 기반 작업은 Vercel Cron 3개, Outbox 없음(외부 전달 보장이 필요해지면 재도입) | 유효(헌장 1.6.0) |
+| [0028](../adr/0028-typesafe-calibrated-judgments.md) | TypeSafe Jev 보정 판정 | `Judge` 포트 + `JudgeGate`(키·스위치·부문 전송 통제·가림·지표·감사), 실패는 판정 없이 진행, `jev-1.14.0` 고정 | 유효(spec 011) |
+| [0029](../adr/0029-authz-location-and-cross-module-reads.md) | 권한 판정 위치와 모듈 간 읽기 | `authorize`는 `shared/authz`, 다른 모듈 테이블은 조회 전용으로만 읽고 쓰기는 소유 모듈 공개 서비스로, PR 리뷰로 확인 | 유효 |
 
 ## 결정의 흐름
 
@@ -52,12 +55,15 @@ flowchart LR
   subgraph arch["구조"]
     a1["0001 모노레포"] --> a3["0003 계약"]
     a4["0004 백엔드"] --> a9["0009 세션·권한·공통 모듈"]
+    a4 --> a27["0027 이벤트·Cron"]
+    a9 --> a29["0029 authz·교차 읽기"]
     a9 --> a19["0019 부문 집합"]
     a9 --> a20["0020 공통 검토"] --> a21["0021 제안·요건"] --> a22["0022 단계 결재"]
   end
   subgraph ai["AI"]
     a23["0023 제공자·에이전트"] --> a25["0025 채팅 SSE"]
     a23 --> a26["0026 A2UI"]
+    a23 --> a28["0028 보정 판정"]
     a24 --> a23
   end
   subgraph ui["화면"]
@@ -66,4 +72,4 @@ flowchart LR
   end
 ```
 
-011(보정 판정)·012(프로젝트 허브)는 별도 ADR 없이 spec으로만 진행됐다. TypeSafe Jev라는 새 외부 의존(011)은 ADR로 남길 후보다 **[제안]**.
+011(보정 판정)의 TypeSafe Jev 도입은 ADR-0028로, 012(프로젝트 허브)의 교차 모듈 조회 규칙은 ADR-0029로 남겼다.

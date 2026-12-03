@@ -34,7 +34,7 @@ flowchart LR
 | Gmail SMTP | 가입·로그인 코드 메일(`MAIL_DRIVER=smtp`). 대안 어댑터: `twilio`, `resend`, `capture`(개발) | ADR-0015, 0016 |
 | Twilio Messages | 문자 코드(`SMS_DRIVER=twilio`). MVP는 `bypass`(발송 안 함, 로그인 코드는 메일) | ADR-0013, 0016 |
 | Anthropic / Google (Vercel AI SDK) | 권고·채팅·A2UI 배치. 기본 `claude-sonnet-5-5`(관리 설정 `ai_settings`), 대체 제공자는 키가 있을 때만 | ADR-0023 |
-| TypeSafe Jev (`api.typesafe.ai`) | 011 보정 판정(인용 뒷받침·범위 신뢰도·ADR 점수·컴플라이언스 사전 판정). 실패해도 흐름은 계속 | spec 011 |
+| TypeSafe Jev (`api.typesafe.ai`) | 011 보정 판정(인용 뒷받침·범위 신뢰도·ADR 점수·컴플라이언스 사전 판정). 실패해도 흐름은 계속 | spec 011, ADR-0028 |
 | Vercel Cron | 기준선 퇴출 기한, 리뷰 지적 기한, 컴플라이언스 기한 점검 | `apps/api/vercel.json` |
 
 ## 2. 컨테이너 (C4 L2)
@@ -130,5 +130,5 @@ flowchart TB
   `VERCEL` 환경 변수가 없으면 같은 프로세스 비동기 실행기(`InlineRunner`)를 쓴다(`advisor.module.ts`).
 - 진행 상태는 DB에 남기고 화면은 폴링(권고 2초, 채팅 끊김 시 1초)한다. 함수가 도중에 죽으면 읽을 때 시간 초과로 끝낸다(권고 5분, 채팅 90초).
   정리 cron은 없다.
-- 크로스 모듈 연쇄 처리는 같은 트랜잭션의 프로세스 내 이벤트(`EventBus`)로 한다. ADR-0004가 예고한 Outbox 테이블은 **아직 없다**(코드·스키마에
-  outbox 없음). 시간 기반 작업만 Vercel Cron이 맡는다.
+- 크로스 모듈 연쇄 처리는 같은 트랜잭션의 프로세스 내 이벤트(`EventBus`)로 하고, 시간 기반 작업만 Vercel Cron이 맡는다. Outbox는 두지 않는다
+  (ADR-0027이 ADR-0004의 Outbox 결정을 대체).

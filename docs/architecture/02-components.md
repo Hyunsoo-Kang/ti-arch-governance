@@ -117,9 +117,9 @@ flowchart LR
 
 - `principles`는 다른 영역에 공개 서비스를 내보내지 않는다(`index.ts`가 모듈만 export). 원칙을 인용하는 쪽은 커널의 참조·조회(`ArtifactReader`)로 읽는다.
 - `advisor`는 영역 공개 서비스(요약 digest, 기준선 대조)를 **읽기 전용 도구**로 감싸 에이전트에 준다. `advisor`를 import하는 모듈은 없다.
-- 참고: import 경계와 별개로, 조회 쿼리 일부는 공용 Prisma 클라이언트로 다른 모듈 테이블을 직접 읽는다(예: `projects/application/hub/*.query.ts`가
-  `artifact`·`review_gate`·`adr_technology`·`ai_request`를 섹션별로, `advisor`가 `artifact`·`artifact_version`을). 린트는 코드 import만 검사하므로 이런 읽기는 리뷰로 관리한다.
-  쓰기는 커널·영역 공개 서비스로만 한다 **[확인 필요: 모든 쓰기 경로를 전수 확인하지는 않음]**.
+- import 경계와 별개로, 조회 쿼리 일부는 공용 Prisma 클라이언트로 다른 모듈 테이블을 직접 읽는다(예: `projects/application/hub/*.query.ts`가
+  `artifact`·`review_gate`·`adr_technology`·`ai_request`를 섹션별로, `advisor`가 `artifact`·`artifact_version`을). ADR-0029가 이를 허용 범위로
+  정했다: 조회 전용·권한 필터 적용일 때만 읽고, 쓰기는 소유 모듈 공개 서비스로만 한다. 린트는 import만 보므로 PR 리뷰로 확인한다.
 
 ### 공개 API(`index.ts`) 주요 항목
 
@@ -184,7 +184,7 @@ flowchart LR
 | `logging` | pino 구조화 로그, 민감 경로 가림 |
 | `scope`, `spec`, `text`, `time`, `ids` | 문서 적용 범위(zod), 기술 스펙 필드, 마크다운→텍스트, KST 날짜, UUIDv7 |
 
-> ADR-0009는 `authorize`를 `auth` 모듈 domain에 둔다고 적었지만, 현재 코드는 여러 모듈이 함께 쓰도록 `shared/authz`에 있다(규칙 자체는 동일).
+> 권한 판정은 여러 모듈이 함께 쓰도록 `shared/authz`에 둔다(ADR-0029가 ADR-0009의 위치 결정을 대체, 규칙 자체는 동일).
 
 ## 5. 웹 구조 (`apps/web`)
 
