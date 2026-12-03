@@ -118,6 +118,12 @@ test.describe('ADR (004)', () => {
     await writeOptions(delivery)
     await expect(delivery.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({ timeout: 10_000 })
     await expect(delivery.getByRole('button', { name: '검토 요청' })).toHaveCount(0)
+    // 새 기술 등록은 관리자·아키텍트만 할 수 있어 제안자에게는 등록 선택지가 없다
+    const techField = delivery.getByRole('combobox', { name: '기술 추가' })
+    await techField.fill(`없는기술${tag}`)
+    await expect(delivery.getByText('맞는 기술이 없습니다')).toBeVisible()
+    await expect(delivery.getByRole('button', { name: /새 기술로 등록/ })).toHaveCount(0)
+    await techField.fill('')
 
     await architect.goto(`/adrs/${code}`)
     await expect(architect.getByText('넘겨받기 대기 중인 제안입니다').first()).toBeVisible()

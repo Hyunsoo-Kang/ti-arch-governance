@@ -34,6 +34,7 @@ describe('고정 코드 계정 (ADR-0017)', () => {
         'users.manage',
         'taxonomy.manage',
         'audit.read',
+        'technology.create',
         'review.gate.manage',
         'review.template.edit',
         'compliance.campaign.manage',

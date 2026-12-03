@@ -12,6 +12,7 @@ const OPTIONS_LIMIT = 100
 const OPTIONS_STALE_MS = 60_000
 
 export const sharedKeys = {
+  me: () => ['me'] as const,
   terms: () => ['terms'] as const,
   technologies: () => ['technologies'] as const,
   systems: () => ['systems'] as const,
@@ -21,6 +22,12 @@ export const sharedKeys = {
 }
 
 export const sharedQueries = {
+  me: () =>
+    queryOptions({
+      queryKey: sharedKeys.me(),
+      staleTime: OPTIONS_STALE_MS,
+      queryFn: () => unwrap(api.GET('/api/v1/me')),
+    }),
   termsByScheme: (scheme: TermScheme) =>
     queryOptions({
       queryKey: [...sharedKeys.terms(), scheme],

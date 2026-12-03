@@ -54,6 +54,7 @@ export function TechnologyCombobox({
   const [note, setNote] = useState<string | null>(null)
   const term = q.trim()
   const results = useQuery({ ...sharedQueries.technologySearch(term), enabled: open && term.length > 0 })
+  const canCreate = useQuery(sharedQueries.me()).data?.permissions.includes('technology.create') ?? false
   const items = results.data?.items ?? []
   const exact = items.some((i) => i.name.toLowerCase() === term.toLowerCase())
 
@@ -148,7 +149,7 @@ export function TechnologyCombobox({
           {items.length === 0 && !results.isFetching ? (
             <li className="px-3 py-2 text-xs text-muted">{t('none')}</li>
           ) : null}
-          {!exact ? (
+          {canCreate && !exact ? (
             <li role="option" aria-selected={false}>
               <button
                 type="button"
@@ -160,7 +161,7 @@ export function TechnologyCombobox({
               </button>
             </li>
           ) : null}
-          {creating ? (
+          {canCreate && creating ? (
             <li className="flex flex-wrap items-center gap-2 border-t px-2 pt-2 pb-1">
               <CategoryPicker categories={categories} value={category} onChange={setCategory} />
               <Button type="button" size="toolbar" onClick={() => void create()}>

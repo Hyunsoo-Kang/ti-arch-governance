@@ -12,8 +12,8 @@ export interface MeView extends UserDetailView {
 }
 
 export function permissionsOf(subject: Subject): string[] {
-  const admin = (['users.manage', 'taxonomy.manage', 'audit.read'] as const).filter((a) =>
-    authorizeAdmin(subject, a),
+  const admin = (['users.manage', 'taxonomy.manage', 'audit.read', 'technology.create'] as const).filter(
+    (a) => authorizeAdmin(subject, a),
   )
   const roles = subject.active ? subject.assignments.map((a) => a.role) : []
   const architect = roles.includes('architect')
