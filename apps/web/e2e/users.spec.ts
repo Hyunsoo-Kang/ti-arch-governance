@@ -30,6 +30,8 @@ test.describe('사용자 관리 (US2)', () => {
     await expect(admin.getByText('부여된 역할이 없습니다')).toBeVisible()
     await expectNoA11yViolations(admin)
 
+    // 공통개발은 ADR 제안만 하고 기준선은 만들지 않는다(003 US1-8)
+    await expect(admin.getByRole('radio', { name: /^공통개발/ })).toContainText('ADR 제안')
     await admin.getByRole('radio', { name: /^영업/ }).click()
     await admin.getByRole('radio', { name: '금융', exact: true }).click()
     await admin.getByRole('button', { name: '부여', exact: true }).click()

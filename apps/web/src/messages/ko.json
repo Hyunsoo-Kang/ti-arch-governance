@@ -397,7 +397,7 @@
     "open": "상세 보기",
     "roleDesc": {
       "architect": "원칙·기준선·ADR 작성과 리뷰 승인",
-      "common_dev": "공통 기준선·ADR 작성",
+      "common_dev": "ADR 제안과 승인 산출물 조회",
       "delivery": "리뷰 요청과 컴플라이언스 작성",
       "sales": "부문 승인 산출물 조회",
       "auditor": "전체 조회와 감사 이력 확인",

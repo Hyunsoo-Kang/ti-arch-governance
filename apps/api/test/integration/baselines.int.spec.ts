@@ -124,10 +124,16 @@ describe('기준선 (003)', () => {
       const finTa = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
       const finAa = await createUser({ grants: [{ role: 'architect', area: 'AA', division: 'FIN' }] })
       const sales = await createUser({ grants: [{ role: 'sales', division: 'FIN' }] })
+      const commonDev = await createUser({ grants: [{ role: 'common_dev', division: 'FIN' }] })
       const scope = { kind: 'divisions', codes: ['FIN'] }
 
       await call('post', '/baselines', finAa).send({ area: 'TA', name: 'x', scope }).expect(403)
       await call('post', '/baselines', sales).send({ area: 'TA', name: 'x', scope }).expect(403)
+      // 003 US1-8: 공통개발도 기준선을 만들 수 없다(001 표의 작성 권한을 좁힘)
+      await call('post', '/baselines', commonDev).send({ area: 'TA', name: 'x', scope }).expect(403)
+      await call('post', '/baselines', commonDev)
+        .send({ area: 'TA', name: 'x', scope: { kind: 'common' } })
+        .expect(403)
       await call('post', '/baselines', finTa)
         .send({ area: 'TA', name: 'x', scope: { kind: 'common' } })
         .expect(403)
