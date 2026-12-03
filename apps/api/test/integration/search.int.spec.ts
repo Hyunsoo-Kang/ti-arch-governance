@@ -94,8 +94,8 @@ describe('전역 검색 (US5, R10)', () => {
       d AS (
         INSERT INTO artifact_division (artifact_id, division_id) SELECT a.id, ${common}::uuid FROM a
       )
-      INSERT INTO artifact_version (id, artifact_id, version_no, status, title, summary, body, body_schema, approved_at, created_by, updated_at)
-      SELECT gen_random_uuid(), a.id, 1, 'approved', a.approved_title, '', '{}'::jsonb, 'test@1', now(), ${author.id}::uuid, now() FROM a`
+      INSERT INTO artifact_version (id, artifact_id, version_no, status, title, summary, body, body_schema, approved_at, approved_by, created_by, updated_at)
+      SELECT gen_random_uuid(), a.id, 1, 'approved', a.approved_title, '', '{}'::jsonb, 'test@1', now(), ${author.id}::uuid, ${author.id}::uuid, now() FROM a`
 
     expect(await search(admin, '시험 결정')).toHaveLength(20)
     const timings: number[] = []

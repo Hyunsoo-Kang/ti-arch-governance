@@ -253,6 +253,7 @@ describe('프로젝트 허브 (012 FR-001~FR-008)', () => {
         kind: 'advice',
         requesterId: finTA.id,
         status: 'completed',
+        finishedAt: new Date(),
         requirementText: '정산 배치 이벤트 처리 방식을 추천해 주세요',
         projectId: project.id,
         inputHash: 'a'.repeat(64),
