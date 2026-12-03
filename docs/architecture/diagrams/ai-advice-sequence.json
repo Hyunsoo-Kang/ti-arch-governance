@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "AI 권고 요청 흐름",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [
+      1085,
+      700
+    ]
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "사용자",
+      "sublabel": "브라우저"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "웹",
+      "sublabel": "Next.js proxy.ts",
+      "brand": "next-js"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "API advisor",
+      "sublabel": "RequestService"
+    },
+    {
+      "id": "runner",
+      "type": "backend",
+      "label": "AgentRunner",
+      "sublabel": "waitUntil 백그라운드"
+    },
+    {
+      "id": "llm",
+      "type": "cloud",
+      "label": "Claude",
+      "sublabel": "AdvisorModel",
+      "brand": "anthropic"
+    },
+    {
+      "id": "judge",
+      "type": "security",
+      "label": "TypeSafe",
+      "sublabel": "JudgeGate · Jev"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "ai_request 등",
+      "brand": "postgresql"
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 262,
+      "label": "접수 (202)"
+    },
+    {
+      "from": 260,
+      "to": 368,
+      "label": "범위 (부문 미지정 시)"
+    },
+    {
+      "from": 372,
+      "to": 452,
+      "label": "조사 루프"
+    },
+    {
+      "from": 456,
+      "to": 564,
+      "label": "검증 · 배치"
+    },
+    {
+      "from": 568,
+      "to": 622,
+      "label": "화면 폴링"
+    }
+  ],
+  "messages": [
+    {
+      "from": "user",
+      "to": "web",
+      "y": 172,
+      "label": "POST /advisor/requests",
+      "variant": "emphasis"
+    },
+    {
+      "from": "web",
+      "to": "api",
+      "y": 194,
+      "label": "rewrite (proxy.ts)",
+      "variant": "security"
+    },
+    {
+      "from": "api",
+      "to": "user",
+      "y": 222,
+      "label": "202 {id}",
+      "variant": "return",
+      "note": "한도·재사용 확인 후 ai_request 생성, 감사 advisor.requested"
+    },
+    {
+      "from": "api",
+      "to": "runner",
+      "y": 250,
+      "label": "background.run",
+      "variant": "dashed",
+      "note": "Vercel waitUntil로 응답과 분리해 이어 돈다"
+    },
+    {
+      "from": "runner",
+      "to": "llm",
+      "y": 272,
+      "label": "propose_scope (최대 8회)",
+      "variant": "default",
+      "note": "부문 미지정 요청만 범위 단계를 거친다"
+    },
+    {
+      "from": "runner",
+      "to": "judge",
+      "y": 300,
+      "label": "범위 신뢰도 판정",
+      "variant": "default",
+      "note": "키·스위치가 켜졌을 때만"
+    },
+    {
+      "from": "runner",
+      "to": "db",
+      "y": 328,
+      "label": "≥0.9 자동 확정 / 미만 awaiting_scope",
+      "variant": "emphasis",
+      "note": "신뢰도 0.9 이상이고 AI 제안과 같을 때만 자동 확정, 아니면 할 일 생성"
+    },
+    {
+      "from": "user",
+      "to": "runner",
+      "y": 356,
+      "label": "범위 확인 POST …/scope → 조사 재개",
+      "variant": "dashed"
+    },
+    {
+      "from": "runner",
+      "to": "llm",
+      "y": 384,
+      "label": "조사 (30회 · 120초 한도)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "runner",
+      "to": "db",
+      "y": 412,
+      "label": "도구: 산출물 검색·읽기 + ai_tool_call",
+      "variant": "security",
+      "note": "요청자 권한으로 공개 쿼리 호출, 전송 금지 부문 제외, 본 산출물 = seen"
+    },
+    {
+      "from": "llm",
+      "to": "runner",
+      "y": 440,
+      "label": "submit_advice",
+      "variant": "return"
+    },
+    {
+      "from": "runner",
+      "to": "db",
+      "y": 468,
+      "label": "인용 검증 → ai_advice 저장",
+      "variant": "security",
+      "note": "이번 요청에서 본 것 · 지금 읽을 수 있는 승인 버전 · 항목 키 존재만 통과"
+    },
+    {
+      "from": "runner",
+      "to": "judge",
+      "y": 496,
+      "label": "∥ 인용 뒷받침 판정",
+      "variant": "default",
+      "note": "뒷받침 확률이 낮으면 근거 약함 표시"
+    },
+    {
+      "from": "runner",
+      "to": "llm",
+      "y": 524,
+      "label": "∥ A2UI submit_layout (20초)",
+      "variant": "default",
+      "note": "실패 시 기본 배치"
+    },
+    {
+      "from": "runner",
+      "to": "db",
+      "y": 552,
+      "label": "completed · 감사 · 알림",
+      "variant": "emphasis"
+    },
+    {
+      "from": "user",
+      "to": "api",
+      "y": 580,
+      "label": "GET …/{id} 2초 폴링",
+      "variant": "default",
+      "note": "웹 proxy 경유"
+    },
+    {
+      "from": "api",
+      "to": "user",
+      "y": 608,
+      "label": "검증된 권고 + A2UI",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "api",
+      "from": 188,
+      "to": 256,
+      "type": "backend"
+    },
+    {
+      "participant": "runner",
+      "from": 244,
+      "to": 558,
+      "type": "backend"
+    },
+    {
+      "participant": "llm",
+      "from": 378,
+      "to": 446,
+      "type": "cloud"
+    },
+    {
+      "participant": "api",
+      "from": 574,
+      "to": 614,
+      "type": "backend"
+    }
+  ]
+}

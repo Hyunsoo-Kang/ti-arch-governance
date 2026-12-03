@@ -16,6 +16,18 @@
 | [06. 배포와 운영](06-deployment-operations.md) | 저장소 구조, CI, Vercel 프로젝트, 환경 변수 이름, 마이그레이션·운영 반영, 알려진 함정 |
 | [07. ADR 색인](07-adr-index.md) | ADR 0001~0026 한 줄 요약과 현재 유효 여부 |
 
+## 다이어그램 (Archify, 브라우저로 열기)
+
+확대·검색·관계 추적·다크 모드·내보내기가 되는 단독 HTML입니다. 원본 명세는 같은 이름의 `.json`입니다.
+
+| 다이어그램 | 종류 | 내용 |
+| --- | --- | --- |
+| [시스템 구성](diagrams/system-containers.html) | architecture | 브라우저 → 웹 → API와 Supabase·메일/SMS·AI 제공자·TypeSafe·Cron, Vercel·Supabase·외부 AI 경계 |
+| [API 모듈 지도](diagrams/api-modules.html) | architecture | 거버넌스 산출물·공통 모듈 묶음과 실제 import 의존 방향 |
+| [AI 권고 흐름](diagrams/ai-advice-sequence.html) | sequence | 접수 → 범위 추정·판정(자동 확정 0.9) → 조사 루프(30회·120초) → 인용 검증 → 뒷받침 판정 ∥ A2UI 배치 → 완료 |
+| [산출물 버전 상태](diagrams/approval-lifecycle.html) | lifecycle | draft → in_review → approved → superseded/deprecated, rejected·withdraw 복귀 (재검토 필요는 상태가 아닌 표시) |
+| [배포 파이프라인](diagrams/delivery-pipeline.html) | workflow | CI(빠른 검사 → 계약·통합) → 리뷰 → 운영 DB 마이그레이션 먼저 → main → Vercel 배포 → 운영 확인, 야간 E2E |
+
 관련 원문: 헌장 [`.specify/memory/constitution.md`](../../.specify/memory/constitution.md), ADR [`docs/adr/`](../adr/README.md),
 기능 spec [`specs/001~012`](../../specs/).
 

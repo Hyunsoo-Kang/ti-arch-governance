@@ -1,0 +1,310 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "TI 아키텍처 거버넌스 — API 모듈 의존",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1370,
+      830
+    ]
+  },
+  "components": [
+    {
+      "id": "advisor",
+      "type": "backend",
+      "label": "advisor",
+      "sublabel": "AI 권고·채팅·보정 판정",
+      "tag": "AI",
+      "pos": [
+        20,
+        250
+      ],
+      "size": [
+        190,
+        72
+      ]
+    },
+    {
+      "id": "projects",
+      "type": "backend",
+      "label": "projects",
+      "sublabel": "프로젝트 허브 (taxonomy 도 사용)",
+      "tag": "허브",
+      "pos": [
+        840,
+        520
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "compliance",
+      "type": "backend",
+      "label": "compliance",
+      "sublabel": "AssessmentDigests",
+      "pos": [
+        320,
+        250
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "decisions",
+      "type": "backend",
+      "label": "decisions",
+      "sublabel": "AdrViews · AdrExceptions",
+      "pos": [
+        580,
+        110
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "gate",
+      "type": "backend",
+      "label": "gate-reviews",
+      "sublabel": "ReviewEvidence · ReviewDigests",
+      "pos": [
+        580,
+        390
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "baselines",
+      "type": "backend",
+      "label": "baselines",
+      "sublabel": "BaselineConformance",
+      "pos": [
+        840,
+        250
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "principles",
+      "type": "backend",
+      "label": "principles",
+      "sublabel": "공개 서비스 없음",
+      "pos": [
+        840,
+        60
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "reviews",
+      "type": "backend",
+      "label": "reviews",
+      "sublabel": "ReviewWorkflow · 검토 워크플로",
+      "tag": "공통",
+      "pos": [
+        1140,
+        250
+      ],
+      "size": [
+        190,
+        72
+      ]
+    },
+    {
+      "id": "artifacts",
+      "type": "backend",
+      "label": "artifacts (커널)",
+      "sublabel": "ArtifactKernel · 버전·참조·전파",
+      "tag": "공통",
+      "pos": [
+        1140,
+        520
+      ],
+      "size": [
+        190,
+        72
+      ]
+    },
+    {
+      "id": "search",
+      "type": "backend",
+      "label": "search",
+      "sublabel": "공통 · 전역 검색 ⌘K",
+      "tag": "공통",
+      "pos": [
+        580,
+        700
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "common",
+      "type": "backend",
+      "label": "users · auth · taxonomy",
+      "sublabel": "audit · inbox (기반)",
+      "tag": "공통",
+      "pos": [
+        1140,
+        700
+      ],
+      "size": [
+        190,
+        72
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "거버넌스 산출물 모듈",
+      "wraps": [
+        "compliance",
+        "decisions",
+        "gate",
+        "baselines",
+        "principles"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "공통 모듈 (커널·기반)",
+      "wraps": [
+        "reviews",
+        "artifacts",
+        "common"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "adv-cmp",
+      "from": "advisor",
+      "to": "compliance",
+      "label": "읽기 전용 도구",
+      "variant": "emphasis"
+    },
+    {
+      "id": "adv-dec",
+      "from": "advisor",
+      "to": "decisions",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "id": "adv-gate",
+      "from": "advisor",
+      "to": "gate",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "cmp-dec",
+      "from": "compliance",
+      "to": "decisions"
+    },
+    {
+      "id": "cmp-gate",
+      "from": "compliance",
+      "to": "gate"
+    },
+    {
+      "id": "cmp-bsl",
+      "from": "compliance",
+      "to": "baselines"
+    },
+    {
+      "id": "dec-bsl",
+      "from": "decisions",
+      "to": "baselines"
+    },
+    {
+      "id": "gate-bsl",
+      "from": "gate",
+      "to": "baselines"
+    },
+    {
+      "id": "bsl-rev",
+      "from": "baselines",
+      "to": "reviews",
+      "label": "ReviewProfile",
+      "variant": "emphasis"
+    },
+    {
+      "id": "prn-rev",
+      "from": "principles",
+      "to": "reviews",
+      "fromSide": "right",
+      "toSide": "top"
+    },
+    {
+      "id": "rev-art",
+      "from": "reviews",
+      "to": "artifacts",
+      "label": "ArtifactKernel",
+      "variant": "emphasis",
+      "labelAt": [
+        1235,
+        421
+      ]
+    },
+    {
+      "id": "art-common",
+      "from": "artifacts",
+      "to": "common",
+      "variant": "emphasis"
+    },
+    {
+      "id": "search-art",
+      "from": "search",
+      "to": "artifacts"
+    },
+    {
+      "id": "prj-art",
+      "from": "projects",
+      "to": "artifacts"
+    },
+    {
+      "id": "prj-bsl",
+      "from": "projects",
+      "to": "baselines"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "의존 규칙",
+      "items": [
+        "화살표 = 실제 import 방향(index.ts 공개 API만), 순환 없음",
+        "영역 모듈 5개는 모두 artifacts·reviews·공통 기반을 사용 — 화살표 생략",
+        "advisor 는 baselines 도 직접 사용, advisor 를 import 하는 모듈은 없음"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "shared/ (모듈 아님)",
+      "items": [
+        "authz: Subject·authorize·ReadScope",
+        "errors → RFC 9457 ProblemFilter",
+        "prisma: AsyncLocalStorage 트랜잭션 전파 · events: 프로세스 내 EventBus"
+      ]
+    }
+  ]
+}

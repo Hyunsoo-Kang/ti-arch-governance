@@ -27,3 +27,6 @@ docs/design/motion/*
 
 # 에이전트 작업 공간(git worktree)
 .claude/worktrees/
+
+# archify 브라우저 점검 산출물(스크린숏·영수증)
+docs/architecture/diagrams/*.visual-check.*

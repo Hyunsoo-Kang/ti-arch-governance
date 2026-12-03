@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "산출물 버전 상태",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1000,
+      640
+    ]
+  },
+  "lanes": [
+    {
+      "id": "main",
+      "label": "버전 상태 (VersionStatus)"
+    },
+    {
+      "id": "returned",
+      "label": "반려"
+    },
+    {
+      "id": "terminal",
+      "label": "폐기"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "type": "start",
+      "label": "draft",
+      "sublabel": "초안 · 편집 가능",
+      "lane": "main",
+      "col": 1,
+      "step": "01",
+      "tag": "editDraft"
+    },
+    {
+      "id": "in_review",
+      "type": "waiting",
+      "label": "in_review",
+      "sublabel": "검토 중 · 전원 승인 대기",
+      "lane": "main",
+      "col": 2,
+      "step": "02",
+      "tag": "review-request"
+    },
+    {
+      "id": "approved",
+      "type": "success",
+      "label": "approved",
+      "sublabel": "승인 · 본문 불변",
+      "lane": "main",
+      "col": 3,
+      "step": "03",
+      "tag": "approved_at"
+    },
+    {
+      "id": "superseded",
+      "type": "neutral",
+      "label": "superseded",
+      "sublabel": "대체됨 · 새 버전 승인 시",
+      "lane": "main",
+      "col": 4,
+      "step": "04",
+      "tag": "system"
+    },
+    {
+      "id": "rejected",
+      "type": "failure",
+      "label": "rejected",
+      "sublabel": "반려 · 수정 후 재요청",
+      "lane": "returned",
+      "col": 0,
+      "tag": "recoverable"
+    },
+    {
+      "id": "deprecated",
+      "type": "failure",
+      "label": "deprecated",
+      "sublabel": "폐기 · lifecycle deprecated",
+      "lane": "terminal",
+      "col": 1,
+      "tag": "terminal"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "withdraw",
+      "from": "in_review",
+      "to": "draft",
+      "label": "withdraw (회수)",
+      "variant": "dashed",
+      "route": "top-channel"
+    },
+    {
+      "id": "reject",
+      "from": "in_review",
+      "to": "rejected",
+      "label": "검토자 반려",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDx": -46,
+      "labelDy": 40
+    },
+    {
+      "id": "rerequest",
+      "from": "rejected",
+      "to": "in_review",
+      "label": "재요청",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "labelDx": 40
+    },
+    {
+      "id": "edit-rejected",
+      "from": "rejected",
+      "to": "draft",
+      "label": "수정 시 draft",
+      "variant": "default",
+      "fromSide": "left",
+      "toSide": "bottom"
+    },
+    {
+      "id": "deprecate",
+      "from": "approved",
+      "to": "deprecated",
+      "label": "폐기 검토 승인",
+      "variant": "security",
+      "route": "straight",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDx": 52,
+      "labelDy": 40
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "승인 규칙",
+      "items": [
+        "in_review → approved는 지정 검토자 전원 승인 시 (미해결 댓글이 있으면 거부)",
+        "승인 시 이전 승인본은 자동으로 superseded",
+        "승인 후 본문 변경은 POST …/revisions로 새 버전 draft"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "상태가 아닌 것",
+      "items": [
+        "재검토 필요(needs_review_since)는 승인본에 붙는 표시 — 상위 새 승인·기준선 퇴출 기한 시",
+        "waived(예외 승인)는 컴플라이언스 평가 전용",
+        "superseded·deprecated는 직접 지정 불가(시스템 전이)"
+      ]
+    }
+  ]
+}

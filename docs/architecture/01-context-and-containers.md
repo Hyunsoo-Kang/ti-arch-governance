@@ -24,7 +24,7 @@ flowchart LR
   sys -- "서명 URL 발급·읽기" --> storage
   user -- "첨부 PUT (서명 URL)" --> storage
   sys --> db
-  cron -- "매일 3회 GET (Bearer)" --> sys
+  cron -- "작업 3개·각 하루 1회 GET (Bearer)" --> sys
 ```
 
 | 외부 시스템 | 용도 | 근거 |
