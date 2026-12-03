@@ -1,5 +1,15 @@
 import { Logger } from '@nestjs/common'
+import type { FetchResponse } from '../../../shared/http/fetcher.js'
 import type { Judge, JudgeAnswer, JudgeInput, JudgeResult } from '../application/judge.js'
+
+/** shared/http/fetcher와 같은 이유: Vercel 빌드의 타입 검사는 전역 Response에 ok·status 등이 없는 것으로 본다 */
+type JudgeResponse = FetchResponse & { headers: { get(name: string): string | null } }
+export type JudgeFetch = (
+  url: string,
+  init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal },
+) => Promise<JudgeResponse>
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- Vercel 빌드 타입 검사용 변환(shared/http/fetcher 참고)
+const defaultFetch: JudgeFetch = (url, init) => fetch(url, init) as unknown as Promise<JudgeResponse>
 
 const ENDPOINT = 'https://api.typesafe.ai/v1/systemone'
 /** 문턱값을 맞춰 두었으므로 별칭 대신 판 고정(별칭은 옮겨질 수 있음) */
@@ -13,7 +23,7 @@ export class TypeSafeJudge implements Judge {
 
   constructor(
     private readonly apiKey: string | undefined,
-    private readonly fetchImpl: typeof fetch = fetch,
+    private readonly fetchImpl: JudgeFetch = defaultFetch,
   ) {}
 
   available(): boolean {

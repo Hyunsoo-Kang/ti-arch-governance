@@ -1,4 +1,10 @@
+import type { FetchResponse } from '../../../shared/http/fetcher.js'
 import type { ObjectStorage } from '../application/ports.js'
+
+/** shared/http/fetcher와 같은 이유: Vercel 빌드의 타입 검사는 전역 Response에 ok·status 등이 없는 것으로 본다 */
+type StorageResponse = FetchResponse & { arrayBuffer(): Promise<ArrayBuffer> }
+const send = (url: string, init: { method?: string; headers: Record<string, string>; body?: string }) =>
+  fetch(url, init) as unknown as Promise<StorageResponse>
 
 const BUCKET = 'advisor-attachments'
 
@@ -30,7 +36,7 @@ export class SupabaseStorage implements ObjectStorage {
   }
 
   async read(key: string): Promise<Uint8Array | null> {
-    const res = await fetch(`${this.base}/object/authenticated/${BUCKET}/${key}`, { headers: this.headers() })
+    const res = await send(`${this.base}/object/authenticated/${BUCKET}/${key}`, { headers: this.headers() })
     if (res.status === 404 || res.status === 400) return null
     if (!res.ok) throw new Error(`저장소 읽기 실패 ${res.status}`)
     return new Uint8Array(await res.arrayBuffer())
@@ -45,7 +51,7 @@ export class SupabaseStorage implements ObjectStorage {
   }
 
   private async call<T>(method: string, path: string, body: unknown): Promise<T> {
-    const res = await fetch(`${this.base}${path}`, {
+    const res = await send(`${this.base}${path}`, {
       method,
       headers: { ...this.headers(), 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
