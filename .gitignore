@@ -30,3 +30,6 @@ docs/design/motion/*
 
 # archify 브라우저 점검 산출물(스크린숏·영수증)
 docs/architecture/diagrams/*.visual-check.*
+docs/architecture/diagrams/*.browser-check.json
+docs/architecture/diagrams/*.delivery.json
+docs/architecture/diagrams/*.finalize*.json
