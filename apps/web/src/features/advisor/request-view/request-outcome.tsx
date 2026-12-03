@@ -44,7 +44,9 @@ export function Failed({ request }: { request: Schemas['AiRequestDto'] }) {
         ) : null}
       </ul>
       <div className="flex flex-wrap items-start gap-2">
-        <Regenerate id={request.id} label={t('retry')} primary />
+        {request.actions.includes('regenerate') ? (
+          <Regenerate id={request.id} label={t('retry')} primary />
+        ) : null}
         <Button asChild variant="ghost" className="rounded-full">
           <Link href={routes.advisor.create()}>
             <Plus aria-hidden className="size-4" />

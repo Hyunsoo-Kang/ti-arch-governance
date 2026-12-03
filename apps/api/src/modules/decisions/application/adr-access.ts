@@ -1,5 +1,6 @@
 import {
   type ArchitectArea,
+  areasOf,
   authorize,
   canEditAreaDocument,
   type DivisionCode,
@@ -45,4 +46,9 @@ export function canEditAdr(actor: Subject, area: ArchitectArea, adr: AdrSnapshot
 /** 제안자 역할(공통개발·수행팀)로 ADR을 만들 수 있는가 — 아키텍트 영역 밖 작성(ADR-0021) */
 export function isProposer(actor: Subject): boolean {
   return actor.active && actor.assignments.some((a) => a.role === 'common_dev' || a.role === 'delivery')
+}
+
+/** ADR을 새로 만들 수 있는가: 아키텍트(초안) 또는 제안자(제안) */
+export function canStartAdr(actor: Subject): boolean {
+  return areasOf(actor).length > 0 || isProposer(actor)
 }

@@ -50,6 +50,7 @@ export function AdviceView({
   const [stored, setView] = useSurfaceView()
   // 기본 배치로 떨어진 화면은 기본 보기와 내용이 같아 전환 없이 그 화면만 보인다
   const showSurface = surface !== null && surface.tree !== null && (fallback || stored === 'ai')
+  const can = (action: ActionName) => request.actions.includes(action)
   const [adr, setAdr] = useState<{ open: boolean; keys?: string[] }>({ open: false })
   const [regenerate, setRegenerate] = useState(false)
   const [announce, setAnnounce] = useState('')
@@ -204,15 +205,19 @@ export function AdviceView({
           {dial}
           <AsideGroup label={ta('next')}>
             <div className="flex flex-col gap-2">
-              <AdrDraftDialog
-                requestId={request.id}
-                advice={advice}
-                open={adr.open}
-                initialKeys={adr.keys}
-                onOpenChange={(open) => setAdr((prev) => ({ ...prev, open }))}
-                triggerClassName="w-full"
-              />
-              <Regenerate id={request.id} label={t('regenerate')} className="[&>button]:w-full" />
+              {can('open_adr_draft') ? (
+                <AdrDraftDialog
+                  requestId={request.id}
+                  advice={advice}
+                  open={adr.open}
+                  initialKeys={adr.keys}
+                  onOpenChange={(open) => setAdr((prev) => ({ ...prev, open }))}
+                  triggerClassName="w-full"
+                />
+              ) : null}
+              {can('regenerate') ? (
+                <Regenerate id={request.id} label={t('regenerate')} className="[&>button]:w-full" />
+              ) : null}
               <Button
                 type="button"
                 variant="ghost"
@@ -230,14 +235,18 @@ export function AdviceView({
               </div>
             ) : null}
           </AsideGroup>
-          <div ref={feedbackRef} className="scroll-mt-24">
-            <AsideGroup label={ta('feedback')}>
-              <Feedback id={request.id} rating={request.feedback} comment={request.feedbackComment} />
-            </AsideGroup>
-          </div>
+          {can('feedback') ? (
+            <div ref={feedbackRef} className="scroll-mt-24">
+              <AsideGroup label={ta('feedback')}>
+                <Feedback id={request.id} rating={request.feedback} comment={request.feedbackComment} />
+              </AsideGroup>
+            </div>
+          ) : null}
         </aside>
       </div>
-      <RegenerateConfirm id={request.id} open={regenerate} onOpenChange={setRegenerate} />
+      {can('regenerate') ? (
+        <RegenerateConfirm id={request.id} open={regenerate} onOpenChange={setRegenerate} />
+      ) : null}
     </div>
   )
 }

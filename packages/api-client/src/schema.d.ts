@@ -6329,6 +6329,8 @@ export interface components {
             advice: components["schemas"]["AdviceViewDto"] | null;
             /** @description 009 A2UI 결과 화면(완료된 권고만) */
             surface: components["schemas"]["AdviceSurfaceDto"] | null;
+            /** @description 보는 사람이 할 수 있는 결과 화면 동작(009 FR-014) */
+            actions: ("open_adr_draft" | "add_ground" | "regenerate" | "feedback")[];
         };
         ConfirmScopeDto: {
             divisionCode: components["schemas"]["DivisionCode"];
@@ -17902,6 +17904,15 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

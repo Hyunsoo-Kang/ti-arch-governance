@@ -40,6 +40,7 @@ type Request = {
   status: string
   advice: { citationTotal: number; citationVerified: number } | null
   surface: Surface | null
+  actions: string[]
 }
 
 const PLACEMENT = new Set([
@@ -98,6 +99,7 @@ describe('AI가 구성하는 권고 결과 화면 (009)', () => {
     const placed = components(s).flatMap((c) => (PLACEMENT.has(c.component) ? (c.claims ?? []) : []))
     expect([...placed].sort()).toEqual(Object.keys(s.data.updateDataModel.value.claims).sort())
   }
+  const firstClaim = (s: Surface) => Object.keys(s.data.updateDataModel.value.claims)[0] ?? ''
   const buttons = (s: Surface) =>
     components(s).flatMap((c) => (c.component === 'Button' && c.action ? [c.action.event.name] : []))
 
@@ -178,6 +180,7 @@ describe('AI가 구성하는 권고 결과 화면 (009)', () => {
     expect(Object.values(value.claims).some((c) => c.statement.includes('CentOS'))).toBe(true)
     // 수행팀은 ADR 초안 제안이 가능하다
     expect(buttons(surface)).toContain('open_adr_draft')
+    expect(request.actions).toEqual(['open_adr_draft', 'add_ground', 'regenerate', 'feedback'])
 
     const row = await ownerDb().aiAdviceSurface.findUniqueOrThrow({ where: { requestId: id } })
     expect(row).toMatchObject({ fallback: false, promptVersion: 'l1', provider: 'anthropic', dropped: {} })
@@ -277,9 +280,18 @@ describe('AI가 구성하는 권고 결과 화면 (009)', () => {
     expect(buttons(surface)).not.toContain('open_adr_draft')
     expect(buttons(surface)).toContain('feedback')
     expectEachClaimOnce(surface)
+    // 결과 화면 옆 동작 목록도 같은 기준: ADR 초안은 빠지고, 미리보기도 거부한다
+    expect(request.actions).toEqual(['add_ground', 'regenerate', 'feedback'])
+    await call(
+      'get',
+      `/advisor/requests/${id}/adr-draft-preview?claims=${firstClaim(surface)}`,
+      sales,
+    ).expect(403)
     // 감사자는 남의 요청을 보지만 동작 버튼은 없다
-    const audited = (await read(auditor, id)).surface
+    const auditedRequest = await read(auditor, id)
+    const audited = auditedRequest.surface
     expect(audited && buttons(audited)).toEqual([])
+    expect(auditedRequest.actions).toEqual([])
     // 감사자는 007처럼 지운 인용까지 본다. 주장 목록은 같다
     expect(audited?.data.updateDataModel.value.sections).toEqual(surface.data.updateDataModel.value.sections)
   })

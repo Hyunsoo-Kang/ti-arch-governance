@@ -1,12 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { areasOf, authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
+import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { GetArtifactQuery, parseItemCitation } from '../../artifacts/index.js'
-import { isProposer } from '../../decisions/index.js'
+import { canStartAdr } from '../../decisions/index.js'
 import { allClaims, type StoredAdvice } from '../domain/advice.js'
 import { kstDayStart } from '../domain/quota.js'
 import type { FeedbackRating, RequestKind, RequestStatus } from '../domain/request.js'
-import type { ActionName } from '../domain/surface/catalog.js'
+import { ACTIONS, type ActionName } from '../domain/surface/catalog.js'
 import type { Component } from '../domain/surface/component.js'
 import { defaultLayout } from '../domain/surface/default-layout.js'
 import { type FallbackReason, forViewer, surfaceData, surfaceMessages } from '../domain/surface/view.js'
@@ -75,6 +75,7 @@ export class RequestQueries {
         advice && request.kind === 'advice' && request.status === 'completed'
           ? await this.surface(actor, request, advice)
           : null,
+      actions: ACTIONS.filter((a) => this.can(actor, request, a)),
     }
   }
 
@@ -151,7 +152,7 @@ export class RequestQueries {
     if (request.requesterId !== actor.userId) return false
     switch (action) {
       case 'open_adr_draft':
-        return areasOf(actor).length > 0 || isProposer(actor)
+        return canStartAdr(actor)
       case 'add_ground':
       case 'regenerate':
       case 'feedback':

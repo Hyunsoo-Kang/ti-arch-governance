@@ -68,4 +68,30 @@ test.describe('AI가 구성하는 권고 결과 화면 (009, 헌장 IV)', () => 
     await expect(page.getByRole('radiogroup', { name: '결과 보기 방식' })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByRole('button', { name: '모두 지우기' })).toHaveCount(0)
   })
+
+  test('ADR을 만들 수 없는 영업 사용자에게는 초안 만들기 버튼이 없다', async ({ browser }) => {
+    const email = uniqueEmail('e2e-surface-sales')
+    const phone = createUser(email, '화면영업')
+    grantRole(email, 'sales', 'FIN')
+    const page = await (await browser.newContext()).newPage()
+    await login(page, email, phone)
+    const created = await page.request.post('/api/v1/advisor/requests', {
+      data: {
+        kind: 'advice',
+        requirement: '정산 배치를 CentOS 서버에서 돌리고 Oracle DB를 쓴다',
+        divisionCode: 'FIN',
+      },
+    })
+    expect(created.status(), await created.text()).toBe(202)
+    const { id } = (await created.json()) as { id: string }
+    await page.goto(`/advisor/${id}`)
+
+    const view = page.getByRole('radiogroup', { name: '결과 보기 방식' })
+    await expect(view).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('button', { name: '다시 생성' }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: /초안 만들기/ })).toHaveCount(0)
+    await view.getByRole('radio', { name: '기본 보기' }).click()
+    await expect(page.getByRole('heading', { name: '기술 권고' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /초안 만들기/ })).toHaveCount(0)
+  })
 })

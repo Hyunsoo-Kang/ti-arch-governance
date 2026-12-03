@@ -14894,6 +14894,16 @@
               }
             }
           },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
           "404": {
             "description": "RFC 9457 Problem Details",
             "content": {
@@ -30491,6 +30501,19 @@
                 "type": "null"
               }
             ]
+          },
+          "actions": {
+            "type": "array",
+            "description": "보는 사람이 할 수 있는 결과 화면 동작(009 FR-014)",
+            "items": {
+              "type": "string",
+              "enum": [
+                "open_adr_draft",
+                "add_ground",
+                "regenerate",
+                "feedback"
+              ]
+            }
           }
         },
         "required": [
@@ -30521,7 +30544,8 @@
           "regenerateOf",
           "feedbackComment",
           "advice",
-          "surface"
+          "surface",
+          "actions"
         ]
       },
       "ConfirmScopeDto": {

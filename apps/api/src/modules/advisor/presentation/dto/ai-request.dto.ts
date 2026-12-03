@@ -33,6 +33,7 @@ import {
 import { AdviceViewDto } from './advice-view.dto.js'
 import { AttachmentDto, AttachmentUseDto, RedactionsDto } from './attachment.dto.js'
 import { DraftFindingDto } from './draft-check.dto.js'
+import { ACTIONS } from '../../domain/surface/catalog.js'
 import { AdviceSurfaceDto } from './surface.dto.js'
 
 const FEEDBACK_FILTERS = [...FEEDBACK_RATINGS, 'none'] as const
@@ -192,6 +193,12 @@ export class AiRequestDto extends AiRequestSummaryDto {
     description: '009 A2UI 결과 화면(완료된 권고만)',
   })
   surface: AdviceSurfaceDto | null
+  @ApiProperty({
+    enum: ACTIONS,
+    isArray: true,
+    description: '보는 사람이 할 수 있는 결과 화면 동작(009 FR-014)',
+  })
+  actions: (typeof ACTIONS)[number][]
 }
 
 export class CreatedAiRequestDto {

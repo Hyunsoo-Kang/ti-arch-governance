@@ -4,7 +4,7 @@ import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { GetArtifactQuery, parseCitation, parseItemCitation } from '../../artifacts/index.js'
-import { AdrDrafts } from '../../decisions/index.js'
+import { AdrDrafts, canStartAdr } from '../../decisions/index.js'
 import { allClaims, type StoredAdvice, type StoredClaim } from '../domain/advice.js'
 import { displayId } from '../domain/request.js'
 import { AdviceStore } from '../infrastructure/advice.store.js'
@@ -44,6 +44,7 @@ export class ApplicationsService {
   /** 결정적 미리보기: 고른 주장으로 제목·배경·대안·결정 후보·근거를 채운다. 아무것도 만들지 않는다 */
   async preview(actor: Subject, id: string, claimKeys: readonly string[]): Promise<AdrDraftPreview> {
     const { request, advice } = await this.own(actor, id)
+    if (!canStartAdr(actor)) throw new DomainError('forbidden', 'ADR 작성 권한 없음')
     const picked = allClaims(advice).filter((c) => claimKeys.includes(c.key))
     if (picked.length === 0)
       throw new DomainError('validation', '옮길 권고를 골라 주세요', {

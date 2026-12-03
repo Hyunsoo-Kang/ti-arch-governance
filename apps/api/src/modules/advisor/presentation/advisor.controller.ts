@@ -129,7 +129,7 @@ export class AdvisorController {
 
   @Get(':id/adr-draft-preview')
   @ApiOkResponse({ type: AdrDraftPreviewDto, description: 'ADR 초안 미리보기 — 아무것도 만들지 않음(US5-1)' })
-  @ApiProblems(400, 401, 404)
+  @ApiProblems(400, 401, 403, 404)
   preview(
     @CurrentSubject() subject: Subject,
     @Param('id', requestId) id: string,
