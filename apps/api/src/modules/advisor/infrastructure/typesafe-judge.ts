@@ -82,10 +82,25 @@ export function parseAnswers(raw: unknown, names: string[]): Record<string, Judg
     const a = (raw as Record<string, Record<string, unknown>>)[name]
     if (!a) return null
     if (a['type'] === 'noul' && num(a['noul'])) out[name] = { type: 'noul', noul: a['noul'] }
-    else if (a['type'] === 'choice' && typeof a['choice'] === 'string' && num(a['confidence']) && probs(a['probabilities']))
-      out[name] = { type: 'choice', choice: a['choice'], confidence: a['confidence'], probabilities: a['probabilities'] }
+    else if (
+      a['type'] === 'choice' &&
+      typeof a['choice'] === 'string' &&
+      num(a['confidence']) &&
+      probs(a['probabilities'])
+    )
+      out[name] = {
+        type: 'choice',
+        choice: a['choice'],
+        confidence: a['confidence'],
+        probabilities: a['probabilities'],
+      }
     else if (a['type'] === 'score' && num(a['score']) && num(a['confidence']) && probs(a['probabilities']))
-      out[name] = { type: 'score', score: a['score'], confidence: a['confidence'], probabilities: a['probabilities'] }
+      out[name] = {
+        type: 'score',
+        score: a['score'],
+        confidence: a['confidence'],
+        probabilities: a['probabilities'],
+      }
     else return null
   }
   return out

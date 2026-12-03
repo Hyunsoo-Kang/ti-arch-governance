@@ -13,7 +13,13 @@ const r = await judge.judge({
     division: {
       type: 'choice',
       instructions: '요구사항이 속한 사업 부문은?',
-      criteria: { FIN: '금융', AIR: '항공', LOG: '물류', MOB: '모빌리티', COMMON: '전사 공통·특정 부문 아님' },
+      criteria: {
+        FIN: '금융',
+        AIR: '항공',
+        LOG: '물류',
+        MOB: '모빌리티',
+        COMMON: '전사 공통·특정 부문 아님',
+      },
     },
   },
 })
