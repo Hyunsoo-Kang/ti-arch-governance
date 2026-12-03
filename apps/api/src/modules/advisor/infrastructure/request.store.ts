@@ -137,6 +137,15 @@ export class RequestStore {
     return row?.id ?? null
   }
 
+  /** 같은 입력으로 아직 진행 중인 요청(다시 만들기 제외). 부분 유일 인덱스가 둘을 막는다 */
+  async running(requesterId: string, inputHash: string): Promise<string | null> {
+    const row = await this.db.client.aiRequest.findFirst({
+      where: { requesterId, inputHash, finishedAt: null, regenerateOfId: null },
+      select: { id: true },
+    })
+    return row?.id ?? null
+  }
+
   async create(data: NewRequest): Promise<string> {
     const row = await this.db.client.aiRequest.create({ data, select: { id: true } })
     return row.id

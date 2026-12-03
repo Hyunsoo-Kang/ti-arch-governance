@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import type { Prisma } from '../../../generated/prisma/client.js'
+import { isUniqueViolation } from '../../../shared/prisma/errors.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { CHAT_INPUT_LIMITS, STREAMING_PER_USER } from '../domain/chat-turn.js'
 import { CHAT_STALE_MS, kstDayStart, quotaExceeded, quotaResetAt } from '../domain/quota.js'
@@ -20,8 +21,6 @@ export interface AskInput {
   question: string
   context?: ContextInput[] | undefined
 }
-
-const UNIQUE_VIOLATION = 'P2002'
 
 const titleOf = (question: string) =>
   question.length > CHAT_INPUT_LIMITS.titleChars
@@ -75,8 +74,7 @@ export class ChatService {
         promptVersion: CHAT_PROMPT_VERSION,
       })
     } catch (error) {
-      if ((error as { code?: string }).code === UNIQUE_VIOLATION)
-        throw new DomainError('ai-busy', '앞 질문이 진행 중')
+      if (isUniqueViolation(error)) throw new DomainError('ai-busy', '앞 질문이 진행 중')
       throw error
     }
   }

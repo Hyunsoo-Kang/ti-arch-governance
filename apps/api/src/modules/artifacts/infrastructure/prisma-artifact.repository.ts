@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { Prisma } from '../../../generated/prisma/client.js'
+import { isUniqueViolation } from '../../../shared/prisma/errors.js'
 import type { DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
@@ -193,8 +194,7 @@ export class PrismaArtifactRepository implements ArtifactRepository {
       const row = await this.db.client.artifactReference.create({ data: reference, select: { id: true } })
       return row.id
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
-        throw new DomainError('invalid-reference', '이미 같은 참조가 있음')
+      if (isUniqueViolation(error)) throw new DomainError('invalid-reference', '이미 같은 참조가 있음')
       throw error
     }
   }

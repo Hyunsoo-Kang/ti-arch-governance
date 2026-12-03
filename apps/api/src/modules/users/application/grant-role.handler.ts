@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { Prisma } from '../../../generated/prisma/client.js'
+import { isUniqueViolation } from '../../../shared/prisma/errors.js'
 import { requireAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
@@ -9,10 +9,6 @@ import { describeGrant, ensureNotDuplicate, normalizeGrant } from '../domain/rol
 import { ROLE_REQUEST, userLink } from './role-request.js'
 import { USER_ADMIN_REPOSITORY, type UserAdminRepository } from './user-admin.repository.js'
 import { type RoleAssignmentView, toUserDetail } from './user-view.js'
-
-function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
-}
 
 @Injectable()
 export class GrantRoleHandler {

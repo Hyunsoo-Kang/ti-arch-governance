@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
+import { isUniqueViolation } from '../../../shared/prisma/errors.js'
+import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ProjectService, SystemService } from '../../taxonomy/index.js'
 import { inputHash } from '../domain/input-hash.js'
@@ -65,6 +67,7 @@ export class RequestService {
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
     @Inject(DraftCheck) private readonly drafts: DraftCheck,
+    @Inject(Database) private readonly db: Database,
   ) {}
 
   async requireAvailable(): Promise<void> {
@@ -98,37 +101,54 @@ export class RequestService {
       const reused = await this.store.reusable(actor.userId, hash, new Date(now.getTime() - REUSE_WINDOW_MS))
       if (reused) return { id: reused, reused: true }
     }
+    // 같은 입력이 아직 진행 중이면(두 번 누름·재시도) 새로 만들지 않고 그 요청을 돌려준다
+    if (!options.regenerateOf) {
+      const running = await this.store.running(actor.userId, hash)
+      if (running) return { id: running, reused: true }
+    }
     await this.requireQuota(actor, now)
-    const id = await this.store.create({
-      kind: 'advice',
-      requesterId: actor.userId,
-      requirementText: text,
-      redactions,
-      divisionId: scope.divisionId,
-      projectId: scope.projectId,
-      systemId: scope.systemId,
-      areas,
-      targetVersionId: null,
-      inputHash: hash,
-      regenerateOfId: options.regenerateOf ?? null,
-      promptVersion: PROMPT_VERSION,
-    })
-    await this.attachments.link(id, attachments)
-    await this.audit.record({
-      action: 'advisor.requested',
-      targetType: 'ai_request',
-      targetId: id,
-      after: {
-        kind: 'advice',
-        division: scope.divisionCode,
-        project: scope.projectKey,
-        systemId: scope.systemId,
-        areas,
-        redactions,
-        attachments: attachmentAudit(attachments),
-        regenerateOf: options.regenerateOf ?? null,
-      },
-    })
+    let id: string
+    try {
+      // 요청·첨부 연결·감사를 한 트랜잭션에: 중간에 실패하면 첨부 없는 반쪽 요청이 남아 한도만 쓴다
+      id = await this.db.transaction(async () => {
+        const created = await this.store.create({
+          kind: 'advice',
+          requesterId: actor.userId,
+          requirementText: text,
+          redactions,
+          divisionId: scope.divisionId,
+          projectId: scope.projectId,
+          systemId: scope.systemId,
+          areas,
+          targetVersionId: null,
+          inputHash: hash,
+          regenerateOfId: options.regenerateOf ?? null,
+          promptVersion: PROMPT_VERSION,
+        })
+        await this.attachments.link(created, attachments)
+        await this.audit.record({
+          action: 'advisor.requested',
+          targetType: 'ai_request',
+          targetId: created,
+          after: {
+            kind: 'advice',
+            division: scope.divisionCode,
+            project: scope.projectKey,
+            systemId: scope.systemId,
+            areas,
+            redactions,
+            attachments: attachmentAudit(attachments),
+            regenerateOf: options.regenerateOf ?? null,
+          },
+        })
+        return created
+      })
+    } catch (error) {
+      // 확인과 생성 사이에 같은 입력이 먼저 들어왔다: 그 요청을 돌려준다
+      const running = isUniqueViolation(error) ? await this.store.running(actor.userId, hash) : null
+      if (running) return { id: running, reused: true }
+      throw error
+    }
     this.start(id)
     return { id, reused: false }
   }
@@ -140,34 +160,38 @@ export class RequestService {
     const now = new Date()
     await this.requireQuota(actor, now)
     const firstDivision = draft.divisionCodes[0]
-    const id = await this.store.create({
-      kind: 'draft_check',
-      requesterId: actor.userId,
-      requirementText: '',
-      redactions: emptyRedactions(),
-      divisionId: firstDivision ? await this.divisions.idOf(firstDivision) : null,
-      projectId: null,
-      systemId: null,
-      areas: [],
-      targetVersionId: draft.versionId,
-      inputHash: inputHash({
+    const divisionId = firstDivision ? await this.divisions.idOf(firstDivision) : null
+    const id = await this.db.transaction(async () => {
+      const created = await this.store.create({
         kind: 'draft_check',
-        requirement: '',
-        attachments: [],
-        divisionCode: null,
-        projectKey: null,
+        requesterId: actor.userId,
+        requirementText: '',
+        redactions: emptyRedactions(),
+        divisionId,
+        projectId: null,
         systemId: null,
         areas: [],
-        target: `${target}@${now.getTime()}`,
-      }),
-      regenerateOfId: null,
-      promptVersion: PROMPT_VERSION,
-    })
-    await this.audit.record({
-      action: 'advisor.requested',
-      targetType: 'ai_request',
-      targetId: id,
-      after: { kind: 'draft_check', target },
+        targetVersionId: draft.versionId,
+        inputHash: inputHash({
+          kind: 'draft_check',
+          requirement: '',
+          attachments: [],
+          divisionCode: null,
+          projectKey: null,
+          systemId: null,
+          areas: [],
+          target: `${target}@${now.getTime()}`,
+        }),
+        regenerateOfId: null,
+        promptVersion: PROMPT_VERSION,
+      })
+      await this.audit.record({
+        action: 'advisor.requested',
+        targetType: 'ai_request',
+        targetId: created,
+        after: { kind: 'draft_check', target },
+      })
+      return created
     })
     this.start(id)
     return { id, reused: false }
