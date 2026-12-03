@@ -20,6 +20,7 @@ type Preview = Schemas['ImportPreviewDto']
 type PreviewRow = Schemas['ImportPreviewRowDto']
 type Result = Schemas['ImportCommitRowDto'][]
 const FILE_LIMIT = 2 * 1024 * 1024
+const XLSX_MEDIA_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 export function AdrImportForm() {
   const t = useTranslations('adrs.import')
@@ -36,7 +37,7 @@ export function AdrImportForm() {
 
   async function validateFile() {
     if (!file || inFlight.current) return
-    if (!file.name.toLowerCase().endsWith('.xlsx') || file.size > FILE_LIMIT) {
+    if (!file.name.toLowerCase().endsWith('.xlsx') || file.size === 0 || file.size > FILE_LIMIT) {
       setError(t('invalidFile'))
       return
     }
@@ -44,19 +45,37 @@ export function AdrImportForm() {
     setError(null)
     setPreview(null)
     setPending('preview')
+    let uploading = false
     try {
-      const body = new FormData()
-      body.set('file', file)
+      const issued = await unwrap(
+        api.POST('/api/v1/adrs/bulk-imports/uploads', {
+          body: { fileName: file.name, sizeBytes: file.size, mediaType: XLSX_MEDIA_TYPE },
+        }),
+      )
+      uploading = true
+      const uploaded = await fetch(issued.uploadUrl, {
+        method: 'PUT',
+        body: file,
+        credentials: 'same-origin',
+        headers: { 'Content-Type': XLSX_MEDIA_TYPE },
+      })
+      if (!uploaded.ok) {
+        setError(t('uploadFailed'))
+        return
+      }
+      uploading = false
       setPreview(
         await unwrap(
           api.POST('/api/v1/adrs/bulk-imports/preview', {
-            body: { file: file.name },
-            bodySerializer: () => body,
+            body: { uploadId: issued.uploadId },
           }),
         ),
       )
     } catch (cause) {
-      setError((cause instanceof ApiError && cause.problem?.errors?.[0]?.message) || problemMessage(cause))
+      if (uploading) setError(t('uploadFailed'))
+      else if (cause instanceof ApiError && cause.code === 'conflict') setError(t('uploadExpired'))
+      else
+        setError((cause instanceof ApiError && cause.problem?.errors?.[0]?.message) || problemMessage(cause))
     } finally {
       inFlight.current = false
       setPending(null)

@@ -20,6 +20,10 @@ import {
 import { TaxonomyModule } from '../taxonomy/index.js'
 import { UsersModule } from '../users/index.js'
 import { Database } from '../../shared/prisma/transaction.js'
+import { APP_CONFIG } from '../../shared/config/config.module.js'
+import type { AppConfig } from '../../shared/config/config.schema.js'
+import { LocalStorage, NoStorage } from '../../shared/storage/local-storage.js'
+import { SupabaseStorage } from '../../shared/storage/supabase-storage.js'
 import { canEditAreaDocument } from '../../shared/authz/index.js'
 import { ADR_REPOSITORY } from './application/adr.repository.js'
 import { AdrCandidates } from './application/adr-candidates.js'
@@ -35,6 +39,7 @@ import { AdrExports } from './application/adr-exports.js'
 import { AdrImportCleanup } from './application/adr-import-cleanup.js'
 import { AdrImportPreview } from './application/adr-import-preview.js'
 import { AdrImportCommit } from './application/adr-import-commit.js'
+import { ADR_IMPORT_STORAGE, AdrImportUploads } from './application/adr-import-uploads.js'
 import { AdrQueries } from './application/adr-queries.js'
 import { AdrReview } from './application/adr-review.js'
 import { AdrViews } from './application/adr-views.js'
@@ -66,6 +71,17 @@ import { AdrImportCronController } from './presentation/adr-import-cron.controll
     AdrImportPreview,
     AdrImportCommit,
     AdrImportCleanup,
+    AdrImportUploads,
+    {
+      provide: ADR_IMPORT_STORAGE,
+      inject: [APP_CONFIG],
+      useFactory: (config: AppConfig) =>
+        config.OBJECT_STORAGE === 'local'
+          ? new LocalStorage(config)
+          : config.OBJECT_STORAGE === 'supabase' && config.SUPABASE_URL && config.SUPABASE_SERVICE_ROLE_KEY
+            ? new SupabaseStorage(config.SUPABASE_URL, config.SUPABASE_SERVICE_ROLE_KEY, 'adr-imports')
+            : new NoStorage(),
+    },
     { provide: ADR_REPOSITORY, useClass: PrismaAdrRepository },
   ],
   exports: [AdrExceptions, AdrDrafts, AdrViews],

@@ -1,30 +1,42 @@
-import {
-  Controller,
-  HttpCode,
-  Inject,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  UploadedFile,
-  UseInterceptors,
-} from '@nestjs/common'
-import { FileInterceptor } from '@nestjs/platform-express'
+import { Controller, HttpCode, Inject, Param, ParseUUIDPipe, Post } from '@nestjs/common'
 import {
   ApiBody,
-  ApiConsumes,
+  ApiCreatedResponse,
   ApiOkResponse,
   ApiParam,
   ApiProperty,
   ApiPropertyOptional,
   ApiTags,
 } from '@nestjs/swagger'
+import { IsIn, IsInt, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
-import { AdrImportPreview } from '../application/adr-import-preview.js'
+import { ValidBody } from '../../../shared/http/valid-body.js'
+import { AdrImportUploads, XLSX_MEDIA_TYPE } from '../application/adr-import-uploads.js'
 import { AdrImportCommit } from '../application/adr-import-commit.js'
 import { ADR_IMPORT_FILE_LIMIT } from '../infrastructure/adr-workbook.js'
-import { AdrConsequencesDto } from './dto/adr.dto.js'
+import { AdrConsequencesDto } from './dto/adr-version.dto.js'
+
+class ImportUploadDto {
+  @ApiProperty({ maxLength: 255 }) @IsString() @MaxLength(255) @Matches(/\.xlsx$/i) fileName: string
+  @ApiProperty({ enum: [XLSX_MEDIA_TYPE] }) @IsIn([XLSX_MEDIA_TYPE]) mediaType: string
+  @ApiProperty({ minimum: 1, maximum: ADR_IMPORT_FILE_LIMIT })
+  @IsInt()
+  @Min(1)
+  @Max(ADR_IMPORT_FILE_LIMIT)
+  sizeBytes: number
+}
+
+class ImportUploadIssuedDto {
+  @ApiProperty({ format: 'uuid' }) uploadId: string
+  @ApiProperty() uploadUrl: string
+  @ApiProperty({ format: 'date-time' }) expiresAt: string
+  @ApiProperty({ format: 'date-time' }) signedExpiresAt: string
+}
+
+class ImportPreviewInputDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() uploadId: string
+}
 
 class ImportIssueDto {
   @ApiPropertyOptional() sheet?: string
@@ -76,34 +88,31 @@ class ImportCommitRowDto {
 @Controller('adrs/bulk-imports')
 export class AdrImportController {
   constructor(
-    @Inject(AdrImportPreview) private readonly imports: AdrImportPreview,
+    @Inject(AdrImportUploads) private readonly uploads: AdrImportUploads,
     @Inject(AdrImportCommit) private readonly committer: AdrImportCommit,
   ) {}
 
+  @Post('uploads')
+  @ApiBody({ type: ImportUploadDto })
+  @ApiCreatedResponse({ type: ImportUploadIssuedDto })
+  @ApiProblems(400, 401, 403, 503)
+  reserve(
+    @CurrentSubject() actor: Subject,
+    @ValidBody(ImportUploadDto) body: ImportUploadDto,
+  ): Promise<ImportUploadIssuedDto> {
+    return this.uploads.reserve(actor, body.sizeBytes)
+  }
+
   @Post('preview')
   @HttpCode(200)
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['file'],
-      properties: { file: { type: 'string', format: 'binary' } },
-    },
-  })
+  @ApiBody({ type: ImportPreviewInputDto })
   @ApiOkResponse({ type: ImportPreviewDto })
-  @ApiProblems(400, 401, 403)
-  @UseInterceptors(
-    FileInterceptor('file', { limits: { fileSize: ADR_IMPORT_FILE_LIMIT + 1, files: 1, fields: 0 } }),
-  )
+  @ApiProblems(400, 401, 403, 404, 409)
   preview(
     @CurrentSubject() actor: Subject,
-    @UploadedFile() file?: { originalname: string; buffer: Buffer },
+    @ValidBody(ImportPreviewInputDto) body: ImportPreviewInputDto,
   ): Promise<ImportPreviewDto> {
-    if (!file?.originalname.toLowerCase().endsWith('.xlsx'))
-      throw new DomainError('validation', 'XLSX 파일이 필요합니다', {
-        errors: [{ field: 'file', message: '.xlsx 파일을 한 개 선택해 주세요' }],
-      })
-    return this.imports.preview(actor, file.buffer)
+    return this.uploads.preview(actor, body.uploadId)
   }
 
   @Post(':importId/commit')

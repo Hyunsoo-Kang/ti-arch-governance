@@ -5,12 +5,15 @@ import { Database } from '../../../shared/prisma/transaction.js'
 import { normalizeTechName } from '../../taxonomy/index.js'
 import { scopeDivisions } from '../domain/adr-body.js'
 import { parseAdrWorkbook } from '../infrastructure/adr-workbook.js'
-import { isProposer } from './adr-access.js'
+import { canStartAdr } from './adr-access.js'
 import { adrCreationIsProposal } from './adr-scope.js'
 
 type CatalogEntry = { id: string; name: string; normalizedName: string; normalizedAliases: string[] }
 type Issue = { sheet?: string; address?: string; message: string }
 const PREVIEW_TTL_MS = 30 * 60 * 1000
+export function requireAdrImportAuthor(actor: Subject): void {
+  if (!canStartAdr(actor)) throw new DomainError('forbidden', 'ADR 작성 권한 없음')
+}
 const divisionLabels = {
   COMMON: '전사 공통',
   FIN: '금융',
@@ -50,9 +53,8 @@ function lookup(
 export class AdrImportPreview {
   constructor(@Inject(Database) private readonly db: Database) {}
 
-  async preview(actor: Subject, bytes: Uint8Array) {
-    if (!isProposer(actor) && !actor.assignments.some((assignment) => assignment.role === 'architect'))
-      throw new DomainError('forbidden', 'ADR 작성 권한 없음')
+  async preview(actor: Subject, bytes: Uint8Array, uploadId: string) {
+    requireAdrImportAuthor(actor)
     const parsed = await parseAdrWorkbook(bytes)
     const errors: Issue[] = [...parsed.issues]
     const warnings: Issue[] = []
@@ -133,6 +135,7 @@ export class AdrImportPreview {
     const batch = await this.db.client.adrImportBatch.create({
       data: {
         createdBy: actor.userId,
+        uploadId,
         templateVersion: 1,
         adrCount: payload.length,
         payload,

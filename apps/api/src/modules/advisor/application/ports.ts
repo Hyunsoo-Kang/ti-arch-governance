@@ -130,13 +130,7 @@ export function modelChoices(
 }
 
 /** 첨부 객체 저장소(research R4, ADR-0024) */
-export interface ObjectStorage {
-  readonly available: boolean
-  uploadUrl(key: string, mediaType: string, sizeBytes: number): Promise<{ url: string; expiresAt: Date }>
-  downloadUrl(key: string, fileName: string): Promise<string>
-  read(key: string): Promise<Uint8Array | null>
-  remove(key: string): Promise<void>
-}
+export type { ObjectStorage } from '../../../shared/storage/object-storage.js'
 export const OBJECT_STORAGE = Symbol('OBJECT_STORAGE')
 
 /** 응답 뒤에 이어서 할 일(research R3). Vercel은 waitUntil, 로컬·테스트는 같은 프로세스 */

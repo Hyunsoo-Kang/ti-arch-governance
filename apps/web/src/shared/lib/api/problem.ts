@@ -61,6 +61,7 @@ const PROBLEM_CODES = [
   'ai-disabled',
   'ai-quota-exceeded',
   'ai-unavailable',
+  'storage-unavailable',
   'ai-busy',
   'internal',
   'network',

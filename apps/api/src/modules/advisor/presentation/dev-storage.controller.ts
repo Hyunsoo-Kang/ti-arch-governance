@@ -3,7 +3,7 @@ import { ApiExcludeController } from '@nestjs/swagger'
 import type { Request, Response } from 'express'
 import { OBJECT_STORAGE, type ObjectStorage } from '../application/ports.js'
 import { ATTACHMENT_LIMITS } from '../domain/attachment.js'
-import { LocalStorage } from '../infrastructure/local-storage.js'
+import { LocalStorage } from '../../../shared/storage/local-storage.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 
 /** 개발·E2E 전용 업로드·내려받기 경로(OBJECT_STORAGE=local일 때만, research R4) */

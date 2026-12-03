@@ -58,6 +58,7 @@ enum AdrImportStatus {
 model AdrImportBatch {
   id              String          @id @default(uuid(7)) @db.Uuid
   createdBy       String          @map("created_by") @db.Uuid
+  uploadId        String?         @unique(map: "adr_import_batch_upload_id_key") @map("upload_id") @db.Uuid
   status          AdrImportStatus @default(ready)
   templateVersion Int             @map("template_version")
   adrCount        Int             @map("adr_count")
@@ -67,8 +68,27 @@ model AdrImportBatch {
   expiresAt       DateTime        @map("expires_at") @db.Timestamptz
   committedAt     DateTime?       @map("committed_at") @db.Timestamptz
 
-  creator User @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  creator User             @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  upload  AdrImportUpload? @relation(fields: [uploadId], references: [id], onDelete: Restrict)
 
   @@index([expiresAt], map: "adr_import_batch_expiry_idx")
   @@map("adr_import_batch")
+}
+
+model AdrImportUpload {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  createdBy       String    @map("created_by") @db.Uuid
+  objectKey       String    @unique(map: "adr_import_upload_object_key_key") @map("object_key")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz
+  signedExpiresAt DateTime  @map("signed_expires_at") @db.Timestamptz
+  cleanupAfter    DateTime  @map("cleanup_after") @db.Timestamptz
+  cleanedAt       DateTime? @map("cleaned_at") @db.Timestamptz
+  previewResult   Json?     @map("preview_result")
+
+  creator User            @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  batch   AdrImportBatch?
+
+  @@index([cleanedAt, cleanupAfter], map: "adr_import_upload_cleanup_idx")
+  @@map("adr_import_upload")
 }

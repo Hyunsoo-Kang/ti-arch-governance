@@ -17,7 +17,7 @@ export class AdrImportCronController {
   ) {}
 
   @Get('adr-import-cleanup')
-  run(@Headers('authorization') authorization?: string): Promise<{ deleted: number }> {
+  run(@Headers('authorization') authorization?: string): ReturnType<AdrImportCleanup['run']> {
     const secret = this.config.CRON_SECRET
     if (!secret || !authorization) throw new DomainError('unauthenticated', 'cron 인증 실패')
     const expected = Buffer.from(`Bearer ${secret}`)

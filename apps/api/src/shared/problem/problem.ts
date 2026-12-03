@@ -72,6 +72,7 @@ const catalog: Record<ErrorCode | 'internal', { status: number; title: string }>
   'ai-quota-exceeded': { status: 429, title: '오늘 AI 요청 한도를 모두 썼습니다' },
   'ai-busy': { status: 409, title: '앞 질문의 답이 끝난 뒤 보낼 수 있습니다' },
   'ai-unavailable': { status: 503, title: 'AI 제공자를 지금 쓸 수 없습니다. 잠시 후 다시 시도해 주세요' },
+  'storage-unavailable': { status: 503, title: '파일 저장소를 사용할 수 없습니다' },
   'attachment-rejected': { status: 422, title: '올릴 수 없는 파일입니다' },
   'scope-required': { status: 409, title: '범위 확인을 기다리는 요청이 아닙니다' },
   'rate-limited': { status: 429, title: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요' },

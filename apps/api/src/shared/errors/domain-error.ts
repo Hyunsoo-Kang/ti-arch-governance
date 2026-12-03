@@ -52,6 +52,7 @@ export type ErrorCode =
   | 'ai-quota-exceeded'
   | 'ai-busy'
   | 'ai-unavailable'
+  | 'storage-unavailable'
   | 'attachment-rejected'
   | 'scope-required'
 
