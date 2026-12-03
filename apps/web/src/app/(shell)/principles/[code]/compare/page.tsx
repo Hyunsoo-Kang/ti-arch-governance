@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { principleRoutes } from '@/features/principles/principle-routes'
-import { scopeText } from '@/features/principles/principle-scope'
+import { scopeLabelOf } from '@/shared/lib/divisions'
 import { alignedSections, isActionable, V1_FIELD_OF } from '@/features/principles/principle-sections'
 import { VersionDiff } from '@/shared/review/version-diff'
 import { serverApi } from '@/shared/lib/api/server'
 import { cn } from '@/shared/lib/cn'
+import { routes } from '@/shared/lib/routes'
 
 export default async function ComparePage({
   params,
@@ -39,7 +39,7 @@ export default async function ComparePage({
   const [{ data: left }, { data: right }] = await Promise.all([load(a), load(b)])
   if (!left || !right) notFound()
   const names = Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name]))
-  const scopeOf = (v: typeof left) => scopeText(v.scope, names, t('editor.scope.common'), ', ')
+  const scopeOf = (v: typeof left) => scopeLabelOf(v.scope, names, t('editor.scope.common'), ', ')
   const fields = [
     { key: 'name', label: t('editor.name'), before: left.name, after: right.name },
     ...alignedSections(
@@ -59,7 +59,7 @@ export default async function ComparePage({
       {numbers.map((n) => (
         <Link
           key={n}
-          href={principleRoutes.compare(code, { a: key === 'a' ? n : a, b: key === 'b' ? n : b })}
+          href={routes.principles.compare(code, { a: key === 'a' ? n : a, b: key === 'b' ? n : b })}
           aria-current={n === current ? 'page' : undefined}
           className={cn(
             'grid h-8 min-w-10 place-items-center rounded-full border px-3 font-mono text-xs font-bold',
@@ -76,7 +76,7 @@ export default async function ComparePage({
       <div className="flex w-full flex-col gap-6">
         <header className="flex flex-col gap-2">
           <Link
-            href={principleRoutes.detail(code)}
+            href={routes.principles.detail(code)}
             className="text-sm font-bold text-link underline-offset-4 hover:underline"
           >
             {code}

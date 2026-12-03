@@ -72,7 +72,7 @@ export async function DeadlineTimeline({ scope }: { scope: DashboardScope }) {
       days: daysUntil(a.dueOn, scope.now),
       label: a.title ?? `#${a.no}`,
       code: a.assessmentCode,
-      href: `/compliance/assessments/${a.assessmentCode}`,
+      href: routes.compliance.action(a.assessmentCode, a.no),
     })),
     ...(cmp?.expiringExceptions ?? [])
       .filter((e) => e.expiresOn)
@@ -82,7 +82,7 @@ export async function DeadlineTimeline({ scope }: { scope: DashboardScope }) {
         days: daysUntil(e.expiresOn ?? '', scope.now),
         label: e.reason ?? e.adr ?? e.itemKey,
         code: e.assessmentCode,
-        href: `/compliance/assessments/${e.assessmentCode}`,
+        href: routes.compliance.detail(e.assessmentCode),
       })),
     ...(sunsets ?? []).map((s) => ({
       id: `s-${s.technology.id}-${s.versionLabel}`,

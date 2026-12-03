@@ -297,7 +297,7 @@ export function AuditTable({
                         <dt className="text-muted">{t('aiTrace')}</dt>
                         <dd>
                           <Link
-                            href={`/advisor/${selected.targetId}`}
+                            href={routes.advisor.detail(selected.targetId)}
                             className="text-xs font-bold text-link hover:underline"
                           >
                             {t('openAiRequest')}

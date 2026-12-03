@@ -1,8 +1,7 @@
 import 'server-only'
 import { serverApi } from '@/shared/lib/api/server'
+import type { DivisionCode } from '@/shared/lib/divisions'
 import { principleOptions, type Writable } from '../principles/principle-options'
-
-export type DivisionCode = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'
 
 /**
  * 아키텍트는 영역별 쓸 수 있는 범위, 공통개발·수행팀은 제안할 수 있는 범위(ADR-0021).

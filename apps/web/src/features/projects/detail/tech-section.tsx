@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
 import { SectionHead, stagger } from '@/shared/ui/record'
-import { projectRoutes } from '../project-routes'
+import { baselineCodeOf } from '../project-routes'
 import { TECH_LEVEL_META } from '../project-tones'
 import { EMPTY_TEXT } from './detail-styles'
 
@@ -66,7 +66,10 @@ function TechRow({ tech: x }: { tech: Tech }) {
       </span>
       <span className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted sm:col-span-1">
         {x.citation ? (
-          <Link href={projectRoutes.baselineOfCitation(x.citation)} className="font-mono hover:text-primary">
+          <Link
+            href={routes.baselines.detail(baselineCodeOf(x.citation))}
+            className="font-mono hover:text-primary"
+          >
             {x.citation}
           </Link>
         ) : null}

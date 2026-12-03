@@ -2,13 +2,13 @@ import { ListOrdered, Printer } from 'lucide-react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { CatalogReader } from '@/features/principles/catalog/catalog-reader'
-import { principleRoutes } from '@/features/principles/principle-routes'
 import { serverApi } from '@/shared/lib/api/server'
 import { paramReader } from '@/shared/lib/search-params'
-import { Button } from '@/shared/ui/button'
+import { Button, heroButtonClass } from '@/shared/ui/button'
 import { AdminHeading } from '../../admin/admin-heading'
 import { principleOptions } from '../principle-options'
 import { HERO } from '@/shared/ui/hero-images'
+import { routes } from '@/shared/lib/routes'
 
 export default async function CatalogPage({
   searchParams,
@@ -39,24 +39,16 @@ export default async function CatalogPage({
         action={
           <div className="flex gap-2">
             {writable.size > 0 ? (
-              <Button
-                asChild
-                variant="outline"
-                className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
-              >
-                <Link href={principleRoutes.catalogOrder()}>
+              <Button asChild variant="outline" className={heroButtonClass}>
+                <Link href={routes.principles.catalogOrder()}>
                   <ListOrdered aria-hidden strokeWidth={1.75} className="size-4" />
                   {t('order')}
                 </Link>
               </Button>
             ) : null}
             {canExport ? (
-              <Button
-                asChild
-                variant="outline"
-                className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
-              >
-                <Link href={principleRoutes.catalogPrint(division)}>
+              <Button asChild variant="outline" className={heroButtonClass}>
+                <Link href={routes.principles.catalogPrint(division)}>
                   <Printer aria-hidden strokeWidth={1.75} className="size-4" />
                   {t('print')}
                 </Link>

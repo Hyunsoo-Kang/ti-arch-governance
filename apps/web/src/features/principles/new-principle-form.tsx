@@ -13,7 +13,7 @@ import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { AREAS, type Area } from '@/shared/lib/areas'
 import type { DivisionOption, Scope, ScopeCode } from '@/shared/review/scope-picker'
 import { NAME_MAX } from './editor/editor-model'
-import { principleRoutes } from './principle-routes'
+import { routes } from '@/shared/lib/routes'
 
 type Writable = { common: boolean; divisions: ScopeCode[] }
 
@@ -51,7 +51,7 @@ export function NewPrincipleForm({
         api.POST('/api/v1/principles', { body: { area, name: name.trim(), scope } }),
       )
       setState('success')
-      router.push(principleRoutes.edit(code))
+      router.push(routes.principles.edit(code))
     } catch (cause) {
       setState('idle')
       setError(problem(cause))

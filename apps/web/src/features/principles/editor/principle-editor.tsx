@@ -18,7 +18,6 @@ import { type DivisionOption, ScopePicker, type ScopeCode } from '@/shared/revie
 import { useAutosave } from '@/shared/review/use-autosave'
 import { LEGACY_FIELDS } from '../body/body-model'
 import { LegacyBadge } from '../body/legacy-body'
-import { principleRoutes } from '../principle-routes'
 import { SECTION_KEYS, V1_FIELD_OF } from '../principle-sections'
 import { isFilled, REQUIRED, SECTION_OF_FIELD } from './actionable-draft'
 import { ActionableFields } from './actionable-fields'
@@ -34,7 +33,8 @@ import {
   scopeIsValid,
 } from './editor-model'
 import { RelatedPicker } from './related-picker'
-import { SaveIndicator } from './save-indicator'
+import { SaveIndicator } from '@/shared/review/save-indicator'
+import { routes } from '@/shared/lib/routes'
 
 type Version = Schemas['PrincipleVersionDto']
 
@@ -155,7 +155,7 @@ export function PrincipleEditor({
       <div className="sticky top-16 z-10 flex flex-wrap items-center gap-3 border-b bg-background/90 py-3 backdrop-blur">
         <span className="font-mono text-sm font-bold text-brand">{version.citation}</span>
         <StatusBadge status={version.status} />
-        <SaveIndicator state={state} />
+        <SaveIndicator area="principles" state={state} />
         {actionable ? (
           <span className="inline-flex items-center gap-2 text-xs font-bold text-muted">
             <span
@@ -186,7 +186,7 @@ export function PrincipleEditor({
               divisionNames={Object.fromEntries(divisions.map((d) => [d.code, d.name]))}
               beforeOpen={flush}
               onInvalid={showErrors}
-              onDone={() => router.push(principleRoutes.detail(version.code, version.versionNo))}
+              onDone={() => router.push(routes.principles.detail(version.code, version.versionNo))}
             />
           ) : null}
         </span>

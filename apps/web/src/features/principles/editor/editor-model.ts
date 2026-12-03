@@ -1,6 +1,6 @@
 import type { Schemas } from '@tig/api-client'
 import type { Scope } from '@/shared/review/scope-picker'
-import { isScopeCode } from '../principle-filters'
+import { isScopeCode } from '@/shared/lib/divisions'
 import { type SectionKey, v2Texts } from '../principle-sections'
 import type { ActionableDraft } from './actionable-draft'
 

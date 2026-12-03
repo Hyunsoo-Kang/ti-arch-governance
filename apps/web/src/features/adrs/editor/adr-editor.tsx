@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import type { DivisionCode } from '@/shared/lib/divisions'
 import { routes } from '@/shared/lib/routes'
 import { ConflictDialog } from '@/shared/review/conflict-dialog'
 import { MarkdownField } from '@/shared/review/markdown-field'
@@ -29,7 +30,7 @@ import { FieldErrorList, Problems } from './editor-chrome'
 import { TechnologiesField } from './technologies-field'
 import { useAdrDraft } from './use-adr-draft'
 
-type SystemDivision = { code: 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'; name: string }
+type SystemDivision = { code: DivisionCode; name: string }
 
 const CONSEQUENCE_TONE = { positive: 'positive', negative: 'negative', risks: 'risk' } as const
 

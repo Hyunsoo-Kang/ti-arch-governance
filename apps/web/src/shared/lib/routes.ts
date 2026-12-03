@@ -22,11 +22,16 @@ export const routes = {
   signup: () => '/signup',
 
   principles: {
-    list: () => '/principles',
+    list: (query?: Query) => withQuery('/principles', query),
     create: () => '/principles/new',
-    catalog: () => '/principles/catalog',
+    catalog: (query?: Query) => withQuery('/principles/catalog', query),
+    catalogOrder: () => '/principles/catalog/order',
+    catalogPrint: (division?: string) => withQuery('/principles/catalog/print', { division }),
     detail: (code: string, versionNo?: number | string | null) => versioned(`/principles/${code}`, versionNo),
     version: (code: string, versionNo: number | string) => `/principles/${code}/v/${versionNo}`,
+    edit: (code: string, versionNo?: number) => versioned(`/principles/${code}/edit`, versionNo),
+    compare: (code: string, query?: Query) => compare(`/principles/${code}`, query),
+    print: (code: string) => `/principles/${code}/print`,
   },
 
   baselines: {
@@ -43,7 +48,7 @@ export const routes = {
 
   adrs: {
     list: (query?: Query) => withQuery('/adrs', query),
-    create: () => '/adrs/new',
+    create: (query?: Query) => withQuery('/adrs/new', query),
     timeline: () => '/adrs/timeline',
     detail: (code: string, versionNo?: number | string | null) => versioned(`/adrs/${code}`, versionNo),
     edit: (code: string, versionNo?: number) => versioned(`/adrs/${code}/edit`, versionNo),
@@ -62,8 +67,8 @@ export const routes = {
 
   reviews: {
     list: () => '/reviews',
-    create: (system?: Named) =>
-      system ? withQuery('/reviews/new', { systemId: system.id, systemName: system.name }) : '/reviews/new',
+    create: (system?: Named, project?: string) =>
+      withQuery('/reviews/new', { project, systemId: system?.id, systemName: system?.name }),
     detail: (code: string) => `/reviews/${code}`,
     version: (code: string, versionNo: number | string) => `/reviews/${code}/v/${versionNo}`,
     edit: (code: string, versionNo?: number) => versioned(`/reviews/${code}/edit`, versionNo),
@@ -93,7 +98,9 @@ export const routes = {
 
   advisor: {
     list: () => '/advisor',
-    create: () => '/advisor/new',
+    create: (project?: string) => withQuery('/advisor/new', { project }),
+    detail: (id: string) => `/advisor/${id}`,
+    attachmentDownload: (id: string) => `/api/v1/advisor/attachments/${id}/download`,
   },
 
   projects: {

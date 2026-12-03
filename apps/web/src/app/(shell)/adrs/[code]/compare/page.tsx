@@ -6,6 +6,7 @@ import { VersionDiff } from '@/shared/review/version-diff'
 import type { Schemas } from '@tig/api-client'
 import { serverApi } from '@/shared/lib/api/server'
 import { cn } from '@/shared/lib/cn'
+import { scopeLabelOf } from '@/shared/lib/divisions'
 import { routes } from '@/shared/lib/routes'
 
 export default async function AdrComparePage({
@@ -40,8 +41,7 @@ export default async function AdrComparePage({
   if (!left || !right) notFound()
   const names = Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name]))
   type Version = Schemas['AdrVersionDto']
-  const scopeText = (v: Version) =>
-    v.scope.kind === 'common' ? t('list.common') : (v.scope.codes ?? []).map((c) => names[c] ?? c).join(', ')
+  const scopeText = (v: Version) => scopeLabelOf(v.scope, names, t('list.common'), ', ')
   const optionLabels = { pros: t('detail.pros'), cons: t('detail.cons'), chosen: t('detail.chosen') }
   const consequenceLabels = {
     positive: t('editor.consequences.positive'),

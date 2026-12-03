@@ -9,6 +9,7 @@ import { ApiError } from '@/shared/lib/api/problem'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import type { DivisionCode } from '@/shared/lib/divisions'
 import { Button } from '@/shared/ui/button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
@@ -17,8 +18,6 @@ export interface SystemRef {
   id: string
   name: string
 }
-
-type DivisionCode = 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'
 
 /** `divisions`는 등록할 때 고를 수 있는 소속 부문(사용자 권한 범위)이다 */
 export function SystemCombobox({

@@ -1,6 +1,6 @@
 import 'server-only'
-import { isScopeCode } from '@/features/principles/principle-filters'
-import type { DivisionOption, ScopeCode } from '@/shared/review/scope-picker'
+import type { DivisionOption } from '@/shared/review/scope-picker'
+import { isScopeCode, type ScopeCode } from '@/shared/lib/divisions'
 import { serverApi } from '@/shared/lib/api/server'
 import { getMe } from '../me'
 import type { Area } from '@/shared/lib/areas'

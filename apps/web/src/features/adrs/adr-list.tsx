@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { formatRelative } from '@/shared/lib/datetime'
+import { scopeLabelOf } from '@/shared/lib/divisions'
 import { routes } from '@/shared/lib/routes'
 import { Alert } from '@/shared/ui/field'
 import { FilterSelect } from '@/shared/ui/filter-select'
@@ -197,10 +198,7 @@ export function AdrList({
                   </Link>
                   <span className="mt-0.5 block truncate text-xs text-muted">
                     <span className="font-mono sm:hidden">{item.code} · </span>
-                    {item.architectArea} ·{' '}
-                    {item.scope.kind === 'common'
-                      ? t('common')
-                      : (item.scope.codes ?? []).map((c) => divisionName[c] ?? c).join(', ')}
+                    {item.architectArea} · {scopeLabelOf(item.scope, divisionName, t('common'), ', ')}
                     {item.project ? ` · ${item.project.name}` : ''}
                     {item.technologies.length > 0
                       ? ` · ${item.technologies.map((x) => x.name).join(', ')}`

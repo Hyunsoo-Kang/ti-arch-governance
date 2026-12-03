@@ -1,7 +1,7 @@
-import { isScopeCode } from '@/features/principles/principle-filters'
 import { PrintLayout } from '@/features/principles/print-layout'
 import { serverApi } from '@/shared/lib/api/server'
 import { firstParam } from '@/shared/lib/search-params'
+import { isScopeCode } from '@/shared/lib/divisions'
 
 export default async function CatalogPrintPage({
   searchParams,

@@ -3,11 +3,11 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { filtersFrom } from '@/features/principles/principle-filters'
 import { PrincipleList } from '@/features/principles/list/principle-list'
-import { principleRoutes } from '@/features/principles/principle-routes'
-import { Button } from '@/shared/ui/button'
+import { Button, heroButtonClass } from '@/shared/ui/button'
 import { AdminHeading } from '../admin/admin-heading'
 import { principleOptions } from './principle-options'
 import { HERO } from '@/shared/ui/hero-images'
+import { routes } from '@/shared/lib/routes'
 
 export default async function PrinciplesPage({
   searchParams,
@@ -28,19 +28,15 @@ export default async function PrinciplesPage({
         lead={t('lead')}
         action={
           <div className="flex gap-2">
-            <Button
-              asChild
-              variant="outline"
-              className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
-            >
-              <Link href={principleRoutes.catalog()}>
+            <Button asChild variant="outline" className={heroButtonClass}>
+              <Link href={routes.principles.catalog()}>
                 <BookOpenText aria-hidden strokeWidth={1.75} className="size-4" />
                 {t('catalog')}
               </Link>
             </Button>
             {me.permissions.includes('principle.create') ? (
               <Button asChild className="rounded-full">
-                <Link href={principleRoutes.create()}>
+                <Link href={routes.principles.create()}>
                   <Plus aria-hidden strokeWidth={2} className="size-4" />
                   {t('new')}
                 </Link>

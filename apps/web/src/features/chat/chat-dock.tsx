@@ -10,6 +10,7 @@ import { contextFromPath } from './context-from-path'
 import { MAX_CONTEXT_CHIPS } from './limits'
 import { useHereContext } from './queries'
 import { type ContextChip, useChatStream } from './use-chat-stream'
+import { routes } from '@/shared/lib/routes'
 
 const sameChip = (a: ContextChip, b: { kind: string; ref: string }) => a.kind === b.kind && a.ref === b.ref
 
@@ -98,13 +99,13 @@ export function ChatDock() {
             key: 'new',
             label: t('menu.newAdvice'),
             icon: <FilePlus2 className="size-5" />,
-            onSelect: () => router.push('/advisor/new'),
+            onSelect: () => router.push(routes.advisor.create()),
           },
           {
             key: 'history',
             label: t('menu.history'),
             icon: <History className="size-5" />,
-            onSelect: () => router.push('/advisor'),
+            onSelect: () => router.push(routes.advisor.list()),
           },
         ]}
       />

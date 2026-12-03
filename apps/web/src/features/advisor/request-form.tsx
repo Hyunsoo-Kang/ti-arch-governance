@@ -18,11 +18,11 @@ import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
 import { AttachmentPicker, needsConsent, type PickedAttachment } from './attachment-picker'
-import { advisorRoutes } from './advisor-routes'
 import { REQUIREMENT_MAX } from './advisor-constants'
 import { advisorQueries } from './queries'
 import type { DivisionOption } from './types'
 import { UsageMeter } from './usage-meter'
+import { routes } from '@/shared/lib/routes'
 
 const AUTO = '__auto__'
 
@@ -81,7 +81,7 @@ export function RequestForm({
         }),
       )
       setState('success')
-      router.push(advisorRoutes.request(created.id))
+      router.push(routes.advisor.detail(created.id))
     } catch (cause) {
       setState('idle')
       setError(problem(cause))

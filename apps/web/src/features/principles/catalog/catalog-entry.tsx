@@ -12,8 +12,8 @@ import { NeedsReviewBadge } from '@/shared/ui/status-badge'
 import { ActionableCompact, catalogColumn } from '../body/actionable-compact'
 import { LegacyBadge } from '../body/legacy-body'
 import { AreaBadge, linksIn, ScopeChips } from '../principle-marks'
-import { principleRoutes } from '../principle-routes'
 import { type CatalogEntry, twoDigits } from './catalog-model'
+import { routes } from '@/shared/lib/routes'
 
 const DETAIL_FIELDS = ['rationale', 'implications'] as const
 const FIELD_ICONS = { rationale: Scale, implications: Lightbulb } as const
@@ -131,20 +131,20 @@ function Jumps({ entry, area, canExport }: { entry: CatalogEntry; area: Area; ca
   return (
     <ul aria-label={t('related')} className="ml-auto flex flex-wrap items-center gap-0.5">
       <li>
-        <Link href={principleRoutes.detail(entry.code)} className={jump}>
+        <Link href={routes.principles.detail(entry.code)} className={jump}>
           {t('open')}
           <ArrowUpRight aria-hidden className={jumpArrow} />
         </Link>
       </li>
       <li>
-        <Link href={principleRoutes.listOf({ area })} className={jump}>
+        <Link href={routes.principles.list({ area })} className={jump}>
           {t('sameArea')}
           <ArrowUpRight aria-hidden className={jumpArrow} />
         </Link>
       </li>
       {canExport ? (
         <li>
-          <Link href={principleRoutes.print(entry.code)} className={jump}>
+          <Link href={routes.principles.print(entry.code)} className={jump}>
             <Printer aria-hidden strokeWidth={1.75} className="size-3.5 text-muted" />
             {t('printOne')}
           </Link>

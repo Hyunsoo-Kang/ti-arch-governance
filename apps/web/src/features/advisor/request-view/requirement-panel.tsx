@@ -3,8 +3,8 @@
 import type { Schemas } from '@tig/api-client'
 import { ChevronDown, Download, EyeOff, FileText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { advisorRoutes } from '../advisor-routes'
 import { fileSize } from './file-size'
+import { routes } from '@/shared/lib/routes'
 
 /** 보낸 요구사항(가림 처리 원문)과 첨부. 진행·확인 화면에서는 펼친 채, 결과 화면에서는 접힌 채 시작한다 */
 export function Requirement({
@@ -47,7 +47,7 @@ export function Requirement({
             {request.attachments.map((a) => (
               <li key={a.id}>
                 <a
-                  href={advisorRoutes.attachmentDownload(a.id)}
+                  href={routes.advisor.attachmentDownload(a.id)}
                   className="group/file flex items-center gap-3 rounded-xl bg-background px-3 py-2 text-sm font-bold text-foreground transition-colors hover:bg-surface-2"
                 >
                   <span

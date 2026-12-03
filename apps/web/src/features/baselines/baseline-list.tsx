@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { formatRelative } from '@/shared/lib/datetime'
+import { scopeLabelOf } from '@/shared/lib/divisions'
 import { Alert } from '@/shared/ui/field'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { ListFooter } from '@/shared/ui/list-footer'
@@ -195,9 +196,7 @@ export function BaselineList({
                   ) : null}
                 </td>
                 <td className="hidden truncate px-4 py-3 text-muted md:table-cell">
-                  {item.scope.kind === 'common'
-                    ? t('common')
-                    : (item.scope.codes ?? []).map((c) => divisionName[c] ?? c).join(', ')}
+                  {scopeLabelOf(item.scope, divisionName, t('common'), ', ')}
                 </td>
                 <td className="hidden px-4 py-3 text-right text-muted tabular-nums md:table-cell">
                   {item.itemCount}

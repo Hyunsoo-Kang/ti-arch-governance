@@ -10,8 +10,7 @@ import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { Segment } from '@/shared/ui/segment'
 import type { ScopeCode } from '../principle-filters'
 import { AREA_STYLE } from '../principle-marks'
-import { principleRoutes } from '../principle-routes'
-import { scopeText } from '../principle-scope'
+import { scopeLabelOf } from '@/shared/lib/divisions'
 import { useCatalog, useCategoriesByCode } from '../queries'
 import { CatalogEntryView } from './catalog-entry'
 import {
@@ -25,6 +24,7 @@ import {
 import { CatalogPager } from './catalog-pager'
 import { CatalogToc } from './catalog-toc'
 import { useArrowPaging } from './use-arrow-paging'
+import { routes } from '@/shared/lib/routes'
 
 export function CatalogReader({
   initial,
@@ -60,7 +60,7 @@ export function CatalogReader({
   const paneRef = useRef<HTMLDivElement>(null)
 
   const names = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
-  const scopeOf = (scope: CatalogEntry['scope']) => scopeText(scope, names, tf('scope.common'))
+  const scopeOf = (scope: CatalogEntry['scope']) => scopeLabelOf(scope, names, tf('scope.common'))
 
   const all = allOf(area)
   // 카탈로그 번호는 검색과 무관하게 영역 안 순서로 고정(인용·인쇄본 번호와 같다)
@@ -80,7 +80,7 @@ export function CatalogReader({
     window.history.replaceState(
       null,
       '',
-      principleRoutes.catalogOf({ division: division !== 'all' ? division : undefined, p: selected?.code }),
+      routes.principles.catalog({ division: division !== 'all' ? division : undefined, p: selected?.code }),
     )
   }, [division, selected])
 

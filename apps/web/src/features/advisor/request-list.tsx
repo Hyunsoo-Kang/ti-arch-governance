@@ -15,10 +15,10 @@ import { ListFooter } from '@/shared/ui/list-footer'
 import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
-import { advisorRoutes } from './advisor-routes'
 import { advisorQueries, type RequestListQuery } from './queries'
 import { type AiRequestStatus, isRunning } from './request-status'
 import { UsageMeter } from './usage-meter'
+import { routes } from '@/shared/lib/routes'
 
 const STATUSES = ['all', 'completed', 'awaiting_scope', 'researching', 'failed'] as const
 const FEEDBACK = ['all', 'helpful', 'not_helpful', 'none'] as const
@@ -132,7 +132,7 @@ export function RequestList() {
             <UsageMeter className="w-44" used={list.data.todayUsed} limit={list.data.dailyLimit} />
           ) : null}
           <Button asChild className="rounded-full">
-            <Link href={advisorRoutes.create()}>
+            <Link href={routes.advisor.create()}>
               <Plus aria-hidden className="size-4" />
               {t('new')}
             </Link>
@@ -184,7 +184,7 @@ export function RequestList() {
                 <td className="hidden px-4 py-2 font-mono text-xs text-muted sm:table-cell">{r.displayId}</td>
                 <td className="px-4 py-2">
                   <Link
-                    href={advisorRoutes.request(r.id)}
+                    href={routes.advisor.detail(r.id)}
                     className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
                   >
                     {r.excerpt || t('noText')}

@@ -3,8 +3,8 @@ import { Bot, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { formatKstDate } from '@/shared/lib/datetime'
+import { routes } from '@/shared/lib/routes'
 import { SectionHead, stagger } from '@/shared/ui/record'
-import { projectRoutes } from '../project-routes'
 import { EMPTY_TEXT } from './detail-styles'
 
 export function AiSection({ ai }: { ai: Schemas['ProjectAiDto'] }) {
@@ -24,7 +24,7 @@ export function AiSection({ ai }: { ai: Schemas['ProjectAiDto'] }) {
           {ai.items.map((r) => (
             <li key={r.id} className="flex min-w-0 items-center gap-3 text-sm">
               <Sparkles aria-hidden className="size-3.5 shrink-0 text-primary" />
-              <Link href={projectRoutes.advice(r.id)} className="min-w-0 flex-1 truncate hover:text-primary">
+              <Link href={routes.advisor.detail(r.id)} className="min-w-0 flex-1 truncate hover:text-primary">
                 {r.summary || t(`aiKind.${r.kind}`)}
               </Link>
               <span className="shrink-0 text-xs text-muted">{t(`aiKind.${r.kind}`)}</span>

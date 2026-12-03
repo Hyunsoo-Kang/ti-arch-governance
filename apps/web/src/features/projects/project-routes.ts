@@ -1,5 +1,5 @@
 import type { Schemas } from '@tig/api-client'
-import { routes, withQuery } from '@/shared/lib/routes'
+import { routes } from '@/shared/lib/routes'
 
 type Project = Pick<Schemas['ProjectDto'], 'division' | 'code'>
 type Signal = Schemas['HealthSignalDto']
@@ -8,19 +8,7 @@ export const projectKeyOf = (project: Project) => `${project.division}/${project
 
 const leadingCode = (ref: string) => ref.split(' ')[0] ?? ref
 
-export const projectRoutes = {
-  decisions: (project: Project) => routes.adrs.list({ project: projectKeyOf(project), includeRetired: true }),
-  newAdr: (project: Project) => withQuery('/adrs/new', { project: projectKeyOf(project) }),
-  newReview: (project: Project, system?: { id: string; name: string }) =>
-    withQuery('/reviews/new', {
-      project: projectKeyOf(project),
-      systemId: system?.id,
-      systemName: system?.name,
-    }),
-  newAdvice: (project: Project) => withQuery('/advisor/new', { project: projectKeyOf(project) }),
-  advice: (id: string) => `/advisor/${id}`,
-  baselineOfCitation: (citation: string) => routes.baselines.detail(citation.split('@')[0] ?? citation),
-}
+export const baselineCodeOf = (citation: string) => citation.split('@')[0] ?? citation
 
 export function signalRefHref(signal: Signal, ref: string): string | null {
   switch (signal.key) {

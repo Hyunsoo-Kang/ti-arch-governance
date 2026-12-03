@@ -1,8 +1,7 @@
 import type { Schemas } from '@tig/api-client'
 import { describe, expect, it } from 'vitest'
-import { projectRoutes, signalRefHref } from './project-routes'
+import { baselineCodeOf, signalRefHref } from './project-routes'
 
-const project = { division: 'FIN', code: 'NGB' } as const
 const signal = (key: Schemas['ProjectSignalKey']): Schemas['HealthSignalDto'] => ({
   key,
   level: 'risk',
@@ -21,13 +20,9 @@ describe('signalRefHref', () => {
   })
 })
 
-describe('projectRoutes', () => {
-  it('carries the project key into create links', () => {
-    expect(projectRoutes.decisions(project)).toBe('/adrs?project=FIN%2FNGB&includeRetired=true')
-    expect(projectRoutes.newReview(project, { id: 's1', name: '정산' })).toBe(
-      `/reviews/new?project=FIN%2FNGB&systemId=s1&systemName=${encodeURIComponent('정산')}`,
-    )
-    expect(projectRoutes.newReview(project)).toBe('/reviews/new?project=FIN%2FNGB')
-    expect(projectRoutes.baselineOfCitation('BSL-0002@v3 [Java]')).toBe('/baselines/BSL-0002')
+describe('baselineCodeOf', () => {
+  it('reads the baseline code out of a citation', () => {
+    expect(baselineCodeOf('BSL-0002@v3 [Java]')).toBe('BSL-0002')
+    expect(baselineCodeOf('BSL-0002')).toBe('BSL-0002')
   })
 })

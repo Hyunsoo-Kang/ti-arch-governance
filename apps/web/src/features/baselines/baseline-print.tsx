@@ -10,14 +10,14 @@ import { Markdown } from '@/shared/ui/markdown/markdown'
 import { PrintSheet, PrintStatus, usePrintLoad } from '@/shared/ui/print-sheet'
 import { LEVELS } from './level-badge'
 import type { Area } from '@/shared/lib/areas'
+import type { ScopeCode } from '@/shared/lib/divisions'
 
 type Result = Schemas['BaselineExportResultDto']
 type Radar = Schemas['RadarDto']
 type Version = Schemas['BaselineVersionDto']
-type Division = 'FIN' | 'AIR' | 'LOG' | 'MOB'
 
 type PrintTarget =
-  { kind: 'radar'; area?: Area; division?: Division } | { kind: 'baseline'; code: string; versionNo: number }
+  { kind: 'radar'; area?: Area; division?: ScopeCode } | { kind: 'baseline'; code: string; versionNo: number }
 
 /** 서버에 반출 기록을 남긴 뒤에만 내용을 그리고 워터마크를 찍는다 */
 export function BaselinePrint({

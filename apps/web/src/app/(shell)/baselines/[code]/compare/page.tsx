@@ -5,6 +5,7 @@ import { BaselineItemDiff } from '@/features/baselines/baseline-diff'
 import { VersionDiff } from '@/shared/review/version-diff'
 import { serverApi } from '@/shared/lib/api/server'
 import { cn } from '@/shared/lib/cn'
+import { scopeLabelOf } from '@/shared/lib/divisions'
 import { routes } from '@/shared/lib/routes'
 
 export default async function BaselineComparePage({
@@ -38,10 +39,7 @@ export default async function BaselineComparePage({
   const [{ data: left }, { data: right }] = await Promise.all([load(a), load(b)])
   if (!left || !right) notFound()
   const names = Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name]))
-  const scopeText = (v: typeof left) =>
-    v.scope.kind === 'common'
-      ? t('editor.scope.common')
-      : (v.scope.codes ?? []).map((c) => names[c] ?? c).join(', ')
+  const scopeText = (v: typeof left) => scopeLabelOf(v.scope, names, t('editor.scope.common'), ', ')
   const fields = [
     { key: 'name', label: t('editor.name'), before: left.name, after: right.name },
     {

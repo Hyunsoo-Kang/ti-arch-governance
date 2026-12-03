@@ -21,7 +21,7 @@ import {
   type PracticeKind,
 } from './body/body-model'
 import type { ScopeCode } from './principle-filters'
-import { scopeText } from './principle-scope'
+import { scopeLabelOf } from '@/shared/lib/divisions'
 const AREA_OF = /^PRN-(AA|TA|DA)-/
 
 export function PrintLayout({
@@ -88,7 +88,7 @@ export function PrintLayout({
             {entries.map((entry, i) => (
               <article key={entry.code} className="break-inside-avoid">
                 <p className="font-mono text-xs text-[#476996]">
-                  {entry.citation} · {scopeText(entry.scope, divisionNames, tp('editor.scope.common'))}
+                  {entry.citation} · {scopeLabelOf(entry.scope, divisionNames, tp('editor.scope.common'))}
                 </p>
                 <h3 className="mt-1 text-xl font-black">
                   {code ? entry.name : tp('catalog.numbered', { n: i + 1, name: entry.name })}

@@ -10,7 +10,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
-import { Button } from '@/shared/ui/button'
+import { Button, heroButtonClass } from '@/shared/ui/button'
 import { Alert, Field, Input } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SkeletonList } from '@/shared/ui/skeleton'
@@ -64,11 +64,7 @@ export function AdhocAssessmentButton({ systemId, canCreate }: { systemId: strin
     >
       <Dialog.Trigger asChild>
         {/* 이미지 머리 위에 놓이므로 다른 머리 동작과 같은 유리 단추로 그린다 */}
-        <Button
-          variant="outline"
-          size="toolbar"
-          className="rounded-full border-white/30 bg-white/10 whitespace-nowrap text-white backdrop-blur hover:bg-white/20"
-        >
+        <Button variant="outline" size="toolbar" className={cn(heroButtonClass, 'whitespace-nowrap')}>
           <ClipboardPlus aria-hidden className="size-4" />
           {t('button')}
         </Button>

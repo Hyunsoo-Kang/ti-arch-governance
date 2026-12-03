@@ -11,7 +11,7 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
-import { advisorRoutes } from '../advisor-routes'
+import { routes } from '@/shared/lib/routes'
 
 /** 다시 생성: 같은 요구사항으로 새 권고를 만들고 그 화면으로 간다 */
 function useRegenerate(id: string) {
@@ -23,7 +23,7 @@ function useRegenerate(id: string) {
     setBusy(true)
     setError(null)
     void unwrap(api.POST('/api/v1/advisor/requests/{id}/regenerate', { params: { path: { id } } }))
-      .then((created) => router.push(advisorRoutes.request(created.id)))
+      .then((created) => router.push(routes.advisor.detail(created.id)))
       .catch((cause: unknown) => {
         setBusy(false)
         setError(problem(cause))

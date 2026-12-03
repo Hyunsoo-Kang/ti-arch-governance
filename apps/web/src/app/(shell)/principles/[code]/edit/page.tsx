@@ -3,12 +3,12 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { PrincipleEditor } from '@/features/principles/editor/principle-editor'
-import { principleRoutes } from '@/features/principles/principle-routes'
 import { serverApi } from '@/shared/lib/api/server'
-import { Button } from '@/shared/ui/button'
+import { Button, heroButtonClass } from '@/shared/ui/button'
 import { AdminHeading } from '../../../admin/admin-heading'
 import { principleOptions } from '../../principle-options'
 import { HERO } from '@/shared/ui/hero-images'
+import { routes } from '@/shared/lib/routes'
 
 export default async function EditPrinciplePage({
   params,
@@ -40,12 +40,8 @@ export default async function EditPrinciplePage({
         title={version.name || t('untitled')}
         lead={t('pageLead')}
         action={
-          <Button
-            asChild
-            variant="outline"
-            className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
-          >
-            <Link href={principleRoutes.detail(code, version.versionNo)}>
+          <Button asChild variant="outline" className={heroButtonClass}>
+            <Link href={routes.principles.detail(code, version.versionNo)}>
               {t('toDetail')}
               <ArrowUpRight aria-hidden strokeWidth={1.75} className="size-4" />
             </Link>

@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { principleRoutes } from '@/features/principles/principle-routes'
+import { routes } from '@/shared/lib/routes'
 
 export default async function PrincipleVersionPage({
   params,
@@ -7,5 +7,5 @@ export default async function PrincipleVersionPage({
   params: Promise<{ code: string; versionNo: string }>
 }) {
   const { code, versionNo } = await params
-  redirect(principleRoutes.detail(encodeURIComponent(code), encodeURIComponent(versionNo)))
+  redirect(routes.principles.detail(encodeURIComponent(code), encodeURIComponent(versionNo)))
 }

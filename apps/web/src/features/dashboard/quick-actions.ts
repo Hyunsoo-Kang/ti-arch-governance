@@ -12,7 +12,7 @@ export interface QuickAction {
 export function quickActions(permissions: readonly string[], ai: boolean): QuickAction[] {
   const can = (p: string) => permissions.includes(p)
   const all: (QuickAction | false)[] = [
-    ai && { href: '/advisor/new', label: 'advisorNew' },
+    ai && { href: routes.advisor.create(), label: 'advisorNew' },
     can('principle.create') && { href: routes.principles.create(), label: 'newPrinciple' },
     can('baseline.create') && { href: routes.baselines.create(), label: 'newBaseline' },
     (can('adr.create') || can('adr.propose')) && { href: routes.adrs.create(), label: 'newAdr' },

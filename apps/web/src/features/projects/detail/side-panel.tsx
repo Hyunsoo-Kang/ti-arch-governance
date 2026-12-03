@@ -7,7 +7,7 @@ import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
 import { UserRef } from '@/shared/ui/user-ref'
 import { PeriodBar, ProjectPeriod } from '../project-parts'
-import { projectKeyOf, projectRoutes } from '../project-routes'
+import { projectKeyOf } from '../project-routes'
 import { SIDE_PANEL } from './detail-styles'
 
 type Project = Schemas['ProjectDto']
@@ -160,18 +160,21 @@ function QuickPanel({
       </h2>
       <div className="flex flex-col gap-1.5">
         {canCreateAdr ? (
-          <Link href={projectRoutes.newAdr(project)} className={QUICK_ACTION}>
+          <Link href={routes.adrs.create({ project: projectKeyOf(project) })} className={QUICK_ACTION}>
             <Plus aria-hidden className="size-4 text-primary" />
             {t('newAdr')}
           </Link>
         ) : null}
         {canCreateReview ? (
-          <Link href={projectRoutes.newReview(project, project.systems[0])} className={QUICK_ACTION}>
+          <Link
+            href={routes.reviews.create(project.systems[0], projectKeyOf(project))}
+            className={QUICK_ACTION}
+          >
             <ClipboardCheck aria-hidden className="size-4 text-primary" />
             {t('newReview')}
           </Link>
         ) : null}
-        <Link href={projectRoutes.newAdvice(project)} className={QUICK_ACTION}>
+        <Link href={routes.advisor.create(projectKeyOf(project))} className={QUICK_ACTION}>
           <Sparkles aria-hidden className="size-4 text-primary" />
           {t('newAdvice')}
         </Link>

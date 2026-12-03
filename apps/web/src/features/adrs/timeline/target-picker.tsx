@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { type CSSProperties, useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
+import type { DivisionCode } from '@/shared/lib/divisions'
 import DynamicText from '@/shared/ui/motion/dynamic-text'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { SystemCombobox } from '@/shared/ui/system-combobox'
@@ -11,7 +12,7 @@ import { type CategoryOption, TechnologyCombobox } from '@/shared/ui/technology-
 import { adrQueries } from '../queries'
 import { TARGET_KINDS, type TargetKind, type TimelineTarget, topRefs } from './timeline-model'
 
-export type SystemDivision = { code: 'COMMON' | 'FIN' | 'AIR' | 'LOG' | 'MOB'; name: string }
+export type SystemDivision = { code: DivisionCode; name: string }
 
 const SUGGESTIONS = 8
 const ROTATE_MS = 2000

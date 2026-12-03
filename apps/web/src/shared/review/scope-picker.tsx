@@ -1,11 +1,11 @@
 'use client'
 
-import type { Schemas } from '@tig/api-client'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
+import type { ScopeCode } from '@/shared/lib/divisions'
 import type { ReviewArea } from './review-area'
 
-export type ScopeCode = NonNullable<Schemas['PrincipleScopeDto']['codes']>[number]
+export type { ScopeCode }
 export type Scope = { kind: 'common' } | { kind: 'divisions'; codes: ScopeCode[] }
 export interface DivisionOption {
   code: ScopeCode

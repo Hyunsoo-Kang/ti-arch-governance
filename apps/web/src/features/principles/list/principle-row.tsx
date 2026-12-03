@@ -8,8 +8,8 @@ import type { CSSProperties } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime, formatRelative } from '@/shared/lib/datetime'
 import { AreaBadge, ScopeChips, StatusMark } from '../principle-marks'
-import { principleRoutes } from '../principle-routes'
 import { type Density, ROW_CLASS } from './density'
+import { routes } from '@/shared/lib/routes'
 
 type Item = Schemas['PrinciplePageDto']['items'][number]
 
@@ -63,7 +63,7 @@ export function PrincipleRow({
             ) : null}
           </span>
           <Link
-            href={principleRoutes.detail(item.code)}
+            href={routes.principles.detail(item.code)}
             className="block min-w-0 truncate text-sm font-semibold text-foreground after:absolute after:inset-0 hover:text-link focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
           >
             {item.name}
@@ -102,7 +102,7 @@ export function PrincipleRow({
           </button>
           {inCatalog ? (
             <Link
-              href={principleRoutes.catalogOf({ p: item.code })}
+              href={routes.principles.catalog({ p: item.code })}
               aria-label={t('actions.catalog', { code: item.code })}
               title={t('actions.catalog', { code: item.code })}
               className={actionClass}
@@ -112,7 +112,7 @@ export function PrincipleRow({
           ) : null}
           {item.versionNo > 1 ? (
             <Link
-              href={principleRoutes.compare(item.code)}
+              href={routes.principles.compare(item.code)}
               aria-label={t('actions.compare', { code: item.code })}
               title={t('actions.compare', { code: item.code })}
               className={actionClass}

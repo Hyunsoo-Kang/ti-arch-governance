@@ -7,8 +7,7 @@ import { CommentThread } from '@/features/comments/comment-thread'
 import { GroundJudgmentsPanel } from '@/features/compliance/ground-judgments-panel'
 import { ActionableBody } from '@/features/principles/body/actionable-body'
 import { LegacyBody } from '@/features/principles/body/legacy-body'
-import { principleRoutes } from '@/features/principles/principle-routes'
-import { scopeText } from '@/features/principles/principle-scope'
+import { scopeLabelOf } from '@/shared/lib/divisions'
 import { isActionable } from '@/features/principles/principle-sections'
 import { DeprecateDialog, ReviseButton } from '@/shared/review/lifecycle-actions'
 import { MetadataEditor } from '@/shared/review/metadata-editor'
@@ -17,11 +16,12 @@ import { ReviewPanel } from '@/shared/review/review-panel'
 import { serverApi } from '@/shared/lib/api/server'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDate } from '@/shared/lib/datetime'
-import { Button } from '@/shared/ui/button'
+import { Button, heroButtonClass } from '@/shared/ui/button'
 import { Citation } from '@/shared/ui/citation'
 import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
 import { HERO } from '@/shared/ui/hero-images'
+import { routes } from '@/shared/lib/routes'
 
 export default async function PrinciplePage({
   params,
@@ -54,12 +54,11 @@ export default async function PrinciplePage({
       : detail.current
   if (!version) notFound()
   const divisionNames = Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name]))
-  const scopeLabel = scopeText(version.scope, divisionNames, t('editor.scope.common'))
+  const scopeLabel = scopeLabelOf(version.scope, divisionNames, t('editor.scope.common'))
   const latestApproved = version.latestApprovedVersionNo
   const stale =
     latestApproved !== null && version.versionNo !== latestApproved && version.status === 'superseded'
 
-  const heroButton = 'rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20'
   return (
     <main>
       <AdminHeading
@@ -70,27 +69,27 @@ export default async function PrinciplePage({
         action={
           <div className="flex flex-wrap gap-2">
             {detail.versions.length > 1 ? (
-              <Button asChild variant="outline" className={heroButton}>
-                <Link href={principleRoutes.compare(code)}>
+              <Button asChild variant="outline" className={heroButtonClass}>
+                <Link href={routes.principles.compare(code)}>
                   <GitCompare aria-hidden strokeWidth={1.75} className="size-4" />
                   {t('detail.compare')}
                 </Link>
               </Button>
             ) : null}
             {version.permissions.export && version.versionNo === detail.current.versionNo ? (
-              <Button asChild variant="outline" className={heroButton}>
-                <Link href={principleRoutes.print(code)}>
+              <Button asChild variant="outline" className={heroButtonClass}>
+                <Link href={routes.principles.print(code)}>
                   <Printer aria-hidden strokeWidth={1.75} className="size-4" />
                   {t('detail.print')}
                 </Link>
               </Button>
             ) : null}
             {version.permissions.revise ? (
-              <ReviseButton code={code} className={`h-10 ${heroButton}`} />
+              <ReviseButton code={code} className={`h-10 ${heroButtonClass}`} />
             ) : null}
             {version.permissions.edit ? (
               <Button asChild className="rounded-full">
-                <Link href={principleRoutes.edit(code, version.versionNo)}>
+                <Link href={routes.principles.edit(code, version.versionNo)}>
                   <Pencil aria-hidden strokeWidth={1.75} className="size-4" />
                   {t('detail.edit')}
                 </Link>
@@ -121,7 +120,7 @@ export default async function PrinciplePage({
               >
                 {t('detail.superseded')}{' '}
                 <Link
-                  href={principleRoutes.detail(code)}
+                  href={routes.principles.detail(code)}
                   className="font-bold text-link underline-offset-4 hover:underline"
                 >
                   {t('detail.latest', { versionNo: latestApproved })}
@@ -135,7 +134,7 @@ export default async function PrinciplePage({
                   <>
                     {' '}
                     <Link
-                      href={principleRoutes.detail(detail.replacedBy)}
+                      href={routes.principles.detail(detail.replacedBy)}
                       className="font-bold text-link underline-offset-4 hover:underline"
                     >
                       {t('detail.replacedBy', { code: detail.replacedBy })}
@@ -147,7 +146,7 @@ export default async function PrinciplePage({
             {detail.openDraftVersionNo && version.versionNo !== detail.openDraftVersionNo ? (
               <p className="text-sm text-muted">
                 <Link
-                  href={principleRoutes.detail(code, detail.openDraftVersionNo)}
+                  href={routes.principles.detail(code, detail.openDraftVersionNo)}
                   className="font-bold text-link underline-offset-4 hover:underline"
                 >
                   {t('detail.openDraft', { versionNo: detail.openDraftVersionNo })}
@@ -226,7 +225,7 @@ export default async function PrinciplePage({
               {[...detail.versions].reverse().map((v) => (
                 <li key={v.versionNo} className="py-2.5">
                   <Link
-                    href={principleRoutes.detail(code, v.versionNo)}
+                    href={routes.principles.detail(code, v.versionNo)}
                     aria-current={v.versionNo === version.versionNo ? 'page' : undefined}
                     className={cn(
                       'flex flex-wrap items-center gap-2 rounded-lg text-sm hover:text-primary',

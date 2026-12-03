@@ -1,14 +1,13 @@
-import type { Schemas } from '@tig/api-client'
 import { paramReader, type SearchParams } from '@/shared/lib/search-params'
 import { AREAS as AREA_CODES } from '@/shared/lib/areas'
-import { principleRoutes } from './principle-routes'
+import { isScopeCode, type ScopeCode } from '@/shared/lib/divisions'
+import { routes } from '@/shared/lib/routes'
 
 export const AREAS = ['all', ...AREA_CODES] as const
 export const STATUSES = ['all', 'approved', 'in_review', 'draft', 'rejected'] as const
 export type AreaFilter = (typeof AREAS)[number]
 export type StatusFilter = (typeof STATUSES)[number]
-export type ScopeCode = NonNullable<Schemas['PrincipleScopeDto']['codes']>[number]
-export const SCOPE_CODES = ['FIN', 'AIR', 'LOG', 'MOB'] as const satisfies readonly ScopeCode[]
+export type { ScopeCode }
 
 export interface PrincipleFilters {
   area: AreaFilter
@@ -25,7 +24,6 @@ const oneOf =
   (value: string | undefined): value is T =>
     values.some((v) => v === value)
 
-export const isScopeCode = oneOf(SCOPE_CODES)
 const isArea = oneOf(AREAS)
 const isStatus = oneOf(STATUSES)
 
@@ -70,7 +68,7 @@ export function isFiltered(filters: PrincipleFilters): boolean {
 }
 
 export function principleListUrl(filters: PrincipleFilters): string {
-  return principleRoutes.listOf({
+  return routes.principles.list({
     area: filters.area !== 'all' ? filters.area : undefined,
     status: filters.status !== 'all' ? filters.status : undefined,
     division: filters.division !== 'all' ? filters.division : undefined,

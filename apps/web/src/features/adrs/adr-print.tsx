@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { formatKstDateTime } from '@/shared/lib/datetime'
+import { scopeLabelOf } from '@/shared/lib/divisions'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { PrintSection, PrintSheet, PrintStatus, usePrintLoad } from '@/shared/ui/print-sheet'
 
@@ -37,10 +38,7 @@ export function AdrPrint({
     at: formatKstDateTime(exported.exportedAt),
     id: exported.exportId.slice(0, 8),
   })
-  const scope =
-    version.scope.kind === 'common'
-      ? t('list.common')
-      : (version.scope.codes ?? []).map((c) => divisionNames[c] ?? c).join(' · ')
+  const scope = scopeLabelOf(version.scope, divisionNames, t('list.common'))
   const section = (title: string, body: ReactNode) => (
     <PrintSection title={title} className="break-inside-avoid">
       {body}

@@ -5,8 +5,8 @@ import { Ban, CircleAlert, Info, ListTree, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/shared/ui/button'
-import { advisorRoutes } from '../advisor-routes'
 import { Regenerate } from './regenerate'
+import { routes } from '@/shared/lib/routes'
 
 export function Failed({ request }: { request: Schemas['AiRequestDto'] }) {
   const t = useTranslations('advisor.request')
@@ -46,7 +46,7 @@ export function Failed({ request }: { request: Schemas['AiRequestDto'] }) {
       <div className="flex flex-wrap items-start gap-2">
         <Regenerate id={request.id} label={t('retry')} primary />
         <Button asChild variant="ghost" className="rounded-full">
-          <Link href={advisorRoutes.create()}>
+          <Link href={routes.advisor.create()}>
             <Plus aria-hidden className="size-4" />
             {t('newRequest')}
           </Link>
@@ -79,13 +79,13 @@ export function Canceled() {
       </div>
       <div className="flex flex-wrap gap-2">
         <Button asChild className="rounded-full">
-          <Link href={advisorRoutes.create()}>
+          <Link href={routes.advisor.create()}>
             <Plus aria-hidden className="size-4" />
             {t('newRequest')}
           </Link>
         </Button>
         <Button asChild variant="ghost" className="rounded-full">
-          <Link href={advisorRoutes.list()}>{t('backToList')}</Link>
+          <Link href={routes.advisor.list()}>{t('backToList')}</Link>
         </Button>
       </div>
     </section>
