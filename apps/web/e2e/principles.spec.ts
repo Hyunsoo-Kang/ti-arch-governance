@@ -240,7 +240,10 @@ test.describe('원칙 (002)', () => {
 
     await page.getByRole('link', { name: new RegExp(`조회 원칙 ${tag}`) }).click()
     await page.getByRole('button', { name: new RegExp(`${code}@v1`) }).click()
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${code}@v1 조회 원칙 ${tag}`)
+    // 복사는 비동기라 클립보드가 채워질 때까지 기다린다(부하가 크면 바로 읽으면 이전 값)
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(`${code}@v1 조회 원칙 ${tag}`)
     await expectNoA11yViolations(page)
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.reload()
@@ -250,8 +253,11 @@ test.describe('원칙 (002)', () => {
     await page.emulateMedia({ colorScheme: 'light' })
 
     await page.keyboard.press('ControlOrMeta+k')
+    await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.type(code)
-    await expect(page.getByRole('dialog').getByRole('option', { name: new RegExp(code) })).toBeVisible()
+    await expect(page.getByRole('dialog').getByRole('option', { name: new RegExp(code) })).toBeVisible({
+      timeout: 10_000,
+    })
     await page.keyboard.press('Escape')
   })
 
@@ -318,6 +324,11 @@ test.describe('원칙 (002)', () => {
 
     await page.getByRole('link', { name: '순서 편집' }).click()
     await page.getByRole('radio', { name: '기술 아키텍처' }).click()
+    const order = page.getByRole('list', { name: /기술 아키텍처 원칙 순서/ }).getByRole('listitem')
+    // 카탈로그 순서는 전체 공용이라, 병렬 테스트가 승인한 원칙이 둘 사이에 끼어도 맞도록 바로 위 항목과 자리를 바꿨는지 본다
+    const items = async () => (await order.allInnerTexts()).map((n) => n.replace(/^\s*\d+\s*/, ''))
+    const before = await items()
+    const above = before[before.findIndex((n) => n.includes(`카탈로그 둘째 ${tag}`)) - 1] ?? ''
     const handle = page.getByRole('button', { name: `카탈로그 둘째 ${tag} 옮기기` })
     await handle.focus()
     const saved = page.waitForResponse(
@@ -332,12 +343,9 @@ test.describe('원칙 (002)', () => {
     await expectNoA11yViolations(page)
     await page.reload()
     await page.getByRole('radio', { name: '기술 아키텍처' }).click()
-    const names = await page
-      .getByRole('list', { name: /기술 아키텍처 원칙 순서/ })
-      .getByRole('listitem')
-      .allInnerTexts()
-    const pos = (name: string) => names.findIndex((n) => n.includes(name))
-    expect(pos(`카탈로그 둘째 ${tag}`)).toBeLessThan(pos(`카탈로그 첫째 ${tag}`))
+    const after = await items()
+    const moved = after.findIndex((n) => n.includes(`카탈로그 둘째 ${tag}`))
+    expect(after[moved + 1]).toBe(above)
 
     await page.goto(`/principles/${first}/print`)
     await expect(page.getByText(/내부용 · 반출자 카탈로그관리자/).first()).toBeVisible()
