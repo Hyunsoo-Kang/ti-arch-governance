@@ -117,8 +117,8 @@ flowchart LR
 
 - `principles`는 다른 영역에 공개 서비스를 내보내지 않는다(`index.ts`가 모듈만 export). 원칙을 인용하는 쪽은 커널의 참조·조회(`ArtifactReader`)로 읽는다.
 - `advisor`는 영역 공개 서비스(요약 digest, 기준선 대조)를 **읽기 전용 도구**로 감싸 에이전트에 준다. `advisor`를 import하는 모듈은 없다.
-- 참고: import 경계와 별개로, 조회 쿼리 일부는 공용 Prisma 클라이언트로 다른 모듈 테이블을 직접 읽는다(예: `projects/application/hub-reader.ts`가
-  `artifact`·`review_gate`·`adr_technology`를, `advisor`가 `artifact`·`artifact_version`을). 린트는 코드 import만 검사하므로 이런 읽기는 리뷰로 관리한다.
+- 참고: import 경계와 별개로, 조회 쿼리 일부는 공용 Prisma 클라이언트로 다른 모듈 테이블을 직접 읽는다(예: `projects/application/hub/*.query.ts`가
+  `artifact`·`review_gate`·`adr_technology`·`ai_request`를 섹션별로, `advisor`가 `artifact`·`artifact_version`을). 린트는 코드 import만 검사하므로 이런 읽기는 리뷰로 관리한다.
   쓰기는 커널·영역 공개 서비스로만 한다 **[확인 필요: 모든 쓰기 경로를 전수 확인하지는 않음]**.
 
 ### 공개 API(`index.ts`) 주요 항목
