@@ -1,13 +1,10 @@
 'use client'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import type { Schemas } from '@tig/api-client'
 import { Route, Search } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { formatRelative } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
@@ -21,8 +18,8 @@ import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { ResultBadge, ReviewStatusBadge } from './review-badges'
 import { LIST_STATUSES, RESULTS, type ReviewFilters, urlOf } from './review-filters'
 import { StageDots } from './approval-rail'
-
-type Page = Schemas['ReviewPageDto']
+import { reviewQueries } from './queries'
+import { routes } from '@/shared/lib/routes'
 
 export function ReviewList({
   initial,
@@ -47,27 +44,9 @@ export function ReviewList({
   const { limit, rowStyle } = useFitRows(boxRef, 'reviews')
   const pageSize = limit ?? 10
   const page = useQuery({
-    queryKey: ['reviews', filters, pageSize],
+    ...reviewQueries.list(filters, pageSize),
     enabled: limit !== null,
     placeholderData: keepPreviousData,
-    queryFn: (): Promise<Page> =>
-      unwrap(
-        api.GET('/api/v1/reviews', {
-          params: {
-            query: {
-              ...(filters.status !== 'all' ? { status: filters.status } : {}),
-              ...(filters.result !== 'all' ? { result: filters.result } : {}),
-              ...(filters.gateId !== 'all' ? { gateId: filters.gateId } : {}),
-              ...(filters.systemId ? { systemId: filters.systemId } : {}),
-              ...(filters.openFindings ? { openFindings: true } : {}),
-              ...(filters.q ? { q: filters.q } : {}),
-              ...(filters.project !== 'all' ? { project: filters.project } : {}),
-              page: filters.page,
-              limit: pageSize,
-            },
-          },
-        }),
-      ),
   })
   const shownFor = useRef(filters)
   if (page.data && !page.isPlaceholderData) shownFor.current = filters
@@ -134,7 +113,7 @@ export function ReviewList({
         </label>
         {filters.systemId ? (
           <Link
-            href={`/systems/${filters.systemId}/reviews${items[0] ? `?name=${encodeURIComponent(items[0].system.name)}` : ''}`}
+            href={routes.systems.reviews(filters.systemId, { name: items[0]?.system.name })}
             className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-bold text-link hover:bg-surface"
           >
             <Route aria-hidden className="size-4" />
@@ -199,7 +178,7 @@ export function ReviewList({
                   <td className="hidden px-4 py-3 font-mono text-xs text-muted sm:table-cell">{item.code}</td>
                   <td className="px-4 py-2">
                     <Link
-                      href={`/reviews/${item.code}`}
+                      href={routes.reviews.detail(item.code)}
                       className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
                     >
                       {item.title}

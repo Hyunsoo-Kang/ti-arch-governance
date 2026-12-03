@@ -1,0 +1,113 @@
+type Query = Record<string, string | number | boolean | null | undefined>
+
+export function withQuery(path: string, query: Query = {}): string {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, String(value))
+  }
+  const text = search.toString()
+  return text ? `${path}?${text}` : path
+}
+
+const versioned = (path: string, versionNo?: number | string | null) =>
+  versionNo === undefined || versionNo === null ? path : `${path}?v=${versionNo}`
+
+const compare = (path: string, query: Query = {}) => withQuery(`${path}/compare`, query)
+
+type Named = { id: string; name: string }
+
+export const routes = {
+  home: () => '/',
+  login: (next?: string) => (next ? `/login?next=${next}` : '/login'),
+  signup: () => '/signup',
+
+  principles: {
+    list: () => '/principles',
+    create: () => '/principles/new',
+    catalog: () => '/principles/catalog',
+    detail: (code: string, versionNo?: number | string | null) => versioned(`/principles/${code}`, versionNo),
+    version: (code: string, versionNo: number | string) => `/principles/${code}/v/${versionNo}`,
+  },
+
+  baselines: {
+    list: () => '/baselines',
+    create: () => '/baselines/new',
+    radar: (query = '') => (query ? `/baselines/radar?${query}` : '/baselines/radar'),
+    radarPrint: (query = '') => (query ? `/baselines/radar/print?${query}` : '/baselines/radar/print'),
+    detail: (code: string, versionNo?: number | string | null) => versioned(`/baselines/${code}`, versionNo),
+    version: (code: string, versionNo: number | string) => `/baselines/${code}/v/${versionNo}`,
+    edit: (code: string, versionNo?: number) => versioned(`/baselines/${code}/edit`, versionNo),
+    compare: (code: string, query?: Query) => compare(`/baselines/${code}`, query),
+    print: (code: string) => `/baselines/${code}/print`,
+  },
+
+  adrs: {
+    list: (query?: Query) => withQuery('/adrs', query),
+    create: () => '/adrs/new',
+    timeline: () => '/adrs/timeline',
+    detail: (code: string, versionNo?: number | string | null) => versioned(`/adrs/${code}`, versionNo),
+    edit: (code: string, versionNo?: number) => versioned(`/adrs/${code}/edit`, versionNo),
+    compare: (code: string, query?: Query) => compare(`/adrs/${code}`, query),
+    graph: (code: string) => `/adrs/${code}/graph`,
+    print: (code: string, versionNo: number) => `/adrs/${code}/print?v=${versionNo}`,
+    byTechnology: (technology: Named) =>
+      withQuery('/adrs', {
+        technologyId: technology.id,
+        technologyName: technology.name,
+        includeRetired: true,
+      }),
+    bySystem: (system: Named) =>
+      withQuery('/adrs', { systemId: system.id, systemName: system.name, includeRetired: true }),
+  },
+
+  reviews: {
+    list: () => '/reviews',
+    create: (system?: Named) =>
+      system ? withQuery('/reviews/new', { systemId: system.id, systemName: system.name }) : '/reviews/new',
+    detail: (code: string) => `/reviews/${code}`,
+    version: (code: string, versionNo: number | string) => `/reviews/${code}/v/${versionNo}`,
+    edit: (code: string, versionNo?: number) => versioned(`/reviews/${code}/edit`, versionNo),
+    compare: (code: string, query?: Query) => compare(`/reviews/${code}`, query),
+    print: (code: string, versionNo: number) => `/reviews/${code}/print?v=${versionNo}`,
+  },
+
+  compliance: {
+    dashboard: () => '/compliance',
+    assessments: () => '/compliance/assessments',
+    campaigns: () => '/compliance/campaigns',
+    newCampaign: () => '/compliance/campaigns?new=1',
+    campaign: (id: string) => `/compliance/campaigns/${id}`,
+    detail: (code: string) => `/compliance/${code}`,
+    action: (code: string, actionNo: number) => `/compliance/${code}?action=${actionNo}`,
+    version: (code: string, versionNo: number | string) => `/compliance/${code}/v/${versionNo}`,
+    selfCheck: (code: string) => `/compliance/${code}/self-check`,
+    judge: (code: string) => `/compliance/${code}/judge`,
+    compare: (code: string, query?: Query) => compare(`/compliance/${code}`, query),
+    print: (code: string, versionNo: number) => `/compliance/${code}/print?v=${versionNo}`,
+  },
+
+  systems: {
+    reviews: (id: string, query?: Query) => withQuery(`/systems/${id}/reviews`, query),
+    compliance: (id: string, query?: Query) => withQuery(`/systems/${id}/compliance`, query),
+  },
+
+  advisor: {
+    list: () => '/advisor',
+    create: () => '/advisor/new',
+  },
+
+  projects: {
+    list: (q?: string) => withQuery('/projects', { q }),
+    detail: (id: string) => `/projects/${id}`,
+  },
+
+  admin: {
+    users: () => '/admin/users',
+    user: (id: string) => `/admin/users/${id}`,
+    taxonomy: () => '/admin/taxonomy',
+    audit: () => '/admin/audit',
+    reviewGates: () => '/admin/review-gates',
+    complianceTemplates: () => '/admin/compliance-templates',
+    ai: () => '/admin/ai',
+  },
+} as const

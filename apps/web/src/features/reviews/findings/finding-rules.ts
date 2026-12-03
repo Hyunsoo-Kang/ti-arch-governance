@@ -1,0 +1,44 @@
+import type { Schemas } from '@tig/api-client'
+import type { FindingPrefill } from './finding-form'
+
+type Finding = Schemas['FindingDto']
+export type FindingAction = Schemas['FindingTransitionDto']['action']
+export type FindingGroup = 'open' | 'resolved' | 'done'
+
+export const GROUPS: readonly FindingGroup[] = ['open', 'resolved', 'done']
+export const SEVERITIES = ['high', 'medium', 'low'] as const
+const SEVERITY_RANK = { high: 0, medium: 1, low: 2 } as const
+
+export const groupOf = (f: Finding): FindingGroup =>
+  f.status === 'open' ? 'open' : f.status === 'resolved' ? 'resolved' : 'done'
+
+export const bySeverityThenNo = (a: Finding, b: Finding) =>
+  SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.no - b.no
+
+/** 서버 규칙과 같은 판단: 조치함은 담당자, 종결·다시 열기는 지적자·결재자, 수용은 결재자 */
+export function actionsFor(
+  f: Pick<Finding, 'status' | 'createdBy' | 'assignee'>,
+  meId: string,
+  isReviewer: boolean,
+): FindingAction[] {
+  const checker = f.createdBy.id === meId || isReviewer
+  const out: FindingAction[] = []
+  if (f.status === 'open' && f.assignee.id === meId) out.push('resolve')
+  if (f.status === 'resolved' && checker) out.push('close', 'reopen')
+  if ((f.status === 'open' || f.status === 'resolved') && isReviewer) out.push('accept')
+  return out
+}
+
+/** "BSL-TA-0003@v2 #7" → 근거 인용 */
+export function groundOfCitation(citation: string): FindingPrefill['grounds'][number] | null {
+  const m = /^([A-Z]+-[A-Z0-9-]+)@v(\d+)(?:\s*#(\d+))?$/.exec(citation.trim())
+  if (!m?.[1] || !m[2]) return null
+  return {
+    code: m[1],
+    versionNo: Number(m[2]),
+    ...(m[3] ? { itemNo: Number(m[3]) } : {}),
+    label: citation,
+    title: null,
+    retired: false,
+  }
+}

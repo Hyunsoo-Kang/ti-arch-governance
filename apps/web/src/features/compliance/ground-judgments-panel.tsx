@@ -5,12 +5,12 @@ import { ArrowRight, ClipboardCheck } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 import { listHref } from './dashboard/list-filters'
+import { complianceQueries } from './queries'
+import { routes } from '@/shared/lib/routes'
 
 const SHOWN = 6
 
@@ -26,16 +26,7 @@ export function GroundJudgmentsPanel({
   const t = useTranslations('compliance.views.grounds')
   const titleId = useId()
   const [itemNo, setItemNo] = useState<number | null>(null)
-  const query = useQuery({
-    queryKey: ['compliance-ground-judgments', code, itemNo],
-    retry: false,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/compliance/grounds/{code}/judgments', {
-          params: { path: { code }, query: itemNo === null ? {} : { itemNo } },
-        }),
-      ),
-  })
+  const query = useQuery({ ...complianceQueries.groundJudgments(code, itemNo), retry: false })
   if (query.isError) return null
   const data = query.data
   const total = data ? data.noncompliant + data.exception : 0
@@ -94,7 +85,7 @@ export function GroundJudgmentsPanel({
               {data.items.slice(0, SHOWN).map((j) => (
                 <li key={`${j.assessment.code}-${j.itemKey}`}>
                   <Link
-                    href={`/compliance/${j.assessment.code}`}
+                    href={routes.compliance.detail(j.assessment.code)}
                     className="group flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-background"
                   >
                     <span className="font-mono text-xs font-bold text-muted group-hover:text-primary">

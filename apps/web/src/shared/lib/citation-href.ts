@@ -1,19 +1,21 @@
+import { routes } from './routes'
+
 /** 인용 `CODE@vN [항목]` → 그 버전 화면 주소 */
 export function citationHref(ref: string): string | null {
   const match = /^((PRN|BSL|ADR|REV|CMP)[A-Z0-9-]*)@v(\d+)/.exec(ref)
   if (!match) return null
-  const [, code, type, n] = match
+  const [, code = '', type, n = ''] = match
   switch (type) {
     case 'PRN':
-      return `/principles/${code}/v/${n}`
+      return routes.principles.version(code, n)
     case 'BSL':
-      return `/baselines/${code}/v/${n}`
+      return routes.baselines.version(code, n)
     case 'ADR':
-      return `/adrs/${code}?v=${n}`
+      return routes.adrs.detail(code, n)
     case 'REV':
-      return `/reviews/${code}/v/${n}`
+      return routes.reviews.version(code, n)
     case 'CMP':
-      return `/compliance/${code}/v/${n}`
+      return routes.compliance.version(code, n)
     default:
       return null
   }

@@ -5,6 +5,7 @@ import { BaselineItemDiff } from '@/features/baselines/baseline-diff'
 import { VersionDiff } from '@/shared/review/version-diff'
 import { serverApi } from '@/shared/lib/api/server'
 import { cn } from '@/shared/lib/cn'
+import { routes } from '@/shared/lib/routes'
 
 export default async function BaselineComparePage({
   params,
@@ -69,7 +70,7 @@ export default async function BaselineComparePage({
       {numbers.map((n) => (
         <Link
           key={n}
-          href={`/baselines/${code}/compare?a=${key === 'a' ? n : a}&b=${key === 'b' ? n : b}`}
+          href={routes.baselines.compare(code, { a: key === 'a' ? n : a, b: key === 'b' ? n : b })}
           aria-current={n === current ? 'page' : undefined}
           className={cn(
             'grid h-8 min-w-10 place-items-center rounded-full border px-3 font-mono text-xs font-bold',
@@ -86,7 +87,7 @@ export default async function BaselineComparePage({
       <div className="flex w-full flex-col gap-6">
         <header className="flex flex-col gap-2">
           <Link
-            href={`/baselines/${code}`}
+            href={routes.baselines.detail(code)}
             className="text-sm font-bold text-link underline-offset-4 hover:underline"
           >
             {code}

@@ -2,18 +2,13 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { FilterSelect } from './filter-select'
+import { sharedQueries } from '@/shared/lib/query/shared-queries'
 
 /** 값: all · none(프로젝트 없음) · `{부문}/{코드}` */
 export function ProjectFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const t = useTranslations('projects.filterSelect')
-  const list = useQuery({
-    queryKey: ['project-options-all'],
-    staleTime: 60_000,
-    queryFn: () => unwrap(api.GET('/api/v1/projects', { params: { query: { limit: 100 } } })),
-  })
+  const list = useQuery(sharedQueries.allProjects())
   const options = [
     { value: 'all', label: t('all') },
     { value: 'none', label: t('none') },

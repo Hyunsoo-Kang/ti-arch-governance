@@ -15,6 +15,8 @@ import { Alert, Field, Input } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { templateOptionsOf } from './campaigns/template-options'
+import { complianceQueries } from './queries'
+import { routes } from '@/shared/lib/routes'
 
 export function AdhocAssessmentButton({ systemId, canCreate }: { systemId: string; canCreate: boolean }) {
   const t = useTranslations('compliance.campaigns.adhoc')
@@ -25,11 +27,7 @@ export function AdhocAssessmentButton({ systemId, canCreate }: { systemId: strin
   const [title, setTitle] = useState('')
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
-  const templates = useQuery({
-    queryKey: ['cmp-templates'],
-    enabled: open,
-    queryFn: () => unwrap(api.GET('/api/v1/compliance/templates')),
-  })
+  const templates = useQuery({ ...complianceQueries.templates(), enabled: open })
   const options = templateOptionsOf(templates.data ?? [])
   const chosen = templateId ?? (options.length === 1 ? (options[0]?.id ?? null) : null)
   if (!canCreate) return null
@@ -46,7 +44,7 @@ export function AdhocAssessmentButton({ systemId, canCreate }: { systemId: strin
         }),
       )
       setState('success')
-      window.setTimeout(() => router.push(`/compliance/${created.code}`), 500)
+      window.setTimeout(() => router.push(routes.compliance.detail(created.code)), 500)
     } catch (cause) {
       setState('idle')
       setError(problem(cause))

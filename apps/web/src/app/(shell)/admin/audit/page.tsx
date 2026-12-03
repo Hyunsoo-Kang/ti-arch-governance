@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { KINDS, type Kind, PERIODS, type Period } from '@/features/audit/audit-period'
+import { isKind, isPeriod } from '@/features/audit/audit-period'
 import { AuditTable } from '@/features/audit/audit-table'
 import { getMe } from '../../me'
 import { AdminForbidden, AdminHeading } from '../admin-heading'
@@ -13,12 +13,10 @@ const one = (value: string | string[] | undefined) => firstParam(value) ?? ''
 export default async function AuditPage({ searchParams }: { searchParams: Search }) {
   const [me, params, t] = await Promise.all([getMe(), searchParams, getTranslations('audit')])
   if (!me.permissions.includes('audit.read')) return <AdminForbidden message={t('forbidden')} />
-  const period = (PERIODS as readonly string[]).includes(one(params['period']))
-    ? (one(params['period']) as Period)
-    : 'week'
-  const kind = (KINDS as readonly string[]).includes(one(params['kind']))
-    ? (one(params['kind']) as Kind)
-    : 'all'
+  const rawPeriod = one(params['period'])
+  const rawKind = one(params['kind'])
+  const period = isPeriod(rawPeriod) ? rawPeriod : 'week'
+  const kind = isKind(rawKind) ? rawKind : 'all'
 
   return (
     <main className="flex flex-col lg:h-[calc(100%-4rem)]">

@@ -1,15 +1,13 @@
 'use client'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import type { Schemas } from '@tig/api-client'
 import { Search, ShieldAlert, X } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { formatRelative } from '@/shared/lib/datetime'
+import { routes } from '@/shared/lib/routes'
 import { Alert } from '@/shared/ui/field'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { ProjectFilter } from '@/shared/ui/project-filter'
@@ -20,8 +18,7 @@ import { NeedsReviewBadge } from '@/shared/ui/status-badge'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { type AdrFilters, AREAS, type ScopeCode, STATUSES, urlOf } from './adr-filters'
 import { AdrStatusBadge } from './adr-status-badge'
-
-type Page = Schemas['AdrPageDto']
+import { adrQueries } from './queries'
 
 export function AdrList({
   initial,
@@ -46,28 +43,9 @@ export function AdrList({
   const { limit, rowStyle } = useFitRows(boxRef, 'adrs')
   const pageSize = limit ?? 10
   const page = useQuery({
-    queryKey: ['adrs', filters, pageSize],
+    ...adrQueries.list(filters, pageSize),
     enabled: limit !== null,
     placeholderData: keepPreviousData,
-    queryFn: (): Promise<Page> =>
-      unwrap(
-        api.GET('/api/v1/adrs', {
-          params: {
-            query: {
-              ...(filters.status !== 'all' ? { status: filters.status } : {}),
-              ...(filters.area !== 'all' ? { area: filters.area } : {}),
-              ...(filters.division !== 'all' ? { division: filters.division } : {}),
-              ...(filters.technology ? { technologyId: filters.technology.id } : {}),
-              ...(filters.system ? { systemId: filters.system.id } : {}),
-              ...(filters.q ? { q: filters.q } : {}),
-              ...(filters.includeRetired ? { includeRetired: true } : {}),
-              ...(filters.project !== 'all' ? { project: filters.project } : {}),
-              page: filters.page,
-              limit: pageSize,
-            },
-          },
-        }),
-      ),
   })
   const shownFor = useRef(filters)
   if (page.data && !page.isPlaceholderData) shownFor.current = filters
@@ -212,7 +190,7 @@ export function AdrList({
                 <td className="hidden px-4 py-3 font-mono text-xs text-muted sm:table-cell">{item.code}</td>
                 <td className="px-4 py-2">
                   <Link
-                    href={`/adrs/${item.code}`}
+                    href={routes.adrs.detail(item.code)}
                     className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
                   >
                     {item.title}

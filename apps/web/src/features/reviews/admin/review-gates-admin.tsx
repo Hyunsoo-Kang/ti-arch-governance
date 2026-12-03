@@ -15,6 +15,7 @@ import { ApprovalLineEditor } from './approval-line-editor'
 import { ChecklistEditor } from './checklist-editor'
 import { GateRoute } from './gate-route'
 import { Toggle } from '@/shared/ui/toggle'
+import { reviewKeys, reviewQueries } from '../queries'
 
 type Gate = Schemas['GateDto']
 type Tab = 'checklist' | 'line'
@@ -38,11 +39,7 @@ export function ReviewGatesAdmin({
   const t = useTranslations('reviews.admin')
   const problem = useProblemMessage()
   const queryClient = useQueryClient()
-  const gates = useQuery({
-    queryKey: ['review-gates'],
-    initialData: initial,
-    queryFn: () => unwrap(api.GET('/api/v1/review-gates')),
-  })
+  const gates = useQuery({ ...reviewQueries.gates(), initialData: initial })
   const list = gates.data
   const [selectedId, setSelectedId] = useState<string | null>(
     (initialGateId && initial.some((g) => g.id === initialGateId) ? initialGateId : null) ??
@@ -59,7 +56,7 @@ export function ReviewGatesAdmin({
     setError(null)
     try {
       await work()
-      await queryClient.invalidateQueries({ queryKey: ['review-gates'] })
+      await queryClient.invalidateQueries({ queryKey: reviewKeys.gates() })
       return true
     } catch (cause) {
       setError(problem(cause))
@@ -70,28 +67,15 @@ export function ReviewGatesAdmin({
   }
 
   const checklist = useQuery({
-    queryKey: ['review-gate-checklist', selectedId, selected?.checklistVersionNo],
+    ...reviewQueries.gateChecklist(selected?.id ?? null, selected?.checklistVersionNo),
     enabled: selectedId !== null,
-    queryFn: async () => {
-      if (!selected?.checklistVersionNo) return null
-      return unwrap(
-        api.GET('/api/v1/review-gates/{gateId}/checklist', { params: { path: { gateId: selected.id } } }),
-      )
-    },
   })
   const line = useQuery({
-    queryKey: ['review-gate-line', selectedId, selected?.approvalLineVersionNo],
+    ...reviewQueries.gateLine(selected?.id ?? null, selected?.approvalLineVersionNo),
     enabled: selectedId !== null,
-    queryFn: async () => {
-      if (!selected?.approvalLineVersionNo) return null
-      return unwrap(
-        api.GET('/api/v1/review-gates/{gateId}/approval-line', { params: { path: { gateId: selected.id } } }),
-      )
-    },
   })
   const reorder = (gateIds: string[]) => {
-    // 화면을 먼저 바꾸고 서버에 보낸다
-    queryClient.setQueryData<Gate[]>(['review-gates'], (old) =>
+    queryClient.setQueryData<Gate[]>(reviewKeys.gates(), (old) =>
       gateIds.flatMap((id) => old?.find((g) => g.id === id) ?? []),
     )
     void run(() => unwrap(api.PUT('/api/v1/review-gates/order', { body: { gateIds } })))
@@ -101,7 +85,7 @@ export function ReviewGatesAdmin({
     body: { name?: string; description?: string | null; skippable?: boolean; active?: boolean },
   ) => run(() => unwrap(api.PATCH('/api/v1/review-gates/{gateId}', { params: { path: { gateId } }, body })))
   const index = list.findIndex((g) => g.id === selectedId)
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['review-gates'] })
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: reviewKeys.gates() })
 
   return (
     <div className="flex flex-col gap-8">

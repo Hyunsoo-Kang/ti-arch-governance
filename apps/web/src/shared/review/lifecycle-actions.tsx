@@ -12,7 +12,7 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { HoldButton } from '@/shared/ui/motion/hold-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
-import { reviewApi, type ReviewArea, type ReviewableVersion } from './review-area'
+import { reviewApi, reviewQueries, type ReviewArea, type ReviewableVersion } from './review-area'
 
 type Version = Pick<ReviewableVersion, 'code' | 'versionNo'>
 const REASON_MIN = 10
@@ -79,15 +79,10 @@ export function DeprecateDialog({
   const term = q.trim()
   const path = { code: version.code, versionNo: version.versionNo }
   const options = useQuery({
-    queryKey: ['deprecate-replacement', area, term],
+    ...reviewQueries.approvedReplacements(area, term),
     enabled: open && term.length > 0,
-    queryFn: () => reviewApi.searchApproved(area, term),
   })
-  const candidates = useQuery({
-    queryKey: ['reviewer-candidates', area, version.code, version.versionNo],
-    enabled: open && approved,
-    queryFn: () => reviewApi.candidates(area, path),
-  })
+  const candidates = useQuery({ ...reviewQueries.reviewerCandidates(area, path), enabled: open && approved })
   const ready = reason.trim().length >= REASON_MIN && (!approved || reviewers.length > 0)
 
   async function submit() {

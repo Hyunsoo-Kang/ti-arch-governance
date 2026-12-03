@@ -4,11 +4,10 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowUpCircle, ChevronLeft, Layers, Search, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { complianceQueries } from '../queries'
 
 export interface GroundPick {
   code: string
@@ -48,20 +47,12 @@ export function GroundPicker({
   const [baseline, setBaseline] = useState<{ code: string; versionNo: number; title: string } | null>(null)
   const term = q.trim()
   const candidates = useQuery({
-    queryKey: ['cmp-ground-candidates', term],
+    ...complianceQueries.groundCandidates(term),
     enabled: focused && !disabled && baseline === null,
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/reviews/ground-candidates', { params: { query: term ? { q: term } : {} } })),
   })
   const items = useQuery({
-    queryKey: ['cmp-baseline-items', baseline?.code, baseline?.versionNo],
+    ...complianceQueries.baselineItems(baseline?.code ?? '', baseline?.versionNo ?? 0),
     enabled: baseline !== null,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/baselines/{code}/versions/{versionNo}', {
-          params: { path: { code: baseline?.code ?? '', versionNo: baseline?.versionNo ?? 0 } },
-        }),
-      ),
   })
   const picked = new Set(value.map((g) => g.label))
   const list = (candidates.data ?? []).filter(

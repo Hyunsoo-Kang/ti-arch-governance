@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useTransition } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { FilterSelect } from '@/shared/ui/filter-select'
+import { routes } from '@/shared/lib/routes'
 
 export interface DashboardScope {
   /** 'all' | 'adhoc' | 회차 id */
@@ -23,7 +24,7 @@ function dashboardHref(scope: DashboardScope): string {
   }
   if (scope.division !== 'all') params.set('division', scope.division)
   const query = params.toString()
-  return query ? `/compliance?${query}` : '/compliance'
+  return query ? `${routes.compliance.dashboard()}?${query}` : routes.compliance.dashboard()
 }
 
 const dateInput =

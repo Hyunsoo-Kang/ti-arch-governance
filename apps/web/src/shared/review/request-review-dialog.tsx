@@ -11,7 +11,7 @@ import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
-import { reviewApi, type ReviewArea, type ReviewableVersion } from './review-area'
+import { reviewApi, reviewQueries, type ReviewArea, type ReviewableVersion } from './review-area'
 import { SkeletonList } from '@/shared/ui/skeleton'
 
 type Version = ReviewableVersion
@@ -69,11 +69,7 @@ export function ReviewerPicker<V extends Version>({
   const needsException = mode === 'request' && (exception?.length ?? 0) > 0
   const reasonOk = !needsException || reason.trim().length >= 10
   const path = { code: version.code, versionNo: version.versionNo }
-  const candidates = useQuery({
-    queryKey: ['reviewer-candidates', area, version.code, version.versionNo],
-    enabled: open,
-    queryFn: () => reviewApi.candidates(area, path),
-  })
+  const candidates = useQuery({ ...reviewQueries.reviewerCandidates(area, path), enabled: open })
   const list = (candidates.data ?? []).filter((c) => !exclude.includes(c.userId))
   const scope = scopeCodes(version)
   const existing = (version.reviewRequest?.reviewers ?? []).filter((r) => !r.removed)

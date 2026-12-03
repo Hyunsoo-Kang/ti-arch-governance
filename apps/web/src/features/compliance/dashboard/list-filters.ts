@@ -1,5 +1,6 @@
 import { GRADES, STAGES } from './grade-marks'
 import { paramReader, type SearchParams } from '@/shared/lib/search-params'
+import { routes } from '@/shared/lib/routes'
 
 /** 서버 페이지와 클라이언트 목록이 함께 쓰므로 'use client'가 아닌 파일에 둔다 */
 export const LIST_STAGES = ['all', ...STAGES] as const
@@ -97,7 +98,7 @@ export function listHref(patch: Partial<AssessmentFilters>): string {
   if (f.q) params.set('q', f.q)
   if (f.page > 1) params.set('page', String(f.page))
   const query = params.toString()
-  return query ? `/compliance/assessments?${query}` : '/compliance/assessments'
+  return query ? `${routes.compliance.assessments()}?${query}` : routes.compliance.assessments()
 }
 
 export function apiQuery(f: AssessmentFilters) {

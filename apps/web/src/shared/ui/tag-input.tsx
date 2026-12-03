@@ -4,10 +4,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Hash, Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useId, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from './motion/springy-input'
+import { sharedQueries } from '@/shared/lib/query/shared-queries'
 
 const DEBOUNCE_MS = 150
 const MAX_TAGS = 30
@@ -37,11 +36,7 @@ export function TagInput({
     return () => window.clearTimeout(id)
   }, [text])
 
-  const suggest = useQuery({
-    queryKey: ['tag-suggest', term],
-    enabled: term.length > 0,
-    queryFn: () => unwrap(api.GET('/api/v1/tags/suggest', { params: { query: { q: term } } })),
-  })
+  const suggest = useQuery({ ...sharedQueries.tagSuggest(term), enabled: term.length > 0 })
 
   const typed = normalizeTag(text)
   const existing = (suggest.data ?? []).map((s) => s.name).filter((name) => !value.includes(name))

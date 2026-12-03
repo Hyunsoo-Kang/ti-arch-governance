@@ -6,7 +6,7 @@ import { Dialog } from 'radix-ui'
 import { useState } from 'react'
 import { ApiError } from '@/shared/lib/api/problem'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
-import { Button } from '@/shared/ui/button'
+import { Button, heroButtonClass } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
@@ -75,10 +75,7 @@ export function EmergencyCodeDialog() {
       }}
     >
       <Dialog.Trigger asChild>
-        <Button
-          variant="outline"
-          className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
-        >
+        <Button variant="outline" className={heroButtonClass}>
           <KeyRound aria-hidden className="size-4" />
           {t('open')}
         </Button>

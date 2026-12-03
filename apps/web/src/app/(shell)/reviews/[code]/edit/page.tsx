@@ -5,10 +5,11 @@ import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { ReviewEditorWithAi } from './review-editor-with-ai'
 import { serverApi } from '@/shared/lib/api/server'
-import { Button } from '@/shared/ui/button'
+import { Button, heroButtonClass } from '@/shared/ui/button'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../../admin/admin-heading'
 import { adrOptions } from '../../../adrs/adr-options'
+import { routes } from '@/shared/lib/routes'
 
 export default async function EditReviewPage({
   params,
@@ -26,7 +27,7 @@ export default async function EditReviewPage({
   const api = await serverApi()
   const { data: detail } = await api.GET('/api/v1/reviews/{code}', { params: { path: { code } } })
   if (!detail) notFound()
-  if (detail.kind === 'progress' || !detail.version) redirect(`/reviews/${code}`)
+  if (detail.kind === 'progress' || !detail.version) redirect(routes.reviews.detail(code))
   const requested = Number(query['v'])
   const versionNo = Number.isInteger(requested) && requested > 0 ? requested : detail.version.versionNo
   const { data: version } = await api.GET('/api/v1/reviews/{code}/versions/{versionNo}', {
@@ -41,12 +42,8 @@ export default async function EditReviewPage({
         title={version.title}
         lead={`${detail.system.name} · ${detail.cycle.label ?? detail.cycle.name} · ${detail.gate.name}`}
         action={
-          <Button
-            asChild
-            variant="outline"
-            className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
-          >
-            <Link href={`/reviews/${code}`}>
+          <Button asChild variant="outline" className={heroButtonClass}>
+            <Link href={routes.reviews.detail(code)}>
               {t('toDetail')}
               <ArrowUpRight aria-hidden strokeWidth={1.75} className="size-4" />
             </Link>

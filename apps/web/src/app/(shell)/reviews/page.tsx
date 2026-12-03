@@ -8,6 +8,7 @@ import { Button } from '@/shared/ui/button'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../admin/admin-heading'
 import { getMe } from '../me'
+import { routes } from '@/shared/lib/routes'
 
 export default async function ReviewsPage({
   searchParams,
@@ -31,7 +32,7 @@ export default async function ReviewsPage({
         action={
           me.permissions.includes('review.create') ? (
             <Button asChild className="rounded-full">
-              <Link href="/reviews/new">
+              <Link href={routes.reviews.create()}>
                 <Plus aria-hidden strokeWidth={2} className="size-4" />
                 {t('new')}
               </Link>

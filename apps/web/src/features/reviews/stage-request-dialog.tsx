@@ -14,6 +14,7 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SkeletonList } from '@/shared/ui/skeleton'
+import { reviewQueries } from './queries'
 
 /** 한 사람은 한 단계만 맡는다 */
 export function StageRequestDialog({
@@ -38,16 +39,7 @@ export function StageRequestDialog({
   const [picked, setPicked] = useState<Record<number, string>>({})
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
-  const stages = useQuery({
-    queryKey: ['stage-candidates', code, versionNo],
-    enabled: open,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/reviews/{code}/versions/{versionNo}/stage-candidates', {
-          params: { path: { code, versionNo } },
-        }),
-      ),
-  })
+  const stages = useQuery({ ...reviewQueries.stageCandidates(code, versionNo), enabled: open })
   const list = stages.data ?? []
   const ready = list.length > 0 && list.every((s) => picked[s.order])
 
@@ -212,16 +204,7 @@ export function StageReassignDialog({
   const [picked, setPicked] = useState<string | null>(null)
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
-  const candidates = useQuery({
-    queryKey: ['stage-candidates', code, versionNo],
-    enabled: open,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/reviews/{code}/versions/{versionNo}/stage-candidates', {
-          params: { path: { code, versionNo } },
-        }),
-      ),
-  })
+  const candidates = useQuery({ ...reviewQueries.stageCandidates(code, versionNo), enabled: open })
   const line = candidates.data?.find((s) => s.order === stage.order)
   const holderId = stage.reviewer?.id
   const holderEligible = line?.candidates.some((c) => c.id === holderId) ?? false

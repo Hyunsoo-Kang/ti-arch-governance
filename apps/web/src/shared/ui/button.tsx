@@ -25,6 +25,10 @@ const buttonVariants = cva(
   },
 )
 
+/** 이미지 머리 영역 위의 반투명 버튼 */
+export const heroButtonClass =
+  'rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20'
+
 export function Button({
   className,
   variant,

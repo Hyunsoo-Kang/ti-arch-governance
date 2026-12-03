@@ -12,6 +12,7 @@ import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-but
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import type { DivisionOption, ScopeCode } from '@/shared/review/scope-picker'
 import { AREAS, type Area } from '@/shared/lib/areas'
+import { routes } from '@/shared/lib/routes'
 
 type Scope = { kind: 'common' } | { kind: 'divisions'; codes: ScopeCode[] }
 
@@ -48,7 +49,7 @@ export function NewBaselineForm({
         api.POST('/api/v1/baselines', { body: { area, name: name.trim(), scope } }),
       )
       setState('success')
-      router.push(`/baselines/${code}/edit`)
+      router.push(routes.baselines.edit(code))
     } catch (cause) {
       setState('idle')
       setError(problem(cause))

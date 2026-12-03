@@ -1,7 +1,7 @@
 'use client'
 
 import type { Schemas } from '@tig/api-client'
-import { AlertTriangle, Check, CloudUpload, Info, Loader2 } from 'lucide-react'
+import { AlertTriangle, Info } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useCallback, useMemo, useRef, useState } from 'react'
@@ -13,13 +13,16 @@ import { ConflictDialog } from '@/shared/review/conflict-dialog'
 import { MarkdownField } from '@/shared/review/markdown-field'
 import { RequestReviewButton } from '@/shared/review/request-review-button'
 import { type DivisionOption, type Scope, ScopePicker, type ScopeCode } from '@/shared/review/scope-picker'
-import { type SaveState, useAutosave } from '@/shared/review/use-autosave'
+import { SaveIndicator } from '@/shared/review/save-indicator'
+import { useAutosave } from '@/shared/review/use-autosave'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
 import { BasePicker, GroundsPicker } from './reference-pickers'
 import type { CategoryOption } from '@/shared/ui/technology-combobox'
-import { type DraftItem, ItemsEditor, newKey, specStateOf, specsOf } from './items-editor'
+import { type DraftItem, newKey, specStateOf, specsOf } from './items/draft-item'
+import { ItemsEditor } from './items/items-editor'
+import { routes } from '@/shared/lib/routes'
 
 type Version = Schemas['BaselineVersionDto']
 
@@ -89,30 +92,6 @@ function bodyOf(draft: Draft, categories: readonly CategoryOption[]) {
         specs: specsOf(i, categories),
       })),
   }
-}
-
-function SaveIndicator({ state }: { state: SaveState }) {
-  const t = useTranslations('baselines.editor.save')
-  const Icon = {
-    idle: Check,
-    saved: Check,
-    dirty: CloudUpload,
-    saving: Loader2,
-    error: AlertTriangle,
-    conflict: AlertTriangle,
-  }[state]
-  return (
-    <span
-      role="status"
-      className={cn(
-        'inline-flex items-center gap-1.5 text-xs font-bold',
-        state === 'error' || state === 'conflict' ? 'text-danger' : 'text-muted',
-      )}
-    >
-      <Icon aria-hidden className={cn('size-3.5', state === 'saving' && 'animate-spin')} />
-      {t(state)}
-    </span>
-  )
 }
 
 function Problems({ problems }: { problems: Version['problems'] }) {
@@ -256,7 +235,7 @@ export function BaselineEditor({
       <div className="sticky top-16 z-20 flex flex-wrap items-center gap-3 border-b bg-background/90 py-3 backdrop-blur">
         <span className="font-mono text-sm font-bold text-brand">{version.citation}</span>
         <StatusBadge status={version.status} />
-        <SaveIndicator state={state} />
+        <SaveIndicator area="baselines" state={state} />
         <span className="ml-auto flex items-center gap-2">
           {version.permissions.requestReview ? (
             <RequestReviewButton
@@ -264,7 +243,7 @@ export function BaselineEditor({
               version={version}
               divisionNames={Object.fromEntries(divisions.map((d) => [d.code, d.name]))}
               beforeOpen={flush}
-              onDone={() => router.push(`/baselines/${version.code}?v=${version.versionNo}`)}
+              onDone={() => router.push(routes.baselines.detail(version.code, version.versionNo))}
             />
           ) : null}
         </span>

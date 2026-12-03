@@ -5,11 +5,12 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { daysFromKstToday } from '@/shared/lib/datetime'
+import { Badge, type BadgeTone } from '@/shared/ui/badge'
 import { liveCounts, STAGE_TONE } from './campaign-filters'
 
 type CampaignStatus = 'draft' | 'open' | 'closed'
 
-const STATUS_STYLE: Record<CampaignStatus, { icon: typeof Lock; tone: string }> = {
+const STATUS_STYLE: Record<CampaignStatus, BadgeTone> = {
   draft: { icon: CircleDashed, tone: 'text-st-draft' },
   open: { icon: PlayCircle, tone: 'text-st-review' },
   closed: { icon: Lock, tone: 'text-st-superseded' },
@@ -19,16 +20,10 @@ export function CampaignStatusBadge({ status, className }: { status: CampaignSta
   const t = useTranslations('compliance.campaigns.status')
   const { icon: Icon, tone } = STATUS_STYLE[status]
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full border border-current/30 px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-        tone,
-        className,
-      )}
-    >
+    <Badge tone={tone} className={className}>
       <Icon aria-hidden className={cn('size-3.5', status === 'open' && 'motion-safe:animate-pulse')} />
       {t(status)}
-    </span>
+    </Badge>
   )
 }
 

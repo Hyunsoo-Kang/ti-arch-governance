@@ -1,13 +1,10 @@
 'use client'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import type { Schemas } from '@tig/api-client'
 import { Search } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { formatRelative } from '@/shared/lib/datetime'
 import { Alert } from '@/shared/ui/field'
@@ -16,23 +13,11 @@ import { ListFooter } from '@/shared/ui/list-footer'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { FilterSelect } from '@/shared/ui/filter-select'
-
-type Page = Schemas['BaselinePageDto']
+import { sharedQueries } from '@/shared/lib/query/shared-queries'
+import { routes } from '@/shared/lib/routes'
 import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
-import { AREAS, type BaselineFilters, type ScopeCode, STATUSES } from './baseline-filters'
-
-function urlOf(filters: BaselineFilters): string {
-  const search = new URLSearchParams()
-  if (filters.area !== 'all') search.set('area', filters.area)
-  if (filters.status !== 'all') search.set('status', filters.status)
-  if (filters.division !== 'all') search.set('division', filters.division)
-  if (filters.termId) search.set('termId', filters.termId)
-  if (filters.q) search.set('q', filters.q)
-  if (filters.includeDeprecated) search.set('includeDeprecated', 'true')
-  if (filters.page > 1) search.set('page', String(filters.page))
-  const query = search.toString()
-  return query ? `/baselines?${query}` : '/baselines'
-}
+import { AREAS, type BaselineFilters, type ScopeCode, STATUSES, urlOf } from './baseline-filters'
+import { baselineQueries } from './queries'
 
 export function BaselineList({
   initial,
@@ -53,35 +38,14 @@ export function BaselineList({
     window.history.replaceState(null, '', urlOf(filters))
   }, [filters])
 
-  const terms = useQuery({
-    queryKey: ['terms', 'tech_category'],
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/taxonomy/terms', { params: { query: { scheme: 'tech_category' } } })),
-  })
+  const terms = useQuery(sharedQueries.termsByScheme('tech_category'))
   const boxRef = useRef<HTMLDivElement>(null)
   const { limit, rowStyle } = useFitRows(boxRef, 'baselines')
   const pageSize = limit ?? 10
   const page = useQuery({
-    queryKey: ['baselines', filters, pageSize],
+    ...baselineQueries.list(filters, pageSize),
     enabled: limit !== null,
     placeholderData: keepPreviousData,
-    queryFn: (): Promise<Page> =>
-      unwrap(
-        api.GET('/api/v1/baselines', {
-          params: {
-            query: {
-              ...(filters.area !== 'all' ? { area: filters.area } : {}),
-              ...(filters.status !== 'all' ? { status: filters.status } : {}),
-              ...(filters.division !== 'all' ? { division: filters.division } : {}),
-              ...(filters.termId ? { termId: [filters.termId] } : {}),
-              ...(filters.q ? { q: filters.q } : {}),
-              ...(filters.includeDeprecated ? { includeDeprecated: true } : {}),
-              page: filters.page,
-              limit: pageSize,
-            },
-          },
-        }),
-      ),
   })
   // 화면 크기로 행 수만 바뀌어 다시 불러올 때는 기존 행을 그대로 둬 깜빡이지 않게 한다
   const shownFor = useRef(filters)
@@ -216,7 +180,7 @@ export function BaselineList({
                 <td className="hidden px-4 py-3 font-mono text-xs text-muted sm:table-cell">{item.code}</td>
                 <td className="px-4 py-2">
                   <Link
-                    href={`/baselines/${item.code}`}
+                    href={routes.baselines.detail(item.code)}
                     className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
                   >
                     {item.name}

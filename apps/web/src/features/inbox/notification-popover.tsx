@@ -33,17 +33,17 @@ import {
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
-import { api, PASSIVE_HEADERS } from '@/shared/lib/api/client'
+import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { formatRelative } from '@/shared/lib/datetime'
 import { MorphPanel } from '@/shared/ui/motion/morph-panel'
 import { WordRoll } from '@/shared/ui/motion/word-roll'
+import { inboxKeys, inboxQueries } from './queries'
 
 type Note = Schemas['NotificationDto']
 
 const POLL_MS = 30_000
-const KEY = ['notifications'] as const
 const FOCUS_KEY = 'tig:focus-since'
 const CARD = 64
 const GAP = 8
@@ -135,21 +135,11 @@ export function NotificationPopover({ over = false }: { over?: boolean }) {
 
   useEffect(() => setFocusSince(readFocus()), [])
 
-  const query = useQuery({
-    queryKey: KEY,
-    refetchInterval: POLL_MS,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/inbox/notifications', {
-          params: { query: { limit: 20 } },
-          headers: PASSIVE_HEADERS,
-        }),
-      ),
-  })
+  const query = useQuery({ ...inboxQueries.notifications(), refetchInterval: POLL_MS })
   const read = useMutation({
     mutationFn: (body: { ids?: string[]; all?: boolean }) =>
       unwrap(api.POST('/api/v1/inbox/notifications/read', { body })),
-    onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
+    onSuccess: () => client.invalidateQueries({ queryKey: inboxKeys.notifications() }),
   })
 
   const items = query.data?.items ?? []

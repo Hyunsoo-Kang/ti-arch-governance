@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { routes } from '@/shared/lib/routes'
 
 type GateStatus = Schemas['GateStatusDto']
 type State = GateStatus['state']
@@ -172,7 +173,7 @@ export function GateProgress({
               ) : null}
               {review ? (
                 <Link
-                  href={`/reviews/${review.code}`}
+                  href={routes.reviews.detail(review.code)}
                   className="group flex flex-col items-center rounded-2xl px-2 pb-2 outline-none"
                 >
                   {body}
@@ -182,7 +183,7 @@ export function GateProgress({
                   {body}
                   {canCreate && g.state === 'not_requested' ? (
                     <Link
-                      href={`/reviews/new?systemId=${systemId}&systemName=${encodeURIComponent(systemName)}`}
+                      href={routes.reviews.create({ id: systemId, name: systemName })}
                       className="mt-2 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold text-link hover:bg-background"
                     >
                       <Plus aria-hidden className="size-3" />

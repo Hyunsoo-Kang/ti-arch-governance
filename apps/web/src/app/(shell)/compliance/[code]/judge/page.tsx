@@ -1,11 +1,12 @@
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { JudgmentEditor } from '@/features/compliance/judgment-editor'
+import { JudgmentEditor } from '@/features/compliance/editor/judgment-editor'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../../admin/admin-heading'
 import { aiEnabled } from '../../../advisor/ai-status'
 import { adrOptions } from '../../../adrs/adr-options'
 import { BackToDetail, latestVersion } from '../self-check/editor-route'
+import { routes } from '@/shared/lib/routes'
 
 /** 자가 점검은 읽기 전용으로 옆에 둔다 */
 export default async function JudgePage({ params }: { params: Promise<{ code: string }> }) {
@@ -17,7 +18,7 @@ export default async function JudgePage({ params }: { params: Promise<{ code: st
   const [found, ai] = await Promise.all([latestVersion(code), aiEnabled()])
   if (!found) notFound()
   const { detail, version } = found
-  if (!version) redirect(`/compliance/${code}`)
+  if (!version) redirect(routes.compliance.detail(code))
   return (
     <main>
       <AdminHeading

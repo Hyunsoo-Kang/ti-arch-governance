@@ -6,8 +6,6 @@ import { AlertTriangle, ArrowUpRight, Search, X } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Fragment, useEffect, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import type { ScopeCode } from '@/shared/review/scope-picker'
@@ -17,16 +15,12 @@ import { RelationList, SpecChips } from './relation-list'
 import { TechnologyDecisionsLink, useTechnologyDecisionCounts } from '@/shared/ui/technology-decisions'
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 import { daysFromKstToday } from '@/shared/lib/datetime'
-import { AREAS, type Area } from '@/shared/lib/areas'
+import { AREAS } from '@/shared/lib/areas'
+import { routes } from '@/shared/lib/routes'
+import { baselineQueries } from './queries'
+import { type RadarFilters, radarQueryString } from './radar-filters'
 
-type Radar = Schemas['RadarDto']
 type Entry = Schemas['RadarEntryDto']
-type DivisionCode = ScopeCode
-
-export interface RadarFilters {
-  area: 'all' | Area
-  division: DivisionCode | 'all'
-}
 
 function matches(entry: Entry, needle: string): boolean {
   if (!needle) return true
@@ -222,7 +216,7 @@ function Panel({
                 )}
               >
                 <Link
-                  href={`/baselines/${entry.source.code}/v/${entry.source.versionNo}#item-${entry.source.itemNo}`}
+                  href={`${routes.baselines.version(entry.source.code, entry.source.versionNo)}#item-${entry.source.itemNo}`}
                   className="inline-flex items-start gap-1 text-sm font-medium text-link hover:underline"
                 >
                   {`${entry.source.code}@v${entry.source.versionNo} #${entry.source.itemNo} · ${entry.source.name}`}
@@ -254,7 +248,7 @@ export function RadarBoard({
   divisions,
 }: {
   initial: RadarFilters
-  divisions: { code: DivisionCode; name: string }[]
+  divisions: { code: ScopeCode; name: string }[]
 }) {
   const t = useTranslations('baselines.radar')
   const tl = useTranslations('baselines.levels')
@@ -265,28 +259,11 @@ export function RadarBoard({
   const divisionNames = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
 
   useEffect(() => {
-    const search = new URLSearchParams()
-    if (filters.area !== 'all') search.set('area', filters.area)
-    if (filters.division !== 'all') search.set('division', filters.division)
-    const query = search.toString()
-    window.history.replaceState(null, '', query ? `/baselines/radar?${query}` : '/baselines/radar')
+    window.history.replaceState(null, '', routes.baselines.radar(radarQueryString(filters)))
     setSelected(null)
   }, [filters])
 
-  const radar = useQuery({
-    queryKey: ['radar', filters],
-    queryFn: (): Promise<Radar> =>
-      unwrap(
-        api.GET('/api/v1/baselines/radar', {
-          params: {
-            query: {
-              ...(filters.area !== 'all' ? { area: filters.area } : {}),
-              ...(filters.division !== 'all' ? { division: filters.division } : {}),
-            },
-          },
-        }),
-      ),
-  })
+  const radar = useQuery(baselineQueries.radar(filters))
   const needle = q.trim()
   const visible = (entry: Entry) => !conflictsOnly || entry.conflict
   const categories = (radar.data?.categories ?? []).filter((c) =>

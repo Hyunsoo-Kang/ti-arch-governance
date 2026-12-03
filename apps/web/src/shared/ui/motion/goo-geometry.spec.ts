@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bubbleOffsets, nearestCorner } from './goo-geometry'
+import { bubbleOffsets, labelSide, nearestCorner, releaseOffset } from './goo-geometry'
 
 describe('bubbleOffsets', () => {
   it('오른쪽 아래 모서리에서는 위→왼쪽으로 90° 부채꼴을 만든다', () => {
@@ -42,5 +42,38 @@ describe('nearestCorner', () => {
     expect(nearestCorner(990, 10, 1000, 800)).toBe('top-right')
     expect(nearestCorner(10, 790, 1000, 800)).toBe('bottom-left')
     expect(nearestCorner(600, 500, 1000, 800)).toBe('bottom-right')
+  })
+})
+
+describe('releaseOffset', () => {
+  it('반대 모서리로 옮겨도 놓은 자리를 유지한다', () => {
+    const offset = releaseOffset(
+      { x: 900, y: 700 },
+      { x: 100, y: 120 },
+      'bottom-right',
+      'top-left',
+      1000,
+      800,
+    )
+    expect(offset).toEqual({ x: 0, y: 20 })
+  })
+
+  it('같은 기준점에 놓으면 오프셋이 없다', () => {
+    expect(releaseOffset({ x: 50, y: 60 }, { x: 50, y: 60 }, 'top-left', 'top-left', 1000, 800)).toEqual({
+      x: 0,
+      y: 0,
+    })
+  })
+})
+
+describe('labelSide', () => {
+  it('거의 세로로 놓인 거품은 이름표를 위·아래에 둔다', () => {
+    expect(labelSide({ x: 0, y: -112 })).toContain('bottom-full')
+    expect(labelSide({ x: 0, y: 112 })).toContain('top-full')
+  })
+
+  it('나머지 거품은 이름표를 바깥쪽 옆에 둔다', () => {
+    expect(labelSide({ x: -80, y: -80 })).toContain('right-full')
+    expect(labelSide({ x: 80, y: 80 })).toContain('left-full')
   })
 })

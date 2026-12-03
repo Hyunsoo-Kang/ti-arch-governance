@@ -16,11 +16,13 @@ import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
-import { CampaignForm } from '../campaign-form'
-import { CampaignTargets } from '../campaign-targets'
+import { CampaignForm } from './campaign-form'
+import { CampaignTargets } from './targets/campaign-targets'
 import { liveCounts, STAGE_TONE } from './campaign-filters'
 import { CampaignStatusBadge, DueLabel, ProgressStrip } from './campaign-parts'
 import type { DivisionOption, TemplateOption } from './template-options'
+import { complianceKeys, complianceQueries } from '../queries'
+import { routes } from '@/shared/lib/routes'
 
 type Campaign = Schemas['CampaignDto']
 
@@ -42,19 +44,13 @@ export function CampaignDetail({
   const tc = useTranslations('compliance.campaigns')
   const router = useRouter()
   const queryClient = useQueryClient()
-  const key = ['cmp-campaign', initial.id]
-  const query = useQuery({
-    queryKey: key,
-    initialData: initial,
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/compliance/campaigns/{id}', { params: { path: { id: initial.id } } })),
-  })
+  const query = useQuery({ ...complianceQueries.campaign(initial.id), initialData: initial })
   const campaign = query.data
   const [editing, setEditing] = useState(false)
   const divisionName = (code: string) => divisions.find((d) => d.code === code)?.name ?? code
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: key })
-    void queryClient.invalidateQueries({ queryKey: ['cmp-campaigns'] })
+    void queryClient.invalidateQueries({ queryKey: complianceKeys.campaign(initial.id) })
+    void queryClient.invalidateQueries({ queryKey: complianceKeys.campaigns() })
     router.refresh()
   }
   const templateLabel = campaign.template.versionNo
@@ -93,7 +89,7 @@ export function CampaignDetail({
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          href="/compliance/campaigns"
+          href={routes.compliance.campaigns()}
           className="inline-flex items-center gap-1.5 text-sm font-bold text-muted hover:text-foreground"
         >
           <ArrowLeft aria-hidden className="size-4" />
@@ -202,7 +198,7 @@ export function CampaignDetail({
           templates={templateChoices}
           divisions={manageable}
           onSaved={(saved) => {
-            queryClient.setQueryData(key, saved)
+            queryClient.setQueryData(complianceQueries.campaign(initial.id).queryKey, saved)
             refresh()
           }}
         />

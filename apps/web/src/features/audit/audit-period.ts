@@ -17,3 +17,6 @@ export function periodStart(period: Period, now = new Date()): string | undefine
 export function actionPrefix(kind: Kind): string | undefined {
   return kind === 'all' ? undefined : `${kind}.`
 }
+
+export const isPeriod = (value: string): value is Period => PERIODS.some((p) => p === value)
+export const isKind = (value: string): value is Kind => KINDS.some((k) => k === value)

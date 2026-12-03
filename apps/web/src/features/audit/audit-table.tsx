@@ -7,16 +7,16 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { auditDiff } from './audit-diff'
 import { AuditFilters } from './audit-filters'
-import { actionPrefix, type Kind, type Period, periodStart } from './audit-period'
+import { type Kind, type Period, periodStart } from './audit-period'
 import { SkeletonRows } from '@/shared/ui/skeleton'
 import { ListFooter } from '@/shared/ui/list-footer'
+import { routes, withQuery } from '@/shared/lib/routes'
+import { auditQueries } from './queries'
 
 type Entry = Schemas['AuditEntryDto']
 
@@ -47,12 +47,11 @@ const TONES: Record<string, string> = {
 }
 
 function urlOf(period: Period, kind: Kind, actor: string): string {
-  const search = new URLSearchParams()
-  if (period !== 'week') search.set('period', period)
-  if (kind !== 'all') search.set('kind', kind)
-  if (actor) search.set('actor', actor)
-  const query = search.toString()
-  return query ? `/admin/audit?${query}` : '/admin/audit'
+  return withQuery(routes.admin.audit(), {
+    period: period === 'week' ? null : period,
+    kind: kind === 'all' ? null : kind,
+    actor,
+  })
 }
 
 function useActionLabel() {
@@ -121,23 +120,9 @@ export function AuditTable({
   const start = period === initialPeriod ? from : periodStart(period)
 
   const query = useQuery({
-    queryKey: ['audit', period, kind, actor, page, limit],
+    ...auditQueries.page({ period, start, kind, actor, page, limit }),
     enabled: limit !== null,
     placeholderData: keepPreviousData,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/audit', {
-          params: {
-            query: {
-              ...(start ? { from: start } : {}),
-              ...(actionPrefix(kind) ? { actionPrefix: actionPrefix(kind) } : {}),
-              ...(actor ? { actor } : {}),
-              page,
-              limit: limit ?? 10,
-            },
-          },
-        }),
-      ),
   })
   const data = query.data
 

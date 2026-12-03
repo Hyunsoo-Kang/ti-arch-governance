@@ -9,6 +9,7 @@ import { cn } from '@/shared/lib/cn'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../../admin/admin-heading'
 import { getMe } from '../../../me'
+import { routes } from '@/shared/lib/routes'
 
 export default async function SystemGatesPage({
   params,
@@ -36,7 +37,6 @@ export default async function SystemGatesPage({
     : { data: [] }
   const named = typeof query['name'] === 'string' ? query['name'] : null
   const systemName = named ?? gates?.find((g) => g.review)?.review?.system.name ?? t('title')
-  const nameParam = named ? `&name=${encodeURIComponent(named)}` : ''
 
   return (
     <main>
@@ -63,7 +63,7 @@ export default async function SystemGatesPage({
                 return (
                   <Link
                     key={c.id}
-                    href={`/systems/${id}/reviews?cycle=${c.id}${nameParam}`}
+                    href={routes.systems.reviews(id, { cycle: c.id, name: named })}
                     aria-current={on ? 'page' : undefined}
                     className={cn(
                       'inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-sm font-bold transition-colors',

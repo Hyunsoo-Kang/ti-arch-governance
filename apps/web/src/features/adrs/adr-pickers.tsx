@@ -5,12 +5,11 @@ import type { Schemas } from '@tig/api-client'
 import { Search, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { LEVEL_TONE } from './adr-record'
+import { LEVEL_TONE } from './level-tone'
+import { adrQueries } from './queries'
 
 type Path = { code: string; versionNo: number }
 type Ground = Schemas['AdrGroundDto']
@@ -149,16 +148,7 @@ export function AdrGroundsPicker({
   const [q, setQ] = useState('')
   const [focused, setFocused] = useState(false)
   const term = q.trim()
-  const candidates = useQuery({
-    queryKey: ['adr-grounds-candidates', path.code, path.versionNo, term],
-    enabled: focused && !disabled,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/adrs/{code}/versions/{versionNo}/grounds-candidates', {
-          params: { path, query: term ? { q: term } : {} },
-        }),
-      ),
-  })
+  const candidates = useQuery({ ...adrQueries.groundsCandidates(path, term), enabled: focused && !disabled })
   const byCitation = new Map(current.map((g) => [g.citation, g]))
   const pick = (citation: string) => {
     onChange([...value, citation])
@@ -272,14 +262,8 @@ export function SupersedesPicker({
   const [focused, setFocused] = useState(false)
   const term = q.trim()
   const candidates = useQuery({
-    queryKey: ['adr-supersede-candidates', path.code, path.versionNo, term],
+    ...adrQueries.supersedeCandidates(path, term),
     enabled: focused && !disabled,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/adrs/{code}/versions/{versionNo}/supersede-candidates', {
-          params: { path, query: term ? { q: term } : {} },
-        }),
-      ),
   })
   const byCode = new Map(current.map((s) => [s.code, s]))
   const list = (candidates.data ?? []).filter((c) => !value.includes(c.code))

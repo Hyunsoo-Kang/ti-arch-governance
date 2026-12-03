@@ -5,11 +5,10 @@ import type { Schemas } from '@tig/api-client'
 import { Search, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { baselineQueries } from './queries'
 
 type Reference = Schemas['ReferenceDto']
 type Path = { code: string; versionNo: number }
@@ -32,14 +31,8 @@ export function GroundsPicker({
   const [q, setQ] = useState('')
   const [focused, setFocused] = useState(false)
   const candidates = useQuery({
-    queryKey: ['grounds-candidates', path.code, path.versionNo, q.trim()],
+    ...baselineQueries.groundsCandidates(path, q.trim()),
     enabled: focused && !disabled,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/baselines/{code}/versions/{versionNo}/grounds-candidates', {
-          params: { path, query: q.trim() ? { q: q.trim() } : {} },
-        }),
-      ),
   })
   const byCitation = new Map(current.map((r) => [r.citation, r]))
   const options = (candidates.data ?? []).filter((c) => !value.includes(c.citation))
@@ -136,12 +129,7 @@ export function BasePicker({
   onChange: (citation: string | null) => void
 }) {
   const t = useTranslations('baselines.editor.base')
-  const candidates = useQuery({
-    queryKey: ['base-candidates', path.code, path.versionNo],
-    enabled: scopeKind === 'divisions',
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/baselines/{code}/versions/{versionNo}/base-candidates', { params: { path } })),
-  })
+  const candidates = useQuery({ ...baselineQueries.baseCandidates(path), enabled: scopeKind === 'divisions' })
   const options = [
     { value: 'none', label: t('none') },
     ...(candidates.data ?? []).map((c) => ({ value: c.citation, label: `${c.citation} ${c.name}` })),

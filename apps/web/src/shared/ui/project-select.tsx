@@ -2,9 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { SpringDropdown } from './motion/spring-dropdown'
+import { sharedQueries } from '@/shared/lib/query/shared-queries'
 
 const NONE = '__none__'
 
@@ -27,12 +26,7 @@ export function ProjectSelect({
   size?: 'md' | 'sm'
 }) {
   const t = useTranslations('projects.select')
-  const list = useQuery({
-    queryKey: ['project-options'],
-    staleTime: 60_000,
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/projects', { params: { query: { status: 'active', limit: 100 } } })),
-  })
+  const list = useQuery(sharedQueries.activeProjects())
   const related = (p: { systems: { id: string }[] }) =>
     systemId && p.systems.some((s) => s.id === systemId) ? 0 : 1
   const options = (list.data?.items ?? [])

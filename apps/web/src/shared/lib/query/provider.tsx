@@ -3,6 +3,7 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { ApiError } from '../api/problem'
+import { routes } from '@/shared/lib/routes'
 
 function rememberExpiry(): void {
   try {
@@ -17,7 +18,7 @@ function redirectOnUnauthenticated(error: unknown): void {
     const next = encodeURIComponent(window.location.pathname + window.location.search)
     window.dispatchEvent(new CustomEvent('tig:session-expired'))
     rememberExpiry()
-    window.location.assign(`/login?next=${next}`)
+    window.location.assign(routes.login(next))
   }
 }
 

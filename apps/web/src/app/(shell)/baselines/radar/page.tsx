@@ -1,13 +1,13 @@
 import { List, Printer } from 'lucide-react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import { type RadarFilters, RadarBoard } from '@/features/baselines/radar-board'
-import { Button } from '@/shared/ui/button'
+import { RadarBoard } from '@/features/baselines/radar-board'
+import { radarFiltersFrom, radarQueryString } from '@/features/baselines/radar-filters'
+import { Button, heroButtonClass } from '@/shared/ui/button'
 import { AdminHeading } from '../../admin/admin-heading'
 import { principleOptions } from '../../principles/principle-options'
 import { HERO } from '@/shared/ui/hero-images'
-import { firstParam } from '@/shared/lib/search-params'
-import { AREAS, type Area } from '@/shared/lib/areas'
+import { routes } from '@/shared/lib/routes'
 
 export default async function RadarPage({
   searchParams,
@@ -20,18 +20,11 @@ export default async function RadarPage({
     getTranslations('baselines.radar'),
     getTranslations('baselines.list'),
   ])
-  const area = firstParam(query['area'])
-  const division = firstParam(query['division'])
-  const initial: RadarFilters = {
-    area: AREAS.includes(area as Area) ? (area as RadarFilters['area']) : 'all',
-    division: divisions.some((d) => d.code === division) ? (division as RadarFilters['division']) : 'all',
-  }
+  const initial = radarFiltersFrom(
+    query,
+    divisions.map((d) => d.code),
+  )
   const canExport = me.permissions.includes('baseline.create') || me.permissions.includes('users.manage')
-  const heroButton = 'rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20'
-  const printQuery = new URLSearchParams({
-    ...(initial.area !== 'all' ? { area: initial.area } : {}),
-    ...(initial.division !== 'all' ? { division: initial.division } : {}),
-  }).toString()
   return (
     <main>
       <AdminHeading
@@ -41,15 +34,15 @@ export default async function RadarPage({
         lead={t('lead')}
         action={
           <div className="flex gap-2">
-            <Button asChild variant="outline" className={heroButton}>
-              <Link href="/baselines">
+            <Button asChild variant="outline" className={heroButtonClass}>
+              <Link href={routes.baselines.list()}>
                 <List aria-hidden strokeWidth={1.75} className="size-4" />
                 {tl('title')}
               </Link>
             </Button>
             {canExport ? (
-              <Button asChild variant="outline" className={heroButton}>
-                <Link href={`/baselines/radar/print${printQuery ? `?${printQuery}` : ''}`}>
+              <Button asChild variant="outline" className={heroButtonClass}>
+                <Link href={routes.baselines.radarPrint(radarQueryString(initial))}>
                   <Printer aria-hidden strokeWidth={1.75} className="size-4" />
                   {t('print')}
                 </Link>

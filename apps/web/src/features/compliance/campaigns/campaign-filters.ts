@@ -1,4 +1,6 @@
 import { paramReader, type SearchParams } from '@/shared/lib/search-params'
+import { ASSESSMENT_STAGES, type AssessmentStage } from '../stages'
+import { routes } from '@/shared/lib/routes'
 
 export const CAMPAIGN_STATUSES = ['all', 'draft', 'open', 'closed'] as const
 
@@ -28,20 +30,8 @@ export function campaignUrlOf(f: CampaignFilters, extra?: Record<string, string>
   if (f.page > 1) params.set('page', String(f.page))
   for (const [k, v] of Object.entries(extra ?? {})) params.set(k, v)
   const query = params.toString()
-  return query ? `/compliance/campaigns?${query}` : '/compliance/campaigns'
+  return query ? `${routes.compliance.campaigns()}?${query}` : routes.compliance.campaigns()
 }
-
-const ASSESSMENT_STAGES = [
-  'draft',
-  'self_submitted',
-  'in_review',
-  'approved',
-  'waived',
-  'rejected',
-  'superseded',
-  'discarded',
-] as const
-export type AssessmentStage = (typeof ASSESSMENT_STAGES)[number]
 
 export const STAGE_TONE: Record<AssessmentStage, { bar: string; text: string }> = {
   draft: { bar: 'bg-st-draft', text: 'text-st-draft' },

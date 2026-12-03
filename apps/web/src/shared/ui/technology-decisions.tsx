@@ -4,24 +4,16 @@ import { useQuery } from '@tanstack/react-query'
 import { GitBranch } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
+import { sharedQueries } from '@/shared/lib/query/shared-queries'
+import { routes } from '@/shared/lib/routes'
 
 const MAX = 100
 
 /** 여러 기술의 결정 건수를 한 번에 묻는다. 0건인 기술은 빠진다 */
 export function useTechnologyDecisionCounts(technologyIds: readonly string[]): Record<string, number> {
   const ids = [...new Set(technologyIds)].sort().slice(0, MAX)
-  const counts = useQuery({
-    queryKey: ['technology-decision-counts', ids],
-    enabled: ids.length > 0,
-    staleTime: 60_000,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/adrs/technology-decision-counts', { params: { query: { ids: ids.join(',') } } }),
-      ),
-  })
+  const counts = useQuery({ ...sharedQueries.technologyDecisionCounts(ids), enabled: ids.length > 0 })
   return counts.data ?? {}
 }
 
@@ -36,7 +28,7 @@ export function TechnologyDecisionsLink({
 }) {
   const t = useTranslations('adrs.detail')
   if (!count) return null
-  const href = `/adrs?technologyId=${technology.id}&technologyName=${encodeURIComponent(technology.name)}&includeRetired=true`
+  const href = routes.adrs.byTechnology(technology)
   return (
     <Link
       href={href}

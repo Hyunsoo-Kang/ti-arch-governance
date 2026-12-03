@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { routes } from '@/shared/lib/routes'
 const VIEWS = ['diagram', 'table'] as const
 const EDGE_KINDS = ['supersedes', 'grounds', 'shares-technology'] as const
 
@@ -28,13 +29,14 @@ const EDGE_TONE: Record<EdgeKind, string> = {
 /** 기준선 항목 인용은 그 기준선 버전의 항목으로 간다 */
 function hrefOf(node: Node): string | null {
   if (!node.accessible) return null
-  if (node.kind === 'adr') return `/adrs/${node.id}`
+  if (node.kind === 'adr') return routes.adrs.detail(node.id)
   const match = /^([A-Z]+-[A-Z]+-\d+)@v(\d+)(?: #(\d+))?$/.exec(node.id)
   if (!match) return null
   const [, code, version, item] = match
+  if (!code || !version) return null
   return node.kind === 'principle'
-    ? `/principles/${code}?v=${version}`
-    : `/baselines/${code}?v=${version}${item ? `#item-${item}` : ''}`
+    ? routes.principles.detail(code, version)
+    : `${routes.baselines.detail(code, version)}${item ? `#item-${item}` : ''}`
 }
 
 /** 새 의존성 없이 카드(HTML)와 선(SVG)을 겹쳐 그린다 */

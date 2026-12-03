@@ -3,10 +3,11 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { filtersFrom } from '@/features/baselines/baseline-filters'
 import { BaselineList } from '@/features/baselines/baseline-list'
-import { Button } from '@/shared/ui/button'
+import { Button, heroButtonClass } from '@/shared/ui/button'
 import { AdminHeading } from '../admin/admin-heading'
 import { principleOptions } from '../principles/principle-options'
 import { HERO } from '@/shared/ui/hero-images'
+import { routes } from '@/shared/lib/routes'
 
 export default async function BaselinesPage({
   searchParams,
@@ -27,19 +28,15 @@ export default async function BaselinesPage({
         lead={t('lead')}
         action={
           <div className="flex gap-2">
-            <Button
-              asChild
-              variant="outline"
-              className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
-            >
-              <Link href="/baselines/radar">
+            <Button asChild variant="outline" className={heroButtonClass}>
+              <Link href={routes.baselines.radar()}>
                 <LayoutGrid aria-hidden strokeWidth={1.75} className="size-4" />
                 {t('radar')}
               </Link>
             </Button>
             {me.permissions.includes('baseline.create') ? (
               <Button asChild className="rounded-full">
-                <Link href="/baselines/new">
+                <Link href={routes.baselines.create()}>
                   <Plus aria-hidden strokeWidth={2} className="size-4" />
                   {t('new')}
                 </Link>

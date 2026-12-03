@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { NewReviewForm } from '@/features/reviews/new-review-form'
+import { NewReviewForm } from '@/features/reviews/new-review/new-review-form'
 import { serverApi } from '@/shared/lib/api/server'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminForbidden, AdminHeading } from '../../admin/admin-heading'

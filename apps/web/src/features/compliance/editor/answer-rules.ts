@@ -1,0 +1,55 @@
+import type { Schemas } from '@tig/api-client'
+
+export type Item = Schemas['AssessmentItemDto']
+export type CitationView = Schemas['CitationViewDto']
+type CitationRef = Schemas['CitationRefDto']
+export type SelfAnswer = NonNullable<Schemas['SelfCheckViewDto']['answer']>
+export type JudgmentValue = NonNullable<Schemas['JudgmentViewDto']['value']>
+export type LinkItem = Schemas['CmpLinkDto']
+
+export const NOTE_MAX = 2000
+/** 미준수·예외 승인·해당 없음 판정 의견 최소 길이 */
+export const JUDGMENT_NOTE_MIN = 10
+export const LINKS_MAX = 5
+export const CITATIONS_MAX = 5
+
+export const isUrl = (url: string) => /^https?:\/\/\S+$/.test(url.trim())
+
+export function citationRefOf(c: Pick<CitationView, 'code' | 'versionNo' | 'target' | 'no'>): CitationRef {
+  return {
+    code: c.code,
+    versionNo: c.versionNo,
+    target: c.target,
+    ...(c.target !== 'version' && c.no !== undefined ? { no: c.no } : {}),
+  }
+}
+
+export function parseVersionCitation(text: string): CitationRef | null {
+  const match = /^([A-Z]+(?:-[A-Z]{2})?-\d{4,})@v(\d+)$/.exec(text.trim())
+  if (!match?.[1] || !match[2]) return null
+  return { code: match[1], versionNo: Number(match[2]), target: 'version' }
+}
+
+/** 서버 answers.differs와 같은 규칙 */
+const EXPECTED: Record<SelfAnswer, readonly JudgmentValue[]> = {
+  met: ['compliant'],
+  unmet: ['noncompliant', 'exception'],
+  na: ['na'],
+}
+export function differs(answer: SelfAnswer | null, value: JudgmentValue | null): boolean {
+  return answer !== null && value !== null && !EXPECTED[answer].includes(value)
+}
+
+/** 월말 보정, 서버 exception.addMonths와 같다 */
+export function addMonths(date: string, months: number): string {
+  const [y = 1970, m = 1, d = 1] = date.split('-').map(Number)
+  const target = new Date(Date.UTC(y, m - 1 + months, 1))
+  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate()
+  target.setUTCDate(Math.min(d, last))
+  return target.toISOString().slice(0, 10)
+}
+
+export const cleanLinks = (links: LinkItem[]) =>
+  links
+    .filter((l) => isUrl(l.url))
+    .map((l) => ({ name: l.name.trim() || l.url.trim().slice(0, 80), url: l.url.trim() }))

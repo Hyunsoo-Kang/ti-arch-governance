@@ -9,6 +9,7 @@ import { formatRate } from '@/shared/lib/format-rate'
 import { NeedsReviewBadge } from '@/shared/ui/status-badge'
 import { GRADE_TEXT, GradeBadge, StageBadge, StageDots } from './dashboard/grade-marks'
 import { listHref } from './dashboard/list-filters'
+import { routes } from '@/shared/lib/routes'
 
 type SystemCompliance = Schemas['SystemComplianceDto']
 type Progress = Schemas['AssessmentProgressDto']
@@ -23,12 +24,11 @@ export function SystemTabs({
   name: string | null
 }) {
   const t = useTranslations('compliance.views.system')
-  const suffix = name ? `?name=${encodeURIComponent(name)}` : ''
   const tabs = [
-    { key: 'reviews', href: `/systems/${systemId}/reviews${suffix}`, icon: Route, label: t('tabReviews') },
+    { key: 'reviews', href: routes.systems.reviews(systemId, { name }), icon: Route, label: t('tabReviews') },
     {
       key: 'compliance',
-      href: `/systems/${systemId}/compliance${suffix}`,
+      href: routes.systems.compliance(systemId, { name }),
       icon: ClipboardCheck,
       label: t('tabCompliance'),
     },
@@ -101,7 +101,7 @@ export function SystemComplianceView({
             {data.inProgress.map((a) => (
               <li key={a.code}>
                 <Link
-                  href={`/compliance/${a.code}`}
+                  href={routes.compliance.detail(a.code)}
                   className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3 text-sm transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset"
                 >
                   <span className="font-mono text-xs font-bold text-muted">{a.code}</span>
@@ -137,7 +137,7 @@ export function SystemComplianceView({
               {data.exceptions.map((e) => (
                 <li key={`${e.assessmentCode}-${e.itemKey}`}>
                   <Link
-                    href={`/compliance/${e.assessmentCode}`}
+                    href={routes.compliance.detail(e.assessmentCode)}
                     className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset"
                   >
                     <span className="font-mono text-xs font-bold text-muted">
@@ -179,7 +179,7 @@ export function SystemComplianceView({
               {data.actions.map((a) => (
                 <li key={`${a.assessmentCode}-${a.no}`}>
                   <Link
-                    href={`/compliance/${a.assessmentCode}?action=${a.no}`}
+                    href={routes.compliance.action(a.assessmentCode, a.no)}
                     className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset"
                   >
                     <span className="font-mono text-xs font-bold text-muted">
@@ -301,7 +301,7 @@ function TrendChart({ points }: { points: Progress[] }) {
         {points.map((p, i) => (
           <li key={p.code} className="m-wipe-right" style={{ animationDelay: `${300 + i * 90}ms` }}>
             <Link
-              href={`/compliance/${p.code}`}
+              href={routes.compliance.detail(p.code)}
               className="flex items-center gap-2 rounded-full border bg-background py-1 pr-3 pl-1.5 text-xs transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
             >
               <GradeBadge grade={p.grade} />

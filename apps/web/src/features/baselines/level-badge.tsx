@@ -1,6 +1,6 @@
 import { Ban, CheckCircle2, CircleCheck, FlaskConical, Hourglass, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { cn } from '@/shared/lib/cn'
+import { Badge } from '@/shared/ui/badge'
 
 export const LEVELS = ['standard', 'allowed', 'assess', 'sunset', 'prohibited'] as const
 export type Level = (typeof LEVELS)[number]
@@ -21,17 +21,10 @@ export const LEVEL_META: Record<Level, { icon: LucideIcon; tone: string; tile: s
 
 export function LevelBadge({ level, className }: { level: Level; className?: string }) {
   const t = useTranslations('baselines.levels')
-  const { icon: Icon, tone } = LEVEL_META[level]
+  const { icon, tone } = LEVEL_META[level]
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full border border-current/30 px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-        tone,
-        className,
-      )}
-    >
-      <Icon aria-hidden className="size-3.5" />
+    <Badge icon={icon} tone={tone} className={className}>
       {t(level)}
-    </span>
+    </Badge>
   )
 }

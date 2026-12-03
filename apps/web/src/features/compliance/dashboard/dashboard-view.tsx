@@ -8,6 +8,7 @@ import { formatRate } from '@/shared/lib/format-rate'
 import { GRADE_FILL, GRADES, type Grade, STAGES, type Stage } from './grade-marks'
 import { type AssessmentFilters, listHref } from './list-filters'
 import { RateGauge } from './rate-gauge'
+import { routes } from '@/shared/lib/routes'
 
 type Dashboard = Schemas['DashboardDto']
 type Grades = Schemas['GradeCountsDto']
@@ -221,7 +222,7 @@ export function DashboardView({
                   return (
                     <li key={`${e.assessmentCode}-${e.itemKey}`}>
                       <Link
-                        href={`/compliance/${e.assessmentCode}`}
+                        href={routes.compliance.detail(e.assessmentCode)}
                         className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset"
                       >
                         <span className="font-mono text-xs font-bold text-muted">
@@ -280,7 +281,7 @@ export function DashboardView({
                 {data.overdueActions.map((a) => (
                   <li key={`${a.assessmentCode}-${a.no}`}>
                     <Link
-                      href={`/compliance/${a.assessmentCode}?action=${a.no}`}
+                      href={routes.compliance.action(a.assessmentCode, a.no)}
                       className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset"
                     >
                       <span className="font-mono text-xs font-bold text-muted">

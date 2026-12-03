@@ -1,0 +1,68 @@
+'use client'
+
+import { queryOptions } from '@tanstack/react-query'
+import type { Schemas } from '@tig/api-client'
+import { api } from '@/shared/lib/api/client'
+import { unwrap } from '@/shared/lib/api/unwrap'
+
+type TermScheme = Schemas['TaxonomyScheme']
+
+const SEARCH_LIMIT = 8
+const OPTIONS_LIMIT = 100
+const OPTIONS_STALE_MS = 60_000
+
+export const sharedKeys = {
+  terms: () => ['terms'] as const,
+  technologies: () => ['technologies'] as const,
+  systems: () => ['systems'] as const,
+  reviewGates: () => ['review-gates'] as const,
+}
+
+export const sharedQueries = {
+  termsByScheme: (scheme: TermScheme) =>
+    queryOptions({
+      queryKey: [...sharedKeys.terms(), scheme],
+      queryFn: () => unwrap(api.GET('/api/v1/taxonomy/terms', { params: { query: { scheme } } })),
+    }),
+  technologySearch: (term: string) =>
+    queryOptions({
+      queryKey: [...sharedKeys.technologies(), term],
+      queryFn: () =>
+        unwrap(api.GET('/api/v1/technologies', { params: { query: { q: term, limit: SEARCH_LIMIT } } })),
+    }),
+  systemSearch: (term: string) =>
+    queryOptions({
+      queryKey: [...sharedKeys.systems(), term],
+      queryFn: () =>
+        unwrap(api.GET('/api/v1/systems', { params: { query: { q: term, limit: SEARCH_LIMIT } } })),
+    }),
+  activeProjects: () =>
+    queryOptions({
+      queryKey: ['project-options'],
+      staleTime: OPTIONS_STALE_MS,
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/v1/projects', { params: { query: { status: 'active', limit: OPTIONS_LIMIT } } }),
+        ),
+    }),
+  allProjects: () =>
+    queryOptions({
+      queryKey: ['project-options-all'],
+      staleTime: OPTIONS_STALE_MS,
+      queryFn: () => unwrap(api.GET('/api/v1/projects', { params: { query: { limit: OPTIONS_LIMIT } } })),
+    }),
+  tagSuggest: (term: string) =>
+    queryOptions({
+      queryKey: ['tag-suggest', term],
+      queryFn: () => unwrap(api.GET('/api/v1/tags/suggest', { params: { query: { q: term } } })),
+    }),
+  technologyDecisionCounts: (ids: string[]) =>
+    queryOptions({
+      queryKey: ['technology-decision-counts', ids],
+      staleTime: OPTIONS_STALE_MS,
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/v1/adrs/technology-decision-counts', { params: { query: { ids: ids.join(',') } } }),
+        ),
+    }),
+}

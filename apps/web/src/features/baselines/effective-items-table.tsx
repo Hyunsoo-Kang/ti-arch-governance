@@ -12,6 +12,7 @@ import { useTechnologyDecisionCounts } from '@/shared/ui/technology-decisions'
 import { LEVEL_META, LEVELS, type Level, LevelBadge } from './level-badge'
 import { SpecChips, visibleRelations } from './relation-list'
 import { daysFromKstToday } from '@/shared/lib/datetime'
+import { routes } from '@/shared/lib/routes'
 
 type Item = Schemas['ItemDto']
 
@@ -409,7 +410,7 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
                       ) : null}
                       {decisions ? (
                         <Link
-                          href={`/adrs?technologyId=${item.technology.id}&technologyName=${encodeURIComponent(item.technology.name)}&includeRetired=true`}
+                          href={routes.adrs.byTechnology(item.technology)}
                           aria-label={ta('technologyDecisions', { count: decisions })}
                           title={ta('technologyDecisions', { count: decisions })}
                           className="inline-flex w-fit items-center gap-1 font-bold text-link underline-offset-4 hover:underline"

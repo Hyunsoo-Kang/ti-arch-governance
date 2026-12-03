@@ -9,27 +9,19 @@ import {
   Stamp,
   TriangleAlert,
   XCircle,
-  type LucideIcon,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { formatRate } from '@/shared/lib/format-rate'
 import { StageDots as Dots } from '@/shared/review/approval-rail'
+import { Badge, type BadgeTone } from '@/shared/ui/badge'
+import { ASSESSMENT_STAGES, type AssessmentStage } from '../stages'
 
 export const GRADES = ['compliant', 'partial', 'noncompliant', 'none'] as const
 export type Grade = (typeof GRADES)[number]
 
-export const STAGES = [
-  'draft',
-  'self_submitted',
-  'in_review',
-  'approved',
-  'waived',
-  'rejected',
-  'superseded',
-  'discarded',
-] as const
-export type Stage = (typeof STAGES)[number]
+export const STAGES = ASSESSMENT_STAGES
+export type Stage = AssessmentStage
 
 export const GRADE_FILL: Record<Grade, string> = {
   compliant: 'bg-st-accepted',
@@ -45,14 +37,14 @@ export const GRADE_TEXT: Record<Grade, string> = {
   none: 'text-st-superseded',
 }
 
-const GRADE: Record<Grade, { icon: LucideIcon; tone: string }> = {
+const GRADE: Record<Grade, BadgeTone> = {
   compliant: { icon: CheckCircle2, tone: 'bg-st-accepted/12 text-st-accepted' },
   partial: { icon: TriangleAlert, tone: 'bg-st-needs/14 text-st-needs' },
   noncompliant: { icon: XCircle, tone: 'bg-st-rejected/12 text-st-rejected' },
   none: { icon: CircleMinus, tone: 'bg-surface-2 text-muted' },
 }
 
-const STAGE: Record<Stage, { icon: LucideIcon; tone: string }> = {
+const STAGE: Record<Stage, BadgeTone> = {
   draft: { icon: CircleDashed, tone: 'bg-surface-2 text-muted' },
   self_submitted: { icon: Clock, tone: 'bg-st-needs/14 text-st-needs' },
   in_review: { icon: Stamp, tone: 'bg-st-review/12 text-st-review' },
@@ -63,28 +55,22 @@ const STAGE: Record<Stage, { icon: LucideIcon; tone: string }> = {
   discarded: { icon: MinusCircle, tone: 'bg-surface-2 text-muted' },
 }
 
-const badge = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap'
-
 export function GradeBadge({ grade, className }: { grade: Grade | null; className?: string }) {
   const t = useTranslations('compliance.views.grade')
   const key: Grade = grade ?? 'none'
-  const { icon: Icon, tone } = GRADE[key]
   return (
-    <span className={cn(badge, tone, className)}>
-      <Icon aria-hidden className="size-3.5" />
+    <Badge {...GRADE[key]} variant="soft" className={className}>
       {t(key)}
-    </span>
+    </Badge>
   )
 }
 
 export function StageBadge({ stage, className }: { stage: Stage; className?: string }) {
   const t = useTranslations('compliance.views.stage')
-  const { icon: Icon, tone } = STAGE[stage]
   return (
-    <span className={cn(badge, tone, className)}>
-      <Icon aria-hidden className="size-3.5" />
+    <Badge {...STAGE[stage]} variant="soft" className={className}>
       {t(stage)}
-    </span>
+    </Badge>
   )
 }
 

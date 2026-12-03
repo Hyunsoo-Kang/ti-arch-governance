@@ -1,56 +1,61 @@
 'use client'
 
+import type { Schemas } from '@tig/api-client'
 import { CheckCircle2, CircleDashed, Clock, Flag, MinusCircle, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { cn } from '@/shared/lib/cn'
+import { Badge, type BadgeTone } from '@/shared/ui/badge'
 
-const badge = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap'
+type ReviewStatus = Schemas['ReviewDetailDto']['status']
+type Result = NonNullable<Schemas['ReviewDetailDto']['result']>
+export type Severity = Schemas['FindingDto']['severity']
 
-const STATUS: Record<string, { icon: typeof Clock; tone: string }> = {
-  draft: { icon: CircleDashed, tone: 'bg-surface-2 text-muted' },
+const MUTED = 'bg-surface-2 text-muted'
+
+const STATUS: Record<ReviewStatus, BadgeTone> = {
+  draft: { icon: CircleDashed, tone: MUTED },
   in_review: { icon: Clock, tone: 'bg-st-review/12 text-st-review' },
   approved: { icon: CheckCircle2, tone: 'bg-st-accepted/12 text-st-accepted' },
   rejected: { icon: XCircle, tone: 'bg-st-rejected/12 text-st-rejected' },
-  superseded: { icon: MinusCircle, tone: 'bg-surface-2 text-muted' },
-  deprecated: { icon: MinusCircle, tone: 'bg-surface-2 text-muted' },
+  superseded: { icon: MinusCircle, tone: MUTED },
+  deprecated: { icon: MinusCircle, tone: MUTED },
   waived: { icon: CheckCircle2, tone: 'bg-st-waiver/12 text-st-waiver' },
-  discarded: { icon: MinusCircle, tone: 'bg-surface-2 text-muted' },
+  discarded: { icon: MinusCircle, tone: MUTED },
 }
 
-export function ReviewStatusBadge({ status, className }: { status: string; className?: string }) {
-  const t = useTranslations('reviews.status')
-  const { icon: Icon, tone } = STATUS[status] ?? { icon: CircleDashed, tone: 'bg-surface-2 text-muted' }
-  return (
-    <span className={cn(badge, tone, className)}>
-      <Icon aria-hidden className="size-3.5" />
-      {t.has(status) ? t(status as 'draft') : status}
-    </span>
-  )
+const RESULT_TONE: Record<Result, string> = {
+  pass: 'bg-st-accepted/12 text-st-accepted',
+  conditional: 'bg-st-needs/14 text-st-needs',
 }
 
-export function ResultBadge({ result, className }: { result: 'pass' | 'conditional'; className?: string }) {
-  const t = useTranslations('reviews.result')
-  return (
-    <span
-      className={cn(
-        badge,
-        result === 'pass' ? 'bg-st-accepted/12 text-st-accepted' : 'bg-st-needs/14 text-st-needs',
-        className,
-      )}
-    >
-      <Flag aria-hidden className="size-3.5" />
-      {t(result)}
-    </span>
-  )
-}
-
-export const SEVERITY_TONE: Record<'high' | 'medium' | 'low', string> = {
+export const SEVERITY_TONE: Record<Severity, string> = {
   high: 'bg-st-rejected/12 text-st-rejected',
   medium: 'bg-st-needs/14 text-st-needs',
-  low: 'bg-surface-2 text-muted',
+  low: MUTED,
 }
 
-export function SeverityBadge({ severity }: { severity: 'high' | 'medium' | 'low' }) {
+export function ReviewStatusBadge({ status, className }: { status: ReviewStatus; className?: string }) {
+  const t = useTranslations('reviews.status')
+  return (
+    <Badge variant="soft" {...STATUS[status]} className={className}>
+      {t(status)}
+    </Badge>
+  )
+}
+
+export function ResultBadge({ result, className }: { result: Result; className?: string }) {
+  const t = useTranslations('reviews.result')
+  return (
+    <Badge variant="soft" icon={Flag} tone={RESULT_TONE[result]} className={className}>
+      {t(result)}
+    </Badge>
+  )
+}
+
+export function SeverityBadge({ severity }: { severity: Severity }) {
   const t = useTranslations('reviews.severity')
-  return <span className={cn(badge, SEVERITY_TONE[severity])}>{t(severity)}</span>
+  return (
+    <Badge variant="soft" tone={SEVERITY_TONE[severity]}>
+      {t(severity)}
+    </Badge>
+  )
 }

@@ -11,6 +11,7 @@ import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../admin/admin-heading'
 import { kstToday } from '@/shared/lib/datetime'
 import { paramReader } from '@/shared/lib/search-params'
+import { routes } from '@/shared/lib/routes'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -47,7 +48,7 @@ export default async function ComplianceDashboardPage({
         lead={t('lead')}
         action={
           <Button asChild className="rounded-full">
-            <Link href="/compliance/assessments">
+            <Link href={routes.compliance.assessments()}>
               <ListChecks aria-hidden strokeWidth={2} className="size-4" />
               {t('toList')}
             </Link>

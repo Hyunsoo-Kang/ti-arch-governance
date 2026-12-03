@@ -1,10 +1,12 @@
 import { CommentThread } from '@/features/comments/comment-thread'
 import { notFound, redirect } from 'next/navigation'
-import { ReviewDetailView, ReviewHeroActions } from '@/features/reviews/review-detail'
+import { ReviewHeroActions } from '@/features/reviews/detail/hero-actions'
+import { ReviewDetailView } from '@/features/reviews/detail/review-detail-view'
 import { serverApi } from '@/shared/lib/api/server'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../../../admin/admin-heading'
 import { getMe } from '../../../../me'
+import { routes } from '@/shared/lib/routes'
 
 /** `REV-…@vN` 인용이 가리키는 그 버전 */
 export default async function ReviewVersionPage({
@@ -17,7 +19,7 @@ export default async function ReviewVersionPage({
   if (!Number.isInteger(versionNo) || versionNo < 1) notFound()
   const { data: detail } = await api.GET('/api/v1/reviews/{code}', { params: { path: { code } } })
   if (!detail) notFound()
-  if (detail.kind === 'progress') redirect(`/reviews/${code}`)
+  if (detail.kind === 'progress') redirect(routes.reviews.detail(code))
   const { data: version } = await api.GET('/api/v1/reviews/{code}/versions/{versionNo}', {
     params: { path: { code, versionNo } },
   })

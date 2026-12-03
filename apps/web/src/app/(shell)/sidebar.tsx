@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { NAV_ICONS as ICONS } from './nav-icons'
-import type { NavGroup, NavItem } from './nav-items'
+import type { NavAction, NavGroup, NavItem } from './nav-items'
 
 const COOKIE = 'tig_sidebar'
 const YEAR = 60 * 60 * 24 * 365
@@ -141,13 +141,6 @@ export function Brand({ collapsed = false }: { collapsed?: boolean }) {
   )
 }
 
-interface SidebarAction {
-  href: string
-  label: string
-  /** 이 경로 아래에서 우선 보이는 동작(없으면 기본) */
-  prefix?: string
-}
-
 export function Sidebar({
   groups,
   initialCollapsed,
@@ -155,7 +148,7 @@ export function Sidebar({
 }: {
   groups: NavGroup[]
   initialCollapsed: boolean
-  actions: SidebarAction[]
+  actions: NavAction[]
 }) {
   const pathname = usePathname()
   const action =

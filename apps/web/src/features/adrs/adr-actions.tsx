@@ -12,6 +12,7 @@ import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { routes } from '@/shared/lib/routes'
 
 const REASON_MIN = 10
 
@@ -32,7 +33,7 @@ export function SupersedeButton({ code, className }: { code: string; className?:
           setBusy(true)
           setError(null)
           void unwrap(api.POST('/api/v1/adrs/{code}/supersede-draft', { params: { path: { code } } }))
-            .then((created) => router.push(`/adrs/${created.code}/edit`))
+            .then((created) => router.push(routes.adrs.edit(created.code)))
             .catch((cause: unknown) => {
               setError(problem(cause))
               setBusy(false)

@@ -1,11 +1,13 @@
-import { paramReader, type SearchParams } from '@/shared/lib/search-params'
 import { AREAS as AREA_CODES } from '@/shared/lib/areas'
+import { routes } from '@/shared/lib/routes'
+import { paramReader, type SearchParams } from '@/shared/lib/search-params'
+import type { ScopeCode } from '@/shared/review/scope-picker'
 
 export const STATUSES = ['all', 'approved', 'in_review', 'draft', 'proposal', 'rejected'] as const
 export const AREAS = ['all', ...AREA_CODES] as const
 type Status = (typeof STATUSES)[number]
 type Area = (typeof AREAS)[number]
-export type ScopeCode = 'FIN' | 'AIR' | 'LOG' | 'MOB'
+export type { ScopeCode }
 
 export interface AdrFilters {
   status: Status
@@ -27,8 +29,8 @@ export function filtersFrom(search: SearchParams): AdrFilters {
   const technologyId = one('technologyId')
   const systemId = one('systemId')
   return {
-    status: STATUSES.includes(status as Status) ? (status as Status) : 'all',
-    area: AREAS.includes(area as Area) ? (area as Area) : 'all',
+    status: STATUSES.find((s) => s === status) ?? 'all',
+    area: AREAS.find((a) => a === area) ?? 'all',
     division: (one('division') as ScopeCode | undefined) ?? 'all',
     technology: technologyId ? { id: technologyId, name: one('technologyName') ?? '' } : null,
     system: systemId ? { id: systemId, name: one('systemName') ?? '' } : null,
@@ -40,22 +42,17 @@ export function filtersFrom(search: SearchParams): AdrFilters {
 }
 
 export function urlOf(filters: AdrFilters): string {
-  const search = new URLSearchParams()
-  if (filters.status !== 'all') search.set('status', filters.status)
-  if (filters.area !== 'all') search.set('area', filters.area)
-  if (filters.division !== 'all') search.set('division', filters.division)
-  if (filters.technology) {
-    search.set('technologyId', filters.technology.id)
-    search.set('technologyName', filters.technology.name)
-  }
-  if (filters.system) {
-    search.set('systemId', filters.system.id)
-    search.set('systemName', filters.system.name)
-  }
-  if (filters.q) search.set('q', filters.q)
-  if (filters.includeRetired) search.set('includeRetired', 'true')
-  if (filters.project !== 'all') search.set('project', filters.project)
-  if (filters.page > 1) search.set('page', String(filters.page))
-  const query = search.toString()
-  return query ? `/adrs?${query}` : '/adrs'
+  return routes.adrs.list({
+    status: filters.status === 'all' ? null : filters.status,
+    area: filters.area === 'all' ? null : filters.area,
+    division: filters.division === 'all' ? null : filters.division,
+    technologyId: filters.technology?.id,
+    technologyName: filters.technology?.name,
+    systemId: filters.system?.id,
+    systemName: filters.system?.name,
+    q: filters.q,
+    includeRetired: filters.includeRetired ? 'true' : null,
+    project: filters.project === 'all' ? null : filters.project,
+    page: filters.page > 1 ? filters.page : null,
+  })
 }

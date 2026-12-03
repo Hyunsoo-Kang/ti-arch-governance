@@ -11,6 +11,7 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { routes } from '@/shared/lib/routes'
 
 const REASON_MIN = 10
 
@@ -33,7 +34,7 @@ export function ReviseReviewButton({ code, className }: { code: string; classNam
           setBusy(true)
           setError(null)
           void unwrap(api.POST('/api/v1/reviews/{code}/revision', { params: { path: { code } } }))
-            .then((draft) => router.push(`/reviews/${code}/edit?v=${draft.versionNo}`))
+            .then((draft) => router.push(routes.reviews.edit(code, draft.versionNo)))
             .catch((cause: unknown) => {
               setError(problem(cause))
               setBusy(false)

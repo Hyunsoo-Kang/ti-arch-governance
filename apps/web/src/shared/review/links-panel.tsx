@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { serverApi } from '@/shared/lib/api/server'
 import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
+import { routes } from '@/shared/lib/routes'
 
 /** 아래 방향 참조 중 종류가 증빙이고 CMP- 인용인 것만 모은다. 없으면 아무것도 그리지 않는다 */
 export async function LinksPanel({ code }: { code: string }) {
@@ -30,7 +31,7 @@ export async function LinksPanel({ code }: { code: string }) {
             <li key={row.citation}>
               {row.accessible ? (
                 <Link
-                  href={`/compliance/${cmp}`}
+                  href={routes.compliance.detail(cmp)}
                   className="group flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-2 py-1.5 text-sm hover:bg-background"
                 >
                   <span className="font-mono text-xs font-bold text-muted group-hover:text-primary">

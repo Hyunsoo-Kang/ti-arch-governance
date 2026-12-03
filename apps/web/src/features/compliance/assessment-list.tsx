@@ -1,13 +1,10 @@
 'use client'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import type { Schemas } from '@tig/api-client'
 import { Gauge, Landmark, Search, Server, X } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { formatRelative } from '@/shared/lib/datetime'
@@ -19,15 +16,9 @@ import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { NeedsReviewBadge } from '@/shared/ui/status-badge'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { GradeBadge, RateMeter, StageBadge, StageDots } from './dashboard/grade-marks'
-import {
-  type AssessmentFilters,
-  apiQuery,
-  LIST_GRADES,
-  LIST_STAGES,
-  listHref,
-} from './dashboard/list-filters'
-
-type Page = Schemas['AssessmentPageDto']
+import { type AssessmentFilters, LIST_GRADES, LIST_STAGES, listHref } from './dashboard/list-filters'
+import { complianceQueries } from './queries'
+import { routes } from '@/shared/lib/routes'
 
 const chip =
   'inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] font-bold transition-colors has-[:checked]:border-transparent has-[:checked]:bg-action has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary'
@@ -59,15 +50,9 @@ export function AssessmentList({
   const { limit, rowStyle } = useFitRows(boxRef, 'compliance-assessments')
   const pageSize = limit ?? 10
   const page = useQuery({
-    queryKey: ['compliance-assessments', filters, pageSize],
+    ...complianceQueries.assessments(filters, pageSize),
     enabled: limit !== null,
     placeholderData: keepPreviousData,
-    queryFn: (): Promise<Page> =>
-      unwrap(
-        api.GET('/api/v1/compliance/assessments', {
-          params: { query: { ...apiQuery(filters), page: filters.page, limit: pageSize } },
-        }),
-      ),
   })
   const shownFor = useRef(filters)
   if (page.data && !page.isPlaceholderData) shownFor.current = filters
@@ -157,7 +142,7 @@ export function AssessmentList({
         {filters.systemId ? (
           <span className="inline-flex h-9 items-center gap-1 rounded-full bg-primary/10 pr-1 pl-3.5 text-[13px] font-bold text-link">
             <Link
-              href={`/systems/${filters.systemId}/compliance${shownSystem ? `?name=${encodeURIComponent(shownSystem)}` : ''}`}
+              href={routes.systems.compliance(filters.systemId, { name: shownSystem })}
               className="inline-flex items-center gap-1.5 hover:underline"
             >
               <Server aria-hidden className="size-4" />
@@ -206,7 +191,7 @@ export function AssessmentList({
           </span>
         ) : null}
         <Link
-          href="/compliance"
+          href={routes.compliance.dashboard()}
           className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-bold text-link hover:bg-surface"
         >
           <Gauge aria-hidden className="size-4" />
@@ -271,7 +256,7 @@ export function AssessmentList({
                 <td className="hidden px-4 py-3 font-mono text-xs text-muted sm:table-cell">{item.code}</td>
                 <td className="px-4 py-2">
                   <Link
-                    href={`/compliance/${item.code}`}
+                    href={routes.compliance.detail(item.code)}
                     className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
                   >
                     {item.title}

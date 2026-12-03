@@ -5,6 +5,7 @@ import { FileText, MessageSquareWarning, X } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
+import { routes } from '@/shared/lib/routes'
 
 type CitationView = Schemas['CitationViewDto']
 
@@ -26,8 +27,9 @@ const ANSWER_TONE: Record<string, string> = {
 }
 
 function hrefOf(c: CitationView): string {
-  const base = c.code.startsWith('ADR-') ? '/adrs' : '/reviews'
-  return `${base}/${c.code}?v=${c.versionNo}`
+  return c.code.startsWith('ADR-')
+    ? routes.adrs.detail(c.code, c.versionNo)
+    : `${routes.reviews.detail(c.code)}?v=${c.versionNo}`
 }
 
 export function CitationChips({

@@ -17,6 +17,7 @@ import {
   subcategoriesOf,
   topCategories,
 } from '@/shared/ui/category-picker'
+import { sharedQueries } from '@/shared/lib/query/shared-queries'
 
 interface TechnologyPick {
   id: string
@@ -52,11 +53,7 @@ export function TechnologyCombobox({
   )
   const [note, setNote] = useState<string | null>(null)
   const term = q.trim()
-  const results = useQuery({
-    queryKey: ['technologies', term],
-    enabled: open && term.length > 0,
-    queryFn: () => unwrap(api.GET('/api/v1/technologies', { params: { query: { q: term, limit: 8 } } })),
-  })
+  const results = useQuery({ ...sharedQueries.technologySearch(term), enabled: open && term.length > 0 })
   const items = results.data?.items ?? []
   const exact = items.some((i) => i.name.toLowerCase() === term.toLowerCase())
 

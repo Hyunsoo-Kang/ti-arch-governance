@@ -1,12 +1,13 @@
-import type { Schemas } from '@tig/api-client'
-import { paramReader, type SearchParams } from '@/shared/lib/search-params'
 import { AREAS as AREA_CODES } from '@/shared/lib/areas'
+import { routes, withQuery } from '@/shared/lib/routes'
+import { paramReader, type SearchParams } from '@/shared/lib/search-params'
+import type { ScopeCode } from '@/shared/review/scope-picker'
 
 export const AREAS = ['all', ...AREA_CODES] as const
 export const STATUSES = ['all', 'approved', 'in_review', 'draft', 'rejected'] as const
 type Area = (typeof AREAS)[number]
 type Status = (typeof STATUSES)[number]
-export type ScopeCode = NonNullable<Schemas['BaselineScopeDto']['codes']>[number]
+export type { ScopeCode }
 
 export interface BaselineFilters {
   area: Area
@@ -23,12 +24,24 @@ export function filtersFrom(search: SearchParams): BaselineFilters {
   const area = one('area')
   const status = one('status')
   return {
-    area: AREAS.includes(area as Area) ? (area as Area) : 'all',
-    status: STATUSES.includes(status as Status) ? (status as Status) : 'all',
+    area: AREAS.find((a) => a === area) ?? 'all',
+    status: STATUSES.find((s) => s === status) ?? 'all',
     division: (one('division') as ScopeCode | undefined) ?? 'all',
     termId: one('termId') ?? null,
     q: one('q') ?? '',
     includeDeprecated: one('includeDeprecated') === 'true',
     page: Math.max(1, Number(one('page')) || 1),
   }
+}
+
+export function urlOf(filters: BaselineFilters): string {
+  return withQuery(routes.baselines.list(), {
+    area: filters.area === 'all' ? null : filters.area,
+    status: filters.status === 'all' ? null : filters.status,
+    division: filters.division === 'all' ? null : filters.division,
+    termId: filters.termId,
+    q: filters.q,
+    includeDeprecated: filters.includeDeprecated ? 'true' : null,
+    page: filters.page > 1 ? filters.page : null,
+  })
 }

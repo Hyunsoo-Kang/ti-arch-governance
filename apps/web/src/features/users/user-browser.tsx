@@ -5,8 +5,6 @@ import { ChevronRight, Search } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
@@ -17,14 +15,15 @@ import { ROLE_META } from './role-meta'
 import { USER_FILTERS, type UserFilter } from './user-filter'
 import { UserStatusBadge } from './user-status-badge'
 import { SkeletonRows } from '@/shared/ui/skeleton'
+import { routes, withQuery } from '@/shared/lib/routes'
+import { userQueries } from './queries'
 
 function urlOf(q: string, filter: UserFilter, page: number): string {
-  const search = new URLSearchParams()
-  if (q) search.set('q', q)
-  if (filter !== 'all') search.set('filter', filter)
-  if (page > 1) search.set('page', String(page))
-  const query = search.toString()
-  return query ? `/admin/users?${query}` : '/admin/users'
+  return withQuery(routes.admin.users(), {
+    q,
+    filter: filter === 'all' ? null : filter,
+    page: page > 1 ? page : null,
+  })
 }
 
 export function UserBrowser({
@@ -46,23 +45,9 @@ export function UserBrowser({
   const { limit, rowStyle } = useFitRows(boxRef, 'users')
 
   const query = useQuery({
-    queryKey: ['users', q, filter, page, limit],
+    ...userQueries.page({ q, filter, page, limit }),
     enabled: limit !== null,
     placeholderData: keepPreviousData,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/users', {
-          params: {
-            query: {
-              ...(q ? { q } : {}),
-              ...(filter === 'unassigned' ? { unassigned: true } : {}),
-              ...(filter === 'active' || filter === 'inactive' ? { status: filter } : {}),
-              page,
-              limit: limit ?? 10,
-            },
-          },
-        }),
-      ),
   })
   const data = query.data
   const pageCount = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1
@@ -180,7 +165,7 @@ export function UserBrowser({
                       />
                       <div className="min-w-0">
                         <Link
-                          href={`/admin/users/${user.id}`}
+                          href={routes.admin.user(user.id)}
                           className="block truncate font-bold text-foreground after:absolute after:inset-0 focus-visible:outline-none"
                         >
                           {user.name}

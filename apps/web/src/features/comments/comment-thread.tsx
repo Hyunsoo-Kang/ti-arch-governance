@@ -16,13 +16,10 @@ import { Markdown } from '@/shared/ui/markdown/markdown'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { UserRef } from '@/shared/ui/user-ref'
 import { SkeletonList } from '@/shared/ui/skeleton'
+import { commentKeys, commentQueries } from './queries'
 
 type Comment = Schemas['CommentDto']
 const BODY_MAX = 4000
-
-function commentsKey(code: string, versionNo: number) {
-  return ['comments', code, versionNo] as const
-}
 
 function Composer({
   label,
@@ -172,13 +169,9 @@ export function CommentThread({
     value ? (anchors?.find((a) => a.value === value)?.label ?? value) : null
   const problem = useProblemMessage()
   const client = useQueryClient()
-  const key = commentsKey(code, versionNo)
   const params = { path: { code, versionNo } }
-  const comments = useQuery({
-    queryKey: key,
-    queryFn: () => unwrap(api.GET('/api/v1/artifacts/{code}/versions/{versionNo}/comments', { params })),
-  })
-  const refresh = () => client.invalidateQueries({ queryKey: ['comments', code] })
+  const comments = useQuery(commentQueries.version(code, versionNo))
+  const refresh = () => client.invalidateQueries({ queryKey: commentKeys.artifact(code) })
   const add = useMutation({
     mutationFn: (input: { body: string; parentId?: string; anchor?: string }) =>
       unwrap(api.POST('/api/v1/artifacts/{code}/versions/{versionNo}/comments', { params, body: input })),

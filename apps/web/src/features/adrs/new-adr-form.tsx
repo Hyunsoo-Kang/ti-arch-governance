@@ -13,6 +13,7 @@ import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-but
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import type { DivisionOption, ScopeCode } from '@/shared/review/scope-picker'
 import { AREAS, type Area } from '@/shared/lib/areas'
+import { routes } from '@/shared/lib/routes'
 
 type Scope = { kind: 'common' } | { kind: 'divisions'; codes: ScopeCode[] }
 
@@ -72,7 +73,7 @@ export function NewAdrForm({
         }),
       )
       setState('success')
-      router.push(`/adrs/${code}/edit`)
+      router.push(routes.adrs.edit(code))
     } catch (cause) {
       setState('idle')
       setError(problem(cause))

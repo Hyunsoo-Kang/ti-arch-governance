@@ -11,6 +11,7 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
+import { sharedQueries } from '@/shared/lib/query/shared-queries'
 
 export interface SystemRef {
   id: string
@@ -42,11 +43,7 @@ export function SystemCombobox({
   const [division, setDivision] = useState<DivisionCode | undefined>(divisions[0]?.code)
   const [note, setNote] = useState<string | null>(null)
   const term = q.trim()
-  const results = useQuery({
-    queryKey: ['systems', term],
-    enabled: open && term.length > 0,
-    queryFn: () => unwrap(api.GET('/api/v1/systems', { params: { query: { q: term, limit: 8 } } })),
-  })
+  const results = useQuery({ ...sharedQueries.systemSearch(term), enabled: open && term.length > 0 })
   const items = (results.data?.items ?? []).filter((s) => !value.some((v) => v.id === s.id))
   const exact = (results.data?.items ?? []).some((i) => i.name.toLowerCase() === term.toLowerCase())
   const full = value.length >= max

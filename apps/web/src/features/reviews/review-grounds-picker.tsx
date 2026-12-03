@@ -4,11 +4,10 @@ import { useQuery } from '@tanstack/react-query'
 import { MonitorCog, Search, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { reviewQueries } from './queries'
 
 export interface GroundPick {
   code: string
@@ -50,14 +49,8 @@ export function ReviewGroundsPicker({
   const [focused, setFocused] = useState(false)
   const term = q.trim()
   const candidates = useQuery({
-    queryKey: ['review-ground-candidates', systemId, term],
+    ...reviewQueries.groundCandidates(systemId, term),
     enabled: focused && !disabled,
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/reviews/ground-candidates', {
-          params: { query: { ...(systemId ? { systemId } : {}), ...(term ? { q: term } : {}) } },
-        }),
-      ),
   })
   const picked = new Set(value.map((g) => g.code))
   const list = (candidates.data ?? []).filter((c) => !picked.has(c.code))

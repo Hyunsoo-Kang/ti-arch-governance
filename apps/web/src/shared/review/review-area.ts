@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
@@ -151,4 +152,17 @@ export const reviewApi = {
       )
     ).items
   },
+}
+
+export const reviewQueries = {
+  reviewerCandidates: (area: ReviewArea, path: Path) =>
+    queryOptions({
+      queryKey: ['reviewer-candidates', area, path.code, path.versionNo],
+      queryFn: () => reviewApi.candidates(area, path),
+    }),
+  approvedReplacements: (area: ReviewArea, term: string) =>
+    queryOptions({
+      queryKey: ['deprecate-replacement', area, term],
+      queryFn: () => reviewApi.searchApproved(area, term),
+    }),
 }

@@ -5,10 +5,11 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { AdrEditorWithAi } from './adr-editor-with-ai'
 import { serverApi } from '@/shared/lib/api/server'
-import { Button } from '@/shared/ui/button'
+import { Button, heroButtonClass } from '@/shared/ui/button'
 import { AdminHeading } from '../../../admin/admin-heading'
 import { adrOptions } from '../../adr-options'
 import { HERO } from '@/shared/ui/hero-images'
+import { routes } from '@/shared/lib/routes'
 
 export default async function EditAdrPage({
   params,
@@ -36,12 +37,8 @@ export default async function EditAdrPage({
         title={version.title || t('untitled')}
         lead={t('lead')}
         action={
-          <Button
-            asChild
-            variant="outline"
-            className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
-          >
-            <Link href={`/adrs/${code}?v=${version.versionNo}`}>
+          <Button asChild variant="outline" className={heroButtonClass}>
+            <Link href={routes.adrs.detail(code, version.versionNo)}>
               {t('toDetail')}
               <ArrowUpRight aria-hidden strokeWidth={1.75} className="size-4" />
             </Link>

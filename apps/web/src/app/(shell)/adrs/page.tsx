@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/button'
 import { AdminHeading } from '../admin/admin-heading'
 import { adrOptions } from './adr-options'
 import { HERO } from '@/shared/ui/hero-images'
+import { routes } from '@/shared/lib/routes'
 
 export default async function AdrsPage({
   searchParams,
@@ -30,7 +31,7 @@ export default async function AdrsPage({
           <div className="flex gap-2">
             {canCreate ? (
               <Button asChild className="rounded-full">
-                <Link href="/adrs/new">
+                <Link href={routes.adrs.create()}>
                   <Plus aria-hidden strokeWidth={2} className="size-4" />
                   {t('new')}
                 </Link>

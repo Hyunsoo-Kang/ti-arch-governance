@@ -2,7 +2,8 @@ import 'server-only'
 import { ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
 import { serverApi } from '@/shared/lib/api/server'
-import { Button } from '@/shared/ui/button'
+import { Button, heroButtonClass } from '@/shared/ui/button'
+import { routes } from '@/shared/lib/routes'
 
 /** 평가 상세 + 최신 버전(편집 대상). 상세가 보여 주는 버전은 승인본일 수 있어 최신을 따로 읽는다 */
 export async function latestVersion(code: string) {
@@ -22,12 +23,8 @@ export async function latestVersion(code: string) {
 
 export function BackToDetail({ code, label }: { code: string; label: string }) {
   return (
-    <Button
-      asChild
-      variant="outline"
-      className="rounded-full border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"
-    >
-      <Link href={`/compliance/${code}`}>
+    <Button asChild variant="outline" className={heroButtonClass}>
+      <Link href={routes.compliance.detail(code)}>
         {label}
         <ArrowUpRight aria-hidden strokeWidth={1.75} className="size-4" />
       </Link>

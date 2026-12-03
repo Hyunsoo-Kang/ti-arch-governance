@@ -2,7 +2,6 @@
 
 import { Sparkles, X } from 'lucide-react'
 import {
-  type CSSProperties,
   forwardRef,
   type KeyboardEvent,
   type PointerEvent,
@@ -15,10 +14,26 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { bubbleOffsets, type GooCorner, nearestCorner } from './goo-geometry'
+import { useStoredCorner } from './goo-corner'
+import {
+  anchorStyle,
+  BUBBLE,
+  bubbleOffsets,
+  BUTTON,
+  DRAG_THRESHOLD,
+  GOO_BOX,
+  labelSide,
+  MARGIN,
+  MAX_ITEMS,
+  nearestCorner,
+  RADIUS,
+  releaseOffset,
+  STAGGER_MS,
+  TOAST_MAX,
+  TOAST_MS,
+} from './goo-geometry'
 import { clamp01, spring, useSpringLoop } from './spring'
 
 interface GooMenuItem {
@@ -33,61 +48,10 @@ export interface GooMenuHandle {
   close: () => void
 }
 
-/**
- * 거품 이름표는 버튼에서 멀어지는 쪽에 둔다. 거의 세로로 놓인 거품은 위·아래, 나머지는 좌·우.
- * (모두 한쪽에 두면 맨 위 거품의 이름표가 45° 거품을 덮는다)
- */
-function labelSide(o: { x: number; y: number } | undefined): string {
-  if (!o) return 'top-1/2 right-full mr-2 -translate-y-1/2'
-  if (Math.abs(o.y) > Math.abs(o.x) * 2)
-    return o.y < 0 ? 'bottom-full mb-2 left-1/2 -translate-x-1/2' : 'top-full mt-2 left-1/2 -translate-x-1/2'
-  return o.x < 0 ? 'top-1/2 right-full mr-2 -translate-y-1/2' : 'top-1/2 left-full ml-2 -translate-y-1/2'
-}
-
-const BUTTON = 56
-const BUBBLE = 46
-const RADIUS = 112
-const STAGGER_MS = 45
-const TOAST_MS = 2600
-const MARGIN = 24
-const DRAG_THRESHOLD = 6
-const MAX_ITEMS = 4
-const TOAST_MAX = 320
-/** 거품·알약이 잘리지 않을 만큼 넉넉한 필터 영역(px) */
-const GOO_BOX = 720
-
 const OUT = [230, 15] as const
 const IN = [520, 34] as const
 const RELEASE = [300, 12] as const
 const TOAST = [260, 17] as const
-
-const CORNERS: readonly GooCorner[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
-
-function readCorner(key: string | undefined): GooCorner {
-  if (!key) return 'bottom-right'
-  try {
-    const value = window.localStorage.getItem(key)
-    return CORNERS.find((c) => c === value) ?? 'bottom-right'
-  } catch {
-    return 'bottom-right'
-  }
-}
-
-function subscribeStorage(onChange: () => void): () => void {
-  window.addEventListener('storage', onChange)
-  return () => window.removeEventListener('storage', onChange)
-}
-
-function anchorStyle(corner: GooCorner): CSSProperties {
-  // 버튼 중심이 기준점이라 반지름만큼 더 들어온다. 노치·홈 막대는 safe-area로 피한다
-  const edge = `${MARGIN + BUTTON / 2}px`
-  const style: CSSProperties = {}
-  if (corner.endsWith('right')) style.right = `calc(${edge} + env(safe-area-inset-right, 0px))`
-  else style.left = `calc(${edge} + env(safe-area-inset-left, 0px))`
-  if (corner.startsWith('bottom')) style.bottom = `calc(${edge} + env(safe-area-inset-bottom, 0px))`
-  else style.top = `calc(${edge} + env(safe-area-inset-top, 0px))`
-  return style
-}
 
 interface DragState {
   id: number
@@ -142,15 +106,9 @@ export const GooMenu = forwardRef<
   const toastTarget = useRef(BUTTON)
 
   const [open, setOpen] = useState(false)
-  const [picked, setPicked] = useState<GooCorner | null>(null)
   const [toastMsg, setToastMsg] = useState('')
   const [toastSeq, setToastSeq] = useState(0)
-  const stored = useSyncExternalStore(
-    subscribeStorage,
-    () => readCorner(storageKey),
-    (): GooCorner => 'bottom-right',
-  )
-  const corner = picked ?? stored
+  const [corner, pickCorner] = useStoredCorner(storageKey)
   const right = corner.endsWith('right')
 
   const [s] = useState(() => ({
@@ -364,25 +322,14 @@ export const GooMenu = forwardRef<
     const x = d.anchorX + s.ox.x
     const y = d.anchorY + s.oy.x
     const next = nearestCorner(x, y, width, height)
-    // 모서리 여백은 좌우·상하 대칭으로 보고 새 기준점을 구한다(놓는 순간 위치가 튀지 않게)
-    const mx = corner.endsWith('right') ? width - d.anchorX : d.anchorX
-    const my = corner.startsWith('bottom') ? height - d.anchorY : d.anchorY
-    const ax = next.endsWith('right') ? width - mx : mx
-    const ay = next.startsWith('bottom') ? height - my : my
+    const offset = releaseOffset({ x: d.anchorX, y: d.anchorY }, { x, y }, corner, next, width, height)
     s.ox.tune(...RELEASE).to(0)
     s.oy.tune(...RELEASE).to(0)
-    s.ox.x = x - ax
-    s.oy.x = y - ay
+    s.ox.x = offset.x
+    s.oy.x = offset.y
     s.ox.v = d.vx
     s.oy.v = d.vy
-    setPicked(next)
-    if (storageKey) {
-      try {
-        window.localStorage.setItem(storageKey, next)
-      } catch {
-        // 저장이 막힌 브라우저에서는 이번 방문 동안만 기억한다
-      }
-    }
+    pickCorner(next)
     kick()
   }
 

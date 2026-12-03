@@ -1,12 +1,9 @@
 'use client'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import type { Schemas } from '@tig/api-client'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '@/shared/lib/api/client'
-import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { Alert } from '@/shared/ui/field'
 import { FilterSelect } from '@/shared/ui/filter-select'
@@ -15,8 +12,8 @@ import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { CAMPAIGN_STATUSES, type CampaignFilters, campaignUrlOf } from './campaign-filters'
 import { CampaignStatusBadge, DueLabel, ProgressStrip } from './campaign-parts'
-
-type Campaign = Schemas['CampaignDto']
+import { complianceQueries } from '../queries'
+import { routes } from '@/shared/lib/routes'
 
 export function CampaignList({
   initial,
@@ -38,21 +35,7 @@ export function CampaignList({
   const { limit, rowStyle } = useFitRows(boxRef, 'cmp-campaigns')
   const pageSize = limit ?? 10
   const query = { status: filters.status, division: filters.division }
-  const list = useQuery({
-    queryKey: ['cmp-campaigns', query],
-    placeholderData: keepPreviousData,
-    queryFn: (): Promise<Campaign[]> =>
-      unwrap(
-        api.GET('/api/v1/compliance/campaigns', {
-          params: {
-            query: {
-              ...(query.status !== 'all' ? { status: query.status } : {}),
-              ...(query.division !== 'all' ? { division: query.division } : {}),
-            },
-          },
-        }),
-      ),
-  })
+  const list = useQuery({ ...complianceQueries.campaigns(query), placeholderData: keepPreviousData })
   const shownFor = useRef(query)
   if (list.data && !list.isPlaceholderData) shownFor.current = query
   const loading =
@@ -133,7 +116,7 @@ export function CampaignList({
               <tr key={c.id} className="relative h-14 transition-colors hover:bg-surface" style={rowStyle}>
                 <td className="px-4 py-2">
                   <Link
-                    href={`/compliance/campaigns/${c.id}`}
+                    href={routes.compliance.campaign(c.id)}
                     className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
                   >
                     {c.name}

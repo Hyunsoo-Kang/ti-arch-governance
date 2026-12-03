@@ -1,10 +1,11 @@
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { SelfCheckEditor } from '@/features/compliance/self-check-editor'
+import { SelfCheckEditor } from '@/features/compliance/editor/self-check-editor'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../../admin/admin-heading'
 import { adrOptions } from '../../../adrs/adr-options'
 import { BackToDetail, latestVersion } from './editor-route'
+import { routes } from '@/shared/lib/routes'
 
 export default async function SelfCheckPage({ params }: { params: Promise<{ code: string }> }) {
   const [{ code }, { categories }, t] = await Promise.all([
@@ -15,7 +16,7 @@ export default async function SelfCheckPage({ params }: { params: Promise<{ code
   const found = await latestVersion(code)
   if (!found) notFound()
   const { detail, version } = found
-  if (!version) redirect(`/compliance/${code}`)
+  if (!version) redirect(routes.compliance.detail(code))
   return (
     <main>
       <AdminHeading

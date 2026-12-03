@@ -1,12 +1,13 @@
 import { getTranslations } from 'next-intl/server'
 import { CommentThread } from '@/features/comments/comment-thread'
 import { notFound, redirect } from 'next/navigation'
-import { AssessmentDetailView, AssessmentHeroActions } from '@/features/compliance/assessment-detail'
+import { AssessmentDetailView, AssessmentHeroActions } from '@/features/compliance/detail/assessment-detail'
 import { serverApi } from '@/shared/lib/api/server'
 import { HERO } from '@/shared/ui/hero-images'
-import { headLead } from '@/features/compliance/head-lead'
+import { headLead } from '@/features/compliance/detail/head-lead'
 import { AdminHeading } from '../../../../admin/admin-heading'
 import { getMe } from '../../../../me'
+import { routes } from '@/shared/lib/routes'
 
 /** `CMP-…@vN` 인용이 가리키는 그 버전 */
 export default async function AssessmentVersionPage({
@@ -21,7 +22,7 @@ export default async function AssessmentVersionPage({
     params: { path: { code } },
   })
   if (!detail) notFound()
-  if (detail.kind === 'progress') redirect(`/compliance/${code}`)
+  if (detail.kind === 'progress') redirect(routes.compliance.detail(code))
   const { data: version } = await api.GET('/api/v1/compliance/assessments/{code}/versions/{versionNo}', {
     params: { path: { code, versionNo } },
   })

@@ -1,4 +1,5 @@
 import { paramReader, type SearchParams } from '@/shared/lib/search-params'
+import { routes, withQuery } from '@/shared/lib/routes'
 
 export const LIST_STATUSES = ['all', 'draft', 'in_review', 'approved', 'rejected', 'discarded'] as const
 export const RESULTS = ['all', 'pass', 'conditional'] as const
@@ -18,7 +19,6 @@ export interface ReviewFilters {
 const pick = <T extends readonly string[]>(values: T, raw: unknown, fallback: T[number]): T[number] =>
   typeof raw === 'string' && (values as readonly string[]).includes(raw) ? raw : fallback
 
-/** 필터는 주소에 남는다 */
 export function filtersFrom(query: SearchParams): ReviewFilters {
   const one = paramReader(query)
   const page = Number(one('page'))
@@ -35,15 +35,14 @@ export function filtersFrom(query: SearchParams): ReviewFilters {
 }
 
 export function urlOf(f: ReviewFilters): string {
-  const params = new URLSearchParams()
-  if (f.status !== 'all') params.set('status', f.status)
-  if (f.result !== 'all') params.set('result', f.result)
-  if (f.gateId !== 'all') params.set('gate', f.gateId)
-  if (f.systemId) params.set('system', f.systemId)
-  if (f.openFindings) params.set('open', '1')
-  if (f.q) params.set('q', f.q)
-  if (f.project !== 'all') params.set('project', f.project)
-  if (f.page > 1) params.set('page', String(f.page))
-  const query = params.toString()
-  return query ? `/reviews?${query}` : '/reviews'
+  return withQuery(routes.reviews.list(), {
+    status: f.status === 'all' ? null : f.status,
+    result: f.result === 'all' ? null : f.result,
+    gate: f.gateId === 'all' ? null : f.gateId,
+    system: f.systemId,
+    open: f.openFindings ? '1' : null,
+    q: f.q,
+    project: f.project === 'all' ? null : f.project,
+    page: f.page > 1 ? f.page : null,
+  })
 }

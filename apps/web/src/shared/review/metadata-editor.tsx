@@ -13,6 +13,8 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { ProjectSelect } from '@/shared/ui/project-select'
 import { TagInput } from '@/shared/ui/tag-input'
+import { sharedQueries } from '@/shared/lib/query/shared-queries'
+import { routes } from '@/shared/lib/routes'
 
 type Detail = Pick<Schemas['PrincipleDetailDto'], 'code' | 'etag' | 'terms' | 'tags'>
 
@@ -38,12 +40,7 @@ export function MetadataEditor({
   const [projectKey, setProjectKey] = useState<string | null>(currentKey)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const terms = useQuery({
-    queryKey: ['terms', 'tech_category'],
-    enabled: editing,
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/taxonomy/terms', { params: { query: { scheme: 'tech_category' } } })),
-  })
+  const terms = useQuery({ ...sharedQueries.termsByScheme('tech_category'), enabled: editing })
 
   async function save() {
     setBusy(true)
@@ -74,7 +71,7 @@ export function MetadataEditor({
         <div className="flex flex-wrap gap-1.5">
           {project?.current ? (
             <a
-              href={`/projects?q=${encodeURIComponent(project.current.code)}`}
+              href={routes.projects.list(project.current.code)}
               className="rounded-full bg-action/10 px-2.5 py-0.5 text-xs font-bold text-action hover:underline"
             >
               {t('projectChip', { name: project.current.name })}

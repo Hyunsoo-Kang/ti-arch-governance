@@ -1,7 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { routes } from '@/shared/lib/routes'
 
 const SESSION_COOKIE = 'tig_session'
-const PUBLIC_PAGES = ['/login', '/signup']
+const PUBLIC_PAGES = [routes.login(), routes.signup()]
 
 function clientIp(request: NextRequest): string | null {
   return (
@@ -25,7 +26,7 @@ export function proxy(request: NextRequest): NextResponse {
   if (pathname.startsWith('/api/')) return proxyApi(request)
   if (PUBLIC_PAGES.some((page) => pathname === page)) return NextResponse.next()
   if (request.cookies.has(SESSION_COOKIE)) return NextResponse.next()
-  const login = new URL('/login', request.url)
+  const login = new URL(routes.login(), request.url)
   login.searchParams.set('next', pathname + search)
   return NextResponse.redirect(login)
 }
