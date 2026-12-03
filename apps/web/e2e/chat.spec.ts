@@ -1,5 +1,14 @@
 import { expect, type Page, test } from '@playwright/test'
-import { createUser, expectNoA11yViolations, grantAdmin, grantArchitect, login, uniqueEmail } from './support'
+import {
+  approvedAdr,
+  createUser,
+  expectNoA11yViolations,
+  grantAdmin,
+  grantArchitect,
+  login,
+  openAs,
+  uniqueEmail,
+} from './support'
 
 const openChat = async (page: Page) => {
   await page.getByRole('button', { name: 'AI 메뉴' }).click()
@@ -23,6 +32,23 @@ const askIn = async (page: Page, question: string) => {
 
 test.describe('모든 화면의 AI 채팅 (008, 헌장 IV)', () => {
   test.describe.configure({ timeout: 180_000 })
+
+  // 답이 인용할 승인 산출물이 있어야 한다(새 DB에는 없다)
+  let adrCode = ''
+  test.beforeAll(async ({ browser }) => {
+    const tag = Date.now().toString(36)
+    const reviewerName = `채팅검토${tag}`
+    const architect = (name: string) => {
+      const email = uniqueEmail('e2e-chat-adr')
+      const phone = createUser(email, name)
+      grantArchitect(email, 'TA', 'FIN')
+      return openAs(browser, { email, phone })
+    }
+    const author = await architect(`채팅작성${tag}`)
+    const reviewer = await architect(reviewerName)
+    adrCode = await approvedAdr(author, reviewer, reviewerName, `E2E 채팅 결정 ${tag}`)
+    await Promise.all([author.context().close(), reviewer.context().close()])
+  })
 
   test('아무 화면에서 묻고, 인용을 열어도 창과 답이 이어진다', async ({ browser }) => {
     const email = uniqueEmail('e2e-chat')
@@ -52,11 +78,7 @@ test.describe('모든 화면의 AI 채팅 (008, 헌장 IV)', () => {
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
 
-    const adrs = (await (await page.request.get('/api/v1/adrs?status=approved&limit=1')).json()) as {
-      items: { code: string }[]
-    }
-    const code = adrs.items[0]?.code ?? ''
-    expect(code).toMatch(/^ADR-/)
+    const code = adrCode
     await page.goto(`/adrs/${code}`)
     const panel = await openChat(page)
     const chips = panel.getByRole('list', { name: '보고 있는 화면' })

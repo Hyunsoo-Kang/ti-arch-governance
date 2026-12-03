@@ -45,6 +45,14 @@ export function grantAdmin(email: string): void {
   execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:grant', email, 'admin'], { encoding: 'utf8' })
 }
 
+/** 새 DB(CI)에는 리뷰 게이트가 없다. 운영과 같은 기본 게이트 시드(seed:reviews, 게이트가 없을 때만 넣음)를 돌린다 */
+export function ensureReviewGates(): void {
+  const email = uniqueEmail('e2e-gate')
+  createUser(email, '게이트관리자')
+  grantAdmin(email)
+  execFileSync('pnpm', ['--filter', 'api', '--silent', 'seed:reviews'], { encoding: 'utf8' })
+}
+
 export function grantRole(email: string, role: 'sales' | 'delivery' | 'common_dev', division: string): void {
   execFileSync('pnpm', ['--filter', 'api', '--silent', 'dev:grant', email, role, division], {
     encoding: 'utf8',
@@ -186,6 +194,41 @@ export async function approveVersion(
     }),
     200,
   )
+}
+
+/** 대안 두 개 중 첫째로 결정한 금융·TA 승인 ADR을 API로 만든다 */
+export async function approvedAdr(
+  author: Page,
+  reviewer: Page,
+  reviewerName: string,
+  title: string,
+): Promise<string> {
+  const scope = { kind: 'divisions', codes: ['FIN'] }
+  const created = await author.request.post('/api/v1/adrs', { data: { title, area: 'TA', scope } })
+  await expectStatus(created, 201)
+  const { code } = (await created.json()) as { code: string }
+  const v = (await (await author.request.get(`/api/v1/adrs/${code}/versions/1`)).json()) as { etag: string }
+  await expectStatus(
+    await author.request.patch(`/api/v1/adrs/${code}/versions/1`, {
+      headers: { 'If-Match': v.etag },
+      data: {
+        title,
+        scope,
+        context: '정산 배치 서버 OS를 정해야 한다.',
+        drivers: [],
+        options: [{ name: '기존 OS 유지' }, { name: '새 OS로 이전' }],
+        decision: { optionKey: 'index:0', rationale: '이전 비용이 크다.' },
+        consequences: { positive: [], negative: [], risks: [] },
+        technologyIds: [],
+        systemIds: [],
+        grounds: [],
+        supersedes: [],
+      },
+    }),
+    200,
+  )
+  await approveVersion('adrs', code, 1, author, reviewer, reviewerName)
+  return code
 }
 
 /** 금지 기술 하나가 든 금융·TA 승인 기준선(근거 원칙 포함)을 API로 만든다 */

@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 import {
   createUser,
   type E2eUser,
+  ensureReviewGates,
   expectNoA11yViolations,
   expectStatus,
   grantArchitect,
@@ -47,6 +48,7 @@ test.describe('아키텍처 리뷰 (005)', () => {
   test('수행팀 요청 → 2단계 결재 → 기준선 후보 지적사항·조건부 통과 → 조치·종결 → 자동 통과, 영업은 진행만 (US1~US5)', async ({
     browser,
   }) => {
+    ensureReviewGates()
     const tag = Date.now().toString(36)
     const deliveryUser = makeUser(`리뷰수행${tag}`)
     grantRole(deliveryUser.email, 'delivery', 'FIN')
