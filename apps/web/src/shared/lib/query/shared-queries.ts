@@ -42,7 +42,9 @@ export const sharedQueries = {
       staleTime: OPTIONS_STALE_MS,
       queryFn: () =>
         unwrap(
-          api.GET('/api/v1/projects', { params: { query: { status: 'active', limit: OPTIONS_LIMIT } } }),
+          api.GET('/api/v1/projects', {
+            params: { query: { status: 'active', sort: 'activity', limit: OPTIONS_LIMIT } },
+          }),
         ),
     }),
   allProjects: () =>
