@@ -64,6 +64,8 @@ export class CodeIssuer {
     const fixed = fixedCodeFor(this.config, input.email)
     const code = fixed ?? this.hasher.generateCode()
 
+    // 코드는 먼저 커밋하고 발송은 트랜잭션 밖에서 한다. 발송(최대 10~15초)을 트랜잭션 안에 두면 트랜잭션이 만료돼
+    // "받은 코드가 DB에 없는" 상태가 생기고 그동안 커넥션을 붙잡는다. 발송이 실패하면 방금 만든 코드를 무효로 돌린다.
     await this.db.transaction(async () => {
       await this.codes.invalidateForChallenge(input.email, channel, challengeHash, now)
       await this.codes.create({
@@ -76,17 +78,22 @@ export class CodeIssuer {
         expiresAt: newCodeExpiry(now),
         requestIp: input.meta.ip,
       })
-      if (!fixed) {
+    })
+    if (!fixed) {
+      try {
         await (channel === 'email'
           ? this.mail.send(verificationCodeMail(input.delivery.to, code, input.purpose))
           : this.sms.send(verificationCodeSms(input.delivery.to, code, input.purpose)))
+      } catch (error) {
+        await this.codes.invalidateForChallenge(input.email, channel, challengeHash, new Date())
+        throw error
       }
-      await this.audit.record({
-        action: 'auth.code.sent',
-        targetType: 'email',
-        actorEmail: input.email,
-        after: { purpose: input.purpose, channel, ...(fixed ? { fixed: true } : {}) },
-      })
+    }
+    await this.audit.record({
+      action: 'auth.code.sent',
+      targetType: 'email',
+      actorEmail: input.email,
+      after: { purpose: input.purpose, channel, ...(fixed ? { fixed: true } : {}) },
     })
     return { challenge }
   }

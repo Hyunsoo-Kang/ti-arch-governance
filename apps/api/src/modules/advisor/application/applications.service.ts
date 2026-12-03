@@ -104,28 +104,31 @@ export class ApplicationsService {
     const decisionNote = input.decision.trim()
       ? `\n\n결정 후보(AI 제안, 사람이 고른다): ${input.decision.trim()}`
       : ''
-    const created = await this.adrs.createFromProposal(actor, {
-      area: input.area,
-      title: input.title,
-      scope:
-        input.divisionCodes.length > 0
-          ? { kind: 'divisions', codes: input.divisionCodes as ('FIN' | 'AIR' | 'LOG' | 'MOB')[] }
-          : { kind: 'common' },
-      ...(input.projectCode ? { projectCode: input.projectCode } : {}),
-      context: `${input.context}${decisionNote}`.slice(0, 5000),
-      options: input.options.slice(0, 10),
-      systemIds: input.systemIds,
-      grounds,
+    // ADR 생성·초안 저장·출처(FR-019)를 한 트랜잭션에: 출처 기록만 실패해 ADR이 남으면 다시 눌렀을 때 초안이 하나 더 생긴다
+    return this.db.transaction(async () => {
+      const created = await this.adrs.createFromProposal(actor, {
+        area: input.area,
+        title: input.title,
+        scope:
+          input.divisionCodes.length > 0
+            ? { kind: 'divisions', codes: input.divisionCodes as ('FIN' | 'AIR' | 'LOG' | 'MOB')[] }
+            : { kind: 'common' },
+        ...(input.projectCode ? { projectCode: input.projectCode } : {}),
+        context: `${input.context}${decisionNote}`.slice(0, 5000),
+        options: input.options.slice(0, 10),
+        systemIds: input.systemIds,
+        grounds,
+      })
+      await this.record(
+        actor,
+        request,
+        'adr_draft_created',
+        `${created.code}@v${created.versionNo}`,
+        input.claimKeys,
+        null,
+      )
+      return created
     })
-    await this.record(
-      actor,
-      request,
-      'adr_draft_created',
-      `${created.code}@v${created.versionNo}`,
-      input.claimKeys,
-      null,
-    )
-    return created
   }
 
   /** 근거 추가 출처(FR-018): 화면이 초안 저장(If-Match) 뒤 부른다. 초안에 실제로 그 근거가 있어야 한다 */

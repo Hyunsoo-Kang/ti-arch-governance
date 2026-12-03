@@ -1,5 +1,6 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger } from '@nestjs/common'
 import type { Response } from 'express'
+import { Prisma } from '../../generated/prisma/client.js'
 import { DomainError, type ErrorCode } from '../errors/domain-error.js'
 import { requestContext } from '../request-context/request-context.js'
 import { type Problem, toProblem } from './problem.js'
@@ -34,6 +35,9 @@ export class ProblemFilter implements ExceptionFilter {
         ...(exception.details.data ? { data: exception.details.data } : {}),
       })
     }
+    // 확인 후 삽입 사이의 경합으로 유일 제약에 걸리면 재시도할 오류(500)가 아니라 충돌(409)이다
+    if (exception instanceof Prisma.PrismaClientKnownRequestError && exception.code === 'P2002')
+      return toProblem('conflict', traceId)
     if (exception instanceof HttpException) {
       const code = httpStatusCodes[exception.getStatus()]
       if (code) return toProblem(code, traceId)

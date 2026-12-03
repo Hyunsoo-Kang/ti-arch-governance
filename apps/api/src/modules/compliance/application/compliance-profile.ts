@@ -125,10 +125,13 @@ export class ComplianceReview implements OnModuleInit {
     ifMatch: string | undefined,
     stages: readonly { order: number; userId: string }[],
   ): Promise<void> {
-    await this.workflow.requestStages('CMP', actor, code, versionNo, ifMatch, stages)
-    const { artifact } = await this.reader.unchecked(code)
-    for (const kind of [CMP_SELF_SUBMITTED, CMP_ASSIGNED, CMP_STALE])
-      await this.inbox.completeWorkItems({ kind, sourceArtifactId: artifact.snapshot.id })
+    // 요청과 할 일 정리를 한 트랜잭션에: 정리만 실패해 할 일이 남으면 다시 요청할 수도 없다
+    await this.db.transaction(async () => {
+      await this.workflow.requestStages('CMP', actor, code, versionNo, ifMatch, stages)
+      const { artifact } = await this.reader.unchecked(code)
+      for (const kind of [CMP_SELF_SUBMITTED, CMP_ASSIGNED, CMP_STALE])
+        await this.inbox.completeWorkItems({ kind, sourceArtifactId: artifact.snapshot.id })
+    })
   }
 
   withdraw(actor: Subject, code: string, versionNo: number) {
@@ -163,11 +166,7 @@ export class ComplianceReview implements OnModuleInit {
     const division = artifact.snapshot.divisionCodes[0]
     if (!division || !isDivisionArchitect(actor, division))
       throw new DomainError('forbidden', '부문 아키텍트만 재검토를 완료할 수 있음')
-    if (comment.trim().length < 10)
-      throw new DomainError('validation', '의견이 너무 짧음', {
-        errors: [{ field: 'comment', message: '의견을 10자 이상 적어 주세요' }],
-      })
-    await this.kernel.clearNeedsReview(actor, code, versionNo, comment.trim())
+    await this.kernel.clearNeedsReview(actor, code, versionNo, comment, 'comment')
   }
 
   private async isFinalTurn(actor: Subject, code: string, versionNo: number): Promise<boolean> {
