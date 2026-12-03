@@ -1,14 +1,16 @@
 import { type BaselineBody, type BaselineItem, type Level, RETIRING_LEVELS } from './baseline-body.js'
 import { effectiveItems, overlappingItems, overrideConflicts } from './effective-items.js'
 
-export type ProblemType =
-  | 'incomplete'
-  | 'grounds-scope'
-  | 'item-overlap'
-  | 'sunset-date'
-  | 'override-overlap'
-  | 'missing-replacement'
-  | 'relation-conflict'
+export const PROBLEM_TYPES = [
+  'relation-conflict',
+  'incomplete',
+  'grounds-scope',
+  'item-overlap',
+  'sunset-date',
+  'override-overlap',
+  'missing-replacement',
+] as const
+export type ProblemType = (typeof PROBLEM_TYPES)[number]
 
 /** 사전 검사가 보는 기술 관계(동작 기반·제공만 의존으로 본다) */
 export interface DependencyEdge {

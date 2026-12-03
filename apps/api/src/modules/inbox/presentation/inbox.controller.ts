@@ -11,6 +11,7 @@ import {
   WorkItemPageDto,
   WorkItemsQueryDto,
 } from './dto/inbox.dto.js'
+import { DEFAULT_PAGE_LIMIT } from '../../../shared/http/pagination.js'
 
 @ApiTags('inbox')
 @Controller('inbox')
@@ -25,7 +26,7 @@ export class InboxController {
       done: query.done ?? false,
       divisionCode: query.divisionCode,
       cursor: query.cursor,
-      limit: query.limit ?? 20,
+      limit: query.limit ?? DEFAULT_PAGE_LIMIT,
     })
   }
 
@@ -42,7 +43,7 @@ export class InboxController {
     return this.inbox.notifications(subject, {
       unread: query.unread ?? false,
       cursor: query.cursor,
-      limit: query.limit ?? 20,
+      limit: query.limit ?? DEFAULT_PAGE_LIMIT,
     })
   }
 

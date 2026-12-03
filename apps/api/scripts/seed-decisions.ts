@@ -1,6 +1,8 @@
 import { NestFactory } from '@nestjs/core'
 import { AppModule } from '../src/app.module.js'
+import { AdrCandidates } from '../src/modules/decisions/application/adr-candidates.js'
 import { AdrQueries } from '../src/modules/decisions/application/adr-queries.js'
+import { AdrRelations } from '../src/modules/decisions/application/adr-relations.js'
 import { AdrReview } from '../src/modules/decisions/application/adr-review.js'
 import { type AdrDraftChange, AdrWriter } from '../src/modules/decisions/application/adr-writer.js'
 import { AdrViews } from '../src/modules/decisions/application/adr-views.js'
@@ -30,6 +32,8 @@ async function main(): Promise<void> {
     const review = app.get(AdrReview, { strict: false })
     const views = app.get(AdrViews, { strict: false })
     const queries = app.get(AdrQueries, { strict: false })
+    const candidatesOf = app.get(AdrCandidates, { strict: false })
+    const relations = app.get(AdrRelations, { strict: false })
     const workflow = app.get(ReviewWorkflow, { strict: false })
     const systems = app.get(SystemService, { strict: false })
 
@@ -157,7 +161,7 @@ async function main(): Promise<void> {
         title: '성능 근거 20개',
         scope: { kind: 'divisions', codes: ['FIN'] },
       })
-      const candidates = await queries.groundsCandidates(fin1, grounded, 1, undefined, undefined)
+      const candidates = await candidatesOf.grounds(fin1, grounded, 1, undefined, undefined)
       const citations = candidates.flatMap((c) =>
         c.kind === 'principle' ? [c.citation] : c.items.map((i) => i.citation),
       )
@@ -185,9 +189,9 @@ async function main(): Promise<void> {
         queries.search(fin1, { ...base, technologyId: techId(names[0] ?? 'Java') }),
       )
       await timed('목록 시스템 필터', () => queries.search(fin1, { ...base, systemId: systemIds[0] }))
-      await timed('관계 보기(사슬 끝)', () => queries.graph(fin1, chain))
+      await timed('관계 보기(사슬 끝)', () => relations.graph(fin1, chain))
       await timed('타임라인(기술)', () =>
-        queries.timeline(fin1, { technologyId: techId(names[0] ?? 'Java') }),
+        relations.timeline(fin1, { technologyId: techId(names[0] ?? 'Java') }),
       )
       return
     }

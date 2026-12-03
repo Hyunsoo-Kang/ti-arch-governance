@@ -35,35 +35,35 @@ import { RevReview } from '../application/review-profile.js'
 import { ReviewReadiness } from '../application/review-readiness.js'
 import { ReviewViews } from '../application/review-views.js'
 import { ReviewWriter } from '../application/review-writer.js'
+import { CycleDto, UpdateCycleDto } from './dto/cycle.dto.js'
+import { FindingDto, FindingInputDto, FindingTransitionDto, UpdateFindingDto } from './dto/finding.dto.js'
+import { GateStatusDto } from './dto/gate.dto.js'
 import {
-  CompareQueryDto,
-  CreatedReviewDto,
-  CreateReviewDto,
-  CycleDto,
-  FindingDto,
-  FindingInputDto,
-  FindingTransitionDto,
-  GateStatusDto,
-  ReviewGroundCandidateDto,
-  GroundCandidatesQueryDto,
-  ListReviewsQueryDto,
   ReadinessDto,
   ReasonDto,
   ReplaceStageReviewerDto,
   RequestStagesDto,
-  ReviewCompareDto,
   ReviewCompletionDto,
   ReviewDecideDto,
-  ReviewDetailDto,
+  StageCandidatesDto,
+} from './dto/review-approval.dto.js'
+import {
+  CompareQueryDto,
+  ReviewCompareDto,
   ReviewExportDto,
   ReviewExportResultDto,
-  ReviewPageDto,
+} from './dto/review-compare.dto.js'
+import { ListReviewsQueryDto, ReviewDetailDto, ReviewPageDto } from './dto/review-progress.dto.js'
+import {
+  CreatedReviewDto,
+  CreateReviewDto,
+  ReviewGroundCandidateDto,
+  GroundCandidatesQueryDto,
   ReviewVersionDto,
   SaveReviewDraftDto,
-  StageCandidatesDto,
-  UpdateCycleDto,
-  UpdateFindingDto,
 } from './dto/review.dto.js'
+import { pageOf } from '../../../shared/http/pagination.js'
+import { toDraftChange, toStageCandidates } from './review.mapper.js'
 
 const REV_CODE = { name: 'code', schema: { type: 'string', pattern: '^REV-[0-9]{4,}$' } } as const
 
@@ -97,8 +97,7 @@ export class ReviewsController {
       openFindings: query.openFindings,
       q: query.q,
       project: query.project,
-      page: query.page ?? 1,
-      limit: query.limit ?? 20,
+      ...pageOf(query),
     })
   }
 
@@ -158,23 +157,7 @@ export class ReviewsController {
     @ValidBody(SaveReviewDraftDto) body: SaveReviewDraftDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.writer.saveDraft(subject, code, versionNo, ifMatch, {
-      title: body.title,
-      summary: body.summary,
-      technologyIds: body.technologyIds,
-      links: body.links.map((l) => ({ name: l.name, url: l.url })),
-      answers: body.answers.map((a) => ({
-        itemNo: a.itemNo,
-        answer: a.answer,
-        note: a.note,
-        evidence: a.evidence.map((l) => ({ name: l.name, url: l.url })),
-      })),
-      grounds: body.grounds.map((g) => ({
-        code: g.code,
-        versionNo: g.versionNo,
-        ...(g.itemNo ? { itemNo: g.itemNo } : {}),
-      })),
-    })
+    await this.writer.saveDraft(subject, code, versionNo, ifMatch, toDraftChange(body))
     const view = await this.views.versionView(subject, code, versionNo)
     res.setHeader('ETag', view.etag)
     return view
@@ -198,13 +181,7 @@ export class ReviewsController {
     @Param('code') code: string,
     @Param('versionNo', ParseIntPipe) versionNo: number,
   ) {
-    const stages = await this.review.stageCandidates(subject, code, versionNo)
-    return stages.map((s) => ({
-      order: s.order,
-      name: s.name,
-      area: s.area,
-      candidates: s.candidates.map((c) => ({ id: c.userId, name: c.name, active: true })),
-    }))
+    return toStageCandidates(await this.review.stageCandidates(subject, code, versionNo))
   }
 
   @Post('reviews/:code/versions/:versionNo/review-request')

@@ -25,36 +25,23 @@ import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { AddReviewersDto, CandidateDto, DecideDto, RequestReviewDto } from '../../reviews/index.js'
-import { normalizeTagName } from '../../taxonomy/index.js'
+import { BaselineCandidates } from '../application/baseline-candidates.js'
 import { BaselineQueries } from '../application/baseline-queries.js'
 import { BaselineReview } from '../application/baseline-review.js'
 import { BaselineViews } from '../application/baseline-views.js'
 import { BaselineWriter } from '../application/baseline-writer.js'
-import type { BaselineScope } from '../domain/baseline-body.js'
-import {
-  BaselineDeprecationDto,
-  BaselineDetailDto,
-  BaselinePageDto,
-  ListBaselinesQueryDto,
-  type BaselineScopeDto,
-  BaselineVersionDto,
-  CandidatesQueryDto,
-  ClearNeedsReviewDto,
-  CreateBaselineDto,
-  CreatedBaselineDto,
-  EditBaselineDraftDto,
-  ReferenceCandidateDto,
-} from './dto/baseline.dto.js'
+import { CandidatesQueryDto, ReferenceCandidateDto } from './dto/baseline-candidates.dto.js'
+import { BaselineDetailDto } from './dto/baseline-detail.dto.js'
+import { CreateBaselineDto, CreatedBaselineDto, EditBaselineDraftDto } from './dto/baseline-draft.dto.js'
+import { BaselinePageDto, ListBaselinesQueryDto } from './dto/baseline-list.dto.js'
+import { BaselineDeprecationDto, ClearNeedsReviewDto } from './dto/baseline-review.dto.js'
+import { BaselineVersionDto } from './dto/baseline-version.dto.js'
+import { toDraftChange, toListFilter, toScope } from './baseline.mapper.js'
 
 export const BASELINE_CODE_PARAM = {
   name: 'code',
   schema: { type: 'string', pattern: '^BSL-(AA|TA|DA)-[0-9]{4,}$' },
 } as const
-
-const toScope = (scope: BaselineScopeDto): BaselineScope =>
-  (scope.kind === 'common'
-    ? { kind: 'common' }
-    : { kind: 'divisions', codes: scope.codes ?? [] }) as BaselineScope
 
 @ApiTags('baselines')
 @Controller('baselines')
@@ -64,23 +51,14 @@ export class BaselinesController {
     @Inject(BaselineReview) private readonly review: BaselineReview,
     @Inject(BaselineViews) private readonly views: BaselineViews,
     @Inject(BaselineQueries) private readonly queries: BaselineQueries,
+    @Inject(BaselineCandidates) private readonly candidates: BaselineCandidates,
   ) {}
 
   @Get()
   @ApiOkResponse({ type: BaselinePageDto, description: '기준선 목록 (FR-017·FR-018)' })
   @ApiProblems(400, 401)
   list(@CurrentSubject() subject: Subject, @ValidQuery(ListBaselinesQueryDto) query: ListBaselinesQueryDto) {
-    return this.queries.search(subject, {
-      area: query.area,
-      status: query.status,
-      division: query.division,
-      termIds: query.termId,
-      tags: query.tag?.map(normalizeTagName),
-      q: query.q,
-      includeDeprecated: query.includeDeprecated,
-      page: query.page ?? 1,
-      limit: query.limit ?? 20,
-    })
+    return this.queries.search(subject, toListFilter(query))
   }
 
   @Get(':code')
@@ -143,29 +121,7 @@ export class BaselinesController {
     @ValidBody(EditBaselineDraftDto) body: EditBaselineDraftDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<BaselineVersionDto> {
-    await this.writer.saveDraft(subject, code, versionNo, ifMatch, {
-      name: body.name,
-      scope: toScope(body.scope),
-      overview: body.overview,
-      grounds: body.grounds,
-      base: body.base ?? null,
-      items: body.items.map((item) => ({
-        no: item.no,
-        technologyId: item.technologyId,
-        categoryId: item.categoryId,
-        minVersion: item.minVersion ?? null,
-        maxVersion: item.maxVersion ?? null,
-        level: item.level,
-        sunsetOn: item.sunsetOn ?? null,
-        description: item.description ?? '',
-        replacementNo: item.replacementNo ?? null,
-        specs: (item.specs ?? []).map((spec) => ({
-          key: spec.key ?? null,
-          label: spec.label ?? null,
-          value: spec.value,
-        })),
-      })),
-    })
+    await this.writer.saveDraft(subject, code, versionNo, ifMatch, toDraftChange(body))
     const view = await this.views.version(subject, code, versionNo)
     res.setHeader('ETag', view.etag)
     return view
@@ -181,7 +137,7 @@ export class BaselinesController {
     @Param('versionNo', ParseIntPipe) versionNo: number,
     @ValidQuery(CandidatesQueryDto) query: CandidatesQueryDto,
   ) {
-    return this.queries.groundsCandidates(subject, code, versionNo, query.q)
+    return this.candidates.grounds(subject, code, versionNo, query.q)
   }
 
   @Get(':code/versions/:versionNo/base-candidates')
@@ -193,7 +149,7 @@ export class BaselinesController {
     @Param('code') code: string,
     @Param('versionNo', ParseIntPipe) versionNo: number,
   ) {
-    return this.queries.baseCandidates(subject, code, versionNo)
+    return this.candidates.bases(subject, code, versionNo)
   }
 
   @Get(':code/versions/:versionNo/reviewer-candidates')

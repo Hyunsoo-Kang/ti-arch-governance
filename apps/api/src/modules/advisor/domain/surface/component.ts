@@ -1,6 +1,8 @@
 import type { BaselineVerdict, Section } from '../advice.js'
 import type { ActionName, ComponentName } from './catalog.js'
 
+export type Tone = 'neutral' | 'info' | 'warning' | 'danger'
+
 export interface PathBinding {
   '@path': string
 }
@@ -14,7 +16,7 @@ export interface Component {
   tabs?: { title: string; child: string }[]
   title?: string
   emphasis?: 'primary' | 'default' | 'subtle'
-  tone?: 'neutral' | 'info' | 'warning' | 'danger'
+  tone?: Tone
   gap?: 'sm' | 'md' | 'lg'
   wrap?: boolean
   text?: string | PathBinding
@@ -26,6 +28,8 @@ export interface Component {
   label?: string
   action?: { event: { name: ActionName; context?: { claims?: string[] } } }
 }
+
+export type ComponentProp = Exclude<keyof Component, 'id' | 'component'>
 
 /** 검사기가 보는 주장 사실(화면 데이터의 부분집합) */
 export interface SurfaceClaimFacts {

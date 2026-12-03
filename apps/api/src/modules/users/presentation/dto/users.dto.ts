@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Transform, Type } from 'class-transformer'
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
+import { Transform } from 'class-transformer'
+import { IsBoolean, IsIn, IsOptional, IsString, MaxLength } from 'class-validator'
 import {
   ARCHITECT_AREAS,
   type ArchitectArea,
@@ -10,6 +10,7 @@ import {
   type Role,
 } from '../../../../shared/authz/index.js'
 import { RoleAssignmentDto, TeamRefDto } from './me.dto.js'
+import { PageLimit, PageNumber } from '../../../../shared/http/pagination.js'
 
 const STATUSES = ['active', 'inactive'] as const
 
@@ -53,19 +54,10 @@ export class ListUsersQueryDto {
   @IsIn(STATUSES)
   status?: 'active' | 'inactive'
 
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
+  @PageNumber()
   page?: number
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
+  @PageLimit()
   limit?: number
 }
 

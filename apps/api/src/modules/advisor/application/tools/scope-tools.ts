@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import type { Database } from '../../../../shared/prisma/transaction.js'
 import type { ProjectService } from '../../../taxonomy/index.js'
+import type { DivisionDirectory } from '../../infrastructure/division-directory.js'
 import { divisionCode, RESULT_MAX, type ToolSpec } from './tool-kit.js'
 
 export const proposeScopeInput = z.object({
@@ -10,19 +10,17 @@ export const proposeScopeInput = z.object({
   reason: z.string().min(1).max(300).describe('추정 근거 한두 문장'),
 })
 
-export function listDivisions(db: Database, projects: ProjectService): ToolSpec<Record<string, never>> {
+export function listDivisions(
+  divisions: DivisionDirectory,
+  projects: ProjectService,
+): ToolSpec<Record<string, never>> {
   return {
     name: 'list_divisions',
     description: '요청자가 볼 수 있는 사업부문 목록(코드·이름)',
     input: z.object({}).strict(),
     run: async (_input, ctx) => {
-      const readable = projects.readableDivisions(ctx.actor)
-      const rows = await db.client.division.findMany({
-        where: readable ? { code: { in: readable } } : {},
-        orderBy: { sortOrder: 'asc' },
-        select: { code: true, name: true },
-      })
-      return { output: { divisions: rows }, citations: [] }
+      const rows = await divisions.list(projects.readableDivisions(ctx.actor))
+      return { output: { divisions: rows.map(({ code, name }) => ({ code, name })) }, citations: [] }
     },
   }
 }

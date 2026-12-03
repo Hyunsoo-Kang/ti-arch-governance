@@ -1,4 +1,5 @@
 import { invalidField } from '../../../shared/errors/domain-error.js'
+import { ISO_DAY } from '../../../shared/time/date.js'
 
 /** data-model Project.code: 영문 대문자·숫자·하이픈 2~20자, 부문 안에서 고유 */
 export const PROJECT_CODE = /^[A-Z0-9][A-Z0-9-]{1,19}$/
@@ -23,8 +24,6 @@ export type ProjectPhase = (typeof PROJECT_PHASES)[number]
 
 /** data-model ProjectGatePlan: 게이트 수만큼이면 충분하다 */
 export const PROJECT_GATE_PLAN_MAX = 20
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export function checkProjectCode(code: string): string {
   const value = code.trim().toUpperCase()
@@ -53,7 +52,7 @@ export function checkProjectDescription(description: string | null): string | nu
 /** 날짜(KST 날짜 단위, YYYY-MM-DD) → UTC 자정 Date. 실제 달력에 없는 날짜는 거부 */
 export function parseProjectDate(field: string, value: string | null): Date | null {
   if (value === null || value === '') return null
-  if (!DATE.test(value)) throw invalidField(field, '날짜는 YYYY-MM-DD 형식입니다')
+  if (!ISO_DAY.test(value)) throw invalidField(field, '날짜는 YYYY-MM-DD 형식입니다')
   const date = new Date(`${value}T00:00:00Z`)
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value)
     throw invalidField(field, '없는 날짜입니다')

@@ -2,7 +2,7 @@ import { Controller, Get, HttpCode, Inject, Param, Put, Query, Req, Res } from '
 import { ApiExcludeController } from '@nestjs/swagger'
 import type { Request, Response } from 'express'
 import { OBJECT_STORAGE, type ObjectStorage } from '../application/ports.js'
-import { ATTACHMENT_LIMITS } from '../application/attachments.service.js'
+import { ATTACHMENT_LIMITS } from '../domain/attachment.js'
 import { LocalStorage } from '../infrastructure/local-storage.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 

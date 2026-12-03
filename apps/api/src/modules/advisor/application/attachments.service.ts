@@ -10,22 +10,15 @@ import {
   type Redactions,
   totalRedactions,
 } from '../domain/redaction.js'
-import { detect, type MediaType, MIME } from '../infrastructure/extractors/detect.js'
+import { ATTACHMENT_LIMITS, type MediaType, type SendMode } from '../domain/attachment.js'
+import { detect, MIME } from '../infrastructure/extractors/detect.js'
 import { readDocx, readPptx } from '../infrastructure/extractors/office.js'
 import { readPdf } from '../infrastructure/extractors/pdf.js'
 import { OBJECT_STORAGE, type AgentPart, type ObjectStorage } from './ports.js'
 
-/** data-model AiAttachment 한도 */
-export const ATTACHMENT_LIMITS = {
-  maxBytes: 20 * 1024 * 1024,
-  maxPages: 100,
-  perRequest: 5,
-  staleHours: 24,
-} as const
-
 export interface AttachmentUse {
   id: string
-  sendMode: 'original' | 'masked_text'
+  sendMode: SendMode
   confirmedUnmasked: boolean
 }
 
@@ -178,7 +171,7 @@ export class AttachmentsService {
 
   async link(
     requestId: string,
-    uses: readonly { id: string; sendMode: 'original' | 'masked_text'; confirmedUnmasked: boolean }[],
+    uses: readonly { id: string; sendMode: SendMode; confirmedUnmasked: boolean }[],
   ) {
     for (const use of uses)
       await this.db.client.aiAttachment.update({

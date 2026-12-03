@@ -18,17 +18,18 @@ import {
   CreatedAdrDraftDto,
   ProvenanceDto,
   RecordApplicationDto,
+} from './dto/adr-application.dto.js'
+import {
   AiRequestDto,
   AiRequestPageDto,
   ConfirmScopeDto,
   CreateAdviceDto,
   CreatedAiRequestDto,
   FeedbackDto,
-  LastCheckDto,
   ListAiRequestsQueryDto,
-  ResolveFindingDto,
   ToolCallDto,
-} from './dto/advisor.dto.js'
+} from './dto/ai-request.dto.js'
+import { LastCheckDto, ResolveFindingDto } from './dto/draft-check.dto.js'
 import { uuidOr404 } from '../../../shared/http/uuid-param.js'
 
 const requestId = uuidOr404('요청 없음')

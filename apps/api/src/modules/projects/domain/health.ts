@@ -1,6 +1,7 @@
 import { daysBetween } from './dates.js'
 
-export type HealthLevel = 'risk' | 'watch' | 'ok'
+export const HEALTH_LEVELS = ['risk', 'watch', 'ok'] as const
+export type HealthLevel = (typeof HEALTH_LEVELS)[number]
 
 /** 건강 신호 종류(spec FR-005). 화면은 키로 이유 문구를 고른다 */
 export const SIGNAL_KEYS = [

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Subject } from '../../../shared/authz/index.js'
-import type { Settings } from '../infrastructure/advisor.store.js'
+import type { Settings } from '../infrastructure/ai-settings.store.js'
 import type { Judge, JudgeInput, JudgeResult } from './judge.js'
 import { JudgeGate } from './judge-gate.js'
 
@@ -45,11 +45,9 @@ function setup(
       return Promise.resolve(over.result === undefined ? ok : over.result)
     },
   }
-  const store = {
-    settings: () => Promise.resolve({ ...baseSettings, ...over.settings }),
-    divisionCodes: (ids: string[]) => Promise.resolve(ids.map((id) => id.toUpperCase())),
-    recordJudgment: vi.fn(() => Promise.resolve()),
-  }
+  const settings = { read: () => Promise.resolve({ ...baseSettings, ...over.settings }) }
+  const divisions = { codesOf: (ids: string[]) => Promise.resolve(ids.map((id) => id.toUpperCase())) }
+  const judgments = { record: vi.fn(() => Promise.resolve()) }
   const transfer = {
     load: () =>
       Promise.resolve({
@@ -57,8 +55,15 @@ function setup(
       }),
   }
   const audit = { record: vi.fn(() => Promise.resolve()) }
-  const gate = new JudgeGate(judge, store as never, transfer as never, audit as never)
-  return { gate, sent, store, audit }
+  const gate = new JudgeGate(
+    judge,
+    settings as never,
+    divisions as never,
+    judgments as never,
+    transfer as never,
+    audit as never,
+  )
+  return { gate, sent, judgments, audit }
 }
 
 const input = (state: unknown = { claim: '연락처 010-1234-5678 로 문의' }) => ({
@@ -73,13 +78,13 @@ describe('JudgeGate (011 FR-001~FR-004)', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('통과하면 가린 상태·질문으로 판정하고 지표·감사를 남긴다', async () => {
-    const { gate, sent, store, audit } = setup()
+    const { gate, sent, judgments, audit } = setup()
     const result = await gate.run(actor, 'claims', input())
     expect(result).toEqual(ok)
     expect(JSON.stringify(sent[0]?.state)).toContain('[가림:전화]')
     expect(JSON.stringify(sent[0]?.state)).not.toContain('010-1234-5678')
     expect(sent[0]?.questions['q']?.instructions).toContain('[가림:이메일]')
-    expect(store.recordJudgment).toHaveBeenCalledWith(
+    expect(judgments.record).toHaveBeenCalledWith(
       expect.objectContaining({
         feature: 'claims',
         ok: true,
@@ -105,10 +110,10 @@ describe('JudgeGate (011 FR-001~FR-004)', () => {
 
   it('AI가 꺼졌거나 기능 스위치가 꺼지면 부르지 않는다', async () => {
     for (const settings of [{ enabled: false }, { judgeScope: false }]) {
-      const { gate, sent, store } = setup({ settings })
+      const { gate, sent, judgments } = setup({ settings })
       expect(await gate.run(actor, 'scope', input())).toBeNull()
       expect(sent).toHaveLength(0)
-      expect(store.recordJudgment).not.toHaveBeenCalled()
+      expect(judgments.record).not.toHaveBeenCalled()
     }
   })
 
@@ -124,16 +129,16 @@ describe('JudgeGate (011 FR-001~FR-004)', () => {
   })
 
   it('판정 실패는 null이고 실패로 센다(FR-003)', async () => {
-    const { gate, store } = setup({ result: null })
+    const { gate, judgments } = setup({ result: null })
     expect(await gate.run(actor, 'compliance', input())).toBeNull()
-    expect(store.recordJudgment).toHaveBeenCalledWith(
+    expect(judgments.record).toHaveBeenCalledWith(
       expect.objectContaining({ feature: 'compliance', ok: false, model: null, inputTokens: 0 }),
     )
   })
 
   it('기록 저장이 실패해도 판정 결과는 돌려준다', async () => {
-    const { gate, store } = setup()
-    store.recordJudgment.mockRejectedValueOnce(new Error('db'))
+    const { gate, judgments } = setup()
+    judgments.record.mockRejectedValueOnce(new Error('db'))
     expect(await gate.run(actor, 'claims', input())).toEqual(ok)
   })
 })

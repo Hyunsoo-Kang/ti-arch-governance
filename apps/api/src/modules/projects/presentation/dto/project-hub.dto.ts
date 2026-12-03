@@ -2,20 +2,9 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsIn, IsOptional, IsString, Length } from 'class-validator'
 import { DIVISION_CODES } from '../../../../shared/authz/index.js'
 import { PROJECT_PHASES, ProjectDto, ProjectQueryDto } from '../../../taxonomy/index.js'
-import { SIGNAL_KEYS } from '../../domain/health.js'
-
-const HEALTH_LEVELS = ['risk', 'watch', 'ok'] as const
-const SORTS = ['health', 'activity', 'name', 'ends'] as const
-const GATE_STATES = ['passed', 'in_review', 'draft', 'rejected', 'upcoming'] as const
-const ACTIVITY_KINDS = [
-  'adr_created',
-  'adr_approved',
-  'review_created',
-  'review_result',
-  'assessment_approved',
-  'action_created',
-  'ai_request',
-] as const
+import { GATE_STATES } from '../../domain/gate-progress.js'
+import { HEALTH_LEVELS, SIGNAL_KEYS } from '../../domain/health.js'
+import { ACTIVITY_KINDS, PORTFOLIO_SORTS, TECH_LEVELS } from '../../domain/hub-codes.js'
 
 export class HealthSignalDto {
   @ApiProperty({ enum: SIGNAL_KEYS, enumName: 'ProjectSignalKey' }) key: string
@@ -106,14 +95,14 @@ export class ProjectPortfolioQueryDto extends ProjectQueryDto {
   health?: (typeof HEALTH_LEVELS)[number]
 
   @ApiPropertyOptional({
-    enum: SORTS,
+    enum: PORTFOLIO_SORTS,
     enumName: 'ProjectSort',
     default: 'health',
     description: 'health = 진행 → 위험·주의·양호 → 신호 수 → 가까운 게이트 기한 → 최근 활동',
   })
   @IsOptional()
-  @IsIn(SORTS)
-  sort?: (typeof SORTS)[number]
+  @IsIn(PORTFOLIO_SORTS)
+  sort?: (typeof PORTFOLIO_SORTS)[number]
 }
 
 export class SystemRefLiteDto {
@@ -173,7 +162,7 @@ export class TechConformanceDto {
   @ApiProperty({
     type: String,
     nullable: true,
-    enum: ['standard', 'allowed', 'assess', 'sunset', 'prohibited'],
+    enum: TECH_LEVELS,
     description: 'null = 기준 없음',
   })
   level: string | null

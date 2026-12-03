@@ -4,7 +4,10 @@ import { DomainError } from '../../../shared/errors/domain-error.js'
 import { chatTurnStale, kstDayStart, quotaResetAt } from '../domain/quota.js'
 import { redact } from '../domain/redaction.js'
 import { LONG_CONVERSATION } from '../domain/chat-history.js'
-import { AdvisorStore, type TurnRow } from '../infrastructure/advisor.store.js'
+import type { ChatTurnStatus } from '../domain/chat-turn.js'
+import type { FeedbackRating } from '../domain/request.js'
+import { AiSettingsStore } from '../infrastructure/ai-settings.store.js'
+import { ChatStore, type TurnRow } from '../infrastructure/chat.store.js'
 import { ArtifactDigests, cachedDigests } from './artifact-digest.js'
 import type { ContextChip } from './chat-context.js'
 import type { StoredChatAnswer, StoredChatBlock, TechnologyFact } from './chat-verifier.js'
@@ -25,7 +28,7 @@ export interface ChatTurnView {
   id: string
   conversationId: string
   seq: number
-  status: 'streaming' | 'completed' | 'stopped' | 'failed'
+  status: ChatTurnStatus
   failure: string | null
   question: string
   redactions: Record<string, number>
@@ -36,7 +39,7 @@ export interface ChatTurnView {
   technologyFacts: TechnologyFact[]
   verifiedRate: number | null
   limitReached: boolean
-  feedback: 'helpful' | 'not_helpful' | null
+  feedback: FeedbackRating | null
   createdAt: string
   finishedAt: string | null
 }
@@ -46,21 +49,29 @@ export type ChatAnswerView = Omit<StoredChatAnswer, 'blocks'> & {
   support?: NonNullable<ReturnType<typeof supportSummary>>
 }
 
+/** 본인 것 또는 audit.read. 볼 수 없으면 없는 것과 같다 */
+function readable<T extends { ownerId: string }>(actor: Subject, row: T | null, missing: string): T {
+  if (!row || (row.ownerId !== actor.userId && !authorizeAdmin(actor, 'audit.read')))
+    throw new DomainError('not-found', missing)
+  return row
+}
+
 export const chipView = ({ tool: _tool, ...chip }: ContextChip): Omit<ContextChip, 'tool'> => chip
 
 /** 채팅 조회(008 FR-016·FR-017). 본인 것만, audit.read는 가린 질문으로 읽는다. 진행 중 90초 넘은 질문은 읽을 때 실패로 끝낸다 */
 @Injectable()
 export class ChatQueries {
   constructor(
-    @Inject(AdvisorStore) private readonly store: AdvisorStore,
+    @Inject(ChatStore) private readonly store: ChatStore,
+    @Inject(AiSettingsStore) private readonly settings: AiSettingsStore,
     @Inject(ArtifactDigests) private readonly digests: ArtifactDigests,
   ) {}
 
   async usage(actor: Subject) {
     const now = new Date()
-    const settings = await this.store.settings()
+    const settings = await this.settings.read()
     return {
-      todayUsed: await this.store.chatCountSince(actor.userId, kstDayStart(now)),
+      todayUsed: await this.store.countSince(actor.userId, kstDayStart(now)),
       dailyLimit: settings.chatDailyLimit,
       resetsAt: quotaResetAt(now).toISOString(),
     }
@@ -83,10 +94,8 @@ export class ChatQueries {
   }
 
   async conversation(actor: Subject, id: string) {
-    const row = await this.store.conversation(id)
-    const owner = row?.ownerId === actor.userId
-    if (!row || (!owner && !authorizeAdmin(actor, 'audit.read')))
-      throw new DomainError('not-found', '대화 없음')
+    const row = readable(actor, await this.store.conversation(id), '대화 없음')
+    const owner = row.ownerId === actor.userId
     const turns = await Promise.all((await this.store.turns(id)).map((t) => this.view(actor, t, owner)))
     return {
       id: row.id,
@@ -101,11 +110,8 @@ export class ChatQueries {
   }
 
   async turn(actor: Subject, id: string): Promise<ChatTurnView> {
-    const row = await this.store.turn(id)
-    const owner = row?.ownerId === actor.userId
-    if (!row || (!owner && !authorizeAdmin(actor, 'audit.read')))
-      throw new DomainError('not-found', '질문 없음')
-    return this.view(actor, row, owner)
+    const row = readable(actor, await this.store.turn(id), '질문 없음')
+    return this.view(actor, row, row.ownerId === actor.userId)
   }
 
   /** 질문 행 → 화면 모양. owner가 아니면 질문은 가린 글 */
@@ -113,13 +119,12 @@ export class ChatQueries {
     let status = row.status
     let failure: string | null = row.failure
     if (status === 'streaming' && chatTurnStale(row.startedAt, new Date())) {
-      // 실행이 죽은 질문: 읽을 때 끝낸다(research R7)
       if (await this.store.finishTurn(row.id, 'failed', { failure: 'timeout' })) {
         status = 'failed'
         failure = 'timeout'
       }
     }
-    const calls = await this.store.turnToolCalls(row.id)
+    const calls = await this.store.toolCalls(row.id)
     return {
       id: row.id,
       conversationId: row.conversationId,

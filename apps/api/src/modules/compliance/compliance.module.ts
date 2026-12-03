@@ -27,7 +27,16 @@ import { AssessmentDigests } from './application/assessment-digests.js'
 import { AssessmentQueries } from './application/assessment-queries.js'
 import { AssessmentReadiness } from './application/assessment-readiness.js'
 import { AssessmentViews } from './application/assessment-views.js'
+import { AssessmentAssignees } from './application/assessment-assignees.js'
+import { AssessmentCarryOver } from './application/assessment-carry-over.js'
+import { AssessmentDraft } from './application/assessment-draft.js'
+import { AssessmentGrounds } from './application/assessment-grounds.js'
+import { AssessmentItemViews } from './application/assessment-item-views.js'
+import { AssessmentLoader } from './application/assessment-loader.js'
 import { AssessmentWriter } from './application/assessment-writer.js'
+import { JudgmentWriter } from './application/judgment-writer.js'
+import { SelfCheckWriter } from './application/self-check-writer.js'
+import { CampaignOptions } from './application/campaign-options.js'
 import { CampaignsService } from './application/campaigns.service.js'
 import { ComplianceDashboard } from './application/dashboard.js'
 import { EvidenceCitations } from './application/citations.js'
@@ -83,7 +92,16 @@ function stringsIn(value: unknown): string[] {
     EvidenceCitations,
     TemplatesService,
     CampaignsService,
+    CampaignOptions,
+    AssessmentLoader,
+    AssessmentAssignees,
+    AssessmentCarryOver,
+    AssessmentGrounds,
+    AssessmentDraft,
     AssessmentWriter,
+    SelfCheckWriter,
+    JudgmentWriter,
+    AssessmentItemViews,
     AssessmentViews,
     AssessmentReadiness,
     ComplianceReview,

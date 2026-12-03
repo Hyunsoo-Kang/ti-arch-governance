@@ -15,7 +15,7 @@ import {
   TemplateQueryDto,
   TemplateVersionDto,
   UpdateTemplateDto,
-} from './dto/compliance.dto.js'
+} from './dto/template.dto.js'
 
 const items = (input: readonly TemplateItemInputDto[]): ItemInput[] =>
   input.map((i) => ({

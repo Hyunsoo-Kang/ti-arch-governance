@@ -152,3 +152,14 @@ export const groundKeyOf = (g: { code: string; itemNo?: number | undefined }): s
 
 export const groundText = (g: GroundRef): string =>
   `${g.code}@v${g.versionNo}${g.itemNo !== undefined ? ` #${g.itemNo}` : ''}`
+
+/** `BSL-TA-0003@v2 #7` → GroundRef */
+export function parseGroundCitation(citation: string): GroundRef | null {
+  const match = /^((?:PRN|BSL)(?:-(?:AA|TA|DA))?-\d{4,})@v(\d+)(?: #(\d+))?$/.exec(citation)
+  if (!match?.[1] || !match[2]) return null
+  return {
+    code: match[1],
+    versionNo: Number(match[2]),
+    ...(match[3] ? { itemNo: Number(match[3]) } : {}),
+  }
+}

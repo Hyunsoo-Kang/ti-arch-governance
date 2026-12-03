@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { IsDate, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator'
+import { PageLimit } from '../../../../shared/http/pagination.js'
 
 export class AuditActorDto {
   @ApiProperty({ format: 'uuid' }) id: string
@@ -83,11 +84,6 @@ export class ListAuditQueryDto {
   @Max(10000)
   page?: number
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
+  @PageLimit()
   limit?: number
 }

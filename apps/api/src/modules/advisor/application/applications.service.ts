@@ -7,7 +7,9 @@ import { GetArtifactQuery, parseCitation, parseItemCitation } from '../../artifa
 import { AdrDrafts } from '../../decisions/index.js'
 import { allClaims, type StoredAdvice, type StoredClaim } from '../domain/advice.js'
 import { displayId } from '../domain/request.js'
-import { AdvisorStore, type RequestRow } from '../infrastructure/advisor.store.js'
+import { AdviceStore } from '../infrastructure/advice.store.js'
+import type { RequestRow } from '../infrastructure/request.store.js'
+import { RequestAccess } from './request-access.js'
 
 export interface AdrDraftPreview {
   title: string
@@ -31,7 +33,8 @@ const shown = (c: StoredClaim) => c.citations.filter((x) => x.verdict === 'verif
 @Injectable()
 export class ApplicationsService {
   constructor(
-    @Inject(AdvisorStore) private readonly store: AdvisorStore,
+    @Inject(RequestAccess) private readonly access: RequestAccess,
+    @Inject(AdviceStore) private readonly results: AdviceStore,
     @Inject(AdrDrafts) private readonly adrs: AdrDrafts,
     @Inject(GetArtifactQuery) private readonly artifacts: GetArtifactQuery,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
@@ -135,8 +138,7 @@ export class ApplicationsService {
       findingSeq?: number | undefined
     },
   ): Promise<void> {
-    const request = await this.store.get(id)
-    if (!request || request.requesterId !== actor.userId) throw new DomainError('not-found', '요청 없음')
+    const request = await this.access.owned(actor, id)
     const allowed = await this.verifiedCitations(request)
     if (!allowed.has(input.citation.trim()))
       throw new DomainError('validation', '권고에서 확인된 인용이 아닙니다', {
@@ -167,7 +169,7 @@ export class ApplicationsService {
       input.citation.trim(),
     )
     if (input.findingSeq !== undefined)
-      await this.store.resolveFinding(id, input.findingSeq, 'applied', actor.userId)
+      await this.results.resolveFinding(id, input.findingSeq, 'applied', actor.userId)
   }
 
   /** 산출물 버전에 남은 AI 출처(FR-019, US5-4) — 그 산출물을 볼 수 있는 사람 */
@@ -189,8 +191,7 @@ export class ApplicationsService {
   }
 
   private async own(actor: Subject, id: string): Promise<{ request: RequestRow; advice: StoredAdvice }> {
-    const request = await this.store.get(id)
-    if (!request || request.requesterId !== actor.userId) throw new DomainError('not-found', '요청 없음')
+    const request = await this.access.owned(actor, id)
     if (request.kind !== 'advice' || request.status !== 'completed' || !request.advice)
       throw new DomainError('validation', '완료된 권고만 옮길 수 있습니다')
     return { request, advice: request.advice.body as unknown as StoredAdvice }
@@ -199,7 +200,7 @@ export class ApplicationsService {
   private async verifiedCitations(request: RequestRow): Promise<Set<string>> {
     if (request.kind === 'advice' && request.advice)
       return new Set(allClaims(request.advice.body as unknown as StoredAdvice).flatMap(shown))
-    const findings = await this.store.findings(request.id)
+    const findings = await this.results.findings(request.id)
     return new Set(findings.flatMap((f) => (f.suggestedGround ? [f.suggestedGround] : [])))
   }
 

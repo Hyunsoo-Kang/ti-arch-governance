@@ -3,15 +3,18 @@ import { Inject, Injectable } from '@nestjs/common'
 import { hasRole, readScope, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { isoDay, kstToday } from '../../../shared/time/date.js'
+import { isoDay, kstDayStartOf, kstMinute, kstToday } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactReader, formatCitation, userRef } from '../../artifacts/index.js'
 import { rulesOf } from '../domain/answers.js'
 import { checkBody, type CmpBody, isBaselineKey, keyNo } from '../domain/cmp-body.js'
 import { AssessmentRepository } from '../infrastructure/prisma-assessment.repository.js'
 import { TemplateRepository } from '../infrastructure/prisma-template.repository.js'
-import { type AssessmentSource, AssessmentViews, scoreOfBody } from './assessment-views.js'
-import { stageOf } from './stage.js'
+import { addDays } from '../domain/exception.js'
+import type { AssessmentSource } from './assessment-source.js'
+import { scoreView } from './assessment-score.js'
+import { AssessmentViews } from './assessment-views.js'
+import { stageOf } from '../domain/stage.js'
 
 export interface ListFilter {
   campaignId?: string | undefined
@@ -30,7 +33,14 @@ export interface ListFilter {
   to?: string | undefined
 }
 
-const APPROVING = ['approved', 'waived'] as const
+const APPROVED_STATUSES = ['approved', 'waived'] as const
+
+interface CompareSide {
+  citation: string
+  body: CmpBody
+  score: ReturnType<typeof scoreView>
+  questionOf: (key: string) => string
+}
 
 /**
  * 평가 목록·비교·반출(US7, FR-040·FR-042·FR-050, research C15·C20·C21). 볼 수 있는 평가만 다루고, 영업은 진행 모양만 받는다.
@@ -48,105 +58,24 @@ export class AssessmentQueries {
 
   /** 필터에 맞고 볼 수 있는 평가 원본(최근 수정 순) */
   async visible(actor: Subject, filter: ListFilter): Promise<AssessmentSource[]> {
-    const where: Record<string, unknown>[] = [{ complianceAssessment: { isNot: null } }]
     const scope = readScope(actor)
     if (scope.kind === 'none') return []
-    if (scope.kind === 'scoped')
-      where.push({
-        OR: [
-          { authorId: scope.userId },
-          { ownerId: scope.userId },
-          { versions: { some: { participants: { some: { userId: scope.userId } } } } },
-          {
-            divisions: { some: { division: { code: { in: [...scope.approvedIn, ...scope.unapprovedIn] } } } },
-          },
-        ],
-      })
-    if (filter.campaignId === 'adhoc') where.push({ complianceAssessment: { campaignId: null } })
-    else if (filter.campaignId) where.push({ complianceAssessment: { campaignId: filter.campaignId } })
-    if (filter.division) where.push({ divisions: { some: { division: { code: filter.division } } } })
-    if (filter.systemId) {
-      const family = await this.store.systemFamily(filter.systemId)
-      where.push({ complianceAssessment: { systemId: { in: family } } })
-    }
-    if (filter.needsReview)
-      where.push({ versions: { some: { needsReviewSince: { not: null }, approvedAt: { not: null } } } })
-    if (filter.overdueActions)
-      where.push({
-        complianceAssessment: {
-          actions: {
-            some: { status: { not: 'closed' }, dueOn: { lt: new Date(`${kstToday()}T00:00:00.000Z`) } },
-          },
-        },
-      })
-    if (filter.openActions)
-      where.push({ complianceAssessment: { actions: { some: { status: { not: 'closed' } } } } })
-    if (filter.from || filter.to)
-      where.push({
-        createdAt: {
-          ...(filter.from ? { gte: new Date(`${filter.from}T00:00:00+09:00`) } : {}),
-          ...(filter.to
-            ? { lt: new Date(new Date(`${filter.to}T00:00:00+09:00`).getTime() + 86_400_000) }
-            : {}),
-        },
-      })
-    if (filter.groundCode) {
-      const ground = await this.db.client.artifact.findUnique({
-        where: { code: filter.groundCode },
-        select: { id: true },
-      })
-      if (!ground) return []
-      where.push({
-        versions: {
-          some: {
-            status: { in: [...APPROVING] },
-            complianceVersion: {
-              judgmentGrounds: {
-                some: {
-                  groundArtifactId: ground.id,
-                  ...(filter.groundItemNo !== undefined ? { groundItemNo: filter.groundItemNo } : {}),
-                },
-              },
-              judgments: { some: { value: { in: ['noncompliant', 'exception'] } } },
-            },
-          },
-        },
-      })
-    }
-    if (filter.q?.trim()) {
-      const q = filter.q.trim()
-      where.push({
-        OR: [
-          { code: { contains: q.toUpperCase() } },
-          { searchTitle: { contains: q, mode: 'insensitive' } },
-          { complianceAssessment: { system: { name: { contains: q, mode: 'insensitive' } } } },
-          { complianceAssessment: { campaign: { name: { contains: q, mode: 'insensitive' } } } },
-        ],
-      })
-    }
+    const ground = filter.groundCode
+      ? await this.groundCondition(filter.groundCode, filter.groundItemNo)
+      : null
+    if (ground === undefined) return []
+    const where: Record<string, unknown>[] = [
+      { complianceAssessment: { isNot: null } },
+      ...(scope.kind === 'scoped' ? [scopedCondition(scope)] : []),
+      ...(filter.systemId ? [await this.systemCondition(filter.systemId)] : []),
+      ...plainConditions(filter),
+      ...(ground ? [ground] : []),
+    ]
     const sources = await this.views.sources({ AND: where })
     const today = kstToday()
     return sources
       .filter((s) => this.views.access(actor, s) !== null)
-      .filter((s) => {
-        const a = s.complianceAssessment
-        if (!a) return false
-        const stage = stageOf({
-          discardedAt: a.discardedAt,
-          artifact: { latestVersionNo: s.latestVersionNo, versions: s.versions },
-        })
-        if (filter.stage && stage !== filter.stage) return false
-        if (filter.grade) {
-          const approved = s.versions.find((v) => v.versionNo === s.approvedVersionNo)
-          const grade = approved ? (approved.complianceVersion?.grade ?? 'none') : null
-          if (filter.grade !== grade) return false
-        }
-        if (filter.overdue) {
-          const done = s.approvedVersionNo !== null || stage === 'discarded'
-          if (done || !a.campaign || isoDay(a.campaign.dueOn) >= today) return false
-        }
-        return true
-      })
+      .filter((s) => matchesComputed(s, filter, today))
       .sort(
         (a, b) =>
           (b.versions.at(-1)?.updatedAt.getTime() ?? 0) - (a.versions.at(-1)?.updatedAt.getTime() ?? 0),
@@ -174,62 +103,20 @@ export class AssessmentQueries {
     input: { from: number; to?: number | undefined; other?: string | undefined },
   ) {
     const left = await this.side(actor, code, input.from)
-    let right
-    if (input.other) {
-      const { artifact } = await this.reader.visible(actor, input.other)
-      const leftRow = await this.store.get((await this.reader.unchecked(code)).artifact.snapshot.id)
-      const rightRow = await this.store.get(artifact.snapshot.id)
-      if (artifact.snapshot.type !== 'CMP' || !rightRow || !leftRow)
-        throw new DomainError('not-found', '비교할 평가 없음')
-      const family = await this.store.systemFamily(leftRow.systemId)
-      if (!family.includes(rightRow.systemId) && rightRow.systemId !== leftRow.systemId)
-        throw new DomainError('validation', '같은 시스템의 평가만 비교할 수 있습니다', {
-          errors: [{ field: 'other', message: '같은 시스템의 평가만 비교할 수 있습니다' }],
-        })
-      const versionNo = artifact.snapshot.approvedVersionNo ?? artifact.snapshot.latestVersionNo
-      right = await this.side(actor, input.other, versionNo)
-    } else {
-      const { artifact } = await this.reader.visible(actor, code)
-      right = await this.side(actor, code, input.to ?? artifact.snapshot.latestVersionNo)
-    }
-    const keys = [...new Set([...left.body.items.map((i) => i.key), ...right.body.items.map((i) => i.key)])]
-    const valueOf = (side: typeof left, key: string) =>
-      side.body.items.find((i) => i.key === key)?.judgment.value ?? null
-    const has = (side: typeof left, key: string) => side.body.items.some((i) => i.key === key)
-    const techNames = new Map(
-      (
-        await this.db.client.technology.findMany({
-          where: {
-            id: {
-              in: [...left.body.technologies, ...right.body.technologies].map((t) => t.technologyId),
-            },
-          },
-          select: { id: true, name: true },
-        })
-      ).map((t) => [t.id, t.name]),
-    )
+    const right = input.other
+      ? await this.otherSide(actor, code, input.other)
+      : await this.side(
+          actor,
+          code,
+          input.to ?? (await this.reader.visible(actor, code)).artifact.snapshot.latestVersionNo,
+        )
+    const techNames = await this.technologyNames([...left.body.technologies, ...right.body.technologies])
     const leftTech = new Set(left.body.technologies.map((t) => t.technologyId))
     const rightTech = new Set(right.body.technologies.map((t) => t.technologyId))
     return {
       from: { citation: left.citation, score: left.score },
       to: { citation: right.citation, score: right.score },
-      items: keys.map((key) => {
-        const before = has(left, key) ? valueOf(left, key) : null
-        const after = has(right, key) ? valueOf(right, key) : null
-        return {
-          key,
-          question: right.questionOf(key) || left.questionOf(key),
-          before,
-          after,
-          change: !has(left, key)
-            ? 'added'
-            : !has(right, key)
-              ? 'removed'
-              : before === after
-                ? 'same'
-                : 'changed',
-        }
-      }),
+      items: compareItems(left, right),
       technologies: {
         added: [...rightTech].filter((id) => !leftTech.has(id)).map((id) => techNames.get(id) ?? id),
         removed: [...leftTech].filter((id) => !rightTech.has(id)).map((id) => techNames.get(id) ?? id),
@@ -258,7 +145,7 @@ export class AssessmentQueries {
     })
     const users = await this.reader.users([actor.userId])
     const exportedBy = userRef(users, actor.userId)
-    const kst = new Date(exportedAt.getTime() + 9 * 3_600_000).toISOString().slice(0, 16).replace('T', ' ')
+    const kst = kstMinute(exportedAt)
     return {
       exportedBy,
       exportedAt: exportedAt.toISOString(),
@@ -266,7 +153,7 @@ export class AssessmentQueries {
     }
   }
 
-  private async side(actor: Subject, code: string, versionNo: number) {
+  private async side(actor: Subject, code: string, versionNo: number): Promise<CompareSide> {
     const { artifact, versions } = await this.reader.visible(actor, code)
     const version = versions.find((v) => v.versionNo === versionNo)
     if (!version || artifact.snapshot.type !== 'CMP') throw new DomainError('not-found', '버전 없음')
@@ -278,19 +165,169 @@ export class AssessmentQueries {
       version.body,
       templateVersion.items.map((i) => i.no),
     )
-    const rule = rulesOf(templateVersion.items)
-    const computed = scoreOfBody(body, rule, templateVersion.passThreshold)
-    const score = meta.approvedAt
-      ? { rate: meta.rate, grade: meta.grade, counts: meta.counts ?? computed.counts }
-      : computed
     const byNo = new Map(templateVersion.items.map((i) => [i.no, i]))
     const baselineOf = new Map(body.baselineItems.map((b) => [`B-${b.no}`, b]))
     return {
       citation: formatCitation(code, versionNo),
       body,
-      score: { ...score, passThreshold: templateVersion.passThreshold },
+      score: scoreView(meta, body, rulesOf(templateVersion.items), templateVersion.passThreshold),
       questionOf: (key: string) =>
         isBaselineKey(key) ? (baselineOf.get(key)?.citation ?? key) : (byNo.get(keyNo(key))?.question ?? ''),
     }
   }
+
+  /** 같은 시스템(병합 포함) 다른 평가의 현재 승인본, 없으면 최신 버전 */
+  private async otherSide(actor: Subject, code: string, other: string): Promise<CompareSide> {
+    const { artifact } = await this.reader.visible(actor, other)
+    const leftRow = await this.store.get((await this.reader.unchecked(code)).artifact.snapshot.id)
+    const rightRow = await this.store.get(artifact.snapshot.id)
+    if (artifact.snapshot.type !== 'CMP' || !rightRow || !leftRow)
+      throw new DomainError('not-found', '비교할 평가 없음')
+    const family = await this.store.systemFamily(leftRow.systemId)
+    if (!family.includes(rightRow.systemId) && rightRow.systemId !== leftRow.systemId)
+      throw new DomainError('validation', '같은 시스템의 평가만 비교할 수 있습니다', {
+        errors: [{ field: 'other', message: '같은 시스템의 평가만 비교할 수 있습니다' }],
+      })
+    return this.side(actor, other, artifact.snapshot.approvedVersionNo ?? artifact.snapshot.latestVersionNo)
+  }
+
+  private async technologyNames(
+    technologies: readonly { technologyId: string }[],
+  ): Promise<Map<string, string>> {
+    const rows = await this.db.client.technology.findMany({
+      where: { id: { in: technologies.map((t) => t.technologyId) } },
+      select: { id: true, name: true },
+    })
+    return new Map(rows.map((t) => [t.id, t.name]))
+  }
+
+  private async systemCondition(systemId: string): Promise<Record<string, unknown>> {
+    const family = await this.store.systemFamily(systemId)
+    return { complianceAssessment: { systemId: { in: family } } }
+  }
+
+  /** 근거 필터(평가 근거 화면): 승인본에서 그 근거로 미준수·예외 판정한 평가. 근거가 없으면 undefined */
+  private async groundCondition(
+    groundCode: string,
+    groundItemNo: number | undefined,
+  ): Promise<Record<string, unknown> | undefined> {
+    const ground = await this.db.client.artifact.findUnique({
+      where: { code: groundCode },
+      select: { id: true },
+    })
+    if (!ground) return undefined
+    return {
+      versions: {
+        some: {
+          status: { in: [...APPROVED_STATUSES] },
+          complianceVersion: {
+            judgmentGrounds: {
+              some: {
+                groundArtifactId: ground.id,
+                ...(groundItemNo !== undefined ? { groundItemNo } : {}),
+              },
+            },
+            judgments: { some: { value: { in: ['noncompliant', 'exception'] } } },
+          },
+        },
+      },
+    }
+  }
+}
+
+function scopedCondition(scope: {
+  userId: string
+  approvedIn: readonly string[]
+  unapprovedIn: readonly string[]
+}) {
+  return {
+    OR: [
+      { authorId: scope.userId },
+      { ownerId: scope.userId },
+      { versions: { some: { participants: { some: { userId: scope.userId } } } } },
+      { divisions: { some: { division: { code: { in: [...scope.approvedIn, ...scope.unapprovedIn] } } } } },
+    ],
+  }
+}
+
+function plainConditions(filter: ListFilter): Record<string, unknown>[] {
+  const where: Record<string, unknown>[] = []
+  if (filter.campaignId === 'adhoc') where.push({ complianceAssessment: { campaignId: null } })
+  else if (filter.campaignId) where.push({ complianceAssessment: { campaignId: filter.campaignId } })
+  if (filter.division) where.push({ divisions: { some: { division: { code: filter.division } } } })
+  if (filter.needsReview)
+    where.push({ versions: { some: { needsReviewSince: { not: null }, approvedAt: { not: null } } } })
+  if (filter.overdueActions)
+    where.push({
+      complianceAssessment: {
+        actions: {
+          some: { status: { not: 'closed' }, dueOn: { lt: new Date(`${kstToday()}T00:00:00.000Z`) } },
+        },
+      },
+    })
+  if (filter.openActions)
+    where.push({ complianceAssessment: { actions: { some: { status: { not: 'closed' } } } } })
+  if (filter.from || filter.to)
+    where.push({
+      createdAt: {
+        ...(filter.from ? { gte: kstDayStartOf(filter.from) } : {}),
+        ...(filter.to ? { lt: kstDayStartOf(addDays(filter.to, 1)) } : {}),
+      },
+    })
+  const q = filter.q?.trim()
+  if (q)
+    where.push({
+      OR: [
+        { code: { contains: q.toUpperCase() } },
+        { searchTitle: { contains: q, mode: 'insensitive' } },
+        { complianceAssessment: { system: { name: { contains: q, mode: 'insensitive' } } } },
+        { complianceAssessment: { campaign: { name: { contains: q, mode: 'insensitive' } } } },
+      ],
+    })
+  return where
+}
+
+/** 저장하지 않고 계산하는 조건: 단계·등급·마감 지남 */
+function matchesComputed(s: AssessmentSource, filter: ListFilter, today: string): boolean {
+  const a = s.complianceAssessment
+  if (!a) return false
+  const stage = stageOf({
+    discardedAt: a.discardedAt,
+    artifact: { latestVersionNo: s.latestVersionNo, versions: s.versions },
+  })
+  if (filter.stage && stage !== filter.stage) return false
+  if (filter.grade) {
+    const approved = s.versions.find((v) => v.versionNo === s.approvedVersionNo)
+    const grade = approved ? (approved.complianceVersion?.grade ?? 'none') : null
+    if (filter.grade !== grade) return false
+  }
+  if (filter.overdue) {
+    const done = s.approvedVersionNo !== null || stage === 'discarded'
+    if (done || !a.campaign || isoDay(a.campaign.dueOn) >= today) return false
+  }
+  return true
+}
+
+type CompareChange = 'same' | 'changed' | 'added' | 'removed'
+
+function compareItems(left: CompareSide, right: CompareSide) {
+  const keys = [...new Set([...left.body.items.map((i) => i.key), ...right.body.items.map((i) => i.key)])]
+  const valueOf = (side: CompareSide, key: string) => {
+    const item = side.body.items.find((i) => i.key === key)
+    return item ? (item.judgment.value ?? null) : null
+  }
+  return keys.map((key) => {
+    const inLeft = left.body.items.some((i) => i.key === key)
+    const inRight = right.body.items.some((i) => i.key === key)
+    const before = valueOf(left, key)
+    const after = valueOf(right, key)
+    const change: CompareChange = !inLeft
+      ? 'added'
+      : !inRight
+        ? 'removed'
+        : before === after
+          ? 'same'
+          : 'changed'
+    return { key, question: right.questionOf(key) || left.questionOf(key), before, after, change }
+  })
 }

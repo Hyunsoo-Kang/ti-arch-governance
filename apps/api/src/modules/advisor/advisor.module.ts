@@ -34,7 +34,19 @@ import { ApplicationsService } from './application/applications.service.js'
 import { AttachmentsService } from './application/attachments.service.js'
 import { AdvisorMetrics } from './application/metrics.js'
 import { SettingsService } from './application/settings.service.js'
-import { AdvisorStore } from './infrastructure/advisor.store.js'
+import { AdviceStore } from './infrastructure/advice.store.js'
+import { AiSettingsStore } from './infrastructure/ai-settings.store.js'
+import { ChatStore } from './infrastructure/chat.store.js'
+import { DivisionDirectory } from './infrastructure/division-directory.js'
+import { JudgmentStore } from './infrastructure/judgment.store.js'
+import { RequestStore } from './infrastructure/request.store.js'
+import { DraftCheckStep } from './application/agent/draft-check-step.js'
+import { RequestProgress } from './application/agent/request-progress.js'
+import { ResearchStep } from './application/agent/research-step.js'
+import { ScopingStep } from './application/agent/scoping-step.js'
+import { ChatMessages } from './application/chat-messages.js'
+import { ChatTools } from './application/chat-tools.js'
+import { RequestAccess } from './application/request-access.js'
 import { AdminAiController } from './presentation/admin-ai.controller.js'
 import { SupabaseStorage } from './infrastructure/supabase-storage.js'
 import { AttachmentsController } from './presentation/attachments.controller.js'
@@ -73,7 +85,19 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     DevStorageController,
   ],
   providers: [
-    AdvisorStore,
+    AdviceStore,
+    AiSettingsStore,
+    ChatStore,
+    DivisionDirectory,
+    JudgmentStore,
+    RequestStore,
+    RequestAccess,
+    RequestProgress,
+    ScopingStep,
+    ResearchStep,
+    DraftCheckStep,
+    ChatMessages,
+    ChatTools,
     ChatContexts,
     ChatQueries,
     ChatRunner,

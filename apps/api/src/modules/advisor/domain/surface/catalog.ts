@@ -3,6 +3,7 @@
  * 서버 검사기와 화면 DTO가 이 상수를 쓴다.
  */
 import type { Section } from '../advice.js'
+import type { ComponentProp, Tone } from './component.js'
 
 export const CATALOG_ID = 'https://tig.local/a2ui/governance/v1'
 export const CATALOG_VERSION = '1.0.0'
@@ -10,69 +11,62 @@ export const A2UI_VERSION = '1.0'
 
 export const LIMITS = { components: 200, depth: 8, labelChars: 40, tabs: { min: 2, max: 5 } } as const
 
-export const COMPONENT_NAMES = [
-  'Column',
-  'Row',
-  'Tabs',
-  'Section',
-  'Summary',
-  'ScopeNote',
-  'VerifiedDial',
-  'ClaimList',
-  'TechVerdictTable',
-  'AlternativesCompare',
-  'DecisionList',
-  'SimilarList',
-  'RiskTable',
-  'Highlight',
-  'ActionBar',
-  'Button',
-  'Divider',
-  'RemainingClaims',
-] as const
-export type ComponentName = (typeof COMPONENT_NAMES)[number]
+export type ComponentRole = 'container' | 'structure' | 'content' | 'placement'
 
-/** AI가 낼 수 없는 컴포넌트(시스템만 붙인다) */
-export const SYSTEM_ONLY: ReadonlySet<ComponentName> = new Set(['RemainingClaims'])
-
-/** 컴포넌트별 허용 속성(id·component 제외). 모르는 속성은 버린다 */
-export const PROPS: Record<ComponentName, readonly string[]> = {
-  Column: ['children', 'gap'],
-  Row: ['children', 'gap', 'wrap'],
-  Tabs: ['tabs'],
-  Section: ['title', 'child', 'emphasis', 'tone'],
-  Summary: ['text'],
-  ScopeNote: ['text'],
-  VerifiedDial: ['stats'],
-  ClaimList: ['claims', 'variant'],
-  TechVerdictTable: ['claims'],
-  AlternativesCompare: ['claims'],
-  DecisionList: ['claims'],
-  SimilarList: ['claims'],
-  RiskTable: ['claims', 'showQuestions'],
-  Highlight: ['text', 'claim', 'tone'],
-  ActionBar: ['children'],
-  Button: ['label', 'variant', 'action'],
-  Divider: [],
-  RemainingClaims: ['claims'],
+export interface ComponentSpec {
+  readonly role: ComponentRole
+  readonly props: readonly ComponentProp[]
+  readonly claimSections?: readonly Section[] | 'any'
+  readonly fixedPath?: { readonly prop: 'text' | 'stats'; readonly path: string }
+  readonly systemOnly?: true
+  readonly tones?: readonly Tone[]
+  readonly variants?: readonly string[]
 }
 
-export const FIXED_PATH: Partial<Record<ComponentName, { prop: string; path: string }>> = {
-  Summary: { prop: 'text', path: '/summary' },
-  ScopeNote: { prop: 'text', path: '/scopeNote' },
-  VerifiedDial: { prop: 'stats', path: '/stats' },
-}
+const SPECS = {
+  Column: { role: 'container', props: ['children', 'gap'] },
+  Row: { role: 'container', props: ['children', 'gap', 'wrap'] },
+  Tabs: { role: 'structure', props: ['tabs'] },
+  Section: {
+    role: 'structure',
+    props: ['title', 'child', 'emphasis', 'tone'],
+    tones: ['neutral', 'info', 'warning', 'danger'],
+  },
+  Summary: { role: 'content', props: ['text'], fixedPath: { prop: 'text', path: '/summary' } },
+  ScopeNote: { role: 'content', props: ['text'], fixedPath: { prop: 'text', path: '/scopeNote' } },
+  VerifiedDial: { role: 'content', props: ['stats'], fixedPath: { prop: 'stats', path: '/stats' } },
+  ClaimList: {
+    role: 'placement',
+    props: ['claims', 'variant'],
+    claimSections: 'any',
+    variants: ['list', 'cards', 'compact'],
+  },
+  TechVerdictTable: { role: 'placement', props: ['claims'], claimSections: ['technologies'] },
+  AlternativesCompare: { role: 'content', props: ['claims'], claimSections: ['technologies'] },
+  DecisionList: { role: 'placement', props: ['claims'], claimSections: ['decisions'] },
+  SimilarList: { role: 'placement', props: ['claims'], claimSections: ['similar'] },
+  RiskTable: { role: 'placement', props: ['claims', 'showQuestions'], claimSections: ['risks'] },
+  Highlight: { role: 'content', props: ['text', 'claim', 'tone'], tones: ['info', 'warning', 'danger'] },
+  ActionBar: { role: 'structure', props: ['children'] },
+  Button: { role: 'structure', props: ['label', 'variant', 'action'], variants: ['primary', 'default'] },
+  Divider: { role: 'structure', props: [] },
+  RemainingClaims: { role: 'placement', props: ['claims'], claimSections: 'any', systemOnly: true },
+} as const satisfies Record<string, ComponentSpec>
 
-/** 주장 목록 컴포넌트가 받을 수 있는 구역(null이면 아무 구역) */
-export const CLAIM_SECTIONS: Partial<Record<ComponentName, readonly Section[] | null>> = {
-  ClaimList: null,
-  TechVerdictTable: ['technologies'],
-  AlternativesCompare: ['technologies'],
-  DecisionList: ['decisions'],
-  SimilarList: ['similar'],
-  RiskTable: ['risks'],
-  RemainingClaims: null,
-}
+export type ComponentName = keyof typeof SPECS
+
+export const COMPONENTS: Readonly<Record<ComponentName, ComponentSpec>> = SPECS
+
+export const COMPONENT_NAMES = Object.keys(SPECS) as readonly ComponentName[]
+
+const namesWhere = (test: (spec: ComponentSpec) => boolean): ReadonlySet<ComponentName> =>
+  new Set(COMPONENT_NAMES.filter((name) => test(COMPONENTS[name])))
+
+/** 주장을 "놓는" 컴포넌트. 모든 주장은 이 가운데 정확히 한 곳에 나온다 */
+export const PLACEMENT = namesWhere((spec) => spec.role === 'placement')
+/** 제목 있는 구획 안에 있어야 하는 내용 블록 */
+export const CONTENT = namesWhere((spec) => spec.role === 'placement' || spec.role === 'content')
+export const CONTAINERS = namesWhere((spec) => spec.role === 'container')
 
 /** 결과 화면 동작(FR-013). 서버로 보내지 않고 007 사람 확인 흐름을 연다 */
 export const ACTIONS = ['open_adr_draft', 'add_ground', 'regenerate', 'feedback'] as const
@@ -92,7 +86,7 @@ export const DROP_REASONS = [
 export type DropReason = (typeof DROP_REASONS)[number]
 
 /** 구역 기본 제목(Label이 버려졌을 때) */
-export const SECTION_TITLES: Record<Section | 'summary' | 'remaining', string> = {
+export const SECTION_TITLES: Readonly<Record<Section | 'summary' | 'remaining', string>> = {
   summary: '요약',
   principles: '적용할 원칙',
   technologies: '기술 판정',

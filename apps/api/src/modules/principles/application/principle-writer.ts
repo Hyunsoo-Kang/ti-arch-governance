@@ -9,6 +9,8 @@ import {
   ArtifactReader,
   etagOf,
   formatCitation,
+  isEditableVersion,
+  isOpenVersion,
   parseCitation,
   UpdateMetadataHandler,
 } from '../../artifacts/index.js'
@@ -125,8 +127,6 @@ function mergeBody(
   }
 }
 
-const EDITABLE = new Set(['draft', 'rejected'])
-
 function checkName(name: string): string {
   const trimmed = name.trim()
   if (trimmed.length < 1 || trimmed.length > NAME_MAX)
@@ -209,8 +209,7 @@ export class PrincipleWriter {
         const area = artifact.snapshot.architectArea
         if (!area || !canEditPrinciple(actor, area, artifact.snapshot.divisionCodes))
           throw new DomainError('forbidden', '원칙 편집 권한 없음')
-        if (!EDITABLE.has(version.status) || version.approvedAt)
-          throw new DomainError('conflict', '작성 중·반려 버전만 고칠 수 있음')
+        if (!isEditableVersion(version)) throw new DomainError('conflict', '작성 중·반려 버전만 고칠 수 있음')
         if (version.lock !== lock) throw new DomainError('conflict', '다른 변경이 먼저 저장됨')
 
         // 판은 버전에 기록된 그대로 — 010 이전에 만든 @1 초안은 @1로 계속 고친다
@@ -275,7 +274,7 @@ export class PrincipleWriter {
 
   async syncDivisions(actor: Subject, code: string): Promise<void> {
     const { artifact } = await this.reader.visible(actor, code)
-    const open = artifact.versions.filter((v) => !v.approvedAt && EDITABLE_OR_REVIEW.has(v.status))
+    const open = artifact.versions.filter(isOpenVersion)
     const scopes = [artifact.approved, ...open].flatMap((v) => (v ? [parseScope(v.body)] : []))
     await this.kernel.setDivisions(actor, code, unionDivisions(scopes))
   }
@@ -317,5 +316,3 @@ export class PrincipleWriter {
     await this.kernel.setReferences(actor, { code, versionNo }, 'relates', [...new Set(citations)])
   }
 }
-
-const EDITABLE_OR_REVIEW = new Set(['draft', 'rejected', 'in_review'])

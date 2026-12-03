@@ -6,7 +6,7 @@ import { InboxService } from '../../inbox/index.js'
 import { TechnologyService } from '../../taxonomy/index.js'
 import { parseBody } from '../domain/baseline-body.js'
 import { overdueItems } from '../domain/sunset.js'
-import { BASELINE_SUNSET_PASSED } from './baseline-review.js'
+import { BASELINE_WORK } from './baseline-work-kinds.js'
 
 /** 퇴출 기한 경과 검사(B10). 매일 Vercel Cron이 부른다. 같은 항목은 한 번만 알린다. */
 @Injectable()
@@ -63,7 +63,7 @@ export class SunsetCheck {
       })
       await this.inbox.assign({
         assigneeId: version.artifact.ownerId,
-        kind: BASELINE_SUNSET_PASSED,
+        kind: BASELINE_WORK.sunsetPassed,
         sourceArtifactId: version.artifact.id,
         reason: `퇴출 기한 지남: ${what}`,
         title: `${formatCitation(code, version.versionNo)} 항목 ${what}의 퇴출 기한이 지났습니다`,

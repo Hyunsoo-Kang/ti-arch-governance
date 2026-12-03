@@ -4,7 +4,13 @@ import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
-import { ArtifactKernel, ArtifactReader, formatCitation, ArtifactProjects } from '../../artifacts/index.js'
+import {
+  ArtifactKernel,
+  ArtifactProjects,
+  ArtifactReader,
+  formatCitation,
+  isEditableVersion,
+} from '../../artifacts/index.js'
 import { insideArea, REVIEW_REPOSITORY, type ReviewRepository } from '../../reviews/index.js'
 import { TechnologyService } from '../../taxonomy/index.js'
 import {
@@ -48,7 +54,6 @@ export interface ReviewDraftChange {
 type Loaded = Awaited<ReturnType<ArtifactReader['visible']>>
 export type ReviewArtifact = Loaded['artifact']
 
-const EDITABLE = new Set(['draft', 'rejected'])
 const GROUNDS_MAX = 30
 
 function lockOf(ifMatch: string | undefined): number {
@@ -84,22 +89,11 @@ export class ReviewWriter {
         if (!system.active) throw invalidField('systemId', '사용 중지된 시스템으로는 리뷰를 만들 수 없습니다')
         const gate = await this.gates.gate(input.gateId)
         if (!gate?.active) throw invalidField('gateId', '사용 중인 게이트를 골라 주세요')
-        const cycle = input.cycleId
-          ? await this.store.cycle(input.cycleId)
-          : input.newCycle
-            ? await this.cycles.create(actor, system, input.newCycle)
-            : null
-        const family = await this.store.systemFamily(system.id)
-        if (!cycle || !family.includes(cycle.systemId))
-          throw invalidField('cycleId', '이 시스템의 회차를 골라 주세요')
-        if (cycle.status !== 'open')
-          throw invalidField('cycleId', '종료된 회차에는 새 리뷰를 만들 수 없습니다')
+        const cycle = await this.openCycleFor(actor, system, input)
         const existing = await this.store.existing(cycle.id, gate.id)
         if (existing)
           throw new DomainError('review-exists', `${existing}가 이미 있음`, { data: { code: existing } })
-        const checklist = await this.gates.latestChecklist(gate.id)
-        const line = await this.gates.latestLine(gate.id)
-        if (!checklist || !line) throw new DomainError('conflict', '게이트에 체크리스트·결재선 틀이 없음')
+        const { checklist, line } = await this.latestTemplates(gate.id)
         const body: RevBody = {
           summary: '',
           technologyIds: [],
@@ -219,9 +213,7 @@ export class ReviewWriter {
         if (!result.created) return result
         const { artifact: next } = await this.reader.visible(actor, code)
         const draft = next.latest
-        const checklist = await this.gates.latestChecklist(review.gateId)
-        const line = await this.gates.latestLine(review.gateId)
-        if (!checklist || !line) throw new DomainError('conflict', '게이트에 체크리스트·결재선 틀이 없음')
+        const { checklist, line } = await this.latestTemplates(review.gateId)
         const body = parseBody(approved.body)
         const aligned: RevBody = {
           ...body,
@@ -239,19 +231,12 @@ export class ReviewWriter {
           { title: draft.title, summary: summaryOf(aligned), body: aligned },
           { quiet: true },
         )
-        const current = (await this.citations.views(await this.groundsOf(approved.id))).filter(
-          (g) => !g.retired,
-        )
         await this.syncGrounds(
           actor,
           code,
           draft.versionNo,
           draft.id,
-          current.map(({ code: c, versionNo: v, itemNo }) => ({
-            code: c,
-            versionNo: v,
-            ...(itemNo ? { itemNo } : {}),
-          })),
+          await this.currentGroundsOf(approved.id),
         )
         await this.reviews.addEditor(draft.id, actor.userId)
         await this.audit.record({
@@ -267,6 +252,36 @@ export class ReviewWriter {
         return result
       }),
     )
+  }
+
+  private async openCycleFor(
+    actor: Subject,
+    system: Awaited<ReturnType<CyclesService['requireSystem']>>,
+    input: CreateReviewInput,
+  ) {
+    const cycle = input.cycleId
+      ? await this.store.cycle(input.cycleId)
+      : input.newCycle
+        ? await this.cycles.create(actor, system, input.newCycle)
+        : null
+    const family = await this.store.systemFamily(system.id)
+    if (!cycle || !family.includes(cycle.systemId))
+      throw invalidField('cycleId', '이 시스템의 회차를 골라 주세요')
+    if (cycle.status !== 'open') throw invalidField('cycleId', '종료된 회차에는 새 리뷰를 만들 수 없습니다')
+    return cycle
+  }
+
+  private async latestTemplates(gateId: string) {
+    const checklist = await this.gates.latestChecklist(gateId)
+    const line = await this.gates.latestLine(gateId)
+    if (!checklist || !line) throw new DomainError('conflict', '게이트에 체크리스트·결재선 틀이 없음')
+    return { checklist, line }
+  }
+
+  /** 재리뷰로 옮길 근거: 아직 현재 승인 버전인 것만 */
+  private async currentGroundsOf(versionId: string): Promise<GroundRef[]> {
+    const current = (await this.citations.views(await this.groundsOf(versionId))).filter((g) => !g.retired)
+    return current.map(({ code, versionNo, itemNo }) => ({ code, versionNo, ...(itemNo ? { itemNo } : {}) }))
   }
 
   /** 버전 근거: 커널 참조(원칙·기준선·ADR 버전) + 기준선 항목 번호 */
@@ -289,8 +304,7 @@ export class ReviewWriter {
     const { artifact, version } = await this.load(actor, code, versionNo)
     if (artifact.snapshot.lifecycle !== 'active' || !this.canEdit(actor, artifact))
       throw new DomainError('forbidden', '리뷰 편집 권한 없음')
-    if (!EDITABLE.has(version.status) || version.approvedAt)
-      throw new DomainError('conflict', '작성 중·반려 버전만 고칠 수 있음')
+    if (!isEditableVersion(version)) throw new DomainError('conflict', '작성 중·반려 버전만 고칠 수 있음')
     return { artifact, version }
   }
 

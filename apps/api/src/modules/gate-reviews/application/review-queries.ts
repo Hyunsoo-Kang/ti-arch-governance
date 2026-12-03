@@ -3,11 +3,14 @@ import type { Prisma } from '../../../generated/prisma/client.js'
 import { authorize, type DivisionCode, type Subject } from '../../../shared/authz/index.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { REVIEW_STORE, type ReviewStore } from './review.store.js'
-import { type ProgressSource, progressInclude, ReviewViews } from './review-views.js'
+import { type ReviewListStatus } from '../domain/gate-state.js'
+import type { ReviewResult } from '../domain/result.js'
+import { type ProgressSource, progressInclude } from './review-progress.js'
+import { ReviewViews } from './review-views.js'
 
 export interface ReviewListFilter {
-  status?: 'draft' | 'in_review' | 'approved' | 'rejected' | 'discarded' | undefined
-  result?: 'pass' | 'conditional' | undefined
+  status?: ReviewListStatus | undefined
+  result?: ReviewResult | undefined
   division?: DivisionCode | undefined
   systemId?: string | undefined
   cycleId?: string | undefined
@@ -19,6 +22,30 @@ export interface ReviewListFilter {
   project?: string | undefined
   page: number
   limit: number
+}
+
+/** 승인·활성 원칙·기준선·ADR. 검색어가 없고 시스템을 주면 그 시스템을 대상으로 한 ADR만 */
+function groundCandidateWhere(q: string, systemIds: string[]): Prisma.ArtifactWhereInput {
+  return {
+    type: { in: ['PRN', 'BSL', 'ADR'] },
+    lifecycle: 'active',
+    approvedVersionNo: { not: null },
+    ...(q
+      ? {
+          OR: [
+            { code: { startsWith: q.toUpperCase() } },
+            { approvedTitle: { contains: q, mode: 'insensitive' } },
+          ],
+        }
+      : systemIds.length > 0
+        ? {
+            type: 'ADR',
+            versions: {
+              some: { approvedAt: { not: null }, adrSystems: { some: { systemId: { in: systemIds } } } },
+            },
+          }
+        : {}),
+  }
 }
 
 /** 리뷰 목록(FR-030·FR-031). 줄은 누구에게나 진행 모양이고, 영업은 결재 요청 이후 리뷰만 본다 */
@@ -37,26 +64,7 @@ export class ReviewQueries {
     const q = input.q?.trim() ?? ''
     const systemIds = input.systemId ? await this.store.systemFamily(input.systemId) : []
     const rows = await this.db.client.artifact.findMany({
-      where: {
-        type: { in: ['PRN', 'BSL', 'ADR'] },
-        lifecycle: 'active',
-        approvedVersionNo: { not: null },
-        ...(q
-          ? {
-              OR: [
-                { code: { startsWith: q.toUpperCase() } },
-                { approvedTitle: { contains: q, mode: 'insensitive' } },
-              ],
-            }
-          : systemIds.length > 0
-            ? {
-                type: 'ADR',
-                versions: {
-                  some: { approvedAt: { not: null }, adrSystems: { some: { systemId: { in: systemIds } } } },
-                },
-              }
-            : {}),
-      },
+      where: groundCandidateWhere(q, systemIds),
       select: {
         code: true,
         type: true,
@@ -125,7 +133,7 @@ export class ReviewQueries {
           { review: { system: { name: { contains: q, mode: 'insensitive' } } } },
         ],
       })
-    const sources = (await this.db.client.artifact.findMany({
+    const sources: ProgressSource[] = await this.db.client.artifact.findMany({
       where: { AND: where },
       select: {
         id: true,
@@ -136,7 +144,7 @@ export class ReviewQueries {
         ...progressInclude,
       },
       orderBy: { updatedAt: 'desc' },
-    })) as ProgressSource[]
+    })
     let items = await this.views.progress(sources.filter((s) => this.views.access(actor, s)))
     if (filter.status && filter.status !== 'discarded')
       items = items.filter((i) => i.status === filter.status)

@@ -3,13 +3,15 @@ import { requireAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
-import { AdvisorStore } from '../infrastructure/advisor.store.js'
+import { PROVIDERS, type Provider } from '../domain/provider.js'
+import { AiSettingsStore, type Settings } from '../infrastructure/ai-settings.store.js'
+import { JUDGE_FLAG_NAMES, type JudgeFeatureFlag } from './judge-features.js'
 import { JudgeGate } from './judge-gate.js'
 import { ADVISOR_MODEL, type AdvisorModel } from './ports.js'
 
-type Provider = 'anthropic' | 'google'
+type JudgeFlags = Partial<Record<JudgeFeatureFlag, boolean | undefined>>
 
-export interface SettingsInput {
+export interface SettingsInput extends JudgeFlags {
   enabled?: boolean | undefined
   primaryProvider?: Provider | undefined
   primaryModel?: string | undefined
@@ -18,32 +20,36 @@ export interface SettingsInput {
   dailyLimit?: number | undefined
   chatDailyLimit?: number | undefined
   layoutEnabled?: boolean | undefined
-  judgeClaims?: boolean | undefined
-  judgeScope?: boolean | undefined
-  judgeAdrCheck?: boolean | undefined
-  judgeCompliance?: boolean | undefined
   divisions?: { code: string; externalTransfer: boolean }[] | undefined
 }
 
+type SettingsView = Awaited<ReturnType<SettingsService['read']>>
+
 const etagOf = (version: number) => `"ai${version}"`
 
-/** 감사에 남길 값(키·etag 없음) */
 const auditShape = ({
   divisions,
   judgeAvailable: _available,
   configuredProviders: _providers,
   etag: _etag,
   ...settings
-}: Awaited<ReturnType<SettingsService['read']>>) => ({
+}: SettingsView) => ({
   ...settings,
   blockedDivisions: divisions.filter((d) => !d.externalTransfer).map((d) => d.code),
 })
+
+const validation = (field: string, title: string, message: string) =>
+  new DomainError('validation', title, { errors: [{ field, message }] })
+
+function definedOnly<T extends object>(values: T): Partial<T> {
+  return Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined)) as Partial<T>
+}
 
 /** AI 운영 설정(US7, FR-023~FR-026). 제공자 키는 환경 변수만 보고 DB에는 두지 않는다 */
 @Injectable()
 export class SettingsService {
   constructor(
-    @Inject(AdvisorStore) private readonly store: AdvisorStore,
+    @Inject(AiSettingsStore) private readonly store: AiSettingsStore,
     @Inject(ADVISOR_MODEL) private readonly model: AdvisorModel,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
@@ -52,7 +58,7 @@ export class SettingsService {
 
   /** 화면에 기능을 보일지(get-me) */
   async enabled(): Promise<boolean> {
-    const settings = await this.store.settings()
+    const settings = await this.store.read()
     return settings.enabled && this.model.configured(settings.primaryProvider)
   }
 
@@ -63,60 +69,27 @@ export class SettingsService {
 
   async update(actor: Subject, ifMatch: string | undefined, input: SettingsInput) {
     requireAdmin(actor, 'ai.manage')
-    if (!ifMatch)
-      throw new DomainError('validation', 'If-Match 헤더가 필요합니다', {
-        errors: [{ field: 'If-Match', message: '필요합니다' }],
-      })
+    if (!ifMatch) throw validation('If-Match', 'If-Match 헤더가 필요합니다', '필요합니다')
     return this.db.transaction(async () => {
       const before = await this.read()
       if (ifMatch !== before.etag) throw new DomainError('conflict', '다른 사용자가 먼저 변경함')
-      const primary = input.primaryProvider ?? before.primaryProvider
-      const fallback = input.fallbackProvider === undefined ? before.fallbackProvider : input.fallbackProvider
-      for (const [field, provider] of [
-        ['primaryProvider', primary],
-        ['fallbackProvider', fallback],
-      ] as const)
-        if (provider && !this.model.configured(provider))
-          throw new DomainError('validation', '키가 설정되지 않은 제공자', {
-            errors: [{ field, message: '이 제공자의 키가 서버에 없습니다' }],
-          })
-      if (fallback && fallback === primary)
-        throw new DomainError('validation', '대체 제공자는 기본과 달라야 합니다', {
-          errors: [{ field: 'fallbackProvider', message: '기본 제공자와 다른 제공자를 고르세요' }],
-        })
-      const fallbackModel = input.fallbackModel === undefined ? before.fallbackModel : input.fallbackModel
-      if (fallback && !fallbackModel?.trim())
-        throw new DomainError('validation', '대체 모델이 필요합니다', {
-          errors: [{ field: 'fallbackModel', message: '대체 모델 이름을 넣으세요' }],
-        })
-      await this.db.client.aiSettings.update({
-        where: { id: 1 },
-        data: {
-          ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
-          primaryProvider: primary,
-          ...(input.primaryModel !== undefined ? { primaryModel: input.primaryModel.trim() } : {}),
-          fallbackProvider: fallback,
-          fallbackModel: fallback ? (fallbackModel?.trim() ?? null) : null,
-          ...(input.dailyLimit !== undefined ? { dailyLimit: input.dailyLimit } : {}),
-          ...(input.chatDailyLimit !== undefined ? { chatDailyLimit: input.chatDailyLimit } : {}),
-          ...(input.layoutEnabled !== undefined ? { layoutEnabled: input.layoutEnabled } : {}),
-          ...(input.judgeClaims !== undefined ? { judgeClaims: input.judgeClaims } : {}),
-          ...(input.judgeScope !== undefined ? { judgeScope: input.judgeScope } : {}),
-          ...(input.judgeAdrCheck !== undefined ? { judgeAdrCheck: input.judgeAdrCheck } : {}),
-          ...(input.judgeCompliance !== undefined ? { judgeCompliance: input.judgeCompliance } : {}),
-          version: { increment: 1 },
-          updatedBy: actor.userId,
+      const models = this.checkedModels(before, input)
+      await this.store.update(
+        {
+          ...definedOnly({
+            enabled: input.enabled,
+            primaryModel: input.primaryModel?.trim(),
+            dailyLimit: input.dailyLimit,
+            chatDailyLimit: input.chatDailyLimit,
+            layoutEnabled: input.layoutEnabled,
+          }),
+          ...definedOnly(Object.fromEntries(JUDGE_FLAG_NAMES.map((flag) => [flag, input[flag]]))),
+          ...models,
         },
-      })
-      for (const d of input.divisions ?? []) {
-        const division = await this.db.client.division.findUnique({ where: { code: d.code } })
-        if (!division) continue
-        await this.db.client.aiDivisionPolicy.upsert({
-          where: { divisionId: division.id },
-          update: { externalTransfer: d.externalTransfer, updatedBy: actor.userId },
-          create: { divisionId: division.id, externalTransfer: d.externalTransfer, updatedBy: actor.userId },
-        })
-      }
+        actor.userId,
+      )
+      for (const d of input.divisions ?? [])
+        await this.store.setDivisionPolicy(d.code, d.externalTransfer, actor.userId)
       const after = await this.read()
       await this.audit.record({
         action: 'advisor.settings_updated',
@@ -129,12 +102,37 @@ export class SettingsService {
     })
   }
 
+  private checkedModels(
+    before: Pick<Settings, 'primaryProvider' | 'fallbackProvider' | 'fallbackModel'>,
+    input: SettingsInput,
+  ) {
+    const primary = input.primaryProvider ?? before.primaryProvider
+    const fallback = input.fallbackProvider === undefined ? before.fallbackProvider : input.fallbackProvider
+    for (const [field, provider] of [
+      ['primaryProvider', primary],
+      ['fallbackProvider', fallback],
+    ] as const)
+      if (provider && !this.model.configured(provider))
+        throw validation(field, '키가 설정되지 않은 제공자', '이 제공자의 키가 서버에 없습니다')
+    if (fallback && fallback === primary)
+      throw validation(
+        'fallbackProvider',
+        '대체 제공자는 기본과 달라야 합니다',
+        '기본 제공자와 다른 제공자를 고르세요',
+      )
+    const fallbackModel = input.fallbackModel === undefined ? before.fallbackModel : input.fallbackModel
+    if (fallback && !fallbackModel?.trim())
+      throw validation('fallbackModel', '대체 모델이 필요합니다', '대체 모델 이름을 넣으세요')
+    return {
+      primaryProvider: primary,
+      fallbackProvider: fallback,
+      fallbackModel: fallback ? (fallbackModel?.trim() ?? null) : null,
+    }
+  }
+
   private async read() {
-    const settings = await this.store.settings()
-    const divisions = await this.db.client.division.findMany({
-      orderBy: { sortOrder: 'asc' },
-      select: { code: true, name: true, aiPolicy: { select: { externalTransfer: true } } },
-    })
+    const settings = await this.store.read()
+    const divisions = await this.store.divisionPolicies()
     return {
       enabled: settings.enabled,
       primaryProvider: settings.primaryProvider,
@@ -149,12 +147,8 @@ export class SettingsService {
       judgeAdrCheck: settings.judgeAdrCheck,
       judgeCompliance: settings.judgeCompliance,
       judgeAvailable: this.judge.available(),
-      configuredProviders: (['anthropic', 'google'] as const).filter((p) => this.model.configured(p)),
-      divisions: divisions.map((d) => ({
-        code: d.code,
-        name: d.name,
-        externalTransfer: d.aiPolicy?.externalTransfer ?? true,
-      })),
+      configuredProviders: PROVIDERS.filter((p) => this.model.configured(p)),
+      divisions,
       etag: etagOf(settings.version),
     }
   }

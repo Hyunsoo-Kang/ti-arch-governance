@@ -10,7 +10,7 @@ import {
   CatalogQueryDto,
   ExportRequestDto,
   ExportResultDto,
-} from './dto/principle.dto.js'
+} from './dto/catalog.dto.js'
 
 @ApiTags('principles')
 @Controller('principles')

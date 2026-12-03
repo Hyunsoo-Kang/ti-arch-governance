@@ -12,10 +12,11 @@ import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { chipView, ChatQueries } from '../application/chat.queries.js'
+import { turnChips } from '../application/chat-messages.js'
 import { type ChatEvent, ChatRunner } from '../application/chat-runner.js'
 import { ChatService } from '../application/chat.service.js'
 import { BACKGROUND_RUNNER, type BackgroundRunner } from '../application/ports.js'
-import { SSE_PING, sseFrame } from './chat-sse.js'
+import { openSse } from './chat-sse.js'
 import {
   AskChatDto,
   ChatAnswerEventDto,
@@ -34,8 +35,6 @@ import {
 import { uuidOr404 } from '../../../shared/http/uuid-param.js'
 
 const uuid = uuidOr404('없음')
-/** 중간 장비가 조용한 연결을 끊지 않게(ADR-0025) */
-const PING_MS = 15_000
 
 /** 모든 화면의 AI 채팅(008). 질문 접수는 응답을 SSE로 흘린다(research R1, ADR-0025) */
 @ApiTags('chat')
@@ -76,52 +75,29 @@ export class ChatController {
   ): Promise<void> {
     // 검사 실패는 SSE를 열기 전에 문제 응답으로 돌려준다
     const turn = await this.chat.ask(subject, body)
-    res.status(200)
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
-    res.setHeader('Cache-Control', 'no-cache, no-transform')
-    res.setHeader('X-Accel-Buffering', 'no')
-    res.flushHeaders()
-    let open = true
-    const send = (event: ChatEvent | ChatTurnEventDto) => {
-      if (!open) return
-      res.write(sseFrame(event))
-    }
-    const ping = setInterval(() => open && res.write(SSE_PING), PING_MS)
-    const finish = () => {
-      if (!open) return
-      open = false
-      clearInterval(ping)
-      res.end()
-    }
-    res.on('close', () => {
-      open = false
-      clearInterval(ping)
-    })
-    send({
+    const stream = openSse<ChatEvent | ChatTurnEventDto>(res)
+    stream.send({
       type: 'turn',
       turnId: turn.id,
       conversationId: turn.conversationId,
       seq: turn.seq,
-      context: (turn.context as unknown as Parameters<typeof chipView>[0][]).map(chipView),
+      context: turnChips(turn).map(chipView),
       redactions: turn.redactions as Record<string, number>,
     })
-    let done!: () => void
-    const ended = new Promise<void>((resolve) => {
-      done = resolve
-    })
-    this.background.run(`chat ${turn.id}`, async () => {
-      try {
-        await this.runner.run(turn.id, (event) => {
-          send(event)
-          if (event.type === 'answer' || event.type === 'error') finish()
-        })
-      } finally {
-        finish()
-        done()
-      }
-    })
     // 응답 흐름이 끝날 때까지 이 요청을 붙잡는다(같은 실행 안에서 흘린다)
-    await ended
+    await new Promise<void>((ended) => {
+      this.background.run(`chat ${turn.id}`, async () => {
+        try {
+          await this.runner.run(turn.id, (event) => {
+            stream.send(event)
+            if (event.type === 'answer' || event.type === 'error') stream.finish()
+          })
+        } finally {
+          stream.finish()
+          ended()
+        }
+      })
+    })
   }
 
   @Get('turns/:id')

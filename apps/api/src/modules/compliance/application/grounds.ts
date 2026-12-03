@@ -11,17 +11,6 @@ export interface GroundView extends GroundRef {
   retired: boolean
 }
 
-/** `BSL-TA-0003@v2 #7` → GroundRef */
-export function parseGroundCitation(citation: string): GroundRef | null {
-  const match = /^((?:PRN|BSL)(?:-(?:AA|TA|DA))?-\d{4,})@v(\d+)(?: #(\d+))?$/.exec(citation)
-  if (!match?.[1] || !match[2]) return null
-  return {
-    code: match[1],
-    versionNo: Number(match[2]),
-    ...(match[3] ? { itemNo: Number(match[3]) } : {}),
-  }
-}
-
 /**
  * 원칙·기준선 근거 인용 검증·표시(평가표 항목, 평가 근거). 새 인용은 현재 승인된 활성 버전만,
  * 기준선 항목은 그 버전의 자기 항목만(헌장: 폐기·대체된 산출물은 새로 참조할 수 없음).

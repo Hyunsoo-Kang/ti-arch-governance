@@ -5,21 +5,19 @@ import {
   IsArray,
   ValidateNested,
   IsIn,
-  IsInt,
   IsOptional,
   IsString,
   IsUUID,
   Length,
   Matches,
-  Max,
-  Min,
   ValidateIf,
 } from 'class-validator'
 import { DIVISION_CODES } from '../../../../shared/authz/index.js'
 import { PROJECT_GATE_PLAN_MAX, PROJECT_PHASES } from '../../domain/project.js'
+import { PageLimit, PageNumber } from '../../../../shared/http/pagination.js'
+import { ISO_DAY } from '../../../../shared/time/date.js'
 
 const STATUSES = ['active', 'closed'] as const
-const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export class ProjectRefDto {
   @ApiProperty({ format: 'uuid' }) id: string
@@ -78,19 +76,10 @@ export class ProjectQueryDto {
   @IsIn(STATUSES)
   status?: (typeof STATUSES)[number]
 
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
+  @PageNumber()
   page?: number
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
+  @PageLimit()
   limit?: number
 }
 
@@ -100,7 +89,7 @@ export class ProjectGatePlanInputDto {
   gateId: string
 
   @ApiProperty({ format: 'date' })
-  @Matches(DATE)
+  @Matches(ISO_DAY)
   dueOn: string
 }
 
@@ -144,13 +133,13 @@ class ProjectFieldsDto {
   @ApiPropertyOptional({ format: 'date', nullable: true, type: String })
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
-  @Matches(DATE)
+  @Matches(ISO_DAY)
   startsOn?: string | null
 
   @ApiPropertyOptional({ format: 'date', nullable: true, type: String })
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
-  @Matches(DATE)
+  @Matches(ISO_DAY)
   endsOn?: string | null
 
   @ApiPropertyOptional({ enum: STATUSES, enumName: 'ProjectStatus' })

@@ -18,7 +18,6 @@ export interface JudgeInput {
   state: unknown
   /** 질문 이름 → 질문. 이름은 모델에 보이지 않고 답의 키로만 쓰인다 */
   questions: Record<string, JudgeQuestion>
-  /** 감사·지표용 용도 */
   purpose: JudgePurpose
 }
 
@@ -32,7 +31,6 @@ export interface JudgeResult {
 }
 
 export interface Judge {
-  /** 키가 있어 실제로 부를 수 있는가 */
   available(): boolean
   /** 실패(시간 초과·제공자 오류·잘못된 응답)는 null */
   judge(input: JudgeInput): Promise<JudgeResult | null>
@@ -47,7 +45,3 @@ export function normalizedScore(answer: JudgeAnswer | undefined, levels: number)
 }
 
 export const round3 = (p: number): number => Math.round(p * 1000) / 1000
-
-/** noul 확률. 문서 권장 경계 0.7(예)·0.3(아니오), 그 사이는 사람 확인 */
-export const NOUL_YES = 0.7
-export const NOUL_NO = 0.3

@@ -1,22 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Transform, Type } from 'class-transformer'
-import {
-  ArrayMaxSize,
-  IsArray,
-  IsBoolean,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-  Max,
-  Min,
-} from 'class-validator'
+import { Transform } from 'class-transformer'
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator'
 import { DIVISION_CODES } from '../../../../shared/authz/index.js'
-
-const toBool = ({ value }: { value: unknown }) =>
-  value === 'true' ? true : value === 'false' ? false : value
+import { PageLimit, PageNumber } from '../../../../shared/http/pagination.js'
+import { toBool } from '../../../../shared/http/query-transforms.js'
 
 export class SystemDivisionDto {
   @ApiProperty({ enum: DIVISION_CODES, enumName: 'DivisionCode' }) code: string
@@ -57,19 +44,10 @@ export class SystemQueryDto {
   @IsBoolean()
   includeInactive?: boolean
 
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
+  @PageNumber()
   page?: number
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
+  @PageLimit()
   limit?: number
 }
 

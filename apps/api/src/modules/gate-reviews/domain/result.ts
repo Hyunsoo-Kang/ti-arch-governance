@@ -3,7 +3,8 @@ import { DomainError } from '../../../shared/errors/domain-error.js'
 export const RESULTS = ['pass', 'conditional'] as const
 export type ReviewResult = (typeof RESULTS)[number]
 
-export type Severity = 'high' | 'medium' | 'low'
+export const SEVERITIES = ['high', 'medium', 'low'] as const
+export type Severity = (typeof SEVERITIES)[number]
 
 /**
  * 마지막 단계 결과(FR-018, research R6). 조건부 통과는 열린 지적사항이 있어야 하고, 열린 높음 지적사항이 있으면 통과를

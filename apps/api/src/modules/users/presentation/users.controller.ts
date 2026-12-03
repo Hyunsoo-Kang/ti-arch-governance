@@ -16,6 +16,7 @@ import {
   UserPageDto,
   UserStatusDto,
 } from './dto/users.dto.js'
+import { pageOf } from '../../../shared/http/pagination.js'
 
 @ApiTags('users')
 @Controller('users')
@@ -36,8 +37,7 @@ export class UsersController {
       q: query.q,
       unassigned: query.unassigned,
       status: query.status,
-      page: query.page ?? 1,
-      limit: query.limit ?? 20,
+      ...pageOf(query),
     })
   }
 

@@ -1,29 +1,26 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Transform, Type } from 'class-transformer'
+import { Transform } from 'class-transformer'
 import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsIn,
-  IsInt,
   IsOptional,
   IsString,
   IsUUID,
   Length,
   Matches,
-  Max,
   MaxLength,
-  Min,
   ValidateIf,
 } from 'class-validator'
 import { ARCHITECT_AREAS, DIVISION_CODES, type DivisionCode } from '../../../../shared/authz/index.js'
 import { ProjectRefDto, TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
 import { DivisionDto } from '../../../users/index.js'
 import { VERSION_STATUSES, type VersionStatus } from '../../domain/version-status.js'
+import { PageLimit } from '../../../../shared/http/pagination.js'
+import { toArray } from '../../../../shared/http/query-transforms.js'
 
 const TYPES = ['PRN', 'BSL', 'ADR', 'REV', 'CMP'] as const
-const toArray = ({ value }: { value: unknown }) =>
-  value === undefined ? undefined : Array.isArray(value) ? value : [value]
 
 export class UserRefDto {
   @ApiProperty({ format: 'uuid' }) id: string
@@ -173,12 +170,7 @@ export class ListArtifactsQueryDto {
   @IsString()
   cursor?: string
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
+  @PageLimit()
   limit?: number
 }
 

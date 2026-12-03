@@ -3,6 +3,7 @@ import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
+import { CampaignOptions } from '../application/campaign-options.js'
 import { CampaignsService } from '../application/campaigns.service.js'
 import {
   AddTargetsDto,
@@ -13,13 +14,16 @@ import {
   CampaignQueryDto,
   StartResultDto,
   TargetOptionsDto,
-} from './dto/compliance.dto.js'
+} from './dto/campaign.dto.js'
 
 /** 평가 회차와 배정(US1, FR-005~FR-009) */
 @ApiTags('compliance-campaigns')
 @Controller('compliance')
 export class ComplianceCampaignsController {
-  constructor(@Inject(CampaignsService) private readonly campaigns: CampaignsService) {}
+  constructor(
+    @Inject(CampaignsService) private readonly campaigns: CampaignsService,
+    @Inject(CampaignOptions) private readonly options: CampaignOptions,
+  ) {}
 
   @Get('campaigns')
   @ApiOkResponse({ type: [CampaignDto], description: '평가 회차 목록(최근 순)' })
@@ -45,7 +49,7 @@ export class ComplianceCampaignsController {
     @CurrentSubject() subject: Subject,
     @ValidQuery(AssigneeOptionsQueryDto) query: AssigneeOptionsQueryDto,
   ) {
-    return this.campaigns.assigneeOptions(subject, query.systemId)
+    return this.options.assigneeOptions(subject, query.systemId)
   }
 
   @Get('campaigns/:id')
@@ -62,7 +66,7 @@ export class ComplianceCampaignsController {
   })
   @ApiProblems(401, 403, 404)
   targetOptions(@CurrentSubject() subject: Subject, @Param('id', ParseUUIDPipe) id: string) {
-    return this.campaigns.targetOptions(subject, id)
+    return this.options.targetOptions(subject, id)
   }
 
   @Patch('campaigns/:id')

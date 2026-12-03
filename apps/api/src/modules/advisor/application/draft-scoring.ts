@@ -4,6 +4,7 @@ import { AdrViews, type GroundView, parseAdrBody } from '../../decisions/index.j
 import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import { JudgeGate } from './judge-gate.js'
 import { type JudgeAnswer, type JudgeQuestion, normalizedScore } from './judge.js'
+import { SCORE_LOW_CONFIDENCE } from './judge-thresholds.js'
 
 /** ADR 초안 점검 기준표(011 US3). 단계는 낮은 것부터, 정도를 나타내는 낱말이 아니라 구체적인 상황으로 적는다 */
 export const DRAFT_RUBRIC = [
@@ -82,8 +83,6 @@ export const DRAFT_RUBRIC = [
 
 export type DraftDimensionKey = (typeof DRAFT_RUBRIC)[number]['key']
 export const CONFLICT_QUESTION = 'baselineConflict'
-/** 이보다 낮은 신뢰도는 화면에 "확인 필요"로 흐리게 보인다 */
-export const LOW_CONFIDENCE = 0.5
 
 export interface DraftDimension {
   key: DraftDimensionKey
@@ -123,7 +122,7 @@ export function draftBoard(answers: Record<string, JudgeAnswer>): DraftBoard | n
       level,
       levels,
       explanation: rubric.criteria[level] ?? '',
-      uncertain: answer.confidence < LOW_CONFIDENCE,
+      uncertain: answer.confidence < SCORE_LOW_CONFIDENCE,
     })
     weighted += score * rubric.weight
     weights += rubric.weight

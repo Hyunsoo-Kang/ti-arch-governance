@@ -55,6 +55,31 @@ export function unansweredRequired(items: readonly ItemRow[], rule: (key: string
   return items.filter((i) => rule(i.key).required && i.self.answer === null).map((i) => i.key)
 }
 
+export interface SubmitProblem {
+  code: 'required-unanswered' | 'answer-invalid'
+  message: string
+  itemKeys: string[]
+}
+
+/** 자가 점검 제출 전 검사(FR-011): 필수 미응답과 응답 규칙 위반 */
+export function selfSubmitProblems(
+  items: readonly ItemRow[],
+  rule: (key: string) => ItemRule,
+): SubmitProblem[] {
+  const problems: SubmitProblem[] = []
+  const unanswered = unansweredRequired(items, rule)
+  if (unanswered.length > 0)
+    problems.push({ code: 'required-unanswered', message: '필수 항목에 응답해 주세요', itemKeys: unanswered })
+  const issues = selfIssues(items, rule)
+  if (issues.length > 0)
+    problems.push({
+      code: 'answer-invalid',
+      message: issues[0]?.message ?? '',
+      itemKeys: issues.map((i) => i.key),
+    })
+  return problems
+}
+
 /**
  * 판정 규칙(FR-013·FR-023): 미준수·예외 승인·해당 없음은 의견 10자 이상, 예외 승인은 ADR 인용 또는 자체 예외,
  * 자체 예외 만료일은 기준일 + 12개월 이내.

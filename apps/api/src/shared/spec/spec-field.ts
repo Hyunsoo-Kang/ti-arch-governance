@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DomainError, type FieldError } from '../errors/domain-error.js'
+import { ISO_DAY } from '../time/date.js'
 
 /** 스펙 칸 형식(data-model SpecField.type) */
 export const SPEC_TYPES = ['text', 'number', 'select', 'boolean', 'date'] as const
@@ -14,7 +15,6 @@ export const VALUE_MAX = 200
 const UNIT_MAX = 10
 const OPTIONS_MAX = 20
 const KEY = /^[a-z][a-z0-9_]{0,29}$/
-const DATE = /^\d{4}-\d{2}-\d{2}$/
 const NUMBER = /^-?\d+(\.\d+)?$/
 
 export const specFieldSchema = z
@@ -91,7 +91,7 @@ export function readTemplate(raw: unknown): SpecField[] {
 function checkValue(type: SpecType, value: string, options: readonly string[]): string | null {
   if (type === 'number' && !NUMBER.test(value)) return '숫자를 입력해 주세요'
   if (type === 'boolean' && value !== 'true' && value !== 'false') return '예 또는 아니오를 골라 주세요'
-  if (type === 'date' && (!DATE.test(value) || Number.isNaN(Date.parse(value))))
+  if (type === 'date' && (!ISO_DAY.test(value) || Number.isNaN(Date.parse(value))))
     return '날짜 형식은 YYYY-MM-DD입니다'
   if (type === 'select' && !options.includes(value)) return '보기 중에서 골라 주세요'
   return null

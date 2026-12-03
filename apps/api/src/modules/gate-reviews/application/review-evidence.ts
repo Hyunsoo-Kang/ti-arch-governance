@@ -58,6 +58,23 @@ export interface ResolvedEvidence {
   status?: FindingStatus
 }
 
+type ApprovedVersion = Awaited<ReturnType<ArtifactReader['approvedUnchecked']>>[number]['approved']
+
+/** 게이트마다 최신 승인(승인 시각이 가장 늦은) 리뷰, 게이트 순서대로 */
+function latestApprovedPerGate<
+  Row extends { gate: { id: string; sortOrder: number }; artifact: { code: string } },
+>(rows: readonly Row[], byCode: ReadonlyMap<string, { approved: { approvedAt: Date | null } }>): Row[] {
+  const latest = new Map<string, { row: Row; approvedAt: number }>()
+  for (const row of rows) {
+    const found = byCode.get(row.artifact.code)
+    if (!found) continue
+    const at = found.approved.approvedAt?.getTime() ?? 0
+    const prev = latest.get(row.gate.id)
+    if (!prev || prev.approvedAt < at) latest.set(row.gate.id, { row, approvedAt: at })
+  }
+  return [...latest.values()].sort((a, b) => a.row.gate.sortOrder - b.row.gate.sortOrder).map((l) => l.row)
+}
+
 export const evidenceLabel = (r: EvidenceRef): string =>
   `${formatCitation(r.code, r.versionNo)}${r.target === 'checklist' ? ` C-${r.no}` : r.target === 'finding' ? ` F-${r.no}` : ''}`
 
@@ -95,63 +112,61 @@ export class ReviewEvidence {
       ? await this.reader.approvedVisible(viewer, codes)
       : await this.reader.approvedUnchecked(codes)
     const byCode = new Map(loaded.map((l) => [l.artifact.snapshot.code, l]))
-    // 게이트마다 최신 승인(승인 시각이 가장 늦은) 리뷰
-    const latest = new Map<string, { row: (typeof rows)[number]; approvedAt: number }>()
-    for (const row of rows) {
-      const found = byCode.get(row.artifact.code)
-      if (!found) continue
-      const at = found.approved.approvedAt?.getTime() ?? 0
-      const prev = latest.get(row.gate.id)
-      if (!prev || prev.approvedAt < at) latest.set(row.gate.id, { row, approvedAt: at })
-    }
     const result: EvidenceReview[] = []
-    for (const { row } of [...latest.values()].sort((a, b) => a.row.gate.sortOrder - b.row.gate.sortOrder)) {
+    for (const row of latestApprovedPerGate(rows, byCode)) {
       const found = byCode.get(row.artifact.code)
       if (!found) continue
-      const { approved } = found
-      const code = row.artifact.code
-      let body
-      try {
-        body = parseBody(approved.body)
-      } catch {
-        continue
-      }
-      const checklist = await this.gates.checklist(body.templates.checklistVersionId)
-      const items = new Map((checklist?.items ?? []).map((i) => [i.no, i]))
-      const base = formatCitation(code, approved.versionNo)
-      result.push({
-        citation: base,
-        code,
-        versionNo: approved.versionNo,
-        title: approved.title,
-        gate: row.gate.name,
-        checklist: body.answers.flatMap((a) => {
-          const item = items.get(a.itemNo)
-          return item
-            ? [
-                {
-                  citation: `${base} C-${a.itemNo}`,
-                  itemNo: a.itemNo,
-                  question: item.question,
-                  answer: a.answer,
-                  note: a.note,
-                  grounds: item.grounds,
-                },
-              ]
-            : []
-        }),
-        findings: (await this.findings.list(row.artifactId)).map((f) => ({
-          citation: `${base} F-${f.no}`,
-          no: f.no,
-          title: f.title,
-          severity: f.severity,
-          status: f.status,
-          grounds: f.grounds,
-        })),
-        technologyIds: body.technologyIds,
-      })
+      const evidence = await this.evidenceOf(row, found.approved)
+      if (evidence) result.push(evidence)
     }
     return result
+  }
+
+  private async evidenceOf(
+    row: { artifactId: string; gate: { name: string }; artifact: { code: string } },
+    approved: ApprovedVersion,
+  ): Promise<EvidenceReview | null> {
+    const code = row.artifact.code
+    let body
+    try {
+      body = parseBody(approved.body)
+    } catch {
+      return null
+    }
+    const checklist = await this.gates.checklist(body.templates.checklistVersionId)
+    const items = new Map((checklist?.items ?? []).map((i) => [i.no, i]))
+    const base = formatCitation(code, approved.versionNo)
+    return {
+      citation: base,
+      code,
+      versionNo: approved.versionNo,
+      title: approved.title,
+      gate: row.gate.name,
+      checklist: body.answers.flatMap((a) => {
+        const item = items.get(a.itemNo)
+        return item
+          ? [
+              {
+                citation: `${base} C-${a.itemNo}`,
+                itemNo: a.itemNo,
+                question: item.question,
+                answer: a.answer,
+                note: a.note,
+                grounds: item.grounds,
+              },
+            ]
+          : []
+      }),
+      findings: (await this.findings.list(row.artifactId)).map((f) => ({
+        citation: `${base} F-${f.no}`,
+        no: f.no,
+        title: f.title,
+        severity: f.severity,
+        status: f.status,
+        grounds: f.grounds,
+      })),
+      technologyIds: body.technologyIds,
+    }
   }
 
   /** 인용의 현재 표시값(FR-017, US3-3). 체크리스트 응답은 인용한 버전 값, 지적사항은 현재 상태 */

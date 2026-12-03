@@ -22,7 +22,14 @@ import { UsersModule } from '../users/index.js'
 import { Database } from '../../shared/prisma/transaction.js'
 import { canEditAreaDocument } from '../../shared/authz/index.js'
 import { ADR_REPOSITORY } from './application/adr.repository.js'
+import { AdrCandidates } from './application/adr-candidates.js'
+import { AdrCatalog } from './application/adr-catalog.js'
 import { AdrExceptions } from './application/adr-exceptions.js'
+import { AdrLoader } from './application/adr-loader.js'
+import { AdrProposals } from './application/adr-proposals.js'
+import { AdrReferences } from './application/adr-references.js'
+import { AdrRelations } from './application/adr-relations.js'
+import { AdrSelections } from './application/adr-selections.js'
 import { AdrDrafts } from './application/adr-drafts.js'
 import { AdrExports } from './application/adr-exports.js'
 import { AdrQueries } from './application/adr-queries.js'
@@ -37,6 +44,13 @@ import { AdrsController } from './presentation/adrs.controller.js'
   imports: [ArtifactsModule, UsersModule, InboxModule, ReviewsModule, TaxonomyModule, BaselinesModule],
   controllers: [AdrsController],
   providers: [
+    AdrLoader,
+    AdrReferences,
+    AdrSelections,
+    AdrProposals,
+    AdrCatalog,
+    AdrCandidates,
+    AdrRelations,
     AdrDrafts,
     AdrWriter,
     AdrViews,

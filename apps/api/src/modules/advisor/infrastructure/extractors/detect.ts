@@ -1,6 +1,5 @@
 import { unzipSync } from 'fflate'
-
-export type MediaType = 'pdf' | 'docx' | 'pptx' | 'png' | 'jpeg'
+import type { MediaType } from '../../domain/attachment.js'
 
 export const MIME: Record<MediaType, string> = {
   pdf: 'application/pdf',

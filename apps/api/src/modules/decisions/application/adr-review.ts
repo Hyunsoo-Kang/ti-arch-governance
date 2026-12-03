@@ -7,21 +7,42 @@ import { BaselineConformance } from '../../baselines/index.js'
 import { InboxService } from '../../inbox/index.js'
 import { ReviewProfiles, ReviewWorkflow } from '../../reviews/index.js'
 import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
-import { checkReason, parseBody, scopeDivisions, type StoredConflict } from '../domain/adr-body.js'
+import {
+  type AdrBody,
+  checkReason,
+  parseBody,
+  scopeDivisions,
+  type StoredConflict,
+} from '../domain/adr-body.js'
 import { ADR_REPOSITORY, type AdrRepository } from './adr.repository.js'
-import { AdrViews, requirementLabel } from './adr-views.js'
-import { ADR_PROPOSAL_WAITING, AdrWriter } from './adr-writer.js'
-
-export const ADR_REVIEW = 'adr_review'
-export const ADR_DEPRECATION_REVIEW = 'adr_deprecation_review'
-export const ADR_REJECTED = 'adr_rejected'
-export const ADR_REVIEWER_NEEDED = 'adr_reviewer_needed'
-export const ADR_APPROVED = 'adr_approved'
-export const ADR_SUPERSEDED = 'adr_superseded'
+import { requirementLabel } from '../domain/requirement-label.js'
+import { AdrViews } from './adr-views.js'
+import { AdrLoader } from './adr-loader.js'
+import { ADR_WORK } from './adr-work-kinds.js'
+import { AdrWriter } from './adr-writer.js'
 
 type DecideInput = Parameters<ReviewWorkflow['decide']>[4]
 type DeprecationInput = Parameters<ReviewWorkflow['requestDeprecation']>[3]
 type VersionLike = { id: string; title: string; body: unknown; versionNo: number }
+type Conflicts = Awaited<ReturnType<BaselineConformance['check']>>
+
+const CLEAR_REASON_MIN = 10
+
+/** 어긋남이 있으면 새 사유로 스냅숏을 남기고, 사유가 없으면 이미 남긴 예외를 유지한다 */
+function exceptionFor(conflicts: Conflicts, reason: string | undefined, body: AdrBody): AdrBody['exception'] {
+  if (conflicts.length === 0) return null
+  if (!reason?.trim()) return body.exception
+  return {
+    reason: checkReason(reason),
+    conflicts: conflicts.map((c): StoredConflict => ({
+      technologyId: c.technologyId,
+      citation: c.citation,
+      level: c.level,
+      versionLabel: c.versionLabel,
+      division: c.division,
+    })),
+  }
+}
 
 /**
  * ADR 검토(US2·US4). 규칙은 공통 검토 워크플로(ADR-0020)에 두고, ADR은 프로필로 제안 차단·예외 사유·
@@ -33,6 +54,7 @@ export class AdrReview implements OnModuleInit {
     @Inject(ReviewWorkflow) private readonly workflow: ReviewWorkflow,
     @Inject(ReviewProfiles) private readonly profiles: ReviewProfiles,
     @Inject(AdrWriter) private readonly writer: AdrWriter,
+    @Inject(AdrLoader) private readonly loader: AdrLoader,
     @Inject(AdrViews) private readonly views: AdrViews,
     @Inject(BaselineConformance) private readonly conformance: BaselineConformance,
     @Inject(ADR_REPOSITORY) private readonly adrs: AdrRepository,
@@ -49,11 +71,11 @@ export class AdrReview implements OnModuleInit {
       noun: '결정',
       auditPrefix: 'adr',
       kinds: {
-        review: ADR_REVIEW,
-        deprecationReview: ADR_DEPRECATION_REVIEW,
-        rejected: ADR_REJECTED,
-        reviewerNeeded: ADR_REVIEWER_NEEDED,
-        approved: ADR_APPROVED,
+        review: ADR_WORK.review,
+        deprecationReview: ADR_WORK.deprecationReview,
+        rejected: ADR_WORK.rejected,
+        reviewerNeeded: ADR_WORK.reviewerNeeded,
+        approved: ADR_WORK.approved,
       },
       link: (code) => `/adrs/${code}`,
       scopeOf: (body) => scopeDivisions(parseBody(body).scope),
@@ -86,29 +108,11 @@ export class AdrReview implements OnModuleInit {
     reviewerIds: readonly string[],
     exceptionReason?: string,
   ): Promise<void> {
-    const { version } = await this.writer.loadEditable(actor, code, versionNo)
+    const { version } = await this.loader.loadEditable(actor, code, versionNo)
     if (ifMatch !== undefined && ifMatch !== `"${version.lock}"`)
       throw new DomainError('conflict', '다른 변경이 먼저 저장됨')
     const body = parseBody(version.body)
-    const conflicts = await this.conformance.check({
-      divisionCodes: scopeDivisions(body.scope),
-      technologyIds: body.technologyIds,
-    })
-    const exception =
-      conflicts.length === 0
-        ? null
-        : exceptionReason?.trim()
-          ? {
-              reason: checkReason(exceptionReason),
-              conflicts: conflicts.map((c): StoredConflict => ({
-                technologyId: c.technologyId,
-                citation: c.citation,
-                level: c.level,
-                versionLabel: c.versionLabel,
-                division: c.division,
-              })),
-            }
-          : body.exception
+    const exception = exceptionFor(await this.conflictsOf(body), exceptionReason, body)
     await this.writer.recordException(actor, code, versionNo, exception)
     const refreshed = (await this.reader.visible(actor, code)).versions.find((v) => v.versionNo === versionNo)
     await this.workflow.request(
@@ -145,20 +149,20 @@ export class AdrReview implements OnModuleInit {
   async clearNeedsReview(actor: Subject, code: string, versionNo: number, reason: string): Promise<void> {
     const { artifact } = await this.reader.visible(actor, code)
     if (artifact.snapshot.type !== 'ADR') throw new DomainError('not-found', 'ADR 없음')
-    const area = await this.writer.areaOf(artifact)
+    const area = await this.loader.areaOf(artifact)
     if (!canEditAreaDocument(actor, area, artifact.snapshot.divisionCodes))
       throw new DomainError('forbidden', 'ADR 편집 권한 없음')
-    if (reason.trim().length < 10)
+    if (reason.trim().length < CLEAR_REASON_MIN)
       throw new DomainError('validation', '의견이 너무 짧음', {
-        errors: [{ field: 'reason', message: '의견을 10자 이상 적어 주세요' }],
+        errors: [{ field: 'reason', message: `의견을 ${CLEAR_REASON_MIN}자 이상 적어 주세요` }],
       })
     await this.kernel.clearNeedsReview(actor, code, versionNo, reason.trim())
   }
 
   private async checkReady(version: VersionLike, code: string): Promise<void> {
     const { artifact } = await this.reader.unchecked(code)
-    const area = await this.writer.areaOf(artifact)
-    if (!(await this.writer.ownerIsArchitect(artifact, area)))
+    const area = await this.loader.areaOf(artifact)
+    if (!(await this.loader.ownerIsArchitect(artifact, area)))
       throw new DomainError('proposal-not-owned', '제안은 아키텍트가 넘겨받은 뒤 검토를 요청할 수 있음')
     const { problems, conflicts } = await this.views.readinessOf(version)
     const blocking = problems.find((p) => p.blocking)
@@ -180,11 +184,7 @@ export class AdrReview implements OnModuleInit {
 
   /** 어긋난 기준선마다 그 기준선의 영역·적용 범위 아키텍트 한 명 이상(FR-008a) */
   private async requirements(version: VersionLike) {
-    const body = parseBody(version.body)
-    const conflicts = await this.conformance.check({
-      divisionCodes: scopeDivisions(body.scope),
-      technologyIds: body.technologyIds,
-    })
+    const conflicts = await this.conflictsOf(parseBody(version.body))
     const byBaseline = new Map(conflicts.map((c) => [c.baseline.code, c.baseline]))
     return [...byBaseline.values()].map((b) => ({
       key: b.code,
@@ -197,10 +197,7 @@ export class AdrReview implements OnModuleInit {
   /** 승인 직전 재검사(FR-008·FR-013): 새 어긋남, 대체 대상 상태 */
   private async beforeApproved(version: VersionLike, code: string): Promise<void> {
     const body = parseBody(version.body)
-    const conflicts = await this.conformance.check({
-      divisionCodes: scopeDivisions(body.scope),
-      technologyIds: body.technologyIds,
-    })
+    const conflicts = await this.conflictsOf(body)
     const recorded = new Set(body.exception?.conflicts.map((c) => c.citation) ?? [])
     const fresh = conflicts.filter((c) => !recorded.has(c.citation))
     if (fresh.length > 0)
@@ -233,7 +230,7 @@ export class AdrReview implements OnModuleInit {
         await this.adrs.setSupersededBy(loaded.artifact.snapshot.id, artifactId)
         await this.inbox.notify({
           recipientId: loaded.artifact.snapshot.ownerId,
-          kind: ADR_SUPERSEDED,
+          kind: ADR_WORK.superseded,
           title: `${target.code}이 ${code}로 대체되었습니다`,
           link: `/adrs/${target.code}`,
         })
@@ -245,6 +242,13 @@ export class AdrReview implements OnModuleInit {
         })
       }
     await this.writer.syncDivisions(steward, code)
-    await this.inbox.completeWorkItems({ kind: ADR_PROPOSAL_WAITING, sourceArtifactId: artifactId })
+    await this.inbox.completeWorkItems({ kind: ADR_WORK.proposalWaiting, sourceArtifactId: artifactId })
+  }
+
+  private conflictsOf(body: AdrBody): Promise<Conflicts> {
+    return this.conformance.check({
+      divisionCodes: scopeDivisions(body.scope),
+      technologyIds: body.technologyIds,
+    })
   }
 }

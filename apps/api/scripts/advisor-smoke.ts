@@ -51,6 +51,65 @@ async function layoutNote(db: Database, id: string): Promise<string> {
   return `AI 배치 · 첫 구획 ${inner(first)} · 컴포넌트 ${row.componentCount} · 버림 ${dropped} · ${(row.layoutMs / 1000).toFixed(1)}초`
 }
 
+type App = Awaited<ReturnType<typeof NestFactory.createApplicationContext>>
+type Actor = NonNullable<Awaited<ReturnType<SubjectReader['load']>>>
+
+const seconds = (ms?: number) => (ms === undefined ? '-' : `${(ms / 1000).toFixed(1)}초`)
+
+async function smokeAdvice(app: App, actor: Actor, index: number, requirement: string): Promise<string> {
+  const started = Date.now()
+  const { id } = await app
+    .get(RequestService)
+    .createAdvice(actor, { requirement: `${requirement} (스모크 ${Date.now()})`, divisionCode: 'FIN' })
+  await app.get(InlineRunner).settle()
+  const view = await app.get(RequestQueries).detail(actor, id)
+  const claims = view.advice ? Object.values(view.advice.sections).flat() : []
+  return [
+    `#${index + 1} ${view.status}${view.failure ? `(${view.failure})` : ''}`,
+    `확인률 ${view.advice && view.advice.citationTotal > 0 ? Math.round((view.advice.citationVerified / view.advice.citationTotal) * 100) : '-'}%`,
+    `인용 ${view.advice?.citationVerified ?? 0}/${view.advice?.citationTotal ?? 0}`,
+    `주장 ${claims.length}`,
+    `도구 ${view.progress.toolCalls}`,
+    `${Math.round((Date.now() - started) / 1000)}초`,
+    view.limitReached ? '한도 도달' : '',
+    await layoutNote(app.get(Database), id),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+async function smokeChat(
+  app: App,
+  actor: Actor,
+  index: number,
+  c: (typeof CHAT_CASES)[number],
+): Promise<string> {
+  const started = Date.now()
+  const marks: { step?: number; text?: number } = {}
+  const turn = await app.get(ChatService).ask(actor, { question: c.question, context: c.context })
+  await app.get(ChatRunner).run(turn.id, (event) => {
+    if (event.type === 'step') marks.step ??= Date.now() - started
+    if (event.type === 'delta') marks.text ??= Date.now() - started
+  })
+  const saved = await app.get(Database).client.aiChatTurn.findUniqueOrThrow({ where: { id: turn.id } })
+  return [
+    `채팅 #${index + 1} ${saved.status}${saved.failure ? `(${saved.failure})` : ''}`,
+    `확인률 ${saved.verifiedRate === null ? '-' : Math.round(saved.verifiedRate * 100)}%`,
+    `지운 인용 ${saved.removedCitations}`,
+    `첫 단계 ${seconds(marks.step)}`,
+    `첫 글자 ${seconds(marks.text)}`,
+    `완료 ${seconds(Date.now() - started)}`,
+  ].join(' · ')
+}
+
+async function smokeActor(app: App, email: string): Promise<Actor> {
+  const user = await app.get(Database).client.user.findUnique({ where: { email }, select: { id: true } })
+  if (!user) throw new Error(`사용자 없음: ${email}(seed:reviews demo 먼저)`)
+  const actor = await app.get<SubjectReader>(SUBJECT_READER).load(user.id)
+  if (!actor) throw new Error('사용자 권한을 읽을 수 없음')
+  return actor
+}
+
 async function main(): Promise<void> {
   if (process.env['NODE_ENV'] === 'production') throw new Error('production에서는 쓰지 않는다')
   if (!process.env['ANTHROPIC_API_KEY'] && !process.env['GOOGLE_GENERATIVE_AI_API_KEY'])
@@ -58,57 +117,11 @@ async function main(): Promise<void> {
   process.env['AI_PROVIDER'] = 'live'
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] })
   try {
-    const db = app.get(Database)
-    const email = process.argv[2] ?? 'seed-park-delivery@example.com'
-    const user = await db.client.user.findUnique({ where: { email }, select: { id: true } })
-    if (!user) throw new Error(`사용자 없음: ${email}(seed:reviews demo 먼저)`)
-    const actor = await app.get<SubjectReader>(SUBJECT_READER).load(user.id)
-    if (!actor) throw new Error('사용자 권한을 읽을 수 없음')
+    const actor = await smokeActor(app, process.argv[2] ?? 'seed-park-delivery@example.com')
     const count = Math.min(CASES.length, Number(process.argv[3] ?? CASES.length))
-    for (const [index, requirement] of CASES.slice(0, count).entries()) {
-      const started = Date.now()
-      const { id } = await app
-        .get(RequestService)
-        .createAdvice(actor, { requirement: `${requirement} (스모크 ${Date.now()})`, divisionCode: 'FIN' })
-      await app.get(InlineRunner).settle()
-      const view = await app.get(RequestQueries).detail(actor, id)
-      const claims = view.advice ? Object.values(view.advice.sections).flat() : []
-      console.log(
-        [
-          `#${index + 1} ${view.status}${view.failure ? `(${view.failure})` : ''}`,
-          `확인률 ${view.advice && view.advice.citationTotal > 0 ? Math.round((view.advice.citationVerified / view.advice.citationTotal) * 100) : '-'}%`,
-          `인용 ${view.advice?.citationVerified ?? 0}/${view.advice?.citationTotal ?? 0}`,
-          `주장 ${claims.length}`,
-          `도구 ${view.progress.toolCalls}`,
-          `${Math.round((Date.now() - started) / 1000)}초`,
-          view.limitReached ? '한도 도달' : '',
-          await layoutNote(db, id),
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      )
-    }
-    for (const [index, c] of CHAT_CASES.entries()) {
-      const started = Date.now()
-      const marks: { step?: number; text?: number } = {}
-      const turn = await app.get(ChatService).ask(actor, { question: c.question, context: c.context })
-      await app.get(ChatRunner).run(turn.id, (event) => {
-        if (event.type === 'step') marks.step ??= Date.now() - started
-        if (event.type === 'delta') marks.text ??= Date.now() - started
-      })
-      const saved = await db.client.aiChatTurn.findUniqueOrThrow({ where: { id: turn.id } })
-      const s = (ms?: number) => (ms === undefined ? '-' : `${(ms / 1000).toFixed(1)}초`)
-      console.log(
-        [
-          `채팅 #${index + 1} ${saved.status}${saved.failure ? `(${saved.failure})` : ''}`,
-          `확인률 ${saved.verifiedRate === null ? '-' : Math.round(saved.verifiedRate * 100)}%`,
-          `지운 인용 ${saved.removedCitations}`,
-          `첫 단계 ${s(marks.step)}`,
-          `첫 글자 ${s(marks.text)}`,
-          `완료 ${s(Date.now() - started)}`,
-        ].join(' · '),
-      )
-    }
+    for (const [index, requirement] of CASES.slice(0, count).entries())
+      console.log(await smokeAdvice(app, actor, index, requirement))
+    for (const [index, c] of CHAT_CASES.entries()) console.log(await smokeChat(app, actor, index, c))
   } finally {
     await app.close()
   }

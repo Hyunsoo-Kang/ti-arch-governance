@@ -14,6 +14,7 @@ import {
   etagOf,
   formatCitation,
   GetLinksQuery,
+  isEditableVersion,
   type LinkView,
   type UserRefView,
   userRef,
@@ -112,8 +113,6 @@ export interface PrincipleVersionView extends PrincipleBodyView {
   }
 }
 
-const EDITABLE = new Set<VersionStatus>(['draft', 'rejected'])
-
 export function reviewerDivisions(subject: Subject | null, area: ArchitectArea): DivisionCode[] {
   if (!subject?.active) return []
   return subject.assignments.flatMap((a) =>
@@ -163,20 +162,6 @@ export class PrincipleViews {
       ...(request ? [request.requestedBy, ...request.reviewers.map((r) => r.userId)] : []),
     ])
     const reviewRequest = request ? await this.requestView(request, area, users) : null
-    const canEdit = s.lifecycle === 'active' && canEditPrinciple(actor, area, s.divisionCodes)
-    const open = request?.status === 'open' ? request : null
-    const resource = {
-      type: s.type,
-      architectArea: s.architectArea,
-      divisionCodes: s.divisionCodes,
-      authorId: s.authorId,
-      ownerId: s.ownerId,
-      participantIds: version.participantIds,
-      approved: Boolean(version.approvedAt),
-    }
-    const commentPolicy = this.commentPolicies.get('PRN')
-    const commentable = !version.approvedAt && !['superseded', 'deprecated'].includes(version.status)
-    const openDraft = artifact.versions.some((v) => !v.approvedAt && v.versionNo > version.versionNo)
     return {
       code: s.code,
       area,
@@ -195,24 +180,49 @@ export class PrincipleViews {
       reviewRequest,
       unresolvedComments: unresolved,
       etag: etagOf(version.lock),
-      permissions: {
-        edit: canEdit && EDITABLE.has(version.status) && !version.approvedAt,
-        requestReview: canEdit && EDITABLE.has(version.status) && !version.approvedAt && !open,
-        manageReview: canEdit && open !== null,
-        decide: Boolean(
-          open?.reviewers.some((r) => r.userId === actor.userId && r.decision === 'pending' && !r.removedAt),
-        ),
-        revise:
-          canEdit && version.status === 'approved' && s.approvedVersionNo === version.versionNo && !openDraft,
-        deprecate: canEdit,
-        comment:
-          commentable &&
-          (commentPolicy
-            ? await commentPolicy.canWrite(actor, { versionId: version.id, resource })
-            : authorize(actor, 'artifact.write', resource)),
-        metadata: s.lifecycle === 'active' && authorize(actor, 'artifact.metadata', resource),
-        export: Boolean(version.approvedAt) && authorize(actor, 'artifact.export', resource),
-      },
+      permissions: await this.permissionsOf(actor, artifact, version, request),
+    }
+  }
+
+  private async permissionsOf(
+    actor: Subject,
+    artifact: Artifact,
+    version: Version,
+    request: ReviewRequestRow | null,
+  ): Promise<PrincipleVersionView['permissions']> {
+    const s = artifact.snapshot
+    const area = s.architectArea as ArchitectArea
+    const canEdit = s.lifecycle === 'active' && canEditPrinciple(actor, area, s.divisionCodes)
+    const open = request?.status === 'open' ? request : null
+    const resource = {
+      type: s.type,
+      architectArea: s.architectArea,
+      divisionCodes: s.divisionCodes,
+      authorId: s.authorId,
+      ownerId: s.ownerId,
+      participantIds: version.participantIds,
+      approved: Boolean(version.approvedAt),
+    }
+    const commentPolicy = this.commentPolicies.get('PRN')
+    const commentable = !version.approvedAt && !['superseded', 'deprecated'].includes(version.status)
+    const openDraft = artifact.versions.some((v) => !v.approvedAt && v.versionNo > version.versionNo)
+    return {
+      edit: canEdit && isEditableVersion(version),
+      requestReview: canEdit && isEditableVersion(version) && !open,
+      manageReview: canEdit && open !== null,
+      decide: Boolean(
+        open?.reviewers.some((r) => r.userId === actor.userId && r.decision === 'pending' && !r.removedAt),
+      ),
+      revise:
+        canEdit && version.status === 'approved' && s.approvedVersionNo === version.versionNo && !openDraft,
+      deprecate: canEdit,
+      comment:
+        commentable &&
+        (commentPolicy
+          ? await commentPolicy.canWrite(actor, { versionId: version.id, resource })
+          : authorize(actor, 'artifact.write', resource)),
+      metadata: s.lifecycle === 'active' && authorize(actor, 'artifact.metadata', resource),
+      export: Boolean(version.approvedAt) && authorize(actor, 'artifact.export', resource),
     }
   }
 

@@ -19,6 +19,7 @@ import {
   ListArtifactsQueryDto,
   UpdateMetadataDto,
 } from './dto/artifact.dto.js'
+import { DEFAULT_PAGE_LIMIT } from '../../../shared/http/pagination.js'
 
 const CODE_PARAM = {
   name: 'code',
@@ -52,7 +53,7 @@ export class ArtifactsController {
       tags: query.tag?.map(normalizeTagName),
       project: query.project,
       cursor: query.cursor,
-      limit: query.limit ?? 20,
+      limit: query.limit ?? DEFAULT_PAGE_LIMIT,
     })
   }
 

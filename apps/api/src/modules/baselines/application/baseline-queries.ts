@@ -1,11 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, DivisionCode, Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { scopeFrom } from '../../../shared/scope/document-scope.js'
 import {
   ArtifactReader,
-  formatCitation,
   GetArtifactQuery,
   GetLinksQuery,
   type LinkView,
@@ -14,15 +12,9 @@ import {
   type UserRefView,
   type VersionStatus,
 } from '../../artifacts/index.js'
-import { REVIEW_REPOSITORY, type ReviewRepository } from '../../reviews/index.js'
+import { REVIEW_REPOSITORY, type ReviewRepository, type ReviewRequestRow } from '../../reviews/index.js'
 import { normalizeTechName } from '../../taxonomy/index.js'
-import {
-  type BaselineScope,
-  coversScope,
-  parseBody,
-  scopeDivisions,
-  scopeSchema,
-} from '../domain/baseline-body.js'
+import { type BaselineScope } from '../domain/baseline-body.js'
 import { BASELINE_REPOSITORY, type BaselineRepository } from './baseline.repository.js'
 import { BaselineViews, type BaselineVersionView } from './baseline-views.js'
 
@@ -84,18 +76,51 @@ export interface BaselineDetailView {
 }
 
 type ListItem = Awaited<ReturnType<ListArtifactsQuery['execute']>>['items'][number]
+type Version = Awaited<ReturnType<ArtifactReader['visible']>>['versions'][number]
 
-export interface ReferenceCandidate {
-  code: string
-  versionNo: number
-  name: string
-  citation: string
-  scope: BaselineScope
+function summaryOf(item: ListItem, counts: ReadonlyMap<string, number>): BaselineSummaryView {
+  return {
+    code: item.code,
+    area: item.architectArea as ArchitectArea,
+    name: item.title,
+    status: item.status,
+    versionNo: item.latestVersionNo,
+    hasOpenDraft: item.approvedVersionNo !== null && item.latestVersionNo > item.approvedVersionNo,
+    scope: scopeFrom(item.divisions.map((d) => d.code)),
+    itemCount: counts.get(item.code) ?? 0,
+    needsReview: item.needsReview,
+    terms: item.terms,
+    tags: item.tags,
+    updatedAt: item.updatedAt,
+  }
 }
 
-const CANDIDATES = 20
+type HistoryVersion = Pick<Version, 'id' | 'versionNo' | 'status' | 'createdBy' | 'approvedAt' | 'createdAt'>
+type Users = Parameters<typeof userRef>[0]
 
-/** 기준선 조회(목록·상세·후보). */
+function historyOf(
+  version: HistoryVersion,
+  requests: readonly ReviewRequestRow[],
+  users: Users,
+): BaselineHistoryView {
+  const mine = requests.filter((r) => r.versionId === version.id && r.kind === 'approve')
+  const approvedRequest = mine.find((r) => r.status === 'approved')
+  return {
+    versionNo: version.versionNo,
+    status: version.status,
+    author: userRef(users, version.createdBy),
+    approvedBy: (approvedRequest?.reviewers ?? [])
+      .filter((r) => r.decision === 'approved')
+      .map((r) => userRef(users, r.userId)),
+    approvedAt: version.approvedAt?.toISOString() ?? null,
+    rejectionReasons: mine.flatMap((r) =>
+      r.reviewers.flatMap((x) => (x.decision === 'rejected' && x.comment ? [x.comment] : [])),
+    ),
+    createdAt: version.createdAt.toISOString(),
+  }
+}
+
+/** 기준선 조회(목록·상세). */
 @Injectable()
 export class BaselineQueries {
   constructor(
@@ -140,20 +165,7 @@ export class BaselineQueries {
       total: all.length,
       page,
       limit: filter.limit,
-      items: all.slice((page - 1) * filter.limit, page * filter.limit).map((item): BaselineSummaryView => ({
-        code: item.code,
-        area: item.architectArea as ArchitectArea,
-        name: item.title,
-        status: item.status,
-        versionNo: item.latestVersionNo,
-        hasOpenDraft: item.approvedVersionNo !== null && item.latestVersionNo > item.approvedVersionNo,
-        scope: scopeFrom(item.divisions.map((d) => d.code)),
-        itemCount: counts.get(item.code) ?? 0,
-        needsReview: item.needsReview,
-        terms: item.terms,
-        tags: item.tags,
-        updatedAt: item.updatedAt,
-      })),
+      items: all.slice((page - 1) * filter.limit, page * filter.limit).map((item) => summaryOf(item, counts)),
     }
   }
 
@@ -182,23 +194,7 @@ export class BaselineQueries {
       replacedBy: row?.replacedByArtifactId ? await this.reader.codeOf(row.replacedByArtifactId) : null,
       current: view,
       openDraftVersionNo: approvedVisible && openDraft ? openDraft.versionNo : null,
-      versions: versions.map((v) => {
-        const mine = requests.filter((r) => r.versionId === v.id && r.kind === 'approve')
-        const approvedRequest = mine.find((r) => r.status === 'approved')
-        return {
-          versionNo: v.versionNo,
-          status: v.status,
-          author: userRef(users, v.createdBy),
-          approvedBy: (approvedRequest?.reviewers ?? [])
-            .filter((r) => r.decision === 'approved')
-            .map((r) => userRef(users, r.userId)),
-          approvedAt: v.approvedAt?.toISOString() ?? null,
-          rejectionReasons: mine.flatMap((r) =>
-            r.reviewers.flatMap((x) => (x.decision === 'rejected' && x.comment ? [x.comment] : [])),
-          ),
-          createdAt: v.createdAt.toISOString(),
-        }
-      }),
+      versions: versions.map((v) => historyOf(v, requests, users)),
       referencedBy: links.downstream,
       terms: meta.terms,
       tags: meta.tags,
@@ -256,71 +252,5 @@ export class BaselineQueries {
       WHERE a.code = ANY(${[...codes]}::text[])
       GROUP BY a.code`
     return new Map(rows.map((r) => [r.code, Number(r.count)]))
-  }
-
-  /** 근거 원칙 후보: 볼 수 있는 승인 원칙 중 범위가 기준선 범위를 덮는 것(FR-008). */
-  async groundsCandidates(actor: Subject, code: string, versionNo: number, q: string | undefined) {
-    const scope = scopeDivisions((await this.versionBody(actor, code, versionNo)).scope)
-    const approved = await this.approvedOf(actor, 'PRN', q)
-    return approved
-      .flatMap(({ artifact, approved: version }) => {
-        const parsed = scopeSchema.safeParse((version.body as { scope?: unknown }).scope)
-        return parsed.success && coversScope(scopeDivisions(parsed.data), scope)
-          ? [this.candidate(artifact.snapshot.code, version.versionNo, version.title, parsed.data)]
-          : []
-      })
-      .slice(0, CANDIDATES)
-  }
-
-  /** 기반 기준선 후보: 같은 영역 전사 공통 승인 기준선(FR-010a). */
-  async baseCandidates(actor: Subject, code: string, versionNo: number): Promise<ReferenceCandidate[]> {
-    const { artifact } = await this.reader.visible(actor, code)
-    await this.versionBody(actor, code, versionNo)
-    const approved = await this.approvedOf(actor, 'BSL', undefined, artifact.snapshot.architectArea)
-    return approved.flatMap(({ artifact: target, approved: version }) => {
-      if (target.snapshot.code === code) return []
-      const body = parseBody(version.body)
-      return body.scope.kind === 'common'
-        ? [this.candidate(target.snapshot.code, version.versionNo, version.title, body.scope)]
-        : []
-    })
-  }
-
-  private candidate(code: string, versionNo: number, name: string, scope: BaselineScope): ReferenceCandidate {
-    return { code, versionNo, name, citation: formatCitation(code, versionNo), scope }
-  }
-
-  private async versionBody(actor: Subject, code: string, versionNo: number) {
-    const { artifact, versions } = await this.reader.visible(actor, code)
-    const version = versions.find((v) => v.versionNo === versionNo)
-    if (artifact.snapshot.type !== 'BSL' || !version) throw new DomainError('not-found', '기준선 없음')
-    return parseBody(version.body)
-  }
-
-  private async approvedOf(actor: Subject, type: 'PRN' | 'BSL', q: string | undefined, area?: string | null) {
-    const term = q?.trim()
-    const rows = await this.db.client.artifact.findMany({
-      where: {
-        type,
-        lifecycle: 'active',
-        approvedVersionNo: { not: null },
-        ...(area ? { architectArea: area as 'AA' | 'TA' | 'DA' } : {}),
-        ...(term
-          ? {
-              OR: [
-                { code: { contains: term, mode: 'insensitive' } },
-                { approvedTitle: { contains: term, mode: 'insensitive' } },
-              ],
-            }
-          : {}),
-      },
-      select: { code: true },
-      orderBy: { code: 'asc' },
-      take: 200,
-    })
-    return this.reader.approvedVisible(
-      actor,
-      rows.map((r) => r.code),
-    )
   }
 }

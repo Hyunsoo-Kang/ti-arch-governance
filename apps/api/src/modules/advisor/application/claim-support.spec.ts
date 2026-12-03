@@ -106,8 +106,8 @@ describe('인용 뒷받침 (011 US1)', () => {
     const digests = {
       digest: (_a: Subject, base: string) => Promise.resolve(base === 'BSL-TA-0001@v2' ? bsl : null),
     }
-    const store = { divisionId: () => Promise.resolve('fin-id') }
-    const judge = new ClaimSupportJudge(gate as never, digests as never, store as never)
+    const divisions = { idOf: () => Promise.resolve('fin-id') }
+    const judge = new ClaimSupportJudge(gate as never, digests as never, divisions as never)
     const a = advice([
       claim('T-1', 'Redis는 허용 수준이다', ['BSL-TA-0001@v2 #3']),
       claim('T-2', '캐시는 Memcached를 쓴다', ['BSL-TA-0001@v2 #1', 'BSL-TA-0001@v2 #3']),
@@ -127,7 +127,7 @@ describe('인용 뒷받침 (011 US1)', () => {
     const judge = new ClaimSupportJudge(
       { run: () => Promise.resolve(null) } as never,
       { digest: () => Promise.resolve(bsl) } as never,
-      { divisionId: () => Promise.resolve(null) } as never,
+      { idOf: () => Promise.resolve(null) } as never,
     )
     const a = advice([claim('T-1', 'x', ['BSL-TA-0001@v2 #3'])])
     expect(await judge.forAdvice(actor, a, { requestId: 'r1', divisionId: null })).toBeNull()

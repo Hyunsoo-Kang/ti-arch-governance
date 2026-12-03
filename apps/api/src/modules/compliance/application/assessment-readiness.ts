@@ -10,9 +10,9 @@ import { assessmentReadiness, type ReadinessItem } from '../domain/readiness.js'
 import type { GroundRef } from '../domain/templates.js'
 import { AssessmentRepository } from '../infrastructure/prisma-assessment.repository.js'
 import { TemplateRepository, type TemplateVersionRow } from '../infrastructure/prisma-template.repository.js'
-import { AssessmentWriter } from './assessment-writer.js'
-import { scoreOfBody } from './assessment-views.js'
-import { parseGroundCitation } from './grounds.js'
+import { AssessmentLoader } from './assessment-loader.js'
+import { scoreOfBody } from '../domain/score.js'
+import { parseGroundCitation } from '../domain/templates.js'
 
 type VersionLike = { id: string; title: string; body: unknown; versionNo: number }
 
@@ -31,14 +31,14 @@ export class AssessmentReadiness {
   constructor(
     @Inject(AssessmentRepository) private readonly store: AssessmentRepository,
     @Inject(TemplateRepository) private readonly templates: TemplateRepository,
-    @Inject(AssessmentWriter) private readonly writer: AssessmentWriter,
+    @Inject(AssessmentLoader) private readonly loader: AssessmentLoader,
     @Inject(ArtifactReader) private readonly reader: ArtifactReader,
     @Inject(Database) private readonly db: Database,
   ) {}
 
   /** 화면용(GET …/readiness): 최신 버전 기준 */
   async preview(actor: Subject, code: string) {
-    const { artifact, versions } = await this.writer.loadLatest(actor, code)
+    const { artifact, versions } = await this.loader.loadLatest(actor, code)
     const version = versions.find((v) => v.versionNo === artifact.snapshot.latestVersionNo) ?? versions.at(-1)
     if (!version) throw new DomainError('not-found', '버전 없음')
     return this.of(artifact.snapshot.id, version)

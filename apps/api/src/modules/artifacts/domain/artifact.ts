@@ -242,8 +242,10 @@ export class Artifact {
 
     version.status = to
     this.touch(versionNo)
-    if (!approving) return
+    if (approving) this.approve(version, context.actorId, now)
+  }
 
+  private approve(version: VersionState, actorId: string, now: Date): void {
     const previous = this.approved
     if (previous) {
       const old = this.mutable(previous.versionNo)
@@ -252,13 +254,13 @@ export class Artifact {
       version.supersedesVersionId = old.id
     }
     version.approvedAt = now
-    version.approvedBy = context.actorId
-    this.state.approvedVersionNo = versionNo
+    version.approvedBy = actorId
+    this.state.approvedVersionNo = version.versionNo
     this.events.push({
       type: 'ArtifactVersionApproved',
       artifactId: this.state.id,
       code: this.state.code,
-      versionNo,
+      versionNo: version.versionNo,
       previousVersionNo: previous?.versionNo ?? null,
     })
   }

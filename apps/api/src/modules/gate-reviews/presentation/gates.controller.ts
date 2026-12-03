@@ -4,17 +4,14 @@ import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { GatesService } from '../application/gates.service.js'
+import { CreateGateDto, GateDto, ReorderGatesDto, UpdateGateDto } from './dto/gate.dto.js'
 import {
   ApprovalLineVersionDto,
   ChecklistVersionDto,
-  CreateGateDto,
-  GateDto,
   PublishApprovalLineDto,
   PublishChecklistDto,
-  ReorderGatesDto,
   TemplateVersionQueryDto,
-  UpdateGateDto,
-} from './dto/review.dto.js'
+} from './dto/template.dto.js'
 
 const iso = <T extends { createdAt: Date }>(row: T) => ({ ...row, createdAt: row.createdAt.toISOString() })
 

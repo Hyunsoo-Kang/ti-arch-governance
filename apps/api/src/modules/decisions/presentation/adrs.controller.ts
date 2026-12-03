@@ -25,45 +25,38 @@ import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { AddReviewersDto, CandidateDto, DecideDto } from '../../reviews/index.js'
-import { normalizeTagName } from '../../taxonomy/index.js'
+import { AdrCandidates } from '../application/adr-candidates.js'
 import { AdrExports } from '../application/adr-exports.js'
+import { AdrProposals } from '../application/adr-proposals.js'
 import { AdrQueries } from '../application/adr-queries.js'
+import { AdrRelations } from '../application/adr-relations.js'
 import { AdrReview } from '../application/adr-review.js'
 import { AdrViews } from '../application/adr-views.js'
 import { AdrWriter } from '../application/adr-writer.js'
-import type { AdrScope } from '../domain/adr-body.js'
+import { toDraftChange, toListFilter, toScope } from './adr.mapper.js'
+import { GroundCandidateDto, SupersedeCandidateDto } from './dto/adr-candidates.dto.js'
+import { AdrDetailDto, AdrPageDto, AdrSummaryDto } from './dto/adr-detail.dto.js'
+import { CreateAdrDto, CreatedAdrDto, EditAdrDraftDto } from './dto/adr-draft.dto.js'
+import { AdrExportDto, AdrExportResultDto } from './dto/adr-export.dto.js'
 import {
   AdrCandidatesQueryDto,
+  AdrTimelineQueryDto,
+  ListAdrsQueryDto,
+  TechnologyDecisionCountsQueryDto,
+} from './dto/adr-query.dto.js'
+import { AdrGraphDto, AdrTimelineEventDto } from './dto/adr-relations.dto.js'
+import {
   AdrClearNeedsReviewDto,
   AdrDeprecationDto,
-  AdrDetailDto,
-  AdrExportDto,
-  AdrExportResultDto,
-  AdrGraphDto,
-  AdrPageDto,
   AdrRequestReviewDto,
-  AdrSummaryDto,
-  AdrTimelineEventDto,
-  AdrTimelineQueryDto,
-  AdrVersionDto,
-  CreateAdrDto,
-  CreatedAdrDto,
-  EditAdrDraftDto,
-  GroundCandidateDto,
-  ListAdrsQueryDto,
   ReturnProposalDto,
-  SupersedeCandidateDto,
-  TechnologyDecisionCountsQueryDto,
-  type AdrScopeDto,
-} from './dto/adr.dto.js'
+} from './dto/adr-review.dto.js'
+import { AdrVersionDto } from './dto/adr-version.dto.js'
 
 export const ADR_CODE_PARAM = {
   name: 'code',
   schema: { type: 'string', pattern: '^ADR-[0-9]{4,}$' },
 } as const
-
-const toScope = (scope: AdrScopeDto): AdrScope =>
-  (scope.kind === 'common' ? { kind: 'common' } : { kind: 'divisions', codes: scope.codes ?? [] }) as AdrScope
 
 @ApiTags('adrs')
 @Controller()
@@ -74,26 +67,16 @@ export class AdrsController {
     @Inject(AdrViews) private readonly views: AdrViews,
     @Inject(AdrQueries) private readonly queries: AdrQueries,
     @Inject(AdrExports) private readonly exports: AdrExports,
+    @Inject(AdrProposals) private readonly proposals: AdrProposals,
+    @Inject(AdrCandidates) private readonly candidates: AdrCandidates,
+    @Inject(AdrRelations) private readonly relations: AdrRelations,
   ) {}
 
   @Get('adrs')
   @ApiOkResponse({ type: AdrPageDto, description: 'ADR 목록 (FR-019·FR-020)' })
   @ApiProblems(400, 401)
   list(@CurrentSubject() subject: Subject, @ValidQuery(ListAdrsQueryDto) query: ListAdrsQueryDto) {
-    return this.queries.search(subject, {
-      status: query.status,
-      division: query.division,
-      area: query.area,
-      systemId: query.systemId,
-      technologyId: query.technologyId,
-      termId: query.termId,
-      tag: query.tag ? normalizeTagName(query.tag) : undefined,
-      q: query.q,
-      includeRetired: query.includeRetired,
-      project: query.project,
-      page: query.page ?? 1,
-      limit: query.limit ?? 20,
-    })
+    return this.queries.search(subject, toListFilter(query))
   }
 
   @Post('adrs')
@@ -128,7 +111,7 @@ export class AdrsController {
   })
   @ApiProblems(400, 401)
   timeline(@CurrentSubject() subject: Subject, @ValidQuery(AdrTimelineQueryDto) query: AdrTimelineQueryDto) {
-    return this.queries.timeline(subject, { systemId: query.systemId, technologyId: query.technologyId })
+    return this.relations.timeline(subject, { systemId: query.systemId, technologyId: query.technologyId })
   }
 
   @Get('adrs/:code/graph')
@@ -138,7 +121,7 @@ export class AdrsController {
   })
   @ApiProblems(401, 404)
   graph(@CurrentSubject() subject: Subject, @Param('code') code: string) {
-    return this.queries.graph(subject, code)
+    return this.relations.graph(subject, code)
   }
 
   @Get('adrs/technology-decision-counts')
@@ -206,27 +189,7 @@ export class AdrsController {
     @ValidBody(EditAdrDraftDto) body: EditAdrDraftDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AdrVersionDto> {
-    await this.writer.saveDraft(subject, code, versionNo, ifMatch, {
-      title: body.title,
-      scope: toScope(body.scope),
-      context: body.context,
-      drivers: body.drivers,
-      options: body.options.map((o) => ({
-        no: o.no,
-        name: o.name,
-        description: o.description,
-        pros: o.pros,
-        cons: o.cons,
-      })),
-      decision: body.decision
-        ? { optionKey: body.decision.optionKey, rationale: body.decision.rationale }
-        : null,
-      consequences: body.consequences,
-      technologyIds: body.technologyIds,
-      systemIds: body.systemIds,
-      grounds: body.grounds,
-      supersedes: body.supersedes,
-    })
+    await this.writer.saveDraft(subject, code, versionNo, ifMatch, toDraftChange(body))
     const view = await this.views.version(subject, code, versionNo)
     res.setHeader('ETag', view.etag)
     return view
@@ -241,7 +204,7 @@ export class AdrsController {
   })
   @ApiProblems(401, 403, 404, 409)
   async takeover(@CurrentSubject() subject: Subject, @Param('code') code: string): Promise<AdrDetailDto> {
-    await this.writer.takeover(subject, code)
+    await this.proposals.takeover(subject, code)
     return this.queries.detail(subject, code)
   }
 
@@ -257,7 +220,7 @@ export class AdrsController {
     @Param('code') code: string,
     @ValidBody(ReturnProposalDto) body: ReturnProposalDto,
   ): Promise<void> {
-    await this.writer.returnProposal(subject, code, body.reason)
+    await this.proposals.returnProposal(subject, code, body.reason)
   }
 
   @Post('adrs/:code/supersede-draft')
@@ -285,7 +248,7 @@ export class AdrsController {
     @Param('versionNo', ParseIntPipe) versionNo: number,
     @ValidQuery(AdrCandidatesQueryDto) query: AdrCandidatesQueryDto,
   ) {
-    return this.queries.groundsCandidates(subject, code, versionNo, query.q, query.kind)
+    return this.candidates.grounds(subject, code, versionNo, query.q, query.kind)
   }
 
   @Get('adrs/:code/versions/:versionNo/supersede-candidates')
@@ -301,7 +264,7 @@ export class AdrsController {
     @Param('versionNo', ParseIntPipe) versionNo: number,
     @ValidQuery(AdrCandidatesQueryDto) query: AdrCandidatesQueryDto,
   ) {
-    return this.queries.supersedeCandidates(subject, code, versionNo, query.q)
+    return this.candidates.supersedes(subject, code, versionNo, query.q)
   }
 
   @Get('adrs/:code/versions/:versionNo/reviewer-candidates')

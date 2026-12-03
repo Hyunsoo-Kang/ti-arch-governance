@@ -2,15 +2,16 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { formatCitation, parseItemCitation } from '../../artifacts/index.js'
 import { allClaims, type ClaimSupport, type StoredAdvice } from '../domain/advice.js'
-import { AdvisorStore } from '../infrastructure/advisor.store.js'
+import { DivisionDirectory } from '../infrastructure/division-directory.js'
 import { type ArtifactDigest, ArtifactDigests, cachedDigests } from './artifact-digest.js'
 import type { StoredChatAnswer } from './chat-verifier.js'
 import { JudgeGate } from './judge-gate.js'
-import { NOUL_NO, NOUL_YES, type JudgeQuestion, round3 } from './judge.js'
+import { type JudgeQuestion, round3 } from './judge.js'
+import { NOUL_NO, NOUL_YES, SUPPORT_DEADLINE_MS } from './judge-thresholds.js'
+import { withDeadline } from './deadline.js'
 
 export type SupportLevel = 'supported' | 'check' | 'weak'
 
-/** 문서 권장 경계: 0.3 미만 근거 약함, 0.7 미만 확인 필요 */
 export function supportLevel(probability: number): SupportLevel {
   if (probability < NOUL_NO) return 'weak'
   if (probability < NOUL_YES) return 'check'
@@ -37,8 +38,6 @@ export function supportSummary(
 const MAX_PAIRS = 40
 const EXCERPT_MAX = 700
 const CLAIM_MAX = 500
-/** 판정이 늦어도 권고·채팅 완료를 붙잡지 않는다(SC-002) */
-export const SUPPORT_DEADLINE_MS = 6_000
 
 const LEVEL_LABEL: Record<string, string> = {
   standard: '표준',
@@ -105,7 +104,7 @@ export class ClaimSupportJudge {
   constructor(
     @Inject(JudgeGate) private readonly gate: JudgeGate,
     @Inject(ArtifactDigests) private readonly digests: ArtifactDigests,
-    @Inject(AdvisorStore) private readonly store: AdvisorStore,
+    @Inject(DivisionDirectory) private readonly divisions: DivisionDirectory,
   ) {}
 
   /** 권고 판정 결과를 돌려준다(적용은 apply로 — 배치 호출과 나란히 돌리기 위해 분리) */
@@ -147,62 +146,64 @@ export class ClaimSupportJudge {
     raw: Pair[],
     options: { divisionIds: string[]; target: { type: string; id: string } },
   ): Promise<SupportResult | null> {
-    const unique = new Map<string, Pair>()
-    for (const p of raw) {
-      const id = `${p.claim}\u0000${p.ref}`
-      if (!unique.has(id) && unique.size < MAX_PAIRS) unique.set(id, { ...p, id: `p${unique.size + 1}` })
+    const pairs = uniquePairs(raw)
+    if (pairs.length === 0) return null
+    const { evidence, divisionCodes } = await this.evidence(actor, pairs)
+    const ids = Object.keys(evidence)
+    if (ids.length === 0) return null
+    const resolved = await Promise.all(divisionCodes.map((c) => this.divisions.idOf(c)))
+    const result = await withDeadline(
+      this.gate.run(actor, 'claims', {
+        purpose: 'claim_support',
+        state: { pairs: evidence },
+        questions: Object.fromEntries(ids.map((id) => [id, supportQuestion(id)])),
+        divisionIds: [...options.divisionIds, ...resolved.filter((x): x is string => x !== null)],
+        target: options.target,
+      }),
+      SUPPORT_DEADLINE_MS,
+      () => null,
+    )
+    if (!result) return null
+    const byPair = new Map<string, number>()
+    for (const pair of pairs) {
+      const answer = result.answers[pair.id]
+      if (answer?.type === 'noul') byPair.set(pairKey(pair.claim, pair.ref), answer.noul)
     }
-    if (unique.size === 0) return null
+    return { model: result.model, byPair, latencyMs: result.latencyMs }
+  }
+
+  /** 인용마다 근거 발췌. 볼 수 없는 인용은 뺀다. 발췌한 산출물의 부문은 전송 통제에 쓴다 */
+  private async evidence(actor: Subject, pairs: readonly Pair[]) {
     const load = cachedDigests(this.digests, actor)
     const evidence: Record<string, { claim: string; evidence: string }> = {}
     const divisionCodes = new Set<string>()
-    for (const pair of unique.values()) {
+    for (const pair of pairs) {
       const parsed = parseItemCitation(pair.ref)
       const digest = parsed ? await load(formatCitation(parsed.code, parsed.versionNo)) : null
       if (!digest) continue
       for (const d of digest.divisions) divisionCodes.add(d)
       evidence[pair.id] = { claim: clip(pair.claim, CLAIM_MAX), evidence: evidenceExcerpt(digest, pair.ref) }
     }
-    const ids = Object.keys(evidence)
-    if (ids.length === 0) return null
-    const questions: Record<string, JudgeQuestion> = Object.fromEntries(
-      ids.map((id) => [
-        id,
-        {
-          type: 'noul',
-          instructions: `pairs.${id} 만 본다. 그 근거(evidence)가 주장(claim)을 그대로 뒷받침하는가? 근거가 주장과 반대이거나(예: 근거는 금지·지양인데 주장은 허용) 주장과 관계없으면 아니다.`,
-        },
-      ]),
-    )
-    const divisionIds = [
-      ...options.divisionIds,
-      ...(await Promise.all([...divisionCodes].map((c) => this.store.divisionId(c)))).filter(
-        (x): x is string => x !== null,
-      ),
-    ]
-    let timer: NodeJS.Timeout | undefined
-    const deadline = new Promise<null>((resolve) => {
-      timer = setTimeout(() => resolve(null), SUPPORT_DEADLINE_MS)
-    })
-    const result = await Promise.race([
-      this.gate.run(actor, 'claims', {
-        purpose: 'claim_support',
-        state: { pairs: evidence },
-        questions,
-        divisionIds,
-        target: options.target,
-      }),
-      deadline,
-    ]).finally(() => clearTimeout(timer))
-    if (!result) return null
-    const byPair = new Map<string, number>()
-    for (const pair of unique.values()) {
-      const answer = result.answers[pair.id]
-      if (answer?.type === 'noul') byPair.set(`${pair.claim}\u0000${pair.ref}`, answer.noul)
-    }
-    return { model: result.model, byPair, latencyMs: result.latencyMs }
+    return { evidence, divisionCodes: [...divisionCodes] }
   }
 }
+
+const pairKey = (claim: string, ref: string) => `${claim}\u0000${ref}`
+
+/** 같은 주장–인용은 한 번만, 판정 한 번에 MAX_PAIRS까지. id는 p1, p2, … */
+function uniquePairs(raw: readonly Pair[]): Pair[] {
+  const unique = new Map<string, Pair>()
+  for (const p of raw) {
+    const key = pairKey(p.claim, p.ref)
+    if (!unique.has(key) && unique.size < MAX_PAIRS) unique.set(key, { ...p, id: `p${unique.size + 1}` })
+  }
+  return [...unique.values()]
+}
+
+const supportQuestion = (id: string): JudgeQuestion => ({
+  type: 'noul',
+  instructions: `pairs.${id} 만 본다. 그 근거(evidence)가 주장(claim)을 그대로 뒷받침하는가? 근거가 주장과 반대이거나(예: 근거는 금지·지양인데 주장은 허용) 주장과 관계없으면 아니다.`,
+})
 
 export interface SupportResult {
   model: string
@@ -221,7 +222,7 @@ function apply(
   let best: number | null = null
   for (const c of citations) {
     if (c.verdict === 'removed') continue
-    const p = result.byPair.get(`${claimText}\u0000${c.ref}`)
+    const p = result.byPair.get(pairKey(claimText, c.ref))
     if (p === undefined) continue
     c.support = round3(p)
     best = best === null ? p : Math.max(best, p)

@@ -21,3 +21,11 @@ export function kstDayStart(now: Date): Date {
 /** KST 날짜(YYYY-MM-DD)의 시작(UTC 시각) */
 export const kstDayStartOf = (day: string): Date =>
   new Date(new Date(`${day}T00:00:00Z`).getTime() - KST_OFFSET_MS)
+
+/** 날짜 칸(UTC 자정 저장) 값이 가리키는 KST 날짜의 마지막 초(UTC 시각) */
+export const kstDayEnd = (day: Date): Date => new Date(kstDayStartOf(isoDay(day)).getTime() + DAY_MS - 1000)
+
+export const kstMinute = (at: Date): string =>
+  new Date(at.getTime() + KST_OFFSET_MS).toISOString().slice(0, 16).replace('T', ' ')
+
+export const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/

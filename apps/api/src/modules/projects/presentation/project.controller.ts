@@ -14,6 +14,7 @@ import {
   ProjectPortfolioQueryDto,
 } from './dto/project-hub.dto.js'
 import { uuidOr404 } from '../../../shared/http/uuid-param.js'
+import { pageOf } from '../../../shared/http/pagination.js'
 
 const projectId = uuidOr404('프로젝트 없음')
 
@@ -44,8 +45,7 @@ export class ProjectController {
       ...(query.phase ? { phase: query.phase } : {}),
       ...(query.health ? { health: query.health } : {}),
       ...(query.sort ? { sort: query.sort } : {}),
-      page: query.page ?? 1,
-      limit: query.limit ?? 20,
+      ...pageOf(query),
     })
   }
 

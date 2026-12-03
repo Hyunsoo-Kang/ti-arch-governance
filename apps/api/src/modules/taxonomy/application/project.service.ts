@@ -276,11 +276,7 @@ export class ProjectService {
         errors: [{ field: 'If-Match', message: '필요합니다' }],
       })
     return this.db.transaction(async () => {
-      const current = await this.db.client.project.findUnique({ where: { id }, select })
-      if (!current || !this.canRead(actor, current.division.code))
-        throw new DomainError('not-found', '프로젝트 없음')
-      if (!canManageProject(actor, current.division.code as DivisionCode))
-        throw new DomainError('forbidden', '이 부문의 프로젝트를 관리할 권한 없음')
+      const current = await this.manageable(actor, id)
       if (ifMatch !== projectEtag(current.version))
         throw new DomainError('conflict', '다른 사용자가 먼저 변경함')
       if (input.divisionCode && input.divisionCode !== current.division.code)
@@ -301,36 +297,9 @@ export class ProjectService {
       const systemIds = input.systemIds ? await this.checkSystems(input.systemIds) : null
       await this.checkMembers(input)
       const gatePlan = input.gatePlan ? await this.checkGatePlan(input.gatePlan) : null
-      const bumped = await this.db.client.project.updateMany({
-        where: { id, version: current.version },
-        data: {
-          code,
-          ...(input.name !== undefined ? { name: checkProjectName(input.name) } : {}),
-          ...(input.description !== undefined
-            ? { description: checkProjectDescription(input.description) }
-            : {}),
-          startsOn,
-          endsOn,
-          ...(input.status ? { status: input.status } : {}),
-          ...(input.phase ? { phase: input.phase } : {}),
-          ...(input.leadArchitectId !== undefined ? { leadArchitectId: input.leadArchitectId } : {}),
-          ...(input.pmId !== undefined ? { pmId: input.pmId } : {}),
-          version: { increment: 1 },
-        },
-      })
-      if (bumped.count === 0) throw new DomainError('conflict', '다른 사용자가 먼저 변경함')
-      if (systemIds) {
-        await this.db.client.projectSystem.deleteMany({ where: { projectId: id } })
-        await this.db.client.projectSystem.createMany({
-          data: systemIds.map((systemId) => ({ projectId: id, systemId })),
-        })
-      }
-      if (gatePlan) {
-        await this.db.client.projectGatePlan.deleteMany({ where: { projectId: id } })
-        await this.db.client.projectGatePlan.createMany({
-          data: gatePlan.map((p) => ({ ...p, projectId: id })),
-        })
-      }
+      await this.bumpFields(current, input, { code, startsOn, endsOn })
+      if (systemIds) await this.replaceSystems(id, systemIds)
+      if (gatePlan) await this.replaceGatePlan(id, gatePlan)
       const updated = view(await this.db.client.project.findUniqueOrThrow({ where: { id }, select }))
       await this.audit.record({
         action: 'project.updated',
@@ -340,6 +309,57 @@ export class ProjectService {
         after: this.auditShape(updated),
       })
       return updated
+    })
+  }
+
+  private async manageable(actor: Subject, id: string) {
+    const current = await this.db.client.project.findUnique({ where: { id }, select })
+    if (!current || !this.canRead(actor, current.division.code))
+      throw new DomainError('not-found', '프로젝트 없음')
+    if (!canManageProject(actor, current.division.code as DivisionCode))
+      throw new DomainError('forbidden', '이 부문의 프로젝트를 관리할 권한 없음')
+    return current
+  }
+
+  private async bumpFields(
+    current: { id: string; version: number },
+    input: ProjectInput,
+    checked: { code: string; startsOn: Date | null; endsOn: Date | null },
+  ): Promise<void> {
+    const bumped = await this.db.client.project.updateMany({
+      where: { id: current.id, version: current.version },
+      data: {
+        code: checked.code,
+        ...(input.name !== undefined ? { name: checkProjectName(input.name) } : {}),
+        ...(input.description !== undefined
+          ? { description: checkProjectDescription(input.description) }
+          : {}),
+        startsOn: checked.startsOn,
+        endsOn: checked.endsOn,
+        ...(input.status ? { status: input.status } : {}),
+        ...(input.phase ? { phase: input.phase } : {}),
+        ...(input.leadArchitectId !== undefined ? { leadArchitectId: input.leadArchitectId } : {}),
+        ...(input.pmId !== undefined ? { pmId: input.pmId } : {}),
+        version: { increment: 1 },
+      },
+    })
+    if (bumped.count === 0) throw new DomainError('conflict', '다른 사용자가 먼저 변경함')
+  }
+
+  private async replaceSystems(projectId: string, systemIds: readonly string[]): Promise<void> {
+    await this.db.client.projectSystem.deleteMany({ where: { projectId } })
+    await this.db.client.projectSystem.createMany({
+      data: systemIds.map((systemId) => ({ projectId, systemId })),
+    })
+  }
+
+  private async replaceGatePlan(
+    projectId: string,
+    gatePlan: Awaited<ReturnType<ProjectService['checkGatePlan']>>,
+  ): Promise<void> {
+    await this.db.client.projectGatePlan.deleteMany({ where: { projectId } })
+    await this.db.client.projectGatePlan.createMany({
+      data: gatePlan.map((p) => ({ ...p, projectId })),
     })
   }
 

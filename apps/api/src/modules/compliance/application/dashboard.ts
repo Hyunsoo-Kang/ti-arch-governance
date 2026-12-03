@@ -8,13 +8,13 @@ import { addDays, EXCEPTION_NOTICE_DAYS, isExpired } from '../domain/exception.j
 import { AssessmentRepository } from '../infrastructure/prisma-assessment.repository.js'
 import { seesDivision, seesProgressOnly } from './access.js'
 import { AssessmentQueries, type ListFilter } from './assessment-queries.js'
-import { type AssessmentSource, AssessmentViews } from './assessment-views.js'
+import type { AssessmentSource } from './assessment-source.js'
+import { AssessmentViews } from './assessment-views.js'
 import { CampaignsService } from './campaigns.service.js'
-import { stageOf } from './stage.js'
+import { isCompletedStage, stageOf } from '../domain/stage.js'
 
 type Grades = { compliant: number; partial: number; noncompliant: number; none: number }
 const emptyGrades = (): Grades => ({ compliant: 0, partial: 0, noncompliant: 0, none: 0 })
-const DONE = new Set(['approved', 'waived', 'superseded'])
 
 /**
  * 현황판·시스템 화면·근거 역조회·회차 요약(US7, FR-043·FR-044·FR-047·FR-050, research C12·C20). 볼 수 있는 평가만 집계하고,
@@ -174,7 +174,7 @@ export class ComplianceDashboard {
         grades[grade ?? 'none'] += 1
         if (approved.complianceVersion?.rate !== null && approved.complianceVersion?.rate !== undefined)
           rates.push(approved.complianceVersion.rate)
-      } else if (a?.campaign && !DONE.has(stage) && isoDay(a.campaign.dueOn) < kstToday())
+      } else if (a?.campaign && !isCompletedStage(stage) && isoDay(a.campaign.dueOn) < kstToday())
         incompleteAtClose += 1
     }
     return {

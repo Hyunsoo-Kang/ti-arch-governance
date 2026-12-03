@@ -6,6 +6,7 @@ import {
   normalizeExceptions,
   rulesOf,
   selfIssues,
+  selfSubmitProblems,
   unansweredRequired,
 } from './answers.js'
 import { emptyItem, type ItemRow } from './cmp-body.js'
@@ -46,6 +47,14 @@ describe('자가 점검·판정 규칙 (data-model cmp@1.items, ComplianceTempla
     template(2, { evidenceRequired: true }),
     template(3, { required: false }),
   ])
+
+  it('제출 전 검사: 필수 미응답과 응답 규칙 위반을 각각 한 건으로 모은다', () => {
+    expect(selfSubmitProblems([self('K-1', 'met'), self('K-3', null)], rule)).toEqual([])
+    expect(selfSubmitProblems([self('K-1', null), self('K-2', 'met')], rule)).toEqual([
+      { code: 'required-unanswered', message: '필수 항목에 응답해 주세요', itemKeys: ['K-1'] },
+      { code: 'answer-invalid', message: 'K-2: 증빙 링크나 인용을 하나 이상 넣어 주세요', itemKeys: ['K-2'] },
+    ])
+  })
 
   it('미충족·해당 없음은 설명이 필요하다', () => {
     expect(selfIssues([self('K-1', 'unmet')], rule).map((i) => i.key)).toEqual(['K-1'])

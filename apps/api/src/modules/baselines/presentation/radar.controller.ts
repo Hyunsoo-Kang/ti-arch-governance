@@ -5,7 +5,8 @@ import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { RadarQuery } from '../application/radar-query.js'
-import { BaselineExportDto, BaselineExportResultDto, RadarDto, RadarQueryDto } from './dto/baseline.dto.js'
+import { BaselineExportDto, BaselineExportResultDto } from './dto/baseline-export.dto.js'
+import { RadarDto, RadarQueryDto } from './dto/radar.dto.js'
 
 @ApiTags('baselines')
 @Controller('baselines')

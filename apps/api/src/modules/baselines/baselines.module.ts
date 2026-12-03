@@ -24,6 +24,9 @@ import { BaselineConformance } from './application/baseline-conformance.js'
 import { BaselineQueries } from './application/baseline-queries.js'
 import { BaselineReview } from './application/baseline-review.js'
 import { BaselineViews } from './application/baseline-views.js'
+import { BaselineCandidates } from './application/baseline-candidates.js'
+import { BaselineItemChecks } from './application/baseline-item-checks.js'
+import { BaselineReferences } from './application/baseline-references.js'
 import { BaselineWriter } from './application/baseline-writer.js'
 import { CategoryCatalog } from './application/category-catalog.js'
 import { RadarQuery } from './application/radar-query.js'
@@ -39,6 +42,9 @@ import { stripMarkdown } from '../../shared/text/markdown.js'
   imports: [ArtifactsModule, UsersModule, InboxModule, ReviewsModule, TaxonomyModule],
   controllers: [RadarController, CronController, BaselinesController],
   providers: [
+    BaselineCandidates,
+    BaselineItemChecks,
+    BaselineReferences,
     BaselineWriter,
     BaselineReview,
     BaselineViews,

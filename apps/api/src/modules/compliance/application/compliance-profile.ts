@@ -12,16 +12,18 @@ import {
   REVIEW_REPOSITORY,
   type ReviewRepository,
 } from '../../reviews/index.js'
-import { rulesOf } from '../domain/answers.js'
-import { checkBody, isBaselineKey, keyNo, summaryOf } from '../domain/cmp-body.js'
+import { type ItemRule, rulesOf } from '../domain/answers.js'
+import { type BaselineItem, checkBody, type CmpBody, type ItemRow, summaryOf } from '../domain/cmp-body.js'
+import type { TemplateItem } from '../domain/templates.js'
 import { exceptionGroundKey } from '../domain/exception.js'
 import { AssessmentRepository, type ResultRows } from '../infrastructure/prisma-assessment.repository.js'
 import { TemplateRepository } from '../infrastructure/prisma-template.repository.js'
 import { canJudge, isDivisionArchitect } from './access.js'
 import { AssessmentReadiness } from './assessment-readiness.js'
-import { scoreOfBody } from './assessment-views.js'
-import { AssessmentWriter, groundsOfBody } from './assessment-writer.js'
-import { parseGroundCitation } from './grounds.js'
+import { scoreOfBody } from '../domain/score.js'
+import { AssessmentGrounds, groundsOfBody } from './assessment-grounds.js'
+import { AssessmentLoader } from './assessment-loader.js'
+import { itemGroundsOf } from '../domain/item-grounds.js'
 import {
   assessmentLink,
   CMP_APPROVED,
@@ -50,7 +52,8 @@ export class ComplianceReview implements OnModuleInit {
     @Inject(ReviewWorkflow) private readonly workflow: ReviewWorkflow,
     @Inject(ReviewProfiles) private readonly profiles: ReviewProfiles,
     @Inject(REVIEW_REPOSITORY) private readonly reviews: ReviewRepository,
-    @Inject(AssessmentWriter) private readonly writer: AssessmentWriter,
+    @Inject(AssessmentLoader) private readonly loader: AssessmentLoader,
+    @Inject(AssessmentGrounds) private readonly grounds: AssessmentGrounds,
     @Inject(AssessmentReadiness) private readonly readiness: AssessmentReadiness,
     @Inject(AssessmentRepository) private readonly store: AssessmentRepository,
     @Inject(TemplateRepository) private readonly templates: TemplateRepository,
@@ -142,7 +145,7 @@ export class ComplianceReview implements OnModuleInit {
    */
   async decide(actor: Subject, code: string, versionNo: number, input: DecideInput): Promise<void> {
     if (input.decision === 'approve' && (await this.isFinalTurn(actor, code, versionNo))) {
-      const { artifact, version } = await this.writer.load(actor, code, versionNo)
+      const { artifact, version } = await this.loader.load(actor, code, versionNo)
       const stale = await this.staleness(version, code)
       if (stale.length > 0) {
         await this.sendBack(actor, code, versionNo, artifact.snapshot.id, stale)
@@ -156,7 +159,7 @@ export class ComplianceReview implements OnModuleInit {
 
   /** 재검토 완료(FR-037): 시스템 부문 아키텍트, 의견 10자 이상 */
   async clearNeedsReview(actor: Subject, code: string, versionNo: number, comment: string): Promise<void> {
-    const { artifact } = await this.writer.loadLatest(actor, code)
+    const { artifact } = await this.loader.loadLatest(actor, code)
     const division = artifact.snapshot.divisionCodes[0]
     if (!division || !isDivisionArchitect(actor, division))
       throw new DomainError('forbidden', '부문 아키텍트만 재검토를 완료할 수 있음')
@@ -184,7 +187,7 @@ export class ComplianceReview implements OnModuleInit {
   private async staleness(version: VersionLike, code: string): Promise<string[]> {
     const artifactId = await this.artifactId(code)
     const { body, row } = await this.readiness.context(artifactId, version)
-    const system = await this.writer.requireSystem(row.systemId)
+    const system = await this.loader.requireSystem(row.systemId)
     return [
       ...(await this.technologies.staleConflicts(body, system)),
       ...(await this.readiness.retired(version.id)),
@@ -208,7 +211,7 @@ export class ComplianceReview implements OnModuleInit {
         const meta = version ? await this.store.version(version.id) : null
         const templateVersion = meta ? await this.templates.version(meta.templateVersionId) : null
         if (!version || !row || !meta || !templateVersion) return
-        const system = await this.writer.requireSystem(row.systemId)
+        const system = await this.loader.requireSystem(row.systemId)
         const body = checkBody(
           version.body,
           templateVersion.items.map((i) => i.no),
@@ -222,7 +225,7 @@ export class ComplianceReview implements OnModuleInit {
           { title: version.title, summary: summaryOf(next), body: next },
           { quiet: true },
         )
-        await this.writer.syncGrounds(
+        await this.grounds.sync(
           actor,
           { code, versionNo, versionId: version.id },
           templateVersion.items,
@@ -265,59 +268,17 @@ export class ComplianceReview implements OnModuleInit {
     const { body, templateVersion } = await this.readiness.context(artifactId, approved)
     const rule = rulesOf(templateVersion.items)
     const score = scoreOfBody(body, rule, templateVersion.passThreshold)
-    const approvedAt = approved.approvedAt ?? new Date()
     await this.store.updateVersion(approved.id, {
       rate: score.rate,
       grade: score.grade,
       counts: score.counts,
-      approvedAt,
+      approvedAt: approved.approvedAt ?? new Date(),
     })
-    const byNo = new Map(templateVersion.items.map((i) => [i.no, i]))
-    const baselineOf = new Map(body.baselineItems.map((b) => [`B-${b.no}`, b]))
-    const groundIds = new Map<string, string>()
-    for (const g of groundsOfBody(templateVersion.items, body)) {
-      if (groundIds.has(g.code)) continue
-      const target = await this.reader.unchecked(g.code).catch(() => null)
-      if (target) groundIds.set(g.code, target.artifact.snapshot.id)
-    }
-    const rows: ResultRows = { judgments: [], grounds: [], exceptions: [] }
-    for (const item of body.items) {
-      if (!item.judgment.value) continue
-      rows.judgments.push({
-        itemKey: item.key,
-        value: item.judgment.value,
-        required: rule(item.key).required,
-      })
-      const baseline = baselineOf.get(item.key)
-      const grounds = isBaselineKey(item.key)
-        ? [baseline ? parseGroundCitation(baseline.citation) : null].filter((g) => g !== null)
-        : (byNo.get(keyNo(item.key))?.grounds ?? [])
-      for (const g of grounds) {
-        const id = groundIds.get(g.code)
-        if (id)
-          rows.grounds.push({
-            itemKey: item.key,
-            groundArtifactId: id,
-            groundVersionNo: g.versionNo,
-            groundItemNo: g.itemNo ?? 0,
-          })
-      }
-      if (item.judgment.value === 'exception' && item.exception) {
-        const adr = item.exception.kind === 'adr' ? parseCitation(item.exception.adr) : null
-        const adrTarget = adr ? await this.reader.unchecked(adr.code).catch(() => null) : null
-        rows.exceptions.push({
-          itemKey: item.key,
-          groundKey: exceptionGroundKey(item.key, baseline),
-          kind: item.exception.kind,
-          adrArtifactId: adrTarget?.artifact.snapshot.id ?? null,
-          adrVersionNo: adr?.versionNo ?? null,
-          reason: item.exception.kind === 'own' ? item.exception.reason : null,
-          expiresOn:
-            item.exception.kind === 'own' ? new Date(`${item.exception.expiresOn}T00:00:00.000Z`) : null,
-        })
-      }
-    }
-    await this.store.writeResults(artifactId, approved.id, rows)
+    await this.store.writeResults(
+      artifactId,
+      approved.id,
+      await this.resultRows(body, templateVersion.items, rule),
+    )
     await this.audit.record({
       action: 'cmp_assessment.result_recorded',
       targetType: 'artifact',
@@ -330,6 +291,85 @@ export class ComplianceReview implements OnModuleInit {
         counts: score.counts,
       },
     })
+  }
+
+  private async resultRows(
+    body: CmpBody,
+    templateItems: readonly TemplateItem[],
+    rule: (key: string) => ItemRule,
+  ): Promise<ResultRows> {
+    const byNo = new Map(templateItems.map((i) => [i.no, i]))
+    const baselineOf = new Map(body.baselineItems.map((b) => [`B-${b.no}`, b]))
+    const groundIds = await this.groundArtifactIds(templateItems, body)
+    const rows: ResultRows = { judgments: [], grounds: [], exceptions: [] }
+    for (const item of body.items) {
+      const value = item.judgment.value
+      if (!value) continue
+      rows.judgments.push({ itemKey: item.key, value, required: rule(item.key).required })
+      for (const g of itemGroundsOf(item.key, baselineOf, byNo)) {
+        const id = groundIds.get(g.code)
+        if (id)
+          rows.grounds.push({
+            itemKey: item.key,
+            groundArtifactId: id,
+            groundVersionNo: g.versionNo,
+            groundItemNo: g.itemNo ?? 0,
+          })
+      }
+      if (value === 'exception' && item.exception)
+        rows.exceptions.push(await this.exceptionRow(item.key, item.exception, baselineOf.get(item.key)))
+    }
+    return rows
+  }
+
+  private async groundArtifactIds(
+    templateItems: readonly TemplateItem[],
+    body: CmpBody,
+  ): Promise<Map<string, string>> {
+    const ids = new Map<string, string>()
+    for (const g of groundsOfBody(templateItems, body)) {
+      if (ids.has(g.code)) continue
+      const target = await this.reader.unchecked(g.code).catch(() => null)
+      if (target) ids.set(g.code, target.artifact.snapshot.id)
+    }
+    return ids
+  }
+
+  private async exceptionRow(
+    itemKey: string,
+    exception: NonNullable<ItemRow['exception']>,
+    baseline: BaselineItem | undefined,
+  ): Promise<ResultRows['exceptions'][number]> {
+    const groundKey = exceptionGroundKey(itemKey, baseline)
+    switch (exception.kind) {
+      case 'adr': {
+        const adr = parseCitation(exception.adr)
+        const adrTarget = adr ? await this.reader.unchecked(adr.code).catch(() => null) : null
+        return {
+          itemKey,
+          groundKey,
+          kind: 'adr',
+          adrArtifactId: adrTarget?.artifact.snapshot.id ?? null,
+          adrVersionNo: adr?.versionNo ?? null,
+          reason: null,
+          expiresOn: null,
+        }
+      }
+      case 'own':
+        return {
+          itemKey,
+          groundKey,
+          kind: 'own',
+          adrArtifactId: null,
+          adrVersionNo: null,
+          reason: exception.reason,
+          expiresOn: new Date(`${exception.expiresOn}T00:00:00.000Z`),
+        }
+      default: {
+        const unreachable: never = exception
+        return unreachable
+      }
+    }
   }
 
   private async artifactId(code: string): Promise<string> {

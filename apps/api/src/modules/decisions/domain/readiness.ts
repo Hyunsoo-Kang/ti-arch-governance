@@ -1,7 +1,13 @@
 import type { AdrBody } from './adr-body.js'
 
-export type AdrProblemType =
-  'incomplete' | 'invalid-supersede' | 'baseline-conflict' | 'no-grounds' | 'no-technologies'
+export const ADR_PROBLEM_TYPES = [
+  'incomplete',
+  'invalid-supersede',
+  'baseline-conflict',
+  'no-grounds',
+  'no-technologies',
+] as const
+export type AdrProblemType = (typeof ADR_PROBLEM_TYPES)[number]
 
 export interface AdrProblem {
   type: AdrProblemType

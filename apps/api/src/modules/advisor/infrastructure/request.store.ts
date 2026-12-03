@@ -1,0 +1,239 @@
+import { Inject, Injectable } from '@nestjs/common'
+import type { ArchitectArea } from '../../../shared/authz/index.js'
+import type { Prisma } from '../../../generated/prisma/client.js'
+import { Database } from '../../../shared/prisma/transaction.js'
+import type { Redactions } from '../domain/redaction.js'
+import {
+  type FeedbackRating,
+  type RequestFailure,
+  type RequestKind,
+  type RequestStatus,
+  RUNNING_STATUSES,
+} from '../domain/request.js'
+import type { ToolCallRecord } from '../application/tools/tool-kit.js'
+import { toolCallRow } from './tool-call-row.js'
+
+export const requestSelect = {
+  id: true,
+  kind: true,
+  requesterId: true,
+  status: true,
+  failure: true,
+  requirementText: true,
+  redactions: true,
+  divisionId: true,
+  projectId: true,
+  systemId: true,
+  areas: true,
+  proposedScope: true,
+  targetVersionId: true,
+  inputHash: true,
+  regenerateOfId: true,
+  provider: true,
+  model: true,
+  promptVersion: true,
+  fallbackUsed: true,
+  toolCallCount: true,
+  limitReached: true,
+  groundsAsOf: true,
+  excludedByPolicy: true,
+  lastProgressAt: true,
+  startedAt: true,
+  finishedAt: true,
+  createdAt: true,
+  feedback: true,
+  feedbackComment: true,
+  division: { select: { code: true, name: true } },
+  project: {
+    select: { id: true, code: true, name: true, status: true, division: { select: { code: true } } },
+  },
+  system: { select: { id: true, name: true } },
+  targetVersion: { select: { versionNo: true, artifact: { select: { code: true } } } },
+  advice: true,
+} as const satisfies Prisma.AiRequestSelect
+
+export type RequestRow = Prisma.AiRequestGetPayload<{ select: typeof requestSelect }>
+
+export type ToolPhase = 'scoping' | 'research'
+
+export interface NewRequest {
+  kind: RequestKind
+  requesterId: string
+  requirementText: string
+  redactions: Redactions
+  divisionId: string | null
+  projectId: string | null
+  systemId: string | null
+  areas: ArchitectArea[]
+  targetVersionId: string | null
+  inputHash: string
+  regenerateOfId: string | null
+  promptVersion: string
+}
+
+export interface RequestFilter {
+  requesterId: string
+  kind?: RequestKind | undefined
+  status?: RequestStatus | undefined
+  feedback?: FeedbackRating | 'none' | undefined
+  q?: string | undefined
+}
+
+function whereOf(filter: RequestFilter): Prisma.AiRequestWhereInput {
+  const q = filter.q?.trim()
+  return {
+    requesterId: filter.requesterId,
+    ...(filter.kind ? { kind: filter.kind } : {}),
+    ...(filter.status ? { status: filter.status } : {}),
+    ...(filter.feedback === 'none'
+      ? { feedback: null }
+      : filter.feedback
+        ? { feedback: filter.feedback }
+        : {}),
+    ...(q
+      ? {
+          OR: [
+            { requirementText: { contains: q, mode: 'insensitive' } },
+            { project: { name: { contains: q, mode: 'insensitive' } } },
+            { division: { name: { contains: q, mode: 'insensitive' } } },
+          ],
+        }
+      : {}),
+  }
+}
+
+/** AI 요청 행과 그 조사 기록(data-model AiRequest·AiToolCall) */
+@Injectable()
+export class RequestStore {
+  constructor(@Inject(Database) private readonly db: Database) {}
+
+  get(id: string): Promise<RequestRow | null> {
+    return this.db.client.aiRequest.findUnique({ where: { id }, select: requestSelect })
+  }
+
+  async page(filter: RequestFilter, page: { skip: number; take: number }): Promise<[number, RequestRow[]]> {
+    const where = whereOf(filter)
+    return Promise.all([
+      this.db.client.aiRequest.count({ where }),
+      this.db.client.aiRequest.findMany({
+        where,
+        select: requestSelect,
+        orderBy: { createdAt: 'desc' },
+        ...page,
+      }),
+    ])
+  }
+
+  countSince(requesterId: string, since: Date): Promise<number> {
+    return this.db.client.aiRequest.count({ where: { requesterId, createdAt: { gte: since } } })
+  }
+
+  async reusable(requesterId: string, inputHash: string, since: Date): Promise<string | null> {
+    const row = await this.db.client.aiRequest.findFirst({
+      where: { requesterId, inputHash, status: 'completed', finishedAt: { gte: since } },
+      orderBy: { finishedAt: 'desc' },
+      select: { id: true },
+    })
+    return row?.id ?? null
+  }
+
+  async create(data: NewRequest): Promise<string> {
+    const row = await this.db.client.aiRequest.create({ data, select: { id: true } })
+    return row.id
+  }
+
+  /** 기대 상태에서만 바꾼다(경합 방지) */
+  async move(
+    id: string,
+    from: readonly RequestStatus[],
+    to: RequestStatus,
+    extra: Prisma.AiRequestUpdateManyMutationInput = {},
+  ): Promise<boolean> {
+    const result = await this.db.client.aiRequest.updateMany({
+      where: { id, status: { in: [...from] } },
+      data: { status: to, lastProgressAt: new Date(), ...extra },
+    })
+    return result.count === 1
+  }
+
+  async fail(
+    id: string,
+    failure: RequestFailure,
+    extra: Prisma.AiRequestUpdateManyMutationInput = {},
+  ): Promise<boolean> {
+    const now = new Date()
+    const result = await this.db.client.aiRequest.updateMany({
+      where: { id, status: { in: [...RUNNING_STATUSES] } },
+      data: { status: 'failed', failure, finishedAt: now, lastProgressAt: now, ...extra },
+    })
+    return result.count === 1
+  }
+
+  async setScope(
+    id: string,
+    scope: { divisionId: string; projectId: string | null; systemId: string | null },
+  ): Promise<void> {
+    await this.db.client.aiRequest.update({ where: { id }, data: scope })
+  }
+
+  async propose(id: string, proposed: object): Promise<void> {
+    await this.db.client.aiRequest.update({
+      where: { id },
+      data: { proposedScope: proposed },
+    })
+  }
+
+  async setAreas(id: string, areas: ArchitectArea[]): Promise<void> {
+    await this.db.client.aiRequest.update({ where: { id }, data: { areas } })
+  }
+
+  async feedback(id: string, rating: FeedbackRating, comment: string | null): Promise<void> {
+    await this.db.client.aiRequest.update({
+      where: { id },
+      data: { feedback: rating, feedbackComment: comment, feedbackAt: new Date() },
+    })
+  }
+
+  async addToolCall(requestId: string, seq: number, phase: ToolPhase, call: ToolCallRecord): Promise<void> {
+    await this.db.client.$transaction([
+      this.db.client.aiToolCall.create({ data: { requestId, seq, phase, ...toolCallRow(call) } }),
+      this.db.client.aiRequest.update({
+        where: { id: requestId },
+        data: {
+          toolCallCount: { increment: 1 },
+          excludedByPolicy: { increment: call.excluded },
+          lastProgressAt: new Date(),
+        },
+      }),
+    ])
+  }
+
+  toolCallCount(requestId: string): Promise<number> {
+    return this.db.client.aiToolCall.count({ where: { requestId } })
+  }
+
+  /** 도구 결과로 본 인용(인용 검증의 seen, research R5) */
+  async seen(requestId: string): Promise<Set<string>> {
+    const rows = await this.db.client.aiToolCall.findMany({
+      where: { requestId },
+      select: { returnedCitations: true },
+    })
+    return new Set(rows.flatMap((r) => r.returnedCitations))
+  }
+
+  toolCalls(requestId: string) {
+    return this.db.client.aiToolCall.findMany({ where: { requestId }, orderBy: { seq: 'asc' } })
+  }
+
+  async progress(requestId: string): Promise<{ examined: number; lastTool: string | null }> {
+    const calls = await this.db.client.aiToolCall.findMany({
+      where: { requestId },
+      orderBy: { seq: 'desc' },
+      select: { tool: true, returnedCitations: true },
+    })
+    return {
+      examined: new Set(calls.flatMap((c) => c.returnedCitations)).size,
+      lastTool: calls[0]?.tool ?? null,
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { ArchitectArea, DivisionCode } from '../../../../shared/authz/index.js'
+import { ARCHITECT_AREAS, type ArchitectArea, type DivisionCode } from '../../../../shared/authz/index.js'
 import type { ListArtifactsQuery } from '../../../artifacts/index.js'
 import type { BaselineConformance } from '../../../baselines/index.js'
 import type { AssessmentDigests } from '../../../compliance/index.js'
@@ -7,9 +7,17 @@ import type { ReviewDigests } from '../../../gate-reviews/index.js'
 import type { ProjectService, SystemService, TechnologyService } from '../../../taxonomy/index.js'
 import { byScope } from '../../domain/scope.js'
 import type { ArtifactDigests } from '../artifact-digest.js'
-import { citationBase, divisionCode, RESULT_MAX, type ToolSpec } from './tool-kit.js'
+import {
+  citationBase,
+  divisionCode,
+  RESULT_MAX,
+  type ToolContext,
+  type ToolResult,
+  type ToolSpec,
+} from './tool-kit.js'
 
 const TYPES = ['PRN', 'BSL', 'ADR', 'REV', 'CMP'] as const
+type ArtifactType = (typeof TYPES)[number]
 
 interface Hit {
   citation: string
@@ -30,18 +38,112 @@ const words = (query: string): string[] =>
     ),
   ].slice(0, 3)
 
-export function searchArtifacts(deps: {
+interface SearchDeps {
   list: ListArtifactsQuery
   reviews: ReviewDigests
   assessments: AssessmentDigests
-}): ToolSpec<{
+}
+
+interface SearchInput {
   query: string
-  types?: (typeof TYPES)[number][] | undefined
+  types?: ArtifactType[] | undefined
   divisionCode?: string | undefined
   projectCode?: string | undefined
   area?: ArchitectArea | undefined
   limit?: number | undefined
-}> {
+}
+
+interface SearchPlan {
+  input: SearchInput
+  types: readonly ArtifactType[]
+  queries: (string | undefined)[]
+  limit: number
+}
+
+type HitSink = Map<string, Hit>
+
+const projectKey = (p: { division: string; code: string } | null): string | null =>
+  p ? `${p.division}/${p.code}` : null
+
+async function searchCatalog(deps: SearchDeps, ctx: ToolContext, plan: SearchPlan, hits: HitSink) {
+  const { input, queries, limit } = plan
+  for (const type of plan.types.filter((t) => t === 'PRN' || t === 'BSL' || t === 'ADR'))
+    for (const q of queries) {
+      const page = await deps.list.execute(ctx.actor, {
+        type: type,
+        q,
+        ...(input.divisionCode ? { divisionAnyOf: [input.divisionCode as DivisionCode, 'COMMON'] } : {}),
+        ...(input.projectCode ? { project: input.projectCode } : {}),
+        ...(input.area ? { architectArea: input.area } : {}),
+        includeDeprecated: false,
+        limit: limit * 2,
+      })
+      for (const item of page.items)
+        if (item.approvedVersionNo !== null)
+          hits.set(item.code, {
+            citation: `${item.code}@v${item.approvedVersionNo}`,
+            type,
+            title: item.title,
+            divisions: item.divisions.map((d) => d.code),
+            project: projectKey(item.project),
+          })
+    }
+}
+
+async function searchReviews(deps: SearchDeps, ctx: ToolContext, plan: SearchPlan, hits: HitSink) {
+  if (!plan.types.includes('REV')) return
+  for (const q of plan.queries)
+    for (const r of await deps.reviews.search(ctx.actor, {
+      ...(q ? { q } : {}),
+      ...(plan.input.projectCode ? { project: plan.input.projectCode } : {}),
+      limit: plan.limit,
+    }))
+      hits.set(r.citation, {
+        citation: r.citation,
+        type: 'REV',
+        title: r.title,
+        divisions: [r.division],
+        project: projectKey(r.project),
+        note: `${r.system.name} · ${r.gate}${r.result ? ` · ${r.result}` : ''}`,
+      })
+}
+
+async function searchAssessments(deps: SearchDeps, ctx: ToolContext, plan: SearchPlan, hits: HitSink) {
+  if (!plan.types.includes('CMP')) return
+  for (const q of plan.queries)
+    for (const a of await deps.assessments.search(ctx.actor, { ...(q ? { q } : {}), limit: plan.limit }))
+      hits.set(a.citation, {
+        citation: a.citation,
+        type: 'CMP',
+        title: a.title,
+        divisions: [a.division],
+        project: null,
+        note: `${a.system}${a.grade ? ` · ${a.grade}` : ''}`,
+      })
+}
+
+/** 전송이 막힌 부문은 빼고 범위 우선순위로 자른다 */
+function rankedResult(all: readonly Hit[], ctx: ToolContext, limit: number): ToolResult {
+  const allowed = all.filter((h) => !ctx.gate.blocked(h.divisions))
+  const ranked = byScope(
+    allowed.map((h) => ({
+      ...h,
+      projectId: h.project,
+      systemIds: [] as string[],
+      divisionCodes: h.divisions,
+    })),
+    { ...ctx.target, projectId: ctx.target.projectKey },
+  )
+  const shown = ranked.slice(0, limit).map(({ projectId: _p, systemIds: _s, divisionCodes: _d, ...h }) => h)
+  return {
+    output: { items: shown },
+    citations: shown.map((h) => h.citation),
+    excluded: all.length - allowed.length,
+    truncated: ranked.length > shown.length,
+  }
+}
+
+export function searchArtifacts(deps: SearchDeps): ToolSpec<SearchInput> {
   return {
     name: 'search_artifacts',
     description:
@@ -49,85 +151,25 @@ export function searchArtifacts(deps: {
       'projectCode는 `{부문}/{코드}`. 결과 인용(citation)은 get_artifact로 자세히 본다',
     input: z.object({
       query: z.string().max(200),
-      types: z.array(z.enum(TYPES)).max(5).optional(),
+      types: z.array(z.enum(TYPES)).max(TYPES.length).optional(),
       divisionCode: divisionCode.optional(),
       projectCode: z.string().max(40).optional(),
-      area: z.enum(['AA', 'TA', 'DA']).optional(),
+      area: z.enum(ARCHITECT_AREAS).optional(),
       limit: z.number().int().min(1).max(RESULT_MAX).optional(),
     }),
     run: async (input, ctx) => {
-      const limit = input.limit ?? RESULT_MAX
-      const types = input.types?.length ? input.types : [...TYPES]
       const terms = words(input.query)
-      const queries = terms.length > 0 ? terms : [undefined]
-      const hits = new Map<string, Hit>()
-      for (const type of types.filter((t) => t === 'PRN' || t === 'BSL' || t === 'ADR'))
-        for (const q of queries) {
-          const page = await deps.list.execute(ctx.actor, {
-            type: type,
-            q,
-            ...(input.divisionCode ? { divisionAnyOf: [input.divisionCode as DivisionCode, 'COMMON'] } : {}),
-            ...(input.projectCode ? { project: input.projectCode } : {}),
-            ...(input.area ? { architectArea: input.area } : {}),
-            includeDeprecated: false,
-            limit: limit * 2,
-          })
-          for (const item of page.items)
-            if (item.approvedVersionNo !== null)
-              hits.set(item.code, {
-                citation: `${item.code}@v${item.approvedVersionNo}`,
-                type,
-                title: item.title,
-                divisions: item.divisions.map((d) => d.code),
-                project: item.project ? `${item.project.division}/${item.project.code}` : null,
-              })
-        }
-      if (types.includes('REV'))
-        for (const q of queries)
-          for (const r of await deps.reviews.search(ctx.actor, {
-            ...(q ? { q } : {}),
-            ...(input.projectCode ? { project: input.projectCode } : {}),
-            limit,
-          }))
-            hits.set(r.citation, {
-              citation: r.citation,
-              type: 'REV',
-              title: r.title,
-              divisions: [r.division],
-              project: r.project ? `${r.project.division}/${r.project.code}` : null,
-              note: `${r.system.name} · ${r.gate}${r.result ? ` · ${r.result}` : ''}`,
-            })
-      if (types.includes('CMP'))
-        for (const q of queries)
-          for (const a of await deps.assessments.search(ctx.actor, { ...(q ? { q } : {}), limit }))
-            hits.set(a.citation, {
-              citation: a.citation,
-              type: 'CMP',
-              title: a.title,
-              divisions: [a.division],
-              project: null,
-              note: `${a.system}${a.grade ? ` · ${a.grade}` : ''}`,
-            })
-      const all = [...hits.values()]
-      const allowed = all.filter((h) => !ctx.gate.blocked(h.divisions))
-      const ranked = byScope(
-        allowed.map((h) => ({
-          ...h,
-          projectId: h.project,
-          systemIds: [] as string[],
-          divisionCodes: h.divisions,
-        })),
-        { ...ctx.target, projectId: ctx.target.projectKey },
-      )
-      const shown = ranked
-        .slice(0, limit)
-        .map(({ projectId: _p, systemIds: _s, divisionCodes: _d, ...h }) => h)
-      return {
-        output: { items: shown },
-        citations: shown.map((h) => h.citation),
-        excluded: all.length - allowed.length,
-        truncated: ranked.length > shown.length,
+      const plan: SearchPlan = {
+        input,
+        types: input.types?.length ? input.types : TYPES,
+        queries: terms.length > 0 ? terms : [undefined],
+        limit: input.limit ?? RESULT_MAX,
       }
+      const hits: HitSink = new Map()
+      await searchCatalog(deps, ctx, plan, hits)
+      await searchReviews(deps, ctx, plan, hits)
+      await searchAssessments(deps, ctx, plan, hits)
+      return rankedResult([...hits.values()], ctx, plan.limit)
     },
   }
 }

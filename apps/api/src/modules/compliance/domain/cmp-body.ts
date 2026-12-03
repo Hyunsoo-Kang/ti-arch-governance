@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { DIVISION_CODES } from '../../../shared/authz/index.js'
 import { invalidField } from '../../../shared/errors/domain-error.js'
+import { ISO_DAY } from '../../../shared/time/date.js'
 
 /** 평가 버전 본문(data-model cmp@1, research C2) */
 export const CMP_SCHEMA = 'cmp@1'
@@ -21,7 +22,6 @@ const OWN_REASON_MAX = 2_000
 /** 산출물 버전 인용 문자열(`CODE@vN`, 기준선 항목은 `CODE@vN #n`) */
 const VERSION_CITATION = /^(PRN|BSL|ADR|REV|CMP)(-(AA|TA|DA))?-\d{4,}@v\d+$/
 const ITEM_CITATION = /^BSL(-(AA|TA|DA))?-\d{4,}@v\d+ #\d+$/
-const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export const linkSchema = z
   .object({
@@ -82,7 +82,7 @@ export const exceptionSchema = z.union([
     .object({
       kind: z.literal('own'),
       reason: z.string().trim().min(OWN_REASON_MIN).max(OWN_REASON_MAX),
-      expiresOn: z.string().regex(DATE),
+      expiresOn: z.string().regex(ISO_DAY),
     })
     .strict(),
 ])

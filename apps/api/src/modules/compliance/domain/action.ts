@@ -1,5 +1,6 @@
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { type Link, linkSchema } from './cmp-body.js'
+import { ISO_DAY } from '../../../shared/time/date.js'
 
 /** data-model ComplianceAction.title·body */
 export const ACTION_TITLE_MAX = 120
@@ -8,8 +9,10 @@ const NOTE_MIN = 10
 const NOTE_MAX = 2_000
 const LINKS_MAX = 5
 
-export type ActionStatus = 'open' | 'resolved' | 'closed'
-export type ActionMove = 'resolve' | 'close' | 'reopen'
+export const ACTION_STATUSES = ['open', 'resolved', 'closed'] as const
+export type ActionStatus = (typeof ACTION_STATUSES)[number]
+export const ACTION_MOVES = ['resolve', 'close', 'reopen'] as const
+export type ActionMove = (typeof ACTION_MOVES)[number]
 export type ActionEventKind = 'resolved' | 'closed' | 'reopened'
 
 export interface ActionActor {
@@ -78,7 +81,7 @@ export function checkAction(
   const wrong = itemKeys.filter((k) => !noncompliantKeys.has(k))
   if (wrong.length > 0)
     throw invalidField('itemKeys', `미준수로 판정된 항목만 고를 수 있습니다: ${wrong.join(', ')}`)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dueOn) || Number.isNaN(Date.parse(input.dueOn)))
+  if (!ISO_DAY.test(input.dueOn) || Number.isNaN(Date.parse(input.dueOn)))
     throw invalidField('dueOn', '기한 날짜가 올바르지 않습니다')
   return { title, body, itemKeys, dueOn: input.dueOn }
 }

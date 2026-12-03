@@ -4,8 +4,8 @@ import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody } from '../../../shared/http/valid-body.js'
 import { ActionsService } from '../application/actions.service.js'
-import { CMP_CODE } from './assessments.controller.js'
-import { ActionDto, ActionInputDto, ActionTransitionDto } from './dto/compliance.dto.js'
+import { CMP_CODE } from './params.js'
+import { ActionDto, ActionInputDto, ActionTransitionDto } from './dto/action.dto.js'
 
 /** 시정 조치(US6, FR-034~FR-036) */
 @ApiTags('compliance-actions')

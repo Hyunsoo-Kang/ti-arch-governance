@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { isoDay } from '../../../shared/time/date.js'
+import { isoDay, kstDayEnd } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactReader, userRef } from '../../artifacts/index.js'
 import { InboxService } from '../../inbox/index.js'
@@ -11,6 +11,7 @@ import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import {
   checkFinding,
   type FindingAction,
+  type FindingEventKind,
   type FindingInput,
   isOpenStatus,
   transition,
@@ -18,6 +19,7 @@ import {
 import { resultAfterFindings } from '../domain/result.js'
 import { type Link, linkSchema, parseBody } from '../domain/rev-body.js'
 import type { GroundRef } from '../domain/templates.js'
+import { stageApproverIds } from './approvers.js'
 import { Citations } from './citations.js'
 import { FINDING_STORE, type FindingRow, type FindingStore } from './finding.store.js'
 import { GATE_REPOSITORY, type GateRepository } from './gate.repository.js'
@@ -38,9 +40,7 @@ export interface FindingDraft extends FindingInput {
 type Loaded = Awaited<ReturnType<ArtifactReader['visible']>>
 
 export const findingLink = (code: string, no: number) => `/reviews/${code}?finding=${no}`
-/** 할 일 기한: 기한 날짜 끝(한국 시간 23:59:59) */
-const dueAtOf = (dueOn: Date | null) =>
-  dueOn ? new Date(dueOn.getTime() + (24 * 60 - 9 * 60) * 60_000 - 1000) : null
+const dueAtOf = (dueOn: Date | null) => (dueOn ? kstDayEnd(dueOn) : null)
 
 /**
  * 지적사항(US4, FR-022~FR-026). 리뷰 버전과 별개로 리뷰에 속하고, 승인 뒤에도 조치·종결이 이어진다.
@@ -201,33 +201,37 @@ export class FindingsService {
         note: next.note,
         evidence,
       })
-      const link = findingLink(code, no)
-      const artifactId = loaded.artifact.snapshot.id
-      for (const kind of [REV_FINDING_ASSIGNED, REV_FINDING_RESOLVED, REV_FINDING_REOPENED])
-        await this.inbox.completeWorkItems({ kind, link })
-      if (next.status === 'resolved')
-        await this.inbox.assign({
-          assigneeId: finding.createdBy,
-          kind: REV_FINDING_RESOLVED,
-          sourceArtifactId: artifactId,
-          reason: '지적사항 조치 확인 요청',
-          title: `${code} F-${no} 조치가 올라왔습니다: ${finding.title}`,
-          link,
-        })
-      if (next.kind === 'reopened')
-        await this.inbox.assign({
-          assigneeId: finding.assigneeId,
-          kind: REV_FINDING_REOPENED,
-          sourceArtifactId: artifactId,
-          reason: '지적사항이 다시 열림',
-          title: `${code} F-${no} 지적사항이 다시 열렸습니다: ${finding.title}`,
-          link,
-          dueAt: dueAtOf(finding.dueOn),
-        })
+      await this.handOff(code, loaded.artifact.snapshot.id, finding, next.kind)
       await this.record(`review_finding.${next.kind}`, code, finding, before)
       const reviewResult = await this.settleResult(code, review.artifactId, loaded.artifact.snapshot.ownerId)
       return { ...(await this.views([finding]))[0], reviewResult }
     })
+  }
+
+  /** 전이 뒤 할 일: 이전 할 일을 닫고 조치함은 지적자에게, 다시 열림은 담당자에게 넘긴다 */
+  private async handOff(code: string, artifactId: string, finding: FindingRow, kind: FindingEventKind) {
+    const link = findingLink(code, finding.no)
+    for (const done of [REV_FINDING_ASSIGNED, REV_FINDING_RESOLVED, REV_FINDING_REOPENED])
+      await this.inbox.completeWorkItems({ kind: done, link })
+    if (kind === 'resolved')
+      await this.inbox.assign({
+        assigneeId: finding.createdBy,
+        kind: REV_FINDING_RESOLVED,
+        sourceArtifactId: artifactId,
+        reason: '지적사항 조치 확인 요청',
+        title: `${code} F-${finding.no} 조치가 올라왔습니다: ${finding.title}`,
+        link,
+      })
+    if (kind === 'reopened')
+      await this.inbox.assign({
+        assigneeId: finding.assigneeId,
+        kind: REV_FINDING_REOPENED,
+        sourceArtifactId: artifactId,
+        reason: '지적사항이 다시 열림',
+        title: `${code} F-${finding.no} 지적사항이 다시 열렸습니다: ${finding.title}`,
+        link,
+        dueAt: dueAtOf(finding.dueOn),
+      })
   }
 
   /** 조건부 통과 → 통과(FR-025). 지적사항 전이와 같은 트랜잭션 */
@@ -254,18 +258,12 @@ export class FindingsService {
     return next
   }
 
-  /** 지정 결재자(모든 단계): 결재 중 요청과 승인된 요청의 단계 결재자 */
   async approverIds(loaded: Loaded): Promise<Set<string>> {
     const ids = [
       loaded.artifact.latest.id,
       ...(loaded.artifact.approved ? [loaded.artifact.approved.id] : []),
     ]
-    const requests = await this.reviews.requests([...new Set(ids)])
-    return new Set(
-      requests
-        .filter((r) => r.kind === 'approve' && (r.status === 'open' || r.status === 'approved'))
-        .flatMap((r) => r.reviewers.filter((v) => v.stage !== null && !v.removedAt).map((v) => v.userId)),
-    )
+    return stageApproverIds(await this.reviews.requests([...new Set(ids)]))
   }
 
   private async views(rows: readonly FindingRow[]) {

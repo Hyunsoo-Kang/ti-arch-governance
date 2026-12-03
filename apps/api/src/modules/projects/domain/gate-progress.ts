@@ -1,6 +1,7 @@
 import { daysBetween } from './dates.js'
 
-export type GateState = 'passed' | 'in_review' | 'draft' | 'rejected' | 'upcoming'
+export const GATE_STATES = ['passed', 'in_review', 'draft', 'rejected', 'upcoming'] as const
+export type GateState = (typeof GATE_STATES)[number]
 
 /** 프로젝트 리뷰 한 건의 게이트 진행에 필요한 모양 */
 export interface GateReview {

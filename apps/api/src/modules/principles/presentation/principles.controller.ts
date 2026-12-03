@@ -45,6 +45,7 @@ import {
   type PrincipleScopeDto,
   PrincipleVersionDto,
 } from './dto/principle.dto.js'
+import { pageOf } from '../../../shared/http/pagination.js'
 
 export const PRINCIPLE_CODE_PARAM = {
   name: 'code',
@@ -95,8 +96,7 @@ export class PrinciplesController {
       tags: query.tag?.map(normalizeTagName),
       q: query.q,
       includeDeprecated: query.includeDeprecated,
-      page: query.page ?? 1,
-      limit: query.limit ?? 20,
+      ...pageOf(query),
     })
   }
 

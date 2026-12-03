@@ -22,62 +22,47 @@ import {
 } from '@nestjs/swagger'
 import type { Response } from 'express'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
-import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { AssessmentQueries } from '../application/assessment-queries.js'
 import { AssessmentViews } from '../application/assessment-views.js'
-import { AssessmentWriter, type JudgmentInput } from '../application/assessment-writer.js'
+import { AssessmentWriter } from '../application/assessment-writer.js'
+import { JudgmentWriter } from '../application/judgment-writer.js'
+import { SelfCheckWriter } from '../application/self-check-writer.js'
 import { CampaignsService } from '../application/campaigns.service.js'
 import { ComplianceReview } from '../application/compliance-profile.js'
 import { EvidenceCandidates } from '../application/evidence.js'
-import type { CitationRef } from '../domain/cmp-body.js'
+import {
+  AssigneesDto,
+  CreateAdhocDto,
+  CreatedAssessmentDto,
+  SaveJudgmentDto,
+  SaveSelfCheckDto,
+} from './dto/assessment-input.dto.js'
 import {
   AssessmentCompareDto,
-  AssessmentDetailDto,
   AssessmentPageDto,
   CmpCompareQueryDto,
   ExportQueryDto,
   ExportStampDto,
   ListAssessmentsQueryDto,
+} from './dto/assessment-list.dto.js'
+import {
   AssessmentReadinessDto,
-  AssessmentVersionDto,
-  AssigneesDto,
-  CitationRefDto,
   CmpDecideDto,
   CmpReplaceReviewerDto,
   CmpRequestStagesDto,
   CmpStageCandidatesDto,
-  CreateAdhocDto,
-  CreatedAssessmentDto,
-  EvidenceCandidatesDto,
-  EvidenceQueryDto,
-  ReasonInputDto,
   ReturnSelfCheckDto,
   ReviewCompletionInputDto,
   RevisedDto,
-  SaveJudgmentDto,
-  SaveSelfCheckDto,
-  type TechnologyChangeDto,
-} from './dto/compliance.dto.js'
-
-export const CMP_CODE = { name: 'code', schema: { type: 'string', pattern: '^CMP-[0-9]{4,}$' } } as const
-
-const refs = (list: readonly CitationRefDto[] | undefined): CitationRef[] =>
-  (list ?? []).map((c) => ({
-    code: c.code,
-    versionNo: c.versionNo,
-    target: c.target,
-    ...(c.no !== undefined ? { no: c.no } : {}),
-  }))
-
-const techChange = (t: TechnologyChangeDto | undefined) =>
-  t
-    ? {
-        add: t.add ?? [],
-        remove: (t.remove ?? []).map((r) => ({ technologyId: r.technologyId, reason: r.reason })),
-      }
-    : undefined
+} from './dto/assessment-review.dto.js'
+import { AssessmentDetailDto, AssessmentVersionDto } from './dto/assessment.dto.js'
+import { ReasonInputDto } from './dto/common.dto.js'
+import { EvidenceCandidatesDto, EvidenceQueryDto } from './dto/evidence.dto.js'
+import { pageOf } from '../../../shared/http/pagination.js'
+import { judgmentChangeOf, listFilterOf, selfCheckChangeOf } from './assessment-input.mapper.js'
+import { CMP_CODE } from './params.js'
 
 /** 평가(US1·US2·US3·US4·US5·US8): 만들기·자가 점검·판정·증빙·결재·재평가·폐기 */
 @ApiTags('compliance-assessments')
@@ -85,6 +70,8 @@ const techChange = (t: TechnologyChangeDto | undefined) =>
 export class ComplianceAssessmentsController {
   constructor(
     @Inject(AssessmentWriter) private readonly writer: AssessmentWriter,
+    @Inject(SelfCheckWriter) private readonly selfChecks: SelfCheckWriter,
+    @Inject(JudgmentWriter) private readonly judgments: JudgmentWriter,
     @Inject(AssessmentViews) private readonly views: AssessmentViews,
     @Inject(CampaignsService) private readonly campaigns: CampaignsService,
     @Inject(ComplianceReview) private readonly review: ComplianceReview,
@@ -99,24 +86,7 @@ export class ComplianceAssessmentsController {
     @CurrentSubject() subject: Subject,
     @ValidQuery(ListAssessmentsQueryDto) query: ListAssessmentsQueryDto,
   ) {
-    return this.queries.search(subject, {
-      campaignId: query.campaignId,
-      division: query.division,
-      systemId: query.systemId,
-      stage: query.stage,
-      grade: query.grade,
-      needsReview: query.needsReview,
-      openActions: query.openActions,
-      overdue: query.overdue,
-      overdueActions: query.overdueActions,
-      from: query.from,
-      to: query.to,
-      groundCode: query.groundCode,
-      groundItemNo: query.groundItemNo,
-      q: query.q,
-      page: query.page ?? 1,
-      limit: query.limit ?? 20,
-    })
+    return this.queries.search(subject, { ...listFilterOf(query), ...pageOf(query) })
   }
 
   @Post()
@@ -178,18 +148,7 @@ export class ComplianceAssessmentsController {
     @ValidBody(SaveSelfCheckDto) body: SaveSelfCheckDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.writer.saveSelfCheck(subject, code, versionNo, ifMatch, {
-      items: body.items?.map((i) => ({
-        key: i.key,
-        self: {
-          answer: i.self.answer,
-          note: i.self.note,
-          links: (i.self.links ?? []).map((l) => ({ name: l.name, url: l.url })),
-          citations: refs(i.self.citations),
-        },
-      })),
-      technologies: techChange(body.technologies),
-    })
+    await this.selfChecks.saveSelfCheck(subject, code, versionNo, ifMatch, selfCheckChangeOf(body))
     const view = await this.views.versionView(subject, code, versionNo)
     res.setHeader('ETag', view.etag)
     return view
@@ -205,7 +164,7 @@ export class ComplianceAssessmentsController {
     @Param('code') code: string,
     @Param('versionNo', ParseIntPipe) versionNo: number,
   ) {
-    await this.writer.submitSelfCheck(subject, code, versionNo)
+    await this.selfChecks.submitSelfCheck(subject, code, versionNo)
   }
 
   @Post(':code/versions/:versionNo/self-check/return')
@@ -219,7 +178,7 @@ export class ComplianceAssessmentsController {
     @Param('versionNo', ParseIntPipe) versionNo: number,
     @ValidBody(ReturnSelfCheckDto) body: ReturnSelfCheckDto,
   ) {
-    await this.writer.returnSelfCheck(subject, code, versionNo, body.reason)
+    await this.selfChecks.returnSelfCheck(subject, code, versionNo, body.reason)
   }
 
   @Patch(':code/versions/:versionNo/judgment')
@@ -235,38 +194,7 @@ export class ComplianceAssessmentsController {
     @ValidBody(SaveJudgmentDto) body: SaveJudgmentDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.writer.saveJudgment(subject, code, versionNo, ifMatch, {
-      items: body.items?.map((i): JudgmentInput => ({
-        key: i.key,
-        ...(i.judgment
-          ? {
-              judgment: {
-                value: i.judgment.value,
-                note: i.judgment.note,
-                citations: refs(i.judgment.citations),
-              },
-            }
-          : {}),
-        ...(i.exception === null
-          ? { exception: null }
-          : i.exception
-            ? {
-                exception:
-                  i.exception.kind === 'adr'
-                    ? {
-                        kind: 'adr' as const,
-                        adr: refs(i.exception.adr ? [i.exception.adr] : [])[0] ?? invalidAdr(),
-                      }
-                    : {
-                        kind: 'own' as const,
-                        reason: i.exception.reason ?? '',
-                        expiresOn: i.exception.expiresOn ?? '',
-                      },
-              }
-            : {}),
-      })),
-      technologies: techChange(body.technologies),
-    })
+    await this.judgments.saveJudgment(subject, code, versionNo, ifMatch, judgmentChangeOf(body))
     const view = await this.views.versionView(subject, code, versionNo)
     res.setHeader('ETag', view.etag)
     return view
@@ -430,10 +358,4 @@ export class ComplianceAssessmentsController {
   ) {
     await this.review.clearNeedsReview(subject, code, body.versionNo, body.comment)
   }
-}
-
-function invalidAdr(): never {
-  throw new DomainError('validation', 'ADR 예외에는 ADR 인용이 필요합니다', {
-    errors: [{ field: 'exception.adr', message: 'ADR 예외에는 ADR 인용이 필요합니다' }],
-  })
 }

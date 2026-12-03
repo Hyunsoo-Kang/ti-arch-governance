@@ -1,5 +1,7 @@
 import type { z } from 'zod'
 import { DomainError } from '../../../shared/errors/domain-error.js'
+import type { Provider } from '../domain/provider.js'
+import type { RequestFailure } from '../domain/request.js'
 
 /** 에이전트가 부르는 도구(contracts/agent-tools.md). 실행은 요청자 권한으로, 결과는 JSON으로 바꿀 수 있는 값 */
 export interface AgentTool<I = unknown> {
@@ -13,7 +15,7 @@ export type AgentPart =
   { type: 'text'; text: string } | { type: 'file'; mediaType: string; data: Uint8Array; filename: string }
 
 export interface ModelChoice {
-  provider: 'anthropic' | 'google'
+  provider: Provider
   model: string
 }
 
@@ -38,7 +40,7 @@ export interface AgentRunResult {
   limitReached: boolean
 }
 
-export type ModelFailureKind = 'timeout' | 'provider_error' | 'invalid_output'
+export type ModelFailureKind = RequestFailure
 
 export class ModelFailure extends Error {
   constructor(
@@ -84,7 +86,6 @@ export interface ChatRunResult {
   model: string
   fallbackUsed: boolean
   limitReached: boolean
-  /** 멈춤 신호로 끝났는지 */
   aborted: boolean
 }
 

@@ -1,6 +1,7 @@
-import type { Judgment } from './cmp-body.js'
+import type { CmpBody, Judgment } from './cmp-body.js'
 
-export type Grade = 'compliant' | 'partial' | 'noncompliant'
+export const GRADES = ['compliant', 'partial', 'noncompliant'] as const
+export type Grade = (typeof GRADES)[number]
 
 export interface Counts {
   compliant: number
@@ -35,6 +36,17 @@ export function scoreOf(
   const requiredFailed = items.some((i) => i.value === 'noncompliant' && options.requiredKeys.has(i.key))
   const grade: Grade = requiredFailed ? 'noncompliant' : rate >= options.threshold ? 'compliant' : 'partial'
   return { rate, grade, counts }
+}
+
+export function scoreOfBody(
+  body: CmpBody,
+  rule: (key: string) => { required: boolean },
+  threshold: number,
+): Score {
+  return scoreOf(
+    body.items.map((i) => ({ key: i.key, value: i.judgment.value })),
+    { requiredKeys: new Set(body.items.filter((i) => rule(i.key).required).map((i) => i.key)), threshold },
+  )
 }
 
 /** 화면 표시(87.5%) */

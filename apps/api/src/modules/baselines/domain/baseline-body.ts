@@ -5,6 +5,7 @@ import { type DocumentScope, scopeSchema } from '../../../shared/scope/document-
 import { SPECS_MAX, type SpecInput, specValueSchema } from '../../../shared/spec/spec-field.js'
 import { stripMarkdown } from '../../../shared/text/markdown.js'
 import { checkRange, type VersionRange } from './version-range.js'
+import { ISO_DAY } from '../../../shared/time/date.js'
 
 export { scopeDivisions, scopeSchema } from '../../../shared/scope/document-scope.js'
 
@@ -22,8 +23,6 @@ export const REPLACEMENT_LEVELS: readonly Level[] = ['standard', 'allowed', 'ass
 /** 대체 항목이 없으면 경고하는 수준 */
 export const RETIRING_LEVELS: readonly Level[] = ['sunset', 'prohibited']
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/
-
 const itemSchema = z
   .object({
     no: z.number().int().positive(),
@@ -32,7 +31,7 @@ const itemSchema = z
     minVersion: z.string().max(20).nullable(),
     maxVersion: z.string().max(20).nullable(),
     level: z.enum(LEVELS),
-    sunsetOn: z.string().regex(DATE).nullable(),
+    sunsetOn: z.string().regex(ISO_DAY).nullable(),
     description: z.string().max(DESCRIPTION_MAX),
     replacementNo: z.number().int().positive().nullable(),
     /** US7: 없던 본문은 빈 배열로 읽는다(형식 이름 baseline@1 유지) */
@@ -112,7 +111,7 @@ export function checkItemShape<T extends ItemInput>(item: T, index: number): T {
   }
   if (item.level !== 'sunset' && item.sunsetOn)
     errors.push({ field: `${field}.sunsetOn`, message: '퇴출 기한은 퇴출 예정 항목에만 둘 수 있습니다' })
-  if (item.sunsetOn && !DATE.test(item.sunsetOn))
+  if (item.sunsetOn && !ISO_DAY.test(item.sunsetOn))
     errors.push({ field: `${field}.sunsetOn`, message: '날짜 형식은 YYYY-MM-DD입니다' })
   if (item.description.length > DESCRIPTION_MAX)
     errors.push({ field: `${field}.description`, message: `설명은 ${DESCRIPTION_MAX}자 이하입니다` })

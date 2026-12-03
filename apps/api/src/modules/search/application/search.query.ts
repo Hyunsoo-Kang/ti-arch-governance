@@ -3,6 +3,7 @@ import { Prisma } from '../../../generated/prisma/client.js'
 import {
   type DivisionCode,
   isRequestedStatus,
+  type ReadScope,
   readScope,
   seesReviewProgressOnly,
   type Subject,
@@ -21,8 +22,67 @@ export interface SearchHitView {
   href: string
 }
 
+const SECTION_PATHS: Readonly<Record<string, string>> = {
+  PRN: '/principles',
+  BSL: '/baselines',
+  ADR: '/adrs',
+  REV: '/reviews',
+  CMP: '/compliance',
+}
+
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (c) => `\\${c}`)
+}
+
+interface Matchers {
+  code: Prisma.Sql
+  draftTitle: Prisma.Sql
+  approvedTitle: Prisma.Sql
+  system: Prisma.Sql
+}
+
+function matchersOf(q: string): Matchers {
+  const prefix = `${escapeLike(q.toUpperCase())}%`
+  const contains = `%${escapeLike(q)}%`
+  return {
+    code: Prisma.sql`a.code LIKE ${prefix}`,
+    draftTitle: Prisma.sql`a.search_title ILIKE ${contains}`,
+    approvedTitle: Prisma.sql`a.approved_title ILIKE ${contains}`,
+    // 리뷰·평가는 시스템 이름으로, 평가는 회차 이름으로도 찾는다(005 FR-035, 006 FR-046)
+    system: Prisma.sql`(EXISTS (
+      SELECT 1 FROM review r JOIN system s ON s.id = r.system_id
+      WHERE r.artifact_id = a.id AND s.name ILIKE ${contains})
+      OR EXISTS (
+      SELECT 1 FROM compliance_assessment ca JOIN system s ON s.id = ca.system_id
+      LEFT JOIN compliance_campaign cc ON cc.id = ca.campaign_id
+      WHERE ca.artifact_id = a.id AND (s.name ILIKE ${contains} OR cc.name ILIKE ${contains})))`,
+  }
+}
+
+const inDivisions = (codes: readonly string[]) => Prisma.sql`EXISTS (
+  SELECT 1 FROM artifact_division ad JOIN division d ON d.id = ad.division_id
+  WHERE ad.artifact_id = a.id AND d.code = ANY(${[...codes]}::text[]))`
+
+function visibleWhere(scope: Exclude<ReadScope, { kind: 'none' }>, m: Matchers): Prisma.Sql {
+  if (scope.kind === 'all') return Prisma.sql`(${m.code} OR ${m.draftTitle} OR ${m.system})`
+  return Prisma.sql`(
+    (
+      (a.author_id = ${scope.userId}::uuid OR a.owner_id = ${scope.userId}::uuid
+        OR ${inDivisions(scope.unapprovedIn)}
+        OR EXISTS (
+          SELECT 1 FROM artifact_participant p JOIN artifact_version v ON v.id = p.version_id
+          WHERE v.artifact_id = a.id AND p.user_id = ${scope.userId}::uuid))
+      AND (${m.code} OR ${m.draftTitle} OR ${m.system})
+    ) OR (
+      a.approved_version_no IS NOT NULL AND ${inDivisions(scope.approvedIn)}
+      AND (${m.code} OR ${m.approvedTitle} OR ${m.system})
+    ) OR (
+      a.type IN ('REV', 'CMP') AND ${inDivisions(scope.approvedIn)}
+      AND EXISTS (SELECT 1 FROM artifact_version v WHERE v.artifact_id = a.id
+        AND v.status IN ('in_review', 'approved', 'waived', 'rejected', 'superseded'))
+      AND (${m.code} OR ${m.draftTitle} OR ${m.system})
+    )
+  )`
 }
 
 @Injectable()
@@ -33,49 +93,13 @@ export class SearchQuery {
     const q = raw.trim()
     const scope = readScope(actor)
     if (!q || scope.kind === 'none') return []
-    const prefix = `${escapeLike(q.toUpperCase())}%`
-    const contains = `%${escapeLike(q)}%`
-    const codeMatch = Prisma.sql`a.code LIKE ${prefix}`
-    const draftTitle = Prisma.sql`a.search_title ILIKE ${contains}`
-    const approvedTitle = Prisma.sql`a.approved_title ILIKE ${contains}`
-    // 리뷰·평가는 시스템 이름으로, 평가는 회차 이름으로도 찾는다(005 FR-035, 006 FR-046)
-    const systemMatch = Prisma.sql`(EXISTS (
-      SELECT 1 FROM review r JOIN system s ON s.id = r.system_id
-      WHERE r.artifact_id = a.id AND s.name ILIKE ${contains})
-      OR EXISTS (
-      SELECT 1 FROM compliance_assessment ca JOIN system s ON s.id = ca.system_id
-      LEFT JOIN compliance_campaign cc ON cc.id = ca.campaign_id
-      WHERE ca.artifact_id = a.id AND (s.name ILIKE ${contains} OR cc.name ILIKE ${contains})))`
-    const inDivisions = (codes: readonly string[]) => Prisma.sql`EXISTS (
-      SELECT 1 FROM artifact_division ad JOIN division d ON d.id = ad.division_id
-      WHERE ad.artifact_id = a.id AND d.code = ANY(${[...codes]}::text[]))`
-
-    const visible =
-      scope.kind === 'all'
-        ? Prisma.sql`(${codeMatch} OR ${draftTitle} OR ${systemMatch})`
-        : Prisma.sql`(
-            (
-              (a.author_id = ${scope.userId}::uuid OR a.owner_id = ${scope.userId}::uuid
-                OR ${inDivisions(scope.unapprovedIn)}
-                OR EXISTS (
-                  SELECT 1 FROM artifact_participant p JOIN artifact_version v ON v.id = p.version_id
-                  WHERE v.artifact_id = a.id AND p.user_id = ${scope.userId}::uuid))
-              AND (${codeMatch} OR ${draftTitle} OR ${systemMatch})
-            ) OR (
-              a.approved_version_no IS NOT NULL AND ${inDivisions(scope.approvedIn)}
-              AND (${codeMatch} OR ${approvedTitle} OR ${systemMatch})
-            ) OR (
-              a.type IN ('REV', 'CMP') AND ${inDivisions(scope.approvedIn)}
-              AND EXISTS (SELECT 1 FROM artifact_version v WHERE v.artifact_id = a.id
-                AND v.status IN ('in_review', 'approved', 'waived', 'rejected', 'superseded'))
-              AND (${codeMatch} OR ${draftTitle} OR ${systemMatch})
-            )
-          )`
+    const m = matchersOf(q)
+    const visible = visibleWhere(scope, m)
 
     const ids = await this.db.client.$queryRaw<{ id: string }[]>`
       SELECT a.id FROM artifact a
       WHERE ${visible}
-      ORDER BY (${codeMatch}) DESC, a.updated_at DESC
+      ORDER BY (${m.code}) DESC, a.updated_at DESC
       LIMIT ${SEARCH_LIMIT}`
     if (ids.length === 0) return []
 
@@ -96,18 +120,7 @@ export class SearchQuery {
                 type: view.type,
                 status: view.status,
                 needsReview: view.needsReview,
-                href:
-                  view.type === 'PRN'
-                    ? `/principles/${view.code}`
-                    : view.type === 'BSL'
-                      ? `/baselines/${view.code}`
-                      : view.type === 'ADR'
-                        ? `/adrs/${view.code}`
-                        : view.type === 'REV'
-                          ? `/reviews/${view.code}`
-                          : view.type === 'CMP'
-                            ? `/compliance/${view.code}`
-                            : `/artifacts/${view.code}`,
+                href: `${SECTION_PATHS[view.type] ?? '/artifacts'}/${view.code}`,
               },
             ]
           : []

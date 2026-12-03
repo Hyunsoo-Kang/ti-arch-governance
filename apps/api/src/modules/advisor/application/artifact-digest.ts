@@ -22,6 +22,13 @@ export interface ArtifactDigest {
   content: unknown
 }
 
+type DigestBase = Pick<ArtifactDigest, 'citation' | 'divisions' | 'project' | 'current' | 'currentVersionNo'>
+
+interface VersionRef {
+  code: string
+  versionNo: number
+}
+
 const TEXT_MAX = 1500
 
 /** 본문 JSON에서 길게 늘어진 문자열을 잘라 도구 출력 크기를 줄인다 */
@@ -57,59 +64,79 @@ export class ArtifactDigests {
     const detail = await this.artifacts.execute(actor, parsed.code).catch(() => null)
     const versionRow = detail?.versions.find((v) => v.versionNo === parsed.versionNo)
     const head = detail && versionRow?.approvedAt ? detail : null
-    const current = head?.approvedVersionNo === parsed.versionNo
-    const base = {
+    const base: DigestBase = {
       citation,
       divisions: head?.divisions.map((d) => d.code) ?? [],
       project: head?.project
         ? { code: head.project.code, division: head.project.division, name: head.project.name }
         : null,
-      current,
+      current: head?.approvedVersionNo === parsed.versionNo,
       currentVersionNo: head?.approvedVersionNo ?? null,
     }
     const type = parsed.code.slice(0, 3)
-    if (type === 'REV') {
-      const review = await this.reviews.digest(actor, parsed.code, parsed.versionNo)
-      if (!review) return null
-      const { title, checklist, findings, level, system, division, gate, result } = review
-      return {
-        ...base,
-        divisions: base.divisions.length > 0 ? base.divisions : [review.division],
-        current: true,
-        currentVersionNo: parsed.versionNo,
-        type,
-        title,
-        level,
-        itemKeys: [...checklist.map((c) => c.key), ...findings.map((f) => f.key)],
-        content: { system: system.name, division, gate, result, checklist, findings },
-      }
-    }
-    if (type === 'CMP') {
-      const assessment = await this.assessments.digest(actor, parsed.code, parsed.versionNo)
-      if (!assessment) return null
-      const { title, items, level, system, division, grade, rate } = assessment
-      return {
-        ...base,
-        divisions: base.divisions.length > 0 ? base.divisions : [assessment.division],
-        current: true,
-        currentVersionNo: parsed.versionNo,
-        type,
-        title,
-        level,
-        itemKeys: items.map((i) => i.key),
-        content: { system, division, grade, rate, items },
-      }
-    }
+    if (type === 'REV') return this.reviewDigest(actor, parsed, base)
+    if (type === 'CMP') return this.assessmentDigest(actor, parsed, base)
     if (!head || !versionRow) return null
-    const version = await this.versions.execute(actor, parsed.code, parsed.versionNo).catch(() => null)
+    return this.approvedDigest(actor, parsed, type, base)
+  }
+
+  private async reviewDigest(
+    actor: Subject,
+    ref: VersionRef,
+    base: DigestBase,
+  ): Promise<ArtifactDigest | null> {
+    const review = await this.reviews.digest(actor, ref.code, ref.versionNo)
+    if (!review) return null
+    const { title, checklist, findings, level, system, division, gate, result } = review
+    return {
+      ...base,
+      divisions: base.divisions.length > 0 ? base.divisions : [review.division],
+      current: true,
+      currentVersionNo: ref.versionNo,
+      type: 'REV',
+      title,
+      level,
+      itemKeys: [...checklist.map((c) => c.key), ...findings.map((f) => f.key)],
+      content: { system: system.name, division, gate, result, checklist, findings },
+    }
+  }
+
+  private async assessmentDigest(
+    actor: Subject,
+    ref: VersionRef,
+    base: DigestBase,
+  ): Promise<ArtifactDigest | null> {
+    const assessment = await this.assessments.digest(actor, ref.code, ref.versionNo)
+    if (!assessment) return null
+    const { title, items, level, system, division, grade, rate } = assessment
+    return {
+      ...base,
+      divisions: base.divisions.length > 0 ? base.divisions : [assessment.division],
+      current: true,
+      currentVersionNo: ref.versionNo,
+      type: 'CMP',
+      title,
+      level,
+      itemKeys: items.map((i) => i.key),
+      content: { system, division, grade, rate, items },
+    }
+  }
+
+  private async approvedDigest(
+    actor: Subject,
+    ref: VersionRef,
+    type: string,
+    base: DigestBase,
+  ): Promise<ArtifactDigest | null> {
+    const version = await this.versions.execute(actor, ref.code, ref.versionNo).catch(() => null)
     if (!version) return null
-    const items = type === 'BSL' ? await this.baselines.citableItems(parsed.code, parsed.versionNo) : []
+    const items = type === 'BSL' ? await this.baselines.citableItems(ref.code, ref.versionNo) : []
     return {
       ...base,
       type,
       title: version.title,
       level: 'full',
-      itemKeys: items.filter((i) => i.code === parsed.code).map((i) => `#${i.itemNo}`),
+      itemKeys: items.filter((i) => i.code === ref.code).map((i) => `#${i.itemNo}`),
       content:
         type === 'BSL'
           ? {

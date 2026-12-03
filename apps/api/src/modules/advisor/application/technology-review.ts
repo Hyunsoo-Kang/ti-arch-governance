@@ -9,6 +9,21 @@ import { citationBase } from './tools/tool-kit.js'
 const RETIRED = new Set(['forbidden', 'sunset_overdue'])
 const ACCEPTED = new Set(['standard', 'allowed'])
 
+interface ReviewInput {
+  divisionCode: string
+  requirement: string
+  seen: Set<string>
+}
+
+type MapValue<M> = M extends Map<string, infer V> ? V : never
+type MatchedTech = MapValue<Awaited<ReturnType<TechnologyService['matchNames']>>>
+type LevelEntry = MapValue<Awaited<ReturnType<BaselineConformance['levels']>>>
+type Judge = (name: string) => {
+  tech: MatchedTech | undefined
+  entry: LevelEntry | undefined
+  verdict: ReturnType<typeof verdictOf>
+}
+
 /** 요구사항에서 기술 이름 후보(낱말·두 낱말 묶음, 최대 300개) */
 export function techCandidates(text: string): string[] {
   const tokens = text.match(/[A-Za-z0-9][A-Za-z0-9.+#-]*|[가-힣]+/g) ?? []
@@ -35,70 +50,78 @@ export class TechnologyReview {
     @Inject(BaselineConformance) private readonly baselines: BaselineConformance,
   ) {}
 
-  async apply(
-    advice: StoredAdvice,
-    input: { divisionCode: string; requirement: string; seen: Set<string> },
-  ): Promise<void> {
+  async apply(advice: StoredAdvice, input: ReviewInput): Promise<void> {
     const claims = advice.sections.technologies
-    const names = [
-      ...new Set([
-        ...claims.flatMap((c) => (c.technology ? [c.technology.name] : [])),
-        ...techCandidates(input.requirement),
-      ]),
-    ]
-    const matched = await this.technologies.matchNames(names)
-    const ids = [...new Set([...matched.values()].map((t) => t.id))]
+    const candidates = techCandidates(input.requirement)
+    const judge = await this.judge(input.divisionCode, [
+      ...claims.flatMap((c) => (c.technology ? [c.technology.name] : [])),
+      ...candidates,
+    ])
+    const covered = new Set<string>()
+    for (const claim of claims) this.judgeClaim(claim, judge, covered, input.seen)
+    for (const name of candidates) {
+      const { tech, entry, verdict } = judge(name)
+      if (!tech || !entry || covered.has(tech.id) || !RETIRED.has(verdict)) continue
+      covered.add(tech.id)
+      input.seen.add(citationBase(entry.citation))
+      claims.push(missedRetiredClaim(`T-${claims.length + 1}`, tech, entry.citation, verdict))
+    }
+  }
+
+  private async judge(divisionCode: string, names: readonly string[]): Promise<Judge> {
+    const matched = await this.technologies.matchNames([...new Set(names)])
     const levels = await this.baselines.levels({
-      divisionCode: input.divisionCode as DivisionCode,
-      technologyIds: ids,
+      divisionCode: divisionCode as DivisionCode,
+      technologyIds: [...new Set([...matched.values()].map((t) => t.id))],
     })
-    const judged = (name: string) => {
+    return (name) => {
       const tech = matched.get(name)
       const entry = tech ? levels.get(tech.id) : undefined
       return { tech, entry, verdict: verdictOf(entry) }
     }
-    const covered = new Set<string>()
-    for (const claim of claims) {
-      if (!claim.technology) continue
-      const { tech, entry, verdict } = judged(claim.technology.name)
-      if (tech) {
-        claim.technology = { id: tech.id, name: tech.name }
-        covered.add(tech.id)
-      }
-      if (!entry) {
-        claim.basis = 'ai_opinion'
-        claim.baselineVerdict = null
-        continue
-      }
-      claim.basis = 'baseline'
-      claim.baselineVerdict = { status: verdict as BaselineVerdict['status'], item: entry.citation }
-      claim.conflict =
-        (claim.stance === 'recommend' && RETIRED.has(verdict)) ||
-        (claim.stance === 'avoid' && ACCEPTED.has(verdict))
-      if (!claim.citations.some((c) => c.ref === entry.citation))
-        claim.citations.unshift({ ref: entry.citation, verdict: 'removed' })
-      input.seen.add(citationBase(entry.citation))
-    }
-    for (const name of techCandidates(input.requirement)) {
-      const { tech, entry, verdict } = judged(name)
-      if (!tech || !entry || covered.has(tech.id) || !RETIRED.has(verdict)) continue
+  }
+
+  private judgeClaim(claim: StoredClaim, judge: Judge, covered: Set<string>, seen: Set<string>): void {
+    if (!claim.technology) return
+    const { tech, entry, verdict } = judge(claim.technology.name)
+    if (tech) {
+      claim.technology = { id: tech.id, name: tech.name }
       covered.add(tech.id)
-      input.seen.add(citationBase(entry.citation))
-      const claim: StoredClaim = {
-        key: `T-${claims.length + 1}`,
-        statement: `${tech.name}은(는) 이 부문 기준선에서 ${verdict === 'forbidden' ? '금지' : '기한이 지난 퇴출 예정'} 기술입니다.`,
-        rationale: '요구사항에 나온 기술을 시스템이 기준선과 대조했습니다.',
-        confidence: 'high',
-        stance: 'avoid',
-        technology: { id: tech.id, name: tech.name },
-        basis: 'baseline',
-        baselineVerdict: { status: verdict as BaselineVerdict['status'], item: entry.citation },
-        conflict: false,
-        citations: [{ ref: entry.citation, verdict: 'removed' }],
-        sourceRefs: [],
-        grounded: false,
-      }
-      claims.push(claim)
     }
+    if (!entry) {
+      claim.basis = 'ai_opinion'
+      claim.baselineVerdict = null
+      return
+    }
+    claim.basis = 'baseline'
+    claim.baselineVerdict = { status: verdict as BaselineVerdict['status'], item: entry.citation }
+    claim.conflict =
+      (claim.stance === 'recommend' && RETIRED.has(verdict)) ||
+      (claim.stance === 'avoid' && ACCEPTED.has(verdict))
+    if (!claim.citations.some((c) => c.ref === entry.citation))
+      claim.citations.unshift({ ref: entry.citation, verdict: 'removed' })
+    seen.add(citationBase(entry.citation))
+  }
+}
+
+function missedRetiredClaim(
+  key: string,
+  tech: { id: string; name: string },
+  citation: string,
+  verdict: ReturnType<typeof verdictOf>,
+): StoredClaim {
+  return {
+    key,
+    statement: `${tech.name}은(는) 이 부문 기준선에서 ${verdict === 'forbidden' ? '금지' : '기한이 지난 퇴출 예정'} 기술입니다.`,
+    rationale: '요구사항에 나온 기술을 시스템이 기준선과 대조했습니다.',
+    confidence: 'high',
+    stance: 'avoid',
+    technology: { id: tech.id, name: tech.name },
+    basis: 'baseline',
+    baselineVerdict: { status: verdict as BaselineVerdict['status'], item: citation },
+    conflict: false,
+    citations: [{ ref: citation, verdict: 'removed' }],
+    sourceRefs: [],
+    grounded: false,
   }
 }

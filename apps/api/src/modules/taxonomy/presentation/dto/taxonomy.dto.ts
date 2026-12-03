@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Transform, Type } from 'class-transformer'
+import { Transform } from 'class-transformer'
 import { SPEC_BOUNDS, SPEC_TYPES } from '../../../../shared/spec/spec-field.js'
 import { RELATION_KINDS } from '../../domain/technology-relation.js'
 import {
@@ -13,13 +13,12 @@ import {
   IsUUID,
   Length,
   Matches,
-  Max,
   Min,
 } from 'class-validator'
+import { PageLimit, PageNumber } from '../../../../shared/http/pagination.js'
+import { toBool } from '../../../../shared/http/query-transforms.js'
 
 export const SCHEMES = ['architect_area', 'tech_category'] as const
-const toBool = ({ value }: { value: unknown }) =>
-  value === 'true' ? true : value === 'false' ? false : value
 
 export class SpecFieldDto {
   @ApiProperty({ pattern: '^[a-z][a-z0-9_]{0,29}$' }) key: string
@@ -190,19 +189,10 @@ export class TechnologyQueryDto {
   @IsBoolean()
   includeInactive?: boolean
 
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
+  @PageNumber()
   page?: number
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
+  @PageLimit()
   limit?: number
 }
 

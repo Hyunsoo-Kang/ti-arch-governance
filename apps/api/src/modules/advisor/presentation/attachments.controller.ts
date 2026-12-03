@@ -6,7 +6,7 @@ import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody } from '../../../shared/http/valid-body.js'
 import { AttachmentsService } from '../application/attachments.service.js'
 import { RequestService } from '../application/request.service.js'
-import { AttachmentDto, IssueAttachmentDto, IssuedAttachmentDto } from './dto/advisor.dto.js'
+import { AttachmentDto, IssueAttachmentDto, IssuedAttachmentDto } from './dto/attachment.dto.js'
 import { uuidOr404 } from '../../../shared/http/uuid-param.js'
 
 const attachmentId = uuidOr404('첨부 없음')

@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
+import type { RequestKind } from './request.js'
 
 /** 중복 판정 입력(research R11): 가린 요구사항·첨부 지문·범위·대상만. 순서는 결과에 영향이 없다 */
 export interface HashInput {
-  kind: 'advice' | 'draft_check'
+  kind: RequestKind
   requirement: string
   attachments: { sha256: string; sendMode: string }[]
   divisionCode: string | null

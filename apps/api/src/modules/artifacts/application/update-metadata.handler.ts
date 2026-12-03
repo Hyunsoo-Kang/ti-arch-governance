@@ -48,17 +48,7 @@ export class UpdateMetadataHandler {
     if (ifMatch !== etagOf(s.lock)) throw new DomainError('conflict', '다른 사용자가 먼저 변경함')
 
     await this.db.transaction(async () => {
-      const db = this.db.client
-      const [currentTerms, currentTags] = await Promise.all([
-        db.artifactTerm.findMany({
-          where: { artifactId: s.id },
-          include: { term: { select: { code: true } } },
-        }),
-        db.artifactTag.findMany({
-          where: { artifactId: s.id },
-          include: { tag: { select: { name: true } } },
-        }),
-      ])
+      const [currentTerms, currentTags] = await this.currentMetadata(s.id)
       const terms =
         change.termIds === undefined
           ? null
@@ -69,36 +59,57 @@ export class UpdateMetadataHandler {
       const tags =
         change.tags === undefined ? null : await this.taxonomy.upsertTags(change.tags, actor.userId)
 
-      const bumped = await db.artifact.updateMany({
-        where: { id: s.id, version: s.lock },
-        data: { version: { increment: 1 } },
-      })
-      if (bumped.count === 0) throw new DomainError('conflict', '다른 사용자가 먼저 변경함')
-      if (terms) {
-        await db.artifactTerm.deleteMany({ where: { artifactId: s.id } })
-        await db.artifactTerm.createMany({ data: terms.map((t) => ({ artifactId: s.id, termId: t.id })) })
-      }
-      if (tags) {
-        await db.artifactTag.deleteMany({ where: { artifactId: s.id } })
-        await db.artifactTag.createMany({ data: tags.map((t) => ({ artifactId: s.id, tagId: t.id })) })
-      }
+      await this.bumpLock(s.id, s.lock)
+      if (terms) await this.replaceTerms(s.id, terms)
+      if (tags) await this.replaceTags(s.id, tags)
       if (change.projectCode !== undefined) await this.projects.assign(actor, code, change.projectCode)
       if (!terms && !tags) return
-      const before = {
-        ...(terms ? { terms: currentTerms.map((t) => t.term.code).sort() } : {}),
-        ...(tags ? { tags: currentTags.map((t) => t.tag.name).sort() } : {}),
-      }
-      const after = {
-        ...(terms ? { terms: terms.map((t) => t.code).sort() } : {}),
-        ...(tags ? { tags: tags.map((t) => t.name).sort() } : {}),
-      }
       await this.audit.record({
         action: 'artifact.metadata_changed',
         targetType: 'artifact',
         targetId: code,
-        before,
-        after,
+        before: {
+          ...(terms ? { terms: currentTerms.map((t) => t.term.code).sort() } : {}),
+          ...(tags ? { tags: currentTags.map((t) => t.tag.name).sort() } : {}),
+        },
+        after: {
+          ...(terms ? { terms: terms.map((t) => t.code).sort() } : {}),
+          ...(tags ? { tags: tags.map((t) => t.name).sort() } : {}),
+        },
       })
     })
+  }
+
+  private currentMetadata(artifactId: string) {
+    return Promise.all([
+      this.db.client.artifactTerm.findMany({
+        where: { artifactId },
+        include: { term: { select: { code: true } } },
+      }),
+      this.db.client.artifactTag.findMany({
+        where: { artifactId },
+        include: { tag: { select: { name: true } } },
+      }),
+    ])
+  }
+
+  private async bumpLock(artifactId: string, lock: number): Promise<void> {
+    const bumped = await this.db.client.artifact.updateMany({
+      where: { id: artifactId, version: lock },
+      data: { version: { increment: 1 } },
+    })
+    if (bumped.count === 0) throw new DomainError('conflict', '다른 사용자가 먼저 변경함')
+  }
+
+  private async replaceTerms(artifactId: string, terms: readonly { id: string }[]): Promise<void> {
+    await this.db.client.artifactTerm.deleteMany({ where: { artifactId } })
+    await this.db.client.artifactTerm.createMany({
+      data: terms.map((t) => ({ artifactId, termId: t.id })),
+    })
+  }
+
+  private async replaceTags(artifactId: string, tags: readonly { id: string }[]): Promise<void> {
+    await this.db.client.artifactTag.deleteMany({ where: { artifactId } })
+    await this.db.client.artifactTag.createMany({ data: tags.map((t) => ({ artifactId, tagId: t.id })) })
   }
 }

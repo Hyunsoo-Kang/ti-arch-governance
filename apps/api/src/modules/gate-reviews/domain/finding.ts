@@ -1,5 +1,6 @@
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import type { Severity } from './result.js'
+import { ISO_DAY } from '../../../shared/time/date.js'
 
 /** data-model ReviewFinding.title·body */
 export const FINDING_TITLE_MAX = 120
@@ -7,12 +8,15 @@ export const FINDING_BODY_MAX = 5_000
 const NOTE_MIN = 10
 const NOTE_MAX = 2_000
 
-export type FindingStatus = 'open' | 'resolved' | 'closed' | 'accepted'
-export type FindingAction = 'resolve' | 'close' | 'reopen' | 'accept'
+export const FINDING_STATUSES = ['open', 'resolved', 'closed', 'accepted'] as const
+export type FindingStatus = (typeof FINDING_STATUSES)[number]
+export const FINDING_ACTIONS = ['resolve', 'close', 'reopen', 'accept'] as const
+export type FindingAction = (typeof FINDING_ACTIONS)[number]
 export type FindingEventKind = 'resolved' | 'closed' | 'reopened' | 'accepted'
 
 /** 열림·조치함은 아직 닫히지 않은 지적사항이다 */
-export const isOpenStatus = (status: FindingStatus): boolean => status === 'open' || status === 'resolved'
+const OPEN_FINDING_STATUSES: ReadonlySet<FindingStatus> = new Set(['open', 'resolved'])
+export const isOpenStatus = (status: FindingStatus): boolean => OPEN_FINDING_STATUSES.has(status)
 
 export interface FindingActor {
   isAssignee: boolean
@@ -81,7 +85,7 @@ export function checkFinding(input: FindingInput): {
   if (body.length > FINDING_BODY_MAX) throw invalidField('body', `내용은 ${FINDING_BODY_MAX}자까지입니다`)
   let dueOn: Date | null = null
   if (input.dueOn) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dueOn) || Number.isNaN(Date.parse(input.dueOn)))
+    if (!ISO_DAY.test(input.dueOn) || Number.isNaN(Date.parse(input.dueOn)))
       throw invalidField('dueOn', '기한 날짜가 올바르지 않습니다')
     dueOn = new Date(`${input.dueOn}T00:00:00.000Z`)
   }

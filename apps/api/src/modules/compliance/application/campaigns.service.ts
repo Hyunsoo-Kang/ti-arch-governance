@@ -4,7 +4,6 @@ import { DomainError, invalidField } from '../../../shared/errors/domain-error.j
 import { Database } from '../../../shared/prisma/transaction.js'
 import { isoDay } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
-import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import {
   canManageCampaign,
   checkCampaignDivisions,
@@ -12,15 +11,16 @@ import {
   checkCampaignTransition,
   checkDueOn,
   checkTarget,
-  isDivisionMember,
   START_CHUNK,
 } from '../domain/campaign.js'
-import { AssessmentRepository, type SystemRow } from '../infrastructure/prisma-assessment.repository.js'
+import { AssessmentRepository } from '../infrastructure/prisma-assessment.repository.js'
 import { CampaignRepository, type CampaignRow } from '../infrastructure/prisma-campaign.repository.js'
 import { TemplateRepository } from '../infrastructure/prisma-template.repository.js'
 import { isDivisionArchitect, seesDivision, seesProgressOnly } from './access.js'
+import { AssessmentAssignees } from './assessment-assignees.js'
+import { AssessmentLoader } from './assessment-loader.js'
 import { AssessmentWriter } from './assessment-writer.js'
-import { stageOf } from './stage.js'
+import { isRequestedStage, stageOf } from '../domain/stage.js'
 import { TemplatesService } from './templates.service.js'
 
 export interface TargetInput {
@@ -56,8 +56,9 @@ export class CampaignsService {
     @Inject(TemplateRepository) private readonly templateRows: TemplateRepository,
     @Inject(TemplatesService) private readonly templates: TemplatesService,
     @Inject(AssessmentWriter) private readonly writer: AssessmentWriter,
+    @Inject(AssessmentLoader) private readonly loader: AssessmentLoader,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
-    @Inject(SUBJECT_READER) private readonly subjects: SubjectReader,
+    @Inject(AssessmentAssignees) private readonly assignees: AssessmentAssignees,
     @Inject(Database) private readonly db: Database,
   ) {}
 
@@ -206,7 +207,7 @@ export class CampaignsService {
       title?: string | undefined
     },
   ): Promise<{ code: string }> {
-    const system = await this.writer.requireSystem(input.systemId)
+    const system = await this.loader.requireSystem(input.systemId)
     if (!isDivisionArchitect(actor, system.divisionCode))
       throw new DomainError('forbidden', '시스템 부문 아키텍트만 수시 평가를 만들 수 있음')
     if (!system.active) throw invalidField('systemId', '사용 중지된 시스템으로는 평가를 만들 수 없습니다')
@@ -218,120 +219,9 @@ export class CampaignsService {
       templateVersion: version,
       line,
       assessorId: actor.userId,
-      selfCheckerId: input.selfCheckerId ?? (await this.defaultSelfChecker(system)),
+      selfCheckerId: input.selfCheckerId ?? (await this.assignees.defaultSelfChecker(system)),
       title: input.title,
     })
-  }
-
-  /** 배정 표 선택지(FR-005·FR-009, C16): 시스템마다 그 부문 아키텍트·수행팀과 기본 담당 */
-  async assigneeOptions(actor: Subject, systemIds: readonly string[]) {
-    requireAdmin(actor, 'compliance.campaign.manage')
-    const result = []
-    for (const id of systemIds.slice(0, 200)) {
-      const system = await this.assessments.system(id)
-      if (!system) continue
-      const users = await this.db.client.roleAssignment.findMany({
-        where: {
-          revokedAt: null,
-          role: { in: ['architect', 'delivery'] },
-          division: { code: system.divisionCode },
-          user: { status: 'active' },
-        },
-        select: { role: true, user: { select: { id: true, name: true } } },
-        orderBy: { user: { name: 'asc' } },
-      })
-      const pick = (role: string) => {
-        const map = new Map<string, { id: string; name: string; active: boolean }>()
-        for (const u of users.filter((x) => x.role === role)) map.set(u.user.id, { ...u.user, active: true })
-        return [...map.values()]
-      }
-      const architects = pick('architect')
-      result.push({
-        systemId: system.id,
-        systemName: system.name,
-        division: system.divisionCode,
-        active: system.active,
-        architects,
-        delivery: pick('delivery'),
-        defaultAssessorId: architects[0]?.id ?? null,
-        defaultSelfCheckerId: await this.defaultSelfChecker(system),
-      })
-    }
-    return result
-  }
-
-  /**
-   * 대상 배정 표 선택지(FR-005·FR-009): 회차 대상 부문의 시스템 전부와 부문별 아키텍트·수행팀, 시스템별 기본 담당.
-   * 시스템 수와 관계없이 쿼리 네 번으로 만든다(부문 시스템이 수백 개여도 한 번에 그린다).
-   */
-  async targetOptions(actor: Subject, id: string) {
-    requireAdmin(actor, 'compliance.campaign.manage')
-    const campaign = await this.require(id)
-    const targets = await this.campaigns.targets(id)
-    const systems = await this.db.client.system.findMany({
-      where: {
-        OR: [
-          { division: { code: { in: campaign.divisionCodes } }, mergedIntoId: null, active: true },
-          { id: { in: targets.map((t) => t.systemId) } },
-        ],
-      },
-      select: { id: true, name: true, active: true, division: { select: { code: true } } },
-      orderBy: { name: 'asc' },
-    })
-    const people = await this.db.client.roleAssignment.findMany({
-      where: {
-        revokedAt: null,
-        role: { in: ['architect', 'delivery'] },
-        division: { code: { in: campaign.divisionCodes } },
-        user: { status: 'active' },
-      },
-      select: {
-        role: true,
-        division: { select: { code: true } },
-        user: { select: { id: true, name: true } },
-      },
-      orderBy: { user: { name: 'asc' } },
-    })
-    const byDivision = new Map<string, { architects: Map<string, string>; delivery: Map<string, string> }>()
-    for (const code of campaign.divisionCodes)
-      byDivision.set(code, { architects: new Map(), delivery: new Map() })
-    for (const p of people) {
-      const entry = p.division ? byDivision.get(p.division.code) : undefined
-      if (!entry) continue
-      ;(p.role === 'architect' ? entry.architects : entry.delivery).set(p.user.id, p.user.name)
-    }
-    // 기본 자가 점검 담당: 시스템의 최신 리뷰를 만든 사람(아직 그 부문 수행팀이면)
-    const reviews = await this.db.client.review.findMany({
-      where: { systemId: { in: systems.map((s) => s.id) }, discardedAt: null },
-      select: { systemId: true, artifact: { select: { authorId: true, createdAt: true } } },
-    })
-    const latestAuthor = new Map<string, { authorId: string; at: number }>()
-    for (const r of reviews) {
-      const at = r.artifact.createdAt.getTime()
-      const prev = latestAuthor.get(r.systemId)
-      if (!prev || prev.at < at) latestAuthor.set(r.systemId, { authorId: r.artifact.authorId, at })
-    }
-    const list = (map: Map<string, string>) =>
-      [...map].map(([userId, name]) => ({ id: userId, name, active: true }))
-    return {
-      people: [...byDivision].map(([division, entry]) => ({
-        division,
-        architects: list(entry.architects),
-        delivery: list(entry.delivery),
-      })),
-      systems: systems.map((sys) => {
-        const entry = byDivision.get(sys.division.code)
-        const author = latestAuthor.get(sys.id)?.authorId
-        return {
-          systemId: sys.id,
-          systemName: sys.name,
-          division: sys.division.code,
-          active: sys.active,
-          defaultAssessorId: entry ? ([...entry.architects.keys()][0] ?? null) : null,
-          defaultSelfCheckerId: author && entry?.delivery.has(author) ? author : null,
-        }
-      }),
-    }
   }
 
   private async createFor(
@@ -387,8 +277,8 @@ export class CampaignsService {
       checkTarget(campaign, system)
       if (seen.has(system.id)) continue
       seen.add(system.id)
-      await this.checkPerson(target.assessorId, system, 'assessor')
-      if (target.selfCheckerId) await this.checkPerson(target.selfCheckerId, system, 'self')
+      await this.assignees.checkTargetAssignee(target.assessorId, system, 'assessor')
+      if (target.selfCheckerId) await this.assignees.checkTargetAssignee(target.selfCheckerId, system, 'self')
       result.push({
         systemId: system.id,
         assessorId: target.assessorId,
@@ -396,34 +286,6 @@ export class CampaignsService {
       })
     }
     return result
-  }
-
-  private async checkPerson(userId: string, system: SystemRow, kind: 'assessor' | 'self'): Promise<void> {
-    const subject = await this.subjects.load(userId)
-    const ok =
-      subject?.active &&
-      (kind === 'assessor'
-        ? isDivisionArchitect(subject, system.divisionCode)
-        : isDivisionMember(subject, system.divisionCode, 'delivery') ||
-          isDivisionArchitect(subject, system.divisionCode))
-    if (!ok)
-      throw invalidField(
-        kind === 'assessor' ? 'assessorId' : 'selfCheckerId',
-        `${system.name}: ${kind === 'assessor' ? '평가 담당은 그 부문 아키텍트' : '자가 점검 담당은 그 부문 수행팀'}여야 합니다`,
-      )
-  }
-
-  /** 기본 자가 점검 담당: 그 시스템의 최신 리뷰를 만든 사람(아직 그 부문 수행팀이면) */
-  private async defaultSelfChecker(system: SystemRow): Promise<string | null> {
-    const family = await this.assessments.systemFamily(system.id)
-    const latest = await this.db.client.review.findFirst({
-      where: { systemId: { in: family }, discardedAt: null },
-      orderBy: { artifact: { createdAt: 'desc' } },
-      select: { artifact: { select: { authorId: true } } },
-    })
-    if (!latest) return null
-    const subject = await this.subjects.load(latest.artifact.authorId)
-    return subject && isDivisionMember(subject, system.divisionCode, 'delivery') ? subject.userId : null
   }
 
   private async manageable(actor: Subject, id: string): Promise<CampaignRow> {
@@ -451,7 +313,7 @@ export class CampaignsService {
     const codeBySystem = new Map<string, string>()
     for (const a of assessments) {
       const stage = stageOf(a)
-      if (salesOnly && (stage === 'draft' || stage === 'self_submitted' || stage === 'discarded')) continue
+      if (salesOnly && !isRequestedStage(stage)) continue
       progress[stage] = (progress[stage] ?? 0) + 1
       if (!a.discardedAt) codeBySystem.set(a.systemId, a.artifact.code)
     }
@@ -468,7 +330,13 @@ export class CampaignsService {
       canManage: canManageCampaign(actor, row.divisionCodes),
     }
     if (!withTargets) return { ...base, targets: [], targetCount: 0 }
-    const targets = await this.campaigns.targets(row.id)
+    const targets = await this.targetViews(row.id, salesOnly ? null : codeBySystem)
+    return { ...base, targetCount: targets.length, targets }
+  }
+
+  /** codeBySystem이 null이면(영업) 평가 코드를 숨긴다 */
+  private async targetViews(campaignId: string, codeBySystem: ReadonlyMap<string, string> | null) {
+    const targets = await this.campaigns.targets(campaignId)
     const users = await this.db.client.user.findMany({
       where: {
         id: { in: targets.flatMap((t) => [t.assessorId, ...(t.selfCheckerId ? [t.selfCheckerId] : [])]) },
@@ -481,19 +349,15 @@ export class CampaignsService {
       select: { id: true, name: true },
     })
     const systemName = new Map(systems.map((s) => [s.id, s.name]))
-    return {
-      ...base,
-      targetCount: targets.length,
-      targets: targets.map((t) => ({
-        systemId: t.systemId,
-        systemName: systemName.get(t.systemId) ?? '',
-        assessorId: t.assessorId,
-        assessorName: nameOf.get(t.assessorId) ?? '',
-        selfCheckerId: t.selfCheckerId,
-        selfCheckerName: t.selfCheckerId ? (nameOf.get(t.selfCheckerId) ?? '') : null,
-        assessmentCode: salesOnly ? null : (codeBySystem.get(t.systemId) ?? null),
-      })),
-    }
+    return targets.map((t) => ({
+      systemId: t.systemId,
+      systemName: systemName.get(t.systemId) ?? '',
+      assessorId: t.assessorId,
+      assessorName: nameOf.get(t.assessorId) ?? '',
+      selfCheckerId: t.selfCheckerId,
+      selfCheckerName: t.selfCheckerId ? (nameOf.get(t.selfCheckerId) ?? '') : null,
+      assessmentCode: codeBySystem ? (codeBySystem.get(t.systemId) ?? null) : null,
+    }))
   }
 
   private record(action: string, targetId: string, after: unknown, before?: unknown) {

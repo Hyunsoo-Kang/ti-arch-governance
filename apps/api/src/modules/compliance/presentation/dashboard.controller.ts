@@ -11,7 +11,7 @@ import {
   GroundJudgmentsDto,
   GroundJudgmentsQueryDto,
   SystemComplianceDto,
-} from './dto/compliance.dto.js'
+} from './dto/dashboard.dto.js'
 
 /** 현황판·시스템 화면·근거 역조회·회차 요약(US7, FR-043·FR-044·FR-047·FR-050) */
 @ApiTags('compliance-dashboard')

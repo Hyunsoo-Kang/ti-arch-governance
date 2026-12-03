@@ -5,13 +5,8 @@ import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { AdvisorMetrics } from '../application/metrics.js'
 import { SettingsService } from '../application/settings.service.js'
-import {
-  AiMetricsDto,
-  AiMetricsQueryDto,
-  AiSettingsDto,
-  AiStatusDto,
-  UpdateAiSettingsDto,
-} from './dto/advisor.dto.js'
+import { AiMetricsDto, AiMetricsQueryDto } from './dto/ai-metrics.dto.js'
+import { AiSettingsDto, AiStatusDto, UpdateAiSettingsDto } from './dto/ai-settings.dto.js'
 
 @ApiTags('advisor-admin')
 @Controller()

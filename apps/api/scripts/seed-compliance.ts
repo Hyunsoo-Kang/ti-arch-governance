@@ -5,7 +5,8 @@ import { PrismaClient } from '../src/generated/prisma/client.js'
 import { ActionsService } from '../src/modules/compliance/application/actions.service.js'
 import { AssessmentQueries } from '../src/modules/compliance/application/assessment-queries.js'
 import { AssessmentViews } from '../src/modules/compliance/application/assessment-views.js'
-import { AssessmentWriter } from '../src/modules/compliance/application/assessment-writer.js'
+import { JudgmentWriter } from '../src/modules/compliance/application/judgment-writer.js'
+import { SelfCheckWriter } from '../src/modules/compliance/application/self-check-writer.js'
 import { CampaignsService } from '../src/modules/compliance/application/campaigns.service.js'
 import { ComplianceReview } from '../src/modules/compliance/application/compliance-profile.js'
 import { ComplianceDashboard } from '../src/modules/compliance/application/dashboard.js'
@@ -194,7 +195,8 @@ async function seedScenarios(mode: 'demo' | 'perf', args: (string | undefined)[]
       return subject
     }
     const campaigns = app.get(CampaignsService, { strict: false })
-    const writer = app.get(AssessmentWriter, { strict: false })
+    const selfChecks = app.get(SelfCheckWriter, { strict: false })
+    const judgments = app.get(JudgmentWriter, { strict: false })
     const views = app.get(AssessmentViews, { strict: false })
     const review = app.get(ComplianceReview, { strict: false })
     const actions = app.get(ActionsService, { strict: false })
@@ -247,7 +249,7 @@ async function seedScenarios(mode: 'demo' | 'perf', args: (string | undefined)[]
     /** 자가 점검(모두 충족, 증빙 필요 항목은 링크) 제출 */
     const selfDone = async (code: string) => {
       const v = await views.versionView(delivery, code, 1)
-      await writer.saveSelfCheck(delivery, code, 1, v.etag, {
+      await selfChecks.saveSelfCheck(delivery, code, 1, v.etag, {
         items: v.items.map((i) => ({
           key: i.key,
           self: {
@@ -258,7 +260,7 @@ async function seedScenarios(mode: 'demo' | 'perf', args: (string | undefined)[]
           },
         })),
       })
-      await writer.submitSelfCheck(delivery, code, 1)
+      await selfChecks.submitSelfCheck(delivery, code, 1)
     }
     /** 판정: 기본 준수, overrides로 항목별 값 */
     const judge = async (
@@ -266,7 +268,7 @@ async function seedScenarios(mode: 'demo' | 'perf', args: (string | undefined)[]
       overrides: Record<string, 'noncompliant' | 'exception' | 'na'> = {},
     ) => {
       const v = await views.versionView(ta, code, 1)
-      await writer.saveJudgment(ta, code, 1, v.etag, {
+      await judgments.saveJudgment(ta, code, 1, v.etag, {
         items: v.items.map((i) => {
           const value = overrides[i.key] ?? 'compliant'
           return {

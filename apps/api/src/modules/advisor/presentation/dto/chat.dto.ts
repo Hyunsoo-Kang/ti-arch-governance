@@ -1,6 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { SupportDto, SupportSummaryDto } from './advisor.dto.js'
 import {
   ArrayMaxSize,
   IsArray,
@@ -16,6 +15,9 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator'
+import { CHAT_INPUT_LIMITS, CHAT_TURN_STATUSES, type ChatTurnStatus } from '../../domain/chat-turn.js'
+import { FEEDBACK_RATINGS, type FeedbackRating, REQUEST_FAILURES } from '../../domain/request.js'
+import { SupportDto, SupportSummaryDto } from './advice-view.dto.js'
 
 /** 008 contracts/openapi.yaml(채팅) */
 
@@ -37,11 +39,14 @@ export class ChatContextInputDto {
 
 export class AskChatDto {
   @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() conversationId?: string
-  @ApiProperty({ minLength: 1, maxLength: 4000 }) @IsString() @Length(1, 4000) question: string
-  @ApiPropertyOptional({ type: [ChatContextInputDto], maxItems: 3 })
+  @ApiProperty({ minLength: 1, maxLength: CHAT_INPUT_LIMITS.questionChars })
+  @IsString()
+  @Length(1, CHAT_INPUT_LIMITS.questionChars)
+  question: string
+  @ApiPropertyOptional({ type: [ChatContextInputDto], maxItems: CHAT_INPUT_LIMITS.contextChips })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(3)
+  @ArrayMaxSize(CHAT_INPUT_LIMITS.contextChips)
   @ValidateNested({ each: true })
   @Type(() => ChatContextInputDto)
   context?: ChatContextInputDto[]
@@ -53,10 +58,10 @@ export class ChatContextQueryDto {
 }
 
 export class ChatFeedbackDto {
-  @ApiProperty({ enum: ['helpful', 'not_helpful'], nullable: true, type: String })
+  @ApiProperty({ enum: FEEDBACK_RATINGS, nullable: true, type: String })
   @ValidateIf((_, v) => v !== null)
-  @IsIn(['helpful', 'not_helpful'])
-  value: 'helpful' | 'not_helpful' | null
+  @IsIn(FEEDBACK_RATINGS)
+  value: FeedbackRating | null
 }
 
 export class ListConversationsQueryDto {
@@ -153,9 +158,9 @@ export class ChatTurnDto {
   @ApiProperty({ format: 'uuid' }) id: string
   @ApiProperty({ format: 'uuid' }) conversationId: string
   @ApiProperty() seq: number
-  @ApiProperty({ enum: ['streaming', 'completed', 'stopped', 'failed'] })
-  status: 'streaming' | 'completed' | 'stopped' | 'failed'
-  @ApiProperty({ enum: ['timeout', 'provider_error', 'invalid_output'], nullable: true, type: String })
+  @ApiProperty({ enum: CHAT_TURN_STATUSES })
+  status: ChatTurnStatus
+  @ApiProperty({ enum: REQUEST_FAILURES, nullable: true, type: String })
   failure: string | null
   @ApiProperty({ description: '본인에게는 원문, 감사자에게는 가린 글' }) question: string
   @ApiProperty({ type: 'object', additionalProperties: { type: 'integer' } }) redactions: Record<
@@ -170,7 +175,7 @@ export class ChatTurnDto {
   @ApiProperty({ type: [ChatTechnologyFactDto] }) technologyFacts: ChatTechnologyFactDto[]
   @ApiProperty({ type: Number, nullable: true }) verifiedRate: number | null
   @ApiProperty() limitReached: boolean
-  @ApiProperty({ enum: ['helpful', 'not_helpful'], nullable: true, type: String }) feedback: string | null
+  @ApiProperty({ enum: FEEDBACK_RATINGS, nullable: true, type: String }) feedback: string | null
   @ApiProperty({ format: 'date-time' }) createdAt: string
   @ApiProperty({ format: 'date-time', nullable: true, type: String }) finishedAt: string | null
 }
@@ -230,6 +235,6 @@ export class ChatAnswerEventDto {
 
 export class ChatErrorEventDto {
   @ApiProperty({ enum: ['error'] }) type: 'error'
-  @ApiProperty({ enum: ['timeout', 'provider_error', 'invalid_output'] }) failure: string
+  @ApiProperty({ enum: REQUEST_FAILURES }) failure: string
   @ApiProperty() message: string
 }

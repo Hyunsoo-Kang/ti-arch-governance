@@ -8,13 +8,7 @@ import { parseBody, scopeDivisions } from '../domain/baseline-body.js'
 import { BASELINE_REPOSITORY, type BaselineRepository } from './baseline.repository.js'
 import { BaselineViews } from './baseline-views.js'
 import { BaselineWriter } from './baseline-writer.js'
-
-export const BASELINE_REVIEW = 'baseline_review'
-export const BASELINE_DEPRECATION_REVIEW = 'baseline_deprecation_review'
-export const BASELINE_REJECTED = 'baseline_rejected'
-export const BASELINE_REVIEWER_NEEDED = 'baseline_reviewer_needed'
-export const BASELINE_APPROVED = 'baseline_approved'
-export const BASELINE_SUNSET_PASSED = 'baseline_sunset_passed'
+import { BASELINE_WORK } from './baseline-work-kinds.js'
 
 type DecideInput = Parameters<ReviewWorkflow['decide']>[4]
 type DeprecationInput = Parameters<ReviewWorkflow['requestDeprecation']>[3]
@@ -39,11 +33,11 @@ export class BaselineReview implements OnModuleInit {
       noun: '기준선',
       auditPrefix: 'baseline',
       kinds: {
-        review: BASELINE_REVIEW,
-        deprecationReview: BASELINE_DEPRECATION_REVIEW,
-        rejected: BASELINE_REJECTED,
-        reviewerNeeded: BASELINE_REVIEWER_NEEDED,
-        approved: BASELINE_APPROVED,
+        review: BASELINE_WORK.review,
+        deprecationReview: BASELINE_WORK.deprecationReview,
+        rejected: BASELINE_WORK.rejected,
+        reviewerNeeded: BASELINE_WORK.reviewerNeeded,
+        approved: BASELINE_WORK.approved,
       },
       link: (code) => `/baselines/${code}`,
       scopeOf: (body) => scopeDivisions(parseBody(body).scope),
@@ -63,7 +57,7 @@ export class BaselineReview implements OnModuleInit {
       afterApproved: async (actor, code) => {
         await this.writer.syncDivisions(actor, code)
         await this.inbox.completeWorkItems({
-          kind: BASELINE_SUNSET_PASSED,
+          kind: BASELINE_WORK.sunsetPassed,
           sourceArtifactId: await this.idOf(code),
         })
       },
@@ -120,7 +114,7 @@ export class BaselineReview implements OnModuleInit {
       })
     await this.kernel.clearNeedsReview(actor, code, versionNo, reason.trim())
     await this.inbox.completeWorkItems({
-      kind: BASELINE_SUNSET_PASSED,
+      kind: BASELINE_WORK.sunsetPassed,
       sourceArtifactId: artifact.snapshot.id,
     })
   }

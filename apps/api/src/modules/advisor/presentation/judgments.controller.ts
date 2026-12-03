@@ -4,7 +4,7 @@ import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { CompliancePrejudgment } from '../application/compliance-prejudgment.js'
 import { DraftScoring } from '../application/draft-scoring.js'
-import { RequestQueries } from '../application/request.queries.js'
+import { RequestAccess } from '../application/request-access.js'
 import { CompliancePrejudgmentDto, DraftScoresDto } from './dto/judgment.dto.js'
 import { uuidOr404 } from '../../../shared/http/uuid-param.js'
 
@@ -15,7 +15,7 @@ const requestId = uuidOr404('요청 없음')
 @Controller('advisor')
 export class AdvisorJudgmentsController {
   constructor(
-    @Inject(RequestQueries) private readonly queries: RequestQueries,
+    @Inject(RequestAccess) private readonly access: RequestAccess,
     @Inject(DraftScoring) private readonly scoring: DraftScoring,
     @Inject(CompliancePrejudgment) private readonly prejudgment: CompliancePrejudgment,
   ) {}
@@ -30,7 +30,7 @@ export class AdvisorJudgmentsController {
     @CurrentSubject() subject: Subject,
     @Param('id', requestId) id: string,
   ): Promise<DraftScoresDto> {
-    await this.queries.visible(subject, id)
+    await this.access.visible(subject, id)
     return { board: await this.scoring.board(id) }
   }
 

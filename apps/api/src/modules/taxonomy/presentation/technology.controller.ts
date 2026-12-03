@@ -14,6 +14,7 @@ import {
   UpdateTechnologyDto,
 } from './dto/taxonomy.dto.js'
 import { uuidOr404 } from '../../../shared/http/uuid-param.js'
+import { pageOf } from '../../../shared/http/pagination.js'
 
 const techId = uuidOr404('기술 없음')
 
@@ -29,8 +30,7 @@ export class TechnologyController {
     return this.technologies.search({
       ...(query.q ? { q: query.q } : {}),
       includeInactive: query.includeInactive ?? false,
-      page: query.page ?? 1,
-      limit: query.limit ?? 20,
+      ...pageOf(query),
     })
   }
 

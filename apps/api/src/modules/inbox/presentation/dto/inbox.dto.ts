@@ -1,21 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Transform, Type } from 'class-transformer'
-import {
-  ArrayMaxSize,
-  IsArray,
-  IsBoolean,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Max,
-  Min,
-} from 'class-validator'
+import { Transform } from 'class-transformer'
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, IsUUID } from 'class-validator'
 import { DIVISION_CODES, type DivisionCode } from '../../../../shared/authz/index.js'
-
-const toBool = ({ value }: { value: unknown }) =>
-  value === 'true' ? true : value === 'false' ? false : value
+import { PageLimit } from '../../../../shared/http/pagination.js'
+import { toBool } from '../../../../shared/http/query-transforms.js'
 
 class PageQuery {
   @ApiPropertyOptional()
@@ -23,12 +11,7 @@ class PageQuery {
   @IsString()
   cursor?: string
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
+  @PageLimit()
   limit?: number
 }
 

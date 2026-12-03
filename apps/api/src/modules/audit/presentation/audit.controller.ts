@@ -5,6 +5,7 @@ import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidQuery } from '../../../shared/http/valid-body.js'
 import { ListAuditQuery } from '../application/list-audit.query.js'
 import { AuditPageDto, ListAuditQueryDto } from './dto/audit.dto.js'
+import { DEFAULT_PAGE_LIMIT } from '../../../shared/http/pagination.js'
 
 @ApiTags('audit')
 @Controller('audit')
@@ -25,7 +26,7 @@ export class AuditController {
       actionPrefix: query.actionPrefix,
       cursor: query.cursor,
       page: query.page,
-      limit: query.limit ?? 20,
+      limit: query.limit ?? DEFAULT_PAGE_LIMIT,
     })
   }
 }

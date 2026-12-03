@@ -2,21 +2,12 @@ import { Inject, Injectable, Logger } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { redactDeep, totalRedactions } from '../domain/redaction.js'
-import { AdvisorStore, type Settings } from '../infrastructure/advisor.store.js'
+import { AiSettingsStore } from '../infrastructure/ai-settings.store.js'
+import { DivisionDirectory } from '../infrastructure/division-directory.js'
+import { JudgmentStore } from '../infrastructure/judgment.store.js'
+import { JUDGE_FEATURE_FLAGS, type JudgeFeature } from './judge-features.js'
 import { JUDGE, type Judge, type JudgeInput, type JudgeResult } from './judge.js'
 import { TransferPolicy } from './transfer-policy.js'
-
-export type JudgeFeature = 'claims' | 'scope' | 'adrCheck' | 'compliance'
-
-const FLAG: Record<
-  JudgeFeature,
-  keyof Pick<Settings, 'judgeClaims' | 'judgeScope' | 'judgeAdrCheck' | 'judgeCompliance'>
-> = {
-  claims: 'judgeClaims',
-  scope: 'judgeScope',
-  adrCheck: 'judgeAdrCheck',
-  compliance: 'judgeCompliance',
-}
 
 export interface GateInput extends JudgeInput {
   /** 판정 상태에 담긴 내용의 부문. 하나라도 외부 전송이 막혀 있으면 판정하지 않는다(FR-002) */
@@ -35,7 +26,9 @@ export class JudgeGate {
 
   constructor(
     @Inject(JUDGE) private readonly judge: Judge,
-    @Inject(AdvisorStore) private readonly store: AdvisorStore,
+    @Inject(AiSettingsStore) private readonly settings: AiSettingsStore,
+    @Inject(DivisionDirectory) private readonly divisions: DivisionDirectory,
+    @Inject(JudgmentStore) private readonly judgments: JudgmentStore,
     @Inject(TransferPolicy) private readonly transfer: TransferPolicy,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
   ) {}
@@ -48,10 +41,10 @@ export class JudgeGate {
   async run(actor: Subject, feature: JudgeFeature, input: GateInput): Promise<JudgeResult | null> {
     try {
       if (!this.judge.available() || Object.keys(input.questions).length === 0) return null
-      const settings = await this.store.settings()
-      if (!settings.enabled || !settings[FLAG[feature]]) return null
+      const settings = await this.settings.read()
+      if (!settings.enabled || !settings[JUDGE_FEATURE_FLAGS[feature]]) return null
       const [codes, gate] = await Promise.all([
-        this.store.divisionCodes(input.divisionIds),
+        this.divisions.codesOf(input.divisionIds),
         this.transfer.load(),
       ])
       if (gate.blocked(codes)) return null
@@ -92,7 +85,7 @@ export class JudgeGate {
       latencyMs: Math.round(latencyMs),
       inputTokens: result?.inputTokens ?? 0,
     }
-    await this.store.recordJudgment(row)
+    await this.judgments.record(row)
     // 판정 상태(원문)는 감사에 넣지 않는다: 용도·크기·결과 여부만
     await this.audit.record({
       action: 'advisor.judged',

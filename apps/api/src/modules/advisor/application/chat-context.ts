@@ -27,7 +27,6 @@ export interface ContextChip {
   tool: { name: 'get_artifact' | 'get_project' | 'get_system'; input: Record<string, string> } | null
 }
 
-export const CONTEXT_MAX = 3
 const DRAFT_TEXT_MAX = 6000
 
 const notFound = () => new DomainError('not-found', '맥락 대상을 찾을 수 없음')

@@ -6,17 +6,14 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
-  IsInt,
   IsOptional,
   IsString,
   IsUUID,
-  Max,
   MaxLength,
-  Min,
   ValidateNested,
 } from 'class-validator'
 import { ARCHITECT_AREAS, DIVISION_CODES } from '../../../../shared/authz/index.js'
-import { LinkDto, UserRefDto } from '../../../artifacts/index.js'
+import { LinkDto, UserRefDto, VERSION_STATUSES } from '../../../artifacts/index.js'
 import { ReviewRequestDto } from '../../../reviews/index.js'
 import { TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
 
@@ -28,9 +25,10 @@ export {
   ReviewerDto,
   ReviewRequestDto,
 } from '../../../reviews/index.js'
+import { PageLimit, PageNumber } from '../../../../shared/http/pagination.js'
+import { toArray } from '../../../../shared/http/query-transforms.js'
 
-const SCOPE_DIVISIONS = DIVISION_CODES.filter((c) => c !== 'COMMON')
-const STATUSES = ['draft', 'in_review', 'approved', 'rejected', 'waived', 'superseded', 'deprecated'] as const
+export const SCOPE_DIVISIONS = DIVISION_CODES.filter((c) => c !== 'COMMON')
 const FIELD_MAX = 10_000
 
 export class PrincipleScopeDto {
@@ -230,7 +228,7 @@ export class PrincipleVersionDto {
   @ApiProperty({ type: PrincipleActionableDto, nullable: true, description: '@2 실행형 본문' })
   actionable: PrincipleActionableDto | null
   @ApiProperty({ type: PrincipleScopeViewDto }) scope: PrincipleScopeViewDto
-  @ApiProperty({ enum: STATUSES, enumName: 'VersionStatus' }) status: string
+  @ApiProperty({ enum: VERSION_STATUSES, enumName: 'VersionStatus' }) status: string
   @ApiProperty() needsReview: boolean
   @ApiProperty({ type: Number, nullable: true }) latestApprovedVersionNo: number | null
   @ApiProperty({ type: UserRefDto }) author: UserRefDto
@@ -248,19 +246,16 @@ export class CreatedPrincipleDto {
   @ApiProperty({ example: 'PRN-TA-0003' }) code: string
 }
 
-const toArray = ({ value }: { value: unknown }) =>
-  value === undefined ? undefined : Array.isArray(value) ? (value as unknown[]) : [value]
-
 export class ListPrinciplesQueryDto {
   @ApiPropertyOptional({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' })
   @IsOptional()
   @IsIn(ARCHITECT_AREAS)
   area?: (typeof ARCHITECT_AREAS)[number]
 
-  @ApiPropertyOptional({ enum: STATUSES, enumName: 'VersionStatus' })
+  @ApiPropertyOptional({ enum: VERSION_STATUSES, enumName: 'VersionStatus' })
   @IsOptional()
-  @IsIn(STATUSES)
-  status?: (typeof STATUSES)[number]
+  @IsIn(VERSION_STATUSES)
+  status?: (typeof VERSION_STATUSES)[number]
 
   @ApiPropertyOptional({ enum: SCOPE_DIVISIONS, description: '이 부문이 범위에 든 원칙과 전사 공통' })
   @IsOptional()
@@ -293,19 +288,10 @@ export class ListPrinciplesQueryDto {
   @IsBoolean()
   includeDeprecated?: boolean
 
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
+  @PageNumber()
   page?: number
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
+  @PageLimit()
   limit?: number
 }
 
@@ -313,7 +299,7 @@ export class PrincipleSummaryDto {
   @ApiProperty() code: string
   @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' }) area: string
   @ApiProperty() name: string
-  @ApiProperty({ enum: STATUSES, enumName: 'VersionStatus' }) status: string
+  @ApiProperty({ enum: VERSION_STATUSES, enumName: 'VersionStatus' }) status: string
   @ApiProperty() versionNo: number
   @ApiProperty() hasOpenDraft: boolean
   @ApiProperty({ type: PrincipleScopeViewDto }) scope: PrincipleScopeViewDto
@@ -332,7 +318,7 @@ export class PrinciplePageDto {
 
 export class PrincipleHistoryDto {
   @ApiProperty() versionNo: number
-  @ApiProperty({ enum: STATUSES, enumName: 'VersionStatus' }) status: string
+  @ApiProperty({ enum: VERSION_STATUSES, enumName: 'VersionStatus' }) status: string
   @ApiProperty({ type: UserRefDto }) author: UserRefDto
   @ApiProperty({ type: [UserRefDto] }) approvedBy: UserRefDto[]
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) approvedAt: string | null
@@ -374,63 +360,4 @@ export class DeprecationRequestDto {
   @ArrayMaxSize(10)
   @IsUUID('all', { each: true })
   reviewerIds?: string[]
-}
-
-export class CatalogQueryDto {
-  @ApiPropertyOptional({ enum: SCOPE_DIVISIONS, description: '이 부문과 전사 공통 원칙만' })
-  @IsOptional()
-  @IsIn(SCOPE_DIVISIONS)
-  division?: (typeof SCOPE_DIVISIONS)[number]
-}
-
-export class CatalogEntryDto {
-  @ApiProperty() code: string
-  @ApiProperty() citation: string
-  @ApiProperty() name: string
-  @ApiProperty({ type: PrincipleScopeViewDto }) scope: PrincipleScopeViewDto
-  @ApiProperty({ enum: ['principle@1', 'principle@2'] }) bodySchema: 'principle@1' | 'principle@2'
-  @ApiProperty() statement: string
-  @ApiProperty() rationale: string
-  @ApiProperty() implications: string
-  @ApiProperty({ type: PrincipleActionableDto, nullable: true }) actionable: PrincipleActionableDto | null
-  @ApiProperty({ format: 'date-time' }) approvedAt: string
-  @ApiProperty() needsReview: boolean
-}
-
-export class CatalogAreaDto {
-  @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea' }) area: string
-  @ApiProperty({ type: [CatalogEntryDto] }) principles: CatalogEntryDto[]
-}
-
-export class CatalogMoveDto {
-  @ApiProperty({ example: 'PRN-TA-0003' })
-  @IsString()
-  @MaxLength(20)
-  code: string
-
-  @ApiProperty({ type: String, nullable: true, description: 'null이면 영역 맨 앞' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(20)
-  after: string | null
-}
-
-export class ExportRequestDto {
-  @ApiPropertyOptional({ description: '원칙 하나만 반출. 없으면 카탈로그' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(20)
-  code?: string
-
-  @ApiPropertyOptional({ enum: SCOPE_DIVISIONS })
-  @IsOptional()
-  @IsIn(SCOPE_DIVISIONS)
-  division?: (typeof SCOPE_DIVISIONS)[number]
-}
-
-export class ExportResultDto {
-  @ApiProperty() exportId: string
-  @ApiProperty({ format: 'date-time' }) exportedAt: string
-  @ApiProperty({ type: UserRefDto }) exporter: UserRefDto
-  @ApiProperty({ type: [CatalogEntryDto] }) entries: CatalogEntryDto[]
 }

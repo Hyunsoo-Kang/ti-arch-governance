@@ -1,12 +1,14 @@
 import { type DivisionCode, DIVISION_CODES, hasRole, type Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
+import { ISO_DAY } from '../../../shared/time/date.js'
 
 /** data-model ComplianceCampaign.name */
 export const CAMPAIGN_NAME_MAX = 60
 /** 회차 시작은 이 수만큼 끊어 연속 트랜잭션으로 만든다(research C16) */
 export const START_CHUNK = 50
 
-export type CampaignStatus = 'draft' | 'open' | 'closed'
+export const CAMPAIGN_STATUSES = ['draft', 'open', 'closed'] as const
+export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number]
 
 export function checkCampaignName(name: string): string {
   const trimmed = name.trim()
@@ -17,7 +19,7 @@ export function checkCampaignName(name: string): string {
 
 /** data-model ComplianceCampaign.dueOn: KST 날짜(YYYY-MM-DD) */
 export function checkDueOn(value: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`)))
+  if (!ISO_DAY.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`)))
     throw invalidField('dueOn', '마감일을 YYYY-MM-DD로 적어 주세요')
   return value
 }

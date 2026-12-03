@@ -13,6 +13,7 @@ import {
   UpdateSystemDto,
 } from './dto/system.dto.js'
 import { uuidOr404 } from '../../../shared/http/uuid-param.js'
+import { pageOf } from '../../../shared/http/pagination.js'
 
 const systemId = uuidOr404('시스템 없음')
 
@@ -28,8 +29,7 @@ export class SystemController {
     return this.systems.search({
       ...(query.q ? { q: query.q } : {}),
       includeInactive: query.includeInactive ?? false,
-      page: query.page ?? 1,
-      limit: query.limit ?? 20,
+      ...pageOf(query),
     })
   }
 
