@@ -1,9 +1,10 @@
 'use client'
 
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { paths, Schemas } from '@tig/api-client'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
+import { sharedKeys } from '@/shared/lib/query/shared-queries'
 import { OPTIONS_STALE_MS } from './project-limits'
 
 export type ProjectListQuery = NonNullable<paths['/api/v1/projects']['get']['parameters']['query']>
@@ -11,6 +12,7 @@ export type MemberRole = 'lead' | 'pm'
 type DivisionCode = Schemas['DivisionCode']
 
 export const projectKeys = {
+  lists: () => ['projects'] as const,
   list: (query: ProjectListQuery) => ['projects', query] as const,
   memberCandidates: (division: DivisionCode | undefined, role: MemberRole) =>
     ['project-member-candidates', division, role] as const,
@@ -60,5 +62,24 @@ export function useSaveProject(project: Schemas['ProjectDto'] | undefined) {
             }),
           )
         : unwrap(api.POST('/api/v1/projects', { body: { ...fields, divisionCode } })),
+  })
+}
+
+export function useSetProjectStatus(project: Schemas['ProjectDto']) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (status: Schemas['ProjectStatus']) =>
+      unwrap(
+        api.PATCH('/api/v1/projects/{id}', {
+          params: { path: { id: project.id }, header: { 'If-Match': project.etag } },
+          body: { status },
+        }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: projectKeys.lists() }),
+        client.invalidateQueries({ queryKey: sharedKeys.activeProjects() }),
+        client.invalidateQueries({ queryKey: sharedKeys.allProjects() }),
+      ]),
   })
 }

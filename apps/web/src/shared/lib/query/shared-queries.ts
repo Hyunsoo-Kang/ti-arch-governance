@@ -16,6 +16,8 @@ export const sharedKeys = {
   technologies: () => ['technologies'] as const,
   systems: () => ['systems'] as const,
   reviewGates: () => ['review-gates'] as const,
+  activeProjects: () => ['project-options'] as const,
+  allProjects: () => ['project-options-all'] as const,
 }
 
 export const sharedQueries = {
@@ -38,7 +40,7 @@ export const sharedQueries = {
     }),
   activeProjects: () =>
     queryOptions({
-      queryKey: ['project-options'],
+      queryKey: sharedKeys.activeProjects(),
       staleTime: OPTIONS_STALE_MS,
       queryFn: () =>
         unwrap(
@@ -49,7 +51,7 @@ export const sharedQueries = {
     }),
   allProjects: () =>
     queryOptions({
-      queryKey: ['project-options-all'],
+      queryKey: sharedKeys.allProjects(),
       staleTime: OPTIONS_STALE_MS,
       queryFn: () => unwrap(api.GET('/api/v1/projects', { params: { query: { limit: OPTIONS_LIMIT } } })),
     }),

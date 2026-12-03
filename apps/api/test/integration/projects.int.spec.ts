@@ -115,6 +115,42 @@ describe('프로젝트 (007 FR-030~FR-031)', () => {
     expect(log?.before).toMatchObject({ name: '차세대 정산', status: 'active' })
   })
 
+  it('종료·다시 진행(015): 관리자만, If-Match 충돌은 409, 감사에 상태 전후, 진행 목록에서 빠졌다 돌아온다', async () => {
+    const p = await project(finArch, { divisionCode: 'FIN', code: 'NGB', name: '차세대 정산' })
+    const close = (user: TestUser, etag: string, status: 'active' | 'closed') =>
+      call('patch', `/projects/${p.id}`, user).set('If-Match', etag).send({ status })
+    const codes = async (status: 'active' | 'closed') =>
+      (
+        (await call('get', `/projects?status=${status}`, finSales).expect(200)).body as { items: Project[] }
+      ).items.map((i) => i.code)
+
+    await close(finDelivery, p.etag, 'closed').expect(403)
+    await close(finSales, p.etag, 'closed').expect(403)
+    await close(airArch, p.etag, 'closed').expect(404)
+    await call('patch', `/projects/${p.id}`, finArch)
+      .set('If-Match', p.etag)
+      .send({ status: 'paused' })
+      .expect(400)
+
+    const closed = (await close(finArch, p.etag, 'closed').expect(200)).body as Project
+    expect(closed.status).toBe('closed')
+    expect(await codes('active')).toEqual([])
+    expect(await codes('closed')).toEqual(['NGB'])
+
+    await close(admin, p.etag, 'active').expect(409)
+    const reopened = (await close(admin, closed.etag, 'active').expect(200)).body as Project
+    expect(reopened.status).toBe('active')
+    expect(await codes('active')).toEqual(['NGB'])
+    const logs = await ownerDb().auditEntry.findMany({
+      where: { action: 'project.updated', targetId: p.id },
+      orderBy: { id: 'asc' },
+    })
+    expect(logs.map((l) => [l.before, l.after])).toMatchObject([
+      [{ status: 'active' }, { status: 'closed' }],
+      [{ status: 'closed' }, { status: 'active' }],
+    ])
+  })
+
   it('같은 부문 사람은 영업도 읽고, 다른 부문은 목록에 없다', async () => {
     const p = await project(admin, { divisionCode: 'FIN', code: 'NGB', name: '차세대 정산' })
     const list = async (user: TestUser) =>

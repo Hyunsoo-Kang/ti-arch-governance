@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { EditProjectButton } from '@/features/projects/project-actions'
 import { ProjectDetail } from '@/features/projects/detail/project-detail'
+import { ProjectStatusButton } from '@/features/projects/detail/status-dialog'
 import { serverApi } from '@/shared/lib/api/server'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../admin/admin-heading'
@@ -37,7 +38,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           phase: t(`phase.${project.phase}`),
           n: project.systems.length,
         })}
-        action={canEdit ? <EditProjectButton project={project} divisions={manageable} /> : null}
+        action={
+          canEdit ? (
+            <div className="flex flex-wrap gap-2">
+              <EditProjectButton project={project} divisions={manageable} />
+              <ProjectStatusButton project={project} />
+            </div>
+          ) : null
+        }
       />
       <ProjectDetail overview={overview} canCreateAdr={canCreateAdr} canCreateReview={canCreateReview} />
     </main>
