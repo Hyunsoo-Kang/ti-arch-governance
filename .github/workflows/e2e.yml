@@ -86,7 +86,21 @@ jobs:
         run: |
           pnpm --filter api prisma migrate deploy
           pnpm --filter api prisma db seed
-      - run: pnpm --filter web exec playwright install --with-deps chromium
+      # 브라우저는 캐시하고, 시스템 라이브러리(apt, 느릴 때 15분 넘게 걸림)는 러너 이미지에 없을 때만 설치한다
+      - id: pw
+        run: echo "version=$(node -p "require('./apps/web/package.json').devDependencies['@playwright/test']")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: playwright chromium
+        working-directory: apps/web
+        run: |
+          pnpm exec playwright install chromium
+          if ! node -e "require('@playwright/test').chromium.launch().then((b) => b.close())"; then
+            echo "러너에 브라우저 라이브러리가 없어 설치합니다"
+            pnpm exec playwright install-deps chromium
+          fi
       - run: pnpm test:e2e ${{ matrix.specs }}
       # 재시도로 통과한 시험의 첫 실패 추적도 남긴다
       - if: always()
