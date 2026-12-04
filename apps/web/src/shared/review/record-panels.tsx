@@ -42,6 +42,28 @@ export function Notice({
   )
 }
 
+/** 새 승인본에 밀려난 옛 버전을 보고 있을 때 최신 승인본으로 안내한다(원칙·기준선·ADR 상세 공통) */
+export function SupersededVersionNotice({
+  message,
+  latestLabel,
+  latestHref,
+}: {
+  message: string
+  latestLabel: string
+  latestHref: string
+}) {
+  return (
+    <Notice icon={History} tone="bg-st-needs/10" iconTone="text-st-needs">
+      <span>
+        {message}{' '}
+        <Link href={latestHref} className={linkCls}>
+          {latestLabel}
+        </Link>
+      </span>
+    </Notice>
+  )
+}
+
 export function VersionPills({
   namespace,
   versions,
