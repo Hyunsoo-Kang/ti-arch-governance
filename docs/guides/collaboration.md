@@ -38,7 +38,7 @@
 GitHub → Actions → **db-migrate** → Run workflow, 브랜치는 **병합할 그 브랜치**.
 
 1. 브랜치를 `origin/main` 위로 rebase하고 push, CI 초록 확인
-2. `mode=status`로 실행 — 운영이 어디까지 적용됐는지·무엇이 반영될지 확인. 새 제약(CHECK·고유 인덱스)이 있으면 위반 행을 먼저 조회
+2. `mode=status`로 실행 — 운영이 어디까지 적용됐는지 확인. 이어서 `mode=dry-run` — 적용 안 된 마이그레이션을 운영에서 한 트랜잭션으로 실행해 보고 되돌린다(새 CHECK·고유 인덱스를 어기는 행이 있으면 제약 이름과 함께 실패, 데이터는 그대로)
 3. `mode=deploy`, `confirm`에 브랜치 이름을 그대로 — workflow가 rebase 여부·그 커밋의 CI 성공·마이그레이션 규칙을 확인한 뒤 반영하고 drift가 없는지 본다
 4. 곧바로 main에 fast-forward 병합(→ Vercel 배포). 반영과 병합 사이에 다른 마이그레이션이 끼지 않게 상대에게 알린다
 

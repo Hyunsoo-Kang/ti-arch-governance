@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'status = 확인만, deploy = 반영'
+        description: 'status = 상태만, dry-run = 적용 안 된 마이그레이션을 트랜잭션 안에서 실행해 보고 되돌림, deploy = 반영'
         type: choice
-        options: [status, deploy]
+        options: [status, dry-run, deploy]
         default: status
       confirm:
         description: 'deploy면 반영할 브랜치 이름을 그대로 적는다(실수 방지)'
@@ -58,6 +58,28 @@ jobs:
       - name: status (before)
         working-directory: apps/api
         run: pnpm prisma migrate status || true
+      - name: dry-run (적용 후 되돌림)
+        if: inputs.mode == 'dry-run'
+        working-directory: apps/api/prisma/migrations
+        run: |
+          # 운영에 적용되지 않은 마이그레이션을 prisma와 같은 순서(이름순)로 한 트랜잭션에서 실행하고 ROLLBACK 한다.
+          # CHECK·고유 인덱스를 어기는 행이 있으면 여기서 그 제약 이름과 함께 실패한다(운영 데이터는 바뀌지 않음).
+          applied=$(psql "$MIGRATION_DATABASE_URL" -Atc \
+            "SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL")
+          script=$(mktemp)
+          echo 'BEGIN;' > "$script"
+          pending=0
+          for dir in $(find . -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | sed 's#^\./##' | sort); do
+            grep -qxF "$dir" <<< "$applied" && continue
+            echo "적용 안 됨: $dir"
+            echo "\\echo == $dir" >> "$script"
+            echo "\\i $dir/migration.sql" >> "$script"
+            pending=$((pending + 1))
+          done
+          echo 'ROLLBACK;' >> "$script"
+          if [ "$pending" -eq 0 ]; then echo "적용할 마이그레이션 없음"; exit 0; fi
+          psql "$MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$script"
+          echo "dry-run 통과: $pending개를 실행해 보고 되돌렸습니다"
       - name: deploy
         if: inputs.mode == 'deploy'
         working-directory: apps/api
