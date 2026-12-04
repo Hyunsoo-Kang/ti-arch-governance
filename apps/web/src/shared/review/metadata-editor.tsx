@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
@@ -16,6 +15,7 @@ import { TagInput } from '@/shared/ui/tag-input'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
 import { projectRefOf } from '@/shared/lib/project-ref'
 import { routes } from '@/shared/lib/routes'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { QueryError } from '@/shared/ui/query-error'
 
 type Detail = Pick<Schemas['PrincipleDetailDto'], 'code' | 'etag' | 'terms' | 'tags'>
@@ -33,21 +33,17 @@ export function MetadataEditor({
   project?: { current: ProjectRef; divisions: readonly string[] }
 }) {
   const t = useTranslations('principles.metadata')
-  const problem = useProblemMessage()
   const router = useRouter()
   const [editing, setEditing] = useState(false)
   const [termIds, setTermIds] = useState(detail.terms.map((x) => x.id))
   const [tags, setTags] = useState(detail.tags.map((x) => x.name))
   const currentKey = project?.current ? projectRefOf(project.current) : null
   const [projectKey, setProjectKey] = useState<string | null>(currentKey)
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const submit = useSubmit()
   const terms = useQuery({ ...sharedQueries.termsByScheme('tech_category'), enabled: editing })
 
   async function save() {
-    setBusy(true)
-    setError(null)
-    try {
+    await submit.run(async () => {
       await unwrap(
         api.PATCH('/api/v1/artifacts/{code}/metadata', {
           params: { path: { code: detail.code }, header: { 'If-Match': detail.etag } },
@@ -60,11 +56,7 @@ export function MetadataEditor({
       )
       setEditing(false)
       router.refresh()
-    } catch (cause) {
-      setError(problem(cause))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   if (!editing)
@@ -143,9 +135,9 @@ export function MetadataEditor({
       {project ? (
         <ProjectSelect size="sm" divisions={project.divisions} value={projectKey} onChange={setProjectKey} />
       ) : null}
-      {error ? <Alert tone="error">{error}</Alert> : null}
+      {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
       <div className="flex gap-2">
-        <Button type="button" size="sm" disabled={busy} onClick={() => void save()}>
+        <Button type="button" size="sm" disabled={submit.busy} onClick={() => void save()}>
           {t('save')}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>

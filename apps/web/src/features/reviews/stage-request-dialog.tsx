@@ -8,11 +8,11 @@ import { Dialog } from 'radix-ui'
 import { type ReactNode, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { reviewQueries } from './queries'
 import { QueryError } from '@/shared/ui/query-error'
@@ -36,35 +36,27 @@ export function StageRequestDialog({
 }) {
   const t = useTranslations('reviews.request')
   const ts = useTranslations('reviews.stage')
-  const problem = useProblemMessage()
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<Record<number, string>>({})
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submission = useSubmit()
   const stages = useQuery({ ...reviewQueries.stageCandidates(code, versionNo), enabled: open })
   const list = stages.data ?? []
   const ready = list.length > 0 && list.every((s) => picked[s.order])
 
   async function submit() {
-    setState('loading')
-    setError(null)
-    try {
+    await submission.run(async () => {
       await unwrap(
         api.POST('/api/v1/reviews/{code}/versions/{versionNo}/review-request', {
           params: { path: { code, versionNo }, header: etag ? { 'If-Match': etag } : {} },
           body: { stages: list.map((s) => ({ order: s.order, userId: picked[s.order] ?? '' })) },
         }),
       )
-      setState('success')
       window.setTimeout(() => {
         setOpen(false)
-        setState('idle')
+        submission.reset()
         onDone()
       }, 600)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -73,7 +65,7 @@ export function StageRequestDialog({
       onOpenChange={(next) => {
         if (!next) {
           setOpen(false)
-          setError(null)
+          submission.clearError()
           return
         }
         void (beforeOpen?.() ?? Promise.resolve(true)).then((saved) => saved && setOpen(true))
@@ -168,10 +160,10 @@ export function StageRequestDialog({
             </ol>
           )}
 
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {submission.error ? <Alert tone="error">{submission.error}</Alert> : null}
           <LoadingButton
             type="button"
-            state={state}
+            state={submission.state}
             successLabel={t('submitting')}
             disabled={!ready}
             onClick={() => void submit()}
@@ -203,11 +195,9 @@ export function StageReassignDialog({
   onDone: () => void
 }) {
   const t = useTranslations('reviews.reassign')
-  const problem = useProblemMessage()
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submission = useSubmit()
   const candidates = useQuery({ ...reviewQueries.stageCandidates(code, versionNo), enabled: open })
   const line = candidates.data?.find((s) => s.order === stage.order)
   const holderId = stage.reviewer?.id
@@ -218,26 +208,20 @@ export function StageReassignDialog({
 
   async function submit() {
     if (!picked) return
-    setState('loading')
-    setError(null)
-    try {
+    await submission.run(async () => {
       await unwrap(
         api.PUT('/api/v1/reviews/{code}/versions/{versionNo}/stages/{order}/reviewer', {
           params: { path: { code, versionNo, order: stage.order } },
           body: { userId: picked },
         }),
       )
-      setState('success')
       window.setTimeout(() => {
         setOpen(false)
-        setState('idle')
+        submission.reset()
         setPicked(null)
         onDone()
       }, 500)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -246,7 +230,7 @@ export function StageReassignDialog({
       onOpenChange={(next) => {
         setOpen(next)
         if (!next) {
-          setError(null)
+          submission.clearError()
           setPicked(null)
         }
       }}
@@ -314,10 +298,10 @@ export function StageReassignDialog({
             </div>
           )}
 
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {submission.error ? <Alert tone="error">{submission.error}</Alert> : null}
           <LoadingButton
             type="button"
-            state={state}
+            state={submission.state}
             successLabel={t('done')}
             disabled={!picked || locked}
             onClick={() => void submit()}
@@ -342,10 +326,9 @@ export function WithdrawRequestButton({
   onDone: () => void
 }) {
   const t = useTranslations('reviews.actions')
-  const problem = useProblemMessage()
   const [confirming, setConfirming] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const withdrawal = useSubmit()
+  const busy = withdrawal.busy
   if (!confirming)
     return (
       <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(true)}>
@@ -363,25 +346,23 @@ export function WithdrawRequestButton({
         aria-busy={busy}
         disabled={busy}
         className="border-st-rejected/40 text-st-rejected hover:bg-st-rejected/8"
-        onClick={() => {
-          setBusy(true)
-          setError(null)
-          void unwrap(
-            api.DELETE('/api/v1/reviews/{code}/versions/{versionNo}/review-request', {
-              params: { path: { code, versionNo } },
-            }),
-          )
-            .then(onDone)
-            .catch((cause: unknown) => setError(problem(cause)))
-            .finally(() => setBusy(false))
-        }}
+        onClick={() =>
+          void withdrawal.run(async () => {
+            await unwrap(
+              api.DELETE('/api/v1/reviews/{code}/versions/{versionNo}/review-request', {
+                params: { path: { code, versionNo } },
+              }),
+            )
+            onDone()
+          })
+        }
       >
         {t('withdraw')}
       </Button>
       <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
         {t('cancel')}
       </Button>
-      {error ? <span className="w-full text-xs text-danger">{error}</span> : null}
+      {withdrawal.error ? <span className="w-full text-xs text-danger">{withdrawal.error}</span> : null}
     </span>
   )
 }

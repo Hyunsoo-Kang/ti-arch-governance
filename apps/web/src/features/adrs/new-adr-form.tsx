@@ -7,12 +7,12 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { ProjectSelect } from '@/shared/ui/project-select'
 import { cn } from '@/shared/lib/cn'
 import { divisionOfProjectRef } from '@/shared/lib/project-ref'
 import { Alert } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import type { DivisionOption, ScopeCode } from '@/shared/review/scope-picker'
 import { AREAS, type Area } from '@/shared/lib/areas'
@@ -38,7 +38,6 @@ export function NewAdrForm({
   const writable: Partial<Record<Area, { common: boolean; divisions: ScopeCode[] }>> = proposer
     ? { AA: proposer, TA: proposer, DA: proposer }
     : architect
-  const problem = useProblemMessage()
   const router = useRouter()
   const areas = AREAS.filter((a) => writable[a])
   const presetDivision = divisionOfProjectRef(initialProject) as ScopeCode | null
@@ -56,15 +55,12 @@ export function NewAdrForm({
   const [scope, setScope] = useState<Scope>(initialScope)
   const [name, setName] = useState('')
   const [projectCode, setProjectCode] = useState<string | null>(preset ? (initialProject ?? null) : null)
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submission = useSubmit()
   const codes = scope.kind === 'divisions' ? scope.codes : []
   const ready = name.trim().length > 0 && (scope.kind === 'common' || codes.length > 0)
 
   async function submit() {
-    setState('loading')
-    setError(null)
-    try {
+    await submission.run(async () => {
       const { code } = await unwrap(
         api.POST('/api/v1/adrs', {
           body: {
@@ -77,12 +73,8 @@ export function NewAdrForm({
           },
         }),
       )
-      setState('success')
       router.push(routes.adrs.edit(code))
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -189,8 +181,8 @@ export function NewAdrForm({
         </p>
       ) : null}
 
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      <LoadingButton type="submit" state={state} successLabel={t('created')} disabled={!ready}>
+      {submission.error ? <Alert tone="error">{submission.error}</Alert> : null}
+      <LoadingButton type="submit" state={submission.state} successLabel={t('created')} disabled={!ready}>
         {t('submit')}
       </LoadingButton>
     </form>

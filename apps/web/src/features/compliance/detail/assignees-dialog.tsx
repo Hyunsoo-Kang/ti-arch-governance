@@ -7,11 +7,11 @@ import { Dialog } from 'radix-ui'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { QueryError } from '@/shared/ui/query-error'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { complianceQueries } from '../queries'
@@ -39,11 +39,9 @@ export function AssigneesDialog({
   onSaved: () => void
 }) {
   const t = useTranslations('compliance.campaigns.assignees')
-  const problem = useProblemMessage()
   const [assessorId, setAssessorId] = useState(assessor.id)
   const [selfCheckerId, setSelfCheckerId] = useState<string | null>(selfChecker?.id ?? null)
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
   const options = useQuery({ ...complianceQueries.assigneeOptions(systemId), enabled: open })
   const option = options.data?.[0]
   // 지금 담당이 후보에 없으면(비활성 등) 맨 앞에 둔다
@@ -60,15 +58,12 @@ export function AssigneesDialog({
     if (open) {
       setAssessorId(assessor.id)
       setSelfCheckerId(selfChecker?.id ?? null)
-      setError(null)
-      setState('idle')
+      submit.reset()
     }
   }
 
-  async function save() {
-    setState('loading')
-    setError(null)
-    try {
+  function save() {
+    return submit.run(async () => {
       await unwrap(
         api.PATCH('/api/v1/compliance/assessments/{code}/assignees', {
           params: { path: { code } },
@@ -78,16 +73,12 @@ export function AssigneesDialog({
           },
         }),
       )
-      setState('success')
       window.setTimeout(() => {
-        setState('idle')
+        submit.reset()
         onOpenChange(false)
         onSaved()
       }, 600)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -136,15 +127,15 @@ export function AssigneesDialog({
               />
             </div>
           )}
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
           <div className="flex items-center justify-end gap-3">
             {!changed ? <span className="text-xs text-muted">{t('unchanged')}</span> : null}
             <div className="w-32">
               <LoadingButton
                 type="button"
-                state={state}
+                state={submit.state}
                 successLabel={t('saved')}
-                disabled={!changed || state !== 'idle'}
+                disabled={!changed || submit.state !== 'idle'}
                 onClick={() => void save()}
               >
                 {t('save')}

@@ -8,11 +8,11 @@ import { Dialog } from 'radix-ui'
 import { type ReactNode, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { QueryError } from '@/shared/ui/query-error'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { complianceQueries } from '../queries'
@@ -42,38 +42,30 @@ export function RequestDialog({
   onDone: () => void
 }) {
   const t = useTranslations('compliance.detail.request')
-  const problem = useProblemMessage()
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<Record<number, string>>({})
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
   const stages = useQuery({ ...complianceQueries.stageCandidates(code, versionNo), enabled: open })
   const fresh = useQuery({ ...complianceQueries.version(code, versionNo), enabled: open && !etag })
   const ifMatch = etag ?? fresh.data?.etag
   const list = stages.data ?? []
   const ready = list.length > 0 && list.every((s) => picked[s.order]) && ifMatch !== undefined
 
-  async function submit() {
-    setState('loading')
-    setError(null)
-    try {
+  function send() {
+    return submit.run(async () => {
       await unwrap(
         api.POST('/api/v1/compliance/assessments/{code}/versions/{versionNo}/review-request', {
           params: { path: { code, versionNo }, header: ifMatch ? { 'If-Match': ifMatch } : {} },
           body: { stages: list.map((s) => ({ order: s.order, userId: picked[s.order] ?? '' })) },
         }),
       )
-      setState('success')
       window.setTimeout(() => {
         setOpen(false)
-        setState('idle')
+        submit.reset()
         setPicked({})
         onDone()
       }, 600)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -81,7 +73,7 @@ export function RequestDialog({
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (!next) setError(null)
+        if (!next) submit.clearError()
       }}
     >
       <Dialog.Trigger asChild disabled={disabled}>
@@ -196,13 +188,13 @@ export function RequestDialog({
 
           {/* 최신 버전 etag를 못 읽으면 제출할 수 없으니 이유와 다시 읽기를 보인다 */}
           <QueryError query={fresh} compact />
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
           <LoadingButton
             type="button"
-            state={state}
+            state={submit.state}
             successLabel={t('submitting')}
             disabled={!ready}
-            onClick={() => void submit()}
+            onClick={() => void send()}
           >
             <Send aria-hidden className="size-4" />
             {t('submit')}
@@ -228,11 +220,9 @@ export function StageReassignDialog({
   onDone: () => void
 }) {
   const t = useTranslations('compliance.detail.reassign')
-  const problem = useProblemMessage()
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
   const candidates = useQuery({ ...complianceQueries.stageCandidates(code, versionNo), enabled: open })
   const line = candidates.data?.find((s) => s.order === stage.order)
   const holderId = stage.reviewer?.id
@@ -241,28 +231,22 @@ export function StageReassignDialog({
   const taken = new Set(takenIds)
   const options = (line?.candidates ?? []).filter((c) => c.id !== holderId)
 
-  async function submit() {
+  async function send() {
     if (!picked) return
-    setState('loading')
-    setError(null)
-    try {
+    await submit.run(async () => {
       await unwrap(
         api.PUT('/api/v1/compliance/assessments/{code}/versions/{versionNo}/stages/{order}/reviewer', {
           params: { path: { code, versionNo, order: stage.order } },
           body: { userId: picked },
         }),
       )
-      setState('success')
       window.setTimeout(() => {
         setOpen(false)
-        setState('idle')
+        submit.reset()
         setPicked(null)
         onDone()
       }, 500)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -271,7 +255,7 @@ export function StageReassignDialog({
       onOpenChange={(next) => {
         setOpen(next)
         if (!next) {
-          setError(null)
+          submit.clearError()
           setPicked(null)
         }
       }}
@@ -339,13 +323,13 @@ export function StageReassignDialog({
             </div>
           )}
 
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
           <LoadingButton
             type="button"
-            state={state}
+            state={submit.state}
             successLabel={t('done')}
             disabled={!picked || locked}
-            onClick={() => void submit()}
+            onClick={() => void send()}
           >
             <Repeat aria-hidden className="size-4" />
             {t('submit')}
@@ -368,10 +352,8 @@ export function WithdrawRequestButton({
   onDone: () => void
 }) {
   const t = useTranslations('compliance.detail.withdraw')
-  const problem = useProblemMessage()
   const [confirming, setConfirming] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
   if (!confirming)
     return (
       <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(true)}>
@@ -386,33 +368,35 @@ export function WithdrawRequestButton({
         type="button"
         size="sm"
         variant="outline"
-        aria-busy={busy}
-        disabled={busy}
+        aria-busy={submit.busy}
+        disabled={submit.busy}
         className="border-st-rejected/40 text-st-rejected hover:bg-st-rejected/8"
-        onClick={() => {
-          setBusy(true)
-          setError(null)
-          void unwrap(
-            api.DELETE('/api/v1/compliance/assessments/{code}/versions/{versionNo}/review-request', {
-              params: { path: { code, versionNo } },
-            }),
-          )
-            .then(() => {
-              setConfirming(false)
-              onDone()
-            })
-            .catch((cause: unknown) => setError(problem(cause)))
-            .finally(() => setBusy(false))
-        }}
+        onClick={() =>
+          void submit.run(async () => {
+            await unwrap(
+              api.DELETE('/api/v1/compliance/assessments/{code}/versions/{versionNo}/review-request', {
+                params: { path: { code, versionNo } },
+              }),
+            )
+            setConfirming(false)
+            onDone()
+          })
+        }
       >
         {t('label')}
       </Button>
-      <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        disabled={submit.busy}
+        onClick={() => setConfirming(false)}
+      >
         {t('cancel')}
       </Button>
-      {error ? (
+      {submit.error ? (
         <span role="alert" className="w-full text-xs text-danger">
-          {error}
+          {submit.error}
         </span>
       ) : null}
     </span>

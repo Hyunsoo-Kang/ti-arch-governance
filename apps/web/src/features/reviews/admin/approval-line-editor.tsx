@@ -6,10 +6,9 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { cn } from '@/shared/lib/cn'
 import { Alert } from '@/shared/ui/field'
-import type { LoadingState } from '@/shared/ui/motion/loading-button'
 import { PublishBar } from './checklist-editor'
 import { AREAS as AREA_CODES, type Area as AreaCode } from '@/shared/lib/areas'
 
@@ -42,11 +41,9 @@ export function ApprovalLineEditor({
 }) {
   const t = useTranslations('reviews.admin')
   const ts = useTranslations('reviews.stage')
-  const problem = useProblemMessage()
   const [stages, setStages] = useState(() => draftOf(initial))
   const [base, setBase] = useState(() => signature(draftOf(initial)))
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submission = useSubmit()
   const [notice, setNotice] = useState<string | null>(null)
   const dirty = signature(stages) !== base
   const valid = stages.length >= 1 && stages.length <= 5 && stages.every((s) => s.name.trim())
@@ -55,9 +52,7 @@ export function ApprovalLineEditor({
     setStages((list) => list.map((s) => (s.key === key ? { ...s, ...patch } : s)))
 
   async function publish() {
-    setState('loading')
-    setError(null)
-    try {
+    await submission.run(async () => {
       const version = await unwrap(
         api.POST('/api/v1/review-gates/{gateId}/approval-line', {
           params: { path: { gateId } },
@@ -67,14 +62,10 @@ export function ApprovalLineEditor({
       const next = draftOf(version)
       setStages(next)
       setBase(signature(next))
-      setState('success')
       setNotice(t('published', { n: version.versionNo }))
       onPublished(version)
-      window.setTimeout(() => setState('idle'), 1200)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+      window.setTimeout(() => submission.reset(), 1200)
+    })
   }
 
   return (
@@ -176,11 +167,11 @@ export function ApprovalLineEditor({
         </button>
       ) : null}
       <p className="text-xs text-muted">{t('lineHint')}</p>
-      {error ? <Alert tone="error">{error}</Alert> : null}
+      {submission.error ? <Alert tone="error">{submission.error}</Alert> : null}
       {canEdit ? (
         <PublishBar
           dirty={dirty}
-          state={state}
+          state={submission.state}
           disabled={!dirty || !valid}
           next={(initial?.versionNo ?? 0) + 1}
           notice={dirty ? null : notice}

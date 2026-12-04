@@ -6,11 +6,11 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
 import { type SyntheticEvent, useState } from 'react'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { routes } from '@/shared/lib/routes'
 import { Button } from '@/shared/ui/button'
 import { Alert, Field, Input } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { SystemCombobox } from '@/shared/ui/system-combobox'
 import { PROJECT_PHASES } from '../project-filters'
@@ -37,14 +37,12 @@ export function ProjectForm({
 }) {
   const t = useTranslations('projects.form')
   const tp = useTranslations('projects.phase')
-  const problem = useProblemMessage()
   const router = useRouter()
   const editing = project !== undefined
   const [draft, setDraft] = useState(() => draftFrom(project, divisions))
   const set = (patch: Partial<ProjectDraft>) => setDraft((d) => ({ ...d, ...patch }))
   const [touched, setTouched] = useState(false)
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submission = useSubmit()
   const save = useSaveProject(project)
 
   const errors = draftErrors(draft)
@@ -54,21 +52,16 @@ export function ProjectForm({
     event.preventDefault()
     setTouched(true)
     if (Object.keys(errors).length > 0 || !draft.division) return
-    setState('loading')
-    setError(null)
-    try {
-      const saved = await save.mutateAsync({ fields: draftFields(draft), divisionCode: draft.division })
-      setState('success')
+    const division = draft.division
+    await submission.run(async () => {
+      const saved = await save.mutateAsync({ fields: draftFields(draft), divisionCode: division })
       window.setTimeout(() => {
-        setState('idle')
+        submission.reset()
         onOpenChange(false)
         if (!editing) router.push(routes.projects.detail(saved.id))
         else router.refresh()
       }, SAVED_FLASH_MS)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -207,7 +200,7 @@ export function ProjectForm({
               plan={draft.plan}
               onChange={(gateId, dueOn) => setDraft((d) => ({ ...d, plan: { ...d.plan, [gateId]: dueOn } }))}
             />
-            {error ? <Alert tone="error">{error}</Alert> : null}
+            {submission.error ? <Alert tone="error">{submission.error}</Alert> : null}
             <div className="flex justify-end gap-2 pt-1">
               <Dialog.Close asChild>
                 <Button type="button" variant="outline" className="rounded-full">
@@ -217,9 +210,9 @@ export function ProjectForm({
               <div className="w-36">
                 <LoadingButton
                   type="submit"
-                  state={state}
+                  state={submission.state}
                   successLabel={editing ? t('saved') : t('created')}
-                  disabled={state !== 'idle'}
+                  disabled={submission.state !== 'idle'}
                 >
                   {editing ? t('save') : t('create')}
                 </LoadingButton>

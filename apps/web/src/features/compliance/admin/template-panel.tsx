@@ -6,8 +6,8 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { Alert } from '@/shared/ui/field'
 import { Toggle } from '@/shared/ui/toggle'
 import { HistoryTab } from './history-tab'
@@ -26,23 +26,21 @@ const field =
 
 export function TemplatePanel({ template, onChanged }: { template: Template; onChanged: () => void }) {
   const t = useTranslations('compliance.admin')
-  const problem = useProblemMessage()
   const [tab, setTab] = useState<Tab>('items')
   const [name, setName] = useState(template.name)
   const [description, setDescription] = useState(template.description ?? '')
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
   const [notice, setNotice] = useState<string | null>(null)
 
   async function patch(body: { name?: string; description?: string | null; active?: boolean }) {
-    setError(null)
-    try {
+    const ok = await submit.run(async () => {
       await unwrap(
         api.PATCH('/api/v1/compliance/templates/{id}', { params: { path: { id: template.id } }, body }),
       )
       setNotice(t('saved'))
       onChanged()
-    } catch (cause) {
-      setError(problem(cause))
+    })
+    if (!ok) {
       setName(template.name)
       setDescription(template.description ?? '')
     }
@@ -94,12 +92,12 @@ export function TemplatePanel({ template, onChanged }: { template: Template; onC
           <Toggle on={template.active} label={t('active')} onChange={(active) => void patch({ active })} />
         </label>
       </div>
-      {notice && !error ? (
+      {notice && !submit.error ? (
         <p role="status" className="-mt-4 text-xs text-st-accepted">
           {notice}
         </p>
       ) : null}
-      {error ? <Alert tone="error">{error}</Alert> : null}
+      {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
       {template.groundChanged ? (
         <div
           role="note"

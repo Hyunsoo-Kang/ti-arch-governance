@@ -9,10 +9,10 @@ import { Dialog } from 'radix-ui'
 import { type ReactNode, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { cleanLinks, type LinkItem, LinkListEditor } from '../link-list-editor'
 import type { FindingAction } from './finding-rules'
 
@@ -34,19 +34,15 @@ export function FindingActionDialog({
 }) {
   const t = useTranslations('reviews.findings.actions')
   const tf = useTranslations('reviews.findings.form')
-  const problem = useProblemMessage()
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const [evidence, setEvidence] = useState<LinkItem[]>([])
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submission = useSubmit()
   const optional = action === 'close'
   const ready = optional || note.trim().length >= NOTE_MIN
 
   async function submit() {
-    setState('loading')
-    setError(null)
-    try {
+    await submission.run(async () => {
       const saved = await unwrap(
         api.POST('/api/v1/reviews/{code}/findings/{no}/transitions', {
           params: { path: { code, no: finding.no } },
@@ -57,18 +53,14 @@ export function FindingActionDialog({
           },
         }),
       )
-      setState('success')
       window.setTimeout(() => {
         setOpen(false)
-        setState('idle')
+        submission.reset()
         setNote('')
         setEvidence([])
         onDone(saved)
       }, 450)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -76,7 +68,7 @@ export function FindingActionDialog({
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (!next) setError(null)
+        if (!next) submission.clearError()
       }}
     >
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
@@ -124,10 +116,10 @@ export function FindingActionDialog({
               />
             </div>
           ) : null}
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {submission.error ? <Alert tone="error">{submission.error}</Alert> : null}
           <LoadingButton
             type="button"
-            state={state}
+            state={submission.state}
             successLabel={t(action)}
             disabled={!ready}
             onClick={() => void submit()}

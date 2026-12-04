@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
@@ -28,16 +28,14 @@ export function Feedback({
   comment: string | null
 }) {
   const t = useTranslations('advisor.feedback')
-  const problem = useProblemMessage()
+  const submit = useSubmit()
   const [value, setValue] = useState<Rating | null>(rating)
   const [note, setNote] = useState(comment ?? '')
   const [saved, setSaved] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   async function save(next: Rating, text = note) {
     setValue(next)
-    setError(null)
-    try {
+    await submit.run(async () => {
       await unwrap(
         api.PUT('/api/v1/advisor/requests/{id}/feedback', {
           params: { path: { id } },
@@ -45,9 +43,7 @@ export function Feedback({
         }),
       )
       setSaved(true)
-    } catch (cause) {
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -103,7 +99,7 @@ export function Feedback({
           </Button>
         </label>
       ) : null}
-      {error ? <Alert tone="error">{error}</Alert> : null}
+      {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
     </div>
   )
 }

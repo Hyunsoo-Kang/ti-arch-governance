@@ -9,19 +9,19 @@ import { Dialog } from 'radix-ui'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { AssigneesDialog } from './assignees-dialog'
 import { routes } from '@/shared/lib/routes'
 
 export function ReviseAssessmentButton({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('compliance.detail.lifecycle')
-  const problem = useProblemMessage()
   const router = useRouter()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
+  // 성공하면 판정 화면으로 넘어가는 동안에도 진행 중으로 둔다
+  const busy = submit.state !== 'idle'
   return (
     <span className="inline-flex flex-col gap-1">
       <Button
@@ -31,25 +31,21 @@ export function ReviseAssessmentButton({ code, className }: { code: string; clas
         disabled={busy}
         aria-busy={busy}
         title={t('reviseLead')}
-        onClick={() => {
-          setBusy(true)
-          setError(null)
-          void unwrap(
-            api.POST('/api/v1/compliance/assessments/{code}/revision', { params: { path: { code } } }),
-          )
-            .then(() => router.push(routes.compliance.judge(code)))
-            .catch((cause: unknown) => {
-              setError(problem(cause))
-              setBusy(false)
-            })
-        }}
+        onClick={() =>
+          void submit.run(async () => {
+            await unwrap(
+              api.POST('/api/v1/compliance/assessments/{code}/revision', { params: { path: { code } } }),
+            )
+            router.push(routes.compliance.judge(code))
+          })
+        }
       >
         <FilePlus2 aria-hidden strokeWidth={1.75} className="size-4" />
         {busy ? t('revising') : t('revise')}
       </Button>
-      {error ? (
+      {submit.error ? (
         <span role="alert" className="max-w-64 text-xs font-bold text-white">
-          {error}
+          {submit.error}
         </span>
       ) : null}
     </span>
@@ -58,35 +54,27 @@ export function ReviseAssessmentButton({ code, className }: { code: string; clas
 
 export function DiscardAssessmentDialog({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('compliance.detail.lifecycle')
-  const problem = useProblemMessage()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
   const length = reason.trim().length
 
-  async function submit() {
-    setState('loading')
-    setError(null)
-    try {
+  function send() {
+    return submit.run(async () => {
       await unwrap(
         api.POST('/api/v1/compliance/assessments/{code}/discard', {
           params: { path: { code } },
           body: { reason: reason.trim() },
         }),
       )
-      setState('success')
       window.setTimeout(() => {
         setOpen(false)
-        setState('idle')
+        submit.reset()
         setReason('')
         router.refresh()
       }, 450)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -94,7 +82,7 @@ export function DiscardAssessmentDialog({ code, className }: { code: string; cla
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (!next) setError(null)
+        if (!next) submit.clearError()
       }}
     >
       <Dialog.Trigger asChild>
@@ -132,7 +120,7 @@ export function DiscardAssessmentDialog({ code, className }: { code: string; cla
               {t('reasonCount', { n: length, min: REASON_MIN })}
             </span>
           </label>
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
           <div className="flex justify-end gap-2">
             <Dialog.Close asChild>
               <Button type="button" variant="ghost">
@@ -141,11 +129,11 @@ export function DiscardAssessmentDialog({ code, className }: { code: string; cla
             </Dialog.Close>
             <LoadingButton
               type="button"
-              state={state}
+              state={submit.state}
               successLabel={t('discardConfirm')}
               disabled={length < REASON_MIN}
               className="bg-danger hover:bg-danger/90"
-              onClick={() => void submit()}
+              onClick={() => void send()}
             >
               {t('discardConfirm')}
             </LoadingButton>

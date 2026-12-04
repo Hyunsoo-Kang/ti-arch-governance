@@ -5,7 +5,7 @@ import { AlertTriangle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { type NeedsReviewArea, reviewApi } from './review-area'
@@ -24,11 +24,9 @@ export function NeedsReviewPanel({
   canClear: boolean
 }) {
   const t = useTranslations(`${area}.detail.needsReview`)
-  const problem = useProblemMessage()
   const router = useRouter()
   const [reason, setReason] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const submit = useSubmit()
   return (
     <section
       aria-labelledby="needs-review-title"
@@ -57,21 +55,18 @@ export function NeedsReviewPanel({
             />
             <span className="font-normal text-muted">{t('reasonHint')}</span>
           </label>
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
           <Button
             type="button"
             size="toolbar"
             className="self-start"
-            disabled={busy || reason.trim().length < 10}
-            onClick={() => {
-              setBusy(true)
-              setError(null)
-              void reviewApi
-                .clearNeedsReview(area, { code, versionNo }, reason.trim())
-                .then(() => router.refresh())
-                .catch((cause: unknown) => setError(problem(cause)))
-                .finally(() => setBusy(false))
-            }}
+            disabled={submit.busy || reason.trim().length < 10}
+            onClick={() =>
+              void submit.run(async () => {
+                await reviewApi.clearNeedsReview(area, { code, versionNo }, reason.trim())
+                router.refresh()
+              })
+            }
           >
             {t('submit')}
           </Button>

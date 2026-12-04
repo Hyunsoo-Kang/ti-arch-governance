@@ -7,7 +7,7 @@ import { Cpu, FileCheck2, Hand, Loader2, Undo2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
 import { useId, useState } from 'react'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
@@ -39,24 +39,8 @@ export function TechnologiesEditor({
   onRemove: (technologyId: string, reason: string) => Promise<void>
 }) {
   const t = useTranslations('compliance.editor.technologies')
-  const problem = useProblemMessage()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { run, busy, error } = useSubmit()
   const [removing, setRemoving] = useState<Technology | null>(null)
-
-  const run = async (job: () => Promise<void>) => {
-    setBusy(true)
-    setError(null)
-    try {
-      await job()
-      return true
-    } catch (cause) {
-      setError(problem(cause))
-      return false
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <section aria-labelledby="cmp-technologies" aria-busy={busy || undefined} className="flex flex-col gap-3">
