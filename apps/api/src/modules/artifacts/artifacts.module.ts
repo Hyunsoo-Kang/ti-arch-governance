@@ -9,6 +9,7 @@ import { GetArtifactQuery } from './application/get-artifact.query.js'
 import { GetLinksQuery } from './application/get-links.query.js'
 import { GetVersionQuery } from './application/get-version.query.js'
 import { ListArtifactsQuery } from './application/list-artifacts.query.js'
+import { ArtifactSummaries } from './application/artifact-summary.js'
 import { OnVersionApproved } from './application/on-version-approved.js'
 import { ArtifactProjects } from './application/artifact-projects.js'
 import { UpdateMetadataHandler } from './application/update-metadata.handler.js'
@@ -31,6 +32,7 @@ import { CommentsController } from './presentation/comments.controller.js'
     GetVersionQuery,
     GetLinksQuery,
     ListArtifactsQuery,
+    ArtifactSummaries,
     OnVersionApproved,
     UpdateMetadataHandler,
     ArtifactProjects,
@@ -51,6 +53,7 @@ import { CommentsController } from './presentation/comments.controller.js'
     GetLinksQuery,
     GetArtifactQuery,
     ListArtifactsQuery,
+    ArtifactSummaries,
     UpdateMetadataHandler,
     ArtifactProjects,
   ],

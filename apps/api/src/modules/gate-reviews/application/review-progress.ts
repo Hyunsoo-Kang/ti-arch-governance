@@ -1,5 +1,5 @@
 import { isoDay } from '../../../shared/time/date.js'
-import { projectRefOf, projectSelect, userRef, type UserRefView } from '../../artifacts/index.js'
+import { projectRefOf, userRef, type UserRefView } from '../../artifacts/index.js'
 import type { ReviewRequestRow } from '../../reviews/index.js'
 import { type FindingStatus, isOpenStatus } from '../domain/finding.js'
 import type { ReviewResult, Severity } from '../domain/result.js'
@@ -7,7 +7,10 @@ import type { ReviewResult, Severity } from '../domain/result.js'
 /** 진행 표시에 필요한 리뷰 한 건(목록·상세·게이트 현황 공용) */
 export const progressInclude = {
   divisions: { select: { division: { select: { code: true } } } },
-  project: { select: projectSelect },
+  // projectRefOf 입력 모양(산출물 커널이 정한 프로젝트 참조)
+  project: {
+    select: { id: true, code: true, name: true, status: true, division: { select: { code: true } } },
+  },
   versions: {
     orderBy: { versionNo: 'asc' },
     select: {

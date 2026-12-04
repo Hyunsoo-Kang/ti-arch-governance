@@ -9,9 +9,8 @@ import {
   type Subject,
 } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
-import { Database } from '../../../shared/prisma/transaction.js'
 import type { VersionStatus } from '../domain/version-status.js'
-import { summarizeArtifact, summaryInclude } from './artifact-summary.js'
+import { ArtifactSummaries, summarizeArtifact } from './artifact-summary.js'
 import type { ArtifactSummaryView } from './artifact-views.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -104,7 +103,7 @@ const matchesShown = (filter: ArtifactListFilter, view: ArtifactSummaryView) =>
 
 @Injectable()
 export class ListArtifactsQuery {
-  constructor(@Inject(Database) private readonly db: Database) {}
+  constructor(@Inject(ArtifactSummaries) private readonly summaries: ArtifactSummaries) {}
 
   async execute(
     actor: Subject,
@@ -132,12 +131,10 @@ export class ListArtifactsQuery {
     let cursor = filter.cursor
     let exhausted = false
     for (let round = 0; round < MAX_ROUNDS && items.length < filter.limit && !exhausted; round++) {
-      const rows = await this.db.client.artifact.findMany({
-        where: { AND: [...where, ...(cursor ? [{ id: { lt: cursor } }] : [])] },
-        include: summaryInclude,
-        orderBy: { id: 'desc' },
-        take: filter.limit * 2,
-      })
+      const rows = await this.summaries.findWhere(
+        { AND: [...where, ...(cursor ? [{ id: { lt: cursor } }] : [])] },
+        { orderBy: { id: 'desc' }, take: filter.limit * 2 },
+      )
       exhausted = rows.length < filter.limit * 2
       for (const row of rows) {
         cursor = row.id

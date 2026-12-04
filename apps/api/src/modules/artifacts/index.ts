@@ -46,7 +46,11 @@ export {
   type VersionState,
   type VersionStatus,
 } from './domain/version-status.js'
-export { summarizeArtifact, summaryInclude, type SummaryRow } from './application/artifact-summary.js'
+export {
+  ArtifactSummaries,
+  type ArtifactSummarySource,
+  summarizeArtifact,
+} from './application/artifact-summary.js'
 export { ArtifactProjects } from './application/artifact-projects.js'
-export { projectRefOf, projectSelect, type ProjectRefView } from './application/artifact-views.js'
+export { projectRefOf, type ProjectRefView } from './application/artifact-views.js'
 export { projectAllowed } from './domain/artifact-project.js'

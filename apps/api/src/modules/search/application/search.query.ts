@@ -2,7 +2,6 @@ import { webLinks } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import { Prisma } from '../../../generated/prisma/client.js'
 import {
-  type DivisionCode,
   progressVersionOf,
   type ReadScope,
   readScope,
@@ -10,7 +9,7 @@ import {
   type Subject,
 } from '../../../shared/authz/index.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { summarizeArtifact, summaryInclude } from '../../artifacts/index.js'
+import { ArtifactSummaries, type ArtifactSummarySource, summarizeArtifact } from '../../artifacts/index.js'
 
 export const SEARCH_LIMIT = 20
 
@@ -84,7 +83,10 @@ function visibleWhere(scope: Exclude<ReadScope, { kind: 'none' }>, m: Matchers):
 
 @Injectable()
 export class SearchQuery {
-  constructor(@Inject(Database) private readonly db: Database) {}
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(ArtifactSummaries) private readonly summaries: ArtifactSummaries,
+  ) {}
 
   async execute(actor: Subject, raw: string): Promise<SearchHitView[]> {
     const q = raw.trim()
@@ -100,10 +102,7 @@ export class SearchQuery {
       LIMIT ${SEARCH_LIMIT}`
     if (ids.length === 0) return []
 
-    const rows = await this.db.client.artifact.findMany({
-      where: { id: { in: ids.map((r) => r.id) } },
-      include: summaryInclude,
-    })
+    const rows = await this.summaries.find({ ids: ids.map((r) => r.id) })
     const order = new Map(ids.map((r, i) => [r.id, i]))
     const discarded = new Set(ids.filter((r) => r.discarded).map((r) => r.id))
     return rows
@@ -127,13 +126,9 @@ export class SearchQuery {
   }
 
   /** 영업은 결재 요청 이후 리뷰·평가를 ID·제목·진행 상태로만 찾는다(005 FR-031·FR-035, 006 FR-046) */
-  private reviewProgressHit(
-    actor: Subject,
-    row: Parameters<typeof summarizeArtifact>[1],
-    discarded: boolean,
-  ) {
+  private reviewProgressHit(actor: Subject, row: ArtifactSummarySource, discarded: boolean) {
     if (row.type !== 'REV' && row.type !== 'CMP') return null
-    const divisions = row.divisions.map((d) => d.division.code as DivisionCode)
+    const divisions = row.divisions.map((d) => d.code)
     const shown = progressVersionOf(actor, divisions, { discarded, versions: row.versions })
     if (!shown) return null
     return { code: row.code, title: shown.title, type: row.type, status: shown.status, needsReview: false }
