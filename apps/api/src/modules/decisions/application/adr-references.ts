@@ -2,7 +2,6 @@ import { GROUNDS_MAX, isAdrGroundShape } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
-import { Database } from '../../../shared/prisma/transaction.js'
 import { ArtifactKernel, ArtifactReader, formatCitation, parseCitation } from '../../artifacts/index.js'
 import { BaselineConformance } from '../../baselines/index.js'
 import { checkSupersedes, isSuperseded, type SupersedeTarget } from '../domain/supersede.js'
@@ -11,7 +10,6 @@ import type { AdrVersion } from './adr-loader.js'
 import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 const GROUND = /^(\S+@v[1-9]\d*)(?: #([1-9]\d*))?$/
-const REFERENCE_SELECT = { id: true, toVersionNo: true, to: { select: { code: true } } } as const
 
 type Relation = 'grounds' | 'supersedes'
 type VersionRef = { code: string; versionNo: number }
@@ -26,7 +24,6 @@ export class AdrReferences {
     @Inject(ArtifactReader) private readonly reader: ArtifactReader,
     @Inject(BaselineConformance) private readonly conformance: BaselineConformance,
     @Inject(ADR_REPOSITORY) private readonly adrs: AdrRepository,
-    @Inject(Database) private readonly db: Database,
   ) {}
 
   /** 근거(FR-006): 원칙 버전 인용 또는 기준선 항목 인용. 새로 고르는 근거는 현재 승인된 활성 버전이어야 한다. */
@@ -62,11 +59,8 @@ export class AdrReferences {
     codes: readonly string[],
   ): Promise<void> {
     const unique = [...new Set(codes.map((c) => c.trim()))]
-    const existing = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: version.id, relation: 'supersedes' },
-      select: { toVersionNo: true, to: { select: { code: true } } },
-    })
-    const kept = new Map(existing.map((r) => [r.to.code, formatCitation(r.to.code, r.toVersionNo)]))
+    const existing = await this.reader.outgoing(version.id, 'supersedes')
+    const kept = new Map(existing.map((r) => [r.toCode, formatCitation(r.toCode, r.toVersionNo)]))
     const fresh = await Promise.all(
       unique.filter((c) => !kept.has(c)).map((c) => this.supersedeTarget(actor, c)),
     )
@@ -85,13 +79,9 @@ export class AdrReferences {
 
   /** 대체 사슬: ADR 코드 → 그 ADR(어느 버전이든)이 대체 대상으로 가리킨 ADR 코드들 */
   async supersedeChain(): Promise<Map<string, string[]>> {
-    const rows = await this.db.client.artifactReference.findMany({
-      where: { relation: 'supersedes', to: { type: 'ADR' } },
-      select: { to: { select: { code: true } }, from: { select: { artifact: { select: { code: true } } } } },
-    })
     const chain = new Map<string, string[]>()
-    for (const r of rows)
-      chain.set(r.from.artifact.code, [...(chain.get(r.from.artifact.code) ?? []), r.to.code])
+    for (const r of await this.reader.edges('supersedes', 'ADR'))
+      chain.set(r.fromCode, [...(chain.get(r.fromCode) ?? []), r.toCode])
     return chain
   }
 
@@ -109,13 +99,10 @@ export class AdrReferences {
 
   /** 근거 인용 목록: 버전 인용 + 항목 인용(`… #n`) */
   async groundCitations(versionId: string): Promise<string[]> {
-    const refs = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: versionId, relation: 'grounds' },
-      select: REFERENCE_SELECT,
-    })
+    const refs = await this.reader.outgoing(versionId, 'grounds')
     const items = await this.adrs.groundItems([versionId])
     return refs.flatMap((r) => {
-      const citation = formatCitation(r.to.code, r.toVersionNo)
+      const citation = formatCitation(r.toCode, r.toVersionNo)
       return [citation, ...items.filter((i) => i.referenceId === r.id).map((i) => `${citation} #${i.itemNo}`)]
     })
   }
@@ -177,11 +164,8 @@ export class AdrReferences {
   private async copyGroundItems(fromVersionId: string, draftId: string): Promise<void> {
     const fromItems = await this.adrs.groundItems([fromVersionId])
     if (fromItems.length === 0) return
-    const fromRefs = await this.db.client.artifactReference.findMany({
-      where: { id: { in: fromItems.map((i) => i.referenceId) } },
-      select: REFERENCE_SELECT,
-    })
-    const citationOf = new Map(fromRefs.map((r) => [r.id, formatCitation(r.to.code, r.toVersionNo)]))
+    const fromRefs = await this.reader.referencesByIds(fromItems.map((i) => i.referenceId))
+    const citationOf = new Map(fromRefs.map((r) => [r.id, formatCitation(r.toCode, r.toVersionNo)]))
     const refOf = await this.referenceIds(draftId)
     await this.adrs.replaceGroundItems(
       draftId,
@@ -194,20 +178,13 @@ export class AdrReferences {
 
   /** 버전의 근거 참조: 인용 → 참조 ID */
   private async referenceIds(versionId: string): Promise<Map<string, string>> {
-    const refs = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: versionId, relation: 'grounds' },
-      select: REFERENCE_SELECT,
-    })
-    return new Map(refs.map((r) => [formatCitation(r.to.code, r.toVersionNo), r.id]))
+    const refs = await this.reader.outgoing(versionId, 'grounds')
+    return new Map(refs.map((r) => [formatCitation(r.toCode, r.toVersionNo), r.id]))
   }
 
   private async citationsOf(versionId: string, relation: Relation): Promise<string[]> {
-    const rows = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: versionId, relation },
-      select: { toVersionNo: true, to: { select: { code: true } } },
-      orderBy: { createdAt: 'asc' },
-    })
-    return rows.map((r) => formatCitation(r.to.code, r.toVersionNo))
+    const rows = await this.reader.outgoing(versionId, relation)
+    return rows.map((r) => formatCitation(r.toCode, r.toVersionNo))
   }
 }
 

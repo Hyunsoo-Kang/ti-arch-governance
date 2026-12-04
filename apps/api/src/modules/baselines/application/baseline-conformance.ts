@@ -111,12 +111,9 @@ export class BaselineConformance {
     const version = versions.find((v) => v.versionNo === versionNo)
     if (artifact.snapshot.type !== 'BSL' || !version?.approvedAt) return []
     const body = parseBody(version.body)
-    const baseRef = await this.db.client.artifactReference.findFirst({
-      where: { fromVersionId: version.id, relation: 'extends' },
-      select: { toVersionNo: true, to: { select: { code: true } } },
-    })
+    const baseRef = (await this.reader.outgoing(version.id, 'extends'))[0] ?? null
     const base = baseRef
-      ? (await this.reader.unchecked(baseRef.to.code)).versions.find(
+      ? (await this.reader.unchecked(baseRef.toCode)).versions.find(
           (v) => v.versionNo === baseRef.toVersionNo,
         )
       : undefined
@@ -128,7 +125,7 @@ export class BaselineConformance {
     return effectiveItems(baseItems, body.items, resolve).map(({ item, origin }) => {
       const holder =
         origin === 'inherited' && baseRef
-          ? { code: baseRef.to.code, versionNo: baseRef.toVersionNo }
+          ? { code: baseRef.toCode, versionNo: baseRef.toVersionNo }
           : { code, versionNo }
       const tech = techs.get(item.technologyId)
       return {
@@ -161,11 +158,11 @@ export class BaselineConformance {
       select: { code: true },
     })
     const approved = await this.reader.approvedUnchecked(rows.map((r) => r.code))
-    const bases = await this.db.client.artifactReference.findMany({
-      where: { relation: 'extends', fromVersionId: { in: approved.map((a) => a.approved.id) } },
-      select: { fromVersionId: true, to: { select: { code: true } } },
-    })
-    const baseOf = new Map(bases.map((b) => [b.fromVersionId, b.to.code]))
+    const bases = await this.reader.outgoing(
+      approved.map((a) => a.approved.id),
+      'extends',
+    )
+    const baseOf = new Map(bases.map((b) => [b.fromVersionId, b.toCode]))
     return approved.map(({ artifact, approved: version }) => {
       const body = parseBody(version.body)
       return {

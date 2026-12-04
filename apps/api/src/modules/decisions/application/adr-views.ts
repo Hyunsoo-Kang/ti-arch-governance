@@ -188,41 +188,30 @@ export class AdrViews {
 
   /** 근거(원칙 버전·기준선 항목)와 대상의 현재 상태 */
   async grounds(versionId: string): Promise<GroundView[]> {
-    const refs = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: versionId, relation: 'grounds' },
-      select: { id: true, toVersionNo: true, to: { select: { code: true } } },
-      orderBy: { createdAt: 'asc' },
-    })
+    const refs = await this.reader.outgoing(versionId, 'grounds')
     const items = await this.adrs.groundItems([versionId])
     const result: GroundView[] = []
     for (const ref of refs) {
       const own = items.filter((i) => i.referenceId === ref.id).map((i) => i.itemNo)
-      result.push(...(await this.groundViews(ref.to.code, ref.toVersionNo, own)))
+      result.push(...(await this.groundViews(ref.toCode, ref.toVersionNo, own)))
     }
     return result
   }
 
   /** 대체할 ADR과 그 현재 상태(승인 상태가 아니면 사전 검사가 막음) */
   async supersedes(versionId: string): Promise<SupersedeView[]> {
-    const refs = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: versionId, relation: 'supersedes' },
-      select: {
-        toVersionNo: true,
-        to: { select: { id: true, code: true, lifecycle: true, approvedVersionNo: true } },
-      },
-      orderBy: { createdAt: 'asc' },
-    })
-    const rows = await this.adrs.adrs(refs.map((r) => r.to.id))
+    const refs = await this.reader.outgoing(versionId, 'supersedes')
+    const rows = await this.adrs.adrs(refs.map((r) => r.toArtifactId))
     return Promise.all(
       refs.map(async (r) => {
-        const { versions } = await this.reader.unchecked(r.to.code)
+        const { versions } = await this.reader.unchecked(r.toCode)
         const pinned = versions.find((v) => v.versionNo === r.toVersionNo)
-        const superseded = isSuperseded(rows.get(r.to.id))
+        const superseded = isSuperseded(rows.get(r.toArtifactId))
         return {
-          code: r.to.code,
+          code: r.toCode,
           versionNo: r.toVersionNo,
           title: pinned?.title ?? '',
-          status: supersedeStatusOf(superseded, r.to),
+          status: supersedeStatusOf(superseded, r.target),
         }
       }),
     )
