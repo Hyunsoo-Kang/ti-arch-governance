@@ -11,6 +11,8 @@ import { scopeLabelOf } from '@/shared/lib/divisions'
 import { isActionable } from '@/features/principles/principle-sections'
 import { DeprecateDialog, ReviseButton } from '@/shared/review/lifecycle-actions'
 import { MetadataEditor } from '@/shared/review/metadata-editor'
+import { SupersededVersionNotice } from '@/shared/review/record-panels'
+import { newerApprovedVersionNo } from '@/shared/review/record-view'
 import { RequestReviewButton } from '@/shared/review/request-review-button'
 import { ReviewPanel } from '@/shared/review/review-panel'
 import { serverApi } from '@/shared/lib/api/server'
@@ -55,9 +57,7 @@ export default async function PrinciplePage({
   if (!version) notFound()
   const divisionNames = Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name]))
   const scopeLabel = scopeLabelOf(version.scope, divisionNames, t('editor.scope.common'))
-  const latestApproved = version.latestApprovedVersionNo
-  const stale =
-    latestApproved !== null && version.versionNo !== latestApproved && version.status === 'superseded'
+  const latestApproved = newerApprovedVersionNo(version)
 
   return (
     <main>
@@ -85,7 +85,7 @@ export default async function PrinciplePage({
               </Button>
             ) : null}
             {version.permissions.revise ? (
-              <ReviseButton code={code} className={`h-10 ${heroButtonClass}`} />
+              <ReviseButton area="principles" code={code} className={`h-10 ${heroButtonClass}`} />
             ) : null}
             {version.permissions.edit ? (
               <Button asChild className="rounded-full">
@@ -97,6 +97,7 @@ export default async function PrinciplePage({
             ) : null}
             {version.permissions.requestReview ? (
               <RequestReviewButton
+                area="principles"
                 version={version}
                 divisionNames={divisionNames}
                 className="h-10 rounded-full"
@@ -113,19 +114,12 @@ export default async function PrinciplePage({
               <StatusBadge status={version.status} />
               {version.needsReview ? <NeedsReviewBadge /> : null}
             </div>
-            {stale ? (
-              <p
-                role="status"
-                className="rounded-xl border border-st-needs/40 bg-st-needs/8 px-4 py-2.5 text-sm"
-              >
-                {t('detail.superseded')}{' '}
-                <Link
-                  href={routes.principles.detail(code)}
-                  className="font-bold text-link underline-offset-4 hover:underline"
-                >
-                  {t('detail.latest', { versionNo: latestApproved })}
-                </Link>
-              </p>
+            {latestApproved !== null ? (
+              <SupersededVersionNotice
+                message={t('detail.superseded')}
+                latestLabel={t('detail.latest', { versionNo: latestApproved })}
+                latestHref={routes.principles.detail(code)}
+              />
             ) : null}
             {detail.lifecycle === 'deprecated' ? (
               <p role="status" className="rounded-xl border bg-surface px-4 py-2.5 text-sm text-muted">
@@ -194,7 +188,7 @@ export default async function PrinciplePage({
         </article>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
-          <ReviewPanel version={version} divisionNames={divisionNames} />
+          <ReviewPanel area="principles" version={version} divisionNames={divisionNames} />
           <GroundJudgmentsPanel code={code} />
           <section
             aria-labelledby="meta-title"
@@ -206,7 +200,7 @@ export default async function PrinciplePage({
             <MetadataEditor detail={detail} editable={version.permissions.metadata} />
             {version.permissions.deprecate && version.versionNo === detail.current.versionNo ? (
               <div className="border-t pt-3">
-                <DeprecateDialog version={version} approved={version.status === 'approved'} />
+                <DeprecateDialog area="principles" version={version} />
               </div>
             ) : null}
             <p className="text-xs text-muted">

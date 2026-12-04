@@ -81,11 +81,11 @@ function ReviewerRow({
 }
 
 export function ReviewPanel({
-  area = 'principles',
+  area,
   version,
   divisionNames,
 }: {
-  area?: ReviewArea
+  area: ReviewArea
   version: Version
   divisionNames: Record<string, string>
 }) {

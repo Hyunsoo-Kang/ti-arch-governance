@@ -24,7 +24,7 @@ function scopeCodes(version: Pick<Version, 'scope'>): string[] {
 }
 
 export function ReviewerPicker<V extends Version>({
-  area = 'principles',
+  area,
   version,
   divisionNames,
   mode,
@@ -35,7 +35,7 @@ export function ReviewerPicker<V extends Version>({
   exception,
   onInvalid,
 }: {
-  area?: ReviewArea
+  area: ReviewArea
   /** 검토 요청이 본문 필수 항목 누락으로 막혔을 때(편집기가 그 구역을 표시한다) */
   onInvalid?: ((errors: { field: string; message: string }[]) => void) | undefined
   /** ADR: 기준선과 어긋난 항목. 있으면 예외 사유와 그 기준선 쪽 검토자가 필요하다 */
