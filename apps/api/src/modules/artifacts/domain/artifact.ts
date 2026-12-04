@@ -3,7 +3,13 @@ import { uuid7 } from '../../../shared/ids/uuid7.js'
 import type { ArchitectArea, ArtifactType, DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ensureNoStaleReferences, type ReferenceTarget } from './reference.js'
-import { APPROVING_STATUSES, isOpen, SYSTEM_STATUSES, type VersionStatus } from './version-status.js'
+import {
+  APPROVING_STATUSES,
+  canTransition,
+  isOpen,
+  SYSTEM_STATUSES,
+  type VersionStatus,
+} from './version-status.js'
 
 const SUMMARY_MAX = 1000
 
@@ -234,6 +240,8 @@ export class Artifact {
     if (SYSTEM_STATUSES.includes(version.status) || version.approvedAt)
       throw new DomainError('conflict', '승인·대체·폐기된 버전의 상태는 바꿀 수 없음')
     if (version.status === to) throw new DomainError('conflict', '이미 같은 상태')
+    if (!canTransition(version.status, to))
+      throw new DomainError('conflict', `${version.status} → ${to}로 바꿀 수 없음`)
     const approving = APPROVING_STATUSES.includes(to)
     if (approving) ensureNoStaleReferences(context.references)
 

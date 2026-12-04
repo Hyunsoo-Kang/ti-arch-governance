@@ -76,8 +76,7 @@ export class BaselinesModule implements OnModuleInit {
     })
     // 기준선 모듈이 만든 실제 기준선(baseline@1)만 영역 화면을 거치게 한다(T013).
     this.rules.register('BSL', (ctx) => {
-      if (ctx.bodySchema === BASELINE_SCHEMA)
-        checkReviewedTransition(ctx.from, ctx.to, isInsideArea('BSL'), '기준선')
+      if (ctx.bodySchema === BASELINE_SCHEMA) checkReviewedTransition(isInsideArea('BSL'), '기준선')
     })
     this.comments.register('BSL', {
       canWrite: (subject, { resource }) =>

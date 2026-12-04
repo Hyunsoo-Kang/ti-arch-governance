@@ -105,7 +105,7 @@ export class DecisionsModule implements OnModuleInit {
     })
     // ADR 모듈이 만든 ADR(adr@1)만 영역 화면(검토 공통 흐름)을 거치게 한다
     this.rules.register('ADR', (ctx) => {
-      if (ctx.bodySchema === ADR_SCHEMA) checkReviewedTransition(ctx.from, ctx.to, isInsideArea('ADR'), 'ADR')
+      if (ctx.bodySchema === ADR_SCHEMA) checkReviewedTransition(isInsideArea('ADR'), 'ADR')
     })
     // 댓글: 지정 검토자, 그 ADR의 주 영역·범위 아키텍트, 작성자(제안자 포함)
     this.comments.register('ADR', {
