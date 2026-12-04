@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { isoDay, kstDayEnd } from '../../../shared/time/date.js'
+import { isoDay, kstDayEnd, kstToday } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactReader, userRef } from '../../artifacts/index.js'
 import { InboxService } from '../../inbox/index.js'
@@ -280,7 +280,8 @@ export class FindingsService {
         })
       ).map((u) => [u.id, { id: u.id, name: u.name, active: u.status === 'active' }]),
     )
-    const today = new Date(new Date().toISOString().slice(0, 10))
+    // 기한은 KST 날짜다(00~09시 KST에 UTC 날짜를 쓰면 하루 늦게 초과로 바뀐다)
+    const today = new Date(`${kstToday()}T00:00:00.000Z`)
     return Promise.all(
       rows.map(async (r) => ({
         no: r.no,

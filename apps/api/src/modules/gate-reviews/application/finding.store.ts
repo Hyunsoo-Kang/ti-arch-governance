@@ -38,6 +38,8 @@ export interface FindingStore {
   list(reviewId: string): Promise<FindingRow[]>
   get(reviewId: string, no: number): Promise<FindingRow | null>
   create(input: Omit<FindingRow, 'id' | 'status' | 'remindedAt' | 'createdAt'>): Promise<FindingRow>
+  /** 기한 알림 선점 — 아직 안 알린 행만 표시하고, 표시했으면 true(겹친 실행·재시도에서 한 번만 알림) */
+  claimReminder(id: string, at: Date): Promise<boolean>
   update(
     id: string,
     patch: Partial<

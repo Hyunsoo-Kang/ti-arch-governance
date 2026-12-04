@@ -73,9 +73,23 @@ export class PrismaFindingStore implements FindingStore {
     return rows.map((r) => ({ ...r, evidence: linkSchema.array().parse(r.evidence) }))
   }
 
+  async claimReminder(id: string, at: Date): Promise<boolean> {
+    const { count } = await this.db.client.reviewFinding.updateMany({
+      where: { id, remindedAt: null },
+      data: { remindedAt: at },
+    })
+    return count === 1
+  }
+
   async dueSoon(until: Date): Promise<(FindingRow & { code: string })[]> {
     const rows = await this.db.client.reviewFinding.findMany({
-      where: { status: { in: ['open', 'resolved'] }, remindedAt: null, dueOn: { not: null, lte: until } },
+      where: {
+        status: { in: ['open', 'resolved'] },
+        remindedAt: null,
+        dueOn: { not: null, lte: until },
+        // 폐기된 리뷰의 지적사항은 알리지 않는다
+        review: { discardedAt: null, artifact: { lifecycle: 'active' } },
+      },
       select: { ...select, review: { select: { artifact: { select: { code: true } } } } },
     })
     return rows.map(({ review, ...r }) => ({ ...toRow(r), code: review.artifact.code }))
