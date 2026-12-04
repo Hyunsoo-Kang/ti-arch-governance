@@ -1,13 +1,19 @@
-# 빠른 검사(약 3분): push·PR마다. 브라우저 E2E는 e2e.yml(PR·수동·매일 밤)
+# 빠른 검사(약 3분): 모든 브랜치 push마다(NNN-slug 기능 브랜치 포함). 브라우저 E2E는 e2e.yml(PR·수동·매일 밤)
+# 같은 저장소 브랜치의 PR은 push 실행 결과가 같은 커밋에 붙으므로 다시 돌리지 않는다(포크 PR만 pull_request로)
 name: ci
 
 on:
-  pull_request:
   push:
-    branches: [main]
+    branches: ['**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://app_rw:app_rw@localhost:5432/tig
@@ -35,6 +41,8 @@ jobs:
           --health-cmd "pg_isready -U owner" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # 마이그레이션 규칙이 origin/main과 비교한다
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -48,6 +56,8 @@ jobs:
       - run: pnpm test
       - name: openapi diff
         run: pnpm openapi:check
+      - name: migration rules
+        run: node scripts/check-migrations.mjs
       - name: migration drift
         run: |
           pnpm --filter api prisma migrate deploy

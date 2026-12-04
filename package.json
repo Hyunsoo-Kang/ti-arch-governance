@@ -15,7 +15,8 @@
     "test": "pnpm -r test",
     "test:int": "pnpm --filter api test:int",
     "test:e2e": "pnpm --filter web test:e2e",
-    "openapi:check": "pnpm --filter api openapi:check"
+    "openapi:check": "pnpm --filter api openapi:check",
+    "migrations:check": "node scripts/check-migrations.mjs"
   },
   "devDependencies": {
     "prettier": "3.10.1",
