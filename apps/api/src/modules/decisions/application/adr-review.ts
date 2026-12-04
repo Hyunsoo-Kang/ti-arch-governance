@@ -16,7 +16,7 @@ import {
   type StoredConflict,
 } from '../domain/adr-body.js'
 import { ADR_REPOSITORY, type AdrRepository } from './adr.repository.js'
-import { requirementLabel } from '../domain/requirement-label.js'
+import { baselineRequirement } from '../domain/requirement-label.js'
 import { AdrViews } from './adr-views.js'
 import { AdrLoader } from './adr-loader.js'
 import { ADR_WORK } from './adr-work-kinds.js'
@@ -182,8 +182,7 @@ export class AdrReview implements OnModuleInit {
     const conflicts = await this.conflictsOf(parseBody(version.body))
     const byBaseline = new Map(conflicts.map((c) => [c.baseline.code, c.baseline]))
     return [...byBaseline.values()].map((b) => ({
-      key: b.code,
-      label: `${b.code} — ${requirementLabel(b.area, b.scope)}`,
+      ...baselineRequirement(b),
       area: b.area,
       divisions: b.scope,
     }))

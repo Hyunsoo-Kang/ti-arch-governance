@@ -111,6 +111,7 @@ export function AdrEditor({
                 citation: c.citation,
                 technology: c.technology.name,
                 requirement: c.requirement,
+                requirementKey: c.requirementKey,
               }))}
               beforeOpen={flush}
               onDone={() => router.push(routes.adrs.detail(version.code, version.versionNo))}

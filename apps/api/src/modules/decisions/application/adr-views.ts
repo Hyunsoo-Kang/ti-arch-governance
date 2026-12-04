@@ -28,7 +28,7 @@ import {
 import { SystemService, TechnologyService } from '../../taxonomy/index.js'
 import { type AdrBody, parseBody, scopeDivisions } from '../domain/adr-body.js'
 import { type AdrProblem } from '../domain/readiness.js'
-import { requirementLabel } from '../domain/requirement-label.js'
+import { baselineRequirement, requirementLabel } from '../domain/requirement-label.js'
 import { canEditAdr, isAdrArchitect, isProposer } from './adr-access.js'
 import { type AdrArtifact, AdrLoader, type AdrVersion } from './adr-loader.js'
 import type {
@@ -182,6 +182,7 @@ export class AdrViews {
       versionLabel: c.versionLabel,
       division: c.division,
       requirement: requirementLabel(c.baseline.area, c.baseline.scope),
+      requirementKey: baselineRequirement(c.baseline).key,
     }))
   }
 

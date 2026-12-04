@@ -57,7 +57,7 @@ export class ReviewerCandidates {
         ...a,
         meets: requirements
           .filter((_, i) => members[i]?.some((m) => m.userId === a.userId))
-          .map((r) => r.label),
+          .map((r) => r.key),
       }))
   }
 

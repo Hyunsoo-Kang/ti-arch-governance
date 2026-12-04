@@ -78,6 +78,8 @@ export class AdrConflictDto {
   @ApiProperty() versionLabel: string
   @ApiProperty({ enum: DIVISION_CODES, enumName: 'DivisionCode' }) division: string
   @ApiProperty({ example: 'TA · 금융 아키텍트' }) requirement: string
+  @ApiProperty({ example: 'BSL-TA-0003', description: '검토자 요건 키. 후보의 meets와 같은 값으로 맞춘다' })
+  requirementKey: string
 }
 
 export class AdrProblemDto {

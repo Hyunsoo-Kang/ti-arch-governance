@@ -313,7 +313,7 @@ describe('ADR 관리 (004)', () => {
       const candidates = (await call('get', `/adrs/${code}/versions/1/reviewer-candidates`, aa).expect(200))
         .body as { userId: string; meets: string[] }[]
       expect(candidates.map((c) => c.userId).sort()).toEqual([aa2.id, ta.id, ta2.id].sort())
-      expect(candidates.find((c) => c.userId === ta.id)?.meets).toEqual([`${bsl} — TA · 금융 아키텍트`])
+      expect(candidates.find((c) => c.userId === ta.id)?.meets).toEqual([bsl])
       expect(candidates.find((c) => c.userId === aa2.id)?.meets).toEqual([])
 
       const noReason = await call('post', `/adrs/${code}/versions/1/review-request`, aa)

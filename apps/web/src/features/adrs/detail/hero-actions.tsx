@@ -70,6 +70,7 @@ export function AdrHeroActions({
             citation: c.citation,
             technology: c.technology.name,
             requirement: c.requirement,
+            requirementKey: c.requirementKey,
           }))}
         />
       ) : null}

@@ -998,7 +998,8 @@
       "field": {
         "statement": {
           "label": "원칙 서술",
-          "hint": "무엇을 해야 하는지 한두 문장으로 씁니다"
+          "hint": "무엇을 해야 하는지 한두 문장으로 씁니다",
+          "label_principle_2": "원칙"
         },
         "rationale": {
           "label": "근거",
