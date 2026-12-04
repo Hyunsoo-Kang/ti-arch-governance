@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { FileSpreadsheet, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { AdrList } from '@/features/adrs/adr-list'
@@ -28,7 +28,15 @@ export default async function AdrsPage({
         title={t('title')}
         lead={t('lead')}
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {canCreate ? (
+              <Button asChild variant="outline" className="rounded-full text-foreground">
+                <Link href="/adrs/import">
+                  <FileSpreadsheet aria-hidden className="size-4" />
+                  {t('import')}
+                </Link>
+              </Button>
+            ) : null}
             {canCreate ? (
               <Button asChild className="rounded-full">
                 <Link href={routes.adrs.create()}>

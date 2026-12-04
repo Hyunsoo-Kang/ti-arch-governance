@@ -1,11 +1,13 @@
 import { createHmac } from 'node:crypto'
+import { createReadStream } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { Inject, Injectable } from '@nestjs/common'
-import { APP_CONFIG } from '../../../shared/config/config.module.js'
-import { sameSecret } from '../../../shared/crypto/same-secret.js'
-import type { AppConfig } from '../../../shared/config/config.schema.js'
-import type { ObjectStorage } from '../application/ports.js'
+import { APP_CONFIG } from '../config/config.module.js'
+import type { AppConfig } from '../config/config.schema.js'
+import { sameSecret } from '../crypto/same-secret.js'
+import { DomainError } from '../errors/domain-error.js'
+import type { ObjectStorage } from './object-storage.js'
 
 const TTL_MS = 10 * 60_000
 const KEY = /^[A-Za-z0-9/_-]{1,200}$/
@@ -32,10 +34,20 @@ export class LocalStorage implements ObjectStorage {
     return Promise.resolve(this.signedUrl(key, Date.now() + 5 * 60_000))
   }
 
-  async read(key: string): Promise<Uint8Array | null> {
+  async read(key: string, maxBytes?: number): Promise<Uint8Array | null> {
     try {
-      return new Uint8Array(await readFile(this.path(key)))
-    } catch {
+      const path = this.path(key)
+      if (maxBytes === undefined) return new Uint8Array(await readFile(path))
+      const chunks: Buffer[] = []
+      let size = 0
+      for await (const chunk of createReadStream(path, { end: maxBytes }) as AsyncIterable<Buffer>) {
+        size += chunk.byteLength
+        if (size > maxBytes) throw new DomainError('validation', '저장된 파일의 크기 제한을 초과했습니다')
+        chunks.push(chunk)
+      }
+      return Buffer.concat(chunks, size)
+    } catch (error) {
+      if (maxBytes !== undefined && (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
       return null
     }
   }

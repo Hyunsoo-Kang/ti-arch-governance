@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { routes } from '@/shared/lib/routes'
 
 const SESSION_COOKIE = 'tig_session'
-const PUBLIC_PAGES = [routes.login(), routes.signup()]
+const PUBLIC_PAGES = [routes.login(), routes.signup(), '/templates/adr-import-v1.xlsx']
 
 function clientIp(request: NextRequest): string | null {
   return (

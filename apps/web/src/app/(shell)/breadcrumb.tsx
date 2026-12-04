@@ -20,7 +20,9 @@ function subpageOf(pathname: string) {
         ? 'crumb.compare'
         : last === 'graph'
           ? 'crumb.graph'
-          : 'detail'
+          : pathname === '/adrs/import'
+            ? 'crumb.import'
+            : 'detail'
 }
 
 export function Breadcrumb({ groups }: { groups: NavGroup[] }) {

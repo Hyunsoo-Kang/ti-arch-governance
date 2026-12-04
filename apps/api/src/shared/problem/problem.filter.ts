@@ -11,6 +11,7 @@ const httpStatusCodes: Record<number, ErrorCode> = {
   403: 'forbidden',
   404: 'not-found',
   409: 'conflict',
+  413: 'validation',
   429: 'rate-limited',
 }
 
