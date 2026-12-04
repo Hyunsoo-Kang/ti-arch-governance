@@ -2,6 +2,7 @@
 
 import { FileText, FolderKanban, Plus, Server, X } from 'lucide-react'
 import { useState } from 'react'
+import { toApiError } from '@/shared/lib/api/problem'
 import { cn } from '@/shared/lib/cn'
 import type { ChatLabels } from './chat-labels'
 import { MAX_CONTEXT_CHIPS } from './limits'
@@ -34,9 +35,17 @@ export function ContextChips({
       setError(t('context.max'))
       return
     }
-    const chip = await fetchContextChip({ kind: 'artifact', ref }).catch(() => null)
-    if (!chip) {
-      setError(t('context.notFound'))
+    let chip: ContextChip
+    try {
+      chip = await fetchContextChip({ kind: 'artifact', ref })
+    } catch (cause) {
+      // 없거나 볼 수 없는 것만 '찾을 수 없음' — 그 밖(서버·연결 오류)은 그 내용을 보인다
+      const failure = toApiError(cause)
+      setError(
+        failure.code === 'not-found' || failure.code === 'forbidden'
+          ? t('context.notFound')
+          : (failure.problem?.detail ?? failure.problem?.title ?? failure.code),
+      )
       return
     }
     onAdd(chip)

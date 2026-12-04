@@ -27,6 +27,10 @@ export interface LiveTurn {
   error: string | null
 }
 
+const GONE: ReadonlySet<string> = new Set(['not-found', 'forbidden', 'unauthenticated'])
+const messageOf = (failure: ReturnType<typeof toApiError>): string =>
+  failure.problem?.detail ?? failure.problem?.title ?? failure.code
+
 const fromTurn = (turn: ChatTurn): LiveTurn => ({
   key: turn.id,
   id: turn.id,
@@ -79,7 +83,14 @@ export function useChatStream() {
               polls.current.delete(id)
             }
           })
-          .catch(() => undefined)
+          .catch((error: unknown) => {
+            // 사라졌거나 볼 수 없는 답변은 다시 물어도 같다 — 멈추고 실패로 보인다. 그 밖(일시 오류)은 다음 주기에 다시 묻는다
+            const failure = toApiError(error)
+            if (!GONE.has(failure.code)) return
+            clearInterval(timer)
+            polls.current.delete(id)
+            patch(key, (t) => ({ ...t, status: 'failed', error: messageOf(failure) }))
+          })
       }, POLL_MS)
       polls.current.set(id, timer)
     },
@@ -185,8 +196,14 @@ export function useChatStream() {
 
   const stop = useCallback(async () => {
     const live = turns.find((t) => t.status === 'streaming' && t.id)
-    if (live?.id) await api.POST('/api/v1/chat/turns/{id}/stop', { params: { path: { id: live.id } } })
-  }, [turns])
+    if (!live?.id) return
+    try {
+      await unwrap(api.POST('/api/v1/chat/turns/{id}/stop', { params: { path: { id: live.id } } }))
+    } catch (error) {
+      // 멈춤 요청이 실패하면 그 답변에 알린다(버튼이 아무 일도 안 한 것처럼 보이지 않게)
+      patch(live.key, (t) => ({ ...t, error: messageOf(toApiError(error)) }))
+    }
+  }, [patch, turns])
 
   const open = useCallback(
     async (id: string) => {

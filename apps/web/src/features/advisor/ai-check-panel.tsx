@@ -6,6 +6,7 @@ import { Check, Plus, ScanSearch, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
+import { ApiError } from '@/shared/lib/api/problem'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
@@ -77,8 +78,12 @@ export function AiCheckPanel({ target, editable, addGround }: AiCheckContext) {
         )
         await client.invalidateQueries({ queryKey: advisorKeys.request(shownId) })
         return
-      } catch {
-        // 편집기 자동 저장 전이면 서버가 거부한다
+      } catch (cause) {
+        // 편집기 자동 저장 전이면 서버가 검증 오류(초안에 그 근거가 없음)로 거부한다 — 그때만 다시 시도한다
+        if (!(cause instanceof ApiError && cause.code === 'validation')) {
+          setError(problem(cause))
+          return
+        }
       }
     }
     setError(t('notSaved'))
