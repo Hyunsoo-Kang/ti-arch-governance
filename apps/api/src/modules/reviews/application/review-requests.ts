@@ -131,7 +131,7 @@ export class ReviewRequests {
       })
       const approved = artifact.approved
       if (!approved) {
-        await this.kernel.deprecate(actor, code, reason, input.replacementCode ?? null)
+        await this.support.deprecate(profile, actor, artifact, reason, input.replacementCode ?? null)
         await profile.afterDeprecated(artifact.snapshot.id, replacementId)
         return 'deprecated'
       }

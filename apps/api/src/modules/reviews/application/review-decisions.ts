@@ -235,8 +235,8 @@ export class ReviewDecisions {
     const replacementCode = request.replacementArtifactId
       ? await this.reader.codeOf(request.replacementArtifactId)
       : null
-    await this.kernel.deprecate(actor, code, request.reason ?? '', replacementCode)
     const { artifact } = await this.reader.unchecked(code)
+    await this.support.deprecate(profile, actor, artifact, request.reason ?? '', replacementCode)
     await profile.afterDeprecated(artifact.snapshot.id, request.replacementArtifactId)
     await this.inbox.notify({
       recipientId: request.requestedBy,

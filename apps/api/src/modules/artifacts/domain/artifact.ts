@@ -295,6 +295,12 @@ export class Artifact {
       this.mutable(approved.versionNo).status = 'deprecated'
       this.touch(approved.versionNo)
     }
+    // 검토 중이던 초안은 검토가 철회된 것이다(검토 요청은 reviews가 같은 트랜잭션에서 닫는다)
+    const latest = this.latest
+    if (latest.status === 'in_review' && latest.versionNo !== approved?.versionNo) {
+      this.mutable(latest.versionNo).status = 'draft'
+      this.touch(latest.versionNo)
+    }
     this.events.push({
       type: 'ArtifactDeprecated',
       artifactId: this.state.id,

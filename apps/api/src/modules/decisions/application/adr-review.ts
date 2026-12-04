@@ -220,7 +220,7 @@ export class AdrReview implements OnModuleInit {
     if (approved)
       for (const target of await this.views.supersedes(approved.id)) {
         const loaded = await this.reader.unchecked(target.code)
-        await this.kernel.deprecate(steward, target.code, `${code}로 대체됨`, code)
+        await this.workflow.deprecate('ADR', steward, target.code, `${code}로 대체됨`, code)
         await this.adrs.setSupersededBy(loaded.artifact.snapshot.id, artifactId)
         await this.inbox.notify({
           recipientId: loaded.artifact.snapshot.ownerId,

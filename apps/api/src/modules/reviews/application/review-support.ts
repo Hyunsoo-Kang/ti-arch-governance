@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, ArtifactType, Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { ArtifactReader, formatCitation } from '../../artifacts/index.js'
+import { ArtifactKernel, ArtifactReader, formatCitation } from '../../artifacts/index.js'
 import { InboxService } from '../../inbox/index.js'
 import { ArchitectDirectory } from '../../users/index.js'
 import { type ReviewerRequirement, unmetRequirements } from '../domain/reviewer-requirements.js'
@@ -39,7 +39,26 @@ export class ReviewSupport {
     @Inject(REVIEW_REPOSITORY) private readonly reviews: ReviewRepository,
     @Inject(InboxService) private readonly inbox: InboxService,
     @Inject(Database) private readonly db: Database,
+    @Inject(ArtifactKernel) private readonly kernel: ArtifactKernel,
   ) {}
+
+  /**
+   * 폐기는 여기 한 곳으로 한다. 폐기된 산출물엔 결정·철회가 막히므로, 다른 버전에 열린 검토 요청이
+   * 남으면 영영 닫을 수 없다 — 모든 버전의 열린 요청을 철회로 닫고 검토·결재 차례 할 일을 정리한 뒤 폐기한다.
+   */
+  async deprecate(
+    profile: ReviewProfile,
+    actor: Subject,
+    artifact: Artifact,
+    reason: string,
+    replacementCode: string | null,
+  ): Promise<void> {
+    const now = new Date()
+    for (const request of await this.reviews.requests(artifact.versions.map((v) => v.id)))
+      if (request.status === 'open') await this.reviews.closeRequest(request.id, 'withdrawn', now)
+    await this.completeFor([profile.kinds.review, turnKind(profile)], artifact.snapshot.id)
+    await this.kernel.deprecate(actor, artifact.snapshot.code, reason, replacementCode)
+  }
 
   profileOf(type: ArtifactType): ReviewProfile {
     return this.profiles.get(type)
