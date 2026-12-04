@@ -1,20 +1,54 @@
-# 브라우저 E2E(파일 단위 5개 샤드 병렬, 약 10분): main 대상 PR(병합 전 게이트), 수동 실행, 매일 밤. 빠른 검사는 ci.yml
+# 브라우저 E2E. 빠른 검사는 ci.yml
+# - main 대상 PR: 바뀐 영역의 spec만(scripts/e2e-plan.mjs). 웹 공통·커널·설정이 바뀌면 전부, 화면에 닿지 않으면 생략
+# - main push(병합 뒤)·매일 밤·수동 실행: 전부
+# spec 파일을 지난 실행 시간으로 샤드에 고르게 나눈다(LPT). 새 spec·시간이 크게 바뀌면 e2e-plan.mjs의 SECONDS를 고친다
 name: e2e
 
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '0 18 * * *' # 매일 03:00 KST
 
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: plan
+        env:
+          FULL: ${{ github.event_name != 'pull_request' }}
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          if [ "$FULL" = true ]; then out=$(node scripts/e2e-plan.mjs --full); else out=$(node scripts/e2e-plan.mjs --base "$BASE"); fi
+          echo "$out"
+          echo "run=$(jq -r .run <<< "$out")" >> "$GITHUB_OUTPUT"
+          # 빈 matrix는 워크플로 오류라 생략할 때도 자리 하나를 둔다(e2e 작업은 run=false로 건너뜀)
+          echo "matrix=$(jq -c '.matrix | if length == 0 then [{"shard": 0, "specs": ""}] else . end' <<< "$out")" >> "$GITHUB_OUTPUT"
+          echo "### E2E 계획" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.reason, (.matrix[] | "- 샤드 \(.shard) (~\(.seconds)초): \(.specs)")' <<< "$out" >> "$GITHUB_STEP_SUMMARY"
+
   e2e:
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    name: e2e (${{ matrix.shard }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       DATABASE_URL: postgresql://app_rw:app_rw@localhost:5432/tig
       MIGRATION_DATABASE_URL: postgresql://owner:owner@localhost:5432/tig
@@ -52,8 +86,22 @@ jobs:
         run: |
           pnpm --filter api prisma migrate deploy
           pnpm --filter api prisma db seed
-      - run: pnpm --filter web exec playwright install --with-deps chromium
-      - run: pnpm test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      # 브라우저는 캐시하고, 시스템 라이브러리(apt, 느릴 때 15분 넘게 걸림)는 러너 이미지에 없을 때만 설치한다
+      - id: pw
+        run: echo "version=$(node -p "require('./apps/web/package.json').devDependencies['@playwright/test']")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: playwright chromium
+        working-directory: apps/web
+        run: |
+          pnpm exec playwright install chromium
+          if ! node -e "require('@playwright/test').chromium.launch().then((b) => b.close())"; then
+            echo "러너에 브라우저 라이브러리가 없어 설치합니다"
+            pnpm exec playwright install-deps chromium
+          fi
+      - run: pnpm test:e2e ${{ matrix.specs }}
       # 재시도로 통과한 시험의 첫 실패 추적도 남긴다
       - if: always()
         uses: actions/upload-artifact@v7
