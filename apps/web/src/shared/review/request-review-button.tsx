@@ -23,7 +23,7 @@ export function RequestReviewButton<V extends ReviewableVersion>({
   exception?: BaselineConflict[]
   version: V
   divisionNames: Record<string, string>
-  beforeOpen?: () => Promise<unknown>
+  beforeOpen?: () => Promise<boolean>
   onDone?: (next: V) => void
   className?: string
 }) {

@@ -22,29 +22,37 @@ export function useAutosave<T>({
   const latest = useRef(value)
   const saved = useRef(JSON.stringify(value))
   const timer = useRef<number | null>(null)
-  const running = useRef<Promise<void> | null>(null)
+  const running = useRef<Promise<boolean> | null>(null)
 
-  const flush = useCallback(async () => {
+  /**
+   * 지금 값을 저장한다. 저장됐거나 저장할 것이 없으면 true, 저장이 실패하거나 충돌하면 false —
+   * 검토 요청·제출 같은 다음 단계는 false면 멈춘다(화면과 다른 서버 사본으로 진행하지 않게).
+   * 실패는 state('error'|'conflict')로도 보인다.
+   */
+  const flush = useCallback(async (): Promise<boolean> => {
     if (timer.current) window.clearTimeout(timer.current)
     timer.current = null
     const snapshot = latest.current
     const serialized = JSON.stringify(snapshot)
-    if (serialized === saved.current) return
+    if (serialized === saved.current) return true
     if (running.current) await running.current
+    if (serialized === saved.current) return true
     setState('saving')
     const job = save(snapshot)
       .then(() => {
         saved.current = serialized
         setState(JSON.stringify(latest.current) === serialized ? 'saved' : 'dirty')
+        return true
       })
       .catch((error: unknown) => {
         setState(error instanceof ApiError && error.code === 'conflict' ? 'conflict' : 'error')
+        return false
       })
       .finally(() => {
         running.current = null
       })
     running.current = job
-    await job
+    return job
   }, [save])
 
   useEffect(() => {

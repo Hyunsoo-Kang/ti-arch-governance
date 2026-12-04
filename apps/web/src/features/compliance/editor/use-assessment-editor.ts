@@ -158,7 +158,8 @@ export function useAssessmentEditor<D>({
   /** 서버가 B-n을 다시 계산해 돌려준다 */
   const changeTechnologies = useCallback(
     async (technologies: TechnologyChange) => {
-      await flush()
+      // 저장이 실패한 채로 기술 목록을 바꾸면 서버가 옛 답으로 다시 계산한다
+      if (!(await flush())) return
       try {
         const next = await send({ technologies }, etag.current)
         setDrafts((d) => {
