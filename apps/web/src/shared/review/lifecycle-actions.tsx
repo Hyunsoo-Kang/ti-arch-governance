@@ -86,7 +86,8 @@ export function DeprecateDialog({
   const candidates = useQuery({ ...reviewQueries.reviewerCandidates(area, path), enabled: open && approved })
   const ready = reason.trim().length >= REASON_MIN && (!approved || reviewers.length > 0)
 
-  async function submit() {
+  /** 성공하면 true — 길게 누르기 버튼이 완료 표시를 성공 뒤에만 띄우고, 실패면 다시 누를 수 있게 돌아간다 */
+  async function submit(): Promise<boolean> {
     setError(null)
     try {
       await reviewApi.deprecate(area, version.code, {
@@ -96,8 +97,10 @@ export function DeprecateDialog({
       })
       setOpen(false)
       router.refresh()
+      return true
     } catch (cause) {
       setError(problem(cause))
+      return false
     }
   }
 
@@ -213,7 +216,7 @@ export function DeprecateDialog({
             <HoldButton
               label={approved ? t('holdRequest') : t('holdDiscard')}
               doneLabel={t('done')}
-              onConfirm={() => void submit()}
+              onConfirm={submit}
               className="self-stretch"
             >
               {approved ? t('holdRequest') : t('holdDiscard')}

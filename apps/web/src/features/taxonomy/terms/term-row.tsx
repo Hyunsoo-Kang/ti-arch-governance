@@ -55,9 +55,13 @@ export function TermRow({
   onDelete: () => Promise<unknown>
 }) {
   const t = useTranslations('taxonomy')
-  const [renaming, setRenaming] = useState(false)
-  const [arming, setArming] = useState(false)
-  const [leaving, setLeaving] = useState(false)
+  // 한 행은 한 번에 한 모드: 보기 · 이름 바꾸기 · 삭제 누르는 중 · 삭제 중(나가는 애니메이션)
+  const [mode, setMode] = useState<'view' | 'renaming' | 'arming' | 'leaving'>('view')
+  // 삭제가 실패하면 버튼을 새로 그려 다시 누를 수 있게 한다
+  const [attempt, setAttempt] = useState(0)
+  const renaming = mode === 'renaming'
+  const arming = mode === 'arming'
+  const leaving = mode === 'leaving'
   const [draft, setDraft] = useState(term.label)
   const { icon: Icon, tone } = termMeta(term.code)
   const usage = term.usage ?? 0
@@ -74,7 +78,10 @@ export function TermRow({
       )}
       onAnimationEnd={(event) => {
         if (event.target !== event.currentTarget || !leaving) return
-        onDelete().catch(() => setLeaving(false))
+        onDelete().catch(() => {
+          setMode('view')
+          setAttempt((n) => n + 1)
+        })
       }}
     >
       <span
@@ -93,7 +100,7 @@ export function TermRow({
           onSubmit={(event) => {
             event.preventDefault()
             onRename(draft)
-            setRenaming(false)
+            setMode('view')
           }}
         >
           <SpringyInput
@@ -116,7 +123,7 @@ export function TermRow({
             type="button"
             aria-label={t('cancel')}
             onClick={() => {
-              setRenaming(false)
+              setMode('view')
               setDraft(term.label)
             }}
             className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2"
@@ -167,17 +174,18 @@ export function TermRow({
               type="button"
               aria-label={t('rename', { label: term.label })}
               title={t('renameItem')}
-              onClick={() => setRenaming(true)}
+              onClick={() => setMode('renaming')}
               className={iconButton}
             >
               <Pencil aria-hidden className="size-4" />
             </button>
             {!editable ? null : usage === 0 && !locked ? (
               <HoldIconButton
+                key={attempt}
                 label={t('holdLabel', { label: term.label })}
                 hint={t('holdDelete')}
-                onHoldChange={setArming}
-                onConfirm={() => setLeaving(true)}
+                onHoldChange={(holding) => setMode(holding ? 'arming' : 'view')}
+                onConfirm={() => setMode('leaving')}
               >
                 <Trash2 aria-hidden className="size-4" />
               </HoldIconButton>

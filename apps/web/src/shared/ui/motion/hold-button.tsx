@@ -8,23 +8,40 @@ const HOLD_MS = 1200
 const RING = 2 * Math.PI * 15
 const SPARKS = [0, 45, 90, 135, 180, 225, 270, 315]
 
-type Phase = 'idle' | 'holding' | 'done'
+/** idle → holding(누르는 중) → working(동작 중) → done(성공). 실패하면 working에서 idle로 돌아가 다시 누를 수 있다 */
+type Phase = 'idle' | 'holding' | 'working' | 'done'
 
-function useHold(onConfirm: () => void, onHoldChange?: (holding: boolean) => void) {
+/**
+ * 확인 동작. 끝까지 눌렀을 때 부른다. Promise를 돌려주면 끝날 때까지 working이고, 거부되거나 false로 끝나면
+ * 실패로 보고 idle로 돌아간다(완료 표시를 동작 전에 띄우지 않는다).
+ */
+export type HoldConfirm = () => unknown
+
+function useHold(onConfirm: HoldConfirm, onHoldChange?: (holding: boolean) => void) {
   const [phase, setPhase] = useState<Phase>('idle')
   const [nudge, setNudge] = useState(false)
   const timer = useRef<number | undefined>(undefined)
+  const mounted = useRef(true)
 
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(
+    () => () => {
+      mounted.current = false
+      window.clearTimeout(timer.current)
+    },
+    [],
+  )
 
   function start() {
     if (phase !== 'idle') return
     setPhase('holding')
     onHoldChange?.(true)
     timer.current = window.setTimeout(() => {
-      setPhase('done')
       onHoldChange?.(false)
-      onConfirm()
+      setPhase('working')
+      Promise.resolve(onConfirm()).then(
+        (result) => mounted.current && setPhase(result === false ? 'idle' : 'done'),
+        () => mounted.current && setPhase('idle'),
+      )
     }, HOLD_MS)
   }
 
@@ -68,7 +85,7 @@ export function HoldButton({
   children: ReactNode
   label: string
   doneLabel: string
-  onConfirm: () => void
+  onConfirm: HoldConfirm
   className?: string
 }) {
   const { phase, nudge, handlers } = useHold(onConfirm)
@@ -89,6 +106,7 @@ export function HoldButton({
     <button
       type="button"
       aria-label={label}
+      aria-busy={phase === 'working'}
       {...handlers}
       className={cn(
         'relative inline-flex h-8 touch-none items-center justify-center overflow-hidden rounded-full bg-danger/12 px-4 text-xs font-bold text-danger transition-transform select-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2 focus-visible:outline-none',
@@ -126,7 +144,7 @@ export function HoldIconButton({
   children: ReactNode
   label: string
   hint: string
-  onConfirm: () => void
+  onConfirm: HoldConfirm
   onHoldChange?: (holding: boolean) => void
   className?: string
 }) {
@@ -137,6 +155,7 @@ export function HoldIconButton({
       type="button"
       aria-label={label}
       title={hint}
+      aria-busy={phase === 'working'}
       {...handlers}
       className={cn(
         'group/hold relative grid size-9 shrink-0 touch-none place-items-center rounded-full text-inherit transition-[color,background-color,transform] select-none hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-danger focus-visible:outline-none',
