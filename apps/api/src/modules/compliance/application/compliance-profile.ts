@@ -7,6 +7,7 @@ import { ArtifactKernel, ArtifactReader, formatCitation, parseCitation } from '.
 import { InboxService } from '../../inbox/index.js'
 import {
   insideArea,
+  isFinalTurn,
   ReviewProfiles,
   ReviewWorkflow,
   REVIEW_REPOSITORY,
@@ -175,12 +176,8 @@ export class ComplianceReview implements OnModuleInit {
     const version = versions.find((v) => v.versionNo === versionNo)
     if (!version || artifact.snapshot.type !== 'CMP') return false
     const request = await this.reviews.openRequest(version.id)
-    const mine = request?.reviewers.find(
-      (r) => r.userId === actor.userId && !r.removedAt && r.decision === 'pending',
-    )
-    if (!request || !mine?.stage) return false
-    const max = Math.max(...request.reviewers.filter((r) => !r.removedAt).map((r) => r.stage ?? 0))
-    return mine.stage === max
+    // 차례 규칙은 reviews 커널 것 — 차례가 아니면 여기서 막혀 요청을 되돌리는 일(sendBack)이 일어나지 않는다
+    return request ? isFinalTurn(request, actor.userId) : false
   }
 
   /** 새 기준선 어긋남(재계산 결과에 없는 B-n)과 대체·폐기된 근거·증빙 */

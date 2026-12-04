@@ -11,6 +11,7 @@ export {
   type ReviewRequestRow,
 } from './application/review.repository.js'
 export { insideArea, isInsideArea } from './application/area-context.js'
+export { isFinalTurn } from './application/request-state.js'
 export { checkReviewedTransition } from './domain/reviewed-transition.js'
 export { checkReason } from './domain/review.js'
 export {

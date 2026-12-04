@@ -6,7 +6,7 @@ import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactKernel, ArtifactReader } from '../../artifacts/index.js'
 import { ReviewProfiles, ReviewWorkflow } from '../../reviews/index.js'
 import { isOpenStatus } from '../domain/finding.js'
-import { checkResult, type ReviewResult } from '../domain/result.js'
+import { checkResult, parseResult } from '../domain/result.js'
 import { parseBody } from '../domain/rev-body.js'
 import { canCreateReview, isDivisionArchitect } from './access.js'
 import { FINDING_STORE, type FindingStore } from './finding.store.js'
@@ -75,7 +75,8 @@ export class RevReview implements OnModuleInit {
         checkResult(extra, open)
       },
       afterApproved: async (_actor, code, artifactId, _area, extra) => {
-        const result = extra as ReviewResult
+        // 결과 없이 확정되는 경로(검토자 변경 뒤 settle 등)에선 결과 쌍 제약을 깨기 전에 여기서 막는다
+        const result = parseResult(extra)
         await this.store.setResult(artifactId, result, new Date())
         await this.audit.record({
           action: 'rev.result_recorded',

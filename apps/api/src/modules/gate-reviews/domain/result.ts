@@ -10,9 +10,15 @@ export type Severity = (typeof SEVERITIES)[number]
  * 마지막 단계 결과(FR-018, research R6). 조건부 통과는 열린 지적사항이 있어야 하고, 열린 높음 지적사항이 있으면 통과를
  * 고를 수 없다. open은 열림·조치함 상태 지적사항이다.
  */
-export function checkResult(value: unknown, open: readonly { severity: Severity }[]): ReviewResult {
+/** 결정에 실려 온 결과 값을 읽는다(커널은 결과를 unknown으로 나른다) */
+export function parseResult(value: unknown): ReviewResult {
   if (value !== 'pass' && value !== 'conditional')
     throw new DomainError('result-invalid', '결과(통과·조건부 통과)를 골라 주세요')
+  return value
+}
+
+export function checkResult(raw: unknown, open: readonly { severity: Severity }[]): ReviewResult {
+  const value = parseResult(raw)
   if (value === 'conditional' && open.length === 0)
     throw new DomainError('result-invalid', '조건부 통과는 열린 지적사항이 있어야 합니다')
   if (value === 'pass' && open.some((f) => f.severity === 'high'))

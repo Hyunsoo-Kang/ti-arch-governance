@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { ReviewerState } from '../domain/review.js'
-import type { StagedReviewer } from '../domain/stages.js'
+import { checkTurn, isFinalStage, type StagedReviewer } from '../domain/stages.js'
 import type { ReviewRequestRow } from './review.repository.js'
 
 export function stateOf(request: ReviewRequestRow): ReviewerState[] {
@@ -21,6 +21,16 @@ export function stagedStateOf(request: ReviewRequestRow): StagedReviewer[] {
       ? []
       : [{ userId: r.userId, stage: r.stage, decision: r.decision, removed: r.removedAt !== null }],
   )
+}
+
+/**
+ * 이 사람이 지금 결정할 차례이고 그게 마지막 단계인지. 차례가 아니면 결정과 같은 오류(forbidden·not-your-turn)로
+ * 막는다 — 마지막 승인 직전 검사를 하는 쪽(CMP 기준선 재확인)이 차례 규칙을 따로 만들지 않게.
+ */
+export function isFinalTurn(request: ReviewRequestRow, userId: string): boolean {
+  const states = stagedStateOf(request)
+  if (states.length === 0) return false
+  return isFinalStage(states, checkTurn(states, userId).stage)
 }
 
 export function activeReviewerIds(request: ReviewRequestRow): string[] {
