@@ -1,7 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { ArtifactSummaries } from '../../artifacts/index.js'
 import { BaselineConformance } from '../../baselines/index.js'
+import { AdrFacts } from '../../decisions/index.js'
 import type { ProjectView } from '../../taxonomy/index.js'
 import { loadHubAdrs } from './hub/hub-adrs.query.js'
 import { loadHubAiRequests } from './hub/hub-ai-requests.query.js'
@@ -20,6 +22,8 @@ export class ProjectHubReader {
   constructor(
     @Inject(Database) private readonly db: Database,
     @Inject(BaselineConformance) private readonly baselines: BaselineConformance,
+    @Inject(ArtifactSummaries) private readonly summaries: ArtifactSummaries,
+    @Inject(AdrFacts) private readonly adrFacts: AdrFacts,
   ) {}
 
   async load(actor: Subject, projects: readonly ProjectView[]): Promise<HubData> {
@@ -27,7 +31,7 @@ export class ProjectHubReader {
     const systemIds = [...new Set(projects.flatMap((p) => p.systems.map((s) => s.id)))]
     const [gates, adrs, reviews, assessments, aiRequests] = await Promise.all([
       loadHubGates(this.db, projectIds),
-      loadHubAdrs(this.db, actor, projectIds),
+      loadHubAdrs(this.summaries, this.adrFacts, actor, projectIds),
       loadHubReviews(this.db, actor, projectIds),
       loadHubAssessments(this.db, actor, systemIds),
       loadHubAiRequests(this.db, actor, projectIds),

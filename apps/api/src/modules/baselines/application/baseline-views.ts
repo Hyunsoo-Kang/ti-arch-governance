@@ -249,17 +249,13 @@ export class BaselineViews {
 
   /** 근거·기반 참조와 대상의 현재 상태 */
   private async pinned(versionId: string, relation: 'grounds' | 'extends'): Promise<PinnedRef[]> {
-    const rows = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: versionId, relation },
-      select: { toVersionNo: true, needsReview: true, to: { select: { code: true } } },
-      orderBy: { createdAt: 'asc' },
-    })
+    const rows = await this.reader.outgoing(versionId, relation)
     return Promise.all(
       rows.map(async (row) => {
-        const { artifact, versions } = await this.reader.unchecked(row.to.code)
+        const { artifact, versions } = await this.reader.unchecked(row.toCode)
         const pinned = versions.find((v) => v.versionNo === row.toVersionNo)
         return {
-          code: row.to.code,
+          code: row.toCode,
           versionNo: row.toVersionNo,
           name: pinned?.title ?? '',
           body: pinned?.body ?? null,

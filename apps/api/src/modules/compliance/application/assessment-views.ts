@@ -237,19 +237,12 @@ export class AssessmentViews {
 
   /** 재검토 이유: 근거·증빙 중 폐기·대체되었거나 새 승인 버전이 있는 것 */
   async causes(versionId: string): Promise<string[]> {
-    const refs = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: versionId, relation: { in: ['grounds', 'evidence'] } },
-      select: {
-        relation: true,
-        toVersionNo: true,
-        to: { select: { code: true, lifecycle: true, approvedVersionNo: true } },
-      },
-    })
+    const refs = await this.reader.outgoing(versionId, ['grounds', 'evidence'])
     return refs.flatMap((r) => {
       const kind = r.relation === 'evidence' ? '증빙' : '근거'
-      if (r.to.lifecycle === 'deprecated') return [`${kind} ${r.to.code}이 폐기됨`]
-      if (r.to.approvedVersionNo !== null && r.to.approvedVersionNo > r.toVersionNo)
-        return [`${kind} ${r.to.code}이 v${r.to.approvedVersionNo}로 개정됨`]
+      if (r.target.lifecycle === 'deprecated') return [`${kind} ${r.toCode}이 폐기됨`]
+      if (r.target.approvedVersionNo !== null && r.target.approvedVersionNo > r.toVersionNo)
+        return [`${kind} ${r.toCode}이 v${r.target.approvedVersionNo}로 개정됨`]
       return []
     })
   }

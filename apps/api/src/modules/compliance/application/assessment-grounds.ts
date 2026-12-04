@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
-import { Database } from '../../../shared/prisma/transaction.js'
-import { ArtifactKernel, formatCitation } from '../../artifacts/index.js'
+import { ArtifactKernel, ArtifactReader, formatCitation } from '../../artifacts/index.js'
 import type { CmpBody } from '../domain/cmp-body.js'
 import { type GroundRef, groundText, type TemplateItem } from '../domain/templates.js'
 import { AssessmentRepository } from '../infrastructure/prisma-assessment.repository.js'
@@ -32,7 +31,7 @@ export class AssessmentGrounds {
     @Inject(ArtifactKernel) private readonly kernel: ArtifactKernel,
     @Inject(Grounds) private readonly grounds: Grounds,
     @Inject(AssessmentRepository) private readonly store: AssessmentRepository,
-    @Inject(Database) private readonly db: Database,
+    @Inject(ArtifactReader) private readonly reader: ArtifactReader,
   ) {}
 
   async sync(
@@ -62,10 +61,7 @@ export class AssessmentGrounds {
   }
 
   private async groundReferenceIds(versionId: string): Promise<Map<string, string>> {
-    const refs = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: versionId, relation: 'grounds' },
-      select: { id: true, toVersionNo: true, to: { select: { code: true } } },
-    })
-    return new Map(refs.map((r) => [formatCitation(r.to.code, r.toVersionNo), r.id]))
+    const refs = await this.reader.outgoing(versionId, 'grounds')
+    return new Map(refs.map((r) => [formatCitation(r.toCode, r.toVersionNo), r.id]))
   }
 }

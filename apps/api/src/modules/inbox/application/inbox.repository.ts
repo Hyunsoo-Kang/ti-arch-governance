@@ -23,4 +23,6 @@ export interface InboxRepository {
     at: Date,
   ): Promise<number>
   addNotification(notification: NewNotification): Promise<{ id: string }>
+  /** 받는 사람의 안 읽은 알림을 읽음으로. ids가 null이면 전부 */
+  markNotificationsRead(recipientId: string, ids: readonly string[] | null, at: Date): Promise<void>
 }

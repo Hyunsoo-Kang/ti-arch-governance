@@ -113,9 +113,9 @@ export class RequestQueries {
     const versionId = await this.reader.versionId(code, versionNo)
     const last = versionId ? await this.results.lastCheck(versionId) : null
     return {
-      requestId: last?.id ?? null,
+      requestId: last?.requestId ?? null,
       checkedAt: last?.finishedAt?.toISOString() ?? null,
-      openFindings: last?.findings.length ?? 0,
+      openFindings: last?.openFindings ?? 0,
     }
   }
 

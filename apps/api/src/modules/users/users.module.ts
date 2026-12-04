@@ -20,12 +20,14 @@ import { MeController } from './presentation/me.controller.js'
 import { UsersController } from './presentation/users.controller.js'
 
 import { ArchitectDirectory } from './application/architect-directory.js'
+import { DivisionDirectory } from './application/division-directory.js'
 
 @Module({
   imports: [InboxModule],
   controllers: [MeController, DivisionsController, UsersController],
   providers: [
     ArchitectDirectory,
+    DivisionDirectory,
     GetMeQuery,
     UserAccounts,
     ListUsersQuery,
@@ -39,6 +41,6 @@ import { ArchitectDirectory } from './application/architect-directory.js'
     { provide: USER_ACCOUNTS_REPOSITORY, useClass: PrismaUserAccountsRepository },
     { provide: USER_ADMIN_REPOSITORY, useClass: PrismaUserRepository },
   ],
-  exports: [SUBJECT_READER, UserAccounts, GetMeQuery, ArchitectDirectory],
+  exports: [SUBJECT_READER, UserAccounts, GetMeQuery, ArchitectDirectory, DivisionDirectory],
 })
 export class UsersModule {}

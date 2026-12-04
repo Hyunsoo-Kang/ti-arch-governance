@@ -62,4 +62,12 @@ export class PrismaAdrRepository implements AdrRepository {
       orderBy: [{ referenceId: 'asc' }, { itemNo: 'asc' }],
     })
   }
+
+  technologies(versionIds: readonly string[]): Promise<{ versionId: string; technologyId: string }[]> {
+    if (versionIds.length === 0) return Promise.resolve([])
+    return this.db.client.adrTechnology.findMany({
+      where: { versionId: { in: [...versionIds] } },
+      select: { versionId: true, technologyId: true },
+    })
+  }
 }

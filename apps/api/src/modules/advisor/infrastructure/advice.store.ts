@@ -3,6 +3,8 @@ import type { Prisma } from '../../../generated/prisma/client.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import type { StoredAdvice } from '../domain/advice.js'
 import type { Provider } from '../domain/provider.js'
+import { readList } from '../../../shared/json/stored.js'
+import type { DraftFindingRecord, LastCheckRecord, StoredFindingCitation } from '../domain/request-record.js'
 
 export type StoredFallbackReason = 'disabled' | 'empty' | 'invalid' | 'timeout' | 'provider_error'
 
@@ -61,8 +63,22 @@ export class AdviceStore {
     return this.db.client.aiAdviceSurface.findUnique({ where: { requestId } })
   }
 
-  findings(requestId: string) {
-    return this.db.client.aiDraftFinding.findMany({ where: { requestId }, orderBy: { seq: 'asc' } })
+  async findings(requestId: string): Promise<DraftFindingRecord[]> {
+    const rows = await this.db.client.aiDraftFinding.findMany({
+      where: { requestId },
+      orderBy: { seq: 'asc' },
+      select: {
+        seq: true,
+        category: true,
+        source: true,
+        location: true,
+        message: true,
+        citations: true,
+        suggestedGround: true,
+        resolution: true,
+      },
+    })
+    return rows.map((r) => ({ ...r, citations: readList<StoredFindingCitation>(r.citations, '지적 인용') }))
   }
 
   async resolveFinding(
@@ -84,8 +100,8 @@ export class AdviceStore {
   }
 
   /** 초안 버전의 마지막 완료 점검(FR-015) */
-  lastCheck(versionId: string) {
-    return this.db.client.aiRequest.findFirst({
+  async lastCheck(versionId: string): Promise<LastCheckRecord | null> {
+    const row = await this.db.client.aiRequest.findFirst({
       where: { targetVersionId: versionId, kind: 'draft_check', status: 'completed' },
       orderBy: { finishedAt: 'desc' },
       select: {
@@ -94,5 +110,6 @@ export class AdviceStore {
         findings: { where: { resolution: 'open' }, select: { seq: true } },
       },
     })
+    return row ? { requestId: row.id, finishedAt: row.finishedAt, openFindings: row.findings.length } : null
   }
 }

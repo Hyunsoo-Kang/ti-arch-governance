@@ -1,5 +1,5 @@
 import type { RoleGrant } from '../domain/role-assignment.js'
-import type { UserWithView } from './user-view.js'
+import type { UserRecord } from './user-view.js'
 
 export interface UserListFilter {
   q?: string | undefined
@@ -16,8 +16,8 @@ export interface ActiveAssignment extends RoleGrant {
 export const USER_ADMIN_REPOSITORY = Symbol('USER_ADMIN_REPOSITORY')
 
 export interface UserAdminRepository {
-  list(filter: UserListFilter): Promise<{ items: UserWithView[]; total: number }>
-  find(userId: string): Promise<UserWithView | null>
+  list(filter: UserListFilter): Promise<{ items: UserRecord[]; total: number }>
+  find(userId: string): Promise<UserRecord | null>
   activeAssignments(userId: string): Promise<ActiveAssignment[]>
   lockActiveAdmins(): Promise<string[]>
   addAssignment(userId: string, grant: RoleGrant, grantedBy: string): Promise<string>

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { formatCitation } from '../../artifacts/index.js'
 import { BaselineConformance, type CitableItem } from '../../baselines/index.js'
-import { checkSupersedes } from '../domain/supersede.js'
+import { checkSupersedes, isSuperseded } from '../domain/supersede.js'
 import { AdrCatalog } from './adr-catalog.js'
 import { AdrReferences } from './adr-references.js'
 
@@ -67,7 +67,7 @@ export class AdrCandidates {
       try {
         checkSupersedes(
           code,
-          [{ code: target, approved: true, superseded: Boolean(rowOf(target)?.supersededByArtifactId) }],
+          [{ code: target, approved: true, superseded: isSuperseded(rowOf(target)) }],
           (c) => chain.get(c) ?? [],
         )
         return true

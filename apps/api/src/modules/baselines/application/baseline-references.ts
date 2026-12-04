@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
-import { Database } from '../../../shared/prisma/transaction.js'
 import { ArtifactKernel, ArtifactReader, formatCitation, parseCitation } from '../../artifacts/index.js'
 import {
   type BaselineScope,
@@ -24,7 +23,6 @@ export class BaselineReferences {
   constructor(
     @Inject(ArtifactKernel) private readonly kernel: ArtifactKernel,
     @Inject(ArtifactReader) private readonly reader: ArtifactReader,
-    @Inject(Database) private readonly db: Database,
   ) {}
 
   /** 근거는 원칙 인용(PRN-…@vN)이고, 새로 고르는 근거는 현재 승인 버전이면서 기준선 범위를 덮어야 한다. */
@@ -118,11 +116,7 @@ export class BaselineReferences {
   }
 
   private async citationsOf(versionId: string, relation: Relation): Promise<string[]> {
-    const rows = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: versionId, relation },
-      select: { toVersionNo: true, to: { select: { code: true } } },
-      orderBy: { createdAt: 'asc' },
-    })
-    return rows.map((r) => formatCitation(r.to.code, r.toVersionNo))
+    const rows = await this.reader.outgoing(versionId, relation)
+    return rows.map((r) => formatCitation(r.toCode, r.toVersionNo))
   }
 }

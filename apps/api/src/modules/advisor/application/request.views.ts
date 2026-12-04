@@ -9,17 +9,11 @@ import {
 } from '../domain/advice.js'
 import { emptyRedactions, type Redactions } from '../domain/redaction.js'
 import { displayId } from '../domain/request.js'
-import type { AdviceStore } from '../infrastructure/advice.store.js'
-import type { RequestRecord } from '../domain/request-record.js'
-import type { RequestStore } from '../infrastructure/request.store.js'
+import type { DraftFindingRecord, RequestRecord, ToolCallEntry } from '../domain/request-record.js'
 import { supportSummary, supportView } from './claim-support.js'
 import { citationBase } from './tools/tool-kit.js'
 
 const EXCERPT_CHARS = 120
-
-type FindingRow = Awaited<ReturnType<AdviceStore['findings']>>[number]
-type ToolCallRow = Awaited<ReturnType<RequestStore['toolCalls']>>[number]
-type StoredFindingCitation = { ref: string; verdict: string; title?: string }
 
 export interface ClaimView extends Omit<StoredClaim, 'citations' | 'support'> {
   citations: {
@@ -126,20 +120,20 @@ export function adviceView(
   }
 }
 
-export const findingView = (f: FindingRow) => ({
+export const findingView = (f: DraftFindingRecord) => ({
   seq: f.seq,
   category: f.category,
   source: f.source,
   location: f.location,
   message: f.message,
-  citations: (f.citations as StoredFindingCitation[])
+  citations: f.citations
     .filter((c) => c.verdict !== 'removed')
     .map((c) => ({ ref: c.ref, verdict: c.verdict, title: c.title ?? null })),
   suggestedGround: f.suggestedGround,
   resolution: f.resolution,
 })
 
-export const toolCallView = (r: ToolCallRow) => ({
+export const toolCallView = (r: ToolCallEntry) => ({
   seq: r.seq,
   phase: r.phase,
   tool: r.tool,

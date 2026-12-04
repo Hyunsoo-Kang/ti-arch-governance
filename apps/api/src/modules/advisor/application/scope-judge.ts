@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { ARCHITECT_AREAS, type ArchitectArea, type Subject } from '../../../shared/authz/index.js'
 import { ProjectService } from '../../taxonomy/index.js'
+import { type ScopeJudgment } from '../domain/proposed-scope.js'
 import { DivisionDirectory, type DivisionRow } from '../infrastructure/division-directory.js'
 import { JudgeGate } from './judge-gate.js'
 import { type JudgeAnswer, type JudgeQuestion, round3 } from './judge.js'
@@ -13,18 +14,7 @@ const MIN_REQUIREMENT_CHARS = 10
 const REQUIREMENT_MAX = 8_000
 const PROJECTS_MAX = 100
 
-/** proposedScope.judgment 저장 모양 */
-export interface ScopeJudgment {
-  model: string
-  division: { code: string; confidence: number }
-  /** 프로젝트 코드 · new(새 프로젝트) · none(특정 프로젝트 없음) */
-  project: { choice: string; confidence: number }
-  areas: Record<ArchitectArea, number>
-  /** 부문·프로젝트 신뢰도 중 낮은 쪽 */
-  confidence: number
-  agrees: boolean
-  autoConfirmed: boolean
-}
+export type { ScopeJudgment }
 
 export interface ScopeProposal {
   divisionCode: string

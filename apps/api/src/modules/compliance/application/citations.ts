@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
-import { Database } from '../../../shared/prisma/transaction.js'
 import { ArtifactKernel, ArtifactReader, formatCitation, parseCitation } from '../../artifacts/index.js'
 import { type EvidenceRef, evidenceLabel, ReviewEvidence } from '../../gate-reviews/index.js'
 import type { CmpBody } from '../domain/cmp-body.js'
@@ -46,7 +45,6 @@ export class EvidenceCitations {
     @Inject(ArtifactReader) private readonly reader: ArtifactReader,
     @Inject(ReviewEvidence) private readonly reviews: ReviewEvidence,
     @Inject(AssessmentRepository) private readonly store: AssessmentRepository,
-    @Inject(Database) private readonly db: Database,
   ) {}
 
   async sync(
@@ -66,11 +64,8 @@ export class EvidenceCitations {
       'evidence',
       versions,
     )
-    const refs = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: target.versionId, relation: 'evidence' },
-      select: { id: true, toVersionNo: true, to: { select: { code: true } } },
-    })
-    const refOf = new Map(refs.map((r) => [formatCitation(r.to.code, r.toVersionNo), r.id]))
+    const refs = await this.reader.outgoing(target.versionId, 'evidence')
+    const refOf = new Map(refs.map((r) => [formatCitation(r.toCode, r.toVersionNo), r.id]))
     const rows = new Map<string, CitationRow>()
     for (const c of collected) {
       const referenceId = refOf.get(formatCitation(c.code, c.versionNo))

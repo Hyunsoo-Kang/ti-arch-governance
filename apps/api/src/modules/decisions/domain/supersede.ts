@@ -8,6 +8,18 @@ export interface SupersedeTarget {
   superseded: boolean
 }
 
+/**
+ * ADR 대체는 세 곳에 남는다(마이그레이션 없이 합치지 않는다, specs/026):
+ * 1. 대체하는 ADR 버전의 artifact_reference(relation='supersedes') — 작성 중 선언·순환 검사용 사슬
+ * 2. 대체된 ADR의 adr.superseded_by_artifact_id — 대체하는 ADR이 승인될 때 써지는 '지금 대체되었는가'의 원천
+ * 3. artifact_version.status='superseded'(+ supersedes_version_id) — 한 산출물 안에서 옛 승인본이 새 승인본으로
+ *    바뀐 것(개정). ADR 사이 대체와는 다른 개념이다
+ * '대체되었는가'를 읽는 곳은 모두 2를 이 함수로 읽는다.
+ */
+export function isSuperseded(adr: { supersededByArtifactId: string | null } | null | undefined): boolean {
+  return Boolean(adr?.supersededByArtifactId)
+}
+
 export const SUPERSEDES_MAX = 5
 
 function invalid(message: string): DomainError {

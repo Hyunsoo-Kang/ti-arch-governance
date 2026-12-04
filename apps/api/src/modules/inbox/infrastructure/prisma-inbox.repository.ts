@@ -30,4 +30,11 @@ export class PrismaInboxRepository implements InboxRepository {
   addNotification(notification: NewNotification): Promise<{ id: string }> {
     return this.db.client.notification.create({ data: notification, select: { id: true } })
   }
+
+  async markNotificationsRead(recipientId: string, ids: readonly string[] | null, at: Date): Promise<void> {
+    await this.db.client.notification.updateMany({
+      where: { recipientId, readAt: null, ...(ids ? { id: { in: [...ids] } } : {}) },
+      data: { readAt: at },
+    })
+  }
 }

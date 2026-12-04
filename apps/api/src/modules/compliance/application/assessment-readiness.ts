@@ -86,13 +86,10 @@ export class AssessmentReadiness {
 
   /** 근거·증빙 커널 참조 중 대체·폐기된 대상(`CODE@vN`) */
   async retired(versionId: string): Promise<string[]> {
-    const refs = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: versionId, relation: { in: ['grounds', 'evidence'] } },
-      select: { toVersionNo: true, to: { select: { code: true, lifecycle: true } } },
-    })
+    const refs = await this.reader.outgoing(versionId, ['grounds', 'evidence'])
     const result: string[] = []
     for (const r of refs) {
-      const target = await orNullIfMissing(this.reader.unchecked(r.to.code))
+      const target = await orNullIfMissing(this.reader.unchecked(r.toCode))
       const pinned = target?.versions.find((v) => v.versionNo === r.toVersionNo)
       if (
         !target ||
@@ -100,7 +97,7 @@ export class AssessmentReadiness {
         pinned?.status === 'superseded' ||
         pinned?.status === 'deprecated'
       )
-        result.push(formatCitation(r.to.code, r.toVersionNo))
+        result.push(formatCitation(r.toCode, r.toVersionNo))
     }
     return result
   }

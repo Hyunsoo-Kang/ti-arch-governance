@@ -145,11 +145,11 @@ export class RadarQuery {
       actor,
       rows.map((r) => r.code),
     )
-    const bases = await this.db.client.artifactReference.findMany({
-      where: { relation: 'extends', fromVersionId: { in: visible.map((v) => v.approved.id) } },
-      select: { fromVersionId: true, to: { select: { code: true } } },
-    })
-    const baseOf = new Map(bases.map((b) => [b.fromVersionId, b.to.code]))
+    const bases = await this.reader.outgoing(
+      visible.map((v) => v.approved.id),
+      'extends',
+    )
+    const baseOf = new Map(bases.map((b) => [b.fromVersionId, b.toCode]))
     return visible.flatMap(({ artifact, approved }) => {
       const body = parseBody(approved.body)
       const scope = scopeDivisions(body.scope)

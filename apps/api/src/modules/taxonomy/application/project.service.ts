@@ -4,6 +4,7 @@ import { DomainError, invalidField } from '../../../shared/errors/domain-error.j
 import { Database } from '../../../shared/prisma/transaction.js'
 import { isoDay } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
+import { DivisionDirectory, SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import {
   checkProjectCode,
   checkProjectDescription,
@@ -139,7 +140,18 @@ export class ProjectService {
   constructor(
     @Inject(Database) private readonly db: Database,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(DivisionDirectory) private readonly divisions: DivisionDirectory,
+    @Inject(SUBJECT_READER) private readonly subjects: SubjectReader,
   ) {}
+
+  /** 프로젝트에 묶인 시스템 id(권한과 무관, 근거 우선순위 계산용) */
+  async systemIdsOf(projectId: string): Promise<string[]> {
+    const rows = await this.db.client.projectSystem.findMany({
+      where: { projectId },
+      select: { systemId: true },
+    })
+    return rows.map((r) => r.systemId)
+  }
 
   /** 읽을 수 있는 부문(null = 전부) */
   readableDivisions(actor: Subject): string[] | null {
@@ -227,18 +239,18 @@ export class ProjectService {
     const endsOn = parseProjectDate('endsOn', input.endsOn ?? null)
     checkProjectPeriod(startsOn, endsOn)
     return this.db.transaction(async () => {
-      const division = await this.db.client.division.findUnique({ where: { code: input.divisionCode } })
-      if (!division)
+      const divisionId = input.divisionCode ? await this.divisions.idOf(input.divisionCode) : null
+      if (!divisionId)
         throw new DomainError('validation', '없는 부문', {
           errors: [{ field: 'divisionCode', message: '없는 부문입니다' }],
         })
-      await this.requireUniqueCode(division.id, code)
+      await this.requireUniqueCode(divisionId, code)
       const systemIds = await this.checkSystems(input.systemIds ?? [])
       await this.checkMembers(input)
       const gatePlan = await this.checkGatePlan(input.gatePlan ?? [])
       const row = await this.db.client.project.create({
         data: {
-          divisionId: division.id,
+          divisionId,
           code,
           name,
           description,
@@ -285,10 +297,9 @@ export class ProjectService {
         })
       const code = input.code !== undefined ? checkProjectCode(input.code) : current.code
       if (code !== current.code) {
-        const division = await this.db.client.division.findUniqueOrThrow({
-          where: { code: current.division.code },
-        })
-        await this.requireUniqueCode(division.id, code)
+        const divisionId = await this.divisions.idOf(current.division.code)
+        if (!divisionId) throw new Error(`프로젝트 부문 ${current.division.code}이 없음`)
+        await this.requireUniqueCode(divisionId, code)
       }
       const startsOn =
         input.startsOn !== undefined ? parseProjectDate('startsOn', input.startsOn) : current.startsOn
@@ -404,8 +415,8 @@ export class ProjectService {
     for (const field of ['leadArchitectId', 'pmId'] as const) {
       const id = input[field]
       if (!id) continue
-      const user = await this.db.client.user.findUnique({ where: { id }, select: { status: true } })
-      if (user?.status !== 'active')
+      const user = await this.subjects.load(id)
+      if (!user?.active)
         throw new DomainError('validation', '없거나 비활성인 사용자입니다', {
           errors: [{ field, message: '없거나 비활성인 사용자입니다' }],
         })

@@ -1,4 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
+import type { Subject } from '../../../shared/authz/index.js'
+import { DomainError } from '../../../shared/errors/domain-error.js'
 import { INBOX_REPOSITORY, type InboxRepository } from './inbox.repository.js'
 
 export interface AssignInput {
@@ -44,5 +46,17 @@ export class InboxService {
     link?: string
   }): Promise<number> {
     return this.inbox.completeWorkItems(filter, new Date())
+  }
+
+  /** 내 알림 읽음 처리(ids 또는 all). 이미 읽은 알림·남의 알림은 건드리지 않는다 */
+  async markRead(
+    actor: Subject,
+    input: { ids?: readonly string[] | undefined; all?: boolean | undefined },
+  ): Promise<void> {
+    if (!input.all && (!input.ids || input.ids.length === 0))
+      throw new DomainError('validation', 'ids 또는 all이 필요합니다', {
+        errors: [{ field: 'ids', message: 'ids 또는 all이 필요합니다' }],
+      })
+    await this.inbox.markNotificationsRead(actor.userId, input.all ? null : (input.ids ?? []), new Date())
   }
 }

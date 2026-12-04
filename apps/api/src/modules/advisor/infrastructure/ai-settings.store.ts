@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Prisma } from '../../../generated/prisma/client.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { DivisionDirectory } from '../../users/index.js'
 import type { Provider } from '../domain/provider.js'
 
 const SETTINGS_ROW = 1
@@ -29,7 +30,10 @@ export interface DivisionPolicyRow {
 
 @Injectable()
 export class AiSettingsStore {
-  constructor(@Inject(Database) private readonly db: Database) {}
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(DivisionDirectory) private readonly divisions: DivisionDirectory,
+  ) {}
 
   async read(): Promise<Settings> {
     const row = await this.db.client.aiSettings.upsert({
@@ -63,24 +67,25 @@ export class AiSettingsStore {
 
   /** 정책 행이 없는 부문은 외부 전송 허용 */
   async divisionPolicies(): Promise<DivisionPolicyRow[]> {
-    const rows = await this.db.client.division.findMany({
-      orderBy: { sortOrder: 'asc' },
-      select: { code: true, name: true, aiPolicy: { select: { externalTransfer: true } } },
-    })
-    return rows.map((d) => ({
+    const [divisions, policies] = await Promise.all([
+      this.divisions.list(),
+      this.db.client.aiDivisionPolicy.findMany({ select: { divisionId: true, externalTransfer: true } }),
+    ])
+    const transfer = new Map(policies.map((p) => [p.divisionId, p.externalTransfer]))
+    return divisions.map((d) => ({
       code: d.code,
       name: d.name,
-      externalTransfer: d.aiPolicy?.externalTransfer ?? true,
+      externalTransfer: transfer.get(d.id) ?? true,
     }))
   }
 
   async setDivisionPolicy(code: string, externalTransfer: boolean, actorId: string): Promise<void> {
-    const division = await this.db.client.division.findUnique({ where: { code } })
-    if (!division) return
+    const divisionId = await this.divisions.idOf(code)
+    if (!divisionId) return
     await this.db.client.aiDivisionPolicy.upsert({
-      where: { divisionId: division.id },
+      where: { divisionId },
       update: { externalTransfer, updatedBy: actorId },
-      create: { divisionId: division.id, externalTransfer, updatedBy: actorId },
+      create: { divisionId, externalTransfer, updatedBy: actorId },
     })
   }
 }

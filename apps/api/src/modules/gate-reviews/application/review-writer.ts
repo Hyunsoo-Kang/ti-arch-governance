@@ -280,17 +280,13 @@ export class ReviewWriter {
 
   /** 버전 근거: 커널 참조(원칙·기준선·ADR 버전) + 기준선 항목 번호 */
   async groundsOf(versionId: string): Promise<GroundRef[]> {
-    const refs = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: versionId, relation: 'grounds' },
-      select: { id: true, toVersionNo: true, to: { select: { code: true } } },
-      orderBy: { createdAt: 'asc' },
-    })
+    const refs = await this.reader.outgoing(versionId, 'grounds')
     const items = await this.store.groundItems([versionId])
     return refs.flatMap((r) => {
       const own = items.filter((i) => i.referenceId === r.id)
       return own.length === 0
-        ? [{ code: r.to.code, versionNo: r.toVersionNo }]
-        : own.map((i) => ({ code: r.to.code, versionNo: r.toVersionNo, itemNo: i.itemNo }))
+        ? [{ code: r.toCode, versionNo: r.toVersionNo }]
+        : own.map((i) => ({ code: r.toCode, versionNo: r.toVersionNo, itemNo: i.itemNo }))
     })
   }
 
@@ -339,11 +335,8 @@ export class ReviewWriter {
     const checked = await this.citations.check('grounds', grounds, await this.groundsOf(versionId))
     const versions = [...new Set(checked.map((g) => formatCitation(g.code, g.versionNo)))]
     await this.kernel.setReferences(actor, { code, versionNo }, 'grounds', versions)
-    const refs = await this.db.client.artifactReference.findMany({
-      where: { fromVersionId: versionId, relation: 'grounds' },
-      select: { id: true, toVersionNo: true, to: { select: { code: true } } },
-    })
-    const refOf = new Map(refs.map((r) => [formatCitation(r.to.code, r.toVersionNo), r.id]))
+    const refs = await this.reader.outgoing(versionId, 'grounds')
+    const refOf = new Map(refs.map((r) => [formatCitation(r.toCode, r.toVersionNo), r.id]))
     await this.store.replaceGroundItems(
       versionId,
       checked.flatMap((g) => {

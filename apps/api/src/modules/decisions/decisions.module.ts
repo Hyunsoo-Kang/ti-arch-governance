@@ -42,6 +42,7 @@ import { AdrImportCommit } from './application/adr-import-commit.js'
 import { ADR_IMPORT_STORAGE, AdrImportUploads } from './application/adr-import-uploads.js'
 import { AdrQueries } from './application/adr-queries.js'
 import { AdrReview } from './application/adr-review.js'
+import { AdrFacts } from './application/adr-facts.js'
 import { AdrViews } from './application/adr-views.js'
 import { AdrWriter } from './application/adr-writer.js'
 import { ADR_SCHEMA, parseBody, plainTextOf } from './domain/adr-body.js'
@@ -64,6 +65,7 @@ import { AdrImportCronController } from './presentation/adr-import-cron.controll
     AdrDrafts,
     AdrWriter,
     AdrViews,
+    AdrFacts,
     AdrReview,
     AdrQueries,
     AdrExports,
@@ -84,7 +86,7 @@ import { AdrImportCronController } from './presentation/adr-import-cron.controll
     },
     { provide: ADR_REPOSITORY, useClass: PrismaAdrRepository },
   ],
-  exports: [AdrExceptions, AdrDrafts, AdrViews],
+  exports: [AdrExceptions, AdrDrafts, AdrViews, AdrFacts],
 })
 export class DecisionsModule implements OnModuleInit {
   constructor(

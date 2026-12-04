@@ -1,6 +1,7 @@
 import { readTagged } from '../../../shared/json/stored.js'
 import type { StoredAdvice } from '../domain/advice.js'
-import type { RequestRecord } from '../domain/request-record.js'
+import { type ProposedScope, readProposedScope } from '../domain/proposed-scope.js'
+import type { RequestRecord, ToolCallEntry } from '../domain/request-record.js'
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea } from '../../../shared/authz/index.js'
 import type { Prisma } from '../../../generated/prisma/client.js'
@@ -16,7 +17,7 @@ import {
   sourcesOf,
 } from '../domain/request.js'
 import type { ToolCallRecord } from '../application/tools/tool-kit.js'
-import { toolCallRow } from './tool-call-row.js'
+import { toolCallEntry, toolCallRow, toolCallSelect } from './tool-call-row.js'
 
 /** 전이에 함께 싣는 값 — 실행 결과 메타, 확정된 범위, 범위 제안 */
 export interface Transition {
@@ -28,7 +29,7 @@ export interface Transition {
   projectId?: string | null
   systemId?: string | null
   areas?: ArchitectArea[]
-  proposedScope?: object
+  proposedScope?: ProposedScope
 }
 
 const requestSelect = {
@@ -78,7 +79,7 @@ function toRecord(row: Row): RequestRecord {
   return {
     ...rest,
     redactions: redactions as Partial<Redactions>,
-    proposedScope: proposedScope as Record<string, unknown> | null,
+    proposedScope: readProposedScope(proposedScope),
     target: targetVersion ? { code: targetVersion.artifact.code, versionNo: targetVersion.versionNo } : null,
     advice: advice
       ? {
@@ -274,8 +275,13 @@ export class RequestStore {
     return new Set(rows.flatMap((r) => r.returnedCitations))
   }
 
-  toolCalls(requestId: string) {
-    return this.db.client.aiToolCall.findMany({ where: { requestId }, orderBy: { seq: 'asc' } })
+  async toolCalls(requestId: string): Promise<ToolCallEntry[]> {
+    const rows = await this.db.client.aiToolCall.findMany({
+      where: { requestId },
+      orderBy: { seq: 'asc' },
+      select: toolCallSelect,
+    })
+    return rows.map(toolCallEntry)
   }
 
   async progress(requestId: string): Promise<{ examined: number; lastTool: string | null }> {

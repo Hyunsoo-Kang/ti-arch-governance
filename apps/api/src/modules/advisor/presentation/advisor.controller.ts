@@ -93,7 +93,7 @@ export class AdvisorController {
   @ApiOkResponse({ type: AiRequestDto, description: '진행·범위 제안·결과(폴링, FR-027). 요청자·audit.read' })
   @ApiProblems(401, 404)
   detail(@CurrentSubject() subject: Subject, @Param('id', requestId) id: string): Promise<AiRequestDto> {
-    return this.queries.detail(subject, id) as Promise<AiRequestDto>
+    return this.queries.detail(subject, id)
   }
 
   @Post(':id/scope')

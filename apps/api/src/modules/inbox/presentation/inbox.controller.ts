@@ -3,6 +3,7 @@ import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
+import { InboxService } from '../application/inbox.service.js'
 import { ListInboxQuery } from '../application/list-inbox.query.js'
 import {
   MarkReadDto,
@@ -16,7 +17,10 @@ import { DEFAULT_PAGE_LIMIT } from '../../../shared/http/pagination.js'
 @ApiTags('inbox')
 @Controller('inbox')
 export class InboxController {
-  constructor(@Inject(ListInboxQuery) private readonly inbox: ListInboxQuery) {}
+  constructor(
+    @Inject(ListInboxQuery) private readonly inbox: ListInboxQuery,
+    @Inject(InboxService) private readonly commands: InboxService,
+  ) {}
 
   @Get('work-items')
   @ApiOkResponse({ type: WorkItemPageDto })
@@ -52,6 +56,6 @@ export class InboxController {
   @ApiNoContentResponse({ description: '처리됨' })
   @ApiProblems(400, 401)
   async read(@CurrentSubject() subject: Subject, @ValidBody(MarkReadDto) body: MarkReadDto): Promise<void> {
-    await this.inbox.markRead(subject, body)
+    await this.commands.markRead(subject, body)
   }
 }
