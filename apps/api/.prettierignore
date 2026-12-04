@@ -1,0 +1,5 @@
+# 루트 .prettierignore와 같은 생성물 — 이 폴더에서 prettier를 돌려도 건드리지 않게
+dist/
+coverage/
+src/generated/
+src/openapi.json

@@ -44,7 +44,9 @@ for (const name of local) {
     errors.push(`${name}: 이름은 NNNN_snake_case여야 합니다`)
     continue
   }
-  if (seen.has(m[1])) errors.push(`${name}: 번호 ${m[1]}이 ${seen.get(m[1])}와 겹칩니다`)
+  // 이미 기준 브랜치에 같이 들어간 중복(규칙 도입 전 0034 두 개)은 운영에 적용됐을 수 있어 그대로 둔다
+  if (seen.has(m[1]) && !(inBase.has(name) && inBase.has(seen.get(m[1]))))
+    errors.push(`${name}: 번호 ${m[1]}이 ${seen.get(m[1])}와 겹칩니다`)
   seen.set(m[1], name)
 }
 
