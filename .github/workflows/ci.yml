@@ -7,12 +7,53 @@ on:
     branches: ['**']
   pull_request:
 
+# 기능 브랜치는 새 push가 앞 실행을 취소한다. main은 병합마다 따로 돈다(앞 실행을 기다리지 않게 커밋별 그룹)
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  check:
+  # 세 작업을 나란히 돈다(전에는 한 작업에 이어 붙여 약 9분). 셋 다 초록이어야 ci 성공
+  rules:
+    name: 형식·규칙·타입·단위
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # 브랜치 번호·마이그레이션 규칙이 origin/main과 비교한다
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - name: feature branch rules
+        run: node scripts/feature.mjs check
+      - name: migration rules
+        run: node scripts/check-migrations.mjs
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: openapi diff
+        run: pnpm openapi:check
+
+  lint:
+    name: 린트
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+
+  db:
+    name: 마이그레이션·통합
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     env:
@@ -41,8 +82,6 @@ jobs:
           --health-cmd "pg_isready -U owner" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # 마이그레이션 규칙이 origin/main과 비교한다
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -50,16 +89,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: psql postgresql://owner:owner@localhost:5432/tig -f apps/api/prisma/local-init.sql
-      - run: pnpm format:check
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm test
-      - name: openapi diff
-        run: pnpm openapi:check
-      - name: feature branch rules
-        run: node scripts/feature.mjs check
-      - name: migration rules
-        run: node scripts/check-migrations.mjs
       - name: migration drift
         run: |
           pnpm --filter api prisma migrate deploy

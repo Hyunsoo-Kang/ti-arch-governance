@@ -13,8 +13,9 @@ on:
   schedule:
     - cron: '0 18 * * *' # 매일 03:00 KST
 
+# 같은 PR의 새 push는 앞 실행을 취소한다. main·밤·수동은 커밋별로 따로 돈다(앞 실행을 기다리지 않게)
 concurrency:
-  group: e2e-${{ github.ref }}
+  group: e2e-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
