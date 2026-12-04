@@ -77,7 +77,7 @@ describe('산출물 커널 (US3)', () => {
     await approve(t, finActor, finActor, adr.code, 1)
 
     const v2 = await kernel.revise(commonActor, prn.code)
-    expect(v2).toEqual({ versionNo: 2, created: true })
+    expect(v2).toMatchObject({ versionNo: 2, created: true })
     await approve(t, commonActor, commonActor, prn.code, 2)
 
     const versions = await ownerDb().artifactVersion.findMany({

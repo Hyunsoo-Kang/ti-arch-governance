@@ -8,6 +8,7 @@ import { parseBody } from '../domain/rev-body.js'
 import type { GroundRef } from '../domain/templates.js'
 import { FINDING_STORE, type FindingStore } from './finding.store.js'
 import { GATE_REPOSITORY, type GateRepository } from './gate.repository.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 export interface EvidenceChecklistItem {
   /** `REV-0001@v2 C-3` */
@@ -175,7 +176,7 @@ export class ReviewEvidence {
     for (const ref of refs) {
       const label = evidenceLabel(ref)
       if (result.has(label)) continue
-      const target = await this.reader.unchecked(ref.code).catch(() => null)
+      const target = await orNullIfMissing(this.reader.unchecked(ref.code))
       const version = target?.versions.find((v) => v.versionNo === ref.versionNo)
       const retired =
         !target ||

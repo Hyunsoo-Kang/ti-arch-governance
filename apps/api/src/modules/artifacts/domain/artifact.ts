@@ -3,7 +3,13 @@ import { uuid7 } from '../../../shared/ids/uuid7.js'
 import type { ArchitectArea, ArtifactType, DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ensureNoStaleReferences, type ReferenceTarget } from './reference.js'
-import { APPROVING_STATUSES, isOpen, SYSTEM_STATUSES, type VersionStatus } from './version-status.js'
+import {
+  APPROVING_STATUSES,
+  canTransition,
+  isOpen,
+  SYSTEM_STATUSES,
+  type VersionStatus,
+} from './version-status.js'
 
 const SUMMARY_MAX = 1000
 
@@ -203,23 +209,38 @@ export class Artifact {
     return this.events.splice(0)
   }
 
-  editDraft(versionNo: number, expectedLock: number, changes: Partial<DraftContent>): void {
+  /** 초안을 고친다. 반려본을 고치면 초안으로 다시 연다(재검토 요청 전 수정). 다시 열었으면 true */
+  editDraft(versionNo: number, expectedLock: number, changes: Partial<DraftContent>): boolean {
     this.ensureActive()
     const version = this.mutable(versionNo)
     if (version.approvedAt) throw new DomainError('immutable-version', '승인된 버전')
-    if (version.status !== 'draft') throw new DomainError('conflict', '초안만 수정할 수 있음')
+    if (version.status !== 'draft' && version.status !== 'rejected')
+      throw new DomainError('conflict', '초안·반려본만 수정할 수 있음')
     if (version.lock !== expectedLock) throw new DomainError('conflict', '다른 사용자가 먼저 저장')
     validateContent(changes)
+    const reopened = version.status === 'rejected'
+    if (reopened) version.status = 'draft'
     Object.assign(version, Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined)))
     this.touch(versionNo)
+    return reopened
   }
 
-  revise(actorId: string, now: Date): Readonly<VersionState> {
+  /** 이 버전에서 개정을 시작할 수 있는지: 현재 승인본이고 뒤에 열린 초안이 없을 때(화면 권한과 개정 규칙이 같은 판단) */
+  isRevisable(versionNo: number): boolean {
+    const approved = this.approved
+    return (
+      approved?.versionNo === versionNo &&
+      approved.status === 'approved' &&
+      !this.list.some((v) => !v.approvedAt && v.versionNo > versionNo)
+    )
+  }
+
+  /** 개정: 승인본이 있어야 한다. 열린 초안이 있으면 그것을, 없으면 승인본을 복사한 새 초안을 준다(base: 그 승인본) */
+  revise(actorId: string, now: Date): { draft: Readonly<VersionState>; base: Readonly<VersionState> } {
     this.ensureActive()
-    const open = this.openDraft
-    if (open) return open
-    const base = this.approved ?? this.latest
-    return this.addVersion(base, actorId, now)
+    const base = this.approved
+    if (!base) throw new DomainError('conflict', '승인된 버전이 있어야 개정할 수 있음')
+    return { draft: this.openDraft ?? this.addVersion(base, actorId, now), base }
   }
 
   transition(
@@ -234,6 +255,8 @@ export class Artifact {
     if (SYSTEM_STATUSES.includes(version.status) || version.approvedAt)
       throw new DomainError('conflict', '승인·대체·폐기된 버전의 상태는 바꿀 수 없음')
     if (version.status === to) throw new DomainError('conflict', '이미 같은 상태')
+    if (!canTransition(version.status, to))
+      throw new DomainError('conflict', `${version.status} → ${to}로 바꿀 수 없음`)
     const approving = APPROVING_STATUSES.includes(to)
     if (approving) ensureNoStaleReferences(context.references)
 
@@ -294,6 +317,12 @@ export class Artifact {
     if (approved) {
       this.mutable(approved.versionNo).status = 'deprecated'
       this.touch(approved.versionNo)
+    }
+    // 검토 중이던 초안은 검토가 철회된 것이다(검토 요청은 reviews가 같은 트랜잭션에서 닫는다)
+    const latest = this.latest
+    if (latest.status === 'in_review' && latest.versionNo !== approved?.versionNo) {
+      this.mutable(latest.versionNo).status = 'draft'
+      this.touch(latest.versionNo)
     }
     this.events.push({
       type: 'ArtifactDeprecated',

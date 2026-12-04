@@ -1,5 +1,6 @@
 'use client'
 
+import { REASON_MAX } from '@tig/rules'
 import { AlertTriangle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -49,7 +50,7 @@ export function NeedsReviewPanel({
             {t('reason')}
             <textarea
               rows={2}
-              maxLength={2000}
+              maxLength={REASON_MAX}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               className="w-full resize-y rounded-lg border bg-background px-3 py-2 text-sm font-normal focus:border-primary focus:outline-none"

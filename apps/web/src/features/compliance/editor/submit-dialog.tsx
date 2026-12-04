@@ -31,7 +31,8 @@ export function SubmitDialog({
   versionNo: number
   unanswered: number
   pending: string[]
-  beforeOpen: () => Promise<void>
+  /** 열기 전 저장. false면 열지 않는다(저장 실패·충돌) */
+  beforeOpen: () => Promise<boolean>
   onProblems: (keys: string[]) => void
   onDone: () => void
 }) {
@@ -80,7 +81,7 @@ export function SubmitDialog({
           setProblems([])
           return
         }
-        void beforeOpen().then(() => setOpen(true))
+        void beforeOpen().then((saved) => saved && setOpen(true))
       }}
     >
       <Dialog.Trigger asChild>

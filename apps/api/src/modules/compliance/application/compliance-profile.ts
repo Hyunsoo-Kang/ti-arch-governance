@@ -7,6 +7,7 @@ import { ArtifactKernel, ArtifactReader, formatCitation, parseCitation } from '.
 import { InboxService } from '../../inbox/index.js'
 import {
   insideArea,
+  isFinalTurn,
   ReviewProfiles,
   ReviewWorkflow,
   REVIEW_REPOSITORY,
@@ -37,6 +38,7 @@ import {
   CMP_STALE,
 } from './kinds.js'
 import { Technologies } from './technologies.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 type DecideInput = Parameters<ReviewWorkflow['decide']>[4]
 type VersionLike = { id: string; title: string; body: unknown; versionNo: number }
@@ -174,12 +176,8 @@ export class ComplianceReview implements OnModuleInit {
     const version = versions.find((v) => v.versionNo === versionNo)
     if (!version || artifact.snapshot.type !== 'CMP') return false
     const request = await this.reviews.openRequest(version.id)
-    const mine = request?.reviewers.find(
-      (r) => r.userId === actor.userId && !r.removedAt && r.decision === 'pending',
-    )
-    if (!request || !mine?.stage) return false
-    const max = Math.max(...request.reviewers.filter((r) => !r.removedAt).map((r) => r.stage ?? 0))
-    return mine.stage === max
+    // 차례 규칙은 reviews 커널 것 — 차례가 아니면 여기서 막혀 요청을 되돌리는 일(sendBack)이 일어나지 않는다
+    return request ? isFinalTurn(request, actor.userId) : false
   }
 
   /** 새 기준선 어긋남(재계산 결과에 없는 B-n)과 대체·폐기된 근거·증빙 */
@@ -263,7 +261,8 @@ export class ComplianceReview implements OnModuleInit {
   private async recordResult(code: string, artifactId: string): Promise<void> {
     const { artifact } = await this.reader.unchecked(code)
     const approved = artifact.approved
-    if (!approved) return
+    // 승인 트랜잭션 안이다 — 승인본이 없으면 결과 없는 승인으로 넘기지 않고 막는다
+    if (!approved) throw new DomainError('conflict', '승인본 없이 점검 결과를 기록할 수 없음')
     const { body, templateVersion } = await this.readiness.context(artifactId, approved)
     const rule = rulesOf(templateVersion.items)
     const score = scoreOfBody(body, rule, templateVersion.passThreshold)
@@ -328,7 +327,7 @@ export class ComplianceReview implements OnModuleInit {
     const ids = new Map<string, string>()
     for (const g of groundsOfBody(templateItems, body)) {
       if (ids.has(g.code)) continue
-      const target = await this.reader.unchecked(g.code).catch(() => null)
+      const target = await orNullIfMissing(this.reader.unchecked(g.code))
       if (target) ids.set(g.code, target.artifact.snapshot.id)
     }
     return ids
@@ -342,14 +341,19 @@ export class ComplianceReview implements OnModuleInit {
     const groundKey = exceptionGroundKey(itemKey, baseline)
     switch (exception.kind) {
       case 'adr': {
+        // ADR 예외는 가리키는 ADR이 있어야 한다 — 못 찾으면 대상 없는 예외로 남기지 않고 승인을 막는다
         const adr = parseCitation(exception.adr)
-        const adrTarget = adr ? await this.reader.unchecked(adr.code).catch(() => null) : null
+        const adrTarget = adr ? await orNullIfMissing(this.reader.unchecked(adr.code)) : null
+        if (!adr || !adrTarget)
+          throw new DomainError('invalid-reference', `예외 근거 ADR을 찾을 수 없음: ${exception.adr}`, {
+            data: { itemKey },
+          })
         return {
           itemKey,
           groundKey,
           kind: 'adr',
-          adrArtifactId: adrTarget?.artifact.snapshot.id ?? null,
-          adrVersionNo: adr?.versionNo ?? null,
+          adrArtifactId: adrTarget.artifact.snapshot.id,
+          adrVersionNo: adr.versionNo,
           reason: null,
           expiresOn: null,
         }

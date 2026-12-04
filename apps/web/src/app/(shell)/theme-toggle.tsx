@@ -4,6 +4,7 @@ import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
+import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 
 export type Theme = 'light' | 'system' | 'dark'
@@ -35,9 +36,14 @@ export function ThemeToggle({ cookie, saved }: { cookie: Theme | null; saved: Th
   }, [cookie, saved])
 
   function choose(next: Theme) {
+    const previous = theme
     setTheme(next)
     apply(next)
-    void api.PATCH('/api/v1/me/preferences', { body: { theme: next } })
+    // 저장이 실패하면 되돌린다 — 다음 로그인·다른 기기에서 고른 적 없는 테마로 보이지 않게
+    void unwrap(api.PATCH('/api/v1/me/preferences', { body: { theme: next } })).catch(() => {
+      setTheme(previous)
+      apply(previous)
+    })
   }
 
   const index = OPTIONS.findIndex((o) => o.value === theme)

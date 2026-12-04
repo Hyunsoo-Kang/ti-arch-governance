@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, Logger } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { chatHistory, type PastTurn } from '../domain/chat-history.js'
 import { answeredStatus } from '../domain/chat-turn.js'
@@ -8,6 +8,7 @@ import type { TurnRecord } from './turn-record.js'
 import { type ContextChip, ChatContexts } from './chat-context.js'
 import type { StoredChatAnswer } from './chat-verifier.js'
 import type { AgentTool, ChatMessage } from './ports.js'
+import { optional } from '../../../shared/errors/missing.js'
 
 const block = (tag: string, body: string) => `<${tag}>\n${body}\n</${tag}>`
 const contextBlock = (chip: ContextChip, draft: boolean, body: string) =>
@@ -21,6 +22,8 @@ export const turnChips = (turn: TurnRecord): ContextChip[] => turn.context
 /** 모델 입력(contracts/chat-agent.md 순서): 요약 → 최근 문답 → 맥락 + 질문 */
 @Injectable()
 export class ChatMessages {
+  private readonly logger = new Logger('chat')
+
   constructor(
     @Inject(ChatStore) private readonly store: ChatStore,
     @Inject(ChatContexts) private readonly contexts: ChatContexts,
@@ -74,10 +77,8 @@ export class ChatMessages {
     if (chip.draft) return this.contexts.draftText(actor, chip).catch(() => '')
     if (!chip.tool) return ''
     const { name, input } = chip.tool
-    const output = await tools
-      .find((t) => t.name === name)
-      ?.execute(input)
-      .catch(() => null)
+    const tool = tools.find((t) => t.name === name)
+    const output = tool ? await optional(tool.execute(input), this.logger, `문맥 칩 ${name}`) : null
     return output ? JSON.stringify(output) : ''
   }
 }

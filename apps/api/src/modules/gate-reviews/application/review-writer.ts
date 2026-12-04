@@ -1,3 +1,4 @@
+import { GROUNDS_MAX } from '@tig/rules'
 import { createHash } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
@@ -53,8 +54,6 @@ export interface ReviewDraftChange {
 
 type Loaded = Awaited<ReturnType<ArtifactReader['visible']>>
 export type ReviewArtifact = Loaded['artifact']
-
-const GROUNDS_MAX = 30
 
 function lockOf(ifMatch: string | undefined): number {
   const lock = Number(ifMatch?.replaceAll('"', ''))
@@ -166,16 +165,11 @@ export class ReviewWriter {
           },
           checklist.items.map((i) => i.no),
         )
-        let currentLock = lock
-        if (version.status === 'rejected') {
-          await this.kernel.transition(actor, code, versionNo, 'draft')
-          currentLock += 1
-        }
         await this.kernel.editDraft(
           actor,
           code,
           versionNo,
-          currentLock,
+          lock,
           { title: checkTitle(change.title), summary: summaryOf(next), body: next },
           { quiet: true },
         )

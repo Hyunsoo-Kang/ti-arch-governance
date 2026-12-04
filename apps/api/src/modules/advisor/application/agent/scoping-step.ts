@@ -1,8 +1,9 @@
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, Logger } from '@nestjs/common'
+import { Database } from '../../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../../audit/index.js'
 import { ProjectService } from '../../../taxonomy/index.js'
 import { DivisionDirectory } from '../../infrastructure/division-directory.js'
-import { RequestStore } from '../../infrastructure/request.store.js'
+import { RequestStore, type Transition } from '../../infrastructure/request.store.js'
 import { AdvisorTools } from '../advisor-tools.js'
 import { AttachmentsService } from '../attachments.service.js'
 import {
@@ -22,6 +23,7 @@ import { requestPart } from './agent-input.js'
 import { RequestProgress } from './request-progress.js'
 import { ResearchStep } from './research-step.js'
 import { NO_TARGET, type RunContext } from './run-context.js'
+import { optional } from '../../../../shared/errors/missing.js'
 
 const COMMON_DIVISION = 'COMMON'
 
@@ -30,6 +32,8 @@ type ProposedProject = Awaited<ReturnType<ProjectService['findByKey']>>
 /** 범위 확인(research R2): 부문·프로젝트를 추정해 사람 확인을 기다린다. 판정 신뢰도가 높으면 바로 조사로 */
 @Injectable()
 export class ScopingStep {
+  private readonly logger = new Logger('scoping')
+
   constructor(
     @Inject(RequestStore) private readonly store: RequestStore,
     @Inject(DivisionDirectory) private readonly divisions: DivisionDirectory,
@@ -42,26 +46,32 @@ export class ScopingStep {
     @Inject(RequestNotifier) private readonly notifier: RequestNotifier,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(ResearchStep) private readonly research: ResearchStep,
+    @Inject(Database) private readonly db: Database,
   ) {}
 
   async run(run: RunContext): Promise<void> {
     const { request } = run
-    if (!(await this.store.move(request.id, ['queued'], 'scoping'))) return
+    if (!(await this.store.move(request.id, 'scoping'))) return
     const result = await this.propose(run)
     const parsed = proposeScopeInput.safeParse(result.submitted)
     if (!parsed.success)
       throw new ModelFailure('invalid_output', '범위 제안 형식이 맞지 않음', result.fallbackUsed)
     const { proposal, project } = await this.readableProposal(run, parsed.data)
-    const judgment = await this.scopeJudge.judge(run.actor, request, proposal).catch(() => null)
-    await this.store.propose(request.id, {
-      ...proposal,
-      reason: parsed.data.reason,
-      ...(judgment ? { judgment } : {}),
-    })
-    if (judgment && request.areas.length === 0) await this.store.setAreas(request.id, judgedAreas(judgment))
-    const meta = { provider: result.provider, model: result.model, fallbackUsed: result.fallbackUsed }
-    if (judgment?.autoConfirmed && (await this.autoConfirm(run, proposal, project, judgment, meta))) return
-    if (await this.store.move(request.id, ['scoping'], 'awaiting_scope', meta))
+    const judgment = await optional(
+      this.scopeJudge.judge(run.actor, request, proposal),
+      this.logger,
+      '범위 판정',
+    )
+    // 제안·판정 영역·실행 메타는 다음 상태로 옮기는 갱신 하나에 싣는다(반쯤 쓴 제안이 남지 않게)
+    const changes: Transition = {
+      provider: result.provider,
+      model: result.model,
+      fallbackUsed: result.fallbackUsed,
+      proposedScope: { ...proposal, reason: parsed.data.reason, ...(judgment ? { judgment } : {}) },
+      ...(judgment && request.areas.length === 0 ? { areas: judgedAreas(judgment) } : {}),
+    }
+    if (judgment?.autoConfirmed && (await this.autoConfirm(run, proposal, project, judgment, changes))) return
+    if (await this.store.move(request.id, 'awaiting_scope', changes))
       await this.notifier.scopeNeeded(request.id, request.requesterId)
   }
 
@@ -115,29 +125,36 @@ export class ScopingStep {
     proposal: ScopeProposal,
     project: ProposedProject,
     judgment: ScopeJudgment,
-    meta: { provider: string; model: string; fallbackUsed: boolean },
+    changes: Transition,
   ): Promise<boolean> {
     const { request } = run
     const divisionId = await this.divisions.idOf(proposal.divisionCode)
     if (!divisionId) return false
-    await this.store.setScope(request.id, {
-      divisionId,
-      projectId: proposal.projectCode && project ? project.id : null,
-      systemId: request.systemId,
+    const moved = await this.db.transaction(async () => {
+      if (
+        !(await this.store.move(request.id, 'researching', {
+          ...changes,
+          divisionId,
+          projectId: proposal.projectCode && project ? project.id : null,
+          systemId: request.systemId,
+        }))
+      )
+        return false
+      await this.audit.record({
+        action: 'advisor.scope_auto_confirmed',
+        targetType: 'ai_request',
+        targetId: request.id,
+        actorId: request.requesterId,
+        after: {
+          division: proposal.divisionCode,
+          project: proposal.projectCode,
+          confidence: judgment.confidence,
+          model: judgment.model,
+        },
+      })
+      return true
     })
-    if (!(await this.store.move(request.id, ['scoping'], 'researching', meta))) return true
-    await this.audit.record({
-      action: 'advisor.scope_auto_confirmed',
-      targetType: 'ai_request',
-      targetId: request.id,
-      actorId: request.requesterId,
-      after: {
-        division: proposal.divisionCode,
-        project: proposal.projectCode,
-        confidence: judgment.confidence,
-        model: judgment.model,
-      },
-    })
+    if (!moved) return true
     const scoped = await this.store.get(request.id)
     if (scoped) await this.research.run({ ...run, request: scoped })
     return true

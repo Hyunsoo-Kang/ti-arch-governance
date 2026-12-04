@@ -1,3 +1,4 @@
+import { REASON_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
   ArrayMaxSize,
@@ -55,10 +56,10 @@ export class DecideDto {
   @IsIn(['approve', 'reject'])
   decision: 'approve' | 'reject'
 
-  @ApiPropertyOptional({ maxLength: 2000, description: 'reject면 10자 이상 필수' })
+  @ApiPropertyOptional({ maxLength: REASON_MAX, description: 'reject면 10자 이상 필수' })
   @IsOptional()
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(REASON_MAX)
   comment?: string
 
   @ApiPropertyOptional({ description: '해결 안 된 댓글이 있어도 승인' })

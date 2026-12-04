@@ -45,7 +45,8 @@ export function ReviewerPicker<V extends Version>({
   exclude?: string[]
   onDone: (next: V) => void
   trigger: React.ReactNode
-  beforeOpen?: () => Promise<unknown>
+  /** 열기 전 저장. false면 열지 않는다(저장 실패·충돌) */
+  beforeOpen?: () => Promise<boolean>
 }) {
   const t = useTranslations(`${area}.review.request`)
   const tf = useTranslations(`${area}.editor.field`)
@@ -118,7 +119,7 @@ export function ReviewerPicker<V extends Version>({
           setError(null)
           return
         }
-        void (beforeOpen?.() ?? Promise.resolve()).then(() => setOpen(true))
+        void (beforeOpen?.() ?? Promise.resolve(true)).then((saved) => saved && setOpen(true))
       }}
     >
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>

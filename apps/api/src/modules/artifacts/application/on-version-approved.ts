@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { EventBus } from '../../../shared/events/in-process-dispatcher.js'
 import { AuditRecorder } from '../../audit/index.js'
@@ -7,7 +8,6 @@ import { ARTIFACT_REPOSITORY, type ArtifactRepository, type Downstream } from '.
 import { NEEDS_REVIEW } from './artifact-kernel.service.js'
 
 const EVERY_VERSION = 2_147_483_647
-const link = (code: string) => `/artifacts/${code}`
 
 function byArtifact(rows: readonly Downstream[]): Downstream[] {
   return [...new Map(rows.map((row) => [row.artifactId, row])).values()]
@@ -43,7 +43,7 @@ export class OnVersionApproved implements OnModuleInit {
         sourceArtifactId: row.artifactId,
         reason: `${upstream} 승인으로 ${row.code} 재검토 필요`,
         title: `${row.code}이 참조하는 ${event.code}에 새 버전(${upstream})이 승인되었습니다`,
-        link: link(row.code),
+        link: webLinks.artifact(row.type, row.code),
       })
       await this.audit.record({
         action: 'artifact.needs_review_flagged',
@@ -65,7 +65,8 @@ export class OnVersionApproved implements OnModuleInit {
       flagged.filter((row) => row.approved).map((row) => row.versionId),
       now,
     )
-    const instead = event.replacementCode ? ` 대체 원칙: ${event.replacementCode}` : ''
+    // 커널 알림이라 산출물 종류를 가리지 않는다(원칙·기준선·ADR 공통)
+    const instead = event.replacementCode ? ` 대체: ${event.replacementCode}` : ''
     for (const row of byArtifact(await this.artifacts.downstream(event.artifactId))) {
       await this.inbox.assign({
         assigneeId: row.ownerId,
@@ -73,7 +74,7 @@ export class OnVersionApproved implements OnModuleInit {
         sourceArtifactId: row.artifactId,
         reason: `${event.code} 폐기로 ${row.code} 재검토 필요.${instead}`,
         title: `${row.code}이 참조하는 ${event.code}이 폐기되었습니다.${instead}`,
-        link: link(row.code),
+        link: webLinks.artifact(row.type, row.code),
       })
       await this.audit.record({
         action: 'artifact.needs_review_flagged',

@@ -195,6 +195,30 @@ describe('원칙 (002)', () => {
     const openWork = (user: TestUser, kind: string) =>
       ownerDb().workItem.count({ where: { assigneeId: user.id, kind, doneAt: null } })
 
+    it('검토 중인 초안을 폐기하면 열린 검토 요청이 철회로 닫히고 검토자 할 일도 끝난다', async () => {
+      const kim = await ta()
+      const lee = await ta()
+      const code = await ready(kim)
+      await request(kim, code, [lee.id]).expect(201)
+      expect(await openWork(lee, 'principle_review')).toBe(1)
+
+      await call('post', `/principles/${code}/deprecation-request`, kim)
+        .send({ reason: '더 이상 필요 없는 원칙입니다' })
+        .expect(204)
+
+      const version = await ownerDb().artifactVersion.findFirstOrThrow({
+        where: { artifact: { code }, versionNo: 1 },
+        include: { reviews: true },
+      })
+      expect(version.status).toBe('draft')
+      expect(version.reviews.map((r) => r.status)).toEqual(['withdrawn'])
+      expect(await openWork(lee, 'principle_review')).toBe(0)
+      // 닫힌 요청에 결정은 더 들어가지 않는다
+      await decide(lee, code, { decision: 'approved' }).expect((res) =>
+        expect(res.status).toBeGreaterThanOrEqual(400),
+      )
+    })
+
     it('지정 검토자 전원이 승인해야 승인되고 그때 영업에게 보인다', async () => {
       const kim = await ta()
       const lee = await ta()

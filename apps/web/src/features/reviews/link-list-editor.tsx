@@ -1,5 +1,6 @@
 'use client'
 
+import { isEvidenceUrl, LINK_NAME_MAX, LINK_URL_MAX } from '@tig/rules'
 import { Link2, Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
@@ -10,7 +11,7 @@ export interface LinkItem {
 }
 
 const URL_HINT = 'https://'
-const isUrl = (url: string) => /^https?:\/\/\S+$/.test(url.trim())
+const isUrl = (url: string) => isEvidenceUrl(url.trim())
 
 /** 이름·주소 링크 목록(첨부·증빙). http·https만 받는다(rev@1.links) */
 export function LinkListEditor({
@@ -47,7 +48,7 @@ export function LinkListEditor({
                   placeholder={t('linkName')}
                   className={cn(input, compact ? 'w-32' : 'w-44')}
                   value={link.name}
-                  maxLength={80}
+                  maxLength={LINK_NAME_MAX}
                   disabled={disabled}
                   onChange={(event) => update(index, { name: event.target.value })}
                 />
@@ -58,7 +59,7 @@ export function LinkListEditor({
                   type="url"
                   className={cn(input, 'flex-1 font-mono', bad && 'border-danger')}
                   value={link.url}
-                  maxLength={500}
+                  maxLength={LINK_URL_MAX}
                   disabled={disabled}
                   onChange={(event) => update(index, { url: event.target.value })}
                 />

@@ -80,7 +80,7 @@ export function AdrEditor({
   async function takeover() {
     setActionError(null)
     try {
-      await flush()
+      if (!(await flush())) return
       await unwrap(api.POST('/api/v1/adrs/{code}/takeover', { params: { path: { code: initial.code } } }))
       router.refresh()
     } catch (cause) {

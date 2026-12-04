@@ -29,7 +29,12 @@ import {
   type PrincipleSchema,
   type PrincipleScope,
 } from '../domain/principle-body.js'
-import { REVIEW_REPOSITORY, type ReviewRepository, type ReviewRequestRow } from '../../reviews/index.js'
+import {
+  REVIEW_REPOSITORY,
+  type ReviewRepository,
+  type ReviewRequestRow,
+  isPendingReviewer,
+} from '../../reviews/index.js'
 
 type Artifact = Awaited<ReturnType<ArtifactReader['visible']>>['artifact']
 type Version = Artifact['versions'][number]
@@ -203,24 +208,14 @@ export class PrincipleViews {
       participantIds: version.participantIds,
       approved: Boolean(version.approvedAt),
     }
-    const commentPolicy = this.commentPolicies.get('PRN')
-    const commentable = !version.approvedAt && !['superseded', 'deprecated'].includes(version.status)
-    const openDraft = artifact.versions.some((v) => !v.approvedAt && v.versionNo > version.versionNo)
     return {
       edit: canEdit && isEditableVersion(version),
       requestReview: canEdit && isEditableVersion(version) && !open,
       manageReview: canEdit && open !== null,
-      decide: Boolean(
-        open?.reviewers.some((r) => r.userId === actor.userId && r.decision === 'pending' && !r.removedAt),
-      ),
-      revise:
-        canEdit && version.status === 'approved' && s.approvedVersionNo === version.versionNo && !openDraft,
+      decide: isPendingReviewer(open, actor.userId),
+      revise: canEdit && artifact.isRevisable(version.versionNo),
       deprecate: canEdit,
-      comment:
-        commentable &&
-        (commentPolicy
-          ? await commentPolicy.canWrite(actor, { versionId: version.id, resource })
-          : authorize(actor, 'artifact.write', resource)),
+      comment: await this.commentPolicies.allows(actor, version, resource),
       metadata: s.lifecycle === 'active' && authorize(actor, 'artifact.metadata', resource),
       export: Boolean(version.approvedAt) && authorize(actor, 'artifact.export', resource),
     }

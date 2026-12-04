@@ -29,7 +29,8 @@ export function StageRequestDialog({
   versionNo: number
   etag?: string
   trigger: ReactNode
-  beforeOpen?: () => Promise<unknown>
+  /** 열기 전 저장. false면 열지 않는다(저장 실패·충돌) */
+  beforeOpen?: () => Promise<boolean>
   onDone: () => void
 }) {
   const t = useTranslations('reviews.request')
@@ -74,7 +75,7 @@ export function StageRequestDialog({
           setError(null)
           return
         }
-        void (beforeOpen?.() ?? Promise.resolve()).then(() => setOpen(true))
+        void (beforeOpen?.() ?? Promise.resolve(true)).then((saved) => saved && setOpen(true))
       }}
     >
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>

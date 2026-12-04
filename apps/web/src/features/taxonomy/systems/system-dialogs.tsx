@@ -67,7 +67,12 @@ export function EditSystemDialog({
       description={t('editTitle')}
       descriptionClassName="sr-only"
     >
-      <SpringyInput label={t('name')} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+      <SpringyInput
+        label={t('name')}
+        value={name}
+        maxLength={SYSTEM_NAME_MAX}
+        onChange={(e) => setName(e.target.value)}
+      />
       <SpringyInput label={t('aliases')} value={aliases} onChange={(e) => setAliases(e.target.value)} />
       <SpringDropdown
         label={t('division')}

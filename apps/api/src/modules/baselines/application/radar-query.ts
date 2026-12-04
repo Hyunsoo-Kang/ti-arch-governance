@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
-import { type ArchitectArea, type DivisionCode, hasRole, type Subject } from '../../../shared/authz/index.js'
+import {
+  canExport,
+  type ArchitectArea,
+  type DivisionCode,
+  type Subject,
+} from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { kstToday } from '../../../shared/time/date.js'
@@ -161,8 +166,4 @@ export class RadarQuery {
       return [{ source }]
     })
   }
-}
-
-export function canExport(actor: Subject): boolean {
-  return actor.active && (hasRole(actor, 'admin') || hasRole(actor, 'architect'))
 }

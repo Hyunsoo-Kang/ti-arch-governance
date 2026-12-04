@@ -1,3 +1,4 @@
+import { isOpenFinding } from '../../../gate-reviews/index.js'
 import type { Subject } from '../../../../shared/authz/index.js'
 import type { Database } from '../../../../shared/prisma/transaction.js'
 import { isoDay } from '../../../../shared/time/date.js'
@@ -72,7 +73,7 @@ function toHubReview(actor: Subject, row: ReviewRow): HubReview | null {
       title: progressOnly ? null : f.title,
       severity: f.severity,
       status: f.status,
-      open: f.status === 'open',
+      open: isOpenFinding(f.status),
       dueOn: isoDay(f.dueOn),
     })),
   }

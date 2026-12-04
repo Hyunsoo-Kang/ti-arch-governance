@@ -1,3 +1,4 @@
+import { isAdrGroundShape } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import type { DivisionCode, Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -135,12 +136,11 @@ export class DraftCheck {
       if (finding.suggestedGround) {
         const judged = await this.verifier.judge(finding.suggestedGround, { seen }, load)
         const parsed = parseItemCitation(finding.suggestedGround)
-        const type = parsed?.code.slice(0, 3)
-        // 근거로 넣을 수 있는 모양만: 원칙, 기준선 항목(#n). 리뷰는 ADR도 근거로 받는다(004·005 규칙)
+        // 근거로 넣을 수 있는 모양만: ADR 근거 규칙, 리뷰는 ADR도 근거로 받는다(004·005 규칙)
         const acceptable =
-          type === 'PRN' ||
-          (type === 'BSL' && parsed?.item?.kind === '#') ||
-          (targetType === 'REV' && type === 'ADR')
+          parsed !== null &&
+          (isAdrGroundShape(parsed.code, parsed.item?.kind === '#') ||
+            (targetType === 'REV' && parsed.code.startsWith('ADR-')))
         if (judged.verdict === 'verified' && parsed && acceptable) suggested = finding.suggestedGround.trim()
       }
       rows.push({

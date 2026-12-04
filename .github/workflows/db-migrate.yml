@@ -1,0 +1,90 @@
+# 운영 DB 마이그레이션 반영 — 수동 실행만(Actions → db-migrate → Run workflow). 한 번에 하나만 돈다.
+# 순서: 병합할 브랜치를 origin/main 위로 rebase → CI 초록 → 이 workflow를 그 브랜치에서 status로 확인 → deploy → 곧바로 main에 fast-forward
+# 필요한 Secret: PROD_MIGRATION_DATABASE_URL (마이그레이션 권한 계정의 운영 DB 주소)
+name: db-migrate
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'status = 상태만, dry-run = 적용 안 된 마이그레이션을 트랜잭션 안에서 실행해 보고 되돌림, deploy = 반영'
+        type: choice
+        options: [status, dry-run, deploy]
+        default: status
+      confirm:
+        description: 'deploy면 반영할 브랜치 이름을 그대로 적는다(실수 방지)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: db-migrate-production
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      MIGRATION_DATABASE_URL: ${{ secrets.PROD_MIGRATION_DATABASE_URL }}
+    steps:
+      - name: guard
+        if: inputs.mode == 'deploy' && inputs.confirm != github.ref_name
+        run: |
+          echo "deploy는 confirm에 브랜치 이름(${{ github.ref_name }})을 그대로 적어야 합니다"
+          exit 1
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: rebased on main
+        run: |
+          git merge-base --is-ancestor origin/main HEAD || {
+            echo "origin/main 위로 rebase되지 않은 브랜치입니다 — rebase 뒤 다시 실행하세요"; exit 1; }
+      - name: CI passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          conclusion=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --event push --json conclusion --jq '.[0].conclusion')
+          [ "$conclusion" = "success" ] || { echo "이 커밋의 CI가 성공하지 않았습니다($conclusion)"; exit 1; }
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/check-migrations.mjs
+      - name: status (before)
+        working-directory: apps/api
+        run: pnpm prisma migrate status || true
+      - name: dry-run (적용 후 되돌림)
+        if: inputs.mode == 'dry-run'
+        working-directory: apps/api/prisma/migrations
+        run: |
+          # 운영에 적용되지 않은 마이그레이션을 prisma와 같은 순서(이름순)로 한 트랜잭션에서 실행하고 ROLLBACK 한다.
+          # CHECK·고유 인덱스를 어기는 행이 있으면 여기서 그 제약 이름과 함께 실패한다(운영 데이터는 바뀌지 않음).
+          applied=$(psql "$MIGRATION_DATABASE_URL" -Atc \
+            "SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL")
+          script=$(mktemp)
+          echo 'BEGIN;' > "$script"
+          pending=0
+          for dir in $(find . -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | sed 's#^\./##' | sort); do
+            grep -qxF "$dir" <<< "$applied" && continue
+            echo "적용 안 됨: $dir"
+            echo "\\echo == $dir" >> "$script"
+            echo "\\i $dir/migration.sql" >> "$script"
+            pending=$((pending + 1))
+          done
+          echo 'ROLLBACK;' >> "$script"
+          if [ "$pending" -eq 0 ]; then echo "적용할 마이그레이션 없음"; exit 0; fi
+          psql "$MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$script"
+          echo "dry-run 통과: $pending개를 실행해 보고 되돌렸습니다"
+      - name: deploy
+        if: inputs.mode == 'deploy'
+        working-directory: apps/api
+        run: pnpm prisma migrate deploy
+      - name: drift (after)
+        if: inputs.mode == 'deploy'
+        working-directory: apps/api
+        run: pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema --exit-code

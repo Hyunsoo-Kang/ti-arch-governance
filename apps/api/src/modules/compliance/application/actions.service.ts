@@ -123,6 +123,7 @@ export class ActionsService {
           kind: CMP_ACTION_ASSIGNED,
           sourceArtifactId: ctx.artifact.snapshot.id,
           assigneeId: before.assigneeId,
+          link: webLinks.action(code, no),
         })
         await this.assign(code, row, ctx.artifact.snapshot.id, CMP_ACTION_ASSIGNED, `시정 조치 A-${no} 담당`)
       }
@@ -164,7 +165,12 @@ export class ActionsService {
       const artifactId = ctx.artifact.snapshot.id
       if (moved.kind === 'resolved') {
         for (const kind of [CMP_ACTION_ASSIGNED, CMP_ACTION_REOPENED, CMP_ACTION_DUE])
-          await this.inbox.completeWorkItems({ kind, sourceArtifactId: artifactId, assigneeId: actor.userId })
+          await this.inbox.completeWorkItems({
+            kind,
+            sourceArtifactId: artifactId,
+            assigneeId: actor.userId,
+            link: webLinks.action(code, no),
+          })
         await this.inbox.assign({
           assigneeId: ctx.assessorId,
           kind: CMP_ACTION_RESOLVED,
@@ -174,7 +180,12 @@ export class ActionsService {
           link: webLinks.action(code, no),
         })
       } else if (moved.kind === 'reopened') {
-        await this.inbox.completeWorkItems({ kind: CMP_ACTION_RESOLVED, sourceArtifactId: artifactId })
+        await this.inbox.completeWorkItems({
+          kind: CMP_ACTION_RESOLVED,
+          sourceArtifactId: artifactId,
+          // 할 일은 조치마다 하나 — 같은 점검의 다른 조치 할 일까지 닫지 않게 조치 링크로 가린다
+          link: webLinks.action(code, no),
+        })
         await this.assign(
           code,
           row,
@@ -183,7 +194,12 @@ export class ActionsService {
           `시정 조치 A-${no} 다시 열림: ${moved.note}`,
         )
       } else {
-        await this.inbox.completeWorkItems({ kind: CMP_ACTION_RESOLVED, sourceArtifactId: artifactId })
+        await this.inbox.completeWorkItems({
+          kind: CMP_ACTION_RESOLVED,
+          sourceArtifactId: artifactId,
+          // 할 일은 조치마다 하나 — 같은 점검의 다른 조치 할 일까지 닫지 않게 조치 링크로 가린다
+          link: webLinks.action(code, no),
+        })
       }
       await this.record(`cmp_action.${moved.kind}`, code, { no, note: moved.note })
       const all = await this.actions.list(ctx.assessmentId)

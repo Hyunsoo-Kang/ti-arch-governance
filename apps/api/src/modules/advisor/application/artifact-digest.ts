@@ -4,6 +4,7 @@ import { GetArtifactQuery, GetVersionQuery, parseCitation } from '../../artifact
 import { BaselineConformance } from '../../baselines/index.js'
 import { AssessmentDigests } from '../../compliance/index.js'
 import { ReviewDigests } from '../../gate-reviews/index.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 /** 에이전트에 보낼 산출물 요약(research R6). 승인본만, 요청자 권한으로 */
 export interface ArtifactDigest {
@@ -61,7 +62,7 @@ export class ArtifactDigests {
   async digest(actor: Subject, citation: string): Promise<ArtifactDigest | null> {
     const parsed = parseCitation(citation)
     if (!parsed) return null
-    const detail = await this.artifacts.execute(actor, parsed.code).catch(() => null)
+    const detail = await orNullIfMissing(this.artifacts.execute(actor, parsed.code))
     const versionRow = detail?.versions.find((v) => v.versionNo === parsed.versionNo)
     const head = detail && versionRow?.approvedAt ? detail : null
     const base: DigestBase = {
@@ -128,7 +129,7 @@ export class ArtifactDigests {
     type: string,
     base: DigestBase,
   ): Promise<ArtifactDigest | null> {
-    const version = await this.versions.execute(actor, ref.code, ref.versionNo).catch(() => null)
+    const version = await orNullIfMissing(this.versions.execute(actor, ref.code, ref.versionNo))
     if (!version) return null
     const items = type === 'BSL' ? await this.baselines.citableItems(ref.code, ref.versionNo) : []
     return {

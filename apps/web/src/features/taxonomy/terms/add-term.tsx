@@ -1,5 +1,6 @@
 'use client'
 
+import { TERM_LABEL_MAX, TERM_CODE_MAX } from '@tig/rules'
 import { Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
@@ -104,7 +105,7 @@ export function AddTerm({
             size="sm"
             label={t('label')}
             value={label}
-            maxLength={50}
+            maxLength={TERM_LABEL_MAX}
             autoComplete="off"
             onChange={(event) => setLabel(event.target.value)}
           />
@@ -112,7 +113,7 @@ export function AddTerm({
             size="sm"
             label={t('code')}
             value={code}
-            maxLength={40}
+            maxLength={TERM_CODE_MAX}
             autoComplete="off"
             hint={t('codeHint')}
             onChange={(event) => setCode(event.target.value.toLowerCase())}

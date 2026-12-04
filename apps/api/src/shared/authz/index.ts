@@ -1,6 +1,7 @@
 export {
   authorize,
   authorizeAdmin,
+  canExport,
   canManageProject,
   isDivisionArchitect,
   isRequestedStatus,
@@ -8,6 +9,7 @@ export {
   REQUESTED_STATUSES,
   requireAdmin,
   seesDivision,
+  progressVersionOf,
   seesReviewProgressOnly,
   type ArtifactResource,
   type ReadScope,

@@ -107,8 +107,15 @@ export class ArtifactKernel {
       this.require(actor, 'artifact.write', resourceOf(artifact.snapshot, artifact.version(versionNo)))
       const before = artifact.version(versionNo)
       const snapshot = { title: before.title, summary: before.summary }
-      artifact.editDraft(versionNo, lock, changes)
+      const reopened = artifact.editDraft(versionNo, lock, changes)
       await this.artifacts.save(artifact)
+      if (reopened)
+        await this.record(
+          'artifact.transitioned',
+          code,
+          { status: 'rejected' },
+          { citation: formatCitation(code, versionNo), status: 'draft', reason: '반려본 수정' },
+        )
       if (options.quiet) return
       await this.record('artifact.draft_edited', code, snapshot, {
         citation: formatCitation(code, versionNo),
@@ -117,12 +124,16 @@ export class ArtifactKernel {
     })
   }
 
-  async revise(actor: Subject, code: string): Promise<{ versionNo: number; created: boolean }> {
+  /** 개정(승인본 필수). basedOn: 새 초안이 복사한 승인본 — 영역이 참조·행을 옮길 때 쓴다 */
+  async revise(
+    actor: Subject,
+    code: string,
+  ): Promise<{ versionNo: number; created: boolean; basedOn: string }> {
     return this.db.transaction(async () => {
       const artifact = await this.load(actor, code)
       this.require(actor, 'artifact.write', resourceOf(artifact.snapshot, artifact.latest))
       const before = artifact.snapshot.latestVersionNo
-      const draft = artifact.revise(actor.userId, new Date())
+      const { draft, base } = artifact.revise(actor.userId, new Date())
       const created = draft.versionNo > before
       if (created) {
         await this.artifacts.save(artifact)
@@ -130,7 +141,7 @@ export class ArtifactKernel {
           citation: formatCitation(code, draft.versionNo),
         })
       }
-      return { versionNo: draft.versionNo, created }
+      return { versionNo: draft.versionNo, created, basedOn: base.id }
     })
   }
 
@@ -173,6 +184,9 @@ export class ArtifactKernel {
         new Date(),
       )
       await this.artifacts.save(artifact)
+      // 새 승인본이 서면 이전 승인본에 붙었던 재검토 필요는 끝난 일이다(할 일이 남아 있으면 영영 안 닫힌다)
+      if (APPROVING_STATUSES.includes(to))
+        await this.inbox.completeWorkItems({ kind: NEEDS_REVIEW, sourceArtifactId: artifact.snapshot.id })
       await this.record(
         'artifact.transitioned',
         code,
@@ -350,6 +364,8 @@ export class ArtifactKernel {
       })
       artifact.deprecate(replacementCode)
       await this.artifacts.save(artifact)
+      // 폐기된 산출물은 재검토할 대상이 아니다
+      await this.inbox.completeWorkItems({ kind: NEEDS_REVIEW, sourceArtifactId: artifact.snapshot.id })
       await this.record(
         'artifact.deprecated',
         code,

@@ -54,7 +54,7 @@ export class PrinciplesModule implements OnModuleInit {
         return ''
       }
     })
-    this.rules.register('PRN', (ctx) => checkPrincipleTransition(ctx.from, ctx.to, isInsideArea('PRN')))
+    this.rules.register('PRN', (ctx) => checkPrincipleTransition(ctx.to, isInsideArea('PRN')))
     this.comments.register('PRN', {
       canWrite: (subject, { resource }) =>
         resource.participantIds.includes(subject.userId) ||

@@ -1,6 +1,6 @@
 import { webLinks } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
-import { authorize, type Subject } from '../../../shared/authz/index.js'
+import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
@@ -160,11 +160,7 @@ export class CommentsService {
   }
 
   private async requireWrite(actor: Subject, code: string, context: CommentContext): Promise<void> {
-    const policy = this.policies.get(context.resource.type)
-    const allowed = policy
-      ? await policy.canWrite(actor, context)
-      : authorize(actor, 'artifact.write', context.resource) ||
-        authorize(actor, 'artifact.review', context.resource)
-    if (!allowed) throw new DomainError('forbidden', `${code} 댓글 권한 없음`)
+    if (!(await this.policies.canWrite(actor, context)))
+      throw new DomainError('forbidden', `${code} 댓글 권한 없음`)
   }
 }

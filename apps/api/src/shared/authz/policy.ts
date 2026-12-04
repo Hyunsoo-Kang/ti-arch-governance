@@ -146,6 +146,15 @@ export function authorize(subject: Subject, action: ArtifactAction, resource: Ar
   }
 }
 
+/**
+ * 영역 반출 권한(기준선·ADR·리뷰·점검 FR, 기본: 아키텍트·플랫폼 관리자). 부문은 가리지 않고 읽을 수 있는 것만
+ * 반출한다. 원칙은 커널 계약(contracts/kernel.md)대로 artifact.export(자기 부문 아키텍트)를 쓴다 — 두 규칙의
+ * 차이는 의도 확인이 필요하다.
+ */
+export function canExport(subject: Subject): boolean {
+  return subject.active && (hasRole(subject, 'admin') || hasRole(subject, 'architect'))
+}
+
 export function authorizeAdmin(subject: Subject, action: AdminAction): boolean {
   return subject.active && subject.assignments.some((a) => ADMIN_ACTION_ROLES[action].includes(a.role))
 }
@@ -155,6 +164,19 @@ export function seesReviewProgressOnly(subject: Subject, divisionCodes: readonly
   if (!subject.active || hasRole(subject, 'admin') || hasRole(subject, 'auditor')) return false
   const relevant = divisionCodes.includes('COMMON') ? subject.assignments : rolesInAny(subject, divisionCodes)
   return relevant.length > 0 && relevant.every((a) => a.role === 'sales')
+}
+
+/**
+ * 영업 진행 모양으로 보이는 버전(005 FR-031·FR-035, 006 FR-041·FR-046): 그 부문 영업만인 사용자에게, 폐기되지 않은
+ * 리뷰·평가의 결재 요청된 마지막 버전. 검색·프로젝트 허브·목록이 이 한 규칙을 쓴다.
+ */
+export function progressVersionOf<V extends { status: string }>(
+  subject: Subject,
+  divisionCodes: readonly DivisionCode[],
+  source: { discarded: boolean; versions: readonly V[] },
+): V | null {
+  if (source.discarded || !seesReviewProgressOnly(subject, divisionCodes)) return null
+  return source.versions.filter((v) => isRequestedStatus(v.status)).at(-1) ?? null
 }
 
 export function readScope(subject: Subject): ReadScope {

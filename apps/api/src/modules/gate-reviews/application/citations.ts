@@ -3,6 +3,7 @@ import { invalidField } from '../../../shared/errors/domain-error.js'
 import { ArtifactReader, formatCitation } from '../../artifacts/index.js'
 import { BaselineConformance } from '../../baselines/index.js'
 import type { GroundRef } from '../domain/templates.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 export interface CitationView extends GroundRef {
   label: string
@@ -37,7 +38,7 @@ export class Citations {
       if (kept.has(text)) continue
       if (g.itemNo !== undefined && !g.code.startsWith('BSL-'))
         throw invalidField(field, `${text}: 항목 번호는 기준선에만 붙일 수 있습니다`)
-      const target = await this.reader.unchecked(g.code).catch(() => null)
+      const target = await orNullIfMissing(this.reader.unchecked(g.code))
       const approved = target?.artifact.approved
       if (!target || target.artifact.snapshot.lifecycle !== 'active' || approved?.versionNo !== g.versionNo)
         throw invalidField(field, `${text}은 현재 승인된 버전이 아닙니다`)
@@ -54,7 +55,7 @@ export class Citations {
   async views(grounds: readonly GroundRef[]): Promise<CitationView[]> {
     return Promise.all(
       grounds.map(async (g) => {
-        const target = await this.reader.unchecked(g.code).catch(() => null)
+        const target = await orNullIfMissing(this.reader.unchecked(g.code))
         const version = target?.versions.find((v) => v.versionNo === g.versionNo)
         return {
           ...g,
@@ -78,7 +79,7 @@ export class Citations {
     const result: string[] = []
     for (const g of grounds) {
       if (seen.has(g.code)) continue
-      const target = await this.reader.unchecked(g.code).catch(() => null)
+      const target = await orNullIfMissing(this.reader.unchecked(g.code))
       const pinned = target?.versions.find((v) => v.versionNo === g.versionNo)
       const latest = target?.artifact.approved?.versionNo ?? null
       const deprecated =

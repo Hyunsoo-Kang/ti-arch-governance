@@ -138,7 +138,7 @@ export class ComplianceModule implements OnModuleInit {
     })
     // 컴플라이언스 모듈이 만든 평가(cmp@1)만 결재 흐름(검토 공통)을 거치게 한다
     this.rules.register('CMP', (ctx) => {
-      if (ctx.bodySchema === CMP_SCHEMA) checkReviewedTransition(ctx.from, ctx.to, isInsideArea('CMP'), 'CMP')
+      if (ctx.bodySchema === CMP_SCHEMA) checkReviewedTransition(isInsideArea('CMP'), 'CMP')
     })
     // 댓글: 지정 결재자, 평가 담당·자가 점검 담당, 시스템 부문 아키텍트(영업은 읽기부터 막힘)
     this.comments.register('CMP', {

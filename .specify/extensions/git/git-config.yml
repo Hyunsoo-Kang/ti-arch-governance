@@ -12,7 +12,8 @@ branch_template: ""
 
 # Optional shorthand namespace. Leave empty to use branch_template/default behavior.
 # Example: "features/{app}" expands to "features/{app}/{number}-{slug}"
-branch_prefix: ""
+# 번호는 scripts/feature.mjs 규칙이 원천(CI가 검사). 새 기능은 pnpm feature:new <slug> 로 시작
+branch_prefix: "feature"
 
 # Commit message used by `git commit` during repository initialization
 init_commit_message: "chore: initial commit"

@@ -9,7 +9,7 @@ import { parseBody } from '../domain/baseline-body.js'
 import { overdueItems } from '../domain/sunset.js'
 import { BASELINE_WORK } from './baseline-work-kinds.js'
 
-/** 퇴출 기한 경과 검사(B10). 매일 Vercel Cron이 부른다. 같은 항목은 한 번만 알린다. */
+/** 퇴출 기한 경과 검사(B10). 매일 Vercel Cron이 부른다. 같은 항목은 한 번만 알린다(버전마다 자기 트랜잭션, 알림 기록 선점 후 표시·할 일). */
 @Injectable()
 export class SunsetCheck {
   constructor(
@@ -47,7 +47,18 @@ export class SunsetCheck {
       const notified = new Set(
         (await this.db.client.baselineSunsetNotice.findMany({ where: { versionId } })).map((n) => n.itemNo),
       )
-      const overdue = overdueItems(parseBody(version.body).items, today, notified)
+      const candidates = overdueItems(parseBody(version.body).items, today, notified)
+      if (candidates.length === 0) return false
+      // 알림 기록을 먼저 선점한다 — 겹친 실행은 이미 들어간 항목을 못 받아 같은 항목을 두 번 알리지 않는다
+      const claimed = new Set(
+        (
+          await this.db.client.$queryRaw<{ item_no: number }[]>`
+            INSERT INTO baseline_sunset_notice (version_id, item_no)
+            SELECT ${versionId}::uuid, unnest(${candidates.map((i) => i.no)}::int[])
+            ON CONFLICT DO NOTHING RETURNING item_no`
+        ).map((r) => r.item_no),
+      )
+      const overdue = candidates.filter((i) => claimed.has(i.no))
       if (overdue.length === 0) return false
       const names = await this.technologies.resolve(overdue.map((i) => i.technologyId))
       const what = overdue
@@ -58,10 +69,6 @@ export class SunsetCheck {
         { code, versionNo: version.versionNo, versionId },
         `퇴출 기한 지남: ${what}`,
       )
-      await this.db.client.baselineSunsetNotice.createMany({
-        data: overdue.map((i) => ({ versionId, itemNo: i.no })),
-        skipDuplicates: true,
-      })
       await this.inbox.assign({
         assigneeId: version.artifact.ownerId,
         kind: BASELINE_WORK.sunsetPassed,

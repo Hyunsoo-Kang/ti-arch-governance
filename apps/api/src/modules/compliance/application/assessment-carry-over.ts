@@ -4,6 +4,7 @@ import { ArtifactReader, formatCitation } from '../../artifacts/index.js'
 import type { CitationRef, CmpBody, ItemRow } from '../domain/cmp-body.js'
 import { exceptionGroundKey, isExpired } from '../domain/exception.js'
 import { AssessmentRepository, type SystemRow } from '../infrastructure/prisma-assessment.repository.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 type PreviousException = Awaited<ReturnType<AssessmentRepository['exceptionsOf']>>[number]
 type CarriedException = { exception: ItemRow['exception']; expired: boolean }
@@ -83,7 +84,7 @@ export class AssessmentCarryOver {
   }
 
   private async isCurrent(code: string, versionNo: number): Promise<boolean> {
-    const target = await this.reader.unchecked(code).catch(() => null)
+    const target = await orNullIfMissing(this.reader.unchecked(code))
     return (
       target?.artifact.snapshot.lifecycle === 'active' && target.artifact.approved?.versionNo === versionNo
     )

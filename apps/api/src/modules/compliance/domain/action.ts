@@ -13,6 +13,8 @@ import { ISO_DAY } from '../../../shared/time/date.js'
 
 export const ACTION_STATUSES = ['open', 'resolved', 'closed'] as const
 export type ActionStatus = (typeof ACTION_STATUSES)[number]
+/** 아직 종결되지 않은 시정 조치(해결 표시 뒤 종결을 기다리는 것 포함). 점검 화면·기한 알림·프로젝트 허브가 같은 규칙을 쓴다 */
+export const isOpenAction = (status: ActionStatus): boolean => status !== 'closed'
 export const ACTION_MOVES = ['resolve', 'close', 'reopen'] as const
 export type ActionMove = (typeof ACTION_MOVES)[number]
 export type ActionEventKind = 'resolved' | 'closed' | 'reopened'

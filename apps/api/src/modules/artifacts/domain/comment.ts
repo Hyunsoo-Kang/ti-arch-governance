@@ -42,7 +42,11 @@ export function checkResolvable(comment: { parentId: string | null }): void {
     })
 }
 
+/** 댓글을 달고 고칠 수 있는 버전: 확정(승인·대체·폐기)되지 않은 것 */
+export function isCommentable(version: { status: VersionStatus; approvedAt: Date | null }): boolean {
+  return version.approvedAt === null && !CLOSED.includes(version.status)
+}
+
 export function checkCommentable(version: { status: VersionStatus; approvedAt: Date | null }): void {
-  if (version.approvedAt !== null || CLOSED.includes(version.status))
-    throw new DomainError('conflict', '확정된 버전에는 댓글을 바꿀 수 없음')
+  if (!isCommentable(version)) throw new DomainError('conflict', '확정된 버전에는 댓글을 바꿀 수 없음')
 }

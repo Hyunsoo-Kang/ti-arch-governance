@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
+  canExport,
   type ArchitectArea,
   areasOf,
   authorize,
   type DivisionCode,
-  hasRole,
   type Subject,
 } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -24,6 +24,7 @@ import {
   type ReviewRepository,
   type ReviewRequestRow,
   ReviewViews,
+  isPendingReviewer,
 } from '../../reviews/index.js'
 import { SystemService, TechnologyService } from '../../taxonomy/index.js'
 import { type AdrBody, parseBody, scopeDivisions } from '../domain/adr-body.js'
@@ -51,8 +52,6 @@ export type {
   Ref,
   SupersedeView,
 } from './adr-view-types.js'
-
-const RETIRED_STATUSES: ReadonlySet<string> = new Set(['superseded', 'deprecated'])
 
 interface Parts {
   area: ArchitectArea
@@ -285,9 +284,6 @@ export class AdrViews {
       participantIds: version.participantIds,
       approved: Boolean(version.approvedAt),
     }
-    const commentable = !version.approvedAt && !RETIRED_STATUSES.has(version.status)
-    const policy = this.commentPolicies.get('ADR')
-    const laterDraft = artifact.versions.some((v) => !v.approvedAt && v.versionNo > version.versionNo)
     const current = s.approvedVersionNo === version.versionNo
     const approvedCurrent = version.status === 'approved' && current
     return {
@@ -296,22 +292,13 @@ export class AdrViews {
       takeover: architect && proposal && !artifact.approved,
       returnProposal: architect && proposal && !artifact.approved,
       manageReview: architect && open !== null,
-      decide: Boolean(
-        open?.reviewers.some((r) => r.userId === actor.userId && r.decision === 'pending' && !r.removedAt),
-      ),
-      revise: architect && approvedCurrent && !laterDraft,
+      decide: isPendingReviewer(open, actor.userId),
+      revise: architect && artifact.isRevisable(version.versionNo),
       supersede: active && approvedCurrent && (areasOf(actor).length > 0 || isProposer(actor)),
       deprecate: architect,
-      comment:
-        commentable &&
-        (policy
-          ? await policy.canWrite(actor, { versionId: version.id, resource })
-          : authorize(actor, 'artifact.write', resource)),
+      comment: await this.commentPolicies.allows(actor, version, resource),
       metadata: active && authorize(actor, 'artifact.metadata', resource),
-      export:
-        Boolean(version.approvedAt) &&
-        actor.active &&
-        (hasRole(actor, 'admin') || actor.assignments.some((a) => a.role === 'architect')),
+      export: Boolean(version.approvedAt) && canExport(actor),
       clearNeedsReview: architect && version.needsReviewSince !== null,
     }
   }

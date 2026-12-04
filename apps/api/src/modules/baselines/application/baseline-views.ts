@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
+  canExport,
   type ArchitectArea,
   authorize,
   canEditAreaDocument,
@@ -23,6 +24,7 @@ import {
   type ReviewRepository,
   type ReviewRequestRow,
   ReviewViews,
+  isPendingReviewer,
 } from '../../reviews/index.js'
 import { type RelationView, type ResolvedTechnology, TechnologyService } from '../../taxonomy/index.js'
 import {
@@ -44,7 +46,6 @@ import type {
   ReferenceView,
 } from './baseline-view-types.js'
 import { CategoryCatalog, specViews } from './category-catalog.js'
-import { canExport } from './radar-query.js'
 
 export type { BaselineVersionView, ItemView, ReferenceView, TermRef } from './baseline-view-types.js'
 
@@ -53,8 +54,6 @@ type Artifact = Loaded['artifact']
 type Version = Loaded['versions'][number]
 type Technologies = Map<string, ResolvedTechnology>
 type Relations = Map<string, RelationView[]>
-
-const RETIRED_STATUSES: ReadonlySet<string> = new Set(['superseded', 'deprecated'])
 
 interface PinnedRef {
   code: string
@@ -234,24 +233,14 @@ export class BaselineViews {
       participantIds: version.participantIds,
       approved: Boolean(version.approvedAt),
     }
-    const commentable = !version.approvedAt && !RETIRED_STATUSES.has(version.status)
-    const policy = this.commentPolicies.get('BSL')
-    const laterDraft = artifact.versions.some((v) => !v.approvedAt && v.versionNo > version.versionNo)
     return {
       edit: canEdit && editable,
       requestReview: canEdit && editable && !open,
       manageReview: canEdit && open !== null,
-      decide: Boolean(
-        open?.reviewers.some((r) => r.userId === actor.userId && r.decision === 'pending' && !r.removedAt),
-      ),
-      revise:
-        canEdit && version.status === 'approved' && s.approvedVersionNo === version.versionNo && !laterDraft,
+      decide: isPendingReviewer(open, actor.userId),
+      revise: canEdit && artifact.isRevisable(version.versionNo),
       deprecate: canEdit,
-      comment:
-        commentable &&
-        (policy
-          ? await policy.canWrite(actor, { versionId: version.id, resource })
-          : authorize(actor, 'artifact.write', resource)),
+      comment: await this.commentPolicies.allows(actor, version, resource),
       metadata: s.lifecycle === 'active' && authorize(actor, 'artifact.metadata', resource),
       export: Boolean(version.approvedAt) && canExport(actor),
       clearNeedsReview: canEdit && version.needsReviewSince !== null,

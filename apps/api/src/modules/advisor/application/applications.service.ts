@@ -1,4 +1,4 @@
-import { TITLE_MAX } from '@tig/rules'
+import { GROUNDS_MAX, TITLE_MAX, isAdrGroundShape } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import { areasOf, type ArchitectArea, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -24,8 +24,6 @@ export interface AdrDraftPreview {
   grounds: string[]
   claimKeys: string[]
 }
-
-const GROUND_TYPES = new Set(['PRN', 'BSL'])
 
 const shown = (c: StoredClaim) => c.citations.filter((x) => x.verdict === 'verified').map((x) => x.ref)
 
@@ -65,12 +63,10 @@ export class ApplicationsService {
       ...new Set(
         picked.flatMap(shown).filter((ref) => {
           const parsed = parseItemCitation(ref)
-          const type = parsed?.code.slice(0, 3) ?? ''
-          // ADR 근거: 원칙, 또는 기준선 항목(#n)만(004 규칙)
-          return GROUND_TYPES.has(type) && (type === 'PRN' || parsed?.item?.kind === '#')
+          return parsed !== null && isAdrGroundShape(parsed.code, parsed.item?.kind === '#')
         }),
       ),
-    ].slice(0, 30)
+    ].slice(0, GROUNDS_MAX)
     const division = request.division?.code
     const area = areasOf(actor)[0] ?? request.areas[0] ?? 'TA'
     return {

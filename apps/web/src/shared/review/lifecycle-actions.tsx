@@ -1,6 +1,6 @@
 'use client'
 
-import { REASON_MIN } from '@tig/rules'
+import { REASON_MAX, REASON_MIN } from '@tig/rules'
 
 import { useQuery } from '@tanstack/react-query'
 import { Archive, FilePlus2, X } from 'lucide-react'
@@ -10,6 +10,7 @@ import { Dialog } from 'radix-ui'
 import { useState } from 'react'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { routes } from '@/shared/lib/routes'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { HoldButton } from '@/shared/ui/motion/hold-button'
@@ -44,7 +45,7 @@ export function ReviseButton({
           setBusy(true)
           void reviewApi
             .revise(area, code)
-            .then((draft) => router.push(`/${area}/${code}/edit?v=${draft.versionNo}`))
+            .then((draft) => router.push(routes[area].edit(code, draft.versionNo)))
             .catch((cause: unknown) => {
               setError(problem(cause))
               setBusy(false)
@@ -86,7 +87,8 @@ export function DeprecateDialog({
   const candidates = useQuery({ ...reviewQueries.reviewerCandidates(area, path), enabled: open && approved })
   const ready = reason.trim().length >= REASON_MIN && (!approved || reviewers.length > 0)
 
-  async function submit() {
+  /** 성공하면 true — 길게 누르기 버튼이 완료 표시를 성공 뒤에만 띄우고, 실패면 다시 누를 수 있게 돌아간다 */
+  async function submit(): Promise<boolean> {
     setError(null)
     try {
       await reviewApi.deprecate(area, version.code, {
@@ -96,8 +98,10 @@ export function DeprecateDialog({
       })
       setOpen(false)
       router.refresh()
+      return true
     } catch (cause) {
       setError(problem(cause))
+      return false
     }
   }
 
@@ -131,7 +135,7 @@ export function DeprecateDialog({
             {t('reason')}
             <textarea
               rows={3}
-              maxLength={2000}
+              maxLength={REASON_MAX}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm font-normal leading-6 focus:border-primary focus:outline-none"
@@ -213,7 +217,7 @@ export function DeprecateDialog({
             <HoldButton
               label={approved ? t('holdRequest') : t('holdDiscard')}
               doneLabel={t('done')}
-              onConfirm={() => void submit()}
+              onConfirm={submit}
               className="self-stretch"
             >
               {approved ? t('holdRequest') : t('holdDiscard')}

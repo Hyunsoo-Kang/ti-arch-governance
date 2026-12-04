@@ -1,4 +1,5 @@
 import { webLinks } from '@tig/rules'
+import { Database } from '../../../shared/prisma/transaction.js'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { canEditAreaDocument, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -62,6 +63,7 @@ export class AdrReview implements OnModuleInit {
     @Inject(InboxService) private readonly inbox: InboxService,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(SUBJECT_READER) private readonly subjects: SubjectReader,
+    @Inject(Database) private readonly db: Database,
   ) {}
 
   onModuleInit(): void {
@@ -107,21 +109,26 @@ export class AdrReview implements OnModuleInit {
     reviewerIds: readonly string[],
     exceptionReason?: string,
   ): Promise<void> {
-    const { version } = await this.loader.loadEditable(actor, code, versionNo)
-    if (ifMatch !== undefined && ifMatch !== `"${version.lock}"`)
-      throw new DomainError('conflict', '다른 변경이 먼저 저장됨')
-    const body = parseBody(version.body)
-    const exception = exceptionFor(await this.conflictsOf(body), exceptionReason, body)
-    await this.writer.recordException(actor, code, versionNo, exception)
-    const refreshed = (await this.reader.visible(actor, code)).versions.find((v) => v.versionNo === versionNo)
-    await this.workflow.request(
-      'ADR',
-      actor,
-      code,
-      versionNo,
-      refreshed ? `"${refreshed.lock}"` : ifMatch,
-      reviewerIds,
-    )
+    // 예외 기록과 검토 요청은 한 트랜잭션 — 요청이 실패하면 예외 스냅숏만 남지 않게
+    await this.db.transaction(async () => {
+      const { version } = await this.loader.loadEditable(actor, code, versionNo)
+      if (ifMatch !== undefined && ifMatch !== `"${version.lock}"`)
+        throw new DomainError('conflict', '다른 변경이 먼저 저장됨')
+      const body = parseBody(version.body)
+      const exception = exceptionFor(await this.conflictsOf(body), exceptionReason, body)
+      await this.writer.recordException(actor, code, versionNo, exception)
+      const refreshed = (await this.reader.visible(actor, code)).versions.find(
+        (v) => v.versionNo === versionNo,
+      )
+      await this.workflow.request(
+        'ADR',
+        actor,
+        code,
+        versionNo,
+        refreshed ? `"${refreshed.lock}"` : ifMatch,
+        reviewerIds,
+      )
+    })
   }
 
   requestDeprecation(actor: Subject, code: string, input: DeprecationInput) {
@@ -220,7 +227,7 @@ export class AdrReview implements OnModuleInit {
     if (approved)
       for (const target of await this.views.supersedes(approved.id)) {
         const loaded = await this.reader.unchecked(target.code)
-        await this.kernel.deprecate(steward, target.code, `${code}로 대체됨`, code)
+        await this.workflow.deprecate('ADR', steward, target.code, `${code}로 대체됨`, code)
         await this.adrs.setSupersededBy(loaded.artifact.snapshot.id, artifactId)
         await this.inbox.notify({
           recipientId: loaded.artifact.snapshot.ownerId,

@@ -1,6 +1,13 @@
 'use client'
 
-import { REASON_MIN as NOTE_MIN, REASON_MAX as NOTE_MAX, EVIDENCE_LINKS_MAX as LINKS_MAX } from '@tig/rules'
+import {
+  EVIDENCE_LINKS_MAX as LINKS_MAX,
+  isEvidenceUrl,
+  LINK_NAME_MAX,
+  LINK_URL_MAX,
+  REASON_MAX as NOTE_MAX,
+  REASON_MIN as NOTE_MIN,
+} from '@tig/rules'
 
 import type { Schemas } from '@tig/api-client'
 import { Link2, Plus, X } from 'lucide-react'
@@ -20,7 +27,7 @@ export type ActionMove = Schemas['ActionTransitionDto']['action']
 type LinkItem = Schemas['CmpLinkDto']
 
 const URL_HINT = 'https://'
-const isUrl = (url: string) => /^https?:\/\/\S+$/.test(url.trim())
+const isUrl = (url: string) => isEvidenceUrl(url.trim())
 const cleanLinks = (links: LinkItem[]): LinkItem[] =>
   links
     .filter((l) => isUrl(l.url))
@@ -139,7 +146,7 @@ export function ActionTransitionDialog({
                           placeholder={t('linkNamePlaceholder')}
                           className={cn(input, 'w-28')}
                           value={link.name}
-                          maxLength={80}
+                          maxLength={LINK_NAME_MAX}
                           onChange={(event) => update(index, { name: event.target.value })}
                         />
                         <input
@@ -149,7 +156,7 @@ export function ActionTransitionDialog({
                           type="url"
                           className={cn(input, 'flex-1 font-mono', bad && 'border-danger')}
                           value={link.url}
-                          maxLength={500}
+                          maxLength={LINK_URL_MAX}
                           onChange={(event) => update(index, { url: event.target.value })}
                         />
                         <button

@@ -8,6 +8,7 @@ import { JudgmentStore } from '../infrastructure/judgment.store.js'
 import { JUDGE_FEATURE_FLAGS, type JudgeFeature } from './judge-features.js'
 import { JUDGE, type Judge, type JudgeInput, type JudgeResult } from './judge.js'
 import { TransferPolicy } from './transfer-policy.js'
+import { optional } from '../../../shared/errors/missing.js'
 
 export interface GateInput extends JudgeInput {
   /** 판정 상태에 담긴 내용의 부문. 하나라도 외부 전송이 막혀 있으면 판정하지 않는다(FR-002) */
@@ -51,9 +52,11 @@ export class JudgeGate {
       const state = redactDeep(input.state)
       const questions = redactDeep(input.questions)
       const started = Date.now()
-      const result = await this.judge
-        .judge({ state: state.value, questions: questions.value, purpose: input.purpose })
-        .catch(() => null)
+      const result = await optional(
+        this.judge.judge({ state: state.value, questions: questions.value, purpose: input.purpose }),
+        this.logger,
+        `${feature} 판정`,
+      )
       await this.record(actor, feature, input, result, result?.latencyMs ?? Date.now() - started, {
         redactions: totalRedactions(state.redactions) + totalRedactions(questions.redactions),
         divisions: codes,

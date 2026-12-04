@@ -220,16 +220,11 @@ export class PrincipleWriter {
         if (forbiddenScopeChanges(actor, area, before, after).length > 0)
           throw new DomainError('forbidden', '권한 없는 사업부문')
 
-        let currentLock = lock
-        if (version.status === 'rejected') {
-          await this.kernel.transition(actor, code, versionNo, 'draft')
-          currentLock += 1
-        }
         await this.kernel.editDraft(
           actor,
           code,
           versionNo,
-          currentLock,
+          lock,
           {
             ...(change.name !== undefined ? { title: checkName(change.name) } : {}),
             summary: summaryOfAny(next),
@@ -259,7 +254,6 @@ export class PrincipleWriter {
         if (artifact.snapshot.type !== 'PRN' || !area) throw new DomainError('not-found', '원칙 없음')
         if (!canEditPrinciple(actor, area, artifact.snapshot.divisionCodes))
           throw new DomainError('forbidden', '원칙 편집 권한 없음')
-        if (!artifact.approved) throw new DomainError('conflict', '승인된 버전이 있어야 개정할 수 있음')
         const result = await this.kernel.revise(actor, code)
         if (result.created) {
           await this.upgradeDraft(actor, code, result.versionNo)

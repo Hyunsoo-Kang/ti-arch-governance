@@ -156,6 +156,16 @@ describe('커널 확장 (002 Foundational)', () => {
     expect(
       await ownerDb().workItem.findMany({ where: { assigneeId: owner.id, doneAt: null } }),
     ).toMatchObject([{ kind: 'needs_review', reason: expect.stringContaining(replacement.code) as string }])
+    expect(
+      await ownerDb().notification.findFirst({ where: { recipientId: owner.id, kind: 'needs_review' } }),
+    ).toMatchObject({ link: `/reviews/${adr.code}` })
+
+    // 개정본이 승인되면 이전 승인본의 재검토 할 일은 끝난다
+    await kernel.revise(ownerActor, adr.code)
+    await approve(t, ownerActor, ownerActor, adr.code, 2)
+    expect(
+      await ownerDb().workItem.count({ where: { assigneeId: owner.id, kind: 'needs_review', doneAt: null } }),
+    ).toBe(0)
   })
 
   describe('003 확장', () => {

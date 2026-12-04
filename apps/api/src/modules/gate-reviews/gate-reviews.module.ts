@@ -86,7 +86,7 @@ export class GateReviewsModule implements OnModuleInit {
     })
     // 리뷰 모듈이 만든 리뷰(rev@1)만 결재 흐름(검토 공통)을 거치게 한다
     this.rules.register('REV', (ctx) => {
-      if (ctx.bodySchema === REV_SCHEMA) checkReviewedTransition(ctx.from, ctx.to, isInsideArea('REV'), 'REV')
+      if (ctx.bodySchema === REV_SCHEMA) checkReviewedTransition(isInsideArea('REV'), 'REV')
     })
     // 댓글: 지정 결재자, 작성자·담당자, 시스템 부문 아키텍트(영업은 읽기부터 막힘)
     this.comments.register('REV', {

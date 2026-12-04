@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { isoDay, kstDayEnd } from '../../../shared/time/date.js'
+import { isoDay, kstDayEnd, kstToday } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactReader, userRef } from '../../artifacts/index.js'
 import { InboxService } from '../../inbox/index.js'
@@ -25,6 +25,7 @@ import { Citations } from './citations.js'
 import { FINDING_STORE, type FindingRow, type FindingStore } from './finding.store.js'
 import { GATE_REPOSITORY, type GateRepository } from './gate.repository.js'
 import { REVIEW_STORE, type ReviewStore } from './review.store.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 export const REV_FINDING_ASSIGNED = 'rev_finding_assigned'
 export const REV_FINDING_RESOLVED = 'rev_finding_resolved'
@@ -280,7 +281,8 @@ export class FindingsService {
         })
       ).map((u) => [u.id, { id: u.id, name: u.name, active: u.status === 'active' }]),
     )
-    const today = new Date(new Date().toISOString().slice(0, 10))
+    // 기한은 KST 날짜다(00~09시 KST에 UTC 날짜를 쓰면 하루 늦게 초과로 바뀐다)
+    const today = new Date(`${kstToday()}T00:00:00.000Z`)
     return Promise.all(
       rows.map(async (r) => ({
         no: r.no,
@@ -337,7 +339,7 @@ export class FindingsService {
   /** 담당자: 그 리뷰를 볼 수 있는 수행팀·아키텍트 */
   private async requireAssignee(code: string, userId: string): Promise<void> {
     const subject = await this.subjects.load(userId)
-    const visible = subject ? await this.reader.visible(subject, code).catch(() => null) : null
+    const visible = subject ? await orNullIfMissing(this.reader.visible(subject, code)) : null
     const division = visible?.artifact.snapshot.divisionCodes[0]
     const eligible =
       subject?.active &&

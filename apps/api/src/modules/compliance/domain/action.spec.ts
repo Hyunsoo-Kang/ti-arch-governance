@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkAction, checkActionLinks, moveAction, remediated } from './action.js'
+import { checkAction, checkActionLinks, isOpenAction, moveAction, remediated } from './action.js'
 
 const assignee = { isAssignee: true, isOverseer: false }
 const overseer = { isAssignee: false, isOverseer: true }
@@ -53,5 +53,11 @@ describe('시정 조치 (data-model ComplianceAction.status·itemKeys, Complianc
     expect(remediated([])).toBe(false)
     expect(remediated(['closed', 'resolved'])).toBe(false)
     expect(remediated(['closed', 'closed'])).toBe(true)
+  })
+})
+
+describe('isOpenAction', () => {
+  it('종결되기 전(해결 표시 포함)은 열린 조치', () => {
+    expect((['open', 'resolved', 'closed'] as const).filter(isOpenAction)).toEqual(['open', 'resolved'])
   })
 })

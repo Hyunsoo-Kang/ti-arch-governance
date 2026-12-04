@@ -18,6 +18,7 @@ export type FindingEventKind = 'resolved' | 'closed' | 'reopened' | 'accepted'
 
 /** 열림·조치함은 아직 닫히지 않은 지적사항이다 */
 const OPEN_FINDING_STATUSES: ReadonlySet<FindingStatus> = new Set(['open', 'resolved'])
+/** 아직 닫히지 않은 지적(해결 표시 뒤 종결을 기다리는 것 포함). 리뷰 화면·기한 알림·프로젝트 허브가 같은 규칙을 쓴다 */
 export const isOpenStatus = (status: FindingStatus): boolean => OPEN_FINDING_STATUSES.has(status)
 
 export interface FindingActor {

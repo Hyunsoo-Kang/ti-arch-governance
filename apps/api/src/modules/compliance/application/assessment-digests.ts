@@ -3,6 +3,7 @@ import type { Subject } from '../../../shared/authz/index.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AssessmentQueries } from './assessment-queries.js'
 import { AssessmentViews } from './assessment-views.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 const NOTE_MAX = 300
 
@@ -71,7 +72,7 @@ export class AssessmentDigests {
   async digest(actor: Subject, code: string, versionNo: number): Promise<AssessmentDigest | null> {
     const approved = (await this.approvedVersions([code])).get(code)
     if (approved !== versionNo) return null
-    const detail = await this.views.detail(actor, code).catch(() => null)
+    const detail = await orNullIfMissing(this.views.detail(actor, code))
     if (!detail) return null
     const base = {
       citation: `${code}@v${versionNo}`,

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArtifactType, Subject } from '../../../shared/authz/index.js'
+import { ArtifactReader } from '../../artifacts/index.js'
 import { type DecisionInput, ReviewDecisions } from './review-decisions.js'
 import { type DeprecationInput, ReviewRequests } from './review-requests.js'
 import { ReviewSupport } from './review-support.js'
@@ -11,6 +12,7 @@ import { ReviewerChanges } from './reviewer-changes.js'
 export class ReviewWorkflow {
   constructor(
     @Inject(ReviewSupport) private readonly support: ReviewSupport,
+    @Inject(ArtifactReader) private readonly reader: ArtifactReader,
     @Inject(ReviewerCandidates) private readonly reviewerCandidates: ReviewerCandidates,
     @Inject(ReviewRequests) private readonly requests: ReviewRequests,
     @Inject(ReviewerChanges) private readonly changes: ReviewerChanges,
@@ -70,6 +72,18 @@ export class ReviewWorkflow {
     input: DeprecationInput,
   ): Promise<'requested' | 'deprecated'> {
     return this.requests.requestDeprecation(type, actor, code, input)
+  }
+
+  /** 다른 흐름이 폐기를 일으킬 때(ADR 대체 등) — 열린 검토 요청 정리까지 같은 경로로 */
+  async deprecate(
+    type: ArtifactType,
+    actor: Subject,
+    code: string,
+    reason: string,
+    replacementCode: string | null,
+  ): Promise<void> {
+    const { artifact } = await this.reader.unchecked(code)
+    await this.support.deprecate(this.support.profileOf(type), actor, artifact, reason, replacementCode)
   }
 
   withdraw(type: ArtifactType, actor: Subject, code: string, versionNo: number): Promise<void> {

@@ -1,5 +1,7 @@
 import { type ToolInput, toolInputOf } from '../domain/tool-input.js'
 import { Inject, Injectable } from '@nestjs/common'
+import { Database } from '../../../shared/prisma/transaction.js'
+import { AuditRecorder } from '../../audit/index.js'
 import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { chatTurnStale, kstDayStart, quotaResetAt } from '../domain/quota.js'
@@ -69,6 +71,8 @@ export class ChatQueries {
     @Inject(ChatStore) private readonly store: ChatStore,
     @Inject(AiSettingsStore) private readonly settings: AiSettingsStore,
     @Inject(ArtifactDigests) private readonly digests: ArtifactDigests,
+    @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(Database) private readonly db: Database,
   ) {}
 
   async usage(actor: Subject) {
@@ -123,7 +127,19 @@ export class ChatQueries {
     let status = row.status
     let failure: string | null = row.failure
     if (status === 'streaming' && chatTurnStale(row.startedAt, new Date())) {
-      if (await this.store.finishTurn(row.id, 'failed', { failure: 'timeout' })) {
+      // 멈춘 답변의 시간 초과도 실패와 같이 감사를 남긴다
+      const timedOut = await this.db.transaction(async () => {
+        if (!(await this.store.finishTurn(row.id, 'failed', { failure: 'timeout' }))) return false
+        await this.audit.record({
+          action: 'chat.failed',
+          targetType: 'ai_chat_turn',
+          targetId: row.id,
+          actorId: row.ownerId,
+          after: { conversationId: row.conversationId, seq: row.seq, failure: 'timeout' },
+        })
+        return true
+      })
+      if (timedOut) {
         status = 'failed'
         failure = 'timeout'
       }

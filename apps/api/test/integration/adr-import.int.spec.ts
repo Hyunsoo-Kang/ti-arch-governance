@@ -337,7 +337,10 @@ describe('ADR XLSX 등록 미리보기', () => {
     await confirm(other, ready).expect(404)
     await ownerDb().adrImportBatch.update({ where: { id: expired }, data: { expiresAt: new Date(0) } })
     await confirm(user, expired).expect(409)
-    await ownerDb().roleAssignment.updateMany({ where: { userId: user.id }, data: { revokedAt: new Date() } })
+    await ownerDb().roleAssignment.updateMany({
+      where: { userId: user.id },
+      data: { revokedAt: new Date(), revokedBy: user.id },
+    })
     await confirm(user, ready).expect(403)
     expect(await ownerDb().artifact.count()).toBe(0)
   })

@@ -30,9 +30,12 @@ export const RUNNING_STATUSES = [
   'verifying',
 ] as const satisfies readonly RequestStatus[]
 
+/** 허용 전이는 이 표 한 곳이다 — 저장소의 상태 변경은 여기서 출발 상태를 얻어 조건부로만 바꾼다 */
 const NEXT: Record<RequestStatus, readonly RequestStatus[]> = {
   queued: ['scoping', 'researching', 'failed'],
-  scoping: ['awaiting_scope', 'failed'],
+  // researching: 범위 판정이 확신해 자동 확정한 경우
+  scoping: ['awaiting_scope', 'researching', 'failed'],
+  // canceled: 요청자 취소 또는 오래 확인 안 한 범위 확인 대기의 만료
   awaiting_scope: ['researching', 'canceled'],
   researching: ['verifying', 'failed'],
   verifying: ['completed', 'failed'],
@@ -40,6 +43,16 @@ const NEXT: Record<RequestStatus, readonly RequestStatus[]> = {
   failed: [],
   canceled: [],
 }
+
+/** to로 올 수 있는 출발 상태들(표에서 뒤집어 얻는다) */
+export const sourcesOf = (to: RequestStatus): RequestStatus[] =>
+  REQUEST_STATUSES.filter((from) => NEXT[from].includes(to))
+
+/** 범위 확인 대기를 이만큼 두면 만료(취소)로 본다 — 같은 입력의 새 요청을 막지 않게 */
+export const AWAITING_SCOPE_MS = 7 * 24 * 3_600_000
+
+export const isAbandoned = (status: RequestStatus, lastProgressAt: Date, now: Date): boolean =>
+  status === 'awaiting_scope' && now.getTime() - lastProgressAt.getTime() > AWAITING_SCOPE_MS
 
 export const canMove = (from: RequestStatus, to: RequestStatus): boolean => NEXT[from].includes(to)
 

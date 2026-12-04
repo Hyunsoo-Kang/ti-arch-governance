@@ -1,6 +1,6 @@
 'use client'
 
-import { REASON_MIN } from '@tig/rules'
+import { REASON_MAX, REASON_MIN } from '@tig/rules'
 
 import type { Schemas } from '@tig/api-client'
 import { CheckCircle2, Flag, XCircle } from 'lucide-react'
@@ -141,7 +141,7 @@ export function StageDecisionPanel({
         <textarea
           id="stage-decision-comment"
           rows={3}
-          maxLength={2000}
+          maxLength={REASON_MAX}
           value={comment}
           onChange={(event) => setComment(event.target.value)}
           className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm leading-6 font-normal focus:border-primary focus:outline-none"

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { Prisma } from '../../../generated/prisma/client.js'
 import { isUniqueViolation } from '../../../shared/prisma/errors.js'
-import type { DivisionCode } from '../../../shared/authz/index.js'
+import type { ArtifactType, DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import type {
@@ -259,13 +259,14 @@ export class PrismaArtifactRepository implements ArtifactRepository {
         reference_id: string
         artifact_id: string
         code: string
+        type: ArtifactType
         owner_id: string
         version_id: string
         version_no: number
         approved: boolean
       }[]
     >`
-      SELECT r.id AS reference_id, a.id AS artifact_id, a.code, a.owner_id, v.id AS version_id, v.version_no,
+      SELECT r.id AS reference_id, a.id AS artifact_id, a.code, a.type::text AS type, a.owner_id, v.id AS version_id, v.version_no,
              (v.approved_at IS NOT NULL) AS approved
       FROM artifact_reference r
       JOIN artifact_version v ON v.id = r.from_version_id
@@ -276,6 +277,7 @@ export class PrismaArtifactRepository implements ArtifactRepository {
       referenceId: r.reference_id,
       artifactId: r.artifact_id,
       code: r.code,
+      type: r.type,
       ownerId: r.owner_id,
       versionId: r.version_id,
       versionNo: r.version_no,
