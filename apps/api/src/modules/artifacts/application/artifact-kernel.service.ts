@@ -173,6 +173,9 @@ export class ArtifactKernel {
         new Date(),
       )
       await this.artifacts.save(artifact)
+      // 새 승인본이 서면 이전 승인본에 붙었던 재검토 필요는 끝난 일이다(할 일이 남아 있으면 영영 안 닫힌다)
+      if (APPROVING_STATUSES.includes(to))
+        await this.inbox.completeWorkItems({ kind: NEEDS_REVIEW, sourceArtifactId: artifact.snapshot.id })
       await this.record(
         'artifact.transitioned',
         code,
@@ -350,6 +353,8 @@ export class ArtifactKernel {
       })
       artifact.deprecate(replacementCode)
       await this.artifacts.save(artifact)
+      // 폐기된 산출물은 재검토할 대상이 아니다
+      await this.inbox.completeWorkItems({ kind: NEEDS_REVIEW, sourceArtifactId: artifact.snapshot.id })
       await this.record(
         'artifact.deprecated',
         code,

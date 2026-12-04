@@ -25,6 +25,7 @@ export interface Downstream {
   referenceId: string
   artifactId: string
   code: string
+  type: ArtifactType
   ownerId: string
   versionId: string
   versionNo: number
