@@ -6,6 +6,7 @@ import {
   REASON_MIN as JUDGMENT_NOTE_MIN,
 } from '@tig/rules'
 import type { Schemas } from '@tig/api-client'
+import { parseCitation } from '@/shared/lib/artifact-code'
 
 export type Item = Schemas['AssessmentItemDto']
 export type CitationView = Schemas['CitationViewDto']
@@ -29,9 +30,9 @@ export function citationRefOf(c: Pick<CitationView, 'code' | 'versionNo' | 'targ
 }
 
 export function parseVersionCitation(text: string): CitationRef | null {
-  const match = /^([A-Z]+(?:-[A-Z]{2})?-\d{4,})@v(\d+)$/.exec(text.trim())
-  if (!match?.[1] || !match[2]) return null
-  return { code: match[1], versionNo: Number(match[2]), target: 'version' }
+  const parsed = parseCitation(text)
+  if (!parsed || parsed.itemNo !== null || parsed.rest) return null
+  return { code: parsed.code, versionNo: parsed.versionNo, target: 'version' }
 }
 
 /** 서버 answers.differs와 같은 규칙 */
