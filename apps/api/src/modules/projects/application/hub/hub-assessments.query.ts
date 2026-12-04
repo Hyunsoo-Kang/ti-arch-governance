@@ -1,10 +1,9 @@
+import { isOpenAction } from '../../../compliance/index.js'
 import type { Subject } from '../../../../shared/authz/index.js'
 import type { Database } from '../../../../shared/prisma/transaction.js'
 import { isoDay } from '../../../../shared/time/date.js'
 import type { HubAction, HubAssessment, HubException } from './hub-data.js'
 import { firstDivision, shownVersion } from './progress-access.js'
-
-const CLOSED_ACTION_STATUSES: ReadonlySet<string> = new Set(['closed', 'resolved'])
 
 async function assessmentRows(db: Database, systemIds: readonly string[]) {
   return db.client.artifact.findMany({
@@ -84,7 +83,7 @@ function actionsOf(code: string, a: Assessment, progressOnly: boolean): HubActio
     no: x.no,
     title: progressOnly ? null : x.title,
     status: x.status,
-    open: !CLOSED_ACTION_STATUSES.has(x.status),
+    open: isOpenAction(x.status),
     dueOn: isoDay(x.dueOn),
     createdAt: x.createdAt.toISOString(),
   }))

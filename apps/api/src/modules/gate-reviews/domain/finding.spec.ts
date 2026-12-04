@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkFinding, transition } from './finding.js'
+import { checkFinding, isOpenStatus, transition } from './finding.js'
 
 const who = (over: Partial<{ isAssignee: boolean; isCreator: boolean; isReviewer: boolean }> = {}) => ({
   isAssignee: false,
@@ -47,5 +47,14 @@ describe('지적사항 전이 (FR-023)', () => {
     expect(checkFinding({ title: 'x', severity: 'high', dueOn: '2026-12-01' }).dueOn?.toISOString()).toBe(
       '2026-12-01T00:00:00.000Z',
     )
+  })
+})
+
+describe('isOpenStatus', () => {
+  it('해결 표시 뒤 종결을 기다리는 지적도 열린 것', () => {
+    expect(['open', 'resolved', 'closed', 'accepted'].filter((s) => isOpenStatus(s as never))).toEqual([
+      'open',
+      'resolved',
+    ])
   })
 })
