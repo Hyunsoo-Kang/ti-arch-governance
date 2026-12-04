@@ -360,7 +360,7 @@ describe('아키텍처 리뷰 (005)', () => {
         .expect(409)
       await ownerDb().roleAssignment.updateMany({
         where: { userId: finTA.id },
-        data: { revokedAt: new Date() },
+        data: { revokedAt: new Date(), revokedBy: admin.id },
       })
       await decide(code, finTA, { decision: 'approve' }).expect(409)
       await call('put', `/reviews/${code}/versions/1/stages/1/reviewer`, delivery)

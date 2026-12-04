@@ -261,7 +261,8 @@ export class ComplianceReview implements OnModuleInit {
   private async recordResult(code: string, artifactId: string): Promise<void> {
     const { artifact } = await this.reader.unchecked(code)
     const approved = artifact.approved
-    if (!approved) return
+    // 승인 트랜잭션 안이다 — 승인본이 없으면 결과 없는 승인으로 넘기지 않고 막는다
+    if (!approved) throw new DomainError('conflict', '승인본 없이 점검 결과를 기록할 수 없음')
     const { body, templateVersion } = await this.readiness.context(artifactId, approved)
     const rule = rulesOf(templateVersion.items)
     const score = scoreOfBody(body, rule, templateVersion.passThreshold)
