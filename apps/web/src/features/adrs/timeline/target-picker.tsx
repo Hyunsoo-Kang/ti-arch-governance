@@ -6,6 +6,7 @@ import { type CSSProperties, useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import type { DivisionCode } from '@/shared/lib/divisions'
 import DynamicText from '@/shared/ui/motion/dynamic-text'
+import { QueryError } from '@/shared/ui/query-error'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { SystemCombobox } from '@/shared/ui/system-combobox'
 import { type CategoryOption, TechnologyCombobox } from '@/shared/ui/technology-combobox'
@@ -148,6 +149,8 @@ export function TargetPicker({
               <Skeleton key={w} className={cn('h-6', w)} />
             ))}
           </div>
+        ) : recent.isError ? (
+          <QueryError query={recent} compact className="mt-4" />
         ) : items.length === 0 ? (
           <p className="mt-4 text-sm text-muted">{t('noSuggestions')}</p>
         ) : (

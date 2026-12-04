@@ -11,6 +11,7 @@ import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { CatalogDialog } from './catalog-dialog'
 import type { CatalogEntry, CatalogNamespace } from './catalog-ns'
 import { PickList } from './pick-list'
+import { QueryError } from '@/shared/ui/query-error'
 
 export function MergeDialog<TResult extends { items: CatalogEntry[] }, K extends QueryKey>({
   ns,
@@ -65,13 +66,17 @@ export function MergeDialog<TResult extends { items: CatalogEntry[] }, K extends
       descriptionClassName="text-sm leading-relaxed text-muted"
     >
       <SpringyInput label={t('mergeTarget')} size="sm" value={q} onChange={(e) => setQ(e.target.value)} />
-      <PickList
-        items={results.data?.items ?? []}
-        excludeId={entry.id}
-        picked={target}
-        detail={detail}
-        onPick={setTarget}
-      />
+      {results.isError ? (
+        <QueryError query={results} compact />
+      ) : (
+        <PickList
+          items={results.data?.items ?? []}
+          excludeId={entry.id}
+          picked={target}
+          detail={detail}
+          onPick={setTarget}
+        />
+      )}
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Button
         type="button"

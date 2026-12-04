@@ -6,10 +6,10 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
 import { useState } from 'react'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SAVED_FLASH_MS } from '../project-limits'
 import { useSetProjectStatus } from '../queries'
 
@@ -21,30 +21,22 @@ const EFFECTS = {
 /** 프로젝트 종료·다시 진행(015). 바뀌는 것을 먼저 보여 주고 확인을 받는다 */
 export function ProjectStatusButton({ project }: { project: Schemas['ProjectDto'] }) {
   const t = useTranslations('projects.statusChange')
-  const problem = useProblemMessage()
   const router = useRouter()
+  const submit = useSubmit()
   const [open, setOpen] = useState(false)
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
   const change = useSetProjectStatus(project)
   const mode = project.status === 'active' ? 'close' : 'reopen'
   const Icon = mode === 'close' ? Archive : RotateCcw
 
   async function confirm() {
-    setState('loading')
-    setError(null)
-    try {
+    await submit.run(async () => {
       await change.mutateAsync(mode === 'close' ? 'closed' : 'active')
-      setState('success')
       window.setTimeout(() => {
-        setState('idle')
+        submit.reset()
         setOpen(false)
         router.refresh()
       }, SAVED_FLASH_MS)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -52,7 +44,7 @@ export function ProjectStatusButton({ project }: { project: Schemas['ProjectDto'
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (!next) setError(null)
+        if (!next) submit.clearError()
       }}
     >
       <Dialog.Trigger asChild>
@@ -85,7 +77,7 @@ export function ProjectStatusButton({ project }: { project: Schemas['ProjectDto'
               </li>
             ))}
           </ul>
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
           <div className="flex justify-end gap-2">
             <Dialog.Close asChild>
               <Button type="button" variant="outline" className="rounded-full">
@@ -95,9 +87,9 @@ export function ProjectStatusButton({ project }: { project: Schemas['ProjectDto'
             <div className="w-40">
               <LoadingButton
                 type="button"
-                state={state}
+                state={submit.state}
                 successLabel={t(`${mode}.done`)}
-                disabled={state !== 'idle'}
+                disabled={submit.state !== 'idle'}
                 onClick={() => void confirm()}
               >
                 {t(`${mode}.confirm`)}

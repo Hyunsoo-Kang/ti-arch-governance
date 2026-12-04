@@ -15,6 +15,7 @@ import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-but
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { type BaselineConflict, BaselineExceptionPanel, requirementsOf } from './baseline-exception-panel'
 import { reviewApi, reviewQueries, type ReviewArea, type ReviewableVersion } from './review-area'
+import { QueryError } from '@/shared/ui/query-error'
 
 type Version = ReviewableVersion
 
@@ -23,7 +24,7 @@ function scopeCodes(version: Pick<Version, 'scope'>): string[] {
 }
 
 export function ReviewerPicker<V extends Version>({
-  area = 'principles',
+  area,
   version,
   divisionNames,
   mode,
@@ -34,7 +35,7 @@ export function ReviewerPicker<V extends Version>({
   exception,
   onInvalid,
 }: {
-  area?: ReviewArea
+  area: ReviewArea
   /** 검토 요청이 본문 필수 항목 누락으로 막혔을 때(편집기가 그 구역을 표시한다) */
   onInvalid?: ((errors: { field: string; message: string }[]) => void) | undefined
   /** ADR: 기준선과 어긋난 항목. 있으면 예외 사유와 그 기준선 쪽 검토자가 필요하다 */
@@ -160,6 +161,8 @@ export function ReviewerPicker<V extends Version>({
           <div className="max-h-72 min-h-36 shrink-0 overflow-y-auto overscroll-contain rounded-xl">
             {candidates.isPending ? (
               <SkeletonList rows={3} itemClassName="p-3" />
+            ) : candidates.isError ? (
+              <QueryError query={candidates} compact />
             ) : list.length === 0 ? (
               <Alert tone="error">{t('none')}</Alert>
             ) : (

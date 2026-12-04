@@ -4,7 +4,7 @@ import { citedHref, filledImpacts, hasException } from './body-model'
 describe('citedHref', () => {
   it('links ADR and review citations to their version', () => {
     expect(citedHref('ADR-0003@v1')).toBe('/adrs/ADR-0003?v=1')
-    expect(citedHref('REV-FIN-0002@v4')).toBe('/reviews/REV-FIN-0002?v=4')
+    expect(citedHref('REV-0002@v4')).toBe('/reviews/REV-0002?v=4')
   })
 
   it('returns null for other citations', () => {

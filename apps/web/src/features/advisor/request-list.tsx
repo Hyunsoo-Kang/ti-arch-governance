@@ -5,11 +5,10 @@ import { ArrowRight, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { type CSSProperties, useRef, useState } from 'react'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { QueryError } from '@/shared/ui/query-error'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { ListFooter } from '@/shared/ui/list-footer'
 import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
@@ -87,7 +86,6 @@ export function RequestList() {
   const t = useTranslations('advisor.list')
   const te = useTranslations('emptyState')
   const ts = useTranslations('advisor.request.status')
-  const problem = useProblemMessage()
   const [status, setStatus] = useState<(typeof STATUSES)[number]>('all')
   const [feedback, setFeedback] = useState<(typeof FEEDBACK)[number]>('all')
   const [page, setPage] = useState(1)
@@ -218,10 +216,8 @@ export function RequestList() {
         </table>
         {loading ? (
           <LoadingStatus label={t('loading')} />
-        ) : list.error ? (
-          <div className="px-4 py-6">
-            <Alert tone="error">{problem(list.error)}</Alert>
-          </div>
+        ) : list.isError ? (
+          <QueryError query={list} className="px-4 py-6" />
         ) : items.length === 0 ? (
           <EmptyState
             variant={filtered ? 'filtered' : 'empty'}

@@ -17,7 +17,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { cn } from '@/shared/lib/cn'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
@@ -88,12 +88,10 @@ export function ChecklistEditor({
   onPublished: (version: Version) => void
 }) {
   const t = useTranslations('reviews.admin')
-  const problem = useProblemMessage()
   const [items, setItems] = useState(() => draftOf(initial))
   const [base, setBase] = useState(() => signature(draftOf(initial)))
   const [open, setOpen] = useState<string | null>(null)
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submission = useSubmit()
   const [notice, setNotice] = useState<string | null>(null)
   const dirty = signature(items) !== base
   const valid = items.length > 0 && items.length <= 50 && items.every((i) => i.question.trim().length > 0)
@@ -109,9 +107,7 @@ export function ChecklistEditor({
     })
 
   async function publish() {
-    setState('loading')
-    setError(null)
-    try {
+    await submission.run(async () => {
       const version = await unwrap(
         api.POST('/api/v1/review-gates/{gateId}/checklist', {
           params: { path: { gateId } },
@@ -134,14 +130,10 @@ export function ChecklistEditor({
       const next = draftOf(version)
       setItems(next)
       setBase(signature(next))
-      setState('success')
       setNotice(t('published', { n: version.versionNo }))
       onPublished(version)
-      window.setTimeout(() => setState('idle'), 1200)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+      window.setTimeout(() => submission.reset(), 1200)
+    })
   }
 
   const stats = [
@@ -345,11 +337,11 @@ export function ChecklistEditor({
           {t('addItem')}
         </button>
       ) : null}
-      {error ? <Alert tone="error">{error}</Alert> : null}
+      {submission.error ? <Alert tone="error">{submission.error}</Alert> : null}
       {canEdit ? (
         <PublishBar
           dirty={dirty}
-          state={state}
+          state={submission.state}
           disabled={!dirty || !valid}
           next={(initial?.versionNo ?? 0) + 1}
           notice={dirty ? null : notice}

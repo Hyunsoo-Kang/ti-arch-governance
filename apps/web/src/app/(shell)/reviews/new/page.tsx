@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { NewReviewForm } from '@/features/reviews/new-review/new-review-form'
 import { serverApi } from '@/shared/lib/api/server'
+import { parseProjectRef } from '@/shared/lib/project-ref'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminForbidden, AdminHeading } from '../../admin/admin-heading'
 import { adrOptions } from '../../adrs/adr-options'
@@ -20,10 +21,7 @@ export default async function NewReviewPage({
   if (!me.permissions.includes('review.create')) return <AdminForbidden message={t('forbidden')} />
   const systemId = typeof query['systemId'] === 'string' ? query['systemId'] : null
   const systemName = typeof query['systemName'] === 'string' ? query['systemName'] : null
-  const project =
-    typeof query['project'] === 'string' && /^[A-Z]+\/[A-Z0-9-]+$/.test(query['project'])
-      ? query['project']
-      : null
+  const project = parseProjectRef(query['project'])
   return (
     <main>
       <AdminHeading eyebrow={t('eyebrow')} image={HERO.reviewNew} title={t('title')} lead={t('lead')} />

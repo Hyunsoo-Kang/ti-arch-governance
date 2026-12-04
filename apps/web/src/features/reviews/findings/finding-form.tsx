@@ -22,6 +22,7 @@ import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { SEVERITY_TONE } from '../review-badges'
 import { type GroundPick, ReviewGroundsPicker } from '../review-grounds-picker'
 import { reviewQueries } from '../queries'
+import { QueryError } from '@/shared/ui/query-error'
 
 type Finding = Schemas['FindingDto']
 type Severity = Finding['severity']
@@ -223,6 +224,7 @@ export function FindingFormDialog({
               }))}
               onChange={(value) => set('assigneeId', value)}
             />
+            {assignees.isError ? <QueryError query={assignees} compact className="sm:col-span-2" /> : null}
             <label className="flex flex-col gap-1.5 text-sm font-black text-brand">
               {t('dueOn')}
               <input

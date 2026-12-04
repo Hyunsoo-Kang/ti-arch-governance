@@ -43,7 +43,7 @@ export function BaselineMetadataPanel({
       <MetadataEditor detail={detail} editable={version.permissions.metadata} />
       {version.permissions.deprecate && isCurrent ? (
         <div className="border-t pt-3">
-          <DeprecateDialog area="baselines" version={version} approved={version.status === 'approved'} />
+          <DeprecateDialog area="baselines" version={version} />
         </div>
       ) : null}
       {version.author.id !== detail.owner.id ? (

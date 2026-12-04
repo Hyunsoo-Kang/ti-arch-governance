@@ -13,14 +13,14 @@ export interface DivisionOption {
 }
 
 export function ScopePicker({
-  area = 'principles',
+  area,
   value,
   onChange,
   divisions,
   writable,
   disabled,
 }: {
-  area?: ReviewArea
+  area: ReviewArea
   value: Scope
   onChange: (scope: Scope) => void
   divisions: DivisionOption[]

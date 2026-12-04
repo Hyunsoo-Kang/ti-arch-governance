@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Field, Input } from '@/shared/ui/field'
+import { QueryError } from '@/shared/ui/query-error'
 import { useReviewGates } from '../queries'
 
 export function GatePlanFields({
@@ -12,7 +13,9 @@ export function GatePlanFields({
   onChange: (gateId: string, dueOn: string) => void
 }) {
   const t = useTranslations('projects.form')
-  const gates = useReviewGates().data ?? []
+  const query = useReviewGates()
+  const gates = query.data ?? []
+  if (query.isError) return <QueryError query={query} compact />
   if (!gates.some((g) => g.active)) return null
   return (
     <fieldset className="flex flex-col gap-2">

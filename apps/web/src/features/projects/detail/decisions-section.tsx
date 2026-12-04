@@ -7,7 +7,7 @@ import { routes } from '@/shared/lib/routes'
 import { AreaTag, SectionHead, stagger } from '@/shared/ui/record'
 import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
 import { DECISIONS_SHOWN } from '../project-limits'
-import { projectKeyOf } from '../project-routes'
+import { projectRefOf } from '@/shared/lib/project-ref'
 import { DECISION_BAR } from '../project-tones'
 import { isVersionStatus, sharePct } from './detail-model'
 import { EMPTY_BOX, ROW_PILL } from './detail-styles'
@@ -34,7 +34,7 @@ export function DecisionsSection({
         />
         {decisions.total > 0 ? (
           <Link
-            href={routes.adrs.list({ project: projectKeyOf(project), includeRetired: true })}
+            href={routes.adrs.list({ project: projectRefOf(project), includeRetired: true })}
             className="inline-flex items-center gap-1 text-xs font-bold text-link hover:underline"
           >
             {t('openList')}

@@ -16,6 +16,7 @@ import { CatalogDialog } from '../catalog/catalog-dialog'
 import { PickList } from '../catalog/pick-list'
 import { taxonomyQueries } from '../queries'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { QueryError } from '@/shared/ui/query-error'
 
 type Tech = Schemas['TechnologyDto']
 type Kind = Schemas['TechnologyRelationDto']['kind']
@@ -131,7 +132,9 @@ export function RelationsDialog({ tech, onDone }: { tech: Tech; onDone: () => vo
           onChange={setKind}
         />
         <SpringyInput label={t('target')} size="sm" value={q} onChange={(e) => setQ(e.target.value)} />
-        {q.trim() ? (
+        {q.trim() && results.isError ? (
+          <QueryError query={results} compact />
+        ) : q.trim() ? (
           <PickList
             items={results.data?.items ?? []}
             excludeId={tech.id}

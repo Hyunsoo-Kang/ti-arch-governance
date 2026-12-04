@@ -5,10 +5,9 @@ import { Route } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
-import { Alert } from '@/shared/ui/field'
+import { QueryError } from '@/shared/ui/query-error'
 import { Skeleton } from '@/shared/ui/skeleton'
 import type { CategoryOption } from '@/shared/ui/technology-combobox'
 import { adrQueries } from '../queries'
@@ -36,7 +35,6 @@ export function DecisionTimeline({
   systemDivisions: SystemDivision[]
 }) {
   const t = useTranslations('adrs.timeline')
-  const problem = useProblemMessage()
   const [target, setTarget] = useState<TimelineTarget | null>(initial)
   const [view, setView] = useState<TimelineView>('list')
 
@@ -83,7 +81,7 @@ export function DecisionTimeline({
           <p className="mt-2 text-sm text-muted tabular-nums">
             {events.isPending ? (
               <Skeleton className="mt-1 h-3 w-[280px]" />
-            ) : list.length === 0 ? (
+            ) : events.isError ? null : list.length === 0 ? (
               t('summaryEmpty')
             ) : (
               [
@@ -121,8 +119,8 @@ export function DecisionTimeline({
 
       {events.isPending ? (
         <TimelineSkeleton />
-      ) : events.error ? (
-        <Alert tone="error">{problem(events.error)}</Alert>
+      ) : events.isError ? (
+        <QueryError query={events} />
       ) : list.length === 0 ? (
         <EmptyState title={t('empty')} hint={t('emptyHint')} />
       ) : view === 'list' ? (

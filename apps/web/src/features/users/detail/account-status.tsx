@@ -5,7 +5,7 @@ import { Power } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
@@ -15,24 +15,16 @@ import { UserCard } from './user-card'
 export function AccountStatus({ user }: { user: Schemas['UserDetailDto'] }) {
   const tu = useTranslations('users')
   const router = useRouter()
-  const message = useProblemMessage()
+  const submit = useSubmit()
   const [confirming, setConfirming] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const active = user.status === 'active'
 
   async function change(status: 'active' | 'inactive') {
-    setBusy(true)
-    setError(null)
-    try {
+    await submit.run(async () => {
       await usersApi.setStatus(user.id, status)
       setConfirming(false)
       router.refresh()
-    } catch (cause) {
-      setError(message(cause))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (
@@ -64,7 +56,7 @@ export function AccountStatus({ user }: { user: Schemas['UserDetailDto'] }) {
             <Button
               size="sm"
               className="rounded-full bg-danger hover:bg-danger/90"
-              disabled={busy}
+              disabled={submit.busy}
               onClick={() => void change('inactive')}
             >
               {tu('deactivate')}
@@ -86,16 +78,20 @@ export function AccountStatus({ user }: { user: Schemas['UserDetailDto'] }) {
               {tu('deactivate')}
             </Button>
           ) : (
-            <Button className="w-full rounded-full" disabled={busy} onClick={() => void change('active')}>
+            <Button
+              className="w-full rounded-full"
+              disabled={submit.busy}
+              onClick={() => void change('active')}
+            >
               <Power aria-hidden className="size-4" />
               {tu('activate')}
             </Button>
           )}
         </div>
       )}
-      {error ? (
+      {submit.error ? (
         <div className="mt-3">
-          <Alert tone="error">{error}</Alert>
+          <Alert tone="error">{submit.error}</Alert>
         </div>
       ) : null}
     </UserCard>

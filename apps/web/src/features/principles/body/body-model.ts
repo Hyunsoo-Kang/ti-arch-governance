@@ -1,5 +1,6 @@
 import type { Schemas } from '@tig/api-client'
 import { Check, Cpu, type LucideIcon, Users, Wallet, X } from 'lucide-react'
+import { parseCitation } from '@/shared/lib/artifact-code'
 
 export type Actionable = Schemas['PrincipleActionableDto']
 export type ImpactKey = keyof Actionable['impacts']
@@ -35,11 +36,10 @@ export const filledImpacts = (impacts: Actionable['impacts']): ImpactKey[] =>
 export const hasException = ({ conditions, process }: Actionable['exceptions']): boolean =>
   Boolean(conditions.trim() || process.trim())
 
-export function citedHref(citation: string): string | null {
-  const match = /^((ADR|REV)-[A-Z0-9-]+)@v(\d+)/.exec(citation)
-  if (!match) return null
-  const [, code, type, versionNo] = match
-  return `/${type === 'ADR' ? 'adrs' : 'reviews'}/${code}?v=${versionNo}`
+export function citedHref(text: string): string | null {
+  const citation = parseCitation(text)
+  if (!citation || (citation.type !== 'ADR' && citation.type !== 'REV')) return null
+  return `/${citation.type === 'ADR' ? 'adrs' : 'reviews'}/${citation.code}?v=${citation.versionNo}`
 }
 
 export type LinkView = Schemas['LinkDto']

@@ -8,11 +8,11 @@ import { Dialog } from 'radix-ui'
 import { type SyntheticEvent, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert, Field, Input } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import type { DivisionOption, TemplateOption } from './template-options'
 import { routes } from '@/shared/lib/routes'
@@ -39,7 +39,6 @@ export function CampaignForm({
   onSaved?: (campaign: Campaign) => void
 }) {
   const t = useTranslations('compliance.campaigns.form')
-  const problem = useProblemMessage()
   const router = useRouter()
   const editing = campaign !== undefined
   const draftOnly = !editing || campaign.status === 'draft'
@@ -52,8 +51,7 @@ export function CampaignForm({
     campaign?.divisionCodes ?? (divisions.length === 1 && divisions[0] ? [divisions[0].code] : []),
   )
   const [touched, setTouched] = useState(false)
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
 
   const nameError = touched && !name.trim() ? t('required') : undefined
   const dueError = touched && !dueOn ? t('required') : undefined
@@ -68,13 +66,11 @@ export function CampaignForm({
       .map((code) => ({ code, name: code })),
   ]
 
-  async function submit(event: SyntheticEvent) {
+  async function save(event: SyntheticEvent) {
     event.preventDefault()
     setTouched(true)
     if (!valid) return
-    setState('loading')
-    setError(null)
-    try {
+    await submit.run(async () => {
       const body = {
         name: name.trim(),
         dueOn,
@@ -85,17 +81,13 @@ export function CampaignForm({
             api.PATCH('/api/v1/compliance/campaigns/{id}', { params: { path: { id: campaign.id } }, body }),
           )
         : await unwrap(api.POST('/api/v1/compliance/campaigns', { body }))
-      setState('success')
       window.setTimeout(() => {
-        setState('idle')
+        submit.reset()
         onOpenChange(false)
         onSaved?.(saved)
         if (!editing) router.push(routes.compliance.campaign(saved.id))
       }, 600)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -119,7 +111,7 @@ export function CampaignForm({
             </Dialog.Close>
           </div>
 
-          <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
+          <form noValidate onSubmit={(event) => void save(event)} className="flex flex-col gap-4">
             <Field label={t('name')} error={nameError}>
               {(props) => (
                 <Input
@@ -210,7 +202,7 @@ export function CampaignForm({
                 </fieldset>
               </>
             ) : null}
-            {error ? <Alert tone="error">{error}</Alert> : null}
+            {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
             <div className="flex justify-end gap-2 pt-1">
               <Dialog.Close asChild>
                 <Button type="button" variant="outline" className="rounded-full">
@@ -220,9 +212,9 @@ export function CampaignForm({
               <div className="w-36">
                 <LoadingButton
                   type="submit"
-                  state={state}
+                  state={submit.state}
                   successLabel={editing ? t('saved') : t('created')}
-                  disabled={state !== 'idle' || (!editing && templates.length === 0)}
+                  disabled={submit.state !== 'idle' || (!editing && templates.length === 0)}
                 >
                   {editing ? t('save') : t('create')}
                 </LoadingButton>

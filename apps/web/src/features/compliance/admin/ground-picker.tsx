@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { QueryError } from '@/shared/ui/query-error'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { complianceQueries } from '../queries'
 
@@ -187,7 +188,11 @@ export function GroundPicker({
                         {t('wholeBaseline')}
                       </button>
                     </li>
-                    {items.isPending ? (
+                    {items.isError ? (
+                      <li>
+                        <QueryError query={items} compact />
+                      </li>
+                    ) : items.isPending ? (
                       <li className="flex flex-col gap-1 p-1" aria-label={t('itemsLoading')}>
                         {[0, 1, 2].map((i) => (
                           <span key={i} className="flex h-9 items-center gap-2 px-2">
@@ -197,7 +202,7 @@ export function GroundPicker({
                         ))}
                       </li>
                     ) : (
-                      (items.data?.items ?? []).map((item) => {
+                      items.data.items.map((item) => {
                         const label = groundLabel(baseline.code, baseline.versionNo, item.no)
                         return (
                           <li key={item.no}>
@@ -230,6 +235,8 @@ export function GroundPicker({
                     )}
                   </ul>
                 </div>
+              ) : candidates.isError ? (
+                <QueryError query={candidates} compact />
               ) : candidates.isPending ? (
                 <div className="flex flex-col gap-1 p-1">
                   {[0, 1, 2].map((i) => (

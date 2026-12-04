@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { QueryError } from '@/shared/ui/query-error'
 import { baselineQueries } from './queries'
 
 type Reference = Schemas['ReferenceDto']
@@ -86,7 +87,14 @@ export function GroundsPicker({
             onChange={(event) => setQ(event.target.value)}
             trailing={<Search aria-hidden className="size-4 text-muted" />}
           />
-          {focused && options.length > 0 ? (
+          {focused && candidates.isError ? (
+            <div
+              onPointerDown={(event) => event.preventDefault()}
+              className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border bg-background p-1 shadow-card"
+            >
+              <QueryError query={candidates} compact />
+            </div>
+          ) : focused && options.length > 0 ? (
             <ul
               onPointerDown={(event) => event.preventDefault()}
               className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-xl border bg-background p-1 shadow-card"
@@ -150,6 +158,7 @@ export function BasePicker({
             options={options}
             onChange={(next) => onChange(next === 'none' ? null : next)}
           />
+          <QueryError query={candidates} compact />
         </div>
       ) : null}
     </div>

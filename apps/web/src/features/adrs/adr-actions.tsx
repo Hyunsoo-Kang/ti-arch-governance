@@ -9,41 +9,38 @@ import { Dialog } from 'radix-ui'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { routes } from '@/shared/lib/routes'
+import { useSubmit } from '@/shared/lib/use-submit'
 
 export function SupersedeButton({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('adrs.detail')
-  const problem = useProblemMessage()
   const router = useRouter()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
   return (
     <span className="flex flex-col gap-1">
       <Button
         type="button"
         variant="outline"
-        disabled={busy}
+        // 성공하면 편집 화면으로 넘어가는 동안에도 다시 누르지 못하게 둔다
+        disabled={submit.state !== 'idle'}
         className={className}
-        onClick={() => {
-          setBusy(true)
-          setError(null)
-          void unwrap(api.POST('/api/v1/adrs/{code}/supersede-draft', { params: { path: { code } } }))
-            .then((created) => router.push(routes.adrs.edit(created.code)))
-            .catch((cause: unknown) => {
-              setError(problem(cause))
-              setBusy(false)
-            })
-        }}
+        onClick={() =>
+          void submit.run(async () => {
+            const created = await unwrap(
+              api.POST('/api/v1/adrs/{code}/supersede-draft', { params: { path: { code } } }),
+            )
+            router.push(routes.adrs.edit(created.code))
+          })
+        }
       >
         <GitBranch aria-hidden strokeWidth={1.75} className="size-4" />
         {t('supersede')}
       </Button>
-      {error ? <span className="text-xs text-white">{error}</span> : null}
+      {submit.error ? <span className="text-xs text-white">{submit.error}</span> : null}
     </span>
   )
 }
@@ -51,42 +48,36 @@ export function SupersedeButton({ code, className }: { code: string; className?:
 /** 머리 영역 버튼이라 폭이 움직이지 않는 일반 버튼을 쓴다 */
 export function TakeoverButton({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('adrs.editor.proposal')
-  const problem = useProblemMessage()
   const router = useRouter()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
   return (
     <span className="flex flex-col gap-1">
       <Button
         type="button"
-        disabled={busy}
-        aria-busy={busy}
+        disabled={submit.busy}
+        aria-busy={submit.busy}
         className={className}
-        onClick={() => {
-          setBusy(true)
-          setError(null)
-          void unwrap(api.POST('/api/v1/adrs/{code}/takeover', { params: { path: { code } } }))
-            .then(() => router.refresh())
-            .catch((cause: unknown) => setError(problem(cause)))
-            .finally(() => setBusy(false))
-        }}
+        onClick={() =>
+          void submit.run(async () => {
+            await unwrap(api.POST('/api/v1/adrs/{code}/takeover', { params: { path: { code } } }))
+            router.refresh()
+          })
+        }
       >
         <UserCheck aria-hidden className="size-4" />
         {t('takeover')}
       </Button>
-      {error ? <span className="text-xs text-white">{error}</span> : null}
+      {submit.error ? <span className="text-xs text-white">{submit.error}</span> : null}
     </span>
   )
 }
 
 export function ReturnProposalDialog({ code }: { code: string }) {
   const t = useTranslations('adrs.editor.proposal')
-  const problem = useProblemMessage()
   const router = useRouter()
+  const submit = useSubmit()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
@@ -121,31 +112,24 @@ export function ReturnProposalDialog({ code }: { code: string }) {
               )}
             />
           </label>
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
           <LoadingButton
             type="button"
-            state={state}
+            state={submit.state}
             successLabel={t('submit')}
             disabled={reason.trim().length < REASON_MIN}
-            onClick={() => {
-              setState('loading')
-              setError(null)
-              void unwrap(
-                api.POST('/api/v1/adrs/{code}/proposal-return', {
-                  params: { path: { code } },
-                  body: { reason: reason.trim() },
-                }),
-              )
-                .then(() => {
-                  setState('success')
-                  setOpen(false)
-                  router.refresh()
-                })
-                .catch((cause: unknown) => {
-                  setState('idle')
-                  setError(problem(cause))
-                })
-            }}
+            onClick={() =>
+              void submit.run(async () => {
+                await unwrap(
+                  api.POST('/api/v1/adrs/{code}/proposal-return', {
+                    params: { path: { code } },
+                    body: { reason: reason.trim() },
+                  }),
+                )
+                setOpen(false)
+                router.refresh()
+              })
+            }
           >
             {t('submit')}
           </LoadingButton>

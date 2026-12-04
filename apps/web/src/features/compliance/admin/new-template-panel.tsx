@@ -6,10 +6,10 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { Alert } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { panelClass } from './panel-styles'
 import { blankItem, ItemsEditor, itemsInput, itemsValid, newKey, ThresholdGauge } from './template-items'
 import { type DraftStage, StagesEditor, stagesInput, stagesValid } from './template-stages'
@@ -27,7 +27,6 @@ export function NewTemplatePanel({
   const t = useTranslations('compliance.admin')
   const tc = useTranslations('compliance.admin.create')
   const tl = useTranslations('compliance.admin.line')
-  const problem = useProblemMessage()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [items, setItems] = useState(() => [blankItem()])
@@ -36,14 +35,11 @@ export function NewTemplatePanel({
     { key: newKey('s'), name: tl('defaultStage'), area: null },
   ])
   const [tab, setTab] = useState<'items' | 'line'>('items')
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
   const valid = name.trim().length > 0 && itemsValid(items) && stagesValid(stages)
 
-  async function create() {
-    setState('loading')
-    setError(null)
-    try {
+  function create() {
+    return submit.run(async () => {
       const created = await unwrap(
         api.POST('/api/v1/compliance/templates', {
           body: {
@@ -55,15 +51,11 @@ export function NewTemplatePanel({
           },
         }),
       )
-      setState('success')
       window.setTimeout(() => {
-        setState('idle')
+        submit.reset()
         onCreated(created)
       }, 800)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -142,7 +134,7 @@ export function NewTemplatePanel({
           <StagesEditor stages={stages} disabled={false} onChange={setStages} />
         )}
       </div>
-      {error ? <Alert tone="error">{error}</Alert> : null}
+      {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
       <div className="flex flex-wrap items-center justify-end gap-3">
         {!valid ? <span className="mr-auto text-xs text-muted">{tc('invalid')}</span> : null}
         {onCancel ? (
@@ -157,9 +149,9 @@ export function NewTemplatePanel({
         <div className="w-44">
           <LoadingButton
             type="button"
-            state={state}
+            state={submit.state}
             successLabel={tc('creating')}
-            disabled={!valid || state !== 'idle'}
+            disabled={!valid || submit.state !== 'idle'}
             onClick={() => void create()}
           >
             {tc('submit')}

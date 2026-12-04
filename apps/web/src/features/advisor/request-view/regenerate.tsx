@@ -4,32 +4,27 @@ import { RefreshCw, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
-import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { routes } from '@/shared/lib/routes'
+import { useSubmit } from '@/shared/lib/use-submit'
 
 /** 다시 생성: 같은 요구사항으로 새 권고를 만들고 그 화면으로 간다 */
 function useRegenerate(id: string) {
-  const problem = useProblemMessage()
   const router = useRouter()
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const run = () => {
-    setBusy(true)
-    setError(null)
-    void unwrap(api.POST('/api/v1/advisor/requests/{id}/regenerate', { params: { path: { id } } }))
-      .then((created) => router.push(routes.advisor.detail(created.id)))
-      .catch((cause: unknown) => {
-        setBusy(false)
-        setError(problem(cause))
-      })
-  }
-  return { run, busy, error }
+  const submit = useSubmit()
+  const run = () =>
+    void submit.run(async () => {
+      const created = await unwrap(
+        api.POST('/api/v1/advisor/requests/{id}/regenerate', { params: { path: { id } } }),
+      )
+      router.push(routes.advisor.detail(created.id))
+    })
+  // 성공하면 새 권고 화면으로 넘어가는 동안에도 다시 누르지 못하게 둔다
+  return { run, busy: submit.state !== 'idle', error: submit.error }
 }
 
 export function Regenerate({

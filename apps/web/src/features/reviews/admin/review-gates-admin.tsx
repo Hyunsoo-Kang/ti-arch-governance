@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { type CSSProperties, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { cn } from '@/shared/lib/cn'
 import { Alert } from '@/shared/ui/field'
 import { Skeleton } from '@/shared/ui/skeleton'
@@ -16,6 +16,7 @@ import { ChecklistEditor } from './checklist-editor'
 import { GateRoute } from './gate-route'
 import { Toggle } from '@/shared/ui/toggle'
 import { reviewKeys, reviewQueries } from '../queries'
+import { QueryError } from '@/shared/ui/query-error'
 
 type Gate = Schemas['GateDto']
 type Tab = 'checklist' | 'line'
@@ -37,7 +38,6 @@ export function ReviewGatesAdmin({
   initialGateId?: string
 }) {
   const t = useTranslations('reviews.admin')
-  const problem = useProblemMessage()
   const queryClient = useQueryClient()
   const gates = useQuery({ ...reviewQueries.gates(), initialData: initial })
   const list = gates.data
@@ -47,24 +47,15 @@ export function ReviewGatesAdmin({
       null,
   )
   const [tab, setTab] = useState<Tab>('checklist')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
+  const { busy, error } = submit
   const selected = list.find((g) => g.id === selectedId) ?? null
 
-  const run = async (work: () => Promise<unknown>) => {
-    setBusy(true)
-    setError(null)
-    try {
+  const run = (work: () => Promise<unknown>) =>
+    submit.run(async () => {
       await work()
       await queryClient.invalidateQueries({ queryKey: reviewKeys.gates() })
-      return true
-    } catch (cause) {
-      setError(problem(cause))
-      return false
-    } finally {
-      setBusy(false)
-    }
-  }
+    })
 
   const checklist = useQuery({
     ...reviewQueries.gateChecklist(selected?.id ?? null, selected?.checklistVersionNo),
@@ -170,6 +161,8 @@ export function ReviewGatesAdmin({
             {tab === 'checklist' ? (
               checklist.isPending ? (
                 <PanelSkeleton />
+              ) : checklist.isError ? (
+                <QueryError query={checklist} />
               ) : (
                 <ChecklistEditor
                   key={`${selected.id}-${checklist.data?.versionNo ?? 0}`}
@@ -181,6 +174,8 @@ export function ReviewGatesAdmin({
               )
             ) : line.isPending ? (
               <PanelSkeleton />
+            ) : line.isError ? (
+              <QueryError query={line} />
             ) : (
               <ApprovalLineEditor
                 key={`${selected.id}-${line.data?.versionNo ?? 0}`}

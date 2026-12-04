@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { QueryError } from '@/shared/ui/query-error'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { advisorQueries } from './queries'
 
@@ -11,9 +12,10 @@ export function TraceView({ id }: { id: string }) {
   const tt = useTranslations('advisor.request.tools')
   const trace = useQuery(advisorQueries.trace(id))
   if (trace.isPending) return <SkeletonList rows={4} />
+  if (trace.isError) return <QueryError query={trace} compact />
   return (
     <ol className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto">
-      {(trace.data ?? []).map((c) => (
+      {trace.data.map((c) => (
         <li key={c.seq} className="rounded-xl border bg-background p-3 text-xs">
           <p className="flex items-center justify-between gap-2 font-bold text-foreground">
             <span>

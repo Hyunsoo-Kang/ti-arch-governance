@@ -10,11 +10,12 @@ import { Dialog } from 'radix-ui'
 import { type SyntheticEvent, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { Button, heroButtonClass } from '@/shared/ui/button'
 import { Alert, Field, Input } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
+import { QueryError } from '@/shared/ui/query-error'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { templateOptionsOf } from './campaigns/template-options'
 import { complianceQueries } from './queries'
@@ -22,35 +23,27 @@ import { routes } from '@/shared/lib/routes'
 
 export function AdhocAssessmentButton({ systemId, canCreate }: { systemId: string; canCreate: boolean }) {
   const t = useTranslations('compliance.campaigns.adhoc')
-  const problem = useProblemMessage()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [templateId, setTemplateId] = useState<string | null>(null)
   const [title, setTitle] = useState('')
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
   const templates = useQuery({ ...complianceQueries.templates(), enabled: open })
   const options = templateOptionsOf(templates.data ?? [])
   const chosen = templateId ?? (options.length === 1 ? (options[0]?.id ?? null) : null)
   if (!canCreate) return null
 
-  async function submit(event: SyntheticEvent) {
+  async function create(event: SyntheticEvent) {
     event.preventDefault()
     if (!chosen) return
-    setState('loading')
-    setError(null)
-    try {
+    await submit.run(async () => {
       const created = await unwrap(
         api.POST('/api/v1/compliance/assessments', {
           body: { systemId, templateId: chosen, ...(title.trim() ? { title: title.trim() } : {}) },
         }),
       )
-      setState('success')
       window.setTimeout(() => router.push(routes.compliance.detail(created.code)), 500)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   return (
@@ -58,10 +51,7 @@ export function AdhocAssessmentButton({ systemId, canCreate }: { systemId: strin
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (!next) {
-          setError(null)
-          setState('idle')
-        }
+        if (!next) submit.reset()
       }}
     >
       <Dialog.Trigger asChild>
@@ -87,10 +77,12 @@ export function AdhocAssessmentButton({ systemId, canCreate }: { systemId: strin
               </Button>
             </Dialog.Close>
           </div>
-          <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
+          <form onSubmit={(event) => void create(event)} className="flex flex-col gap-4">
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-sm font-bold text-foreground">{t('template')}</legend>
-              {templates.isPending ? (
+              {templates.isError ? (
+                <QueryError query={templates} compact />
+              ) : templates.isPending ? (
                 <SkeletonList rows={2} itemClassName="h-16 p-3" />
               ) : options.length === 0 ? (
                 <Alert tone="error">{t('templateNone')}</Alert>
@@ -144,14 +136,14 @@ export function AdhocAssessmentButton({ systemId, canCreate }: { systemId: strin
                 />
               )}
             </Field>
-            {error ? <Alert tone="error">{error}</Alert> : null}
+            {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
             <div className="flex justify-end">
               <div className="w-36">
                 <LoadingButton
                   type="submit"
-                  state={state}
+                  state={submit.state}
                   successLabel={t('created')}
-                  disabled={!chosen || state !== 'idle'}
+                  disabled={!chosen || submit.state !== 'idle'}
                 >
                   {t('create')}
                 </LoadingButton>

@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { useState } from 'react'
+import { QueryError } from '@/shared/ui/query-error'
 import { complianceKeys, complianceQueries } from '../queries'
 import { NewTemplatePanel } from './new-template-panel'
 import { NEW_TEMPLATE } from './panel-styles'
@@ -38,7 +39,11 @@ export function TemplatesAdmin({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <TemplateList list={list} selectedId={selectedId} onSelect={select} />
+      {/* 서버가 준 목록이 있으므로 다시 받기에 실패하면 옛 목록 위에 알린다(편집 중인 패널은 그대로) */}
+      <div className="flex min-w-0 flex-col gap-3">
+        <QueryError query={templates} compact />
+        <TemplateList list={list} selectedId={selectedId} onSelect={select} />
+      </div>
 
       <div className="min-w-0">
         {selectedId === NEW_TEMPLATE ? (

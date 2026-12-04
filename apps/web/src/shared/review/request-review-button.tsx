@@ -9,7 +9,7 @@ import { ReviewerPicker } from './request-review-dialog'
 import type { ReviewArea, ReviewableVersion } from './review-area'
 
 export function RequestReviewButton<V extends ReviewableVersion>({
-  area = 'principles',
+  area,
   version,
   divisionNames,
   beforeOpen,
@@ -19,7 +19,7 @@ export function RequestReviewButton<V extends ReviewableVersion>({
   onInvalid,
 }: {
   onInvalid?: (errors: { field: string; message: string }[]) => void
-  area?: ReviewArea
+  area: ReviewArea
   exception?: BaselineConflict[]
   version: V
   divisionNames: Record<string, string>

@@ -9,11 +9,11 @@ import { useState } from 'react'
 import { AREAS } from '@/shared/lib/areas'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { divisionOfProjectRef } from '@/shared/lib/project-ref'
 import { Alert } from '@/shared/ui/field'
 import { LetterLimit } from '@/shared/ui/motion/letter-limit'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
@@ -23,6 +23,7 @@ import { advisorQueries } from './queries'
 import type { DivisionOption } from './types'
 import { UsageMeter } from './usage-meter'
 import { routes } from '@/shared/lib/routes'
+import { useSubmit } from '@/shared/lib/use-submit'
 
 const AUTO = '__auto__'
 
@@ -36,17 +37,15 @@ export function RequestForm({
   initialProject?: string | null
 }) {
   const t = useTranslations('advisor.new')
-  const problem = useProblemMessage()
   const router = useRouter()
   const [requirement, setRequirement] = useState('')
   const [division, setDivision] = useState<Schemas['DivisionCode'] | typeof AUTO>(
-    divisions.find((d) => d.code === initialProject?.split('/')[0])?.code ?? AUTO,
+    divisions.find((d) => d.code === divisionOfProjectRef(initialProject))?.code ?? AUTO,
   )
   const [project, setProject] = useState<string | null>(initialProject)
   const [areas, setAreas] = useState<(typeof AREAS)[number][]>([])
   const [files, setFiles] = useState<PickedAttachment[]>([])
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submission = useSubmit()
   const usage = useQuery(advisorQueries.usage())
   const left = REQUIREMENT_MAX - requirement.length
   const readyFiles = files.filter((f) => f.state === 'ready' && f.attachment)
@@ -57,9 +56,7 @@ export function RequestForm({
     !files.some((f) => needsConsent(f) && !f.confirmed)
 
   async function submit() {
-    setState('loading')
-    setError(null)
-    try {
+    await submission.run(async () => {
       const created = await unwrap(
         api.POST('/api/v1/advisor/requests', {
           body: {
@@ -80,12 +77,8 @@ export function RequestForm({
           },
         }),
       )
-      setState('success')
       router.push(routes.advisor.detail(created.id))
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   const checks = [
@@ -220,12 +213,12 @@ export function RequestForm({
             ))}
           </ul>
           {usage.data ? <UsageMeter used={usage.data.todayUsed} limit={usage.data.dailyLimit} /> : null}
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {submission.error ? <Alert tone="error">{submission.error}</Alert> : null}
           <LoadingButton
             type="submit"
-            state={state}
+            state={submission.state}
             successLabel={t('sent')}
-            disabled={!ready || state !== 'idle'}
+            disabled={!ready || submission.state !== 'idle'}
           >
             <Sparkles aria-hidden className="size-4" />
             {t('submit')}

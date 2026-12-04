@@ -3,6 +3,7 @@
 import type { Schemas } from '@tig/api-client'
 import { useTranslations } from 'next-intl'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
+import { QueryError } from '@/shared/ui/query-error'
 import { type MemberRole, useMemberCandidates } from '../queries'
 import type { MemberRef } from './project-draft'
 
@@ -32,21 +33,24 @@ export function MemberSelect({
   if (value && !options.some((o) => o.value === value.id))
     options.unshift({ value: value.id, label: value.name, adornment: <span /> })
   return (
-    <SpringDropdown
-      label={label}
-      placeholder={division ? t('memberPlaceholder') : t('divisionFirst')}
-      disabled={division === undefined}
-      value={value?.id ?? NONE}
-      maxRows={6}
-      options={[{ value: NONE, label: t('memberNone') }, ...options]}
-      onChange={(id) => {
-        if (id === NONE) {
-          onChange(null)
-          return
-        }
-        const picked = options.find((o) => o.value === id)
-        onChange(picked ? { id, name: picked.label } : null)
-      }}
-    />
+    <div className="flex flex-col gap-1">
+      <SpringDropdown
+        label={label}
+        placeholder={division ? t('memberPlaceholder') : t('divisionFirst')}
+        disabled={division === undefined}
+        value={value?.id ?? NONE}
+        maxRows={6}
+        options={[{ value: NONE, label: t('memberNone') }, ...options]}
+        onChange={(id) => {
+          if (id === NONE) {
+            onChange(null)
+            return
+          }
+          const picked = options.find((o) => o.value === id)
+          onChange(picked ? { id, name: picked.label } : null)
+        }}
+      />
+      <QueryError query={candidates} compact />
+    </div>
   )
 }

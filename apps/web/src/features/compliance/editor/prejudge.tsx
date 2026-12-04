@@ -11,6 +11,7 @@ import { formatKstDateTime } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
+import { QueryError } from '@/shared/ui/query-error'
 import { type JudgmentValue } from './answer-rules'
 import { JUDGMENT_TONE } from './answer-tones'
 import type { PrejudgeOrder } from './prejudge-order'
@@ -38,7 +39,7 @@ export function usePrejudgment(code: string, versionNo: number, enabled: boolean
   const suggestions = new Map(
     (latest.data?.suggestions ?? []).map((s) => [s.itemKey, s as Suggestion] as const),
   )
-  return { latest: latest.data, suggestions, run }
+  return { latest: latest.data, latestQuery: latest, suggestions, run }
 }
 
 export function PrejudgeBar({
@@ -53,7 +54,7 @@ export function PrejudgeBar({
   onOrder: (order: PrejudgeOrder) => void
 }) {
   const t = useTranslations('compliance.editor.prejudge')
-  const { latest, suggestions, run } = prejudgment
+  const { latest, latestQuery, suggestions, run } = prejudgment
   const has = suggestions.size > 0
   return (
     <section
@@ -70,6 +71,8 @@ export function PrejudgeBar({
             ? t('last', { at: formatKstDateTime(latest.createdAt), n: suggestions.size })
             : t('lead')}
         </p>
+        {/* 지난 사전 판정을 못 읽었는데 '아직 없음'처럼 보이면 다시 돌리게 되니 실패를 알린다 */}
+        <QueryError query={latestQuery} compact className="mt-2" />
         {run.isError ? (
           <div className="mt-2">
             <Alert tone="error">{t('failed')}</Alert>

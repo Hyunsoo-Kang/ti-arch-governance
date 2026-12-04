@@ -1,5 +1,5 @@
 import type { Schemas } from '@tig/api-client'
-import { Archive, GitBranch, History, Lightbulb, Pencil } from 'lucide-react'
+import { Archive, GitBranch, Lightbulb, Pencil } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
@@ -12,7 +12,14 @@ import { UserRef } from '@/shared/ui/user-ref'
 import { ReturnProposalDialog } from '../adr-actions'
 import { AdrStatusBadge } from '../adr-status-badge'
 import { FactStrip } from './fact-strip'
-import { linkCls, Notice, noticeCls, VersionPills } from '@/shared/review/record-panels'
+import {
+  linkCls,
+  Notice,
+  noticeCls,
+  SupersededVersionNotice,
+  VersionPills,
+} from '@/shared/review/record-panels'
+import { newerApprovedVersionNo } from '@/shared/review/record-view'
 
 export function AdrDetailHeader({
   code,
@@ -30,6 +37,7 @@ export function AdrDetailHeader({
   isCurrent: boolean
 }) {
   const t = useTranslations('adrs')
+  const latestApproved = newerApprovedVersionNo(version)
   return (
     <header className="m-fade-up flex flex-col gap-3" style={stagger(0)}>
       <div className="flex flex-wrap items-center gap-2">
@@ -71,15 +79,12 @@ export function AdrDetailHeader({
           {t('detail.deprecated')}
         </Notice>
       ) : null}
-      {!isCurrent && version.latestApprovedVersionNo && version.status === 'superseded' ? (
-        <Notice icon={History} tone="bg-st-needs/10" iconTone="text-st-needs">
-          <span>
-            {t('detail.supersededVersion')}{' '}
-            <Link href={routes.adrs.detail(code)} className={linkCls}>
-              {t('detail.latest', { versionNo: version.latestApprovedVersionNo })}
-            </Link>
-          </span>
-        </Notice>
+      {!isCurrent && latestApproved !== null ? (
+        <SupersededVersionNotice
+          message={t('detail.supersededVersion')}
+          latestLabel={t('detail.latest', { versionNo: latestApproved })}
+          latestHref={routes.adrs.detail(code)}
+        />
       ) : null}
       {detail.openDraftVersionNo && version.versionNo !== detail.openDraftVersionNo ? (
         <p className="flex items-center gap-2 text-sm text-muted">

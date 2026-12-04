@@ -5,6 +5,7 @@ import { Search, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { QueryError } from '@/shared/ui/query-error'
 import { useRelatedSearch } from '../queries'
 
 export function RelatedPicker({
@@ -62,7 +63,13 @@ export function RelatedPicker({
             onChange={(event) => setQ(event.target.value)}
             trailing={<Search aria-hidden className="size-4 text-muted" />}
           />
-          {term && options.length > 0 ? (
+          {term && results.isError ? (
+            <QueryError
+              query={results}
+              compact
+              className="absolute inset-x-0 top-full z-10 mt-1 rounded-xl border bg-background shadow-card"
+            />
+          ) : term && options.length > 0 ? (
             <ul className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-xl border bg-background shadow-card">
               {options.map((item) => {
                 const citation = `${item.code}@v${item.approvedVersionNo}`

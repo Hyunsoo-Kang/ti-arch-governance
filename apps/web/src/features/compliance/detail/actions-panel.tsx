@@ -6,11 +6,10 @@ import { AlertTriangle, BadgeCheck, CalendarClock, ChevronDown, Pencil, Plus } f
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDate, formatRelative } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { QueryError } from '@/shared/ui/query-error'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { type ActionItemOption, ActionFormDialog } from './action-form'
@@ -69,7 +68,6 @@ export function ActionsPanel({
   initialDone: boolean
 }) {
   const t = useTranslations('compliance.actions')
-  const problem = useProblemMessage()
   const router = useRouter()
   const queryClient = useQueryClient()
   const focus = Number(useSearchParams().get('action'))
@@ -155,7 +153,7 @@ export function ActionsPanel({
       ) : null}
 
       {list.isError ? (
-        <Alert tone="error">{problem(list.error)}</Alert>
+        <QueryError query={list} compact />
       ) : list.isPending ? (
         <SkeletonList rows={2} itemClassName="h-20" />
       ) : total === 0 ? (

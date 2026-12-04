@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { reviewQueries } from './queries'
+import { QueryError } from '@/shared/ui/query-error'
 
 export interface GroundPick {
   code: string
@@ -117,6 +118,8 @@ export function ReviewGroundsPicker({
                     </div>
                   ))}
                 </div>
+              ) : candidates.isError ? (
+                <QueryError query={candidates} compact />
               ) : list.length === 0 ? (
                 <p className="px-3 py-2 text-sm text-muted">{t('groundsNone')}</p>
               ) : (

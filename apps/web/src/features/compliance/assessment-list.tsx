@@ -5,14 +5,13 @@ import { Gauge, Landmark, Search, Server, X } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { hasFilters } from '@/shared/lib/list-filters'
 import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 import { cn } from '@/shared/lib/cn'
 import { formatRelative } from '@/shared/lib/datetime'
-import { Alert } from '@/shared/ui/field'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { ListFooter } from '@/shared/ui/list-footer'
+import { QueryError } from '@/shared/ui/query-error'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { NeedsReviewBadge } from '@/shared/ui/status-badge'
@@ -48,7 +47,6 @@ export function AssessmentList({
   const te = useTranslations('emptyState')
   const tg = useTranslations('compliance.views.grade')
   const ts = useTranslations('compliance.views.stage')
-  const problem = useProblemMessage()
   const [filters, setFilters] = useState(initial)
   const [draft, setDraft] = useState(initial.q)
   const set = (patch: Partial<AssessmentFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
@@ -71,7 +69,7 @@ export function AssessmentList({
   const loading =
     !page.isError &&
     (limit === null || page.isPending || (page.isPlaceholderData && shownFor.current !== filters))
-  const items = loading ? [] : (page.data?.items ?? [])
+  const items = loading || page.isError ? [] : page.data.items
   const total = page.data?.total ?? 0
   const pageCount = page.data ? Math.max(1, Math.ceil(total / page.data.limit)) : 1
   const shownPage = page.data?.page ?? filters.page
@@ -330,10 +328,8 @@ export function AssessmentList({
         </table>
         {loading ? (
           <LoadingStatus label={t('loading')} />
-        ) : page.error ? (
-          <div className="px-4 py-6">
-            <Alert tone="error">{problem(page.error)}</Alert>
-          </div>
+        ) : page.isError ? (
+          <QueryError query={page} />
         ) : items.length === 0 ? (
           <EmptyState
             variant={filtered ? 'filtered' : 'empty'}

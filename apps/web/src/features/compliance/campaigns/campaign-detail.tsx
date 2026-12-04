@@ -10,12 +10,13 @@ import { Dialog } from 'radix-ui'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { formatKstDate } from '@/shared/lib/datetime'
 import { cn } from '@/shared/lib/cn'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
+import { QueryError } from '@/shared/ui/query-error'
 import { CampaignForm } from './campaign-form'
 import { CampaignTargets } from './targets/campaign-targets'
 import { liveCounts, STAGE_TONE } from './campaign-filters'
@@ -88,6 +89,8 @@ export function CampaignDetail({
 
   return (
     <div className="flex flex-col gap-8">
+      {/* 서버가 준 값이 있어 본문은 그대로 두고, 다시 받기 실패만 위에 알린다 */}
+      <QueryError query={query} compact />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={routes.compliance.campaigns()}
@@ -208,25 +211,17 @@ export function CampaignDetail({
 
 function CloseCampaignButton({ id, onClosed }: { id: string; onClosed: () => void }) {
   const t = useTranslations('compliance.campaigns.detail')
-  const problem = useProblemMessage()
   const [open, setOpen] = useState(false)
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
-  async function close() {
-    setState('loading')
-    setError(null)
-    try {
+  const submit = useSubmit()
+  function close() {
+    return submit.run(async () => {
       await unwrap(api.POST('/api/v1/compliance/campaigns/{id}/close', { params: { path: { id } } }))
-      setState('success')
       window.setTimeout(() => {
         setOpen(false)
-        setState('idle')
+        submit.reset()
         onClosed()
       }, 600)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -250,7 +245,7 @@ function CloseCampaignButton({ id, onClosed }: { id: string; onClosed: () => voi
           <Dialog.Description className="text-sm leading-relaxed text-muted">
             {t('closeConfirmLead')}
           </Dialog.Description>
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
           <div className="flex justify-end gap-2">
             <Dialog.Close asChild>
               <Button variant="outline" className="rounded-full">
@@ -260,9 +255,9 @@ function CloseCampaignButton({ id, onClosed }: { id: string; onClosed: () => voi
             <div className="w-32">
               <LoadingButton
                 type="button"
-                state={state}
+                state={submit.state}
                 successLabel={t('closing')}
-                disabled={state !== 'idle'}
+                disabled={submit.state !== 'idle'}
                 onClick={() => void close()}
               >
                 {t('closeConfirm')}

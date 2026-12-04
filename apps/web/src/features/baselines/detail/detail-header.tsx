@@ -1,5 +1,5 @@
 import type { Schemas } from '@tig/api-client'
-import { Archive, FileText, History, Pencil } from 'lucide-react'
+import { Archive, FileText, Pencil } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { formatKstDate } from '@/shared/lib/datetime'
@@ -8,7 +8,8 @@ import { Citation } from '@/shared/ui/citation'
 import { AreaTag, FactStrip, stagger } from '@/shared/ui/record'
 import { NeedsReviewBadge, StatusBadge } from '@/shared/ui/status-badge'
 import { UserRef } from '@/shared/ui/user-ref'
-import { linkCls, Notice, VersionPills } from '@/shared/review/record-panels'
+import { linkCls, Notice, SupersededVersionNotice, VersionPills } from '@/shared/review/record-panels'
+import { newerApprovedVersionNo } from '@/shared/review/record-view'
 
 export function BaselineDetailHeader({
   code,
@@ -24,9 +25,7 @@ export function BaselineDetailHeader({
   ownItemCount: number
 }) {
   const t = useTranslations('baselines.detail')
-  const latestApproved = version.latestApprovedVersionNo
-  const stale =
-    latestApproved !== null && version.versionNo !== latestApproved && version.status === 'superseded'
+  const latestApproved = newerApprovedVersionNo(version)
   return (
     <header className="m-fade-up flex flex-col gap-3" style={stagger(0)}>
       <div className="flex flex-wrap items-center gap-2">
@@ -77,15 +76,12 @@ export function BaselineDetailHeader({
           },
         ]}
       />
-      {stale ? (
-        <Notice icon={History} tone="bg-st-needs/10" iconTone="text-st-needs">
-          <span>
-            {t('superseded')}{' '}
-            <Link href={routes.baselines.detail(code)} className={linkCls}>
-              {t('latest', { versionNo: latestApproved })}
-            </Link>
-          </span>
-        </Notice>
+      {latestApproved !== null ? (
+        <SupersededVersionNotice
+          message={t('superseded')}
+          latestLabel={t('latest', { versionNo: latestApproved })}
+          latestHref={routes.baselines.detail(code)}
+        />
       ) : null}
       {detail.lifecycle === 'deprecated' ? (
         <Notice icon={Archive} tone="bg-surface text-muted">

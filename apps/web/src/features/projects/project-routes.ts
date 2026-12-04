@@ -1,10 +1,7 @@
 import type { Schemas } from '@tig/api-client'
 import { routes } from '@/shared/lib/routes'
 
-type Project = Pick<Schemas['ProjectDto'], 'division' | 'code'>
 type Signal = Schemas['HealthSignalDto']
-
-export const projectKeyOf = (project: Project) => `${project.division}/${project.code}`
 
 const leadingCode = (ref: string) => ref.split(' ')[0] ?? ref
 

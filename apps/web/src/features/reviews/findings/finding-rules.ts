@@ -1,4 +1,5 @@
 import type { Schemas } from '@tig/api-client'
+import { parseCitation } from '@/shared/lib/artifact-code'
 import type { FindingPrefill } from './finding-form'
 
 type Finding = Schemas['FindingDto']
@@ -31,12 +32,12 @@ export function actionsFor(
 
 /** "BSL-TA-0003@v2 #7" → 근거 인용 */
 export function groundOfCitation(citation: string): FindingPrefill['grounds'][number] | null {
-  const m = /^([A-Z]+-[A-Z0-9-]+)@v(\d+)(?:\s*#(\d+))?$/.exec(citation.trim())
-  if (!m?.[1] || !m[2]) return null
+  const parsed = parseCitation(citation)
+  if (!parsed || parsed.rest) return null
   return {
-    code: m[1],
-    versionNo: Number(m[2]),
-    ...(m[3] ? { itemNo: Number(m[3]) } : {}),
+    code: parsed.code,
+    versionNo: parsed.versionNo,
+    ...(parsed.itemNo !== null ? { itemNo: parsed.itemNo } : {}),
     label: citation,
     title: null,
     retired: false,

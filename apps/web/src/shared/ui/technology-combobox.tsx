@@ -18,6 +18,7 @@ import {
   topCategories,
 } from '@/shared/ui/category-picker'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
+import { QueryError } from '@/shared/ui/query-error'
 
 interface TechnologyPick {
   id: string
@@ -146,7 +147,11 @@ export function TechnologyCombobox({
               </button>
             </li>
           ))}
-          {items.length === 0 && !results.isFetching ? (
+          {results.isError ? (
+            <li>
+              <QueryError query={results} compact />
+            </li>
+          ) : items.length === 0 && !results.isFetching ? (
             <li className="px-3 py-2 text-xs text-muted">{t('none')}</li>
           ) : null}
           {canCreate && !exact ? (

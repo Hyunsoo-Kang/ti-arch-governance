@@ -8,12 +8,13 @@ import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { Alert } from '@/shared/ui/field'
 import { Pagination } from '@/shared/ui/pagination'
-import { type LoadingState } from '@/shared/ui/motion/loading-button'
 import { RollingNumber } from '@/shared/ui/motion/rolling-number'
 import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { QueryError } from '@/shared/ui/query-error'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { TargetRow } from './target-row'
 import { TargetsActionBar } from './targets-action-bar'
@@ -113,14 +114,11 @@ export function CampaignTargets({
   const missing = pending.filter((r) => !r.assessorId).length
   const remaining = campaign.targets.filter((target) => !target.assessmentCode)
 
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
   const [flow, setFlow] = useState<Flow | null>(null)
 
-  async function save() {
-    setState('loading')
-    setError(null)
-    try {
+  function save() {
+    return submit.run(async () => {
       await unwrap(
         api.PATCH('/api/v1/compliance/campaigns/{id}', {
           params: { path: { id: campaign.id } },
@@ -129,19 +127,15 @@ export function CampaignTargets({
           },
         }),
       )
-      setState('success')
       window.setTimeout(() => {
-        setState('idle')
+        submit.reset()
         onChanged()
       }, 700)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   async function launch(mode: Flow['mode'], flowSystems: Flow['systems'], call: () => Promise<StartResult>) {
-    setError(null)
+    submit.clearError()
     setFlow({ mode, systems: flowSystems, result: null, error: null })
     try {
       // 너무 빨리 끝나도 흐름이 보이게 잠깐 머문다
@@ -178,7 +172,6 @@ export function CampaignTargets({
     )
 
   const loading = editable && options.isPending
-  const loadError = options.error
 
   return (
     <section aria-labelledby="campaign-targets" className="flex flex-col gap-4">
@@ -289,10 +282,8 @@ export function CampaignTargets({
         </table>
         {loading ? (
           <LoadingStatus label={t('loading')} />
-        ) : loadError ? (
-          <div className="px-4 py-6">
-            <Alert tone="error">{problem(loadError)}</Alert>
-          </div>
+        ) : options.isError ? (
+          <QueryError query={options} />
         ) : entries.length === 0 ? (
           <EmptyState title={t('empty')} />
         ) : visible.length === 0 ? (
@@ -323,7 +314,7 @@ export function CampaignTargets({
         </div>
       ) : null}
 
-      {error ? <Alert tone="error">{error}</Alert> : null}
+      {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
 
       {editable ? (
         <TargetsActionBar
@@ -333,7 +324,7 @@ export function CampaignTargets({
           targetCount={campaign.targets.length}
           remaining={remaining.length}
           pending={pending.length}
-          state={state}
+          state={submit.state}
           onSave={() => void save()}
           onStart={() => void start()}
           onAdd={() => void add()}

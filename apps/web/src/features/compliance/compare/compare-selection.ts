@@ -1,6 +1,5 @@
 import { routes } from '@/shared/lib/routes'
-
-const OTHER = /^CMP-\d{4,}$/
+import { artifactTypeOf } from '@/shared/lib/artifact-code'
 
 export interface CompareSelection {
   a: number
@@ -19,7 +18,7 @@ export function selectComparison(
     return numbers.includes(n) ? n : fallback
   }
   const rawOther = one('other')
-  const other = rawOther && OTHER.test(rawOther) && rawOther !== code ? rawOther : null
+  const other = rawOther && artifactTypeOf(rawOther) === 'CMP' && rawOther !== code ? rawOther : null
   const b = pick('b', latest)
   const a = other ? pick('a', latest) : pick('a', numbers.filter((n) => n < b).at(-1) ?? b)
   return { a, b, other }

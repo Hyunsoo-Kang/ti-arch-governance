@@ -13,6 +13,7 @@ import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
+import { QueryError } from '@/shared/ui/query-error'
 import { DraftScoreBoard } from './draft-score-board'
 import { GROUND_RETRY } from './advisor-constants'
 import { advisorKeys, advisorQueries } from './queries'
@@ -111,7 +112,9 @@ export function AiCheckPanel({ target, editable, addGround }: AiCheckContext) {
           <p className="mt-1 text-xs text-muted">
             {last.data?.checkedAt
               ? t('last', { at: formatKstDateTime(last.data.checkedAt), n: last.data.openFindings })
-              : t('never')}
+              : last.isError
+                ? null
+                : t('never')}
           </p>
         </div>
         {editable ? (
@@ -129,6 +132,8 @@ export function AiCheckPanel({ target, editable, addGround }: AiCheckContext) {
       </div>
       <p className="text-xs leading-relaxed text-muted">{t('lead')}</p>
       {error ? <Alert tone="error">{error}</Alert> : null}
+      <QueryError query={last} compact />
+      <QueryError query={request} compact />
       {running ? (
         <div className="flex items-center gap-4">
           <ResearchOrbit examined={request.data?.progress.examined ?? 0} active />

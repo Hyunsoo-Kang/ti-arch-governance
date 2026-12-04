@@ -7,7 +7,7 @@ import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
 import { UserRef } from '@/shared/ui/user-ref'
 import { PeriodBar, ProjectPeriod } from '../project-parts'
-import { projectKeyOf } from '../project-routes'
+import { projectRefOf } from '@/shared/lib/project-ref'
 import { SIDE_PANEL } from './detail-styles'
 
 type Project = Schemas['ProjectDto']
@@ -56,7 +56,7 @@ function ProfilePanel({ project, period }: { project: Project; period: Schemas['
       </h2>
       <dl className="flex flex-col gap-2">
         <SideRow label={t('detail.key')}>
-          <span className="font-mono font-bold">{projectKeyOf(project)}</span>
+          <span className="font-mono font-bold">{projectRefOf(project)}</span>
         </SideRow>
         <SideRow label={t('detail.phase')}>
           <span className="font-bold">{t(`phase.${project.phase}`)}</span>
@@ -160,21 +160,21 @@ function QuickPanel({
       </h2>
       <div className="flex flex-col gap-1.5">
         {canCreateAdr ? (
-          <Link href={routes.adrs.create({ project: projectKeyOf(project) })} className={QUICK_ACTION}>
+          <Link href={routes.adrs.create({ project: projectRefOf(project) })} className={QUICK_ACTION}>
             <Plus aria-hidden className="size-4 text-primary" />
             {t('newAdr')}
           </Link>
         ) : null}
         {canCreateReview ? (
           <Link
-            href={routes.reviews.create(project.systems[0], projectKeyOf(project))}
+            href={routes.reviews.create(project.systems[0], projectRefOf(project))}
             className={QUICK_ACTION}
           >
             <ClipboardCheck aria-hidden className="size-4 text-primary" />
             {t('newReview')}
           </Link>
         ) : null}
-        <Link href={routes.advisor.create(projectKeyOf(project))} className={QUICK_ACTION}>
+        <Link href={routes.advisor.create(projectRefOf(project))} className={QUICK_ACTION}>
           <Sparkles aria-hidden className="size-4 text-primary" />
           {t('newAdvice')}
         </Link>

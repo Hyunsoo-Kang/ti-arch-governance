@@ -6,10 +6,9 @@ import { Check, FileText, History, Library, MessageSquareWarning, Quote, X } fro
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
 import { type ReactNode, useState } from 'react'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { QueryError } from '@/shared/ui/query-error'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { CITATIONS_MAX, type CitationView } from './answer-rules'
 import { complianceQueries } from '../queries'
@@ -91,7 +90,6 @@ export function EvidenceDrawer({
 }) {
   const t = useTranslations('compliance.editor.evidence')
   const ta = useTranslations('compliance.editor.answer')
-  const problem = useProblemMessage()
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
   const query = useEvidenceCandidates(code, versionNo)
@@ -149,10 +147,10 @@ export function EvidenceDrawer({
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-            {query.isPending ? (
+            {query.isError ? (
+              <QueryError query={query} compact />
+            ) : query.isPending ? (
               <SkeletonList rows={4} itemClassName="p-3" />
-            ) : query.isError ? (
-              <Alert tone="error">{problem(query.error)}</Alert>
             ) : candidates ? (
               <div className="flex flex-col gap-7">
                 <Group icon={FileText} title={t('checklist')} count={candidates.checklist.length}>

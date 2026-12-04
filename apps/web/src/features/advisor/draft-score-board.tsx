@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { prefersReducedMotion } from '@/shared/ui/motion/spring'
+import { QueryError } from '@/shared/ui/query-error'
 import { advisorQueries } from './queries'
 
 type Dimension = Schemas['DraftDimensionDto']
@@ -32,6 +33,7 @@ function toneOf(score: number): { bar: string; text: string; stroke: string } {
 export function DraftScoreBoard({ requestId }: { requestId: string }) {
   const t = useTranslations('advisor.check.scores')
   const scores = useQuery(advisorQueries.scores(requestId))
+  if (scores.isError) return <QueryError query={scores} compact />
   const board = scores.data?.board
   if (!board) return null
   const conflict = board.conflict

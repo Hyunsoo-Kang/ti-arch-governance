@@ -8,11 +8,11 @@ import { Dialog } from 'radix-ui'
 import { useId, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 
 export function ReturnDialog({
   code,
@@ -24,36 +24,29 @@ export function ReturnDialog({
   onDone: () => void
 }) {
   const t = useTranslations('compliance.editor.return')
-  const problem = useProblemMessage()
   const id = useId()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
   const length = reason.trim().length
   const valid = length >= REASON_MIN && length <= REASON_MAX
 
-  async function submit() {
-    setState('loading')
-    setError(null)
-    try {
-      await unwrap(
+  async function send() {
+    const ok = await submit.run(() =>
+      unwrap(
         api.POST('/api/v1/compliance/assessments/{code}/versions/{versionNo}/self-check/return', {
           params: { path: { code, versionNo } },
           body: { reason: reason.trim() },
         }),
-      )
-      setState('success')
-      window.setTimeout(() => {
-        setOpen(false)
-        setState('idle')
-        setReason('')
-        onDone()
-      }, 600)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+      ),
+    )
+    if (!ok) return
+    window.setTimeout(() => {
+      setOpen(false)
+      submit.reset()
+      setReason('')
+      onDone()
+    }, 600)
   }
 
   return (
@@ -61,7 +54,7 @@ export function ReturnDialog({
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (!next) setError(null)
+        if (!next) submit.clearError()
       }}
     >
       <Dialog.Trigger asChild>
@@ -90,7 +83,7 @@ export function ReturnDialog({
             className="flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault()
-              if (valid && state === 'idle') void submit()
+              if (valid && submit.state === 'idle') void send()
             }}
           >
             <label htmlFor={id} className="flex flex-col gap-1.5 text-sm font-bold">
@@ -116,8 +109,8 @@ export function ReturnDialog({
             >
               {t('hint', { count: length, min: REASON_MIN })}
             </p>
-            {error ? <Alert tone="error">{error}</Alert> : null}
-            <LoadingButton type="submit" state={state} successLabel={t('done')} disabled={!valid}>
+            {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
+            <LoadingButton type="submit" state={submit.state} successLabel={t('done')} disabled={!valid}>
               <Undo2 aria-hidden className="size-4" />
               {t('submit')}
             </LoadingButton>

@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { type ReactNode, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { QueryError } from '@/shared/ui/query-error'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { LEVEL_TONE } from './level-tone'
 import { adrQueries } from './queries'
@@ -188,7 +189,9 @@ export function AdrGroundsPicker({
         )
       })}
     >
-      {list.length === 0 ? (
+      {candidates.isError ? (
+        <QueryError query={candidates} compact />
+      ) : list.length === 0 ? (
         <p className="px-3 py-2 text-sm text-muted">{t('noResults')}</p>
       ) : (
         <ul>
@@ -291,7 +294,9 @@ export function SupersedesPicker({
         />
       ))}
     >
-      {list.length === 0 ? (
+      {candidates.isError ? (
+        <QueryError query={candidates} compact />
+      ) : list.length === 0 ? (
         <p className="px-3 py-2 text-sm text-muted">{t('noResults')}</p>
       ) : (
         <ul>

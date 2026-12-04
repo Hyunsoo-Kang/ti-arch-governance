@@ -16,11 +16,11 @@ import { Dialog } from 'radix-ui'
 import { type ReactNode, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
-import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { LoadingButton } from '@/shared/ui/motion/loading-button'
 
 type Action = Schemas['ActionDto']
 export type ActionMove = Schemas['ActionTransitionDto']['action']
@@ -47,21 +47,17 @@ export function ActionTransitionDialog({
   onDone: (saved: Action) => void
 }) {
   const t = useTranslations('compliance.actions.transition')
-  const problem = useProblemMessage()
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const [links, setLinks] = useState<LinkItem[]>([])
-  const [state, setState] = useState<LoadingState>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const submit = useSubmit()
   const optional = move === 'close'
   const length = note.trim().length
   const badLink = links.some((l) => l.url.trim().length > 0 && !isUrl(l.url))
   const ready = (optional || length >= NOTE_MIN) && !badLink
 
-  async function submit() {
-    setState('loading')
-    setError(null)
-    try {
+  function send() {
+    return submit.run(async () => {
       const saved = await unwrap(
         api.POST('/api/v1/compliance/assessments/{code}/actions/{no}/transitions', {
           params: { path: { code, no: action.no } },
@@ -72,18 +68,14 @@ export function ActionTransitionDialog({
           },
         }),
       )
-      setState('success')
       window.setTimeout(() => {
         setOpen(false)
-        setState('idle')
+        submit.reset()
         setNote('')
         setLinks([])
         onDone(saved)
       }, 450)
-    } catch (cause) {
-      setState('idle')
-      setError(problem(cause))
-    }
+    })
   }
 
   const update = (index: number, patch: Partial<LinkItem>) =>
@@ -96,7 +88,7 @@ export function ActionTransitionDialog({
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (!next) setError(null)
+        if (!next) submit.clearError()
       }}
     >
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
@@ -186,13 +178,13 @@ export function ActionTransitionDialog({
             </fieldset>
           ) : null}
 
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
           <LoadingButton
             type="button"
-            state={state}
+            state={submit.state}
             successLabel={t(`submit.${move}`)}
             disabled={!ready}
-            onClick={() => void submit()}
+            onClick={() => void send()}
           >
             {t(`submit.${move}`)}
           </LoadingButton>

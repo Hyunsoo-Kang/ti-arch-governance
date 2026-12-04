@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
+import { QueryError } from '@/shared/ui/query-error'
 import { LoadingStatus } from '@/shared/ui/skeleton'
 import { dailySeries, kstDay } from '../metrics-format'
 import { useAiMetrics } from '../queries'
@@ -41,7 +42,9 @@ export function MetricsView() {
         </span>
       </div>
 
-      {!m ? (
+      {metrics.isError ? (
+        <QueryError query={metrics} />
+      ) : !m ? (
         <LoadingStatus label={t('loading')} />
       ) : (
         <>

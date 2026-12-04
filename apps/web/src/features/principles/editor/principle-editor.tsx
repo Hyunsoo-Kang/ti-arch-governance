@@ -182,6 +182,7 @@ export function PrincipleEditor({
         <span className="ml-auto flex items-center gap-2">
           {version.permissions.requestReview ? (
             <RequestReviewButton
+              area="principles"
               version={version}
               divisionNames={Object.fromEntries(divisions.map((d) => [d.code, d.name]))}
               beforeOpen={flush}
@@ -234,6 +235,7 @@ export function PrincipleEditor({
       )}
 
       <ScopePicker
+        area="principles"
         value={draft.scope}
         divisions={divisions}
         writable={writable}

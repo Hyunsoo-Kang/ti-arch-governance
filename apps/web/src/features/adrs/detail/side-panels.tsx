@@ -116,7 +116,7 @@ export function AdrMetadataPanel({
       />
       {version.permissions.deprecate && isCurrent ? (
         <div className="border-t pt-3">
-          <DeprecateDialog area="adrs" version={version} approved={version.status === 'approved'} />
+          <DeprecateDialog area="adrs" version={version} />
         </div>
       ) : null}
       {version.author.id !== detail.owner.id ? (

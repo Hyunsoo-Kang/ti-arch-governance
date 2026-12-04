@@ -9,6 +9,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { codeOfProjectRef, projectRefOf } from '@/shared/lib/project-ref'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
@@ -27,7 +28,9 @@ export function ScopeConfirm({ request, divisions }: { request: AiRequest; divis
   const problem = useProblemMessage()
   const client = useQueryClient()
   const proposed = request.proposedScope
-  const proposedProject = proposed?.projectCode ? `${proposed.divisionCode}/${proposed.projectCode}` : null
+  const proposedProject = proposed?.projectCode
+    ? projectRefOf({ division: proposed.divisionCode, code: proposed.projectCode })
+    : null
   const [division, setDivision] = useState<string>(proposed?.divisionCode ?? divisions[0]?.code ?? 'COMMON')
   const [project, setProject] = useState<string | null>(proposedProject)
   const [state, setState] = useState<LoadingState>('idle')
@@ -37,8 +40,7 @@ export function ScopeConfirm({ request, divisions }: { request: AiRequest; divis
   const divisionName = (code: string) => divisions.find((d) => d.code === code)?.name ?? code
   const projectName = (value: string | null) =>
     value
-      ? (projects.data?.items.find((p) => `${p.division}/${p.code}` === value)?.name ??
-        value.split('/').slice(1).join('/'))
+      ? (projects.data?.items.find((p) => projectRefOf(p) === value)?.name ?? codeOfProjectRef(value))
       : t('noProject')
   const proposedProjectLabel = proposed?.newProjectName
     ? t('newProject', { name: proposed.newProjectName })

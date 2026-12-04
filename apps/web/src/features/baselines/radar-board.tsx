@@ -13,6 +13,7 @@ import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { LEVEL_META, LEVELS, type Level, LevelBadge } from './level-badge'
 import { RelationList, SpecChips } from './relation-list'
 import { TechnologyDecisionsLink, useTechnologyDecisionCounts } from '@/shared/ui/technology-decisions'
+import { QueryError } from '@/shared/ui/query-error'
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 import { daysFromKstToday } from '@/shared/lib/datetime'
 import { AREAS } from '@/shared/lib/areas'
@@ -414,7 +415,9 @@ export function RadarBoard({
               ))}
             </tbody>
           </table>
-          {radar.isPending ? (
+          {radar.isError ? (
+            <QueryError query={radar} className="w-full" />
+          ) : radar.isPending ? (
             <div className="flex w-full flex-col divide-y">
               <LoadingStatus />
               {[0, 1, 2, 3].map((row) => (
