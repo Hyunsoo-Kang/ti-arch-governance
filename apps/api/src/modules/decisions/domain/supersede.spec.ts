@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkSupersedes, type SupersedeTarget } from './supersede.js'
+import { checkSupersedes, isSuperseded, type SupersedeTarget } from './supersede.js'
 
 const ok = (code: string): SupersedeTarget => ({ code, approved: true, superseded: false })
 // ADR-0003이 ADR-0002를, ADR-0002가 ADR-0001을 대체했다
@@ -41,5 +41,13 @@ describe('대체할 ADR (004 FR-016, research D7)', () => {
   it('대체 사슬에서 자기 뒤에 있는 ADR을 고르면 순환으로 막는다', () => {
     // ADR-0001(개정 중)이 ADR-0003을 대체하려 하면 0003 → 0002 → 0001로 순환
     expect(message(() => checkSupersedes('ADR-0001', [ok('ADR-0003')], by))).toContain('순환')
+  })
+})
+
+describe('isSuperseded — 대체 여부는 adr.superseded_by_artifact_id 한 곳에서 읽는다', () => {
+  it('대체한 ADR이 있으면 true, 없거나 행이 없으면 false', () => {
+    expect(isSuperseded({ supersededByArtifactId: 'x' })).toBe(true)
+    expect(isSuperseded({ supersededByArtifactId: null })).toBe(false)
+    expect(isSuperseded(undefined)).toBe(false)
   })
 })

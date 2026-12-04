@@ -5,7 +5,7 @@ import { DomainError, invalidField } from '../../../shared/errors/domain-error.j
 import { Database } from '../../../shared/prisma/transaction.js'
 import { ArtifactKernel, ArtifactReader, formatCitation, parseCitation } from '../../artifacts/index.js'
 import { BaselineConformance } from '../../baselines/index.js'
-import { checkSupersedes, type SupersedeTarget } from '../domain/supersede.js'
+import { checkSupersedes, isSuperseded, type SupersedeTarget } from '../domain/supersede.js'
 import { ADR_REPOSITORY, type AdrRepository } from './adr.repository.js'
 import type { AdrVersion } from './adr-loader.js'
 import { orNullIfMissing } from '../../../shared/errors/missing.js'
@@ -169,7 +169,7 @@ export class AdrReferences {
     return {
       code,
       approved: Boolean(approved) && loaded.artifact.snapshot.lifecycle === 'active',
-      superseded: Boolean(row?.supersededByArtifactId),
+      superseded: isSuperseded(row),
       citation: approved ? formatCitation(code, approved.versionNo) : '',
     }
   }

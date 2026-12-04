@@ -1,30 +1,22 @@
 import type { Subject } from '../../../../shared/authz/index.js'
-import type { Database } from '../../../../shared/prisma/transaction.js'
-import { summarizeArtifact, summaryInclude } from '../../../artifacts/index.js'
+import {
+  type ArtifactSummaries,
+  type ArtifactSummarySource,
+  summarizeArtifact,
+} from '../../../artifacts/index.js'
+import type { AdrFacts } from '../../../decisions/index.js'
 import type { HubAdr } from './hub-data.js'
 
-async function adrRows(db: Database, projectIds: readonly string[]) {
-  return db.client.artifact.findMany({
-    where: { type: 'ADR', projectId: { in: [...projectIds] } },
-    include: {
-      ...summaryInclude,
-      versions: {
-        orderBy: { versionNo: 'asc' },
-        select: { ...summaryInclude.versions.select, id: true, createdAt: true },
-      },
-      adr: { select: { supersededByArtifactId: true } },
-    },
-    orderBy: { updatedAt: 'desc' },
-  })
-}
-type AdrRow = Awaited<ReturnType<typeof adrRows>>[number]
-
-function toHubAdr(actor: Subject, row: AdrRow): { adr: HubAdr; versionId: string } | null {
+function toHubAdr(
+  actor: Subject,
+  row: ArtifactSummarySource,
+  supersededIds: ReadonlySet<string>,
+): { adr: HubAdr; versionId: string } | null {
   const view = summarizeArtifact(actor, row)
   if (!view || !row.projectId) return null
   const version = row.versions.find((v) => v.versionNo === view.latestVersionNo)
   const approved = row.versions.find((v) => v.versionNo === view.approvedVersionNo)
-  const superseded = row.adr?.supersededByArtifactId != null && view.approvedVersionNo !== null
+  const superseded = supersededIds.has(row.id) && view.approvedVersionNo !== null
   return {
     versionId: version?.id ?? '',
     adr: {
@@ -43,18 +35,16 @@ function toHubAdr(actor: Subject, row: AdrRow): { adr: HubAdr; versionId: string
   }
 }
 
+/** 프로젝트의 ADR: 요약·열람 규칙은 산출물 커널, 대체 여부·관련 기술은 decisions 모듈이 낸다 */
 export async function loadHubAdrs(
-  db: Database,
+  summaries: ArtifactSummaries,
+  adrs: AdrFacts,
   actor: Subject,
   projectIds: readonly string[],
 ): Promise<HubAdr[]> {
-  const shown = (await adrRows(db, projectIds)).flatMap((row) => toHubAdr(actor, row) ?? [])
-  const techs = await db.client.adrTechnology.findMany({
-    where: { versionId: { in: shown.map((s) => s.versionId) } },
-    select: { versionId: true, technologyId: true },
-  })
-  return shown.map(({ adr, versionId }) => ({
-    ...adr,
-    technologyIds: techs.filter((t) => t.versionId === versionId).map((t) => t.technologyId),
-  }))
+  const rows = await summaries.find({ type: 'ADR', projectIds })
+  const supersededIds = await adrs.supersededIds(rows.map((r) => r.id))
+  const shown = rows.flatMap((row) => toHubAdr(actor, row, supersededIds) ?? [])
+  const techs = await adrs.technologyIds(shown.map((s) => s.versionId))
+  return shown.map(({ adr, versionId }) => ({ ...adr, technologyIds: techs.get(versionId) ?? [] }))
 }

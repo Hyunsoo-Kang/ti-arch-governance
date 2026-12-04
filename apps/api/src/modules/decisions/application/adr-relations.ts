@@ -1,3 +1,4 @@
+import { isSuperseded } from '../domain/supersede.js'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -47,7 +48,7 @@ export class AdrRelations {
     const visible = new Map(
       items.map((i) => [
         i.code,
-        { title: i.title, status: rowOf(i.code)?.supersededByArtifactId ? 'superseded_by' : i.status },
+        { title: i.title, status: isSuperseded(rowOf(i.code)) ? 'superseded_by' : i.status },
       ]),
     )
     const approved = new Set(items.filter((i) => i.approvedVersionNo !== null).map((i) => i.code))

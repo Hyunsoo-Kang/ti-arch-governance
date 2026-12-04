@@ -1,3 +1,4 @@
+import { isSuperseded } from '../domain/supersede.js'
 import { Inject, Injectable } from '@nestjs/common'
 import {
   canExport,
@@ -216,7 +217,7 @@ export class AdrViews {
       refs.map(async (r) => {
         const { versions } = await this.reader.unchecked(r.to.code)
         const pinned = versions.find((v) => v.versionNo === r.toVersionNo)
-        const superseded = Boolean(rows.get(r.to.id)?.supersededByArtifactId)
+        const superseded = isSuperseded(rows.get(r.to.id))
         return {
           code: r.to.code,
           versionNo: r.toVersionNo,
