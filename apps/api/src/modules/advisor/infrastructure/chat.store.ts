@@ -5,7 +5,8 @@ import type { EndedChatTurnStatus } from '../domain/chat-turn.js'
 import type { FeedbackRating } from '../domain/request.js'
 import type { Redactions } from '../domain/redaction.js'
 import type { ToolCallRecord } from '../application/tools/tool-kit.js'
-import { toolCallRow } from './tool-call-row.js'
+import type { ToolCallEntry } from '../domain/request-record.js'
+import { toolCallEntry, toolCallRow, toolCallSelect } from './tool-call-row.js'
 import { readList, readTagged } from '../../../shared/json/stored.js'
 import type { ContextChip } from '../application/chat-context.js'
 import type { StoredChatAnswer, TechnologyFact } from '../application/chat-verifier.js'
@@ -179,8 +180,13 @@ export class ChatStore {
     await this.db.client.aiToolCall.create({ data: { turnId, seq, phase: 'chat', ...toolCallRow(call) } })
   }
 
-  toolCalls(turnId: string) {
-    return this.db.client.aiToolCall.findMany({ where: { turnId }, orderBy: { seq: 'asc' } })
+  async toolCalls(turnId: string): Promise<ToolCallEntry[]> {
+    const rows = await this.db.client.aiToolCall.findMany({
+      where: { turnId },
+      orderBy: { seq: 'asc' },
+      select: toolCallSelect,
+    })
+    return rows.map(toolCallEntry)
   }
 
   /** 대화 전체의 도구 결과(채팅 인용 검증의 seen, research R5) */
