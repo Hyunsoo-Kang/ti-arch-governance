@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
-import { hasRole, readScope, type Subject } from '../../../shared/authz/index.js'
+import { canExport, readScope, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { isoDay, kstDayStartOf, kstMinute, kstToday } from '../../../shared/time/date.js'
@@ -126,8 +126,7 @@ export class AssessmentQueries {
 
   /** 반출 기록(FR-050): 아키텍트·관리자. 감사를 남기고 워터마크 문구를 돌려준다 */
   async export(actor: Subject, code: string, versionNo?: number) {
-    if (!actor.active || !(hasRole(actor, 'admin') || hasRole(actor, 'architect')))
-      throw new DomainError('forbidden', '반출 권한 없음')
+    if (!canExport(actor)) throw new DomainError('forbidden', '반출 권한 없음')
     const { artifact } = await this.reader.visible(actor, code)
     if (artifact.snapshot.type !== 'CMP') throw new DomainError('not-found', '평가 없음')
     const shown = versionNo ?? artifact.snapshot.approvedVersionNo ?? artifact.snapshot.latestVersionNo

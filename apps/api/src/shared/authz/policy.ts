@@ -146,6 +146,15 @@ export function authorize(subject: Subject, action: ArtifactAction, resource: Ar
   }
 }
 
+/**
+ * 영역 반출 권한(기준선·ADR·리뷰·점검 FR, 기본: 아키텍트·플랫폼 관리자). 부문은 가리지 않고 읽을 수 있는 것만
+ * 반출한다. 원칙은 커널 계약(contracts/kernel.md)대로 artifact.export(자기 부문 아키텍트)를 쓴다 — 두 규칙의
+ * 차이는 의도 확인이 필요하다.
+ */
+export function canExport(subject: Subject): boolean {
+  return subject.active && (hasRole(subject, 'admin') || hasRole(subject, 'architect'))
+}
+
 export function authorizeAdmin(subject: Subject, action: AdminAction): boolean {
   return subject.active && subject.assignments.some((a) => ADMIN_ACTION_ROLES[action].includes(a.role))
 }

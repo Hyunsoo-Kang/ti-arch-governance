@@ -225,6 +225,16 @@ export class Artifact {
     return reopened
   }
 
+  /** 이 버전에서 개정을 시작할 수 있는지: 현재 승인본이고 뒤에 열린 초안이 없을 때(화면 권한과 개정 규칙이 같은 판단) */
+  isRevisable(versionNo: number): boolean {
+    const approved = this.approved
+    return (
+      approved?.versionNo === versionNo &&
+      approved.status === 'approved' &&
+      !this.list.some((v) => !v.approvedAt && v.versionNo > versionNo)
+    )
+  }
+
   /** 개정: 승인본이 있어야 한다. 열린 초안이 있으면 그것을, 없으면 승인본을 복사한 새 초안을 준다(base: 그 승인본) */
   revise(actorId: string, now: Date): { draft: Readonly<VersionState>; base: Readonly<VersionState> } {
     this.ensureActive()

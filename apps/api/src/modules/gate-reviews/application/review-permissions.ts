@@ -1,6 +1,7 @@
+import { canExport } from '../../../shared/authz/index.js'
 import type { DivisionCode, Subject } from '../../../shared/authz/index.js'
 import { EDITABLE_STATUSES, isOpenVersion, type VersionStatus } from '../../artifacts/index.js'
-import { canCreateReview, canExportReview, isDivisionArchitect } from './access.js'
+import { canCreateReview, isDivisionArchitect } from './access.js'
 
 export interface ReviewPermissionContext {
   readonly actor: Subject
@@ -38,6 +39,6 @@ export function reviewPermissions(ctx: ReviewPermissionContext) {
       latest !== undefined &&
       isOpenVersion(latest) &&
       (editable || approver || ctx.ownerId === actor.userId || divisionArchitect),
-    export: canExportReview(actor),
+    export: canExport(actor),
   }
 }

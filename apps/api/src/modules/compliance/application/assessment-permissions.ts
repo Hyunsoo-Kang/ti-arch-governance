@@ -1,4 +1,4 @@
-import { type DivisionCode, hasRole, type Subject } from '../../../shared/authz/index.js'
+import { canExport, type DivisionCode, type Subject } from '../../../shared/authz/index.js'
 import type { AssessmentRow } from '../infrastructure/prisma-assessment.repository.js'
 import { canJudge, canReassign, canSelfCheck, isDivisionArchitect } from './access.js'
 
@@ -32,6 +32,6 @@ export function permissionsOf(actor: Subject, ctx: PermissionContext) {
     discard: active && !approved && latest?.status !== 'in_review' && isDivisionArchitect(actor, division),
     reassign: active && canReassign(actor, division),
     clearNeedsReview: isDivisionArchitect(actor, division),
-    export: actor.active && (hasRole(actor, 'admin') || hasRole(actor, 'architect')),
+    export: canExport(actor),
   }
 }

@@ -1,6 +1,7 @@
 export {
   authorize,
   authorizeAdmin,
+  canExport,
   canManageProject,
   isDivisionArchitect,
   isRequestedStatus,

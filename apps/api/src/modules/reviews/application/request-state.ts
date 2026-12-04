@@ -33,6 +33,13 @@ export function isFinalTurn(request: ReviewRequestRow, userId: string): boolean 
   return isFinalStage(states, checkTurn(states, userId).stage)
 }
 
+/** 이 사람이 이 요청에서 아직 결정하지 않은 검토자인지(화면의 결정 권한) */
+export function isPendingReviewer(request: ReviewRequestRow | null, userId: string): boolean {
+  return Boolean(
+    request?.reviewers.some((r) => r.userId === userId && r.decision === 'pending' && !r.removedAt),
+  )
+}
+
 export function activeReviewerIds(request: ReviewRequestRow): string[] {
   return request.reviewers.filter((r) => !r.removedAt).map((r) => r.userId)
 }

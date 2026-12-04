@@ -35,8 +35,3 @@ export function seesProgressOnly(actor: Subject, division: DivisionCode): boolea
 export function canManageCycle(actor: Subject, division: DivisionCode): boolean {
   return actor.active && (hasRole(actor, 'admin') || isDivisionArchitect(actor, division))
 }
-
-/** 반출(FR-038): 아키텍트·관리자 */
-export function canExportReview(actor: Subject): boolean {
-  return actor.active && (hasRole(actor, 'admin') || hasRole(actor, 'architect'))
-}

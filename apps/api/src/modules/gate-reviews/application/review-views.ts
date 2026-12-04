@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
-import { authorize, type DivisionCode, isRequestedStatus, type Subject } from '../../../shared/authz/index.js'
+import {
+  canExport,
+  authorize,
+  type DivisionCode,
+  isRequestedStatus,
+  type Subject,
+} from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
@@ -17,7 +23,7 @@ import { pendingPreviousGates } from '../domain/gate-order.js'
 import { gateStateOf } from '../domain/gate-state.js'
 import { answerSummary, parseBody } from '../domain/rev-body.js'
 import { stageApproverIds } from './approvers.js'
-import { canExportReview, seesDivision, seesProgressOnly } from './access.js'
+import { seesDivision, seesProgressOnly } from './access.js'
 import { Citations } from './citations.js'
 import { CyclesService } from './cycles.service.js'
 import { GATE_REPOSITORY, type GateRepository } from './gate.repository.js'
@@ -266,7 +272,7 @@ export class ReviewViews {
     code: string,
     versionNo: number,
   ): Promise<{ exportId: string; exportedAt: string; exporter: UserRefView }> {
-    if (!canExportReview(actor)) throw new DomainError('forbidden', '반출 권한 없음')
+    if (!canExport(actor)) throw new DomainError('forbidden', '반출 권한 없음')
     await this.writer.load(actor, code, versionNo)
     const exportId = randomUUID()
     const exportedAt = new Date()

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
-import { hasRole, type Subject } from '../../../shared/authz/index.js'
+import { canExport, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactReader, formatCitation, userRef, type UserRefView } from '../../artifacts/index.js'
@@ -18,8 +18,7 @@ export class AdrExports {
     code: string,
     versionNo: number,
   ): Promise<{ exportId: string; exportedAt: string; exporter: UserRefView }> {
-    const allowed = actor.active && (hasRole(actor, 'admin') || hasRole(actor, 'architect'))
-    if (!allowed) throw new DomainError('forbidden', '반출 권한 없음')
+    if (!canExport(actor)) throw new DomainError('forbidden', '반출 권한 없음')
     const { artifact, versions } = await this.reader.visible(actor, code)
     const version = versions.find((v) => v.versionNo === versionNo)
     if (artifact.snapshot.type !== 'ADR' || !version?.approvedAt)
