@@ -6,7 +6,7 @@
 //   - 영역 화면(apps/web/src/features/<영역>)·API 영역 모듈(apps/api/src/modules/<모듈>)·그 spec만 바뀌면 그 spec + shell
 //   - 그 밖(웹 공통·API·패키지·설정·E2E 지원 코드)이 바뀌면 전부
 import { execFileSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 
 const E2E_DIR = 'apps/web/e2e'
 /** 지난 실행에서 잰 spec별 시간(초). 새 spec은 DEFAULT_SECONDS로 본다 — 크게 어긋나면 고친다 */
@@ -28,9 +28,9 @@ const SECONDS = {
   'taxonomy.spec.ts': 27,
 }
 const DEFAULT_SECONDS = 90
-/** 샤드 하나가 맡을 목표 시간(초)과 최대 샤드 수 */
-const TARGET_PER_SHARD = 330
-const MAX_SHARDS = 6
+/** 샤드 하나가 맡을 목표 시간(초)과 최대 샤드 수. 샤드마다 준비(설치·마이그레이션·웹 빌드)에 약 1분이 더 든다 */
+const TARGET_PER_SHARD = 240
+const MAX_SHARDS = 8
 
 /** 웹 영역 폴더 → 그 화면을 지나는 spec */
 const AREA_SPECS = {
@@ -126,22 +126,34 @@ function plan() {
   return { specs, reason: `바뀐 영역만: ${specs.join(', ')}` }
 }
 
+/**
+ * 샤드에 넣을 단위. 목표 시간보다 긴 spec은 시험(test) 하나씩 `파일:줄`로 나눈다 — 한 파일이 샤드 하나를 혼자 오래 붙잡지 않게.
+ * 파일 안에서 상태를 나누는 beforeAll이 있으면(시험끼리 앞 준비를 공유) 나누지 않는다
+ */
+function units(specs) {
+  return specs.flatMap((spec) => {
+    const seconds = SECONDS[spec] ?? DEFAULT_SECONDS
+    if (seconds <= TARGET_PER_SHARD) return [{ id: `e2e/${spec}`, seconds }]
+    const source = readFileSync(`${E2E_DIR}/${spec}`, 'utf8')
+    if (/\bbeforeAll\(/.test(source)) return [{ id: `e2e/${spec}`, seconds }]
+    const lines = source.split('\n').flatMap((line, i) => (/^\s{0,2}test\(/.test(line) ? [i + 1] : []))
+    if (lines.length < 2) return [{ id: `e2e/${spec}`, seconds }]
+    return lines.map((line) => ({ id: `e2e/${spec}:${line}`, seconds: Math.round(seconds / lines.length) }))
+  })
+}
+
 /** 오래 걸리는 것부터 가장 한가한 샤드에 넣는다(LPT) */
 function shard(specs) {
-  const cost = (s) => SECONDS[s] ?? DEFAULT_SECONDS
-  const total = specs.reduce((sum, s) => sum + cost(s), 0)
-  const count = Math.max(1, Math.min(MAX_SHARDS, Math.ceil(total / TARGET_PER_SHARD), specs.length))
-  const shards = Array.from({ length: count }, () => ({ seconds: 0, specs: [] }))
-  for (const s of [...specs].sort((a, b) => cost(b) - cost(a))) {
+  const items = units(specs)
+  const total = items.reduce((sum, x) => sum + x.seconds, 0)
+  const count = Math.max(1, Math.min(MAX_SHARDS, Math.ceil(total / TARGET_PER_SHARD), items.length))
+  const shards = Array.from({ length: count }, () => ({ seconds: 0, ids: [] }))
+  for (const item of [...items].sort((a, b) => b.seconds - a.seconds)) {
     const lightest = shards.reduce((min, x) => (x.seconds < min.seconds ? x : min))
-    lightest.specs.push(s)
-    lightest.seconds += cost(s)
+    lightest.ids.push(item.id)
+    lightest.seconds += item.seconds
   }
-  return shards.map((x, i) => ({
-    shard: i + 1,
-    seconds: x.seconds,
-    specs: x.specs.map((s) => `e2e/${s}`).join(' '),
-  }))
+  return shards.map((x, i) => ({ shard: i + 1, seconds: x.seconds, specs: x.ids.join(' ') }))
 }
 
 const { specs, reason } = plan()
