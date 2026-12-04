@@ -3,6 +3,7 @@ import { DomainError, invalidField } from '../../../shared/errors/domain-error.j
 import { ArtifactReader } from '../../artifacts/index.js'
 import { BaselineConformance } from '../../baselines/index.js'
 import { type GroundRef, groundText } from '../domain/templates.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 export interface GroundView extends GroundRef {
   label: string
@@ -32,7 +33,7 @@ export class Grounds {
     const unique = new Map(grounds.map((g) => [groundText(g), g]))
     for (const [text, g] of unique) {
       if (kept.has(text)) continue
-      const target = await this.reader.unchecked(g.code).catch(() => null)
+      const target = await orNullIfMissing(this.reader.unchecked(g.code))
       const approved = target?.artifact.approved
       if (!target || target.artifact.snapshot.lifecycle !== 'active' || approved?.versionNo !== g.versionNo)
         throw new DomainError('grounds-retired', `${text}은 현재 승인된 버전이 아닙니다`, {
@@ -52,7 +53,7 @@ export class Grounds {
   async views(grounds: readonly GroundRef[]): Promise<GroundView[]> {
     const cache = new Map<string, Awaited<ReturnType<ArtifactReader['unchecked']>> | null>()
     const load = async (code: string) => {
-      if (!cache.has(code)) cache.set(code, await this.reader.unchecked(code).catch(() => null))
+      if (!cache.has(code)) cache.set(code, await orNullIfMissing(this.reader.unchecked(code)))
       return cache.get(code) ?? null
     }
     return Promise.all(

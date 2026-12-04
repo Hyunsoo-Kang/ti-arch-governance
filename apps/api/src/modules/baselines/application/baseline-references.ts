@@ -10,6 +10,7 @@ import {
   scopeDivisions,
   scopeSchema,
 } from '../domain/baseline-body.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 const GROUNDS_MAX = 20
 
@@ -91,7 +92,7 @@ export class BaselineReferences {
   ): Promise<boolean> {
     const parsed = parseCitation(citation)
     if (!parsed?.code.startsWith('BSL-') || parsed.code === code) return false
-    const target = await this.reader.visible(actor, parsed.code).catch(() => null)
+    const target = await orNullIfMissing(this.reader.visible(actor, parsed.code))
     const approved = target?.artifact.approved
     return Boolean(
       target &&
@@ -104,7 +105,7 @@ export class BaselineReferences {
   }
 
   private async currentApproved(actor: Subject, code: string, versionNo: number) {
-    const target = await this.reader.visible(actor, code).catch(() => null)
+    const target = await orNullIfMissing(this.reader.visible(actor, code))
     const pinned = target?.artifact.approved
     if (
       !target ||

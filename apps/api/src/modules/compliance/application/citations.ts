@@ -6,6 +6,7 @@ import { ArtifactKernel, ArtifactReader, formatCitation, parseCitation } from '.
 import { type EvidenceRef, evidenceLabel, ReviewEvidence } from '../../gate-reviews/index.js'
 import type { CmpBody } from '../domain/cmp-body.js'
 import { AssessmentRepository, type CitationRow } from '../infrastructure/prisma-assessment.repository.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 interface Collected extends EvidenceRef {
   itemKey: string
@@ -90,7 +91,7 @@ export class EvidenceCitations {
   private async check(refs: readonly EvidenceRef[]): Promise<void> {
     const retired: string[] = []
     for (const ref of refs) {
-      const target = await this.reader.unchecked(ref.code).catch(() => null)
+      const target = await orNullIfMissing(this.reader.unchecked(ref.code))
       const approved = target?.artifact.approved
       if (!target || target.artifact.snapshot.lifecycle !== 'active' || approved?.versionNo !== ref.versionNo)
         retired.push(evidenceLabel(ref))

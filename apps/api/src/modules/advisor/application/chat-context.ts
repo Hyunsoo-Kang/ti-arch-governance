@@ -5,6 +5,7 @@ import { GetArtifactQuery, GetVersionQuery, parseCitation } from '../../artifact
 import { ProjectService, SystemService } from '../../taxonomy/index.js'
 import { ArtifactDigests } from './artifact-digest.js'
 import type { TransferGate } from './transfer-policy.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 export type ContextKind = 'artifact' | 'project' | 'system'
 
@@ -63,7 +64,7 @@ export class ChatContexts {
   private async artifact(actor: Subject, ref: string, gate: TransferGate): Promise<ContextChip> {
     const [code, version] = ref.trim().toUpperCase().split('@V')
     if (!code) throw notFound()
-    const detail = await this.artifacts.execute(actor, code).catch(() => null)
+    const detail = await orNullIfMissing(this.artifacts.execute(actor, code))
     // 영업처럼 리뷰·평가를 결과로만 보는 사람은 상세 대신 결과 요약으로 푼다(버전을 알 때만)
     if (!detail) return this.progressOnly(actor, code, version ? Number(version) : null, gate)
     const versionNo = version ? Number(version) : (detail.approvedVersionNo ?? detail.latestVersionNo)
@@ -111,7 +112,7 @@ export class ChatContexts {
   private async project(actor: Subject, ref: string, gate: TransferGate): Promise<ContextChip> {
     const view = ref.includes('/')
       ? await this.projects.findByKey(actor, ref.split('/')[0] ?? '', ref.split('/')[1] ?? '')
-      : await this.projects.get(actor, ref).catch(() => null)
+      : await orNullIfMissing(this.projects.get(actor, ref))
     if (!view) throw notFound()
     const blocked = gate.blocked([view.division])
     return {

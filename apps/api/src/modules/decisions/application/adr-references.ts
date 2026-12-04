@@ -7,6 +7,7 @@ import { BaselineConformance } from '../../baselines/index.js'
 import { checkSupersedes, type SupersedeTarget } from '../domain/supersede.js'
 import { ADR_REPOSITORY, type AdrRepository } from './adr.repository.js'
 import type { AdrVersion } from './adr-loader.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 const GROUNDS_MAX = 30
 const GROUND = /^(\S+@v[1-9]\d*)(?: #([1-9]\d*))?$/
@@ -126,7 +127,7 @@ export class AdrReferences {
       const base = ground.split(' #')[0] ?? ground
       const parsed = parseCitation(base)
       if (!parsed) continue
-      const target = await this.reader.visible(actor, parsed.code).catch(() => null)
+      const target = await orNullIfMissing(this.reader.visible(actor, parsed.code))
       if (
         target?.artifact.approved?.versionNo === parsed.versionNo &&
         target.artifact.snapshot.lifecycle === 'active'
@@ -138,7 +139,7 @@ export class AdrReferences {
 
   private async checkNewGround(actor: Subject, citation: string, nos: readonly number[]): Promise<void> {
     const parsed = parseCitation(citation)
-    const target = parsed ? await this.reader.visible(actor, parsed.code).catch(() => null) : null
+    const target = parsed ? await orNullIfMissing(this.reader.visible(actor, parsed.code)) : null
     const pinned = target?.artifact.approved
     if (
       !parsed ||
@@ -160,7 +161,7 @@ export class AdrReferences {
     actor: Subject,
     code: string,
   ): Promise<SupersedeTarget & { citation: string }> {
-    const loaded = await this.reader.visible(actor, code).catch(() => null)
+    const loaded = await orNullIfMissing(this.reader.visible(actor, code))
     if (!loaded || loaded.artifact.snapshot.type !== 'ADR')
       throw invalidField('supersedes', `${code}를 찾을 수 없습니다`)
     const row = await this.adrs.adr(loaded.artifact.snapshot.id)

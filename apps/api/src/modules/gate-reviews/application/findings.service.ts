@@ -25,6 +25,7 @@ import { Citations } from './citations.js'
 import { FINDING_STORE, type FindingRow, type FindingStore } from './finding.store.js'
 import { GATE_REPOSITORY, type GateRepository } from './gate.repository.js'
 import { REVIEW_STORE, type ReviewStore } from './review.store.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 export const REV_FINDING_ASSIGNED = 'rev_finding_assigned'
 export const REV_FINDING_RESOLVED = 'rev_finding_resolved'
@@ -338,7 +339,7 @@ export class FindingsService {
   /** 담당자: 그 리뷰를 볼 수 있는 수행팀·아키텍트 */
   private async requireAssignee(code: string, userId: string): Promise<void> {
     const subject = await this.subjects.load(userId)
-    const visible = subject ? await this.reader.visible(subject, code).catch(() => null) : null
+    const visible = subject ? await orNullIfMissing(this.reader.visible(subject, code)) : null
     const division = visible?.artifact.snapshot.divisionCodes[0]
     const eligible =
       subject?.active &&

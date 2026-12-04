@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, Logger } from '@nestjs/common'
 import { AuditRecorder } from '../../../audit/index.js'
 import { ProjectService } from '../../../taxonomy/index.js'
 import { DivisionDirectory } from '../../infrastructure/division-directory.js'
@@ -22,6 +22,7 @@ import { requestPart } from './agent-input.js'
 import { RequestProgress } from './request-progress.js'
 import { ResearchStep } from './research-step.js'
 import { NO_TARGET, type RunContext } from './run-context.js'
+import { optional } from '../../../../shared/errors/missing.js'
 
 const COMMON_DIVISION = 'COMMON'
 
@@ -30,6 +31,8 @@ type ProposedProject = Awaited<ReturnType<ProjectService['findByKey']>>
 /** 범위 확인(research R2): 부문·프로젝트를 추정해 사람 확인을 기다린다. 판정 신뢰도가 높으면 바로 조사로 */
 @Injectable()
 export class ScopingStep {
+  private readonly logger = new Logger('scoping')
+
   constructor(
     @Inject(RequestStore) private readonly store: RequestStore,
     @Inject(DivisionDirectory) private readonly divisions: DivisionDirectory,
@@ -52,7 +55,11 @@ export class ScopingStep {
     if (!parsed.success)
       throw new ModelFailure('invalid_output', '범위 제안 형식이 맞지 않음', result.fallbackUsed)
     const { proposal, project } = await this.readableProposal(run, parsed.data)
-    const judgment = await this.scopeJudge.judge(run.actor, request, proposal).catch(() => null)
+    const judgment = await optional(
+      this.scopeJudge.judge(run.actor, request, proposal),
+      this.logger,
+      '범위 판정',
+    )
     await this.store.propose(request.id, {
       ...proposal,
       reason: parsed.data.reason,

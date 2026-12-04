@@ -17,6 +17,7 @@ import { ADVISOR_MODEL, type AdvisorModel, type ChatRunResult, ModelFailure, mod
 import { CHAT_INSTRUCTIONS } from './prompts.js'
 import { CHAT_LIMITS } from './run-limits.js'
 import { TransferPolicy } from './transfer-policy.js'
+import { optional } from '../../../shared/errors/missing.js'
 
 /** 흘려 보내는 이벤트(contracts/openapi.yaml ChatStreamEvent, turn은 컨트롤러가 먼저 보낸다) */
 export type ChatEvent =
@@ -152,7 +153,11 @@ export class ChatRunner {
     const seen = await this.store.conversationSeen(turn.conversationId)
     const { answer, text } = await this.verifier.verify(result.text, { actor, seen, facts: state.facts })
     if (!stopped) {
-      const support = await this.support.forChat(actor, answer, turn.id).catch(() => null)
+      const support = await optional(
+        this.support.forChat(actor, answer, turn.id),
+        this.logger,
+        '채팅 근거 보강',
+      )
       if (support) this.support.applyToChat(answer, support)
     }
     const stats = answer.stats

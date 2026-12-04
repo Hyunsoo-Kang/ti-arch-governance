@@ -10,6 +10,7 @@ import { REVIEW_REPOSITORY, type ReviewRepository } from './review.repository.js
 import type { ReviewProfile } from './review-profile.js'
 import { type Artifact, ReviewSupport, type Target, turnKind, type Version } from './review-support.js'
 import { canHoldStage, ReviewerCandidates, stageReviewerInvalid } from './reviewer-candidates.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 type RequestWord = '검토' | '결재'
 
@@ -221,7 +222,7 @@ export class ReviewRequests {
   ): Promise<string | null> {
     if (!replacementCode) return null
     if (replacementCode === code) throw replacementError(profile)
-    const target = await this.reader.visible(actor, replacementCode).catch(() => null)
+    const target = await orNullIfMissing(this.reader.visible(actor, replacementCode))
     if (
       !target ||
       target.artifact.snapshot.type !== profile.type ||

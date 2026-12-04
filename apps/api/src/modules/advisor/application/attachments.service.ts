@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, Logger } from '@nestjs/common'
 import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
@@ -15,6 +15,7 @@ import { detect, MIME } from '../infrastructure/extractors/detect.js'
 import { readDocx, readPptx } from '../infrastructure/extractors/office.js'
 import { readPdf } from '../infrastructure/extractors/pdf.js'
 import { OBJECT_STORAGE, type AgentPart, type ObjectStorage } from './ports.js'
+import { optional } from '../../../shared/errors/missing.js'
 
 export interface AttachmentUse {
   id: string
@@ -52,6 +53,8 @@ const view = (row: {
 /** 첨부(FR-001a·FR-001b, research R4·R7). 원본은 업로더와 감사자만 연다 */
 @Injectable()
 export class AttachmentsService {
+  private readonly logger = new Logger('attachments')
+
   constructor(
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
     @Inject(Database) private readonly db: Database,
@@ -277,8 +280,17 @@ export class AttachmentsService {
       },
       select: { id: true, storageKey: true },
     })
-    for (const row of stale) await this.storage.remove(row.storageKey).catch(() => undefined)
-    if (stale.length > 0)
-      await this.db.client.aiAttachment.deleteMany({ where: { id: { in: stale.map((s) => s.id) } } })
+    // 저장소에서 지운 것만 행을 지운다 — 지우지 못한 파일은 행이 남아 다음 정리 때 다시 시도된다(고아 파일 방지)
+    const removed: string[] = []
+    for (const row of stale)
+      if (
+        await optional(
+          this.storage.remove(row.storageKey).then(() => true),
+          this.logger,
+          `첨부 ${row.id} 삭제`,
+        )
+      )
+        removed.push(row.id)
+    if (removed.length > 0) await this.db.client.aiAttachment.deleteMany({ where: { id: { in: removed } } })
   }
 }

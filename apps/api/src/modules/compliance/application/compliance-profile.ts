@@ -37,6 +37,7 @@ import {
   CMP_STALE,
 } from './kinds.js'
 import { Technologies } from './technologies.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 type DecideInput = Parameters<ReviewWorkflow['decide']>[4]
 type VersionLike = { id: string; title: string; body: unknown; versionNo: number }
@@ -328,7 +329,7 @@ export class ComplianceReview implements OnModuleInit {
     const ids = new Map<string, string>()
     for (const g of groundsOfBody(templateItems, body)) {
       if (ids.has(g.code)) continue
-      const target = await this.reader.unchecked(g.code).catch(() => null)
+      const target = await orNullIfMissing(this.reader.unchecked(g.code))
       if (target) ids.set(g.code, target.artifact.snapshot.id)
     }
     return ids
@@ -342,14 +343,19 @@ export class ComplianceReview implements OnModuleInit {
     const groundKey = exceptionGroundKey(itemKey, baseline)
     switch (exception.kind) {
       case 'adr': {
+        // ADR 예외는 가리키는 ADR이 있어야 한다 — 못 찾으면 대상 없는 예외로 남기지 않고 승인을 막는다
         const adr = parseCitation(exception.adr)
-        const adrTarget = adr ? await this.reader.unchecked(adr.code).catch(() => null) : null
+        const adrTarget = adr ? await orNullIfMissing(this.reader.unchecked(adr.code)) : null
+        if (!adr || !adrTarget)
+          throw new DomainError('invalid-reference', `예외 근거 ADR을 찾을 수 없음: ${exception.adr}`, {
+            data: { itemKey },
+          })
         return {
           itemKey,
           groundKey,
           kind: 'adr',
-          adrArtifactId: adrTarget?.artifact.snapshot.id ?? null,
-          adrVersionNo: adr?.versionNo ?? null,
+          adrArtifactId: adrTarget.artifact.snapshot.id,
+          adrVersionNo: adr.versionNo,
           reason: null,
           expiresOn: null,
         }

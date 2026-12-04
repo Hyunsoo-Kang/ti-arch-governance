@@ -13,6 +13,7 @@ import { TemplateRepository, type TemplateVersionRow } from '../infrastructure/p
 import { AssessmentLoader } from './assessment-loader.js'
 import { scoreOfBody } from '../domain/score.js'
 import { parseGroundCitation } from '../domain/templates.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 type VersionLike = { id: string; title: string; body: unknown; versionNo: number }
 
@@ -91,7 +92,7 @@ export class AssessmentReadiness {
     })
     const result: string[] = []
     for (const r of refs) {
-      const target = await this.reader.unchecked(r.to.code).catch(() => null)
+      const target = await orNullIfMissing(this.reader.unchecked(r.to.code))
       const pinned = target?.versions.find((v) => v.versionNo === r.toVersionNo)
       if (
         !target ||
@@ -123,7 +124,7 @@ export class AssessmentReadiness {
     const result = new Map<string, Requirement>()
     for (const g of grounds) {
       if (result.has(g.code)) continue
-      const target = await this.reader.unchecked(g.code).catch(() => null)
+      const target = await orNullIfMissing(this.reader.unchecked(g.code))
       const area = target?.artifact.snapshot.architectArea
       if (!target || !area) continue
       const divisions = target.artifact.snapshot.divisionCodes

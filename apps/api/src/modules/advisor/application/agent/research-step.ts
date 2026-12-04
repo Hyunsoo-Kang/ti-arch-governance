@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, Logger } from '@nestjs/common'
 import { adviceSubmission, citationStats, skeletonOf, type StoredAdvice } from '../../domain/advice.js'
 import { AdviceStore } from '../../infrastructure/advice.store.js'
 import { DivisionDirectory } from '../../infrastructure/division-directory.js'
@@ -17,12 +17,15 @@ import { SUBMIT_TOOLS } from '../tools/tool-names.js'
 import { requestPart } from './agent-input.js'
 import { RequestProgress } from './request-progress.js'
 import { projectKeyOf, type RunContext, runMeta } from './run-context.js'
+import { optional } from '../../../../shared/errors/missing.js'
 
 const COMMON_DIVISION = 'COMMON'
 
 /** 조사(research R2): 범위가 정해진 권고를 도구로 조사 → 인용 검증 → 저장 → 배치·뒷받침 판정 → 완료 */
 @Injectable()
 export class ResearchStep {
+  private readonly logger = new Logger('research')
+
   constructor(
     @Inject(RequestStore) private readonly store: RequestStore,
     @Inject(AdviceStore) private readonly results: AdviceStore,
@@ -102,9 +105,11 @@ export class ResearchStep {
         enabled: settings.layoutEnabled,
         ...modelChoices(settings, this.model),
       }),
-      this.support
-        .forAdvice(actor, advice, { requestId: request.id, divisionId: request.divisionId })
-        .catch(() => null),
+      optional(
+        this.support.forAdvice(actor, advice, { requestId: request.id, divisionId: request.divisionId }),
+        this.logger,
+        '권고 근거 보강',
+      ),
     ])
     if (!support) return
     this.support.applyToAdvice(advice, support)
