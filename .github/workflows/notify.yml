@@ -1,0 +1,75 @@
+# Google Chat 알림(TI 관제탑): push(ci 시작) · ci/e2e/db-migrate 결과. 같은 커밋 알림은 한 스레드로 모은다.
+# workflow_run은 main에 있는 이 파일로 돈다 — 모든 브랜치의 실행을 여기서 받는다. 웹훅 주소는 Secret GOOGLE_CHAT_WEBHOOK.
+name: notify
+
+on:
+  workflow_run:
+    workflows: [ci, e2e, db-migrate]
+    types: [requested, completed]
+
+permissions:
+  actions: read
+
+jobs:
+  chat:
+    runs-on: ubuntu-latest
+    # 같은 저장소 PR의 ci는 건너뛰는 실행이라 알리지 않는다. 취소(새 push가 앞 실행을 취소)도 소음이라 뺀다
+    if: >-
+      (github.event.action == 'requested' && github.event.workflow_run.name == 'ci' && github.event.workflow_run.event == 'push')
+      || (github.event.action == 'completed' && contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion))
+    steps:
+      - name: failed step
+        id: failed
+        if: github.event.action == 'completed' && github.event.workflow_run.conclusion != 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          step=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" \
+            --jq '[.jobs[] | select(.conclusion=="failure") | "\(.name) › \((.steps // []) | map(select(.conclusion=="failure")) | .[0].name // "?")"] | first // ""')
+          echo "step=$step" >> "$GITHUB_OUTPUT"
+      - name: send
+        env:
+          WEBHOOK: ${{ secrets.GOOGLE_CHAT_WEBHOOK }}
+          ACTION: ${{ github.event.action }}
+          RUN: ${{ toJSON(github.event.workflow_run) }}
+          FAILED_STEP: ${{ steps.failed.outputs.step }}
+        run: |
+          node --input-type=module <<'EOF'
+          const run = JSON.parse(process.env.RUN)
+          const repo = run.repository.html_url
+          const sha = run.head_sha.slice(0, 7)
+          const branch = run.head_branch
+          const commit = `<${repo}/commit/${run.head_sha}|${sha}>`
+          const title = (run.head_commit?.message ?? '').split('\n')[0]
+          const who = run.head_commit?.author?.name ?? run.actor?.login ?? ''
+          const link = `<${run.html_url}|실행 보기>`
+          const minutes = (a, b) => {
+            const s = Math.max(0, Math.round((new Date(b) - new Date(a)) / 1000))
+            return `${Math.floor(s / 60)}분 ${s % 60}초`
+          }
+          let text
+          if (process.env.ACTION === 'requested') {
+            text = `🛫 *활주로 진입* · \`${branch}\` · ${commit}\n${who}: ${title}`
+          } else {
+            const ok = run.conclusion === 'success'
+            const took = minutes(run.run_started_at, run.updated_at)
+            const label = {
+              ci: ok ? '✈️ *이륙 허가* · CI 통과' : '🛑 *이륙 보류* · CI 실패',
+              e2e: ok ? '🛬 *착륙 확인* · E2E 통과' : '⚠️ *착륙 실패* · E2E 실패',
+              'db-migrate': ok ? '🗼 *관제 완료* · 운영 DB 반영 성공' : '🚨 *관제 경보* · 운영 DB 반영 실패',
+            }[run.name] ?? `${ok ? '✅' : '❌'} ${run.name}`
+            const failed = !ok && process.env.FAILED_STEP ? `\n실패 단계: ${process.env.FAILED_STEP}` : ''
+            text = `${label} · \`${branch}\` · ${commit} · ${took}${failed}\n${link}`
+          }
+          const url = `${process.env.WEBHOOK}&messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD`
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+            body: JSON.stringify({ text, thread: { threadKey: run.head_sha } }),
+          })
+          if (!res.ok) {
+            console.error(res.status, await res.text())
+            process.exit(1)
+          }
+          EOF
