@@ -1,3 +1,4 @@
+import { GROUNDS_MAX, isAdrGroundShape } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
@@ -9,7 +10,6 @@ import { ADR_REPOSITORY, type AdrRepository } from './adr.repository.js'
 import type { AdrVersion } from './adr-loader.js'
 import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
-const GROUNDS_MAX = 30
 const GROUND = /^(\S+@v[1-9]\d*)(?: #([1-9]\d*))?$/
 const REFERENCE_SELECT = { id: true, toVersionNo: true, to: { select: { code: true } } } as const
 
@@ -220,9 +220,7 @@ function parseGrounds(grounds: readonly string[]): Map<string, number[]> {
     const match = GROUND.exec(ground)
     const parsed = match?.[1] ? parseCitation(match[1]) : null
     if (!match?.[1] || !parsed) throw invalidField(`grounds.${i}`, '근거 인용 형식이 올바르지 않습니다')
-    const isPrinciple = parsed.code.startsWith('PRN-')
-    const isBaseline = parsed.code.startsWith('BSL-')
-    if ((isPrinciple && match[2]) || (isBaseline && !match[2]) || (!isPrinciple && !isBaseline))
+    if (!isAdrGroundShape(parsed.code, Boolean(match[2])))
       throw invalidField(`grounds.${i}`, '근거는 원칙 버전(PRN-…@vN) 또는 기준선 항목(BSL-…@vN #n)입니다')
     items.set(match[1], [...(items.get(match[1]) ?? []), ...(match[2] ? [Number(match[2])] : [])])
   })

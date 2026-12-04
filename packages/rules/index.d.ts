@@ -6,6 +6,8 @@ export declare const DOCUMENT_TEXT_MAX: 10000
 export declare const REVIEW_SUMMARY_MAX: 20000
 export declare const TECHNOLOGIES_MAX: 30
 export declare const ADR_OPTIONS_MAX: 10
+export declare const GROUNDS_MAX: 30
+export declare function isAdrGroundShape(code: string, hasItem: boolean): boolean
 export declare const ADR_LINES_MAX: 20
 export declare const ADR_LINE_MAX: 500
 export declare const EVIDENCE_LINKS_MAX: 5

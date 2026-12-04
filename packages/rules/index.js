@@ -17,6 +17,20 @@ export const REVIEW_SUMMARY_MAX = 20000
 export const TECHNOLOGIES_MAX = 30
 /** ADR 대안 수 */
 export const ADR_OPTIONS_MAX = 10
+/** ADR·게이트 리뷰 근거 인용 수 */
+export const GROUNDS_MAX = 30
+
+/**
+ * ADR 근거로 넣을 수 있는 인용 모양: 원칙 버전(PRN-…@vN), 또는 기준선 항목(BSL-…@vN #n).
+ * ADR 쓰기 검증과 AI 권고·초안 점검의 근거 제안이 같은 규칙을 쓴다.
+ * @param {string} code 산출물 코드
+ * @param {boolean} hasItem 항목 번호(#n)가 붙었는지
+ */
+export function isAdrGroundShape(code, hasItem) {
+  if (code.startsWith('PRN-')) return !hasItem
+  if (code.startsWith('BSL-')) return hasItem
+  return false
+}
 /** ADR 목록형 필드(결과·후속 조치) 줄 수와 한 줄 길이 */
 export const ADR_LINES_MAX = 20
 export const ADR_LINE_MAX = 500

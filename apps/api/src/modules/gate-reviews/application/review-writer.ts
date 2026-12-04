@@ -1,3 +1,4 @@
+import { GROUNDS_MAX } from '@tig/rules'
 import { createHash } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
@@ -53,8 +54,6 @@ export interface ReviewDraftChange {
 
 type Loaded = Awaited<ReturnType<ArtifactReader['visible']>>
 export type ReviewArtifact = Loaded['artifact']
-
-const GROUNDS_MAX = 30
 
 function lockOf(ifMatch: string | undefined): number {
   const lock = Number(ifMatch?.replaceAll('"', ''))
