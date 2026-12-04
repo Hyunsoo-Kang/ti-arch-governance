@@ -40,36 +40,85 @@ jobs:
           const repo = run.repository.html_url
           const sha = run.head_sha.slice(0, 7)
           const branch = run.head_branch
-          const commit = `<${repo}/commit/${run.head_sha}|${sha}>`
+          const commitUrl = `${repo}/commit/${run.head_sha}`
           const title = (run.head_commit?.message ?? '').split('\n')[0]
           const who = run.head_commit?.author?.name ?? run.actor?.login ?? ''
-          const link = `<${run.html_url}|실행 보기>`
-          const minutes = (a, b) => {
-            const s = Math.max(0, Math.round((new Date(b) - new Date(a)) / 1000))
+          const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          const color = (hex, t) => `<font color="${hex}">${t}</font>`
+          const took = () => {
+            const s = Math.max(0, Math.round((new Date(run.updated_at) - new Date(run.run_started_at)) / 1000))
             return `${Math.floor(s / 60)}분 ${s % 60}초`
           }
-          let text
-          if (process.env.ACTION === 'requested') {
-            text = `🛫 *활주로 진입* · \`${branch}\` · ${commit}\n${who}: ${title}`
-          } else {
-            const ok = run.conclusion === 'success'
-            const took = minutes(run.run_started_at, run.updated_at)
-            const label = {
-              ci: ok ? '✈️ *이륙 허가* · CI 통과' : '🛑 *이륙 보류* · CI 실패',
-              e2e: ok ? '🛬 *착륙 확인* · E2E 통과' : '⚠️ *착륙 실패* · E2E 실패',
-              'db-migrate': ok ? '🗼 *관제 완료* · 운영 DB 반영 성공' : '🚨 *관제 경보* · 운영 DB 반영 실패',
-            }[run.name] ?? `${ok ? '✅' : '❌'} ${run.name}`
-            const failed = !ok && process.env.FAILED_STEP ? `\n실패 단계: ${process.env.FAILED_STEP}` : ''
-            text = `${label} · \`${branch}\` · ${commit} · ${took}${failed}\n${link}`
+
+          const GREEN = '#188038'
+          const RED = '#d93025'
+          const NAVY = '#051469'
+          const STATUS = {
+            ci: [['✈️ 이륙 허가', 'CI 통과'], ['🛑 이륙 보류', 'CI 실패']],
+            e2e: [['🛬 착륙 확인', 'E2E 통과'], ['⚠️ 착륙 실패', 'E2E 실패']],
+            'db-migrate': [['🗼 관제 완료', '운영 DB 반영 성공'], ['🚨 관제 경보', '운영 DB 반영 실패']],
           }
-          const url = `${process.env.WEBHOOK}&messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD`
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-            body: JSON.stringify({ text, thread: { threadKey: run.head_sha } }),
+
+          const requested = process.env.ACTION === 'requested'
+          const ok = run.conclusion === 'success'
+          const [head, sub] = requested
+            ? ['🛫 활주로 진입', 'push 도착 · CI 시작']
+            : (STATUS[run.name]?.[ok ? 0 : 1] ?? [`${ok ? '✅' : '❌'} ${run.name}`, run.conclusion])
+
+          const row = (icon, label, html) => ({
+            decoratedText: { startIcon: { knownIcon: icon }, topLabel: label, text: html, wrapText: true },
           })
-          if (!res.ok) {
-            console.error(res.status, await res.text())
-            process.exit(1)
+          const widgets = [
+            row('BOOKMARK', '브랜치', `<b>${esc(branch)}</b>`),
+            row('DESCRIPTION', `커밋 ${sha}`, esc(title)),
+            row('PERSON', '작성자', esc(who)),
+          ]
+          if (!requested) {
+            widgets.push(row('CLOCK', '결과', `${color(ok ? GREEN : RED, `<b>${esc(sub)}</b>`)} · ${took()}`))
+            if (!ok && process.env.FAILED_STEP) widgets.push(row('DESCRIPTION', '실패 단계', color(RED, esc(process.env.FAILED_STEP))))
+          }
+          const buttons = [
+            ...(requested ? [] : [{ text: '실행 보기', color: hexToRgb(ok ? NAVY : RED), onClick: { openLink: { url: run.html_url } } }]),
+            { text: '커밋 보기', onClick: { openLink: { url: commitUrl } } },
+          ]
+          widgets.push({ buttonList: { buttons } })
+
+          function hexToRgb(hex) {
+            const n = parseInt(hex.slice(1), 16)
+            return { red: ((n >> 16) & 255) / 255, green: ((n >> 8) & 255) / 255, blue: (n & 255) / 255, alpha: 1 }
+          }
+
+          const plain = requested
+            ? `${head} · ${branch} · ${sha}\n${who}: ${title}`
+            : `${head} · ${sub} · ${branch} · ${sha} · ${took()}${!ok && process.env.FAILED_STEP ? `\n실패 단계: ${process.env.FAILED_STEP}` : ''}\n${run.html_url}`
+          const card = {
+            fallbackText: plain,
+            cardsV2: [
+              {
+                cardId: `${run.id}-${process.env.ACTION}`,
+                card: { header: { title: head, subtitle: `${sub} · ${run.repository.name}` }, sections: [{ widgets }] },
+              },
+            ],
+            thread: { threadKey: run.head_sha },
+          }
+
+          const url = `${process.env.WEBHOOK}&messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD`
+          async function send(body) {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+              body: JSON.stringify(body),
+            })
+            return res.ok ? null : `${res.status} ${await res.text()}`
+          }
+          // 카드가 거부되면(형식 오류 등) 글자 알림으로라도 보낸다 — 알림을 잃지 않게
+          const cardError = await send(card)
+          if (cardError) {
+            console.error('card rejected:', cardError)
+            const textError = await send({ text: plain, thread: { threadKey: run.head_sha } })
+            if (textError) {
+              console.error('text rejected:', textError)
+              process.exit(1)
+            }
           }
           EOF
