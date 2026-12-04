@@ -483,6 +483,24 @@ describe('아키텍처 리뷰 (005)', () => {
       expect(bySystem.map((h) => h.code)).toContain(code)
     })
 
+    it('반려 뒤 폐기한 리뷰는 영업 검색·목록에서 빠진다', async () => {
+      const code = await create(delivery)
+      await fill(delivery, code)
+      await request(code, delivery).expect(204)
+      await decide(code, finTA, { decision: 'reject', comment: '범위가 맞지 않아 반려합니다' }).expect(204)
+      const hits = async () =>
+        ((await call('get', `/search?q=${code}`, sales).expect(200)).body as { code: string }[]).map(
+          (h) => h.code,
+        )
+      expect(await hits()).toEqual([code])
+      await call('post', `/reviews/${code}/discard`, finTA)
+        .send({ reason: '범위가 바뀌어 다시 엽니다' })
+        .expect(204)
+      expect(await hits()).toEqual([])
+      const page = (await call('get', '/reviews', sales).expect(200)).body as { items: { code: string }[] }
+      expect(page.items.map((i) => i.code)).not.toContain(code)
+    })
+
     it('목록 필터·검색과 버전 비교, 반출 감사', async () => {
       const code = await create(delivery)
       await fill(delivery, code)

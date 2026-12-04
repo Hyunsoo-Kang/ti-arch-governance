@@ -166,6 +166,19 @@ export function seesReviewProgressOnly(subject: Subject, divisionCodes: readonly
   return relevant.length > 0 && relevant.every((a) => a.role === 'sales')
 }
 
+/**
+ * 영업 진행 모양으로 보이는 버전(005 FR-031·FR-035, 006 FR-041·FR-046): 그 부문 영업만인 사용자에게, 폐기되지 않은
+ * 리뷰·평가의 결재 요청된 마지막 버전. 검색·프로젝트 허브·목록이 이 한 규칙을 쓴다.
+ */
+export function progressVersionOf<V extends { status: string }>(
+  subject: Subject,
+  divisionCodes: readonly DivisionCode[],
+  source: { discarded: boolean; versions: readonly V[] },
+): V | null {
+  if (source.discarded || !seesReviewProgressOnly(subject, divisionCodes)) return null
+  return source.versions.filter((v) => isRequestedStatus(v.status)).at(-1) ?? null
+}
+
 export function readScope(subject: Subject): ReadScope {
   if (!subject.active) return { kind: 'none' }
   if (hasRole(subject, 'admin') || hasRole(subject, 'auditor')) return { kind: 'all' }

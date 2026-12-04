@@ -3,16 +3,20 @@ import { Inject, Injectable } from '@nestjs/common'
 import { Prisma } from '../../../generated/prisma/client.js'
 import {
   type DivisionCode,
-  isRequestedStatus,
+  progressVersionOf,
   type ReadScope,
   readScope,
-  seesReviewProgressOnly,
+  REQUESTED_STATUSES,
   type Subject,
 } from '../../../shared/authz/index.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { summarizeArtifact, summaryInclude } from '../../artifacts/index.js'
 
 export const SEARCH_LIMIT = 20
+
+/** 폐기된 리뷰·평가(영역 행의 discarded_at). 영업 진행 검색에서 뺀다 */
+const DISCARDED = Prisma.sql`EXISTS (SELECT 1 FROM review r WHERE r.artifact_id = a.id AND r.discarded_at IS NOT NULL)
+  OR EXISTS (SELECT 1 FROM compliance_assessment c WHERE c.artifact_id = a.id AND c.discarded_at IS NOT NULL)`
 
 export interface SearchHitView {
   code: string
@@ -70,9 +74,9 @@ function visibleWhere(scope: Exclude<ReadScope, { kind: 'none' }>, m: Matchers):
       a.approved_version_no IS NOT NULL AND ${inDivisions(scope.approvedIn)}
       AND (${m.code} OR ${m.approvedTitle} OR ${m.system})
     ) OR (
-      a.type IN ('REV', 'CMP') AND ${inDivisions(scope.approvedIn)}
+      a.type IN ('REV', 'CMP') AND ${inDivisions(scope.approvedIn)} AND NOT (${DISCARDED})
       AND EXISTS (SELECT 1 FROM artifact_version v WHERE v.artifact_id = a.id
-        AND v.status IN ('in_review', 'approved', 'waived', 'rejected', 'superseded'))
+        AND v.status::text IN (${Prisma.join([...REQUESTED_STATUSES])}))
       AND (${m.code} OR ${m.draftTitle} OR ${m.system})
     )
   )`
@@ -89,8 +93,8 @@ export class SearchQuery {
     const m = matchersOf(q)
     const visible = visibleWhere(scope, m)
 
-    const ids = await this.db.client.$queryRaw<{ id: string }[]>`
-      SELECT a.id FROM artifact a
+    const ids = await this.db.client.$queryRaw<{ id: string; discarded: boolean }[]>`
+      SELECT a.id, (${DISCARDED}) AS discarded FROM artifact a
       WHERE ${visible}
       ORDER BY (${m.code}) DESC, a.updated_at DESC
       LIMIT ${SEARCH_LIMIT}`
@@ -101,10 +105,12 @@ export class SearchQuery {
       include: summaryInclude,
     })
     const order = new Map(ids.map((r, i) => [r.id, i]))
+    const discarded = new Set(ids.filter((r) => r.discarded).map((r) => r.id))
     return rows
       .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
       .flatMap((row) => {
-        const view = summarizeArtifact(actor, row) ?? this.reviewProgressHit(actor, row)
+        const view =
+          summarizeArtifact(actor, row) ?? this.reviewProgressHit(actor, row, discarded.has(row.id))
         return view
           ? [
               {
@@ -121,12 +127,14 @@ export class SearchQuery {
   }
 
   /** 영업은 결재 요청 이후 리뷰·평가를 ID·제목·진행 상태로만 찾는다(005 FR-031·FR-035, 006 FR-046) */
-  private reviewProgressHit(actor: Subject, row: Parameters<typeof summarizeArtifact>[1]) {
+  private reviewProgressHit(
+    actor: Subject,
+    row: Parameters<typeof summarizeArtifact>[1],
+    discarded: boolean,
+  ) {
     if (row.type !== 'REV' && row.type !== 'CMP') return null
     const divisions = row.divisions.map((d) => d.division.code as DivisionCode)
-    if (!seesReviewProgressOnly(actor, divisions)) return null
-    const requested = row.versions.filter((v) => isRequestedStatus(v.status))
-    const shown = requested.at(-1)
+    const shown = progressVersionOf(actor, divisions, { discarded, versions: row.versions })
     if (!shown) return null
     return { code: row.code, title: shown.title, type: row.type, status: shown.status, needsReview: false }
   }

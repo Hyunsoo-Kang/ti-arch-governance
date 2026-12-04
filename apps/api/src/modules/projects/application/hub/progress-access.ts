@@ -1,8 +1,7 @@
 import {
   authorize,
   type DivisionCode,
-  isRequestedStatus,
-  seesReviewProgressOnly,
+  progressVersionOf,
   type Subject,
 } from '../../../../shared/authz/index.js'
 
@@ -51,31 +50,17 @@ function readsVersion<V extends VersionAccessRow>(
   })
 }
 
-/** 리뷰·평가 접근(005 FR-031, 006 FR-041): 커널 열람 → 전체, 아니면 그 부문 영업이고 결재 요청된 것만 진행 모양 */
-function accessOf<V extends VersionAccessRow>(
-  actor: Subject,
-  type: ProgressType,
-  source: AccessSource<V>,
-): Access | null {
-  if (source.versions.some((v) => readsVersion(actor, type, source, v))) return 'full'
-  const requested = source.versions.some((v) => isRequestedStatus(v.status))
-  return !source.discarded && requested && seesReviewProgressOnly(actor, [source.division])
-    ? 'progress'
-    : null
-}
-
-/** 보이는 버전 가운데 마지막(전체 접근) 또는 결재 요청된 마지막 버전(진행 접근) */
+/**
+ * 리뷰·평가 접근(005 FR-031, 006 FR-041): 커널 열람 → 읽을 수 있는 마지막 버전 전체, 아니면 영업 진행 규칙
+ * (progressVersionOf — 폐기되지 않은 것의 결재 요청된 마지막 버전)
+ */
 export function shownVersion<V extends VersionAccessRow>(
   actor: Subject,
   type: ProgressType,
   source: AccessSource<V>,
 ): Shown<V> | null {
-  const access = accessOf(actor, type, source)
-  if (!access) return null
-  const visible =
-    access === 'progress'
-      ? source.versions.filter((v) => isRequestedStatus(v.status))
-      : source.versions.filter((v) => readsVersion(actor, type, source, v))
-  const version = visible.at(-1)
-  return version ? { access, version, progressOnly: access === 'progress' } : null
+  const readable = source.versions.filter((v) => readsVersion(actor, type, source, v)).at(-1)
+  if (readable) return { access: 'full', version: readable, progressOnly: false }
+  const progress = progressVersionOf(actor, [source.division], source)
+  return progress ? { access: 'progress', version: progress, progressOnly: true } : null
 }

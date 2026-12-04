@@ -9,6 +9,7 @@ export {
   REQUESTED_STATUSES,
   requireAdmin,
   seesDivision,
+  progressVersionOf,
   seesReviewProgressOnly,
   type ArtifactResource,
   type ReadScope,
