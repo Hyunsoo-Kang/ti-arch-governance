@@ -15,3 +15,5 @@
 ## 확인
 
 - 배포 뒤 Vercel 로그에서 오류가 error 수준으로 보이는지, EMAXCONN이 다시 나는지 지켜본다.
+
+- 풀을 직접 만들어 넘기면 Prisma `$disconnect`가 풀을 닫지 않아, 시드·E2E 보조 스크립트가 쉬는 연결이 닫힐 때까지(5초) 끝나지 않았다(E2E가 2배 느려지고 시간 초과). `disposeExternalPool: true`로 함께 닫는다.
