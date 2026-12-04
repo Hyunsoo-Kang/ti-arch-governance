@@ -1,3 +1,4 @@
+import { TEMPLATE_ITEMS_MAX as ITEMS_MAX, TEMPLATE_STAGES_MAX as STAGES_MAX } from '@tig/rules'
 import { z } from 'zod'
 import { ARCHITECT_AREAS } from '../../../shared/authz/index.js'
 import { invalidField } from '../../../shared/errors/domain-error.js'
@@ -6,7 +7,6 @@ import { invalidField } from '../../../shared/errors/domain-error.js'
 export const TEMPLATE_NAME_MAX = 60
 export const TEMPLATE_DESCRIPTION_MAX = 500
 /** data-model ComplianceTemplateVersion.items */
-export const ITEMS_MAX = 50
 const QUESTION_MAX = 500
 const GUIDE_MAX = 1000
 const ITEM_GROUNDS_MAX = 10
@@ -15,7 +15,6 @@ export const PASS_THRESHOLD_DEFAULT = 900
 export const PASS_THRESHOLD_MIN = 500
 export const PASS_THRESHOLD_MAX = 1000
 /** data-model ComplianceApprovalLineVersion.stages */
-export const STAGES_MAX = 5
 const STAGE_NAME_MAX = 40
 
 /**
@@ -163,3 +162,5 @@ export function parseGroundCitation(citation: string): GroundRef | null {
     ...(match[3] ? { itemNo: Number(match[3]) } : {}),
   }
 }
+
+export { ITEMS_MAX, STAGES_MAX }

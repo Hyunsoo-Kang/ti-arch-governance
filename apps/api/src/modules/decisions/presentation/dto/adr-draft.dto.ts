@@ -1,3 +1,4 @@
+import { DOCUMENT_TEXT_MAX, ITEM_BODY_MAX, TITLE_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
@@ -32,9 +33,9 @@ export class AdrScopeDto {
 }
 
 export class CreateAdrDto {
-  @ApiProperty({ maxLength: 120 })
+  @ApiProperty({ maxLength: TITLE_MAX })
   @IsString()
-  @MaxLength(120)
+  @MaxLength(TITLE_MAX)
   title: string
 
   @ApiProperty({
@@ -63,15 +64,15 @@ export class OptionInputDto {
   @Min(1)
   no?: number
 
-  @ApiProperty({ maxLength: 120 })
+  @ApiProperty({ maxLength: TITLE_MAX })
   @IsString()
-  @MaxLength(120)
+  @MaxLength(TITLE_MAX)
   name: string
 
-  @ApiPropertyOptional({ maxLength: 5000 })
+  @ApiPropertyOptional({ maxLength: ITEM_BODY_MAX })
   @IsOptional()
   @IsString()
-  @MaxLength(5000)
+  @MaxLength(ITEM_BODY_MAX)
   description?: string
 
   @ApiPropertyOptional({ type: [String], maxItems: 20 })
@@ -96,9 +97,9 @@ export class DecisionInputDto {
   @Matches(/^(no|index):\d+$/)
   optionKey: string
 
-  @ApiProperty({ maxLength: 10000 })
+  @ApiProperty({ maxLength: DOCUMENT_TEXT_MAX })
   @IsString()
-  @MaxLength(10000)
+  @MaxLength(DOCUMENT_TEXT_MAX)
   rationale: string
 }
 
@@ -126,9 +127,9 @@ export class ConsequencesDto {
 }
 
 export class EditAdrDraftDto {
-  @ApiProperty({ maxLength: 120 })
+  @ApiProperty({ maxLength: TITLE_MAX })
   @IsString()
-  @MaxLength(120)
+  @MaxLength(TITLE_MAX)
   title: string
 
   @ApiProperty({ type: AdrScopeDto })
@@ -136,9 +137,9 @@ export class EditAdrDraftDto {
   @Type(() => AdrScopeDto)
   scope: AdrScopeDto
 
-  @ApiProperty({ maxLength: 10000 })
+  @ApiProperty({ maxLength: DOCUMENT_TEXT_MAX })
   @IsString()
-  @MaxLength(10000)
+  @MaxLength(DOCUMENT_TEXT_MAX)
   context: string
 
   @ApiProperty({ type: [String], maxItems: 20 })

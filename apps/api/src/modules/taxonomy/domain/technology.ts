@@ -1,6 +1,6 @@
+import { TECH_NAME_MAX } from '@tig/rules'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 
-export const TECH_NAME_MAX = 120
 export const ALIAS_MAX = 60
 export const ALIASES_MAX = 10
 
@@ -52,3 +52,5 @@ export function checkMerge(from: TechState, into: TechState): void {
 export function resolveTech<T extends TechState>(tech: T, byId: ReadonlyMap<string, T>): T {
   return tech.mergedIntoId ? (byId.get(tech.mergedIntoId) ?? tech) : tech
 }
+
+export { TECH_NAME_MAX }

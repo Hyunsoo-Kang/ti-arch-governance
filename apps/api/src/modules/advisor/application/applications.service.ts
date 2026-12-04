@@ -1,3 +1,4 @@
+import { TITLE_MAX } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import { areasOf, type ArchitectArea, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -24,7 +25,6 @@ export interface AdrDraftPreview {
   claimKeys: string[]
 }
 
-const TITLE_MAX = 120
 const GROUND_TYPES = new Set(['PRN', 'BSL'])
 
 const shown = (c: StoredClaim) => c.citations.filter((x) => x.verdict === 'verified').map((x) => x.ref)

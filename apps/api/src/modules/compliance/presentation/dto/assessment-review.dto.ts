@@ -1,3 +1,4 @@
+import { REASON_MAX, REASON_MIN } from '@tig/rules'
 import { ApiProperty } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
@@ -63,7 +64,11 @@ export class CmpDecideDto extends DecideDto {}
 
 export class ReviewCompletionInputDto {
   @ApiProperty() @IsInt() @Min(1) versionNo: number
-  @ApiProperty({ minLength: 10, maxLength: 2000 }) @IsString() @MinLength(10) @MaxLength(2000) comment: string
+  @ApiProperty({ minLength: REASON_MIN, maxLength: REASON_MAX })
+  @IsString()
+  @MinLength(REASON_MIN)
+  @MaxLength(REASON_MAX)
+  comment: string
 }
 
 export class RevisedDto {

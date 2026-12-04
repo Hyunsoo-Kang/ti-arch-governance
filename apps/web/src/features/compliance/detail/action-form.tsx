@@ -1,5 +1,7 @@
 'use client'
 
+import { TITLE_MAX, ITEM_BODY_MAX as BODY_MAX } from '@tig/rules'
+
 import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { X } from 'lucide-react'
@@ -21,9 +23,6 @@ import { kstToday } from '@/shared/lib/datetime'
 import { complianceQueries } from '../queries'
 
 type Action = Schemas['ActionDto']
-
-const TITLE_MAX = 120
-const BODY_MAX = 5_000
 
 export interface ActionItemOption {
   key: string

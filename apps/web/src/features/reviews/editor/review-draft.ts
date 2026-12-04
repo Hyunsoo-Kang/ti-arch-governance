@@ -1,13 +1,10 @@
+import { TITLE_MAX, REVIEW_SUMMARY_MAX as SUMMARY_MAX, TECHNOLOGIES_MAX } from '@tig/rules'
 import type { Schemas } from '@tig/api-client'
 import type { DraftAnswer } from '../checklist-answers'
 import { cleanLinks, type LinkItem } from '../link-list-editor'
 import type { GroundPick } from '../review-grounds-picker'
 
 type Version = Schemas['ReviewVersionDto']
-
-export const TITLE_MAX = 120
-export const SUMMARY_MAX = 20_000
-export const TECHNOLOGIES_MAX = 30
 
 export interface Draft {
   title: string
@@ -59,3 +56,5 @@ export function bodyOf(draft: Draft) {
     })),
   }
 }
+
+export { TITLE_MAX, SUMMARY_MAX, TECHNOLOGIES_MAX }

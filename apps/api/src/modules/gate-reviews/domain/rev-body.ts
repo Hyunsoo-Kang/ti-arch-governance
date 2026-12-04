@@ -1,3 +1,9 @@
+import {
+  TITLE_MAX,
+  REVIEW_SUMMARY_MAX as SUMMARY_MAX,
+  TECHNOLOGIES_MAX,
+  REASON_MAX as NOTE_MAX,
+} from '@tig/rules'
 import { z } from 'zod'
 import { DIVISION_CODES } from '../../../shared/authz/index.js'
 import { invalidField } from '../../../shared/errors/domain-error.js'
@@ -6,12 +12,8 @@ import { stripMarkdown } from '../../../shared/text/markdown.js'
 /** 리뷰 버전 본문(data-model rev@1, research R2) */
 export const REV_SCHEMA = 'rev@1'
 /** 커널 title(data-model "제목 ≤120, 기본 시스템 · 게이트") */
-export const TITLE_MAX = 120
-const SUMMARY_MAX = 20_000
-export const TECHNOLOGIES_MAX = 30
 const LINKS_MAX = 20
 const EVIDENCE_MAX = 5
-const NOTE_MAX = 2_000
 const LINK_NAME_MAX = 80
 const URL_MAX = 500
 const PLAIN_SUMMARY_MAX = 300
@@ -105,3 +107,5 @@ export function answerSummary(answers: readonly AnswerRow[]): AnswerSummary {
   const count = (v: Answer | null) => answers.filter((a) => a.answer === v).length
   return { met: count('met'), unmet: count('unmet'), na: count('na'), unanswered: count(null) }
 }
+
+export { TITLE_MAX, TECHNOLOGIES_MAX }

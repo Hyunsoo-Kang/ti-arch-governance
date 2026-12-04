@@ -1,5 +1,7 @@
 'use client'
 
+import { TITLE_MAX } from '@tig/rules'
+
 import { useQuery } from '@tanstack/react-query'
 import { Check, ClipboardPlus, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -135,7 +137,7 @@ export function AdhocAssessmentButton({ systemId, canCreate }: { systemId: strin
               {(props) => (
                 <Input
                   {...props}
-                  maxLength={120}
+                  maxLength={TITLE_MAX}
                   placeholder={t('titlePlaceholder')}
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}

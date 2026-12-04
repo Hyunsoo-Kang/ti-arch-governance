@@ -1,5 +1,7 @@
 'use client'
 
+import { REASON_MIN as NOTE_MIN, REASON_MAX as NOTE_MAX } from '@tig/rules'
+
 import type { Schemas } from '@tig/api-client'
 import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -15,9 +17,6 @@ import { cleanLinks, type LinkItem, LinkListEditor } from '../link-list-editor'
 import type { FindingAction } from './finding-rules'
 
 type Finding = Schemas['FindingDto']
-
-const NOTE_MIN = 10
-const NOTE_MAX = 2000
 
 /** 조치함(내용 10자 이상·증빙), 종결(의견 선택), 다시 열기·수용(사유 10자 이상) */
 export function FindingActionDialog({

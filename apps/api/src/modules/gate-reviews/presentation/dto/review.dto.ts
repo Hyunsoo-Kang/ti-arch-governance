@@ -1,3 +1,4 @@
+import { REASON_MAX, REVIEW_SUMMARY_MAX, TITLE_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
@@ -36,7 +37,11 @@ export class CreateReviewDto {
   @Type(() => NewCycleDto)
   newCycle?: NewCycleDto
 
-  @ApiPropertyOptional({ maxLength: 120 }) @IsOptional() @IsString() @MaxLength(120) title?: string
+  @ApiPropertyOptional({ maxLength: TITLE_MAX })
+  @IsOptional()
+  @IsString()
+  @MaxLength(TITLE_MAX)
+  title?: string
   @ApiPropertyOptional({ description: '007 프로젝트 `{부문}/{코드}`' })
   @IsOptional()
   @Matches(PROJECT_KEY)
@@ -55,7 +60,7 @@ export class AnswerDto {
   @IsIn([...ANSWERS, null])
   answer: (typeof ANSWERS)[number] | null
 
-  @ApiProperty({ maxLength: 2000 }) @IsString() @MaxLength(2000) note: string
+  @ApiProperty({ maxLength: REASON_MAX }) @IsString() @MaxLength(REASON_MAX) note: string
 
   @ApiProperty({ type: [ReviewLinkDto] })
   @IsArray()
@@ -66,8 +71,8 @@ export class AnswerDto {
 }
 
 export class SaveReviewDraftDto {
-  @ApiProperty({ maxLength: 120 }) @IsString() @MaxLength(120) title: string
-  @ApiProperty({ maxLength: 20000 }) @IsString() @MaxLength(20000) summary: string
+  @ApiProperty({ maxLength: TITLE_MAX }) @IsString() @MaxLength(TITLE_MAX) title: string
+  @ApiProperty({ maxLength: REVIEW_SUMMARY_MAX }) @IsString() @MaxLength(REVIEW_SUMMARY_MAX) summary: string
 
   @ApiProperty({ type: [String], format: 'uuid' })
   @IsArray()

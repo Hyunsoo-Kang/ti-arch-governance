@@ -1,3 +1,4 @@
+import { DOCUMENT_TEXT_MAX, TITLE_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
@@ -36,9 +37,9 @@ export class CreateBaselineDto {
   @IsIn(ARCHITECT_AREAS)
   area: (typeof ARCHITECT_AREAS)[number]
 
-  @ApiProperty({ maxLength: 120 })
+  @ApiProperty({ maxLength: TITLE_MAX })
   @IsString()
-  @MaxLength(120)
+  @MaxLength(TITLE_MAX)
   name: string
 
   @ApiProperty({ type: BaselineScopeDto })
@@ -46,10 +47,10 @@ export class CreateBaselineDto {
   @Type(() => BaselineScopeDto)
   scope: BaselineScopeDto
 
-  @ApiPropertyOptional({ maxLength: 10_000, description: '마크다운' })
+  @ApiPropertyOptional({ maxLength: DOCUMENT_TEXT_MAX, description: '마크다운' })
   @IsOptional()
   @IsString()
-  @MaxLength(10_000)
+  @MaxLength(DOCUMENT_TEXT_MAX)
   overview?: string
 }
 
@@ -135,9 +136,9 @@ export class ItemInputDto {
 }
 
 export class EditBaselineDraftDto {
-  @ApiProperty({ maxLength: 120 })
+  @ApiProperty({ maxLength: TITLE_MAX })
   @IsString()
-  @MaxLength(120)
+  @MaxLength(TITLE_MAX)
   name: string
 
   @ApiProperty({ type: BaselineScopeDto })
@@ -145,9 +146,9 @@ export class EditBaselineDraftDto {
   @Type(() => BaselineScopeDto)
   scope: BaselineScopeDto
 
-  @ApiProperty({ maxLength: 10_000 })
+  @ApiProperty({ maxLength: DOCUMENT_TEXT_MAX })
   @IsString()
-  @MaxLength(10_000)
+  @MaxLength(DOCUMENT_TEXT_MAX)
   overview: string
 
   @ApiProperty({ type: [ItemInputDto], maxItems: 200 })

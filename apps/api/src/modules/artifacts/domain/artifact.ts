@@ -1,10 +1,10 @@
+import { TITLE_MAX } from '@tig/rules'
 import { uuid7 } from '../../../shared/ids/uuid7.js'
 import type { ArchitectArea, ArtifactType, DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ensureNoStaleReferences, type ReferenceTarget } from './reference.js'
 import { APPROVING_STATUSES, isOpen, SYSTEM_STATUSES, type VersionStatus } from './version-status.js'
 
-const TITLE_MAX = 200
 const SUMMARY_MAX = 1000
 
 export interface VersionState {

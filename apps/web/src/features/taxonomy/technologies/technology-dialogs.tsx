@@ -1,5 +1,7 @@
 'use client'
 
+import { TECH_NAME_MAX } from '@tig/rules'
+
 import { useMutation } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { Pencil, Plus } from 'lucide-react'
@@ -90,7 +92,7 @@ export function EditTechnologyDialog({
       <SpringyInput
         label={t('name')}
         value={name}
-        maxLength={120}
+        maxLength={TECH_NAME_MAX}
         onChange={(e) => setName(e.target.value)}
       />
       <SpringyInput label={t('aliases')} value={aliases} onChange={(e) => setAliases(e.target.value)} />
@@ -167,7 +169,7 @@ export function CreateTechnologyDialog({
       <SpringyInput
         label={t('name')}
         value={name}
-        maxLength={120}
+        maxLength={TECH_NAME_MAX}
         onChange={(e) => setName(e.target.value)}
       />
       <SpringyInput label={t('aliases')} value={aliases} onChange={(e) => setAliases(e.target.value)} />

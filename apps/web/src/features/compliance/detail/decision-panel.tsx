@@ -1,5 +1,7 @@
 'use client'
 
+import { REASON_MAX, REASON_MIN } from '@tig/rules'
+
 import type { Schemas } from '@tig/api-client'
 import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -17,8 +19,6 @@ import { withdrawReturnStage } from './withdraw-target'
 
 type Detail = Schemas['AssessmentDetailDto']
 type Stage = Schemas['CmpStageProgressDto']
-
-const REASON_MIN = 10
 
 /**
  * 결재 동작은 결재 중인 최신 버전에 건다. 마지막 단계 승인이 409 assessment-stale로 막히면 결재가
@@ -187,7 +187,7 @@ function DecisionPanel({
         <textarea
           id="cmp-decision-comment"
           rows={3}
-          maxLength={2000}
+          maxLength={REASON_MAX}
           value={comment}
           onChange={(event) => setComment(event.target.value)}
           className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm leading-6 font-normal focus:border-primary focus:outline-none"

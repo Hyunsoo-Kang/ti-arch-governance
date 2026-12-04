@@ -1,7 +1,6 @@
-/** 두 날짜(YYYY-MM-DD) 사이 일수: to − from */
-export function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
-}
+import { daysBetween } from '@tig/rules'
+
+export { daysBetween }
 
 export interface PeriodProgress {
   /** 시작~종료 중 지난 비율(0~100). 시작·종료가 없으면 null */

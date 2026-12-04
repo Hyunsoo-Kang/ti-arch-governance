@@ -1,3 +1,4 @@
+import { REASON_MAX, REASON_MIN, TITLE_MAX, DOCUMENT_TEXT_MAX as FIELD_MAX } from '@tig/rules'
 import { ApiProperty, type ApiPropertyOptions, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
 import {
@@ -29,7 +30,6 @@ import { PageLimit, PageNumber } from '../../../../shared/http/pagination.js'
 import { toArray } from '../../../../shared/http/query-transforms.js'
 
 export const SCOPE_DIVISIONS = DIVISION_CODES.filter((c) => c !== 'COMMON')
-const FIELD_MAX = 10_000
 
 export class PrincipleScopeDto {
   @ApiProperty({ enum: ['common', 'divisions'] })
@@ -157,9 +157,9 @@ export class CreatePrincipleDto extends PrincipleFieldsDto {
   @IsIn(ARCHITECT_AREAS)
   area: (typeof ARCHITECT_AREAS)[number]
 
-  @ApiProperty({ maxLength: 120 })
+  @ApiProperty({ maxLength: TITLE_MAX })
   @IsString()
-  @MaxLength(120)
+  @MaxLength(TITLE_MAX)
   name: string
 
   @ApiProperty({ type: PrincipleScopeDto })
@@ -184,10 +184,10 @@ export class CreatePrincipleDto extends PrincipleFieldsDto {
 }
 
 export class EditPrincipleDraftDto extends PrincipleFieldsDto {
-  @ApiPropertyOptional({ maxLength: 120 })
+  @ApiPropertyOptional({ maxLength: TITLE_MAX })
   @IsOptional()
   @IsString()
-  @MaxLength(120)
+  @MaxLength(TITLE_MAX)
   name?: string
 
   @ApiPropertyOptional({ type: PrincipleScopeDto })
@@ -343,9 +343,9 @@ export class PrincipleDetailDto {
 }
 
 export class DeprecationRequestDto {
-  @ApiProperty({ minLength: 10, maxLength: 2000 })
+  @ApiProperty({ minLength: REASON_MIN, maxLength: REASON_MAX })
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(REASON_MAX)
   reason: string
 
   @ApiPropertyOptional({ example: 'PRN-TA-0004', description: '대체 원칙(승인된 PRN)' })

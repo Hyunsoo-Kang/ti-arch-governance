@@ -1,3 +1,16 @@
+import {
+  TITLE_MAX,
+  DOCUMENT_TEXT_MAX as CONTEXT_MAX,
+  DOCUMENT_TEXT_MAX as RATIONALE_MAX,
+  TITLE_MAX as OPTION_NAME_MAX,
+  ITEM_BODY_MAX as OPTION_DESCRIPTION_MAX,
+  ADR_LINE_MAX as LINE_MAX,
+  ADR_LINES_MAX as LINES_MAX,
+  ADR_OPTIONS_MAX as OPTIONS_MAX,
+  TECHNOLOGIES_MAX,
+  REASON_MIN,
+  REASON_MAX,
+} from '@tig/rules'
 import { z } from 'zod'
 import { DIVISION_CODES, type DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError, type FieldError } from '../../../shared/errors/domain-error.js'
@@ -8,18 +21,7 @@ export { scopeDivisions, scopeSchema } from '../../../shared/scope/document-scop
 
 export const ADR_SCHEMA = 'adr@1'
 /** 커널 title(data-model "title = 제목(1~120자)") */
-export const TITLE_MAX = 120
-const CONTEXT_MAX = 10_000
-const RATIONALE_MAX = 10_000
-const OPTION_NAME_MAX = 120
-const OPTION_DESCRIPTION_MAX = 5_000
-const LINE_MAX = 500
-const LINES_MAX = 20
-export const OPTIONS_MAX = 10
-export const TECHNOLOGIES_MAX = 30
 export const SYSTEMS_MAX = 10
-export const REASON_MIN = 10
-export const REASON_MAX = 2_000
 const SUMMARY_MAX = 1000
 
 const line = z.string().min(1).max(LINE_MAX)
@@ -216,3 +218,5 @@ export function plainTextOf(body: AdrBody): string {
     .filter(Boolean)
     .join(' ')
 }
+
+export { TITLE_MAX, OPTIONS_MAX, TECHNOLOGIES_MAX, REASON_MIN, REASON_MAX }

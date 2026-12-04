@@ -1,5 +1,7 @@
 'use client'
 
+import { DOCUMENT_TEXT_MAX as OVERVIEW_MAX, TITLE_MAX as NAME_MAX } from '@tig/rules'
+
 import type { Schemas } from '@tig/api-client'
 import { AlertTriangle, Info } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -34,9 +36,6 @@ interface Draft {
   base: string | null
   items: DraftItem[]
 }
-
-const OVERVIEW_MAX = 10_000
-const NAME_MAX = 120
 
 const ownItems = (version: Version) => version.items.filter((i) => i.origin !== 'inherited')
 

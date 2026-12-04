@@ -1,3 +1,4 @@
+import { REASON_MAX, REASON_MIN } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { ArrayMinSize, IsArray, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator'
 
@@ -8,31 +9,31 @@ export class AdrRequestReviewDto {
   @IsUUID('all', { each: true })
   reviewerIds: string[]
 
-  @ApiPropertyOptional({ maxLength: 2000, description: '기준선 어긋남이 있으면 필수(10자 이상)' })
+  @ApiPropertyOptional({ maxLength: REASON_MAX, description: '기준선 어긋남이 있으면 필수(10자 이상)' })
   @IsOptional()
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(REASON_MAX)
   exceptionReason?: string
 }
 
 export class ReturnProposalDto {
-  @ApiProperty({ minLength: 10, maxLength: 2000 })
+  @ApiProperty({ minLength: REASON_MIN, maxLength: REASON_MAX })
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(REASON_MAX)
   reason: string
 }
 
 export class AdrClearNeedsReviewDto {
-  @ApiProperty({ minLength: 10, maxLength: 2000 })
+  @ApiProperty({ minLength: REASON_MIN, maxLength: REASON_MAX })
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(REASON_MAX)
   reason: string
 }
 
 export class AdrDeprecationDto {
-  @ApiProperty({ minLength: 10, maxLength: 2000 })
+  @ApiProperty({ minLength: REASON_MIN, maxLength: REASON_MAX })
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(REASON_MAX)
   reason: string
 
   @ApiPropertyOptional({ pattern: '^ADR-[0-9]{4,}$', description: '대체 ADR' })

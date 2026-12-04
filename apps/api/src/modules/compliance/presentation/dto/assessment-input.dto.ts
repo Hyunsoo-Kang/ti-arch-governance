@@ -1,3 +1,4 @@
+import { REASON_MAX, REASON_MIN, TITLE_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
@@ -25,7 +26,11 @@ export class CreateAdhocDto {
   @IsUUID()
   selfCheckerId?: string | null
 
-  @ApiPropertyOptional({ maxLength: 120 }) @IsOptional() @IsString() @MaxLength(120) title?: string
+  @ApiPropertyOptional({ maxLength: TITLE_MAX })
+  @IsOptional()
+  @IsString()
+  @MaxLength(TITLE_MAX)
+  title?: string
 }
 
 export class CreatedAssessmentDto {
@@ -46,7 +51,11 @@ export class SelfCheckInputDto {
   @IsIn([...SELF_ANSWERS, null])
   answer: SelfAnswer | null
 
-  @ApiPropertyOptional({ maxLength: 2000 }) @IsOptional() @IsString() @MaxLength(2000) note?: string
+  @ApiPropertyOptional({ maxLength: REASON_MAX })
+  @IsOptional()
+  @IsString()
+  @MaxLength(REASON_MAX)
+  note?: string
 
   @ApiPropertyOptional({ type: [CmpLinkDto] })
   @IsOptional()
@@ -115,7 +124,11 @@ export class JudgmentInputDto {
   @IsIn([...JUDGMENTS, null])
   value: Judgment | null
 
-  @ApiPropertyOptional({ maxLength: 2000 }) @IsOptional() @IsString() @MaxLength(2000) note?: string
+  @ApiPropertyOptional({ maxLength: REASON_MAX })
+  @IsOptional()
+  @IsString()
+  @MaxLength(REASON_MAX)
+  note?: string
 
   @ApiPropertyOptional({ type: [CitationRefDto] })
   @IsOptional()
@@ -135,10 +148,10 @@ export class ExceptionInputDto {
   @Type(() => CitationRefDto)
   adr?: CitationRefDto
 
-  @ApiPropertyOptional({ minLength: 10, maxLength: 2000, description: 'kind = own' })
+  @ApiPropertyOptional({ minLength: REASON_MIN, maxLength: REASON_MAX, description: 'kind = own' })
   @IsOptional()
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(REASON_MAX)
   reason?: string
 
   @ApiPropertyOptional({ format: 'date', description: 'kind = own, 승인일 + 12개월 이내' })

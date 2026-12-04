@@ -1,5 +1,7 @@
 'use client'
 
+import { REASON_MAX, REASON_MIN } from '@tig/rules'
+
 import { Archive, FilePlus2, UserCog, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -13,8 +15,6 @@ import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { AssigneesDialog } from './assignees-dialog'
 import { routes } from '@/shared/lib/routes'
-
-const REASON_MIN = 10
 
 export function ReviseAssessmentButton({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('compliance.detail.lifecycle')
@@ -123,7 +123,7 @@ export function DiscardAssessmentDialog({ code, className }: { code: string; cla
             {t('reason')}
             <textarea
               rows={3}
-              maxLength={2000}
+              maxLength={REASON_MAX}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm leading-6 font-normal focus:border-primary focus:outline-none"

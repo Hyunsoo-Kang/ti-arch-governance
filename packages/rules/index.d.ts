@@ -1,0 +1,22 @@
+export declare const TITLE_MAX: 120
+export declare const REASON_MIN: 10
+export declare const REASON_MAX: 2000
+export declare const ITEM_BODY_MAX: 5000
+export declare const DOCUMENT_TEXT_MAX: 10000
+export declare const REVIEW_SUMMARY_MAX: 20000
+export declare const TECHNOLOGIES_MAX: 30
+export declare const ADR_OPTIONS_MAX: 10
+export declare const ADR_LINES_MAX: 20
+export declare const ADR_LINE_MAX: 500
+export declare const EVIDENCE_LINKS_MAX: 5
+export declare const EVIDENCE_CITATIONS_MAX: 5
+export declare const REMOVE_REASON_MIN: 5
+export declare const REMOVE_REASON_MAX: 500
+export declare const SYSTEM_NAME_MAX: 80
+export declare const TECH_NAME_MAX: 120
+export declare const COMMENT_BODY_MAX: 4000
+export declare const AI_REQUIREMENT_MAX: 30000
+export declare const TEMPLATE_ITEMS_MAX: 50
+export declare const TEMPLATE_STAGES_MAX: 5
+/** 두 달력 날짜(YYYY-MM-DD) 사이 일수: to − from */
+export declare function daysBetween(from: string, to: string): number

@@ -1,3 +1,4 @@
+import { ITEM_BODY_MAX, REASON_MAX, TITLE_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
@@ -19,8 +20,12 @@ import { CitationDto, GroundRefDto, ReviewLinkDto } from './ground.dto.js'
 import { ISO_DAY } from '../../../../shared/time/date.js'
 
 export class FindingInputDto {
-  @ApiProperty({ maxLength: 120 }) @IsString() @MaxLength(120) title: string
-  @ApiPropertyOptional({ maxLength: 5000 }) @IsOptional() @IsString() @MaxLength(5000) body?: string
+  @ApiProperty({ maxLength: TITLE_MAX }) @IsString() @MaxLength(TITLE_MAX) title: string
+  @ApiPropertyOptional({ maxLength: ITEM_BODY_MAX })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ITEM_BODY_MAX)
+  body?: string
   @ApiProperty({ enum: SEVERITIES }) @IsIn(SEVERITIES) severity: (typeof SEVERITIES)[number]
 
   @ApiPropertyOptional({ type: [GroundRefDto] })
@@ -46,8 +51,16 @@ export class FindingInputDto {
 }
 
 export class UpdateFindingDto {
-  @ApiPropertyOptional({ maxLength: 120 }) @IsOptional() @IsString() @MaxLength(120) title?: string
-  @ApiPropertyOptional({ maxLength: 5000 }) @IsOptional() @IsString() @MaxLength(5000) body?: string
+  @ApiPropertyOptional({ maxLength: TITLE_MAX })
+  @IsOptional()
+  @IsString()
+  @MaxLength(TITLE_MAX)
+  title?: string
+  @ApiPropertyOptional({ maxLength: ITEM_BODY_MAX })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ITEM_BODY_MAX)
+  body?: string
   @ApiPropertyOptional({ enum: SEVERITIES })
   @IsOptional()
   @IsIn(SEVERITIES)
@@ -78,10 +91,10 @@ export class UpdateFindingDto {
 export class FindingTransitionDto {
   @ApiProperty({ enum: FINDING_ACTIONS }) @IsIn(FINDING_ACTIONS) action: (typeof FINDING_ACTIONS)[number]
 
-  @ApiPropertyOptional({ maxLength: 2000, description: '조치함 10자 이상, 다시 열기·수용 사유 필수' })
+  @ApiPropertyOptional({ maxLength: REASON_MAX, description: '조치함 10자 이상, 다시 열기·수용 사유 필수' })
   @IsOptional()
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(REASON_MAX)
   note?: string
 
   @ApiPropertyOptional({ type: [ReviewLinkDto] })

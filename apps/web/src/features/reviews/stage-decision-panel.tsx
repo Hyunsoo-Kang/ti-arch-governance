@@ -1,5 +1,7 @@
 'use client'
 
+import { REASON_MIN } from '@tig/rules'
+
 import type { Schemas } from '@tig/api-client'
 import { CheckCircle2, Flag, XCircle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -16,7 +18,6 @@ import { Alert } from '@/shared/ui/field'
 type Stage = Schemas['StageProgressDto']
 type Result = 'pass' | 'conditional'
 const RESULTS: readonly Result[] = ['pass', 'conditional']
-const REASON_MIN = 10
 
 /**
  * 결재 차례인 사람에게만 보인다. 마지막 단계 승인은 결과를 함께 고른다 — 열린 높음 지적사항이 있으면

@@ -1,5 +1,7 @@
 'use client'
 
+import { COMMENT_BODY_MAX as BODY_MAX } from '@tig/rules'
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { CheckCircle2, CornerDownRight, MessageSquare, RotateCcw } from 'lucide-react'
@@ -20,7 +22,6 @@ import { commentKeys, commentQueries } from './queries'
 import { EmptyState } from '@/shared/ui/empty-state'
 
 type Comment = Schemas['CommentDto']
-const BODY_MAX = 4000
 
 function Composer({
   label,

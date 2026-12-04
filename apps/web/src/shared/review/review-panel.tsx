@@ -1,5 +1,7 @@
 'use client'
 
+import { REASON_MIN } from '@tig/rules'
+
 import type { Schemas } from '@tig/api-client'
 import { CheckCircle2, Circle, Clock, RotateCcw, UserMinus, UserPlus, XCircle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -17,7 +19,6 @@ import { reviewApi, type ReviewArea, type ReviewableVersion } from './review-are
 
 type Version = ReviewableVersion
 type Reviewer = Schemas['ReviewerDto']
-const REASON_MIN = 10
 
 const DECISION = {
   pending: { icon: Clock, tone: 'text-muted' },

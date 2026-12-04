@@ -1,5 +1,7 @@
 'use client'
 
+import { REASON_MIN } from '@tig/rules'
+
 import { useQuery } from '@tanstack/react-query'
 import { Archive, FilePlus2, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -15,7 +17,6 @@ import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { reviewApi, reviewQueries, type ReviewArea, type ReviewableVersion } from './review-area'
 
 type Version = Pick<ReviewableVersion, 'code' | 'versionNo'>
-const REASON_MIN = 10
 
 export function ReviseButton({
   area = 'principles',

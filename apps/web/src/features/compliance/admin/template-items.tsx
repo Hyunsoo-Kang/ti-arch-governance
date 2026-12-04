@@ -1,5 +1,7 @@
 'use client'
 
+import { TEMPLATE_ITEMS_MAX as ITEMS_MAX } from '@tig/rules'
+
 import {
   closestCenter,
   DndContext,
@@ -38,7 +40,6 @@ import { AREAS as AREA_CODES, type Area as AreaCode } from '@/shared/lib/areas'
 type Version = Schemas['TemplateVersionDto']
 export type Area = AreaCode | null
 export const AREAS: readonly Area[] = [null, ...AREA_CODES]
-const ITEMS_MAX = 50
 
 export interface DraftItem {
   key: string

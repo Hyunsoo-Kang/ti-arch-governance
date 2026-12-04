@@ -1,3 +1,4 @@
+import { TITLE_MAX as NAME_MAX, DOCUMENT_TEXT_MAX as LEGACY_FIELD_MAX } from '@tig/rules'
 import type { Schemas } from '@tig/api-client'
 import type { Scope } from '@/shared/review/scope-picker'
 import { isScopeCode } from '@/shared/lib/divisions'
@@ -5,9 +6,6 @@ import { type SectionKey, v2Texts } from '../principle-sections'
 import type { ActionableDraft } from './actionable-draft'
 
 type Version = Schemas['PrincipleVersionDto']
-
-export const NAME_MAX = 120
-export const LEGACY_FIELD_MAX = 10_000
 
 interface DraftBase {
   name: string
@@ -65,3 +63,5 @@ export function conflictTexts(draft: Draft): Partial<Record<SectionKey, string>>
 }
 
 export const scopeIsValid = (scope: Scope) => scope.kind === 'common' || scope.codes.length > 0
+
+export { NAME_MAX, LEGACY_FIELD_MAX }

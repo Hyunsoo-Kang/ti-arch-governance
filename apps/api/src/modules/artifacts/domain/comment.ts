@@ -1,7 +1,7 @@
+import { COMMENT_BODY_MAX as BODY_MAX } from '@tig/rules'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import type { VersionStatus } from './version-status.js'
 
-const BODY_MAX = 4000
 const ANCHOR_MAX = 40
 const CLOSED: readonly VersionStatus[] = ['superseded', 'deprecated']
 

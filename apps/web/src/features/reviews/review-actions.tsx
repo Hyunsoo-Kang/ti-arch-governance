@@ -1,5 +1,7 @@
 'use client'
 
+import { REASON_MIN } from '@tig/rules'
+
 import { Archive, FilePlus2, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -12,8 +14,6 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { routes } from '@/shared/lib/routes'
-
-const REASON_MIN = 10
 
 /** 승인본을 복사해 새 버전 초안을 열고 그 편집 화면으로 간다 */
 export function ReviseReviewButton({ code, className }: { code: string; className?: string }) {

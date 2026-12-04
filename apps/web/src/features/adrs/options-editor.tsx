@@ -1,13 +1,15 @@
 'use client'
 
+import {
+  ADR_OPTIONS_MAX as OPTIONS_MAX,
+  TITLE_MAX as OPTION_NAME_MAX,
+  ITEM_BODY_MAX as OPTION_DESCRIPTION_MAX,
+} from '@tig/rules'
+
 import { ArrowDown, ArrowUp, CheckCircle2, Circle, Lock, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { LinesEditor } from './lines-editor'
-
-const OPTIONS_MAX = 10
-const OPTION_NAME_MAX = 120
-const OPTION_DESCRIPTION_MAX = 5000
 
 /** 화면에서 다루는 대안. `key`는 화면 전용, `no`는 서버가 매긴 안정 번호(저장 후 생김) */
 export interface DraftOption {
