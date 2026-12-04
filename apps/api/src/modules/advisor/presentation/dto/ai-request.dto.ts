@@ -206,11 +206,23 @@ export class CreatedAiRequestDto {
   @ApiProperty({ description: '같은 입력이 10분 안에 끝나 기존 요청을 돌려줌' }) reused: boolean
 }
 
+export class ToolInputDto {
+  @ApiProperty({ type: String, nullable: true }) query: string | null
+  @ApiProperty({ type: String, nullable: true }) citation: string | null
+  @ApiProperty({ type: String, nullable: true }) divisionCode: string | null
+  @ApiProperty({ type: String, nullable: true }) projectCode: string | null
+  @ApiProperty({ type: String, nullable: true, description: '시스템 이름, 없으면 id' }) system: string | null
+  @ApiProperty({ type: [String] }) names: string[]
+}
+
 export class ToolCallDto {
   @ApiProperty() seq: number
   @ApiProperty({ enum: ['scoping', 'research'] }) phase: string
   @ApiProperty() tool: string
-  @ApiProperty({ type: Object }) args: unknown
+  @ApiProperty({ type: Object, description: '모델이 만든 원본 인자(감사 표시용, 모양 보장 없음)' })
+  args: unknown
+  @ApiProperty({ type: ToolInputDto, description: '화면이 쓰는 도구 입력(서버가 읽어 정리)' })
+  input: ToolInputDto
   @ApiProperty({ type: [String] }) returnedCitations: string[]
   @ApiProperty() excludedByPolicy: number
   @ApiProperty() truncated: boolean

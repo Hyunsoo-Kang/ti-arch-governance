@@ -1,3 +1,4 @@
+import { type ToolInput, toolInputOf } from '../domain/tool-input.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -17,7 +18,9 @@ import { citationBase } from './tools/tool-kit.js'
 export interface ChatStepView {
   seq: number
   tool: string
+  /** 모델이 만든 원본 인자(감사 표시용) */
   args: unknown
+  input: ToolInput
   status: 'running' | 'done' | 'error'
   resultCount: number | null
   citations: string[]
@@ -138,6 +141,7 @@ export class ChatQueries {
         seq: c.seq,
         tool: c.tool,
         args: c.args,
+        input: toolInputOf(c.args),
         status: c.error ? 'error' : 'done',
         resultCount: c.error ? null : c.returnedCitations.length,
         citations: c.returnedCitations,

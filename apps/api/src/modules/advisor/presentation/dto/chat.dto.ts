@@ -18,6 +18,7 @@ import {
 import { CHAT_INPUT_LIMITS, CHAT_TURN_STATUSES, type ChatTurnStatus } from '../../domain/chat-turn.js'
 import { FEEDBACK_RATINGS, type FeedbackRating, REQUEST_FAILURES } from '../../domain/request.js'
 import { SupportDto, SupportSummaryDto } from './advice-view.dto.js'
+import { ToolInputDto } from './ai-request.dto.js'
 
 /** 008 contracts/openapi.yaml(채팅) */
 
@@ -93,7 +94,9 @@ export class ChatStepDto {
   @ApiProperty() seq: number
   @ApiProperty({ description: 'search_artifacts·get_artifact·get_project·get_system·check_technologies' })
   tool: string
-  @ApiProperty({ type: Object, description: '도구 입력(화면이 단계 이름을 만든다)' }) args: unknown
+  @ApiProperty({ type: Object, description: '모델이 만든 원본 인자(감사 표시용, 모양 보장 없음)' })
+  args: unknown
+  @ApiProperty({ type: ToolInputDto, description: '화면이 단계 이름을 만드는 도구 입력' }) input: ToolInputDto
   @ApiProperty({ enum: ['running', 'done', 'error'] }) status: 'running' | 'done' | 'error'
   @ApiProperty({ type: Number, nullable: true }) resultCount: number | null
   @ApiProperty({ type: [String], description: '돌려준 CODE@vN' }) citations: string[]

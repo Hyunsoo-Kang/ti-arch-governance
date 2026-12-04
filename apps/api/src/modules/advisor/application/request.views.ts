@@ -1,3 +1,4 @@
+import { toolInputOf } from '../domain/tool-input.js'
 import {
   allClaims,
   noVerifiedGrounds,
@@ -143,6 +144,7 @@ export const toolCallView = (r: ToolCallRow) => ({
   phase: r.phase,
   tool: r.tool,
   args: r.args,
+  input: toolInputOf(r.args),
   returnedCitations: r.returnedCitations,
   excludedByPolicy: r.excludedByPolicy,
   truncated: r.truncated,

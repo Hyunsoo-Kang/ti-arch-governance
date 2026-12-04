@@ -27,7 +27,7 @@ export function TurnView({
     () =>
       turn.steps.map((s) => ({
         id: String(s.seq),
-        label: stepLabel(s.tool, s.args, labels.step),
+        label: stepLabel(s.tool, s.input, labels.step),
         status: s.status === 'running' && turn.status !== 'streaming' ? 'done' : s.status,
         detail: s.citations,
       })),

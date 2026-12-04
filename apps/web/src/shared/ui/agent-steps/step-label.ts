@@ -1,3 +1,5 @@
+import type { Schemas } from '@tig/api-client'
+
 // 문구는 템플릿 함수로 받아 i18n을 끼울 수 있게 한다
 
 export interface StepLabelText {
@@ -23,44 +25,25 @@ export const STEP_LABEL_KO: StepLabelText = {
 
 const MAX_NAMES = 3
 
-// 도구 인자는 모델이 만든 값이라 모양을 믿지 않는다
-function field(args: unknown, key: string): string {
-  if (typeof args !== 'object' || args === null) return ''
-  const value: unknown = (args as Record<string, unknown>)[key]
-  return typeof value === 'string' ? value.trim() : ''
-}
+/** 서버가 도구 인자를 읽어 정리한 입력(ToolInputDto). 모델 원본 args는 여기서 다루지 않는다 */
+export type ToolInput = Schemas['ToolInputDto']
 
-function stringList(args: unknown, key: string): string[] {
-  if (typeof args !== 'object' || args === null) return []
-  const value: unknown = (args as Record<string, unknown>)[key]
-  if (!Array.isArray(value)) return []
-  return value.filter((v): v is string => typeof v === 'string' && v.trim() !== '').map((v) => v.trim())
-}
-
-export function stepLabel(tool: string, args: unknown, t: StepLabelText): string {
+export function stepLabel(tool: string, input: ToolInput, t: StepLabelText): string {
   switch (tool) {
-    case 'search_artifacts': {
-      const query = field(args, 'query')
-      return query ? t.search(query) : t.searchAll
-    }
-    case 'get_artifact': {
-      const citation = field(args, 'citation')
-      return citation ? t.getArtifact(citation) : tool
-    }
-    case 'get_project': {
-      const div = field(args, 'divisionCode')
-      const code = field(args, 'projectCode')
-      return div || code ? t.getProject(div, code) : tool
-    }
-    case 'get_system': {
-      const name = field(args, 'name') || field(args, 'systemId')
-      return name ? t.getSystem(name) : tool
-    }
+    case 'search_artifacts':
+      return input.query ? t.search(input.query) : t.searchAll
+    case 'get_artifact':
+      return input.citation ? t.getArtifact(input.citation) : tool
+    case 'get_project':
+      return input.divisionCode || input.projectCode
+        ? t.getProject(input.divisionCode ?? '', input.projectCode ?? '')
+        : tool
+    case 'get_system':
+      return input.system ? t.getSystem(input.system) : tool
     case 'check_technologies': {
-      const names = stringList(args, 'names')
-      if (names.length === 0) return tool
-      const shown = names.slice(0, MAX_NAMES).join(', ')
-      const rest = names.length - MAX_NAMES
+      if (input.names.length === 0) return tool
+      const shown = input.names.slice(0, MAX_NAMES).join(', ')
+      const rest = input.names.length - MAX_NAMES
       return t.checkTechnologies(rest > 0 ? shown + t.more(rest) : shown)
     }
     default:

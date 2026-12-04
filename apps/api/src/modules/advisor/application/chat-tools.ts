@@ -1,3 +1,4 @@
+import { toolInputOf } from '../domain/tool-input.js'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { ProjectService } from '../../taxonomy/index.js'
@@ -38,6 +39,7 @@ const finishedStep = (seq: number, call: ToolCallRecord): ChatStepView => ({
   seq,
   tool: call.tool,
   args: call.args,
+  input: toolInputOf(call.args),
   status: call.error ? 'error' : 'done',
   resultCount: call.error ? null : call.citations.length,
   citations: call.citations,
@@ -91,7 +93,16 @@ export class ChatTools {
     }
     state.steps += 1
     const seq = state.steps
-    onStep({ seq, tool: name, args, status: 'running', resultCount: null, citations: [], durationMs: null })
+    onStep({
+      seq,
+      tool: name,
+      args,
+      input: toolInputOf(args),
+      status: 'running',
+      resultCount: null,
+      citations: [],
+      durationMs: null,
+    })
     const captured: { record: ToolCallRecord | null } = { record: null }
     const bound = this.tools
       .research(ctx, (call) => {
