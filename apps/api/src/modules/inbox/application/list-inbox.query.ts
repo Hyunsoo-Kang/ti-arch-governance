@@ -119,22 +119,4 @@ export class ListInboxQuery {
       nextCursor: rows.length > filter.limit ? (page.at(-1)?.id ?? null) : null,
     }
   }
-
-  async markRead(
-    actor: Subject,
-    input: { ids?: string[] | undefined; all?: boolean | undefined },
-  ): Promise<void> {
-    if (!input.all && (!input.ids || input.ids.length === 0))
-      throw new DomainError('validation', 'ids 또는 all이 필요합니다', {
-        errors: [{ field: 'ids', message: 'ids 또는 all이 필요합니다' }],
-      })
-    await this.db.client.notification.updateMany({
-      where: {
-        recipientId: actor.userId,
-        readAt: null,
-        ...(input.all ? {} : { id: { in: input.ids ?? [] } }),
-      },
-      data: { readAt: new Date() },
-    })
-  }
 }
