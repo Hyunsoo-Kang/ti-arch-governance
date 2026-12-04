@@ -1,6 +1,6 @@
 'use client'
 
-import { REASON_MIN } from '@tig/rules'
+import { REASON_MAX, REASON_MIN } from '@tig/rules'
 
 import { Archive, FilePlus2, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -121,7 +121,7 @@ export function DiscardReviewDialog({ code, className }: { code: string; classNa
             {t('reason')}
             <textarea
               rows={3}
-              maxLength={2000}
+              maxLength={REASON_MAX}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm leading-6 font-normal focus:border-primary focus:outline-none"

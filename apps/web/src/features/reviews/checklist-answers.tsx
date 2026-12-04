@@ -1,5 +1,6 @@
 'use client'
 
+import { REASON_MAX } from '@tig/rules'
 import type { Schemas } from '@tig/api-client'
 import { Check, Info, Minus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -231,7 +232,7 @@ export function ChecklistAnswers({
                     </span>
                     <textarea
                       rows={2}
-                      maxLength={2000}
+                      maxLength={REASON_MAX}
                       disabled={disabled}
                       placeholder={t('notePlaceholder')}
                       aria-invalid={needNote || undefined}

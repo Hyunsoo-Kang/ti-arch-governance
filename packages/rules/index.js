@@ -34,6 +34,17 @@ export function isAdrGroundShape(code, hasItem) {
 /** ADR 목록형 필드(결과·후속 조치) 줄 수와 한 줄 길이 */
 export const ADR_LINES_MAX = 20
 export const ADR_LINE_MAX = 500
+/** 증빙·관련 링크(리뷰·점검·시정 조치): 이름·주소 길이와 주소 모양 */
+export const LINK_NAME_MAX = 80
+export const LINK_URL_MAX = 500
+export const EVIDENCE_URL_PATTERN = /^https?:\/\/\S+$/
+/** @param {string} url */
+export const isEvidenceUrl = (url) => EVIDENCE_URL_PATTERN.test(url)
+/** 분류 항목 이름·코드 길이 */
+export const TERM_LABEL_MAX = 50
+export const TERM_CODE_MAX = 40
+/** 기준선 항목 설명 길이 */
+export const BASELINE_ITEM_DESCRIPTION_MAX = 2000
 /** 점검 항목·시정 조치 증빙 링크와 인용 수 */
 export const EVIDENCE_LINKS_MAX = 5
 export const EVIDENCE_CITATIONS_MAX = 5

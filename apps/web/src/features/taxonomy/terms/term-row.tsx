@@ -1,5 +1,6 @@
 'use client'
 
+import { TERM_LABEL_MAX } from '@tig/rules'
 import type { Schemas } from '@tig/api-client'
 import { Check, Pencil, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -107,7 +108,7 @@ export function TermRow({
             size="sm"
             label={t('label')}
             value={draft}
-            maxLength={50}
+            maxLength={TERM_LABEL_MAX}
             autoFocus
             className="max-w-xs min-w-0 flex-1"
             onChange={(event) => setDraft(event.target.value)}

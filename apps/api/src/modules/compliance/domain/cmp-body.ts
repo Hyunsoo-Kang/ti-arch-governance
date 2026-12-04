@@ -1,4 +1,7 @@
 import {
+  EVIDENCE_URL_PATTERN,
+  LINK_NAME_MAX,
+  LINK_URL_MAX,
   TITLE_MAX,
   REASON_MAX as NOTE_MAX,
   EVIDENCE_LINKS_MAX as LINKS_MAX,
@@ -18,8 +21,6 @@ export const CMP_SCHEMA = 'cmp@1'
 /** 커널 title(data-model "제목 ≤120") */
 /** data-model cmp@1.technologies */
 export const TECHNOLOGIES_MAX = 60
-const LINK_NAME_MAX = 80
-const URL_MAX = 500
 
 /** 산출물 버전 인용 문자열(`CODE@vN`, 기준선 항목은 `CODE@vN #n`) */
 const VERSION_CITATION = /^(PRN|BSL|ADR|REV|CMP)(-(AA|TA|DA))?-\d{4,}@v\d+$/
@@ -28,11 +29,7 @@ const ITEM_CITATION = /^BSL(-(AA|TA|DA))?-\d{4,}@v\d+ #\d+$/
 export const linkSchema = z
   .object({
     name: z.string().trim().min(1).max(LINK_NAME_MAX),
-    url: z
-      .string()
-      .trim()
-      .max(URL_MAX)
-      .regex(/^https?:\/\/\S+$/),
+    url: z.string().trim().max(LINK_URL_MAX).regex(EVIDENCE_URL_PATTERN),
   })
   .strict()
 export type Link = z.infer<typeof linkSchema>

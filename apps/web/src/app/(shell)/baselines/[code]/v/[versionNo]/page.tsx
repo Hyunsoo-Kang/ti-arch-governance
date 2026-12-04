@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { routes } from '@/shared/lib/routes'
 
 export default async function BaselineVersionPage({
   params,
@@ -6,5 +7,5 @@ export default async function BaselineVersionPage({
   params: Promise<{ code: string; versionNo: string }>
 }) {
   const { code, versionNo } = await params
-  redirect(`/baselines/${encodeURIComponent(code)}?v=${encodeURIComponent(versionNo)}`)
+  redirect(routes.baselines.detail(code, versionNo))
 }

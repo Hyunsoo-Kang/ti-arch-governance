@@ -1,4 +1,7 @@
 import {
+  EVIDENCE_URL_PATTERN,
+  LINK_NAME_MAX,
+  LINK_URL_MAX,
   TITLE_MAX,
   REVIEW_SUMMARY_MAX as SUMMARY_MAX,
   TECHNOLOGIES_MAX,
@@ -14,18 +17,12 @@ export const REV_SCHEMA = 'rev@1'
 /** 커널 title(data-model "제목 ≤120, 기본 시스템 · 게이트") */
 const LINKS_MAX = 20
 const EVIDENCE_MAX = 5
-const LINK_NAME_MAX = 80
-const URL_MAX = 500
 const PLAIN_SUMMARY_MAX = 300
 
 export const linkSchema = z
   .object({
     name: z.string().trim().min(1).max(LINK_NAME_MAX),
-    url: z
-      .string()
-      .trim()
-      .max(URL_MAX)
-      .regex(/^https?:\/\/\S+$/),
+    url: z.string().trim().max(LINK_URL_MAX).regex(EVIDENCE_URL_PATTERN),
   })
   .strict()
 export type Link = z.infer<typeof linkSchema>

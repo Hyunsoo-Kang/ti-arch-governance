@@ -1,5 +1,6 @@
 'use client'
 
+import { LINK_NAME_MAX, LINK_URL_MAX } from '@tig/rules'
 import { Link2, Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
@@ -40,7 +41,7 @@ export function LinkListEditor({
                   placeholder={t('namePlaceholder')}
                   className={cn(input, 'w-32')}
                   value={link.name}
-                  maxLength={80}
+                  maxLength={LINK_NAME_MAX}
                   disabled={disabled}
                   onChange={(event) => update(index, { name: event.target.value })}
                 />
@@ -51,7 +52,7 @@ export function LinkListEditor({
                   type="url"
                   className={cn(input, 'flex-1 font-mono', bad && 'border-danger')}
                   value={link.url}
-                  maxLength={500}
+                  maxLength={LINK_URL_MAX}
                   disabled={disabled}
                   onChange={(event) => update(index, { url: event.target.value })}
                 />

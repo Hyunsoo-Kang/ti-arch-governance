@@ -1,5 +1,6 @@
 'use client'
 
+import { BASELINE_ITEM_DESCRIPTION_MAX } from '@tig/rules'
 import { useSortable } from '@dnd-kit/sortable'
 import { ChevronDown, GripVertical, Link2, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -238,7 +239,7 @@ export function ItemRow({
           {t('description')}
           <textarea
             rows={3}
-            maxLength={2000}
+            maxLength={BASELINE_ITEM_DESCRIPTION_MAX}
             disabled={disabled}
             value={item.description}
             onChange={(event) => set('description', event.target.value)}

@@ -1,4 +1,4 @@
-import { TECH_NAME_MAX } from '@tig/rules'
+import { TECH_NAME_MAX, TERM_LABEL_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform } from 'class-transformer'
 import { SPEC_BOUNDS, SPEC_TYPES } from '../../../../shared/spec/spec-field.js'
@@ -74,9 +74,9 @@ export class CreateTermDto {
   @Matches(/^[a-z][a-z0-9-]{1,39}$/)
   code: string
 
-  @ApiProperty({ minLength: 1, maxLength: 50 })
+  @ApiProperty({ minLength: 1, maxLength: TERM_LABEL_MAX })
   @IsString()
-  @Length(1, 50)
+  @Length(1, TERM_LABEL_MAX)
   label: string
 
   @ApiPropertyOptional({ format: 'uuid', description: '대분류 id. 주면 소분류로 만든다' })
@@ -91,10 +91,10 @@ export class CreateTermDto {
 }
 
 export class UpdateTermDto {
-  @ApiPropertyOptional({ minLength: 1, maxLength: 50 })
+  @ApiPropertyOptional({ minLength: 1, maxLength: TERM_LABEL_MAX })
   @IsOptional()
   @IsString()
-  @Length(1, 50)
+  @Length(1, TERM_LABEL_MAX)
   label?: string
 
   @ApiPropertyOptional()
@@ -115,9 +115,9 @@ export class UpdateTermDto {
 }
 
 export class SuggestQueryDto {
-  @ApiProperty({ minLength: 1, maxLength: 50 })
+  @ApiProperty({ minLength: 1, maxLength: TERM_LABEL_MAX })
   @IsString()
-  @Length(1, 50)
+  @Length(1, TERM_LABEL_MAX)
   q: string
 }
 

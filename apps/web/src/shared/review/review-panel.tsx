@@ -1,6 +1,6 @@
 'use client'
 
-import { REASON_MIN } from '@tig/rules'
+import { REASON_MAX, REASON_MIN } from '@tig/rules'
 
 import type { Schemas } from '@tig/api-client'
 import { CheckCircle2, Circle, Clock, RotateCcw, UserMinus, UserPlus, XCircle } from 'lucide-react'
@@ -172,7 +172,7 @@ export function ReviewPanel({
           <textarea
             id="review-comment"
             rows={3}
-            maxLength={2000}
+            maxLength={REASON_MAX}
             value={comment}
             onChange={(event) => setComment(event.target.value)}
             placeholder={t('commentPlaceholder')}

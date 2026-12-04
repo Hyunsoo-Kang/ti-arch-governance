@@ -1,6 +1,6 @@
 'use client'
 
-import { REASON_MIN } from '@tig/rules'
+import { REASON_MAX, REASON_MIN } from '@tig/rules'
 
 import { useQuery } from '@tanstack/react-query'
 import { Archive, FilePlus2, X } from 'lucide-react'
@@ -10,6 +10,7 @@ import { Dialog } from 'radix-ui'
 import { useState } from 'react'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { routes } from '@/shared/lib/routes'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { HoldButton } from '@/shared/ui/motion/hold-button'
@@ -44,7 +45,7 @@ export function ReviseButton({
           setBusy(true)
           void reviewApi
             .revise(area, code)
-            .then((draft) => router.push(`/${area}/${code}/edit?v=${draft.versionNo}`))
+            .then((draft) => router.push(routes[area].edit(code, draft.versionNo)))
             .catch((cause: unknown) => {
               setError(problem(cause))
               setBusy(false)
@@ -134,7 +135,7 @@ export function DeprecateDialog({
             {t('reason')}
             <textarea
               rows={3}
-              maxLength={2000}
+              maxLength={REASON_MAX}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm font-normal leading-6 focus:border-primary focus:outline-none"

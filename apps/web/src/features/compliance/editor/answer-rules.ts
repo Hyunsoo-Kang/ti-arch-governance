@@ -1,8 +1,9 @@
 import {
+  EVIDENCE_CITATIONS_MAX as CITATIONS_MAX,
+  EVIDENCE_LINKS_MAX as LINKS_MAX,
+  isEvidenceUrl,
   REASON_MAX as NOTE_MAX,
   REASON_MIN as JUDGMENT_NOTE_MIN,
-  EVIDENCE_LINKS_MAX as LINKS_MAX,
-  EVIDENCE_CITATIONS_MAX as CITATIONS_MAX,
 } from '@tig/rules'
 import type { Schemas } from '@tig/api-client'
 
@@ -15,7 +16,8 @@ export type LinkItem = Schemas['CmpLinkDto']
 
 /** 미준수·예외 승인·해당 없음 판정 의견 최소 길이 */
 
-export const isUrl = (url: string) => /^https?:\/\/\S+$/.test(url.trim())
+/** 증빙 주소 모양은 @tig/rules 한 곳(서버 검증과 같음) */
+export const isUrl = (url: string) => isEvidenceUrl(url.trim())
 
 export function citationRefOf(c: Pick<CitationView, 'code' | 'versionNo' | 'target' | 'no'>): CitationRef {
   return {

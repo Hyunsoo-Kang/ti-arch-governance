@@ -1,4 +1,8 @@
-import { TITLE_MAX as NAME_MAX, DOCUMENT_TEXT_MAX as OVERVIEW_MAX } from '@tig/rules'
+import {
+  BASELINE_ITEM_DESCRIPTION_MAX,
+  DOCUMENT_TEXT_MAX as OVERVIEW_MAX,
+  TITLE_MAX as NAME_MAX,
+} from '@tig/rules'
 import { z } from 'zod'
 import type { DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError, type FieldError } from '../../../shared/errors/domain-error.js'
@@ -11,7 +15,6 @@ import { ISO_DAY } from '../../../shared/time/date.js'
 export { scopeDivisions, scopeSchema } from '../../../shared/scope/document-scope.js'
 
 export const BASELINE_SCHEMA = 'baseline@1'
-const DESCRIPTION_MAX = 2000
 export const ITEMS_MAX = 200
 const SUMMARY_MAX = 1000
 
@@ -31,7 +34,7 @@ const itemSchema = z
     maxVersion: z.string().max(20).nullable(),
     level: z.enum(LEVELS),
     sunsetOn: z.string().regex(ISO_DAY).nullable(),
-    description: z.string().max(DESCRIPTION_MAX),
+    description: z.string().max(BASELINE_ITEM_DESCRIPTION_MAX),
     replacementNo: z.number().int().positive().nullable(),
     /** US7: 없던 본문은 빈 배열로 읽는다(형식 이름 baseline@1 유지) */
     specs: z.array(specValueSchema).max(SPECS_MAX).default([]),
@@ -112,8 +115,11 @@ export function checkItemShape<T extends ItemInput>(item: T, index: number): T {
     errors.push({ field: `${field}.sunsetOn`, message: '퇴출 기한은 퇴출 예정 항목에만 둘 수 있습니다' })
   if (item.sunsetOn && !ISO_DAY.test(item.sunsetOn))
     errors.push({ field: `${field}.sunsetOn`, message: '날짜 형식은 YYYY-MM-DD입니다' })
-  if (item.description.length > DESCRIPTION_MAX)
-    errors.push({ field: `${field}.description`, message: `설명은 ${DESCRIPTION_MAX}자 이하입니다` })
+  if (item.description.length > BASELINE_ITEM_DESCRIPTION_MAX)
+    errors.push({
+      field: `${field}.description`,
+      message: `설명은 ${BASELINE_ITEM_DESCRIPTION_MAX}자 이하입니다`,
+    })
   if (errors.length > 0) throw new DomainError('validation', '기준 항목 오류', { errors })
   return { ...item, minVersion: range.min, maxVersion: range.max }
 }
