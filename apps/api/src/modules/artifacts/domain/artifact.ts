@@ -209,23 +209,28 @@ export class Artifact {
     return this.events.splice(0)
   }
 
-  editDraft(versionNo: number, expectedLock: number, changes: Partial<DraftContent>): void {
+  /** 초안을 고친다. 반려본을 고치면 초안으로 다시 연다(재검토 요청 전 수정). 다시 열었으면 true */
+  editDraft(versionNo: number, expectedLock: number, changes: Partial<DraftContent>): boolean {
     this.ensureActive()
     const version = this.mutable(versionNo)
     if (version.approvedAt) throw new DomainError('immutable-version', '승인된 버전')
-    if (version.status !== 'draft') throw new DomainError('conflict', '초안만 수정할 수 있음')
+    if (version.status !== 'draft' && version.status !== 'rejected')
+      throw new DomainError('conflict', '초안·반려본만 수정할 수 있음')
     if (version.lock !== expectedLock) throw new DomainError('conflict', '다른 사용자가 먼저 저장')
     validateContent(changes)
+    const reopened = version.status === 'rejected'
+    if (reopened) version.status = 'draft'
     Object.assign(version, Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined)))
     this.touch(versionNo)
+    return reopened
   }
 
-  revise(actorId: string, now: Date): Readonly<VersionState> {
+  /** 개정: 승인본이 있어야 한다. 열린 초안이 있으면 그것을, 없으면 승인본을 복사한 새 초안을 준다(base: 그 승인본) */
+  revise(actorId: string, now: Date): { draft: Readonly<VersionState>; base: Readonly<VersionState> } {
     this.ensureActive()
-    const open = this.openDraft
-    if (open) return open
-    const base = this.approved ?? this.latest
-    return this.addVersion(base, actorId, now)
+    const base = this.approved
+    if (!base) throw new DomainError('conflict', '승인된 버전이 있어야 개정할 수 있음')
+    return { draft: this.openDraft ?? this.addVersion(base, actorId, now), base }
   }
 
   transition(

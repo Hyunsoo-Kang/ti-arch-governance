@@ -59,17 +59,28 @@ describe('산출물 Aggregate', () => {
     approve(artifact, 1)
     expect(artifact.latest.approvedAt).toEqual(now)
     expect(codeOf(() => artifact.editDraft(1, 0, { title: '오탈자' }))).toBe('immutable-version')
-    const draft = artifact.revise('author', now)
+    const { draft } = artifact.revise('author', now)
     expect(draft).toMatchObject({ versionNo: 2, status: 'draft', title: '클라우드 우선' })
     artifact.deprecate()
     expect(codeOf(() => artifact.editDraft(1, 0, { title: 'x' }))).toBe('conflict')
   })
 
+  it('반려본을 고치면 초안으로 다시 열리고, 승인본 없이는 개정할 수 없다', () => {
+    const artifact = created()
+    expect(codeOf(() => artifact.revise('author', now))).toBe('conflict')
+    artifact.transition(1, 'in_review', { actorId: 'author', references: [], guards: pass }, now)
+    expect(codeOf(() => artifact.editDraft(1, artifact.latest.lock, { title: 'x' }))).toBe('conflict')
+    artifact.transition(1, 'rejected', { actorId: 'architect', references: [], guards: pass }, now)
+    expect(artifact.editDraft(1, artifact.latest.lock, { title: '고친 제목' })).toBe(true)
+    expect(artifact.latest).toMatchObject({ status: 'draft', title: '고친 제목' })
+    expect(artifact.editDraft(1, artifact.latest.lock, { title: '또 고침' })).toBe(false)
+  })
+
   it('열린 초안은 하나뿐이라 다시 개정하면 같은 초안을 돌려준다', () => {
     const artifact = created()
     approve(artifact, 1)
-    const first = artifact.revise('author', now)
-    expect(artifact.revise('author', now)).toBe(first)
+    const first = artifact.revise('author', now).draft
+    expect(artifact.revise('author', now).draft).toBe(first)
     expect(artifact.versions).toHaveLength(2)
   })
 

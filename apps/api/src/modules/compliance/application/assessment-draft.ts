@@ -49,16 +49,11 @@ export class AssessmentDraft {
       next,
       ctx.templateVersion.items.map((i) => i.no),
     )
-    let currentLock = lock
-    if (ctx.version.status === 'rejected') {
-      await this.kernel.transition(actor, code, ctx.version.versionNo, 'draft')
-      currentLock += 1
-    }
     await this.kernel.editDraft(
       actor,
       code,
       ctx.version.versionNo,
-      currentLock,
+      lock,
       { title: ctx.version.title, summary: summaryOf(checked), body: checked },
       { quiet: true },
     )

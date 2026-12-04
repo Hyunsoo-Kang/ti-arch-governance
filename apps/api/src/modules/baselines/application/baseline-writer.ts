@@ -175,14 +175,12 @@ export class BaselineWriter {
         if (artifact.snapshot.type !== 'BSL' || !area) throw new DomainError('not-found', '기준선 없음')
         if (!canEditAreaDocument(actor, area, artifact.snapshot.divisionCodes))
           throw new DomainError('forbidden', '기준선 편집 권한 없음')
-        const approved = artifact.approved
-        if (!approved) throw new DomainError('conflict', '승인된 버전이 있어야 개정할 수 있음')
         const result = await this.kernel.revise(actor, code)
         if (!result.created) return result
         const { artifact: next } = await this.reader.visible(actor, code)
         const draft = next.latest
         await this.baselines.replaceItems(draft.id, parseBody(draft.body).items)
-        await this.references.copyToDraft(actor, { code, versionNo: draft.versionNo }, approved.id)
+        await this.references.copyToDraft(actor, { code, versionNo: draft.versionNo }, result.basedOn)
         await this.reviews.addEditor(draft.id, actor.userId)
         await this.syncDivisions(actor, code)
         return result
@@ -229,16 +227,11 @@ export class BaselineWriter {
     name: string,
     body: BaselineBody,
   ): Promise<void> {
-    let currentLock = lock
-    if (version.status === 'rejected') {
-      await this.kernel.transition(actor, target.code, target.versionNo, 'draft')
-      currentLock += 1
-    }
     await this.kernel.editDraft(
       actor,
       target.code,
       target.versionNo,
-      currentLock,
+      lock,
       { title: checkName(name), summary: summaryOf(body.overview), body },
       { quiet: true },
     )

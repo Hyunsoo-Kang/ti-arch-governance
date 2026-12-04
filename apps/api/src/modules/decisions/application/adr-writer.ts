@@ -169,16 +169,13 @@ export class AdrWriter {
         const area = await this.loader.areaOf(artifact)
         if (!isAdrArchitect(actor, area, artifact.snapshot.divisionCodes))
           throw new DomainError('forbidden', 'ADR 편집 권한 없음')
-        const approved = artifact.approved
-        if (!approved || artifact.snapshot.lifecycle !== 'active')
-          throw new DomainError('conflict', '승인된 버전이 있어야 개정할 수 있음')
         const result = await this.kernel.revise(actor, code)
         if (!result.created) return result
         const { artifact: next } = await this.reader.visible(actor, code)
         const draft = next.latest
         const body = parseBody(draft.body)
         await this.adrs.replaceRows(draft.id, body.technologyIds, body.systemIds)
-        await this.references.copyToDraft(actor, code, approved.id, draft)
+        await this.references.copyToDraft(actor, code, result.basedOn, draft)
         await this.reviews.addEditor(draft.id, actor.userId)
         await this.syncDivisions(actor, code)
         return result
@@ -313,16 +310,11 @@ export class AdrWriter {
     title: string,
     body: AdrBody,
   ): Promise<void> {
-    let currentLock = lock
-    if (version.status === 'rejected') {
-      await this.kernel.transition(actor, target.code, target.versionNo, 'draft')
-      currentLock += 1
-    }
     await this.kernel.editDraft(
       actor,
       target.code,
       target.versionNo,
-      currentLock,
+      lock,
       { title: checkTitle(title), summary: summaryOf(body), body },
       { quiet: true },
     )
