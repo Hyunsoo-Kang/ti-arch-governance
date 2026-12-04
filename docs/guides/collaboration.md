@@ -1,6 +1,6 @@
 # 함께 작업하기 — 브랜치·CI·Prisma 마이그레이션
 
-둘 이상이 동시에 기능 브랜치(`NNN-slug`)를 진행할 때의 규칙. 전체 흐름은 `docs/architecture/diagrams/delivery-pipeline.html`.
+둘 이상이 동시에 기능 브랜치(`feature/NNN-slug`)를 진행할 때의 규칙. 전체 흐름은 `docs/architecture/diagrams/delivery-pipeline.html`.
 
 ## 브랜치 번호와 CI
 
