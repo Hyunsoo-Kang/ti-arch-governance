@@ -190,25 +190,30 @@ export class AdrWriter {
    * 이 ADR을 대체하는 새 ADR 초안(FR-014·FR-015, research D13): 직전 승인본 내용을 복사하고 대체할 ADR로 지정한다.
    * 근거는 아직 현재 승인 버전인 것만 옮긴다.
    */
-  async supersedeDraft(actor: Subject, code: string): Promise<{ code: string }> {
-    const { artifact } = await this.reader.visible(actor, code)
-    const approved = artifact.approved
-    if (artifact.snapshot.type !== 'ADR' || !approved || artifact.snapshot.lifecycle !== 'active')
-      throw new DomainError('conflict', '승인된 ADR만 대체할 수 있음')
-    const area = await this.loader.areaOf(artifact)
-    const body = parseBody(approved.body)
-    const created = await this.create(actor, { area, title: approved.title, scope: body.scope })
-    // 근거 입력은 원칙 버전 인용과 기준선 항목 인용이다(기준선 버전 인용 자체는 빼고 항목 인용만)
-    const grounds = (await this.references.groundCitations(approved.id)).filter(
-      (g) => g.includes(' #') || g.startsWith('PRN-'),
+  supersedeDraft(actor: Subject, code: string): Promise<{ code: string }> {
+    // 새 ADR 생성과 초안 채우기는 한 트랜잭션 — 근거·대체 검사가 실패하면 빈 ADR이 남고 번호만 소모되던 것
+    return insideArea('ADR', () =>
+      this.db.transaction(async () => {
+        const { artifact } = await this.reader.visible(actor, code)
+        const approved = artifact.approved
+        if (artifact.snapshot.type !== 'ADR' || !approved || artifact.snapshot.lifecycle !== 'active')
+          throw new DomainError('conflict', '승인된 ADR만 대체할 수 있음')
+        const area = await this.loader.areaOf(artifact)
+        const body = parseBody(approved.body)
+        const created = await this.create(actor, { area, title: approved.title, scope: body.scope })
+        // 근거 입력은 원칙 버전 인용과 기준선 항목 인용이다(기준선 버전 인용 자체는 빼고 항목 인용만)
+        const grounds = (await this.references.groundCitations(approved.id)).filter(
+          (g) => g.includes(' #') || g.startsWith('PRN-'),
+        )
+        const { artifact: next } = await this.reader.visible(actor, created.code)
+        await this.saveDraft(actor, created.code, 1, `"${next.latest.lock}"`, {
+          ...copyOf(approved.title, body),
+          grounds: await this.references.currentGrounds(actor, grounds),
+          supersedes: [code],
+        })
+        return { code: created.code }
+      }),
     )
-    const { artifact: next } = await this.reader.visible(actor, created.code)
-    await this.saveDraft(actor, created.code, 1, `"${next.latest.lock}"`, {
-      ...copyOf(approved.title, body),
-      grounds: await this.references.currentGrounds(actor, grounds),
-      supersedes: [code],
-    })
-    return { code: created.code }
   }
 
   async syncDivisions(actor: Subject, code: string): Promise<void> {

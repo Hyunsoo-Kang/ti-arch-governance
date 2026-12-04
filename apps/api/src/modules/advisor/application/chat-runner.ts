@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
+import { Database } from '../../../shared/prisma/transaction.js'
 import type { Prisma } from '../../../generated/prisma/client.js'
 import type { Subject } from '../../../shared/authz/index.js'
 import { AuditRecorder } from '../../audit/index.js'
@@ -75,6 +76,7 @@ export class ChatRunner {
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(SUBJECT_READER) private readonly subjects: SubjectReader,
     @Inject(ClaimSupportJudge) private readonly support: ClaimSupportJudge,
+    @Inject(Database) private readonly db: Database,
   ) {}
 
   stop(turnId: string): void {
@@ -167,16 +169,21 @@ export class ChatRunner {
       fallbackUsed: result.fallbackUsed,
       limitReached: result.limitReached,
     }
-    const finished = await this.store.finishTurn(turn.id, stopped ? 'stopped' : 'completed', {
-      answerText: text,
-      answer: answer as unknown as Prisma.InputJsonObject,
-      technologyFacts: state.facts as unknown as Prisma.InputJsonArray,
-      ...modelMeta,
-      verifiedRate: stats.total > 0 ? stats.verified / stats.total : null,
-      removedCitations: stats.removed,
+    // 답변 저장과 감사는 한 트랜잭션 — 감사가 실패하면 저장도 되돌려 '저장된 답에 오류 표시'가 생기지 않게
+    const finished = await this.db.transaction(async () => {
+      const moved = await this.store.finishTurn(turn.id, stopped ? 'stopped' : 'completed', {
+        answerText: text,
+        answer: answer as unknown as Prisma.InputJsonObject,
+        technologyFacts: state.facts as unknown as Prisma.InputJsonArray,
+        ...modelMeta,
+        verifiedRate: stats.total > 0 ? stats.verified / stats.total : null,
+        removedCitations: stats.removed,
+      })
+      if (moved)
+        await this.record(stopped ? 'chat.stopped' : 'chat.answered', run, { ...modelMeta, citations: stats })
+      return moved
     })
     if (!finished) return
-    await this.record(stopped ? 'chat.stopped' : 'chat.answered', run, { ...modelMeta, citations: stats })
     const saved = await this.store.turn(turn.id)
     if (saved) emit({ type: 'answer', turn: await this.queries.view(actor, saved, true) })
   }
@@ -185,13 +192,15 @@ export class ChatRunner {
     const { turn, draft, emit } = run
     this.logger.warn(`채팅 ${turn.id} 실패: ${failure.kind} ${failure.message}`)
     await draft.settled().catch(() => undefined)
-    const moved = await this.store.finishTurn(turn.id, 'failed', {
-      failure: failure.kind,
-      answerText: draft.text,
-      fallbackUsed: failure.fallbackUsed,
+    await this.db.transaction(async () => {
+      const moved = await this.store.finishTurn(turn.id, 'failed', {
+        failure: failure.kind,
+        answerText: draft.text,
+        fallbackUsed: failure.fallbackUsed,
+      })
+      if (moved)
+        await this.record('chat.failed', run, { failure: failure.kind, fallbackUsed: failure.fallbackUsed })
     })
-    if (moved)
-      await this.record('chat.failed', run, { failure: failure.kind, fallbackUsed: failure.fallbackUsed })
     emit({ type: 'error', failure: failure.kind, message: ERROR_MESSAGE[failure.kind] })
   }
 

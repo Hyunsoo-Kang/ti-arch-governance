@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { inputHash, type HashInput } from './input-hash.js'
-import { canMove, displayId, isStalled, move } from './request.js'
+import { canMove, displayId, isAbandoned, isStalled, move, sourcesOf } from './request.js'
 
 describe('요청 상태 (data-model AiRequest.status·AiRequest.failure)', () => {
   it('허용된 전이만 한다', () => {
@@ -67,5 +67,23 @@ describe('입력 해시 (data-model AiRequest.input_hash)', () => {
       }),
     ).not.toBe(h)
     expect(inputHash({ ...base, requirement: '정산 배치 2' })).not.toBe(h)
+  })
+})
+
+describe('sourcesOf', () => {
+  it('전이표를 뒤집어 출발 상태를 준다(저장소 조건부 갱신이 쓰는 값)', () => {
+    expect(sourcesOf('researching')).toEqual(['queued', 'scoping', 'awaiting_scope'])
+    expect(sourcesOf('canceled')).toEqual(['awaiting_scope'])
+    expect(sourcesOf('completed')).toEqual(['verifying'])
+    expect(sourcesOf('queued')).toEqual([])
+  })
+})
+
+describe('isAbandoned', () => {
+  const now = new Date('2026-12-04T00:00:00Z')
+  it('범위 확인 대기만, 7일이 지나야 만료', () => {
+    expect(isAbandoned('awaiting_scope', new Date('2026-11-26T00:00:00Z'), now)).toBe(true)
+    expect(isAbandoned('awaiting_scope', new Date('2026-11-28T00:00:00Z'), now)).toBe(false)
+    expect(isAbandoned('researching', new Date('2026-11-01T00:00:00Z'), now)).toBe(false)
   })
 })

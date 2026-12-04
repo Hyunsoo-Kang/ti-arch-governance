@@ -103,6 +103,7 @@ export class RequestService {
     }
     // 같은 입력이 아직 진행 중이면(두 번 누름·재시도) 새로 만들지 않고 그 요청을 돌려준다
     if (!options.regenerateOf) {
+      await this.store.expireAbandoned({ requesterId: actor.userId, inputHash: hash }, now)
       const running = await this.store.running(actor.userId, hash)
       if (running) return { id: running, reused: true }
     }
@@ -230,19 +231,19 @@ export class RequestService {
     await this.requireAvailable()
     const scope = await this.resolveScope(actor, input)
     if (!scope.divisionId) throw invalidField('divisionCode', '부문을 골라 주세요')
-    await this.store.setScope(id, {
+    // 범위와 전이는 한 갱신 — 동시에 취소가 이기면 범위도 쓰지 않는다
+    const moved = await this.store.move(id, 'researching', {
       divisionId: scope.divisionId,
       projectId: scope.projectId,
       systemId: scope.systemId,
     })
-    if (!(await this.store.move(id, ['awaiting_scope'], 'researching'))) throw scopeRequired()
+    if (!moved) throw scopeRequired()
     this.start(id)
   }
 
   async cancel(actor: Subject, id: string): Promise<void> {
     await this.access.owned(actor, id)
-    if (!(await this.store.move(id, ['awaiting_scope'], 'canceled', { finishedAt: new Date() })))
-      throw scopeRequired()
+    if (!(await this.store.move(id, 'canceled'))) throw scopeRequired()
   }
 
   /** 다시 생성(FR-004): 같은 입력으로 새 요청. 한도에 포함 */

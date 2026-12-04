@@ -27,7 +27,7 @@ export class DraftCheckStep {
 
   async run({ request, actor, settings, gate, started }: RunContext): Promise<void> {
     if (!request.target) throw new ModelFailure('invalid_output', '점검 대상 없음')
-    if (!(await this.progress.startResearch(request.id, ['queued']))) return
+    if (!(await this.progress.startResearch(request.id))) return
     const target = await this.drafts.target(actor, `${request.target.code}@v${request.target.versionNo}`)
     const { draft, facts } = await this.drafts.material(actor, target)
     const ctx: ToolContext = {
@@ -52,7 +52,7 @@ export class DraftCheckStep {
     if (!parsed.success)
       throw new ModelFailure('invalid_output', '지적 형식이 맞지 않음', result.fallbackUsed)
     const meta = runMeta(result)
-    if (!(await this.store.move(request.id, ['researching'], 'verifying', meta))) return
+    if (!(await this.store.move(request.id, 'verifying', meta))) return
     const seen = await this.store.seen(request.id)
     const count = await this.drafts.save(
       request.id,

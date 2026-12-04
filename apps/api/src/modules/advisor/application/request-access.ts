@@ -2,9 +2,10 @@ import { Inject, Injectable } from '@nestjs/common'
 import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ProjectService } from '../../taxonomy/index.js'
-import { isStalled, type RequestKind } from '../domain/request.js'
+import { isAbandoned, isStalled, type RequestKind } from '../domain/request.js'
 import type { RequestRecord } from '../domain/request-record.js'
 import { RequestStore } from '../infrastructure/request.store.js'
+import { RequestProgress } from './agent/request-progress.js'
 
 const notFound = () => new DomainError('not-found', '요청 없음')
 
@@ -14,6 +15,7 @@ export class RequestAccess {
   constructor(
     @Inject(RequestStore) private readonly store: RequestStore,
     @Inject(ProjectService) private readonly projects: ProjectService,
+    @Inject(RequestProgress) private readonly progress: RequestProgress,
   ) {}
 
   /** 요청자 본인 것만(쓰기 동작). kind를 주면 그 종류만 */
@@ -24,12 +26,17 @@ export class RequestAccess {
     return request
   }
 
-  /** 열람(data-model §4). 멈춘 실행은 여기서 failed(timeout)로 바꾼다(research R3) */
+  /** 열람(data-model §4). 멈춘 실행은 여기서 failed(timeout)로 바꾼다(research R3) — 실패 경로와 같이 감사·알림까지 */
   async visible(actor: Subject, id: string): Promise<RequestRecord> {
     const request = await this.store.get(id)
     if (!request || !this.canView(actor, request)) throw notFound()
-    if (!isStalled(request.status, request.lastProgressAt, new Date())) return request
-    await this.store.fail(id, 'timeout')
+    const now = new Date()
+    if (isAbandoned(request.status, request.lastProgressAt, now)) {
+      await this.store.expireAbandoned({ id }, now)
+      return (await this.store.get(id)) ?? request
+    }
+    if (!isStalled(request.status, request.lastProgressAt, now)) return request
+    await this.progress.timeout(request)
     return (await this.store.get(id)) ?? request
   }
 

@@ -1,4 +1,5 @@
 import { webLinks } from '@tig/rules'
+import { Database } from '../../../shared/prisma/transaction.js'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { canEditAreaDocument, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -26,6 +27,7 @@ export class BaselineReview implements OnModuleInit {
     @Inject(ArtifactKernel) private readonly kernel: ArtifactKernel,
     @Inject(ArtifactReader) private readonly reader: ArtifactReader,
     @Inject(InboxService) private readonly inbox: InboxService,
+    @Inject(Database) private readonly db: Database,
   ) {}
 
   onModuleInit(): void {
@@ -109,10 +111,12 @@ export class BaselineReview implements OnModuleInit {
     if (artifact.snapshot.type !== 'BSL' || !area) throw new DomainError('not-found', '기준선 없음')
     if (!canEditAreaDocument(actor, area, artifact.snapshot.divisionCodes))
       throw new DomainError('forbidden', '기준선 편집 권한 없음')
-    await this.kernel.clearNeedsReview(actor, code, versionNo, reason, 'reason')
-    await this.inbox.completeWorkItems({
-      kind: BASELINE_WORK.sunsetPassed,
-      sourceArtifactId: artifact.snapshot.id,
+    await this.db.transaction(async () => {
+      await this.kernel.clearNeedsReview(actor, code, versionNo, reason, 'reason')
+      await this.inbox.completeWorkItems({
+        kind: BASELINE_WORK.sunsetPassed,
+        sourceArtifactId: artifact.snapshot.id,
+      })
     })
   }
 

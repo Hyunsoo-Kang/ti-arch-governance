@@ -11,10 +11,25 @@ import {
   type RequestFailure,
   type RequestKind,
   type RequestStatus,
+  AWAITING_SCOPE_MS,
   RUNNING_STATUSES,
+  sourcesOf,
 } from '../domain/request.js'
 import type { ToolCallRecord } from '../application/tools/tool-kit.js'
 import { toolCallRow } from './tool-call-row.js'
+
+/** 전이에 함께 싣는 값 — 실행 결과 메타, 확정된 범위, 범위 제안 */
+export interface Transition {
+  provider?: string
+  model?: string
+  fallbackUsed?: boolean
+  limitReached?: boolean
+  divisionId?: string
+  projectId?: string | null
+  systemId?: string | null
+  areas?: ArchitectArea[]
+  proposedScope?: object
+}
 
 const requestSelect = {
   id: true,
@@ -178,49 +193,51 @@ export class RequestStore {
     return row.id
   }
 
-  /** 기대 상태에서만 바꾼다(경합 방지) */
-  async move(
-    id: string,
-    from: readonly RequestStatus[],
-    to: RequestStatus,
-    extra: Prisma.AiRequestUpdateManyMutationInput = {},
-  ): Promise<boolean> {
+  /**
+   * 상태 전이. 출발 상태는 도메인 전이표(sourcesOf)에서 얻어 조건부로 바꾸고(경합 방지), 상태와 짝인 열
+   * (조사 시작 시각·근거 기준 시각, 종료 시각)은 여기서 함께 쓴다. 범위·제안 같은 전이에 딸린 값도 같은 갱신에 싣는다.
+   */
+  async move(id: string, to: Exclude<RequestStatus, 'failed'>, changes: Transition = {}): Promise<boolean> {
+    const now = new Date()
+    const { proposedScope, ...rest } = changes
     const result = await this.db.client.aiRequest.updateMany({
-      where: { id, status: { in: [...from] } },
-      data: { status: to, lastProgressAt: new Date(), ...extra },
+      where: { id, status: { in: sourcesOf(to) } },
+      data: {
+        ...rest,
+        ...(proposedScope === undefined ? {} : { proposedScope }),
+        ...(to === 'researching' ? { groundsAsOf: now, startedAt: now } : {}),
+        ...(to === 'completed' || to === 'canceled' ? { finishedAt: now } : {}),
+        status: to,
+        lastProgressAt: now,
+      },
     })
     return result.count === 1
   }
 
-  async fail(
-    id: string,
-    failure: RequestFailure,
-    extra: Prisma.AiRequestUpdateManyMutationInput = {},
-  ): Promise<boolean> {
+  /** 오래 확인하지 않은 범위 확인 대기를 만료(취소)한다(awaiting_scope → canceled, 전이표의 만료) */
+  async expireAbandoned(where: { id?: string; requesterId?: string; inputHash?: string }, now: Date) {
+    await this.db.client.aiRequest.updateMany({
+      where: {
+        ...where,
+        status: 'awaiting_scope',
+        lastProgressAt: { lt: new Date(now.getTime() - AWAITING_SCOPE_MS) },
+      },
+      data: { status: 'canceled', finishedAt: now, lastProgressAt: now },
+    })
+  }
+
+  async statusOf(id: string): Promise<RequestStatus | null> {
+    const row = await this.db.client.aiRequest.findUnique({ where: { id }, select: { status: true } })
+    return row?.status ?? null
+  }
+
+  async fail(id: string, failure: RequestFailure, extra: { fallbackUsed?: boolean } = {}): Promise<boolean> {
     const now = new Date()
     const result = await this.db.client.aiRequest.updateMany({
       where: { id, status: { in: [...RUNNING_STATUSES] } },
       data: { status: 'failed', failure, finishedAt: now, lastProgressAt: now, ...extra },
     })
     return result.count === 1
-  }
-
-  async setScope(
-    id: string,
-    scope: { divisionId: string; projectId: string | null; systemId: string | null },
-  ): Promise<void> {
-    await this.db.client.aiRequest.update({ where: { id }, data: scope })
-  }
-
-  async propose(id: string, proposed: object): Promise<void> {
-    await this.db.client.aiRequest.update({
-      where: { id },
-      data: { proposedScope: proposed },
-    })
-  }
-
-  async setAreas(id: string, areas: ArchitectArea[]): Promise<void> {
-    await this.db.client.aiRequest.update({ where: { id }, data: { areas } })
   }
 
   async feedback(id: string, rating: FeedbackRating, comment: string | null): Promise<void> {

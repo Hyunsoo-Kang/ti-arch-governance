@@ -42,7 +42,7 @@ export class ResearchStep {
 
   async run(run: RunContext): Promise<void> {
     const { request, actor, settings } = run
-    if (!(await this.progress.startResearch(request.id, ['queued', 'researching']))) return
+    if (!(await this.progress.startResearch(request.id))) return
     const divisionCode = request.division?.code ?? COMMON_DIVISION
     const files = await this.attachments.parts(request.id)
     const result = await this.model.run({
@@ -64,7 +64,7 @@ export class ResearchStep {
     if (!parsed.success)
       throw new ModelFailure('invalid_output', '권고 형식이 맞지 않음', result.fallbackUsed)
     const meta = runMeta(result)
-    if (!(await this.store.move(request.id, ['researching'], 'verifying', meta))) return
+    if (!(await this.store.move(request.id, 'verifying', meta))) return
     const advice = skeletonOf(parsed.data)
     const seen = await this.store.seen(request.id)
     await this.technology.apply(advice, { divisionCode, requirement: request.requirementText, seen })
