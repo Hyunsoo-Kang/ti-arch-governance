@@ -26,12 +26,9 @@ export class DraftCheckStep {
   ) {}
 
   async run({ request, actor, settings, gate, started }: RunContext): Promise<void> {
-    if (!request.targetVersion) throw new ModelFailure('invalid_output', '점검 대상 없음')
+    if (!request.target) throw new ModelFailure('invalid_output', '점검 대상 없음')
     if (!(await this.progress.startResearch(request.id, ['queued']))) return
-    const target = await this.drafts.target(
-      actor,
-      `${request.targetVersion.artifact.code}@v${request.targetVersion.versionNo}`,
-    )
+    const target = await this.drafts.target(actor, `${request.target.code}@v${request.target.versionNo}`)
     const { draft, facts } = await this.drafts.material(actor, target)
     const ctx: ToolContext = {
       actor,

@@ -6,8 +6,12 @@ import type { FeedbackRating } from '../domain/request.js'
 import type { Redactions } from '../domain/redaction.js'
 import type { ToolCallRecord } from '../application/tools/tool-kit.js'
 import { toolCallRow } from './tool-call-row.js'
+import { readList, readTagged } from '../../../shared/json/stored.js'
+import type { ContextChip } from '../application/chat-context.js'
+import type { StoredChatAnswer, TechnologyFact } from '../application/chat-verifier.js'
+import type { TurnRecord } from '../application/turn-record.js'
 
-export const turnSelect = {
+const turnSelect = {
   id: true,
   conversationId: true,
   ownerId: true,
@@ -33,7 +37,18 @@ export const turnSelect = {
   createdAt: true,
 } as const satisfies Prisma.AiChatTurnSelect
 
-export type TurnRow = Prisma.AiChatTurnGetPayload<{ select: typeof turnSelect }>
+type Row = Prisma.AiChatTurnGetPayload<{ select: typeof turnSelect }>
+
+/** DB 행 → 응용 모델. JSON 열은 여기서 한 번 확인한다(답변은 형식 태그까지) */
+function toRecord(row: Row): TurnRecord {
+  return {
+    ...row,
+    redactions: row.redactions as Partial<Redactions>,
+    context: readList<ContextChip>(row.context, '문맥 칩'),
+    answer: row.answer === null ? null : readTagged<StoredChatAnswer>(row.answer, 'chat@1'),
+    technologyFacts: readList<TechnologyFact>(row.technologyFacts, '기술 판정'),
+  }
+}
 
 export interface NewTurn {
   conversationId: string | null
@@ -72,7 +87,7 @@ export class ChatStore {
   }
 
   /** 대화를 만들거나 이어서 질문 행을 만든다. 같은 대화 진행 중 질문은 부분 유일 인덱스가 막는다(P2002) */
-  async createTurn(data: NewTurn): Promise<TurnRow> {
+  async createTurn(data: NewTurn): Promise<TurnRecord> {
     return this.db.transaction(async () => {
       const now = new Date()
       const conversation = data.conversationId
@@ -83,7 +98,7 @@ export class ChatStore {
         : await this.db.client.aiConversation.create({
             data: { ownerId: data.ownerId, title: data.title, turnCount: 1, lastTurnAt: now },
           })
-      return this.db.client.aiChatTurn.create({
+      const row = await this.db.client.aiChatTurn.create({
         data: {
           conversationId: conversation.id,
           ownerId: data.ownerId,
@@ -95,19 +110,22 @@ export class ChatStore {
         },
         select: turnSelect,
       })
+      return toRecord(row)
     })
   }
 
-  turn(id: string): Promise<TurnRow | null> {
-    return this.db.client.aiChatTurn.findUnique({ where: { id }, select: turnSelect })
+  async turn(id: string): Promise<TurnRecord | null> {
+    const row = await this.db.client.aiChatTurn.findUnique({ where: { id }, select: turnSelect })
+    return row ? toRecord(row) : null
   }
 
-  turns(conversationId: string): Promise<TurnRow[]> {
-    return this.db.client.aiChatTurn.findMany({
+  async turns(conversationId: string): Promise<TurnRecord[]> {
+    const rows = await this.db.client.aiChatTurn.findMany({
       where: { conversationId },
       orderBy: { seq: 'asc' },
       select: turnSelect,
     })
+    return rows.map(toRecord)
   }
 
   countSince(ownerId: string, since: Date): Promise<number> {

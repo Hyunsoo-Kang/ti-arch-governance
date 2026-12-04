@@ -10,7 +10,8 @@ import {
 import { emptyRedactions, type Redactions } from '../domain/redaction.js'
 import { displayId } from '../domain/request.js'
 import type { AdviceStore } from '../infrastructure/advice.store.js'
-import type { RequestRow, RequestStore } from '../infrastructure/request.store.js'
+import type { RequestRecord } from '../domain/request-record.js'
+import type { RequestStore } from '../infrastructure/request.store.js'
 import { supportSummary, supportView } from './claim-support.js'
 import { citationBase } from './tools/tool-kit.js'
 
@@ -46,18 +47,17 @@ export interface AdviceView {
   sections: Record<Section, ClaimView[]>
 }
 
-export const storedAdvice = (request: RequestRow): StoredAdvice | null =>
-  request.advice ? (request.advice.body as unknown as StoredAdvice) : null
+export const storedAdvice = (request: RequestRecord): StoredAdvice | null => request.advice?.body ?? null
 
-export const targetRef = (request: RequestRow): string | null =>
-  request.targetVersion ? `${request.targetVersion.artifact.code}@v${request.targetVersion.versionNo}` : null
+export const targetRef = (request: RequestRecord): string | null =>
+  request.target ? `${request.target.code}@v${request.target.versionNo}` : null
 
-export const storedRedactions = (request: RequestRow): Redactions => ({
+export const storedRedactions = (request: RequestRecord): Redactions => ({
   ...emptyRedactions(),
-  ...(request.redactions as Partial<Redactions>),
+  ...request.redactions,
 })
 
-export function requestSummary(request: RequestRow) {
+export function requestSummary(request: RequestRecord) {
   const total = request.advice?.citationTotal ?? 0
   return {
     id: request.id,

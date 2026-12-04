@@ -85,6 +85,41 @@ export class ArtifactReader {
     return row ? { code: row.artifact.code, versionNo: row.versionNo } : null
   }
 
+  /** CODE@vN의 버전 id. 없으면 null */
+  async versionId(code: string, versionNo: number): Promise<string | null> {
+    const row = await this.db.client.artifactVersion.findFirst({
+      where: { versionNo, artifact: { code } },
+      select: { id: true },
+    })
+    return row?.id ?? null
+  }
+
+  /** 산출물 코드별 승인 버전 번호와 수명 상태(인용이 아직 현재 승인본인지 볼 때) */
+  async approvedVersionNos(
+    codes: readonly string[],
+  ): Promise<{ code: string; approvedVersionNo: number | null; lifecycle: string }[]> {
+    return this.db.client.artifact.findMany({
+      where: { code: { in: [...codes] } },
+      select: { code: true, approvedVersionNo: true, lifecycle: true },
+    })
+  }
+
+  /** from 버전이 to 버전을 근거(grounds)로 인용하는가 */
+  async citesGround(
+    from: { code: string; versionNo: number },
+    to: { code: string; versionNo: number },
+  ): Promise<boolean> {
+    const count = await this.db.client.artifactReference.count({
+      where: {
+        relation: 'grounds',
+        toVersionNo: to.versionNo,
+        to: { code: to.code },
+        from: { versionNo: from.versionNo, artifact: { code: from.code } },
+      },
+    })
+    return count > 0
+  }
+
   async codeOf(artifactId: string): Promise<string | null> {
     const row = await this.db.client.artifact.findUnique({
       where: { id: artifactId },

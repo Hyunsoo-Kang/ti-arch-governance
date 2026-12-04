@@ -3,7 +3,8 @@ import type { Subject } from '../../../shared/authz/index.js'
 import { chatHistory, type PastTurn } from '../domain/chat-history.js'
 import { answeredStatus } from '../domain/chat-turn.js'
 import { redact } from '../domain/redaction.js'
-import { ChatStore, type TurnRow } from '../infrastructure/chat.store.js'
+import { ChatStore } from '../infrastructure/chat.store.js'
+import type { TurnRecord } from './turn-record.js'
 import { type ContextChip, ChatContexts } from './chat-context.js'
 import type { StoredChatAnswer } from './chat-verifier.js'
 import type { AgentTool, ChatMessage } from './ports.js'
@@ -15,7 +16,7 @@ const contextBlock = (chip: ContextChip, draft: boolean, body: string) =>
 const answerRefs = (answer: StoredChatAnswer | null): string[] =>
   answer?.blocks.flatMap((b) => b.citations.flatMap((c) => (c.verdict !== 'removed' ? [c.ref] : []))) ?? []
 
-export const turnChips = (turn: TurnRow): ContextChip[] => turn.context as unknown as ContextChip[]
+export const turnChips = (turn: TurnRecord): ContextChip[] => turn.context
 
 /** 모델 입력(contracts/chat-agent.md 순서): 요약 → 최근 문답 → 맥락 + 질문 */
 @Injectable()
@@ -25,7 +26,7 @@ export class ChatMessages {
     @Inject(ChatContexts) private readonly contexts: ChatContexts,
   ) {}
 
-  async build(actor: Subject, turn: TurnRow, tools: readonly AgentTool[]): Promise<ChatMessage[]> {
+  async build(actor: Subject, turn: TurnRecord, tools: readonly AgentTool[]): Promise<ChatMessage[]> {
     const history = await this.history(turn)
     const blocks = await this.contextBlocks(actor, turn, tools)
     const question = block('question', redact(turn.questionText).text)
@@ -35,14 +36,14 @@ export class ChatMessages {
     ]
   }
 
-  private async history(turn: TurnRow): Promise<ChatMessage[]> {
+  private async history(turn: TurnRecord): Promise<ChatMessage[]> {
     const before = (await this.store.turns(turn.conversationId)).filter(
       (t) => t.seq < turn.seq && answeredStatus(t.status),
     )
     const past: PastTurn[] = before.map((t) => ({
       question: redact(t.questionText).text,
       answer: t.answerText,
-      citations: answerRefs(t.answer as StoredChatAnswer | null),
+      citations: answerRefs(t.answer),
     }))
     const history = chatHistory(past)
     const messages: ChatMessage[] = []
@@ -54,7 +55,11 @@ export class ChatMessages {
     return messages
   }
 
-  private async contextBlocks(actor: Subject, turn: TurnRow, tools: readonly AgentTool[]): Promise<string[]> {
+  private async contextBlocks(
+    actor: Subject,
+    turn: TurnRecord,
+    tools: readonly AgentTool[],
+  ): Promise<string[]> {
     const blocks: string[] = []
     for (const chip of turnChips(turn)) {
       const body = await this.contextBody(actor, chip, tools)

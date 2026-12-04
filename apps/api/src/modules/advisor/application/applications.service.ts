@@ -4,12 +4,12 @@ import { areasOf, type ArchitectArea, type Subject } from '../../../shared/authz
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
-import { GetArtifactQuery, parseCitation, parseItemCitation } from '../../artifacts/index.js'
+import { ArtifactReader, GetArtifactQuery, parseCitation, parseItemCitation } from '../../artifacts/index.js'
 import { AdrDrafts, canStartAdr } from '../../decisions/index.js'
 import { allClaims, type StoredAdvice, type StoredClaim } from '../domain/advice.js'
 import { displayId } from '../domain/request.js'
 import { AdviceStore } from '../infrastructure/advice.store.js'
-import type { RequestRow } from '../infrastructure/request.store.js'
+import type { RequestRecord } from '../domain/request-record.js'
 import { RequestAccess } from './request-access.js'
 
 export interface AdrDraftPreview {
@@ -39,6 +39,7 @@ export class ApplicationsService {
     @Inject(GetArtifactQuery) private readonly artifacts: GetArtifactQuery,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
+    @Inject(ArtifactReader) private readonly reader: ArtifactReader,
   ) {}
 
   /** 결정적 미리보기: 고른 주장으로 제목·배경·대안·결정 후보·근거를 채운다. 아무것도 만들지 않는다 */
@@ -152,15 +153,8 @@ export class ApplicationsService {
     const ground = parseItemCitation(input.citation)
     if (!target || !ground) throw new DomainError('validation', '인용 형식 오류')
     await this.artifacts.execute(actor, target.code)
-    const present = await this.db.client.artifactReference.count({
-      where: {
-        relation: 'grounds',
-        toVersionNo: ground.versionNo,
-        to: { code: ground.code },
-        from: { versionNo: target.versionNo, artifact: { code: target.code } },
-      },
-    })
-    if (present === 0)
+    // 산출물 테이블은 산출물 모듈이 읽는다(모듈 경계)
+    if (!(await this.reader.citesGround(target, ground)))
       throw new DomainError('validation', '초안에 그 근거가 없습니다', {
         errors: [{ field: 'target', message: '초안을 먼저 저장해 주세요' }],
       })
@@ -179,8 +173,10 @@ export class ApplicationsService {
   /** 산출물 버전에 남은 AI 출처(FR-019, US5-4) — 그 산출물을 볼 수 있는 사람 */
   async provenance(actor: Subject, code: string, versionNo: number) {
     await this.artifacts.execute(actor, code)
+    const versionId = await this.reader.versionId(code, versionNo)
+    if (!versionId) return []
     const rows = await this.db.client.aiApplication.findMany({
-      where: { targetVersion: { versionNo, artifact: { code } } },
+      where: { targetVersionId: versionId },
       orderBy: { createdAt: 'asc' },
       select: { requestId: true, action: true, citation: true, claimKeys: true, createdAt: true },
     })
@@ -194,41 +190,36 @@ export class ApplicationsService {
     }))
   }
 
-  private async own(actor: Subject, id: string): Promise<{ request: RequestRow; advice: StoredAdvice }> {
+  private async own(actor: Subject, id: string): Promise<{ request: RequestRecord; advice: StoredAdvice }> {
     const request = await this.access.owned(actor, id)
     if (request.kind !== 'advice' || request.status !== 'completed' || !request.advice)
       throw new DomainError('validation', '완료된 권고만 옮길 수 있습니다')
-    return { request, advice: request.advice.body as unknown as StoredAdvice }
+    return { request, advice: request.advice.body }
   }
 
-  private async verifiedCitations(request: RequestRow): Promise<Set<string>> {
+  private async verifiedCitations(request: RequestRecord): Promise<Set<string>> {
     if (request.kind === 'advice' && request.advice)
-      return new Set(allClaims(request.advice.body as unknown as StoredAdvice).flatMap(shown))
+      return new Set(allClaims(request.advice.body).flatMap(shown))
     const findings = await this.results.findings(request.id)
     return new Set(findings.flatMap((f) => (f.suggestedGround ? [f.suggestedGround] : [])))
   }
 
   private async record(
     actor: Subject,
-    request: RequestRow,
+    request: RequestRecord,
     action: 'adr_draft_created' | 'ground_added',
     target: string,
     claimKeys: readonly string[],
     citation: string | null,
   ): Promise<void> {
     const parsed = parseCitation(target)
-    const version = parsed
-      ? await this.db.client.artifactVersion.findFirst({
-          where: { versionNo: parsed.versionNo, artifact: { code: parsed.code } },
-          select: { id: true },
-        })
-      : null
-    if (!version) throw new DomainError('not-found', '대상 버전 없음')
+    const versionId = parsed ? await this.reader.versionId(parsed.code, parsed.versionNo) : null
+    if (!versionId) throw new DomainError('not-found', '대상 버전 없음')
     await this.db.client.aiApplication.create({
       data: {
         requestId: request.id,
         action,
-        targetVersionId: version.id,
+        targetVersionId: versionId,
         claimKeys: [...claimKeys],
         citation,
         actorId: actor.userId,

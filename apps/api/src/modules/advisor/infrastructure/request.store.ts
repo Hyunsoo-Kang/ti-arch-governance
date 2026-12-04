@@ -1,3 +1,6 @@
+import { readTagged } from '../../../shared/json/stored.js'
+import type { StoredAdvice } from '../domain/advice.js'
+import type { RequestRecord } from '../domain/request-record.js'
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea } from '../../../shared/authz/index.js'
 import type { Prisma } from '../../../generated/prisma/client.js'
@@ -13,7 +16,7 @@ import {
 import type { ToolCallRecord } from '../application/tools/tool-kit.js'
 import { toolCallRow } from './tool-call-row.js'
 
-export const requestSelect = {
+const requestSelect = {
   id: true,
   kind: true,
   requesterId: true,
@@ -52,7 +55,26 @@ export const requestSelect = {
   advice: true,
 } as const satisfies Prisma.AiRequestSelect
 
-export type RequestRow = Prisma.AiRequestGetPayload<{ select: typeof requestSelect }>
+type Row = Prisma.AiRequestGetPayload<{ select: typeof requestSelect }>
+
+/** DB 행 → 응용 모델. JSON 열은 여기서 한 번 확인한다(권고 본문은 형식 태그까지) */
+function toRecord(row: Row): RequestRecord {
+  const { targetVersion, advice, redactions, proposedScope, ...rest } = row
+  return {
+    ...rest,
+    redactions: redactions as Partial<Redactions>,
+    proposedScope: proposedScope as Record<string, unknown> | null,
+    target: targetVersion ? { code: targetVersion.artifact.code, versionNo: targetVersion.versionNo } : null,
+    advice: advice
+      ? {
+          body: readTagged<StoredAdvice>(advice.body, 'advice@1'),
+          citationTotal: advice.citationTotal,
+          citationVerified: advice.citationVerified,
+          citationRemoved: advice.citationRemoved,
+        }
+      : null,
+  }
+}
 
 export type ToolPhase = 'scoping' | 'research'
 
@@ -107,13 +129,17 @@ function whereOf(filter: RequestFilter): Prisma.AiRequestWhereInput {
 export class RequestStore {
   constructor(@Inject(Database) private readonly db: Database) {}
 
-  get(id: string): Promise<RequestRow | null> {
-    return this.db.client.aiRequest.findUnique({ where: { id }, select: requestSelect })
+  async get(id: string): Promise<RequestRecord | null> {
+    const row = await this.db.client.aiRequest.findUnique({ where: { id }, select: requestSelect })
+    return row ? toRecord(row) : null
   }
 
-  async page(filter: RequestFilter, page: { skip: number; take: number }): Promise<[number, RequestRow[]]> {
+  async page(
+    filter: RequestFilter,
+    page: { skip: number; take: number },
+  ): Promise<[number, RequestRecord[]]> {
     const where = whereOf(filter)
-    return Promise.all([
+    const [total, rows] = await Promise.all([
       this.db.client.aiRequest.count({ where }),
       this.db.client.aiRequest.findMany({
         where,
@@ -122,6 +148,7 @@ export class RequestStore {
         ...page,
       }),
     ])
+    return [total, rows.map(toRecord)]
   }
 
   countSince(requesterId: string, since: Date): Promise<number> {

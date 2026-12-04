@@ -82,7 +82,7 @@ export class ChatController {
       conversationId: turn.conversationId,
       seq: turn.seq,
       context: turnChips(turn).map(chipView),
-      redactions: turn.redactions as Record<string, number>,
+      redactions: turn.redactions,
     })
     // 응답 흐름이 끝날 때까지 이 요청을 붙잡는다(같은 실행 안에서 흘린다)
     await new Promise<void>((ended) => {

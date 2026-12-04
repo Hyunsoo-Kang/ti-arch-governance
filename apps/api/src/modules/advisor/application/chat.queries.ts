@@ -8,7 +8,8 @@ import { LONG_CONVERSATION } from '../domain/chat-history.js'
 import type { ChatTurnStatus } from '../domain/chat-turn.js'
 import type { FeedbackRating } from '../domain/request.js'
 import { AiSettingsStore } from '../infrastructure/ai-settings.store.js'
-import { ChatStore, type TurnRow } from '../infrastructure/chat.store.js'
+import { ChatStore } from '../infrastructure/chat.store.js'
+import type { TurnRecord } from './turn-record.js'
 import { ArtifactDigests, cachedDigests } from './artifact-digest.js'
 import type { ContextChip } from './chat-context.js'
 import type { StoredChatAnswer, StoredChatBlock, TechnologyFact } from './chat-verifier.js'
@@ -118,7 +119,7 @@ export class ChatQueries {
   }
 
   /** 질문 행 → 화면 모양. owner가 아니면 질문은 가린 글 */
-  async view(actor: Subject, row: TurnRow, owner = row.ownerId === actor.userId): Promise<ChatTurnView> {
+  async view(actor: Subject, row: TurnRecord, owner = row.ownerId === actor.userId): Promise<ChatTurnView> {
     let status = row.status
     let failure: string | null = row.failure
     if (status === 'streaming' && chatTurnStale(row.startedAt, new Date())) {
@@ -135,8 +136,8 @@ export class ChatQueries {
       status,
       failure,
       question: owner ? row.questionText : redact(row.questionText).text,
-      redactions: row.redactions as Record<string, number>,
-      context: row.context as Omit<ContextChip, 'tool'>[],
+      redactions: row.redactions,
+      context: row.context.map(({ tool: _tool, ...chip }) => chip),
       steps: calls.map((c) => ({
         seq: c.seq,
         tool: c.tool,
@@ -148,8 +149,8 @@ export class ChatQueries {
         durationMs: c.durationMs,
       })),
       draftText: status === 'streaming' ? row.answerText : null,
-      answer: row.answer ? await this.visible(actor, row.answer as unknown as StoredChatAnswer) : null,
-      technologyFacts: row.technologyFacts as unknown as TechnologyFact[],
+      answer: row.answer ? await this.visible(actor, row.answer) : null,
+      technologyFacts: row.technologyFacts,
       verifiedRate: row.verifiedRate,
       limitReached: row.limitReached,
       feedback: row.feedback,

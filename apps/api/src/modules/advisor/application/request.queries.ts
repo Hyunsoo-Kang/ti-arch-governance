@@ -1,7 +1,8 @@
+import { readList } from '../../../shared/json/stored.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
-import { GetArtifactQuery, parseItemCitation } from '../../artifacts/index.js'
+import { ArtifactReader, GetArtifactQuery, parseItemCitation } from '../../artifacts/index.js'
 import { canStartAdr } from '../../decisions/index.js'
 import { allClaims, type StoredAdvice } from '../domain/advice.js'
 import { kstDayStart } from '../domain/quota.js'
@@ -12,7 +13,8 @@ import { defaultLayout } from '../domain/surface/default-layout.js'
 import { type FallbackReason, forViewer, surfaceData, surfaceMessages } from '../domain/surface/view.js'
 import { AdviceStore } from '../infrastructure/advice.store.js'
 import { AiSettingsStore } from '../infrastructure/ai-settings.store.js'
-import { type RequestRow, RequestStore } from '../infrastructure/request.store.js'
+import type { RequestRecord } from '../domain/request-record.js'
+import { RequestStore } from '../infrastructure/request.store.js'
 import { AttachmentsService } from './attachments.service.js'
 import { RequestAccess } from './request-access.js'
 import {
@@ -46,6 +48,7 @@ export class RequestQueries {
     @Inject(RequestAccess) private readonly access: RequestAccess,
     @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
     @Inject(GetArtifactQuery) private readonly artifacts: GetArtifactQuery,
+    @Inject(ArtifactReader) private readonly reader: ArtifactReader,
   ) {}
 
   async detail(actor: Subject, id: string) {
@@ -56,7 +59,7 @@ export class RequestQueries {
       ...requestSummary(request),
       failure: request.failure,
       progress: { toolCalls: request.toolCallCount, ...progress },
-      proposedScope: request.proposedScope as Record<string, unknown> | null,
+      proposedScope: request.proposedScope,
       areas: request.areas,
       requirement: request.requirementText,
       redactions: storedRedactions(request),
@@ -107,7 +110,8 @@ export class RequestQueries {
     const detail = await this.artifacts.execute(actor, code)
     if (!detail.versions.some((v) => v.versionNo === versionNo))
       throw new DomainError('not-found', '버전 없음')
-    const last = await this.results.lastCheck(code, versionNo)
+    const versionId = await this.reader.versionId(code, versionNo)
+    const last = versionId ? await this.results.lastCheck(versionId) : null
     return {
       requestId: last?.id ?? null,
       checkedAt: last?.finishedAt?.toISOString() ?? null,
@@ -120,7 +124,7 @@ export class RequestQueries {
     return (await this.store.toolCalls(id)).map(toolCallView)
   }
 
-  private async adviceOf(request: RequestRow, auditor: boolean): Promise<AdviceView | null> {
+  private async adviceOf(request: RequestRecord, auditor: boolean): Promise<AdviceView | null> {
     const advice = storedAdvice(request)
     if (!advice || !request.advice) return null
     return adviceView(advice, request.advice, await this.changedBases(advice), auditor)
@@ -130,7 +134,7 @@ export class RequestQueries {
    * 결과 화면(009 FR-012): 저장된 AI 배치, 없거나 fallback이면 기본 배치. 내용은 지금 조회한 권고(R5)이고
    * 동작 버튼은 보는 사람 권한으로 다시 거른다(FR-013·FR-014).
    */
-  private async surface(actor: Subject, request: RequestRow, advice: AdviceView) {
+  private async surface(actor: Subject, request: RequestRecord, advice: AdviceView) {
     const data = surfaceData(advice, {
       total: advice.citationTotal,
       verified: advice.citationVerified,
@@ -138,7 +142,7 @@ export class RequestQueries {
     })
     const row = await this.results.surface(request.id)
     const reason: FallbackReason | null = row ? (row.fallbackReason ?? null) : 'legacy'
-    const components = row && !reason ? (row.components as unknown as Component[]) : defaultLayout(data)
+    const components = row && !reason ? readList<Component>(row.components, '화면 구성') : defaultLayout(data)
     return surfaceMessages(
       request.id,
       forViewer(components, (a) => this.can(actor, request, a)),
@@ -148,7 +152,7 @@ export class RequestQueries {
   }
 
   /** 결과 화면 동작 권한. 반영 API(applications)가 요청자만 받으므로 모두 요청자 기준 */
-  private can(actor: Subject, request: RequestRow, action: ActionName): boolean {
+  private can(actor: Subject, request: RequestRecord, action: ActionName): boolean {
     if (request.requesterId !== actor.userId) return false
     switch (action) {
       case 'open_adr_draft':
@@ -173,7 +177,7 @@ export class RequestQueries {
         if (parsed) bases.set(parsed.code, parsed.versionNo)
       }
     if (bases.size === 0) return new Set()
-    const rows = await this.results.approvedVersions([...bases.keys()])
+    const rows = await this.reader.approvedVersionNos([...bases.keys()])
     return new Set(
       rows
         .filter((r) => r.lifecycle !== 'active' || r.approvedVersionNo !== bases.get(r.code))

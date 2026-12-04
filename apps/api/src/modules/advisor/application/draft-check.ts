@@ -4,6 +4,7 @@ import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import {
   formatCitation,
+  ArtifactReader,
   GetArtifactQuery,
   GetVersionQuery,
   parseCitation,
@@ -47,6 +48,7 @@ export class DraftCheck {
     @Inject(CitationVerifier) private readonly verifier: CitationVerifier,
     @Inject(Database) private readonly db: Database,
     @Inject(DraftScoring) private readonly scoring: DraftScoring,
+    @Inject(ArtifactReader) private readonly reader: ArtifactReader,
   ) {}
 
   /** 점검 대상 확인: REV·ADR 초안이고 요청자가 고칠 수 있어야 한다(FR-014) */
@@ -64,15 +66,13 @@ export class DraftCheck {
       throw new DomainError('validation', '초안만 점검합니다', {
         errors: [{ field: 'target', message: '작성 중인 초안이 아닙니다' }],
       })
-    const row = await this.db.client.artifactVersion.findFirstOrThrow({
-      where: { versionNo: parsed.versionNo, artifact: { code: parsed.code } },
-      select: { id: true },
-    })
+    const versionId = await this.reader.versionId(parsed.code, parsed.versionNo)
+    if (!versionId) throw new DomainError('not-found', '버전 없음')
     return {
       code: parsed.code,
       versionNo: parsed.versionNo,
       type,
-      versionId: row.id,
+      versionId,
       divisionCodes: detail.divisions.map((d) => d.code),
     }
   }
