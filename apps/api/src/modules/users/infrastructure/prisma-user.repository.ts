@@ -7,7 +7,8 @@ import type {
   UserAdminRepository,
   UserListFilter,
 } from '../application/user-admin.repository.js'
-import { type UserWithView, userViewInclude } from '../application/user-view.js'
+import type { UserRecord } from '../application/user-view.js'
+import { userRecordOf, userViewInclude } from './user-record.js'
 import type { RoleGrant } from '../domain/role-assignment.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -16,7 +17,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export class PrismaUserRepository implements UserAdminRepository {
   constructor(@Inject(Database) private readonly db: Database) {}
 
-  async list(filter: UserListFilter): Promise<{ items: UserWithView[]; total: number }> {
+  async list(filter: UserListFilter): Promise<{ items: UserRecord[]; total: number }> {
     const q = filter.q?.trim()
     const where: Prisma.UserWhereInput = {
       ...(q
@@ -40,12 +41,13 @@ export class PrismaUserRepository implements UserAdminRepository {
       }),
       this.db.client.user.count({ where }),
     ])
-    return { items, total }
+    return { items: items.map(userRecordOf), total }
   }
 
-  find(userId: string): Promise<UserWithView | null> {
-    if (!UUID.test(userId)) return Promise.resolve(null)
-    return this.db.client.user.findUnique({ where: { id: userId }, include: userViewInclude })
+  async find(userId: string): Promise<UserRecord | null> {
+    if (!UUID.test(userId)) return null
+    const row = await this.db.client.user.findUnique({ where: { id: userId }, include: userViewInclude })
+    return row ? userRecordOf(row) : null
   }
 
   async activeAssignments(userId: string): Promise<ActiveAssignment[]> {

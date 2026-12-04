@@ -1,5 +1,4 @@
-import type { Prisma } from '../../../generated/prisma/client.js'
-import type { DivisionCode, Subject } from '../../../shared/authz/index.js'
+import type { ArchitectArea, DivisionCode, Role, Subject } from '../../../shared/authz/index.js'
 
 export interface DivisionView {
   id: string
@@ -36,18 +35,29 @@ export interface UserDetailView extends UserSummaryView {
   roles: RoleAssignmentView[]
 }
 
-export const userViewInclude = {
-  team: { include: { orgUnit: true } },
+/**
+ * 응용 계층이 다루는 사용자(헌장 설계 원칙 6). 저장소가 DB 행을 이 모양으로 바꿔 넘긴다 — 역할은 아직 회수되지 않은
+ * 것만, 부여 순서대로.
+ */
+export interface UserRecord {
+  id: string
+  email: string
+  name: string
+  status: 'active' | 'inactive'
+  jobTitle: string | null
+  phoneLast4: string
+  theme: 'light' | 'dark' | 'system'
+  team: { code: string; name: string; orgUnit: { code: string; name: string } }
   assignments: {
-    where: { revokedAt: null },
-    include: { division: true },
-    orderBy: { grantedAt: 'asc' },
-  },
-} as const satisfies Prisma.UserInclude
+    id: string
+    role: Role
+    architectArea: ArchitectArea | null
+    division: DivisionView | null
+    grantedAt: Date
+  }[]
+}
 
-export type UserWithView = Prisma.UserGetPayload<{ include: typeof userViewInclude }>
-
-export function toUserDetail(user: UserWithView): UserDetailView {
+export function toUserDetail(user: UserRecord): UserDetailView {
   return {
     id: user.id,
     email: user.email,
@@ -71,7 +81,7 @@ export function toUserDetail(user: UserWithView): UserDetailView {
   }
 }
 
-export function subjectOf(user: UserWithView): Subject {
+export function subjectOf(user: UserRecord): Subject {
   return {
     userId: user.id,
     active: user.status === 'active',
