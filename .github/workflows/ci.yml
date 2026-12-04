@@ -56,6 +56,8 @@ jobs:
       - run: pnpm test
       - name: openapi diff
         run: pnpm openapi:check
+      - name: feature branch rules
+        run: node scripts/feature.mjs check
       - name: migration rules
         run: node scripts/check-migrations.mjs
       - name: migration drift

@@ -1,0 +1,68 @@
+# 운영 DB 마이그레이션 반영 — 수동 실행만(Actions → db-migrate → Run workflow). 한 번에 하나만 돈다.
+# 순서: 병합할 브랜치를 origin/main 위로 rebase → CI 초록 → 이 workflow를 그 브랜치에서 status로 확인 → deploy → 곧바로 main에 fast-forward
+# 필요한 Secret: PROD_MIGRATION_DATABASE_URL (마이그레이션 권한 계정의 운영 DB 주소)
+name: db-migrate
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'status = 확인만, deploy = 반영'
+        type: choice
+        options: [status, deploy]
+        default: status
+      confirm:
+        description: 'deploy면 반영할 브랜치 이름을 그대로 적는다(실수 방지)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: db-migrate-production
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      MIGRATION_DATABASE_URL: ${{ secrets.PROD_MIGRATION_DATABASE_URL }}
+    steps:
+      - name: guard
+        if: inputs.mode == 'deploy' && inputs.confirm != github.ref_name
+        run: |
+          echo "deploy는 confirm에 브랜치 이름(${{ github.ref_name }})을 그대로 적어야 합니다"
+          exit 1
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: rebased on main
+        run: |
+          git merge-base --is-ancestor origin/main HEAD || {
+            echo "origin/main 위로 rebase되지 않은 브랜치입니다 — rebase 뒤 다시 실행하세요"; exit 1; }
+      - name: CI passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          conclusion=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --event push --json conclusion --jq '.[0].conclusion')
+          [ "$conclusion" = "success" ] || { echo "이 커밋의 CI가 성공하지 않았습니다($conclusion)"; exit 1; }
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/check-migrations.mjs
+      - name: status (before)
+        working-directory: apps/api
+        run: pnpm prisma migrate status || true
+      - name: deploy
+        if: inputs.mode == 'deploy'
+        working-directory: apps/api
+        run: pnpm prisma migrate deploy
+      - name: drift (after)
+        if: inputs.mode == 'deploy'
+        working-directory: apps/api
+        run: pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema --exit-code

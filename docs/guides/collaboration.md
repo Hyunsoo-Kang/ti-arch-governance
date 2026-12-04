@@ -2,13 +2,18 @@
 
 둘 이상이 동시에 기능 브랜치(`NNN-slug`)를 진행할 때의 규칙. 전체 흐름은 `docs/architecture/diagrams/delivery-pipeline.html`.
 
-## 브랜치와 CI
+## 브랜치 번호와 CI
 
-- 기능 브랜치는 `NNN-slug`(specs 번호와 같게). 시작 전 `git fetch && git rebase origin/main`.
-- **push할 때마다 CI(`ci.yml`)가 돈다**. 형식·타입·린트·단위·OpenAPI·마이그레이션 규칙·drift·통합 검사를 모두 통과해야 다음 단계(다음 specs 번호, PR 리뷰)로 넘어간다.
-- 앞 기능 위에 쌓은 브랜치(예: 021이 020 위)는 앞 것이 main에 들어가면 바로 `git rebase origin/main`.
-- main은 fast-forward로만 병합. 병합 직전 다시 rebase하고 CI 초록을 확인.
-- 저장소가 비공개 무료 플랜이라 GitHub가 병합을 막아 주지 않는다(브랜치 보호 불가). **CI 빨간 브랜치는 병합하지 않는다**는 약속으로 지킨다.
+- 기능 브랜치는 **`feature/NNN-slug`**, 번호는 001, 002, 003… **순서대로**. 새 기능은 항상
+  `pnpm feature:new <slug>`로 시작한다 — origin/main에서 다음 번호 브랜치와 `specs/NNN-slug/`를 만들고 바로 push해 번호를 잡는다.
+- '쓴 번호' = main의 `specs/NNN-*` + origin의 번호 붙은 브랜치. 그래서 브랜치마다 `specs/NNN-slug/`가 있어야 한다(병합 뒤 번호가 남는 자리).
+- CI(`pnpm feature:check`)가 push마다 본다: 이름 모양, 번호 중복(다른 브랜치·main specs), 번호 건너뛰기, specs 폴더.
+  두 사람이 동시에 같은 번호를 잡으면 둘 다 CI에서 걸린다 — 늦게 만든 쪽이 `git branch -m`으로 다음 번호로 바꾸고 specs 폴더도 옮긴다.
+- 021 이하(규칙 도입 전, `NNN-slug` 이름·빈 번호 포함)는 그대로 둔다.
+- 번호는 만드는 순서다. 병합 순서까지 강제하지는 않는다(두 사람이 나란히 진행).
+- **push할 때마다 CI(`ci.yml`)가 돈다**: 브랜치 번호·형식·타입·린트·단위·OpenAPI·마이그레이션 규칙·drift·통합. 초록이어야 다음 단계로.
+- 앞 기능 위에 쌓은 브랜치는 앞 것이 main에 들어가면 바로 `git rebase origin/main`. main은 fast-forward로만 병합.
+- 저장소가 비공개 무료 플랜이라 GitHub가 병합을 막아 주지 않는다(브랜치 보호 불가). **CI 빨간 브랜치는 병합하지 않는다**.
 
 ## Prisma 마이그레이션
 
@@ -28,9 +33,15 @@
 3. 로컬 DB에는 옛 이름으로 적용돼 있으니 정리한다. 로컬 전용이라 `pnpm --filter api prisma migrate reset`(데이터 삭제 후 시드)이 가장 단순하다.
 4. `pnpm migrations:check`와 drift 검사 통과 확인 후 push.
 
-### 운영 DB 반영
+### 운영 DB 반영 — 수동 실행 workflow(`db-migrate`)
 
-- 운영 반영(`migrate deploy`)은 **병합할 그 커밋에서, 한 사람이**, 반영 직후 main에 fast-forward 한다. 반영과 병합 사이에 다른 마이그레이션이 끼지 않게 상대에게 알리고 진행한다.
-- 반영 전: `prisma migrate status`로 운영이 main과 같은 지점인지 확인. 새 제약(CHECK·고유 인덱스)이 있으면 위반 행이 없는지 먼저 조회한다.
-- 반영 후: `prisma migrate diff --from-config-datasource --to-schema prisma/schema`가 빈 결과인지 확인.
+GitHub → Actions → **db-migrate** → Run workflow, 브랜치는 **병합할 그 브랜치**.
+
+1. 브랜치를 `origin/main` 위로 rebase하고 push, CI 초록 확인
+2. `mode=status`로 실행 — 운영이 어디까지 적용됐는지·무엇이 반영될지 확인. 새 제약(CHECK·고유 인덱스)이 있으면 위반 행을 먼저 조회
+3. `mode=deploy`, `confirm`에 브랜치 이름을 그대로 — workflow가 rebase 여부·그 커밋의 CI 성공·마이그레이션 규칙을 확인한 뒤 반영하고 drift가 없는지 본다
+4. 곧바로 main에 fast-forward 병합(→ Vercel 배포). 반영과 병합 사이에 다른 마이그레이션이 끼지 않게 상대에게 알린다
+
+- 한 번에 하나만 돈다(동시 실행 대기). 필요한 Secret: `PROD_MIGRATION_DATABASE_URL`.
+- 운영 DB에 손으로 `migrate deploy`하지 않는다 — 반영 기록이 Actions 실행 이력 한 곳에 남게.
 - 개인 로컬 DB에서 `migrate dev`로 만든 시험용 마이그레이션은 push 전에 하나로 정리한다.
