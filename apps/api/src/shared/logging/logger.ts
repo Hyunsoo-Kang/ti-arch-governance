@@ -29,7 +29,21 @@ export function createRootLogger(
       return ctx ? { traceId: ctx.traceId } : {}
     },
   }
-  return destination ? pino(options, destination) : pino(options)
+  return pino(options, destination ?? splitByLevel(process.stdout, process.stderr))
+}
+
+/**
+ * error·fatal은 stderr로, 나머지는 stdout으로. Vercel 등 로그 수집기는 줄의 JSON level이 아니라 스트림으로
+ * 수준을 정한다 — stdout에만 쓰면 DB 오류로 난 500도 info로 보인다.
+ */
+export function splitByLevel(out: DestinationStream, err: DestinationStream): DestinationStream {
+  return pino.multistream(
+    [
+      { level: 'trace', stream: out },
+      { level: 'error', stream: err },
+    ],
+    { dedupe: true },
+  )
 }
 
 export class PinoNestLogger implements LoggerService {
