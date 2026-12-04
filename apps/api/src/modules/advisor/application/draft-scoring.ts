@@ -1,6 +1,7 @@
 import { readList } from '../../../shared/json/stored.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { ArtifactReader } from '../../artifacts/index.js'
 import { AdrViews, type GroundView, parseAdrBody } from '../../decisions/index.js'
 import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import { JudgeGate } from './judge-gate.js'
@@ -213,6 +214,7 @@ export class DraftScoring {
     @Inject(AdrViews) private readonly adrs: AdrViews,
     @Inject(SUBJECT_READER) private readonly subjects: SubjectReader,
     @Inject(Database) private readonly db: Database,
+    @Inject(ArtifactReader) private readonly reader: ArtifactReader,
   ) {}
 
   /** 점검 요청의 대상이 ADR 초안이면 점수를 매겨 저장한다. 저장했으면 true */
@@ -220,29 +222,21 @@ export class DraftScoring {
     try {
       const request = await this.db.client.aiRequest.findUnique({
         where: { id: requestId },
-        select: {
-          requesterId: true,
-          targetVersion: {
-            select: {
-              id: true,
-              title: true,
-              body: true,
-              artifact: { select: { type: true, divisions: { select: { divisionId: true } } } },
-            },
-          },
-        },
+        select: { requesterId: true, targetVersionId: true },
       })
-      const version = request?.targetVersion
-      if (!request || !version || version.artifact.type !== 'ADR') return false
+      const version = request?.targetVersionId
+        ? await this.reader.versionContent(request.targetVersionId)
+        : null
+      if (!request || !version || version.type !== 'ADR') return false
       const actor = await this.subjects.load(request.requesterId)
       if (!actor?.active) return false
       const body = parseAdrBody(version.body)
-      const grounds = await this.adrs.grounds(version.id)
+      const grounds = await this.adrs.grounds(version.versionId)
       const result = await this.gate.run(actor, 'adrCheck', {
         state: draftState(version.title, body, grounds),
         questions: draftQuestions(grounds.some((g) => g.kind === 'baseline-item')),
         purpose: 'adr_check',
-        divisionIds: version.artifact.divisions.map((d) => d.divisionId),
+        divisionIds: version.divisionIds,
         target: { type: 'ai_request', id: requestId },
       })
       const board = result ? draftBoard(result.answers) : null

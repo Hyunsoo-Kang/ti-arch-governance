@@ -8,6 +8,7 @@ import {
 } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { DivisionDirectory } from '../../users/index.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ProjectService } from './project.service.js'
 import {
@@ -67,6 +68,7 @@ export class SystemService {
     @Inject(Database) private readonly db: Database,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(ProjectService) private readonly projects: ProjectService,
+    @Inject(DivisionDirectory) private readonly divisions: DivisionDirectory,
   ) {}
 
   async search(input: {
@@ -235,12 +237,12 @@ export class SystemService {
   }
 
   private async division(code: DivisionCode): Promise<string> {
-    const row = await this.db.client.division.findUnique({ where: { code } })
-    if (!row)
+    const id = await this.divisions.idOf(code)
+    if (!id)
       throw new DomainError('validation', '부문 오류', {
         errors: [{ field: 'divisionCode', message: '없는 부문입니다' }],
       })
-    return row.id
+    return id
   }
 
   private async requireUnique(keys: readonly string[], exceptId?: string): Promise<void> {

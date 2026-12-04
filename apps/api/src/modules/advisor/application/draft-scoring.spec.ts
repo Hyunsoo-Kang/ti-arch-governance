@@ -50,36 +50,38 @@ describe('ADR 점검 기준표 점수 (011 US3)', () => {
 })
 
 describe('DraftScoring', () => {
-  const request = {
-    requesterId: 'u1',
-    targetVersion: {
-      id: 'v1',
-      title: '배치 서버 OS',
-      body: {
-        scope: { kind: 'divisions', codes: ['FIN'] },
-        context: '배경',
-        drivers: ['비용'],
-        options: [{ no: 1, name: 'Rocky', description: '', pros: [], cons: [] }],
-        decision: { optionNo: 1, rationale: '싸다' },
-        consequences: { positive: [], negative: [], risks: [] },
-        technologyIds: [],
-        systemIds: [],
-        exception: null,
-      },
-      artifact: { type: 'ADR', divisions: [{ divisionId: 'd-fin' }] },
+  const request = { requesterId: 'u1', targetVersionId: 'v1' }
+  const content = {
+    versionId: 'v1',
+    code: 'ADR-0001',
+    versionNo: 1,
+    type: 'ADR',
+    title: '배치 서버 OS',
+    body: {
+      scope: { kind: 'divisions', codes: ['FIN'] },
+      context: '배경',
+      drivers: ['비용'],
+      options: [{ no: 1, name: 'Rocky', description: '', pros: [], cons: [] }],
+      decision: { optionNo: 1, rationale: '싸다' },
+      consequences: { positive: [], negative: [], risks: [] },
+      technologyIds: [],
+      systemIds: [],
+      exception: null,
     },
+    divisionIds: ['d-fin'],
   }
-  function setup(result: JudgeResult | null, row = request) {
+  function setup(result: JudgeResult | null, version = content) {
     const create = vi.fn<(args: { data: Record<string, unknown> }) => Promise<void>>()
     const run = vi.fn().mockResolvedValue(result)
     const db = {
-      client: { aiRequest: { findUnique: vi.fn().mockResolvedValue(row) }, aiDraftScore: { create } },
+      client: { aiRequest: { findUnique: vi.fn().mockResolvedValue(request) }, aiDraftScore: { create } },
     }
     const scoring = new DraftScoring(
       { run } as never,
       { grounds: vi.fn().mockResolvedValue([]) } as never,
       { load: vi.fn().mockResolvedValue({ userId: 'u1', active: true }) },
       db as never,
+      { versionContent: vi.fn().mockResolvedValue(version) } as never,
     )
     return { scoring, run, create }
   }
@@ -109,10 +111,7 @@ describe('DraftScoring', () => {
   })
 
   it('ADR이 아닌 대상은 판정하지 않는다', async () => {
-    const { scoring, run } = setup(null, {
-      ...request,
-      targetVersion: { ...request.targetVersion, artifact: { type: 'REV', divisions: [] } },
-    })
+    const { scoring, run } = setup(null, { ...content, type: 'REV', divisionIds: [] })
     expect(await scoring.score('r1')).toBe(false)
     expect(run).not.toHaveBeenCalled()
   })

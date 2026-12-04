@@ -4,7 +4,12 @@ export {
   type CreateArtifactInput,
   NEEDS_REVIEW,
 } from './application/artifact-kernel.service.js'
-export { ArtifactReader, type ReferenceRecord, userRef } from './application/artifact-reader.js'
+export {
+  ArtifactReader,
+  type ReferenceRecord,
+  userRef,
+  type VersionContent,
+} from './application/artifact-reader.js'
 export { CommentsService } from './application/comments.service.js'
 export {
   COMMENT_POLICIES,

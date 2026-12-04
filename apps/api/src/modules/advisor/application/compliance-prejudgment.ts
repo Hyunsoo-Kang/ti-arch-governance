@@ -5,6 +5,7 @@ import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { ArtifactReader } from '../../artifacts/index.js'
 import { AssessmentViews, JUDGMENTS, type Judgment } from '../../compliance/index.js'
+import { DivisionDirectory } from '../../users/index.js'
 import { JudgeGate } from './judge-gate.js'
 import type { JudgeAnswer, JudgeQuestion } from './judge.js'
 
@@ -137,6 +138,7 @@ export class CompliancePrejudgment {
     @Inject(JudgeGate) private readonly gate: JudgeGate,
     @Inject(Database) private readonly db: Database,
     @Inject(ArtifactReader) private readonly reader: ArtifactReader,
+    @Inject(DivisionDirectory) private readonly divisions: DivisionDirectory,
   ) {}
 
   /** 판정 화면을 여는 사람: 결과만 보는 사람(영업)·못 보는 사람은 404 */
@@ -161,10 +163,7 @@ export class CompliancePrejudgment {
       throw new DomainError('validation', '자가 점검 답변이 없습니다', {
         errors: [{ field: 'items', message: '판정할 자가 점검 답변이 없습니다' }],
       })
-    const division = await this.db.client.division.findUnique({
-      where: { code: detail.system.division },
-      select: { id: true },
-    })
+    const divisionId = await this.divisions.idOf(detail.system.division)
     const versionId = await this.versionId(code, versionNo)
     const results = await Promise.all(
       chunks(answered, ITEMS_PER_REQUEST).map(async (group) => {
@@ -175,7 +174,7 @@ export class CompliancePrejudgment {
           },
           questions: Object.assign({}, ...group.map(itemQuestions)) as Record<string, JudgeQuestion>,
           purpose: 'compliance',
-          divisionIds: division ? [division.id] : [],
+          divisionIds: divisionId ? [divisionId] : [],
           target: { type: 'cmp_version', id: versionId },
         })
         return result ? { model: result.model, suggestions: suggestionsOf(group, result.answers) } : null

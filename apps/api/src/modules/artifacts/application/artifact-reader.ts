@@ -86,6 +86,33 @@ export class ArtifactReader {
     return row ? { code: row.artifact.code, versionNo: row.versionNo } : null
   }
 
+  /**
+   * 버전 id로 그 버전의 내용과 산출물 종류·부문을 읽는다(권한과 무관, 시스템 판정용: AI 초안 점수 등).
+   * 다른 모듈이 artifact_version·artifact 표를 include로 직접 읽지 않게 한다.
+   */
+  async versionContent(versionId: string): Promise<VersionContent | null> {
+    const row = await this.db.client.artifactVersion.findUnique({
+      where: { id: versionId },
+      select: {
+        id: true,
+        versionNo: true,
+        title: true,
+        body: true,
+        artifact: { select: { code: true, type: true, divisions: { select: { divisionId: true } } } },
+      },
+    })
+    if (!row) return null
+    return {
+      versionId: row.id,
+      code: row.artifact.code,
+      versionNo: row.versionNo,
+      type: row.artifact.type,
+      title: row.title,
+      body: row.body,
+      divisionIds: row.artifact.divisions.map((d) => d.divisionId),
+    }
+  }
+
   /** CODE@vN의 버전 id. 없으면 null */
   async versionId(code: string, versionNo: number): Promise<string | null> {
     const row = await this.db.client.artifactVersion.findFirst({
@@ -181,6 +208,17 @@ export class ArtifactReader {
     })
     return rows.map((row) => ({ id: row.id, code: row.code as DivisionCode, name: row.name }))
   }
+}
+
+/** 버전 하나의 내용(본문은 영역 모듈이 자기 형식으로 읽는다) */
+export interface VersionContent {
+  versionId: string
+  code: string
+  versionNo: number
+  type: ArtifactType
+  title: string
+  body: unknown
+  divisionIds: string[]
 }
 
 /** 커널 참조 한 줄(artifact_reference + 대상 산출물의 지금 상태) */
