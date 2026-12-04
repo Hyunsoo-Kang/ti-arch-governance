@@ -59,11 +59,10 @@ export class SurfaceStatsDto {
   @ApiProperty({ type: Number, nullable: true }) rate: number | null
 }
 
-/** 007 ClaimDto + 구역. 순환 import를 피하려고 스키마 참조로만 잇는다 */
+/** 007 ClaimDto + 구역. 순환 import를 피하려고 스키마 참조로만 잇는다(나머지 필드는 ClaimDto 스키마가 정한다) */
 export interface SurfaceClaim {
   key: string
   section: string
-  [field: string]: unknown
 }
 
 export class AdviceSurfaceDataDto {

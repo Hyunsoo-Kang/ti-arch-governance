@@ -1,5 +1,6 @@
 import type { ArchitectArea } from '../../../shared/authz/index.js'
 import type { StoredAdvice } from './advice.js'
+import type { ProposedScope } from './proposed-scope.js'
 import type { Redactions } from './redaction.js'
 import type { FeedbackRating, RequestFailure, RequestKind, RequestStatus } from './request.js'
 
@@ -19,7 +20,7 @@ export interface RequestRecord {
   projectId: string | null
   systemId: string | null
   areas: ArchitectArea[]
-  proposedScope: Record<string, unknown> | null
+  proposedScope: ProposedScope | null
   targetVersionId: string | null
   inputHash: string
   regenerateOfId: string | null

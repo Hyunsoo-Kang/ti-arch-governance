@@ -1,5 +1,6 @@
 import { readTagged } from '../../../shared/json/stored.js'
 import type { StoredAdvice } from '../domain/advice.js'
+import { type ProposedScope, readProposedScope } from '../domain/proposed-scope.js'
 import type { RequestRecord } from '../domain/request-record.js'
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea } from '../../../shared/authz/index.js'
@@ -28,7 +29,7 @@ export interface Transition {
   projectId?: string | null
   systemId?: string | null
   areas?: ArchitectArea[]
-  proposedScope?: object
+  proposedScope?: ProposedScope
 }
 
 const requestSelect = {
@@ -78,7 +79,7 @@ function toRecord(row: Row): RequestRecord {
   return {
     ...rest,
     redactions: redactions as Partial<Redactions>,
-    proposedScope: proposedScope as Record<string, unknown> | null,
+    proposedScope: readProposedScope(proposedScope),
     target: targetVersion ? { code: targetVersion.artifact.code, versionNo: targetVersion.versionNo } : null,
     advice: advice
       ? {
