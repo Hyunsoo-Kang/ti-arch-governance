@@ -21,98 +21,44 @@ type Path = { code: string; versionNo: number }
 type Decide = Schemas['DecideDto']
 type Deprecation = { reason: string; replacementCode?: string; reviewerIds?: string[] }
 
+/** 세 영역의 검토 엔드포인트는 경로 접두어만 다르다: 영역을 경로에 넣어 한 번만 적는다(타입은 세 경로의 합) */
+const versionPath = <S extends string>(
+  area: ReviewArea,
+  suffix: S,
+): `/api/v1/${ReviewArea}/{code}/versions/{versionNo}${S}` =>
+  `/api/v1/${area}/{code}/versions/{versionNo}${suffix}`
+const documentPath = <S extends string>(area: ReviewArea, suffix: S): `/api/v1/${ReviewArea}/{code}${S}` =>
+  `/api/v1/${area}/{code}${suffix}`
+
 /** 요청·응답 모양은 세 영역이 같다(ADR은 검토 요청에 예외 사유가 더해짐) */
 export const reviewApi = {
   candidates: (area: ReviewArea, path: Path) =>
-    unwrap(
-      area === 'adrs'
-        ? api.GET('/api/v1/adrs/{code}/versions/{versionNo}/reviewer-candidates', { params: { path } })
-        : area === 'baselines'
-          ? api.GET('/api/v1/baselines/{code}/versions/{versionNo}/reviewer-candidates', { params: { path } })
-          : api.GET('/api/v1/principles/{code}/versions/{versionNo}/reviewer-candidates', {
-              params: { path },
-            }),
-    ),
+    unwrap(api.GET(versionPath(area, '/reviewer-candidates'), { params: { path } })),
   request: (area: ReviewArea, path: Path, reviewerIds: string[], exceptionReason?: string) =>
     unwrap<ReviewableVersion>(
-      area === 'adrs'
-        ? api.POST('/api/v1/adrs/{code}/versions/{versionNo}/review-request', {
-            params: { path },
-            body: { reviewerIds, ...(exceptionReason ? { exceptionReason } : {}) },
-          })
-        : area === 'baselines'
-          ? api.POST('/api/v1/baselines/{code}/versions/{versionNo}/review-request', {
-              params: { path },
-              body: { reviewerIds },
-            })
-          : api.POST('/api/v1/principles/{code}/versions/{versionNo}/review-request', {
-              params: { path },
-              body: { reviewerIds },
-            }),
+      api.POST(versionPath(area, '/review-request'), {
+        params: { path },
+        body: { reviewerIds, ...(area === 'adrs' && exceptionReason ? { exceptionReason } : {}) },
+      }),
     ),
   addReviewers: (area: ReviewArea, path: Path, userIds: string[]) =>
     unwrap<ReviewableVersion>(
-      area === 'adrs'
-        ? api.POST('/api/v1/adrs/{code}/versions/{versionNo}/review-request/reviewers', {
-            params: { path },
-            body: { userIds },
-          })
-        : area === 'baselines'
-          ? api.POST('/api/v1/baselines/{code}/versions/{versionNo}/review-request/reviewers', {
-              params: { path },
-              body: { userIds },
-            })
-          : api.POST('/api/v1/principles/{code}/versions/{versionNo}/review-request/reviewers', {
-              params: { path },
-              body: { userIds },
-            }),
+      api.POST(versionPath(area, '/review-request/reviewers'), { params: { path }, body: { userIds } }),
     ),
   removeReviewer: (area: ReviewArea, path: Path, userId: string) =>
     unwrap<ReviewableVersion>(
-      area === 'adrs'
-        ? api.DELETE('/api/v1/adrs/{code}/versions/{versionNo}/review-request/reviewers/{userId}', {
-            params: { path: { ...path, userId } },
-          })
-        : area === 'baselines'
-          ? api.DELETE('/api/v1/baselines/{code}/versions/{versionNo}/review-request/reviewers/{userId}', {
-              params: { path: { ...path, userId } },
-            })
-          : api.DELETE('/api/v1/principles/{code}/versions/{versionNo}/review-request/reviewers/{userId}', {
-              params: { path: { ...path, userId } },
-            }),
+      api.DELETE(versionPath(area, '/review-request/reviewers/{userId}'), {
+        params: { path: { ...path, userId } },
+      }),
     ),
   withdraw: (area: ReviewArea, path: Path) =>
-    unwrap(
-      area === 'adrs'
-        ? api.DELETE('/api/v1/adrs/{code}/versions/{versionNo}/review-request', { params: { path } })
-        : area === 'baselines'
-          ? api.DELETE('/api/v1/baselines/{code}/versions/{versionNo}/review-request', { params: { path } })
-          : api.DELETE('/api/v1/principles/{code}/versions/{versionNo}/review-request', { params: { path } }),
-    ),
+    unwrap(api.DELETE(versionPath(area, '/review-request'), { params: { path } })),
   decide: (area: ReviewArea, path: Path, body: Decide) =>
-    unwrap<ReviewableVersion>(
-      area === 'adrs'
-        ? api.POST('/api/v1/adrs/{code}/versions/{versionNo}/decisions', { params: { path }, body })
-        : area === 'baselines'
-          ? api.POST('/api/v1/baselines/{code}/versions/{versionNo}/decisions', { params: { path }, body })
-          : api.POST('/api/v1/principles/{code}/versions/{versionNo}/decisions', { params: { path }, body }),
-    ),
+    unwrap<ReviewableVersion>(api.POST(versionPath(area, '/decisions'), { params: { path }, body })),
   revise: (area: ReviewArea, code: string) =>
-    unwrap<{ versionNo: number }>(
-      area === 'adrs'
-        ? api.POST('/api/v1/adrs/{code}/revisions', { params: { path: { code } } })
-        : area === 'baselines'
-          ? api.POST('/api/v1/baselines/{code}/revisions', { params: { path: { code } } })
-          : api.POST('/api/v1/principles/{code}/revisions', { params: { path: { code } } }),
-    ),
+    unwrap<{ versionNo: number }>(api.POST(documentPath(area, '/revisions'), { params: { path: { code } } })),
   deprecate: (area: ReviewArea, code: string, body: Deprecation) =>
-    unwrap(
-      area === 'adrs'
-        ? api.POST('/api/v1/adrs/{code}/deprecation-request', { params: { path: { code } }, body })
-        : area === 'baselines'
-          ? api.POST('/api/v1/baselines/{code}/deprecation-request', { params: { path: { code } }, body })
-          : api.POST('/api/v1/principles/{code}/deprecation-request', { params: { path: { code } }, body }),
-    ),
+    unwrap(api.POST(documentPath(area, '/deprecation-request'), { params: { path: { code } }, body })),
   /** 재검토 완료(의견 10자 이상) */
   clearNeedsReview: (area: NeedsReviewArea, path: Path, reason: string) =>
     unwrap(

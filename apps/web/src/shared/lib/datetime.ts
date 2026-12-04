@@ -1,3 +1,5 @@
+import { daysBetween } from '@tig/rules'
+
 const KST = 'Asia/Seoul'
 const KST_OFFSET_MS = 9 * 3_600_000
 const DAY_MS = 86_400_000
@@ -54,7 +56,7 @@ export function kstToday(now: Date = new Date()): string {
 
 /** KST 오늘부터 `date`(YYYY-MM-DD)까지 남은 날 */
 export function daysFromKstToday(date: string): number {
-  return Math.round((Date.parse(date) - Date.parse(kstToday())) / DAY_MS)
+  return daysBetween(kstToday(), date)
 }
 
 /** KST 달력 날짜 번호(자정 기준으로 하루가 바뀐다) */

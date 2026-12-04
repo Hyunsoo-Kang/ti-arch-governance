@@ -1,0 +1,19 @@
+{
+  "name": "@tig/rules",
+  "private": true,
+  "type": "module",
+  "description": "API와 웹이 함께 지키는 입력 한도·날짜 규칙(한 곳에서만 바꾼다)",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -56,7 +57,7 @@ export class RevReview implements OnModuleInit {
         approved: REV_APPROVED,
         stageTurn: REV_STAGE_TURN,
       },
-      link: (code) => `/reviews/${code}`,
+      link: (code) => webLinks.artifact('REV', code),
       scopeOf: (body) => [parseBody(body).division],
       // 리뷰는 커널 영역이 없다. 편집은 시스템 부문 수행팀·아키텍트(작성자·담당자는 리뷰 모듈이 읽기에서 거름)
       canEdit: (actor, _area, divisions) =>
@@ -139,11 +140,7 @@ export class RevReview implements OnModuleInit {
     if (artifact.snapshot.type !== 'REV' || !division) throw new DomainError('not-found', '리뷰 없음')
     if (!isDivisionArchitect(actor, division))
       throw new DomainError('forbidden', '부문 아키텍트만 재검토를 완료할 수 있음')
-    if (comment.trim().length < 10)
-      throw new DomainError('validation', '의견이 너무 짧음', {
-        errors: [{ field: 'comment', message: '의견을 10자 이상 적어 주세요' }],
-      })
-    await this.kernel.clearNeedsReview(actor, code, versionNo, comment.trim())
+    await this.kernel.clearNeedsReview(actor, code, versionNo, comment, 'comment')
   }
 
   async reviewOf(code: string) {

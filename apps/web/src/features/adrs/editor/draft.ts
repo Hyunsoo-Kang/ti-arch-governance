@@ -1,3 +1,9 @@
+import {
+  TITLE_MAX,
+  DOCUMENT_TEXT_MAX as CONTEXT_MAX,
+  DOCUMENT_TEXT_MAX as RATIONALE_MAX,
+  TECHNOLOGIES_MAX,
+} from '@tig/rules'
 import type { Schemas } from '@tig/api-client'
 import type { Scope, ScopeCode } from '@/shared/review/scope-picker'
 import type { SystemRef } from '@/shared/ui/system-combobox'
@@ -5,10 +11,6 @@ import { type DraftOption, newOptionKey } from '../options-editor'
 
 export type Version = Schemas['AdrVersionDto']
 
-export const TITLE_MAX = 120
-export const CONTEXT_MAX = 10_000
-export const RATIONALE_MAX = 10_000
-export const TECHNOLOGIES_MAX = 30
 export const CONSEQUENCE_KEYS = ['positive', 'negative', 'risks'] as const
 
 export interface Draft {
@@ -105,3 +107,5 @@ export function newOptionNumbers(sent: Draft, saved: Version): Map<string, numbe
   if (fresh.length === 0 || fresh.length !== keys.length) return new Map()
   return new Map(keys.map((key, i) => [key, fresh[i] ?? 0]))
 }
+
+export { TITLE_MAX, CONTEXT_MAX, RATIONALE_MAX, TECHNOLOGIES_MAX }

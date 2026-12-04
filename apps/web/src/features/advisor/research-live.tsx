@@ -69,11 +69,8 @@ export function ResearchLive({ request }: { request: AiRequest }) {
 
   const steps = useMemo<AgentStep[]>(() => {
     const done: AgentStep[] = calls.map((c) => {
-      const label = stepLabel(c.tool, c.args, text.step)
-      const args = c.args as Record<string, unknown>
-      const find = [args['query'], args['divisionCode']].find(
-        (v): v is string => typeof v === 'string' && v.trim() !== '',
-      )
+      const label = stepLabel(c.tool, c.input, text.step)
+      const find = c.input.query ?? c.input.divisionCode
       return {
         id: String(c.seq),
         label:

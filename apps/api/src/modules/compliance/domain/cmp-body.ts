@@ -1,3 +1,13 @@
+import {
+  TITLE_MAX,
+  REASON_MAX as NOTE_MAX,
+  EVIDENCE_LINKS_MAX as LINKS_MAX,
+  EVIDENCE_CITATIONS_MAX as CITATIONS_MAX,
+  REMOVE_REASON_MIN,
+  REMOVE_REASON_MAX,
+  REASON_MIN as OWN_REASON_MIN,
+  REASON_MAX as OWN_REASON_MAX,
+} from '@tig/rules'
 import { z } from 'zod'
 import { DIVISION_CODES } from '../../../shared/authz/index.js'
 import { invalidField } from '../../../shared/errors/domain-error.js'
@@ -6,18 +16,10 @@ import { ISO_DAY } from '../../../shared/time/date.js'
 /** 평가 버전 본문(data-model cmp@1, research C2) */
 export const CMP_SCHEMA = 'cmp@1'
 /** 커널 title(data-model "제목 ≤120") */
-export const TITLE_MAX = 120
 /** data-model cmp@1.technologies */
 export const TECHNOLOGIES_MAX = 60
-const NOTE_MAX = 2_000
-const LINKS_MAX = 5
-const CITATIONS_MAX = 5
 const LINK_NAME_MAX = 80
 const URL_MAX = 500
-const REMOVE_REASON_MIN = 5
-const REMOVE_REASON_MAX = 500
-export const OWN_REASON_MIN = 10
-const OWN_REASON_MAX = 2_000
 
 /** 산출물 버전 인용 문자열(`CODE@vN`, 기준선 항목은 `CODE@vN #n`) */
 const VERSION_CITATION = /^(PRN|BSL|ADR|REV|CMP)(-(AA|TA|DA))?-\d{4,}@v\d+$/
@@ -225,3 +227,5 @@ export function citationRefText(c: CitationRef): string {
   if (c.target === 'finding') return `${base} F-${c.no}`
   return base
 }
+
+export { TITLE_MAX, OWN_REASON_MIN }

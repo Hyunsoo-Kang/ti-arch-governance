@@ -173,10 +173,13 @@ export class VerifySignupHandler {
         { channel: 'sms', code: input.smsCode },
       ],
       challenge: meta.challenge,
+      consume: false,
     })
     const phone = smsPayload.parse(codes.find((c) => c.channel === 'sms')?.signupPayload)
     const jobTitle = input.jobTitle?.trim() ? input.jobTitle.trim() : null
+    // 코드 소진과 계정·세션 생성을 한 트랜잭션에: 가입이 실패하면 코드도 소진되지 않아 그대로 다시 시도할 수 있다
     return this.db.transaction(async () => {
+      await this.verifier.consume({ email, purpose: 'signup' }, codes)
       if (await this.accounts.findByEmail(email)) throw new DomainError('already-registered', '이미 가입')
       const user = await this.accounts.register(
         {

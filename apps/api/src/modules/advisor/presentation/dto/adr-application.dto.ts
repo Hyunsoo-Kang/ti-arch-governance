@@ -1,3 +1,4 @@
+import { TITLE_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
@@ -19,13 +20,13 @@ import { ARCHITECT_AREAS, type ArchitectArea } from '../../../../shared/authz/in
 import { PROJECT_KEY } from '../../../../shared/http/project-key.js'
 
 export class AdrPreviewOptionDto {
-  @ApiProperty({ maxLength: 120 }) @IsString() @Length(1, 120) name: string
+  @ApiProperty({ maxLength: TITLE_MAX }) @IsString() @Length(1, 120) name: string
   @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(10) @IsString({ each: true }) pros: string[]
   @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(10) @IsString({ each: true }) cons: string[]
 }
 
 export class AdrDraftPreviewDto {
-  @ApiProperty({ maxLength: 120 }) @IsString() @Length(1, 120) title: string
+  @ApiProperty({ maxLength: TITLE_MAX }) @IsString() @Length(1, 120) title: string
   @ApiProperty({ enum: ARCHITECT_AREAS }) @IsIn(ARCHITECT_AREAS) area: ArchitectArea
   @ApiProperty({ type: [String] })
   @IsArray()

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { Prisma } from '../../../generated/prisma/client.js'
+import { isUniqueViolation } from '../../../shared/prisma/errors.js'
 import { requireAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
@@ -110,7 +110,7 @@ export class TaxonomyService {
         })
         return termView(term)
       } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
+        if (isUniqueViolation(error))
           throw new DomainError('validation', '이미 있는 코드', {
             errors: [{ field: 'code', message: '이미 있는 코드입니다' }],
           })

@@ -1,8 +1,8 @@
+import { SYSTEM_NAME_MAX } from '@tig/rules'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { checkAliases, checkMerge, normalizeTechName } from './technology.js'
 
 /** data-model System.name */
-export const SYSTEM_NAME_MAX = 80
 
 /** 같은 시스템 판정용 값(기술 이름과 같은 규칙: 소문자, 공백·하이픈·점 제거). data-model System.normalizedName */
 export const normalizeSystemName = normalizeTechName
@@ -22,3 +22,5 @@ export const checkSystemAliases = checkAliases
 
 /** data-model System.mergedIntoId: 자기 자신·이미 병합된 시스템은 병합할 수 없다(체인 없음) */
 export const checkSystemMerge = checkMerge
+
+export { SYSTEM_NAME_MAX }

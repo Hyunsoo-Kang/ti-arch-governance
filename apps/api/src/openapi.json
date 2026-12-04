@@ -19973,7 +19973,7 @@
             }
           },
           "meets": {
-            "description": "이 후보가 채우는 검토자 요건 라벨(ADR 기준선 예외 등)",
+            "description": "이 후보가 채우는 검토자 요건 키(ADR 기준선 예외: 기준선 코드)",
             "type": "array",
             "items": {
               "type": "string"
@@ -22079,6 +22079,11 @@
           "requirement": {
             "type": "string",
             "example": "TA · 금융 아키텍트"
+          },
+          "requirementKey": {
+            "type": "string",
+            "example": "BSL-TA-0003",
+            "description": "검토자 요건 키. 후보의 meets와 같은 값으로 맞춘다"
           }
         },
         "required": [
@@ -22087,7 +22092,8 @@
           "level",
           "versionLabel",
           "division",
-          "requirement"
+          "requirement",
+          "requirementKey"
         ]
       },
       "AdrProblemDto": {
@@ -30743,6 +30749,56 @@
           "rating"
         ]
       },
+      "ToolInputDto": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "citation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "divisionCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "projectCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "system": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "시스템 이름, 없으면 id"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "query",
+          "citation",
+          "divisionCode",
+          "projectCode",
+          "system",
+          "names"
+        ]
+      },
       "ToolCallDto": {
         "type": "object",
         "properties": {
@@ -30760,7 +30816,16 @@
             "type": "string"
           },
           "args": {
-            "type": "object"
+            "type": "object",
+            "description": "모델이 만든 원본 인자(감사 표시용, 모양 보장 없음)"
+          },
+          "input": {
+            "description": "화면이 쓰는 도구 입력(서버가 읽어 정리)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ToolInputDto"
+              }
+            ]
           },
           "returnedCitations": {
             "type": "array",
@@ -30789,6 +30854,7 @@
           "phase",
           "tool",
           "args",
+          "input",
           "returnedCitations",
           "excludedByPolicy",
           "truncated",
@@ -31217,7 +31283,15 @@
           },
           "args": {
             "type": "object",
-            "description": "도구 입력(화면이 단계 이름을 만든다)"
+            "description": "모델이 만든 원본 인자(감사 표시용, 모양 보장 없음)"
+          },
+          "input": {
+            "description": "화면이 단계 이름을 만드는 도구 입력",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ToolInputDto"
+              }
+            ]
           },
           "status": {
             "type": "string",
@@ -31251,6 +31325,7 @@
           "seq",
           "tool",
           "args",
+          "input",
           "status",
           "resultCount",
           "citations",

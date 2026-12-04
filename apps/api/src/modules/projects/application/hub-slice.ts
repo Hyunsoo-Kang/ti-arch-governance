@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import type { ProjectView } from '../../taxonomy/index.js'
 import { periodProgress, type PeriodProgress } from '../domain/dates.js'
 import { type GateProgress, gateProgress, nextGate } from '../domain/gate-progress.js'
@@ -93,7 +94,7 @@ export function summaryOf(slice: Slice, today: string): ProjectSummaryView {
 
 function decisionEvents(slice: Slice): ActivityView[] {
   return slice.data.adrs.flatMap((a) => {
-    const base = { code: a.code, title: a.title, href: `/adrs/${a.code}` }
+    const base = { code: a.code, title: a.title, href: webLinks.artifact('ADR', a.code) }
     const created: ActivityView = { ...base, at: a.createdAt, kind: 'adr_created' }
     return a.approvedAt ? [created, { ...base, at: a.approvedAt, kind: 'adr_approved' }] : [created]
   })
@@ -101,7 +102,7 @@ function decisionEvents(slice: Slice): ActivityView[] {
 
 function reviewEvents(slice: Slice): ActivityView[] {
   return slice.reviews.flatMap((r) => {
-    const base = { code: r.code, title: r.title, href: `/reviews/${r.code}` }
+    const base = { code: r.code, title: r.title, href: webLinks.artifact('REV', r.code) }
     const created: ActivityView = { ...base, at: r.createdAt, kind: 'review_created' }
     return r.resultAt ? [created, { ...base, at: r.resultAt, kind: 'review_result' }] : [created]
   })
@@ -109,7 +110,7 @@ function reviewEvents(slice: Slice): ActivityView[] {
 
 function assessmentEvents(slice: Slice): ActivityView[] {
   return slice.assessments.flatMap((a) => {
-    const href = `/compliance/${a.code}`
+    const href = webLinks.artifact('CMP', a.code)
     const approved: ActivityView[] = a.approvedAt
       ? [{ at: a.approvedAt, kind: 'assessment_approved', code: a.code, title: a.title, href }]
       : []
@@ -129,7 +130,7 @@ function aiEvents(slice: Slice): ActivityView[] {
     kind: 'ai_request',
     code: null,
     title: r.summary,
-    href: `/advisor/${r.id}`,
+    href: webLinks.advisor(r.id),
   }))
 }
 

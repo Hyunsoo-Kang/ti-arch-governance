@@ -1,5 +1,7 @@
 'use client'
 
+import { TITLE_MAX } from '@tig/rules'
+
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -142,7 +144,7 @@ export function NewBaselineForm({
       <SpringyInput
         label={t('name')}
         value={name}
-        maxLength={120}
+        maxLength={TITLE_MAX}
         onChange={(event) => setName(event.target.value)}
       />
       <p className="-mt-3 text-xs text-muted">{t('nameHint')}</p>

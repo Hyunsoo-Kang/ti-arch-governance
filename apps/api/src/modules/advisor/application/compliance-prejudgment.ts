@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { ArtifactReader } from '../../artifacts/index.js'
 import { AssessmentViews, JUDGMENTS, type Judgment } from '../../compliance/index.js'
 import { JudgeGate } from './judge-gate.js'
 import type { JudgeAnswer, JudgeQuestion } from './judge.js'
@@ -135,6 +136,7 @@ export class CompliancePrejudgment {
     @Inject(AssessmentViews) private readonly views: AssessmentViews,
     @Inject(JudgeGate) private readonly gate: JudgeGate,
     @Inject(Database) private readonly db: Database,
+    @Inject(ArtifactReader) private readonly reader: ArtifactReader,
   ) {}
 
   /** 판정 화면을 여는 사람: 결과만 보는 사람(영업)·못 보는 사람은 404 */
@@ -146,11 +148,9 @@ export class CompliancePrejudgment {
   }
 
   private async versionId(code: string, versionNo: number): Promise<string> {
-    const row = await this.db.client.artifactVersion.findFirstOrThrow({
-      where: { versionNo, artifact: { code } },
-      select: { id: true },
-    })
-    return row.id
+    const id = await this.reader.versionId(code, versionNo)
+    if (!id) throw new DomainError('not-found', '버전 없음')
+    return id
   }
 
   async run(actor: Subject, code: string, versionNo: number): Promise<PrejudgmentView> {

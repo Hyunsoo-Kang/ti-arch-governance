@@ -1,0 +1,68 @@
+// API(검증)와 웹(입력 제한·안내)이 함께 지키는 규칙. 빌드 없이 두 앱이 그대로 읽도록 순수 ESM으로 둔다.
+// 값을 바꾸면 두 앱이 같이 바뀐다 — 앱 안에 같은 숫자를 다시 적지 않는다(헌장 설계 원칙 1).
+
+/** 산출물·지적·시정 조치 제목, 원칙·기준선 이름, ADR 대안 이름 */
+export const TITLE_MAX = 120
+/** 사유·의견·메모 최소 길이(반려·재검토 완료·예외·자체 판단 등) */
+export const REASON_MIN = 10
+/** 사유·의견·메모 최대 길이 */
+export const REASON_MAX = 2000
+/** 지적·시정 조치 본문, ADR 대안 설명 */
+export const ITEM_BODY_MAX = 5000
+/** 문서 본문 필드(ADR 배경·결정 근거, 기준선 개요, 원칙 항목) */
+export const DOCUMENT_TEXT_MAX = 10000
+/** 게이트 리뷰 요약 */
+export const REVIEW_SUMMARY_MAX = 20000
+/** ADR·게이트 리뷰에 고를 수 있는 기술 수 */
+export const TECHNOLOGIES_MAX = 30
+/** ADR 대안 수 */
+export const ADR_OPTIONS_MAX = 10
+/** ADR 목록형 필드(결과·후속 조치) 줄 수와 한 줄 길이 */
+export const ADR_LINES_MAX = 20
+export const ADR_LINE_MAX = 500
+/** 점검 항목·시정 조치 증빙 링크와 인용 수 */
+export const EVIDENCE_LINKS_MAX = 5
+export const EVIDENCE_CITATIONS_MAX = 5
+/** 점검 기술 목록에서 뺄 때 사유 길이 */
+export const REMOVE_REASON_MIN = 5
+export const REMOVE_REASON_MAX = 500
+/** 시스템·기술 이름 */
+export const SYSTEM_NAME_MAX = 80
+export const TECH_NAME_MAX = 120
+/** 댓글 본문 */
+export const COMMENT_BODY_MAX = 4000
+/** AI 권고 요구사항 */
+export const AI_REQUIREMENT_MAX = 30000
+/** 점검 템플릿 항목 수와 결재 단계 수 */
+export const TEMPLATE_ITEMS_MAX = 50
+export const TEMPLATE_STAGES_MAX = 5
+
+const DAY_MS = 86_400_000
+
+/** 두 달력 날짜(YYYY-MM-DD) 사이 일수: to − from. 시간대와 무관하다(날짜끼리만 뺀다) */
+export function daysBetween(from, to) {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS)
+}
+
+/** 산출물 종류별 웹 화면 경로 */
+export const ARTIFACT_SECTIONS = {
+  PRN: '/principles',
+  BSL: '/baselines',
+  ADR: '/adrs',
+  REV: '/reviews',
+  CMP: '/compliance',
+}
+
+/**
+ * API가 알림·할 일·검색 결과에 싣는 웹 링크. 웹 라우트 표(apps/web shared/lib/routes)도 이것을 쓴다 —
+ * 화면 경로가 바뀌면 여기 한 곳만 고친다.
+ */
+export const webLinks = {
+  artifact: (type, code) => `${ARTIFACT_SECTIONS[type]}/${code}`,
+  finding: (reviewCode, no) => `/reviews/${reviewCode}?finding=${no}`,
+  action: (assessmentCode, no) => `/compliance/${assessmentCode}?action=${no}`,
+  advisor: (requestId) => `/advisor/${requestId}`,
+  user: (userId) => `/admin/users/${userId}`,
+  complianceTemplate: (templateId) => `/admin/compliance-templates?template=${templateId}`,
+  reviewGate: (gateId) => `/admin/review-gates?gate=${gateId}`,
+}

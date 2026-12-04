@@ -1,3 +1,4 @@
+import { readList } from '../../../shared/json/stored.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AdrViews, type GroundView, parseAdrBody } from '../../decisions/index.js'
@@ -272,7 +273,7 @@ export class DraftScoring {
       conflict: row.conflict,
       latencyMs: row.latencyMs,
       createdAt: row.createdAt.toISOString(),
-      dimensions: row.dimensions as unknown as DraftDimension[],
+      dimensions: readList<DraftDimension>(row.dimensions, '점검 차원'),
     }
   }
 }

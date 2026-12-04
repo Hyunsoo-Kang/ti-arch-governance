@@ -1,5 +1,7 @@
 'use client'
 
+import { REASON_MIN, REASON_MAX } from '@tig/rules'
+
 import { Undo2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
@@ -11,9 +13,6 @@ import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
-
-const REASON_MIN = 10
-const REASON_MAX = 2000
 
 export function ReturnDialog({
   code,

@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { canEditAreaDocument, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -15,7 +16,7 @@ import {
   type StoredConflict,
 } from '../domain/adr-body.js'
 import { ADR_REPOSITORY, type AdrRepository } from './adr.repository.js'
-import { requirementLabel } from '../domain/requirement-label.js'
+import { baselineRequirement } from '../domain/requirement-label.js'
 import { AdrViews } from './adr-views.js'
 import { AdrLoader } from './adr-loader.js'
 import { ADR_WORK } from './adr-work-kinds.js'
@@ -25,8 +26,6 @@ type DecideInput = Parameters<ReviewWorkflow['decide']>[4]
 type DeprecationInput = Parameters<ReviewWorkflow['requestDeprecation']>[3]
 type VersionLike = { id: string; title: string; body: unknown; versionNo: number }
 type Conflicts = Awaited<ReturnType<BaselineConformance['check']>>
-
-const CLEAR_REASON_MIN = 10
 
 /** 어긋남이 있으면 새 사유로 스냅숏을 남기고, 사유가 없으면 이미 남긴 예외를 유지한다 */
 function exceptionFor(conflicts: Conflicts, reason: string | undefined, body: AdrBody): AdrBody['exception'] {
@@ -77,7 +76,7 @@ export class AdrReview implements OnModuleInit {
         reviewerNeeded: ADR_WORK.reviewerNeeded,
         approved: ADR_WORK.approved,
       },
-      link: (code) => `/adrs/${code}`,
+      link: (code) => webLinks.artifact('ADR', code),
       scopeOf: (body) => scopeDivisions(parseBody(body).scope),
       canEdit: canEditAreaDocument,
       areaOf: async (artifactId) => {
@@ -152,11 +151,7 @@ export class AdrReview implements OnModuleInit {
     const area = await this.loader.areaOf(artifact)
     if (!canEditAreaDocument(actor, area, artifact.snapshot.divisionCodes))
       throw new DomainError('forbidden', 'ADR 편집 권한 없음')
-    if (reason.trim().length < CLEAR_REASON_MIN)
-      throw new DomainError('validation', '의견이 너무 짧음', {
-        errors: [{ field: 'reason', message: `의견을 ${CLEAR_REASON_MIN}자 이상 적어 주세요` }],
-      })
-    await this.kernel.clearNeedsReview(actor, code, versionNo, reason.trim())
+    await this.kernel.clearNeedsReview(actor, code, versionNo, reason, 'reason')
   }
 
   private async checkReady(version: VersionLike, code: string): Promise<void> {
@@ -187,8 +182,7 @@ export class AdrReview implements OnModuleInit {
     const conflicts = await this.conflictsOf(parseBody(version.body))
     const byBaseline = new Map(conflicts.map((c) => [c.baseline.code, c.baseline]))
     return [...byBaseline.values()].map((b) => ({
-      key: b.code,
-      label: `${b.code} — ${requirementLabel(b.area, b.scope)}`,
+      ...baselineRequirement(b),
       area: b.area,
       divisions: b.scope,
     }))
@@ -232,7 +226,7 @@ export class AdrReview implements OnModuleInit {
           recipientId: loaded.artifact.snapshot.ownerId,
           kind: ADR_WORK.superseded,
           title: `${target.code}이 ${code}로 대체되었습니다`,
-          link: `/adrs/${target.code}`,
+          link: webLinks.artifact('ADR', target.code),
         })
         await this.audit.record({
           action: 'adr.superseded',

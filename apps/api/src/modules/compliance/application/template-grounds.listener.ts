@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { EventBus } from '../../../shared/events/in-process-dispatcher.js'
 import { Database } from '../../../shared/prisma/transaction.js'
@@ -42,7 +43,7 @@ export class TemplateGroundsListener implements OnModuleInit {
           kind: CMP_TEMPLATE_GROUND_CHANGED,
           reason: '평가표 근거 변경',
           title: `평가표 "${version.name}"의 근거 ${code}이(가) 바뀌었습니다`,
-          link: `/admin/compliance-templates?template=${version.templateId}`,
+          link: webLinks.complianceTemplate(version.templateId),
         })
   }
 }

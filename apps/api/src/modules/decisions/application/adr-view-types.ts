@@ -40,6 +40,8 @@ export interface ConflictView {
   versionLabel: string
   division: DivisionCode
   requirement: string
+  /** 이 어긋남이 만드는 검토자 요건 키(후보 meets와 같은 값) */
+  requirementKey: string
 }
 
 export type DisplayStatus = VersionStatus | 'proposal' | 'superseded_by'

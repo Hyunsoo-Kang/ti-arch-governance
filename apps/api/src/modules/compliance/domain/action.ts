@@ -1,13 +1,15 @@
+import {
+  TITLE_MAX as ACTION_TITLE_MAX,
+  ITEM_BODY_MAX as ACTION_BODY_MAX,
+  REASON_MIN as NOTE_MIN,
+  REASON_MAX as NOTE_MAX,
+  EVIDENCE_LINKS_MAX as LINKS_MAX,
+} from '@tig/rules'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { type Link, linkSchema } from './cmp-body.js'
 import { ISO_DAY } from '../../../shared/time/date.js'
 
 /** data-model ComplianceAction.title·body */
-export const ACTION_TITLE_MAX = 120
-export const ACTION_BODY_MAX = 5_000
-const NOTE_MIN = 10
-const NOTE_MAX = 2_000
-const LINKS_MAX = 5
 
 export const ACTION_STATUSES = ['open', 'resolved', 'closed'] as const
 export type ActionStatus = (typeof ACTION_STATUSES)[number]
@@ -101,3 +103,5 @@ export function checkActionLinks(links: readonly unknown[] | undefined): Link[] 
 export function remediated(statuses: readonly ActionStatus[]): boolean {
   return statuses.length > 0 && statuses.every((s) => s === 'closed')
 }
+
+export { ACTION_TITLE_MAX, ACTION_BODY_MAX }

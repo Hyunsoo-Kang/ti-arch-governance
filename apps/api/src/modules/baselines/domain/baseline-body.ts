@@ -1,3 +1,4 @@
+import { TITLE_MAX as NAME_MAX, DOCUMENT_TEXT_MAX as OVERVIEW_MAX } from '@tig/rules'
 import { z } from 'zod'
 import type { DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError, type FieldError } from '../../../shared/errors/domain-error.js'
@@ -10,8 +11,6 @@ import { ISO_DAY } from '../../../shared/time/date.js'
 export { scopeDivisions, scopeSchema } from '../../../shared/scope/document-scope.js'
 
 export const BASELINE_SCHEMA = 'baseline@1'
-export const NAME_MAX = 120
-const OVERVIEW_MAX = 10_000
 const DESCRIPTION_MAX = 2000
 export const ITEMS_MAX = 200
 const SUMMARY_MAX = 1000
@@ -153,3 +152,5 @@ export function plainTextOf(body: BaselineBody, techNames: (id: string) => reado
     .filter(Boolean)
     .join(' ')
 }
+
+export { NAME_MAX }

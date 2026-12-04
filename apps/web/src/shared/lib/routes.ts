@@ -1,3 +1,5 @@
+import { webLinks } from '@tig/rules'
+
 type Query = Record<string, string | number | boolean | null | undefined>
 
 export function withQuery(path: string, query: Query = {}): string {
@@ -27,7 +29,8 @@ export const routes = {
     catalog: (query?: Query) => withQuery('/principles/catalog', query),
     catalogOrder: () => '/principles/catalog/order',
     catalogPrint: (division?: string) => withQuery('/principles/catalog/print', { division }),
-    detail: (code: string, versionNo?: number | string | null) => versioned(`/principles/${code}`, versionNo),
+    detail: (code: string, versionNo?: number | string | null) =>
+      versioned(webLinks.artifact('PRN', code), versionNo),
     version: (code: string, versionNo: number | string) => `/principles/${code}/v/${versionNo}`,
     edit: (code: string, versionNo?: number) => versioned(`/principles/${code}/edit`, versionNo),
     compare: (code: string, query?: Query) => compare(`/principles/${code}`, query),
@@ -39,7 +42,8 @@ export const routes = {
     create: () => '/baselines/new',
     radar: (query = '') => (query ? `/baselines/radar?${query}` : '/baselines/radar'),
     radarPrint: (query = '') => (query ? `/baselines/radar/print?${query}` : '/baselines/radar/print'),
-    detail: (code: string, versionNo?: number | string | null) => versioned(`/baselines/${code}`, versionNo),
+    detail: (code: string, versionNo?: number | string | null) =>
+      versioned(webLinks.artifact('BSL', code), versionNo),
     version: (code: string, versionNo: number | string) => `/baselines/${code}/v/${versionNo}`,
     edit: (code: string, versionNo?: number) => versioned(`/baselines/${code}/edit`, versionNo),
     compare: (code: string, query?: Query) => compare(`/baselines/${code}`, query),
@@ -50,7 +54,8 @@ export const routes = {
     list: (query?: Query) => withQuery('/adrs', query),
     create: (query?: Query) => withQuery('/adrs/new', query),
     timeline: () => '/adrs/timeline',
-    detail: (code: string, versionNo?: number | string | null) => versioned(`/adrs/${code}`, versionNo),
+    detail: (code: string, versionNo?: number | string | null) =>
+      versioned(webLinks.artifact('ADR', code), versionNo),
     edit: (code: string, versionNo?: number) => versioned(`/adrs/${code}/edit`, versionNo),
     compare: (code: string, query?: Query) => compare(`/adrs/${code}`, query),
     graph: (code: string) => `/adrs/${code}/graph`,
@@ -69,7 +74,8 @@ export const routes = {
     list: () => '/reviews',
     create: (system?: Named, project?: string) =>
       withQuery('/reviews/new', { project, systemId: system?.id, systemName: system?.name }),
-    detail: (code: string) => `/reviews/${code}`,
+    detail: (code: string) => webLinks.artifact('REV', code),
+    finding: (code: string, no: number) => webLinks.finding(code, no),
     version: (code: string, versionNo: number | string) => `/reviews/${code}/v/${versionNo}`,
     edit: (code: string, versionNo?: number) => versioned(`/reviews/${code}/edit`, versionNo),
     compare: (code: string, query?: Query) => compare(`/reviews/${code}`, query),
@@ -82,8 +88,8 @@ export const routes = {
     campaigns: () => '/compliance/campaigns',
     newCampaign: () => '/compliance/campaigns?new=1',
     campaign: (id: string) => `/compliance/campaigns/${id}`,
-    detail: (code: string) => `/compliance/${code}`,
-    action: (code: string, actionNo: number) => `/compliance/${code}?action=${actionNo}`,
+    detail: (code: string) => webLinks.artifact('CMP', code),
+    action: (code: string, actionNo: number) => webLinks.action(code, actionNo),
     version: (code: string, versionNo: number | string) => `/compliance/${code}/v/${versionNo}`,
     selfCheck: (code: string) => `/compliance/${code}/self-check`,
     judge: (code: string) => `/compliance/${code}/judge`,
@@ -99,7 +105,7 @@ export const routes = {
   advisor: {
     list: () => '/advisor',
     create: (project?: string) => withQuery('/advisor/new', { project }),
-    detail: (id: string) => `/advisor/${id}`,
+    detail: (id: string) => webLinks.advisor(id),
     attachmentDownload: (id: string) => `/api/v1/advisor/attachments/${id}/download`,
   },
 
@@ -110,7 +116,7 @@ export const routes = {
 
   admin: {
     users: () => '/admin/users',
-    user: (id: string) => `/admin/users/${id}`,
+    user: (id: string) => webLinks.user(id),
     taxonomy: () => '/admin/taxonomy',
     audit: () => '/admin/audit',
     reviewGates: () => '/admin/review-gates',

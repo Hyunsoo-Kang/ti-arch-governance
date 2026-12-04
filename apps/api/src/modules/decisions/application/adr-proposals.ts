@@ -1,3 +1,5 @@
+import { webLinks } from '@tig/rules'
+import { REASON_MIN as RETURN_REASON_MIN } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, DivisionCode, Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
@@ -11,7 +13,6 @@ import { isAdrArchitect } from './adr-access.js'
 import { type AdrArtifact, AdrLoader } from './adr-loader.js'
 import { ADR_WORK } from './adr-work-kinds.js'
 
-const RETURN_REASON_MIN = 10
 const NOTIFY_REASON_MAX = 80
 
 /** 제안(공통개발·수행팀이 만든 ADR)을 아키텍트가 넘겨받거나 돌려보낸다(FR-001a, ADR-0021). */
@@ -41,7 +42,7 @@ export class AdrProposals {
         sourceArtifactId: artifactId,
         reason: 'ADR 제안 넘겨받기 대기',
         title: `${code} ADR 제안을 넘겨받아 검토를 진행해 주세요`,
-        link: `/adrs/${code}`,
+        link: webLinks.artifact('ADR', code),
       })
   }
 
@@ -109,7 +110,7 @@ export class AdrProposals {
       recipientId,
       kind: ADR_WORK.proposalWaiting,
       title,
-      link: `/adrs/${artifact.snapshot.code}`,
+      link: webLinks.artifact('ADR', artifact.snapshot.code),
     })
   }
 }

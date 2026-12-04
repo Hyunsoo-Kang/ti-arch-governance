@@ -1,3 +1,9 @@
+import {
+  REASON_MAX as NOTE_MAX,
+  REASON_MIN as JUDGMENT_NOTE_MIN,
+  EVIDENCE_LINKS_MAX as LINKS_MAX,
+  EVIDENCE_CITATIONS_MAX as CITATIONS_MAX,
+} from '@tig/rules'
 import type { Schemas } from '@tig/api-client'
 
 export type Item = Schemas['AssessmentItemDto']
@@ -7,11 +13,7 @@ export type SelfAnswer = NonNullable<Schemas['SelfCheckViewDto']['answer']>
 export type JudgmentValue = NonNullable<Schemas['JudgmentViewDto']['value']>
 export type LinkItem = Schemas['CmpLinkDto']
 
-export const NOTE_MAX = 2000
 /** 미준수·예외 승인·해당 없음 판정 의견 최소 길이 */
-export const JUDGMENT_NOTE_MIN = 10
-export const LINKS_MAX = 5
-export const CITATIONS_MAX = 5
 
 export const isUrl = (url: string) => /^https?:\/\/\S+$/.test(url.trim())
 
@@ -53,3 +55,5 @@ export const cleanLinks = (links: LinkItem[]) =>
   links
     .filter((l) => isUrl(l.url))
     .map((l) => ({ name: l.name.trim() || l.url.trim().slice(0, 80), url: l.url.trim() }))
+
+export { NOTE_MAX, JUDGMENT_NOTE_MIN, LINKS_MAX, CITATIONS_MAX }

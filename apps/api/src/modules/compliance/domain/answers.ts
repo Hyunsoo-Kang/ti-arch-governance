@@ -1,9 +1,9 @@
+import { REASON_MIN as JUDGMENT_NOTE_MIN } from '@tig/rules'
 import type { TemplateItem } from './templates.js'
 import { type ItemRow, type Judgment, type SelfAnswer, isBaselineKey, keyNo } from './cmp-body.js'
 import { expiryProblem } from './exception.js'
 
 /** 판정 의견 최소 길이(미준수·예외·해당 없음, FR-013) */
-export const JUDGMENT_NOTE_MIN = 10
 
 export interface ItemRule {
   required: boolean
@@ -130,3 +130,5 @@ export function differs(answer: SelfAnswer | null, value: Judgment | null): bool
 export function differingKeys(items: readonly ItemRow[]): string[] {
   return items.filter((i) => differs(i.self.answer, i.judgment.value)).map((i) => i.key)
 }
+
+export { JUDGMENT_NOTE_MIN }

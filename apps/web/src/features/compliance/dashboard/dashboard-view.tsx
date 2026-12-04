@@ -1,3 +1,4 @@
+import { daysBetween } from '@tig/rules'
 import type { Schemas } from '@tig/api-client'
 import { AlarmClock, ArrowRight, CalendarX2, ShieldAlert } from 'lucide-react'
 import Link from 'next/link'
@@ -14,8 +15,6 @@ import { EmptyState } from '@/shared/ui/empty-state'
 type Dashboard = Schemas['DashboardDto']
 type Grades = Schemas['GradeCountsDto']
 
-const DAY_MS = 86_400_000
-
 const STAGE_DOT: Record<Stage, string> = {
   draft: 'bg-white/40',
   self_submitted: 'bg-st-needs',
@@ -25,10 +24,6 @@ const STAGE_DOT: Record<Stage, string> = {
   rejected: 'bg-st-rejected',
   superseded: 'bg-white/25',
   discarded: 'bg-white/25',
-}
-
-function daysUntil(day: string, today: string): number {
-  return Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS)
 }
 
 export function DashboardView({
@@ -214,7 +209,7 @@ export function DashboardView({
             ) : (
               <ul className="flex flex-col divide-y rounded-xl border">
                 {data.expiringExceptions.map((e) => {
-                  const days = e.expiresOn ? daysUntil(e.expiresOn, today) : null
+                  const days = e.expiresOn ? daysBetween(today, e.expiresOn) : null
                   return (
                     <li key={`${e.assessmentCode}-${e.itemKey}`}>
                       <Link
@@ -291,7 +286,7 @@ export function DashboardView({
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-st-rejected/12 px-2 py-0.5 text-[11px] font-black text-st-rejected tabular-nums">
                         <CalendarX2 aria-hidden className="size-3" />
-                        {t('overdueBy', { days: Math.max(1, -daysUntil(a.dueOn, today)) })}
+                        {t('overdueBy', { days: Math.max(1, -daysBetween(today, a.dueOn)) })}
                       </span>
                     </Link>
                   </li>

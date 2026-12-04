@@ -103,11 +103,11 @@ describe('CompliancePrejudgment', () => {
     const db = {
       client: {
         division: { findUnique: vi.fn().mockResolvedValue({ id: 'd-fin' }) },
-        artifactVersion: { findFirstOrThrow: vi.fn().mockResolvedValue({ id: 'ver-1' }) },
         aiComplianceSuggestion: { createMany },
       },
     }
-    const service = new CompliancePrejudgment(views as never, { run } as never, db as never)
+    const reader = { versionId: vi.fn().mockResolvedValue('ver-1') }
+    const service = new CompliancePrejudgment(views as never, { run } as never, db as never, reader as never)
     return { service, run, createMany }
   }
   const actor = { userId: 'u1', active: true } as never

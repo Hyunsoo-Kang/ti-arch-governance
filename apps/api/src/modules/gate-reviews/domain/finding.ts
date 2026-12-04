@@ -1,12 +1,14 @@
+import {
+  TITLE_MAX as FINDING_TITLE_MAX,
+  ITEM_BODY_MAX as FINDING_BODY_MAX,
+  REASON_MIN as NOTE_MIN,
+  REASON_MAX as NOTE_MAX,
+} from '@tig/rules'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import type { Severity } from './result.js'
 import { ISO_DAY } from '../../../shared/time/date.js'
 
 /** data-model ReviewFinding.title·body */
-export const FINDING_TITLE_MAX = 120
-export const FINDING_BODY_MAX = 5_000
-const NOTE_MIN = 10
-const NOTE_MAX = 2_000
 
 export const FINDING_STATUSES = ['open', 'resolved', 'closed', 'accepted'] as const
 export type FindingStatus = (typeof FINDING_STATUSES)[number]
@@ -91,3 +93,5 @@ export function checkFinding(input: FindingInput): {
   }
   return { title, body, severity: input.severity, dueOn }
 }
+
+export { FINDING_TITLE_MAX, FINDING_BODY_MAX }

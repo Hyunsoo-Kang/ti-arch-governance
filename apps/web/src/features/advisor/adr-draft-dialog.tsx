@@ -1,5 +1,7 @@
 'use client'
 
+import { TITLE_MAX } from '@tig/rules'
+
 import type { Schemas } from '@tig/api-client'
 import { FilePlus2, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -159,7 +161,7 @@ export function AdrDraftDialog({
                 {(props) => (
                   <Input
                     {...props}
-                    maxLength={120}
+                    maxLength={TITLE_MAX}
                     value={preview.title}
                     onChange={(event) => setPreview({ ...preview, title: event.target.value })}
                   />

@@ -5,7 +5,8 @@ import { AuditRecorder } from '../../audit/index.js'
 import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import type { RequestFailure } from '../domain/request.js'
 import { AiSettingsStore } from '../infrastructure/ai-settings.store.js'
-import { ChatStore, type TurnRow } from '../infrastructure/chat.store.js'
+import { ChatStore } from '../infrastructure/chat.store.js'
+import type { TurnRecord } from './turn-record.js'
 import { ChatDraft } from './chat-draft.js'
 import { ChatMessages, turnChips } from './chat-messages.js'
 import { type ChatToolState, ChatTools } from './chat-tools.js'
@@ -33,7 +34,7 @@ const ERROR_MESSAGE: Readonly<Record<RequestFailure, string>> = {
 }
 
 interface TurnRun {
-  turn: TurnRow
+  turn: TurnRecord
   started: number
   state: ChatToolState
   draft: ChatDraft

@@ -1,13 +1,13 @@
 'use client'
 
+import { TEMPLATE_STAGES_MAX as STAGES_MAX } from '@tig/rules'
+
 import type { Schemas } from '@tig/api-client'
 import { Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { type Area, AreaRadio, newKey } from './template-items'
-
-const STAGES_MAX = 5
 
 export interface DraftStage {
   key: string

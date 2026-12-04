@@ -1,11 +1,10 @@
 'use client'
 
+import { ADR_LINES_MAX as LINES_MAX, ADR_LINE_MAX as LINE_MAX } from '@tig/rules'
+
 import { Plus, X } from 'lucide-react'
 import { useId } from 'react'
 import { cn } from '@/shared/lib/cn'
-
-const LINES_MAX = 20
-const LINE_MAX = 500
 
 /** 빈 줄은 저장할 때 빠진다 */
 export function LinesEditor({

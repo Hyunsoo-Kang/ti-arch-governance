@@ -1,5 +1,7 @@
 'use client'
 
+import { REASON_MAX, REASON_MIN } from '@tig/rules'
+
 import { GitBranch, Undo2, UserCheck, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -13,8 +15,6 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { routes } from '@/shared/lib/routes'
-
-const REASON_MIN = 10
 
 export function SupersedeButton({ code, className }: { code: string; className?: string }) {
   const t = useTranslations('adrs.detail')
@@ -113,7 +113,7 @@ export function ReturnProposalDialog({ code }: { code: string }) {
             {t('reason')}
             <textarea
               rows={3}
-              maxLength={2000}
+              maxLength={REASON_MAX}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               className={cn(

@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import { Prisma } from '../../../generated/prisma/client.js'
 import {
@@ -20,14 +21,6 @@ export interface SearchHitView {
   status: string
   needsReview: boolean
   href: string
-}
-
-const SECTION_PATHS: Readonly<Record<string, string>> = {
-  PRN: '/principles',
-  BSL: '/baselines',
-  ADR: '/adrs',
-  REV: '/reviews',
-  CMP: '/compliance',
 }
 
 function escapeLike(value: string): string {
@@ -120,7 +113,7 @@ export class SearchQuery {
                 type: view.type,
                 status: view.status,
                 needsReview: view.needsReview,
-                href: `${SECTION_PATHS[view.type] ?? '/artifacts'}/${view.code}`,
+                href: webLinks.artifact(view.type, view.code),
               },
             ]
           : []

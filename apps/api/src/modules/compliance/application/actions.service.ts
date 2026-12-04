@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import { authorize, type DivisionCode, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -19,13 +20,7 @@ import {
 import { ActionRepository, type ActionRow } from '../infrastructure/prisma-action.repository.js'
 import { AssessmentRepository } from '../infrastructure/prisma-assessment.repository.js'
 import { canJudge } from './access.js'
-import {
-  assessmentLink,
-  CMP_ACTION_ASSIGNED,
-  CMP_ACTION_DUE,
-  CMP_ACTION_REOPENED,
-  CMP_ACTION_RESOLVED,
-} from './kinds.js'
+import { CMP_ACTION_ASSIGNED, CMP_ACTION_DUE, CMP_ACTION_REOPENED, CMP_ACTION_RESOLVED } from './kinds.js'
 
 /**
  * 시정 조치(US6, FR-034~FR-036, research C14). 버전에 묶지 않고 평가에 속한다. 점수는 바뀌지 않고 진행률만 바뀐다.
@@ -176,7 +171,7 @@ export class ActionsService {
           sourceArtifactId: artifactId,
           reason: `시정 조치 A-${no} 확인 요청`,
           title: `${code} A-${no} ${row.title} 조치가 끝났습니다. 확인해 주세요`,
-          link: `${assessmentLink(code)}?action=${no}`,
+          link: webLinks.action(code, no),
         })
       } else if (moved.kind === 'reopened') {
         await this.inbox.completeWorkItems({ kind: CMP_ACTION_RESOLVED, sourceArtifactId: artifactId })
@@ -275,7 +270,7 @@ export class ActionsService {
       sourceArtifactId: artifactId,
       reason,
       title: `${code} A-${row.no} ${row.title} (기한 ${isoDay(row.dueOn)})`,
-      link: `${assessmentLink(code)}?action=${row.no}`,
+      link: webLinks.action(code, row.no),
       dueAt: row.dueOn,
     })
   }

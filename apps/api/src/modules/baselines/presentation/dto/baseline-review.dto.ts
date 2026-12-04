@@ -1,10 +1,11 @@
+import { REASON_MAX, REASON_MIN } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { ArrayMaxSize, IsArray, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator'
 
 export class BaselineDeprecationDto {
-  @ApiProperty({ minLength: 10, maxLength: 2000 })
+  @ApiProperty({ minLength: REASON_MIN, maxLength: REASON_MAX })
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(REASON_MAX)
   reason: string
 
   @ApiPropertyOptional({ example: 'BSL-TA-0004', description: '대체 기준선(승인된 BSL)' })
@@ -22,8 +23,8 @@ export class BaselineDeprecationDto {
 }
 
 export class ClearNeedsReviewDto {
-  @ApiProperty({ minLength: 10, maxLength: 2000 })
+  @ApiProperty({ minLength: REASON_MIN, maxLength: REASON_MAX })
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(REASON_MAX)
   reason: string
 }

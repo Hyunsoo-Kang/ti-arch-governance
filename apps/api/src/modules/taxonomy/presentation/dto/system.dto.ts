@@ -1,3 +1,4 @@
+import { SYSTEM_NAME_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform } from 'class-transformer'
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator'
@@ -52,7 +53,7 @@ export class SystemQueryDto {
 }
 
 export class CreateSystemDto {
-  @ApiProperty({ minLength: 1, maxLength: 80 })
+  @ApiProperty({ minLength: 1, maxLength: SYSTEM_NAME_MAX })
   @IsString()
   @Length(1, 80)
   name: string
@@ -71,7 +72,7 @@ export class CreateSystemDto {
 }
 
 export class UpdateSystemDto {
-  @ApiPropertyOptional({ minLength: 1, maxLength: 80 })
+  @ApiPropertyOptional({ minLength: 1, maxLength: SYSTEM_NAME_MAX })
   @IsOptional()
   @IsString()
   @Length(1, 80)

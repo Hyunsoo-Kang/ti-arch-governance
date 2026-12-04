@@ -1,3 +1,4 @@
+import { TECH_NAME_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform } from 'class-transformer'
 import { SPEC_BOUNDS, SPEC_TYPES } from '../../../../shared/spec/spec-field.js'
@@ -197,7 +198,7 @@ export class TechnologyQueryDto {
 }
 
 export class CreateTechnologyDto {
-  @ApiProperty({ minLength: 1, maxLength: 120 })
+  @ApiProperty({ minLength: 1, maxLength: TECH_NAME_MAX })
   @IsString()
   @Length(1, 120)
   name: string
@@ -216,7 +217,7 @@ export class CreateTechnologyDto {
 }
 
 export class UpdateTechnologyDto {
-  @ApiPropertyOptional({ minLength: 1, maxLength: 120 })
+  @ApiPropertyOptional({ minLength: 1, maxLength: TECH_NAME_MAX })
   @IsOptional()
   @IsString()
   @Length(1, 120)

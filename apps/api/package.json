@@ -30,6 +30,7 @@
     "seed:principles": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-principles.ts",
     "seed:reference": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-reference.ts",
     "seed:projects": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-projects.ts",
+    "seed:kumho": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/seed-kumho.ts",
     "advisor:smoke": "node --import @swc-node/register/esm-register --env-file-if-exists=.env.local scripts/advisor-smoke.ts"
   },
   "prisma": {
@@ -45,6 +46,7 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@scalar/nestjs-api-reference": "1.2.39",
+    "@tig/rules": "workspace:*",
     "@vercel/functions": "3.12.0",
     "ai": "7.0.186",
     "class-transformer": "0.5.1",

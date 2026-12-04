@@ -1,5 +1,7 @@
 'use client'
 
+import { REMOVE_REASON_MIN as REASON_MIN, REMOVE_REASON_MAX as REASON_MAX } from '@tig/rules'
+
 import type { Schemas } from '@tig/api-client'
 import { Cpu, FileCheck2, Hand, Loader2, Undo2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -13,9 +15,6 @@ import { type CategoryOption, TechnologyCombobox } from '@/shared/ui/technology-
 
 type Technology = Schemas['AssessmentTechnologyDto']
 type Removed = Schemas['RemovedTechnologyDto']
-
-const REASON_MIN = 5
-const REASON_MAX = 500
 
 const SOURCE = {
   adr: { icon: FileCheck2, tone: 'bg-st-accepted/12 text-st-accepted' },

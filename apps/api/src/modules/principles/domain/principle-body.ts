@@ -1,3 +1,4 @@
+import { TITLE_MAX as NAME_MAX, DOCUMENT_TEXT_MAX as FIELD_MAX } from '@tig/rules'
 import { z } from 'zod'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { type DocumentScope, scopeSchema } from '../../../shared/scope/document-scope.js'
@@ -11,8 +12,6 @@ export const PRINCIPLE_SCHEMA_V1 = 'principle@1'
 /** 실행형 원칙(010 data-model PrincipleBodyV2) */
 export const PRINCIPLE_SCHEMA = 'principle@2'
 export type PrincipleSchema = typeof PRINCIPLE_SCHEMA_V1 | typeof PRINCIPLE_SCHEMA
-export const NAME_MAX = 120
-const FIELD_MAX = 10_000
 const SUMMARY_MAX = 1000
 export const PRINCIPLE_FIELDS = ['statement', 'rationale', 'implications'] as const
 
@@ -242,3 +241,5 @@ export function parseScope(raw: unknown): PrincipleScope {
     })
   return result.data.scope
 }
+
+export { NAME_MAX }

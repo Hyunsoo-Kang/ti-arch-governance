@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { daysBetween } from './index.js'
+
+test('daysBetween은 달력 날짜끼리 뺀다', () => {
+  assert.equal(daysBetween('2026-12-04', '2026-12-11'), 7)
+  assert.equal(daysBetween('2026-12-04', '2026-12-04'), 0)
+  assert.equal(daysBetween('2026-12-04', '2026-11-30'), -4)
+  assert.equal(daysBetween('2026-02-28', '2026-03-01'), 1)
+})
+
+test('webLinks는 산출물 종류별 화면으로 간다', async () => {
+  const { webLinks } = await import('./index.js')
+  assert.equal(webLinks.artifact('PRN', 'PRN-TA-0001'), '/principles/PRN-TA-0001')
+  assert.equal(webLinks.artifact('CMP', 'CMP-0001'), '/compliance/CMP-0001')
+  assert.equal(webLinks.action('CMP-0001', 2), '/compliance/CMP-0001?action=2')
+})

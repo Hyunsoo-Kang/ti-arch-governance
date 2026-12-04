@@ -3818,7 +3818,7 @@ export interface components {
             userId: string;
             name: string;
             divisionCodes: string[];
-            /** @description 이 후보가 채우는 검토자 요건 라벨(ADR 기준선 예외 등) */
+            /** @description 이 후보가 채우는 검토자 요건 키(ADR 기준선 예외: 기준선 코드) */
             meets: string[];
         };
         RequestReviewDto: {
@@ -4320,6 +4320,11 @@ export interface components {
             division: components["schemas"]["DivisionCode"];
             /** @example TA · 금융 아키텍트 */
             requirement: string;
+            /**
+             * @description 검토자 요건 키. 후보의 meets와 같은 값으로 맞춘다
+             * @example BSL-TA-0003
+             */
+            requirementKey: string;
         };
         AdrProblemDto: {
             /** @enum {string} */
@@ -6376,12 +6381,24 @@ export interface components {
             rating: "helpful" | "not_helpful";
             comment?: string;
         };
+        ToolInputDto: {
+            query: string | null;
+            citation: string | null;
+            divisionCode: string | null;
+            projectCode: string | null;
+            /** @description 시스템 이름, 없으면 id */
+            system: string | null;
+            names: string[];
+        };
         ToolCallDto: {
             seq: number;
             /** @enum {string} */
             phase: "scoping" | "research";
             tool: string;
+            /** @description 모델이 만든 원본 인자(감사 표시용, 모양 보장 없음) */
             args: Record<string, never>;
+            /** @description 화면이 쓰는 도구 입력(서버가 읽어 정리) */
+            input: components["schemas"]["ToolInputDto"];
             returnedCitations: string[];
             excludedByPolicy: number;
             truncated: boolean;
@@ -6502,8 +6519,10 @@ export interface components {
             seq: number;
             /** @description search_artifacts·get_artifact·get_project·get_system·check_technologies */
             tool: string;
-            /** @description 도구 입력(화면이 단계 이름을 만든다) */
+            /** @description 모델이 만든 원본 인자(감사 표시용, 모양 보장 없음) */
             args: Record<string, never>;
+            /** @description 화면이 단계 이름을 만드는 도구 입력 */
+            input: components["schemas"]["ToolInputDto"];
             /** @enum {string} */
             status: "running" | "done" | "error";
             resultCount: number | null;

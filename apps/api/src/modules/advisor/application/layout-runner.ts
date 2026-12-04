@@ -7,7 +7,7 @@ import { CATALOG_ID, CATALOG_VERSION, LIMITS } from '../domain/surface/catalog.j
 import { type Dropped, sanitizeLayout } from '../domain/surface/sanitize.js'
 import { surfaceData } from '../domain/surface/view.js'
 import { AdviceStore, type StoredFallbackReason } from '../infrastructure/advice.store.js'
-import type { RequestRow } from '../infrastructure/request.store.js'
+import type { RequestRecord } from '../domain/request-record.js'
 import { withDeadline } from './deadline.js'
 import {
   ADVISOR_MODEL,
@@ -68,7 +68,7 @@ export class LayoutRunner {
   ) {}
 
   async run(
-    request: RequestRow,
+    request: RequestRecord,
     advice: StoredAdvice,
     stats: CitationStats,
     choice: LayoutChoice,
@@ -84,7 +84,7 @@ export class LayoutRunner {
   }
 
   private async layout(
-    request: RequestRow,
+    request: RequestRecord,
     advice: StoredAdvice,
     stats: CitationStats,
     choice: LayoutChoice,
@@ -113,7 +113,7 @@ export class LayoutRunner {
     }
   }
 
-  private async save(request: RequestRow, outcome: LayoutOutcome, ms: number): Promise<void> {
+  private async save(request: RequestRecord, outcome: LayoutOutcome, ms: number): Promise<void> {
     await this.store.saveSurface({
       requestId: request.id,
       catalogId: CATALOG_ID,
@@ -144,7 +144,7 @@ export class LayoutRunner {
   }
 
   private call(
-    request: RequestRow,
+    request: RequestRecord,
     advice: StoredAdvice,
     choice: { primary: ModelChoice; fallback: ModelChoice | null },
   ): Promise<AgentRunResult> {

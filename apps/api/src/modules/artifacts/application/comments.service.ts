@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import { authorize, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -102,7 +103,7 @@ export class CommentsService {
           recipientId,
           kind: 'comment_added',
           title: `${formatCitation(code, versionNo)}에 새 댓글`,
-          link: this.linkOf(code, context.resource.type),
+          link: webLinks.artifact(context.resource.type, code),
         })
       }
       const users = await this.reader.users([actor.userId])
@@ -165,14 +166,5 @@ export class CommentsService {
       : authorize(actor, 'artifact.write', context.resource) ||
         authorize(actor, 'artifact.review', context.resource)
     if (!allowed) throw new DomainError('forbidden', `${code} 댓글 권한 없음`)
-  }
-
-  private linkOf(code: string, type: string): string {
-    if (type === 'PRN') return `/principles/${code}`
-    if (type === 'BSL') return `/baselines/${code}`
-    if (type === 'ADR') return `/adrs/${code}`
-    if (type === 'REV') return `/reviews/${code}`
-    if (type === 'CMP') return `/compliance/${code}`
-    return `/artifacts/${code}`
   }
 }

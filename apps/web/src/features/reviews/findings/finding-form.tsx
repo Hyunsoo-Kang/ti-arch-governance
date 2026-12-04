@@ -1,5 +1,7 @@
 'use client'
 
+import { TITLE_MAX, ITEM_BODY_MAX as BODY_MAX } from '@tig/rules'
+
 import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { X } from 'lucide-react'
@@ -25,8 +27,6 @@ type Finding = Schemas['FindingDto']
 type Severity = Finding['severity']
 type ChecklistItem = Schemas['ChecklistItemDto']
 
-const TITLE_MAX = 120
-const BODY_MAX = 5_000
 const SEVERITIES: readonly Severity[] = ['high', 'medium', 'low']
 
 /** 새 지적사항에 미리 채울 값(기준선 어긋남 후보 → 지적사항) */

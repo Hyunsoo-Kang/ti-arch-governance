@@ -84,27 +84,15 @@ export class AdviceStore {
   }
 
   /** 초안 버전의 마지막 완료 점검(FR-015) */
-  async lastCheck(code: string, versionNo: number) {
-    const version = await this.db.client.artifactVersion.findFirst({
-      where: { versionNo, artifact: { code } },
-      select: { id: true },
-    })
-    if (!version) return null
+  lastCheck(versionId: string) {
     return this.db.client.aiRequest.findFirst({
-      where: { targetVersionId: version.id, kind: 'draft_check', status: 'completed' },
+      where: { targetVersionId: versionId, kind: 'draft_check', status: 'completed' },
       orderBy: { finishedAt: 'desc' },
       select: {
         id: true,
         finishedAt: true,
         findings: { where: { resolution: 'open' }, select: { seq: true } },
       },
-    })
-  }
-
-  approvedVersions(codes: readonly string[]) {
-    return this.db.client.artifact.findMany({
-      where: { code: { in: [...codes] } },
-      select: { code: true, approvedVersionNo: true, lifecycle: true },
     })
   }
 }

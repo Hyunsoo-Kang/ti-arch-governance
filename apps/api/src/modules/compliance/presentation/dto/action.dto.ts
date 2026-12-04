@@ -1,3 +1,4 @@
+import { ITEM_BODY_MAX, REASON_MAX, TITLE_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
@@ -19,8 +20,12 @@ import { ISO_DAY } from '../../../../shared/time/date.js'
 import { CmpLinkDto } from './common.dto.js'
 
 export class ActionInputDto {
-  @ApiProperty({ maxLength: 120 }) @IsString() @MaxLength(120) title: string
-  @ApiPropertyOptional({ maxLength: 5000 }) @IsOptional() @IsString() @MaxLength(5000) body?: string
+  @ApiProperty({ maxLength: TITLE_MAX }) @IsString() @MaxLength(TITLE_MAX) title: string
+  @ApiPropertyOptional({ maxLength: ITEM_BODY_MAX })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ITEM_BODY_MAX)
+  body?: string
 
   @ApiProperty({ type: [String] })
   @IsArray()
@@ -36,7 +41,11 @@ export class ActionInputDto {
 export class ActionTransitionDto {
   @ApiProperty({ enum: ACTION_MOVES }) @IsIn(ACTION_MOVES) action: ActionMove
 
-  @ApiPropertyOptional({ maxLength: 2000 }) @IsOptional() @IsString() @MaxLength(2000) note?: string
+  @ApiPropertyOptional({ maxLength: REASON_MAX })
+  @IsOptional()
+  @IsString()
+  @MaxLength(REASON_MAX)
+  note?: string
 
   @ApiPropertyOptional({ type: [CmpLinkDto] })
   @IsOptional()

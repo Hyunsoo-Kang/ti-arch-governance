@@ -73,10 +73,22 @@ export class CodeVerifier {
       matched.push(stored)
     }
     if (input.consume === false) return matched
-    for (const stored of matched) {
-      if (!(await this.codes.consume(stored.id, now))) return this.fail(input, 'race', stored.channel)
-    }
+    await this.consume(input, matched, now)
     return matched
+  }
+
+  /**
+   * 확인한 코드를 소진한다. 계정·세션을 만드는 트랜잭션 안에서 부르면 그 트랜잭션이 실패할 때 코드도 되살아나 다시 시도할
+   * 수 있다(검증의 시도 횟수 증가·실패 기록은 트랜잭션 밖에서 남도록 verify(consume: false)로 먼저 한다).
+   */
+  async consume(
+    input: { email: string; purpose: CodePurpose },
+    matched: readonly StoredCode[],
+    now = new Date(),
+  ): Promise<void> {
+    for (const stored of matched) {
+      if (!(await this.codes.consume(stored.id, now))) await this.fail(input, 'race', stored.channel)
+    }
   }
 
   private async fail(

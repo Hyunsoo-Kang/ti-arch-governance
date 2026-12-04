@@ -1,3 +1,4 @@
+import { REASON_MAX, REASON_MIN } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsIn, IsInt, IsOptional, IsString, Matches, MaxLength, Min, MinLength } from 'class-validator'
 import { GRADES } from '../../domain/score.js'
@@ -70,10 +71,10 @@ export class CitationViewDto {
 }
 
 export class ReasonInputDto {
-  @ApiProperty({ minLength: 10, maxLength: 2000 })
+  @ApiProperty({ minLength: REASON_MIN, maxLength: REASON_MAX })
   @IsString()
-  @MinLength(10)
-  @MaxLength(2000)
+  @MinLength(REASON_MIN)
+  @MaxLength(REASON_MAX)
   reason: string
 }
 

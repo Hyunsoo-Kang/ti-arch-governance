@@ -1,0 +1,51 @@
+import type { ArchitectArea } from '../../../shared/authz/index.js'
+import type { StoredAdvice } from './advice.js'
+import type { Redactions } from './redaction.js'
+import type { FeedbackRating, RequestFailure, RequestKind, RequestStatus } from './request.js'
+
+/**
+ * 응용 계층이 다루는 AI 요청(헌장 설계 원칙 6). 저장소가 DB 행을 이 모양으로 바꿔 넘긴다 — JSON 열은 여기서 이미
+ * 형식이 확인된 값이고, 테이블 열이 바뀌어도 바뀌는 곳은 저장소의 변환 하나다.
+ */
+export interface RequestRecord {
+  id: string
+  kind: RequestKind
+  requesterId: string
+  status: RequestStatus
+  failure: RequestFailure | null
+  requirementText: string
+  redactions: Partial<Redactions>
+  divisionId: string | null
+  projectId: string | null
+  systemId: string | null
+  areas: ArchitectArea[]
+  proposedScope: Record<string, unknown> | null
+  targetVersionId: string | null
+  inputHash: string
+  regenerateOfId: string | null
+  provider: string | null
+  model: string | null
+  promptVersion: string
+  fallbackUsed: boolean
+  toolCallCount: number
+  limitReached: boolean
+  groundsAsOf: Date | null
+  excludedByPolicy: number
+  lastProgressAt: Date
+  startedAt: Date | null
+  finishedAt: Date | null
+  createdAt: Date
+  feedback: FeedbackRating | null
+  feedbackComment: string | null
+  division: { code: string; name: string } | null
+  project: { id: string; code: string; name: string; status: string; division: { code: string } } | null
+  system: { id: string; name: string } | null
+  /** 초안 점검 대상 */
+  target: { code: string; versionNo: number } | null
+  advice: {
+    body: StoredAdvice
+    citationTotal: number
+    citationVerified: number
+    citationRemoved: number
+  } | null
+}

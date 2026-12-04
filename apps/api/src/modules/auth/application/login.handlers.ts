@@ -69,17 +69,20 @@ export class VerifyLoginHandler {
 
   async execute(input: { email: string; code: string }, meta: AuthRequestMeta): Promise<AuthenticatedResult> {
     const email = await this.emails.requireCompanyEmail(input.email, 'login')
-    await this.verifier.verify({
+    const codes = await this.verifier.verify({
       email,
       purpose: 'login',
       entries: [{ channel: smsBypassed(this.config) ? 'email' : 'sms', code: input.code }],
       challenge: meta.challenge,
+      consume: false,
     })
     const account = await this.accounts.findByEmail(email)
     if (!account) throw new DomainError('not-registered', '미가입')
     if (account.status !== 'active') throw new DomainError('user-inactive', '비활성')
+    // 코드 소진과 세션 발급을 한 트랜잭션에(세션 발급이 실패하면 같은 코드로 다시 시도할 수 있다)
     return this.db.transaction(async () => {
       const now = new Date()
+      await this.verifier.consume({ email, purpose: 'login' }, codes, now)
       await this.identities.recordEmailLogin(account.id, email, now)
       const session = await this.sessions.issue(account.id, { ip: meta.ip, userAgent: meta.userAgent }, now)
       await this.audit.record({

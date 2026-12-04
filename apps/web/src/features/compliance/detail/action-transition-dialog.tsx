@@ -1,5 +1,7 @@
 'use client'
 
+import { REASON_MIN as NOTE_MIN, REASON_MAX as NOTE_MAX, EVIDENCE_LINKS_MAX as LINKS_MAX } from '@tig/rules'
+
 import type { Schemas } from '@tig/api-client'
 import { Link2, Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -17,9 +19,6 @@ type Action = Schemas['ActionDto']
 export type ActionMove = Schemas['ActionTransitionDto']['action']
 type LinkItem = Schemas['CmpLinkDto']
 
-const NOTE_MIN = 10
-const NOTE_MAX = 2000
-const LINKS_MAX = 5
 const URL_HINT = 'https://'
 const isUrl = (url: string) => /^https?:\/\/\S+$/.test(url.trim())
 const cleanLinks = (links: LinkItem[]): LinkItem[] =>

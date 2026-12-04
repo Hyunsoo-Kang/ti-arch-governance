@@ -1,7 +1,6 @@
+import { REASON_MIN } from '@tig/rules'
 import type { DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
-
-const REASON_MIN = 10
 
 export interface ReviewerState {
   userId: string
