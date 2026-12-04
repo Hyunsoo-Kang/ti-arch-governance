@@ -1,4 +1,4 @@
-import type { DivisionCode } from '../../../shared/authz/index.js'
+import type { ArtifactType, DivisionCode } from '../../../shared/authz/index.js'
 import type { VersionStatus } from '../domain/version-status.js'
 
 export interface UserRefView {
@@ -46,7 +46,7 @@ export function projectRefOf(
 
 export interface ArtifactSummaryView {
   code: string
-  type: string
+  type: ArtifactType
   architectArea: string | null
   divisions: DivisionRefView[]
   terms: { id: string; scheme: string; code: string; label: string; active: boolean }[]

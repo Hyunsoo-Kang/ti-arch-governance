@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { canEditAreaDocument, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -39,7 +40,7 @@ export class BaselineReview implements OnModuleInit {
         reviewerNeeded: BASELINE_WORK.reviewerNeeded,
         approved: BASELINE_WORK.approved,
       },
-      link: (code) => `/baselines/${code}`,
+      link: (code) => webLinks.artifact('BSL', code),
       scopeOf: (body) => scopeDivisions(parseBody(body).scope),
       canEdit: canEditAreaDocument,
       checkReady: async (version) => {

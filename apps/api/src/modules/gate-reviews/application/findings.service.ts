@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -39,7 +40,7 @@ export interface FindingDraft extends FindingInput {
 
 type Loaded = Awaited<ReturnType<ArtifactReader['visible']>>
 
-export const findingLink = (code: string, no: number) => `/reviews/${code}?finding=${no}`
+export const findingLink = (code: string, no: number): string => webLinks.finding(code, no)
 const dueAtOf = (dueOn: Date | null) => (dueOn ? kstDayEnd(dueOn) : null)
 
 /**
@@ -253,7 +254,7 @@ export class FindingsService {
       recipientId: ownerId,
       kind: REV_AUTO_PASSED,
       title: `${code} 지적사항이 모두 닫혀 통과로 바뀌었습니다`,
-      link: `/reviews/${code}`,
+      link: webLinks.artifact('REV', code),
     })
     return next
   }

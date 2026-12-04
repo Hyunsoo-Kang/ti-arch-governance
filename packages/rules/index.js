@@ -43,3 +43,26 @@ const DAY_MS = 86_400_000
 export function daysBetween(from, to) {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS)
 }
+
+/** 산출물 종류별 웹 화면 경로 */
+export const ARTIFACT_SECTIONS = {
+  PRN: '/principles',
+  BSL: '/baselines',
+  ADR: '/adrs',
+  REV: '/reviews',
+  CMP: '/compliance',
+}
+
+/**
+ * API가 알림·할 일·검색 결과에 싣는 웹 링크. 웹 라우트 표(apps/web shared/lib/routes)도 이것을 쓴다 —
+ * 화면 경로가 바뀌면 여기 한 곳만 고친다.
+ */
+export const webLinks = {
+  artifact: (type, code) => `${ARTIFACT_SECTIONS[type]}/${code}`,
+  finding: (reviewCode, no) => `/reviews/${reviewCode}?finding=${no}`,
+  action: (assessmentCode, no) => `/compliance/${assessmentCode}?action=${no}`,
+  advisor: (requestId) => `/advisor/${requestId}`,
+  user: (userId) => `/admin/users/${userId}`,
+  complianceTemplate: (templateId) => `/admin/compliance-templates?template=${templateId}`,
+  reviewGate: (gateId) => `/admin/review-gates?gate=${gateId}`,
+}

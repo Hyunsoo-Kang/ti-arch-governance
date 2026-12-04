@@ -20,3 +20,15 @@ export declare const TEMPLATE_ITEMS_MAX: 50
 export declare const TEMPLATE_STAGES_MAX: 5
 /** 두 달력 날짜(YYYY-MM-DD) 사이 일수: to − from */
 export declare function daysBetween(from: string, to: string): number
+
+export type ArtifactType = 'PRN' | 'BSL' | 'ADR' | 'REV' | 'CMP'
+export declare const ARTIFACT_SECTIONS: Readonly<Record<ArtifactType, string>>
+export declare const webLinks: {
+  readonly artifact: (type: ArtifactType, code: string) => string
+  readonly finding: (reviewCode: string, no: number) => string
+  readonly action: (assessmentCode: string, no: number) => string
+  readonly advisor: (requestId: string) => string
+  readonly user: (userId: string) => string
+  readonly complianceTemplate: (templateId: string) => string
+  readonly reviewGate: (gateId: string) => string
+}

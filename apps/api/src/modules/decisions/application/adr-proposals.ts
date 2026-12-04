@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { REASON_MIN as RETURN_REASON_MIN } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, DivisionCode, Subject } from '../../../shared/authz/index.js'
@@ -41,7 +42,7 @@ export class AdrProposals {
         sourceArtifactId: artifactId,
         reason: 'ADR 제안 넘겨받기 대기',
         title: `${code} ADR 제안을 넘겨받아 검토를 진행해 주세요`,
-        link: `/adrs/${code}`,
+        link: webLinks.artifact('ADR', code),
       })
   }
 
@@ -109,7 +110,7 @@ export class AdrProposals {
       recipientId,
       kind: ADR_WORK.proposalWaiting,
       title,
-      link: `/adrs/${artifact.snapshot.code}`,
+      link: webLinks.artifact('ADR', artifact.snapshot.code),
     })
   }
 }

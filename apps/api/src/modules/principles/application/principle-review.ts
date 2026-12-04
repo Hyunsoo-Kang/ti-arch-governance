@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import type { ArchitectArea, Subject } from '../../../shared/authz/index.js'
 import { ReviewProfiles, ReviewWorkflow } from '../../reviews/index.js'
@@ -45,7 +46,7 @@ export class PrincipleReview implements OnModuleInit {
         reviewerNeeded: PRINCIPLE_REVIEWER_NEEDED,
         approved: PRINCIPLE_APPROVED,
       },
-      link: (code) => `/principles/${code}`,
+      link: (code) => webLinks.artifact('PRN', code),
       scopeOf: (body) => scopeDivisions(parseScope(body)),
       canEdit: canEditPrinciple,
       checkReady: (version) => {

@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { isoDay, kstToday } from '../../../shared/time/date.js'
@@ -121,7 +122,7 @@ export class ComplianceDeadlines {
         recipientId: row.assigneeId,
         kind: CMP_ACTION_DUE,
         title: `${code} A-${row.no} 시정 조치 기한이 ${isoDay(row.dueOn)}입니다: ${row.title}`,
-        link: `${assessmentLink(code)}?action=${row.no}`,
+        link: webLinks.action(code, row.no),
       })
       return true
     })
@@ -146,7 +147,7 @@ export class ComplianceDeadlines {
         sourceArtifactId: row.assessment.artifactId,
         reason: '시정 조치 기한 지남',
         title: `${code} A-${row.no} 시정 조치 기한(${isoDay(row.dueOn)})이 지났습니다: ${row.title}`,
-        link: `${assessmentLink(code)}?action=${row.no}`,
+        link: webLinks.action(code, row.no),
         dueAt: row.dueOn,
       })
       return true

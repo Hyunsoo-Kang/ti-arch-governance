@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { kstToday } from '../../../shared/time/date.js'
@@ -67,7 +68,7 @@ export class SunsetCheck {
         sourceArtifactId: version.artifact.id,
         reason: `퇴출 기한 지남: ${what}`,
         title: `${formatCitation(code, version.versionNo)} 항목 ${what}의 퇴출 기한이 지났습니다`,
-        link: `/baselines/${code}`,
+        link: webLinks.artifact('BSL', code),
       })
       return true
     })

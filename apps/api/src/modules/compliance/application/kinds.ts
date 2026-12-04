@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 /** 할 일·알림 종류(research C18). 검토 공통 종류는 CMP 프로필의 kinds로 쓴다 */
 export const CMP_REVIEW = 'cmp_review'
 export const CMP_DEPRECATION_REVIEW = 'cmp_deprecation_review'
@@ -19,4 +20,4 @@ export const CMP_EXCEPTION_EXPIRING = 'cmp_exception_expiring'
 export const CMP_EXCEPTION_EXPIRED = 'cmp_exception_expired'
 export const CMP_TEMPLATE_GROUND_CHANGED = 'cmp_template_ground_changed'
 
-export const assessmentLink = (code: string): string => `/compliance/${code}`
+export const assessmentLink = (code: string): string => webLinks.artifact('CMP', code)

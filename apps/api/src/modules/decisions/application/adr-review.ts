@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { canEditAreaDocument, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -75,7 +76,7 @@ export class AdrReview implements OnModuleInit {
         reviewerNeeded: ADR_WORK.reviewerNeeded,
         approved: ADR_WORK.approved,
       },
-      link: (code) => `/adrs/${code}`,
+      link: (code) => webLinks.artifact('ADR', code),
       scopeOf: (body) => scopeDivisions(parseBody(body).scope),
       canEdit: canEditAreaDocument,
       areaOf: async (artifactId) => {
@@ -226,7 +227,7 @@ export class AdrReview implements OnModuleInit {
           recipientId: loaded.artifact.snapshot.ownerId,
           kind: ADR_WORK.superseded,
           title: `${target.code}이 ${code}로 대체되었습니다`,
-          link: `/adrs/${target.code}`,
+          link: webLinks.artifact('ADR', target.code),
         })
         await this.audit.record({
           action: 'adr.superseded',

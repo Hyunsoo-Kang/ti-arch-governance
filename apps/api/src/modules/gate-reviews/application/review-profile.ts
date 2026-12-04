@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -56,7 +57,7 @@ export class RevReview implements OnModuleInit {
         approved: REV_APPROVED,
         stageTurn: REV_STAGE_TURN,
       },
-      link: (code) => `/reviews/${code}`,
+      link: (code) => webLinks.artifact('REV', code),
       scopeOf: (body) => [parseBody(body).division],
       // 리뷰는 커널 영역이 없다. 편집은 시스템 부문 수행팀·아키텍트(작성자·담당자는 리뷰 모듈이 읽기에서 거름)
       canEdit: (actor, _area, divisions) =>

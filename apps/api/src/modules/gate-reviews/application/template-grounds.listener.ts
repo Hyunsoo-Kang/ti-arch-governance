@@ -1,3 +1,4 @@
+import { webLinks } from '@tig/rules'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { EventBus } from '../../../shared/events/in-process-dispatcher.js'
 import { Database } from '../../../shared/prisma/transaction.js'
@@ -43,7 +44,7 @@ export class TemplateGroundsListener implements OnModuleInit {
           kind: REV_TEMPLATE_GROUND_CHANGED,
           reason: '체크리스트 템플릿 근거 변경',
           title: `${gate?.name ?? ''} 게이트 체크리스트의 근거 ${code}이(가) 바뀌었습니다`,
-          link: `/admin/review-gates?gate=${checklist.gateId}`,
+          link: webLinks.reviewGate(checklist.gateId),
         })
     }
   }
