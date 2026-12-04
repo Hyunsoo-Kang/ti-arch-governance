@@ -10,6 +10,7 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { ProjectSelect } from '@/shared/ui/project-select'
 import { cn } from '@/shared/lib/cn'
+import { divisionOfProjectRef } from '@/shared/lib/project-ref'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
@@ -40,7 +41,7 @@ export function NewAdrForm({
   const problem = useProblemMessage()
   const router = useRouter()
   const areas = AREAS.filter((a) => writable[a])
-  const presetDivision = initialProject?.split('/')[0] as ScopeCode | undefined
+  const presetDivision = divisionOfProjectRef(initialProject) as ScopeCode | null
   const [area, setArea] = useState<Area>(
     areas.find((a) => presetDivision && writable[a]?.divisions.includes(presetDivision)) ?? areas[0] ?? 'TA',
   )
@@ -70,7 +71,9 @@ export function NewAdrForm({
             area,
             title: name.trim(),
             scope,
-            ...(projectCode && codes.includes(projectCode.split('/')[0] as ScopeCode) ? { projectCode } : {}),
+            ...(projectCode && codes.includes(divisionOfProjectRef(projectCode) as ScopeCode)
+              ? { projectCode }
+              : {}),
           },
         }),
       )

@@ -14,6 +14,7 @@ import { Alert } from '@/shared/ui/field'
 import { ProjectSelect } from '@/shared/ui/project-select'
 import { TagInput } from '@/shared/ui/tag-input'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
+import { projectRefOf } from '@/shared/lib/project-ref'
 import { routes } from '@/shared/lib/routes'
 import { QueryError } from '@/shared/ui/query-error'
 
@@ -37,7 +38,7 @@ export function MetadataEditor({
   const [editing, setEditing] = useState(false)
   const [termIds, setTermIds] = useState(detail.terms.map((x) => x.id))
   const [tags, setTags] = useState(detail.tags.map((x) => x.name))
-  const currentKey = project?.current ? `${project.current.division}/${project.current.code}` : null
+  const currentKey = project?.current ? projectRefOf(project.current) : null
   const [projectKey, setProjectKey] = useState<string | null>(currentKey)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

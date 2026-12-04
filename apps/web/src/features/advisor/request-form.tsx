@@ -11,6 +11,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
+import { divisionOfProjectRef } from '@/shared/lib/project-ref'
 import { Alert } from '@/shared/ui/field'
 import { LetterLimit } from '@/shared/ui/motion/letter-limit'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
@@ -40,7 +41,7 @@ export function RequestForm({
   const router = useRouter()
   const [requirement, setRequirement] = useState('')
   const [division, setDivision] = useState<Schemas['DivisionCode'] | typeof AUTO>(
-    divisions.find((d) => d.code === initialProject?.split('/')[0])?.code ?? AUTO,
+    divisions.find((d) => d.code === divisionOfProjectRef(initialProject))?.code ?? AUTO,
   )
   const [project, setProject] = useState<string | null>(initialProject)
   const [areas, setAreas] = useState<(typeof AREAS)[number][]>([])

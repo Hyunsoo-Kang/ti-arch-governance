@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { SpringDropdown } from './motion/spring-dropdown'
+import { projectRefOf } from '@/shared/lib/project-ref'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
 import { QueryError } from '@/shared/ui/query-error'
 
@@ -33,7 +34,7 @@ export function ProjectSelect({
   const options = (list.data?.items ?? [])
     .filter((p) => !divisions || divisions.includes(p.division))
     .sort((a, b) => related(a) - related(b))
-    .map((p) => ({ value: `${p.division}/${p.code}`, label: p.name, hint: `${p.divisionName} / ${p.code}` }))
+    .map((p) => ({ value: projectRefOf(p), label: p.name, hint: `${p.divisionName} / ${p.code}` }))
   if (value && !options.some((o) => o.value === value)) options.unshift({ value, label: value, hint: '' })
   return (
     <div className="flex flex-col gap-1">
