@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
+import { QueryError } from '@/shared/ui/query-error'
 import { advisorQueries } from '../queries'
 import { RequestHeader } from '../request-header'
 import { isRunning } from '../request-status'
@@ -25,6 +26,8 @@ export function RequestView({ initial, divisions }: { initial: AiRequest; divisi
   return (
     <div className="flex flex-col gap-6 px-4 pb-16 sm:px-6 lg:px-8">
       <RequestHeader request={r} divisions={divisions} />
+      {/* 폴링이 실패하면 처음 받은 상태가 그대로 멈춰 보이므로 알린다 */}
+      <QueryError query={request} compact />
       <p className="sr-only" aria-live="polite">
         {t(`status.${r.status}`)}
       </p>

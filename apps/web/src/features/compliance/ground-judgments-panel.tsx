@@ -5,16 +5,20 @@ import { ArrowRight, ClipboardCheck } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
+import { ApiError } from '@/shared/lib/api/problem'
 import { cn } from '@/shared/lib/cn'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
+import { QueryError } from '@/shared/ui/query-error'
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 import { listHref } from './dashboard/list-filters'
 import { complianceQueries } from './queries'
 import { routes } from '@/shared/lib/routes'
 
 const SHOWN = 6
+/** 볼 수 없는 근거(권한 없음·보이지 않는 초안)는 패널째 숨긴다 */
+const HIDDEN: ReadonlySet<string> = new Set(['forbidden', 'not-found'])
 
-/** 볼 수 없으면(권한 없음) 그리지 않는다 */
+/** 볼 수 없으면(권한 없음) 그리지 않는다. 그 밖의 실패는 다시 불러올 수 있게 보인다 */
 export function GroundJudgmentsPanel({
   code,
   items = [],
@@ -27,7 +31,7 @@ export function GroundJudgmentsPanel({
   const titleId = useId()
   const [itemNo, setItemNo] = useState<number | null>(null)
   const query = useQuery({ ...complianceQueries.groundJudgments(code, itemNo), retry: false })
-  if (query.isError) return null
+  if (query.error instanceof ApiError && HIDDEN.has(query.error.code)) return null
   const data = query.data
   const total = data ? data.noncompliant + data.exception : 0
 
@@ -51,7 +55,9 @@ export function GroundJudgmentsPanel({
           onChange={(value) => setItemNo(value === 'all' ? null : Number(value))}
         />
       ) : null}
-      {!data ? (
+      {query.isError ? (
+        <QueryError query={query} compact />
+      ) : !data ? (
         <div aria-busy className="flex flex-col gap-2">
           <LoadingStatus />
           <Skeleton className="h-6 w-[180px]" />

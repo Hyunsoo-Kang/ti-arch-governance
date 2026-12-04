@@ -18,6 +18,7 @@ import { SkeletonRows } from '@/shared/ui/skeleton'
 import { routes, withQuery } from '@/shared/lib/routes'
 import { userQueries } from './queries'
 import { ClearFiltersButton, EmptyRow } from '@/shared/ui/empty-state'
+import { QueryError } from '@/shared/ui/query-error'
 
 function urlOf(q: string, filter: UserFilter, page: number): string {
   return withQuery(routes.admin.users(), {
@@ -131,7 +132,13 @@ export function UserBrowser({
             </tr>
           </thead>
           <tbody className="divide-y">
-            {!data || query.isPlaceholderData ? (
+            {query.isError ? (
+              <tr>
+                <td colSpan={5} className="p-0">
+                  <QueryError query={query} />
+                </td>
+              </tr>
+            ) : !data || query.isPlaceholderData ? (
               <SkeletonRows
                 rows={limit ?? 0}
                 columns={[

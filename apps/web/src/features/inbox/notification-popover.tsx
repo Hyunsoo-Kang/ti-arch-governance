@@ -41,6 +41,7 @@ import { MorphPanel } from '@/shared/ui/motion/morph-panel'
 import { WordRoll } from '@/shared/ui/motion/word-roll'
 import { inboxKeys, inboxQueries } from './queries'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { QueryError } from '@/shared/ui/query-error'
 
 type Note = Schemas['NotificationDto']
 
@@ -168,7 +169,8 @@ export function NotificationPopover({ over = false }: { over?: boolean }) {
   }
 
   const shown = items.slice(0, SHOWN)
-  const listHeight = shown.length === 0 ? 96 : shown.length * (CARD + GAP) - GAP
+  // 비었을 때: 실패 안내(문구·다시 불러오기)는 '모두 읽음' 표시보다 키가 크다
+  const listHeight = shown.length === 0 ? (query.isError ? 144 : 96) : shown.length * (CARD + GAP) - GAP
 
   return (
     <>
@@ -240,7 +242,11 @@ export function NotificationPopover({ over = false }: { over?: boolean }) {
               <span className="mt-0.5 block text-xs">{t('silencedHint')}</span>
             </p>
             {shown.length === 0 && !focused ? (
-              <EmptyState compact variant="done" className="pt-8" title={t('emptyNotifications')} />
+              query.isError ? (
+                <QueryError query={query} compact />
+              ) : (
+                <EmptyState compact variant="done" className="pt-8" title={t('emptyNotifications')} />
+              )
             ) : null}
             <ul aria-live="polite" aria-hidden={focused} inert={focused}>
               {shown.map((note, i) => (

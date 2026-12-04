@@ -9,6 +9,7 @@ import { Dialog } from 'radix-ui'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
+import { QueryError } from '@/shared/ui/query-error'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { auditDiff } from './audit-diff'
 import { AuditFilters } from './audit-filters'
@@ -187,7 +188,13 @@ export function AuditTable({
             </tr>
           </thead>
           <tbody className="divide-y">
-            {!data || query.isPlaceholderData ? (
+            {query.isError ? (
+              <tr>
+                <td colSpan={5} className="p-0">
+                  <QueryError query={query} />
+                </td>
+              </tr>
+            ) : !data || query.isPlaceholderData ? (
               <SkeletonRows
                 rows={limit ?? 0}
                 columns={[

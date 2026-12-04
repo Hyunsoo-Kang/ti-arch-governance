@@ -4,10 +4,9 @@ import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDate } from '@/shared/lib/datetime'
-import { Alert } from '@/shared/ui/field'
+import { QueryError } from '@/shared/ui/query-error'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { complianceQueries } from '../queries'
 import { ItemsEditor, itemsDraftOf } from './template-items'
@@ -15,7 +14,6 @@ import { ItemsEditor, itemsDraftOf } from './template-items'
 export function HistoryTab({ template }: { template: Schemas['TemplateDto'] }) {
   const t = useTranslations('compliance.admin.history')
   const tv = useTranslations('compliance.admin')
-  const problem = useProblemMessage()
   const versions = [...template.versions].sort((a, b) => b.versionNo - a.versionNo)
   const [picked, setPicked] = useState(template.version.versionNo)
   const version = useQuery(complianceQueries.templateVersion(template.id, picked))
@@ -64,10 +62,10 @@ export function HistoryTab({ template }: { template: Schemas['TemplateDto'] }) {
         <p className="text-xs text-muted">{t('lineVersion', { n: template.approvalLine.versionNo })}</p>
       </div>
       <div className="flex min-w-0 flex-col gap-3">
-        {version.isPending ? (
+        {version.isError ? (
+          <QueryError query={version} />
+        ) : version.isPending ? (
           <SkeletonList rows={4} itemClassName="h-16 p-3" />
-        ) : version.error ? (
-          <Alert tone="error">{problem(version.error)}</Alert>
         ) : (
           <>
             <div className="flex flex-wrap items-baseline justify-between gap-2">

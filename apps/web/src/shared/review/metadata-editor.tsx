@@ -15,6 +15,7 @@ import { ProjectSelect } from '@/shared/ui/project-select'
 import { TagInput } from '@/shared/ui/tag-input'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
 import { routes } from '@/shared/lib/routes'
+import { QueryError } from '@/shared/ui/query-error'
 
 type Detail = Pick<Schemas['PrincipleDetailDto'], 'code' | 'etag' | 'terms' | 'tags'>
 
@@ -113,6 +114,7 @@ export function MetadataEditor({
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border bg-background p-3">
+      <QueryError query={terms} compact />
       <div role="group" aria-label={t('terms')} className="flex flex-wrap gap-1.5">
         {(terms.data ?? [])
           .filter((term) => term.parentId === null)

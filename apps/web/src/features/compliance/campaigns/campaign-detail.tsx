@@ -16,6 +16,7 @@ import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { QueryError } from '@/shared/ui/query-error'
 import { CampaignForm } from './campaign-form'
 import { CampaignTargets } from './targets/campaign-targets'
 import { liveCounts, STAGE_TONE } from './campaign-filters'
@@ -88,6 +89,8 @@ export function CampaignDetail({
 
   return (
     <div className="flex flex-col gap-8">
+      {/* 서버가 준 값이 있어 본문은 그대로 두고, 다시 받기 실패만 위에 알린다 */}
+      <QueryError query={query} compact />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={routes.compliance.campaigns()}

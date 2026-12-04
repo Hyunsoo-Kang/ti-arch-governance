@@ -17,6 +17,7 @@ import { SystemTable } from './systems/system-table'
 import { TechnologyTable } from './technologies/technology-table'
 import { AddTerm } from './terms/add-term'
 import { TermTree } from './terms/term-tree'
+import { QueryError } from '@/shared/ui/query-error'
 
 type Scheme = Schemas['TaxonomyScheme']
 type Tab = Scheme | 'technology' | 'system'
@@ -111,19 +112,27 @@ export function TaxonomyAdmin() {
       </div>
 
       {tab === 'system' ? (
-        <SystemTable divisions={(divisions.data ?? []).map((d) => ({ code: d.code, name: d.name }))} />
+        <>
+          <QueryError query={divisions} compact />
+          <SystemTable divisions={(divisions.data ?? []).map((d) => ({ code: d.code, name: d.name }))} />
+        </>
       ) : tab === 'technology' ? (
-        <TechnologyTable
-          categories={(tech.data ?? [])
-            .filter((c) => c.active)
-            .map((c) => ({ id: c.id, label: c.label, parentId: c.parentId, specTemplate: c.specTemplate }))}
-        />
+        <>
+          <QueryError query={tech} compact />
+          <TechnologyTable
+            categories={(tech.data ?? [])
+              .filter((c) => c.active)
+              .map((c) => ({ id: c.id, label: c.label, parentId: c.parentId, specTemplate: c.specTemplate }))}
+          />
+        </>
       ) : (
         <>
           {error ? <Alert tone="error">{error}</Alert> : null}
 
           <div className="relative overflow-hidden overscroll-contain rounded-xl border bg-background lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-            {current.data ? (
+            {current.isError ? (
+              <QueryError query={current} />
+            ) : current.data ? (
               <TermTree
                 terms={terms}
                 editable={scheme === 'tech_category'}

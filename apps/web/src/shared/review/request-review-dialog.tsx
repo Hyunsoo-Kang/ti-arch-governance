@@ -15,6 +15,7 @@ import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-but
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { type BaselineConflict, BaselineExceptionPanel, requirementsOf } from './baseline-exception-panel'
 import { reviewApi, reviewQueries, type ReviewArea, type ReviewableVersion } from './review-area'
+import { QueryError } from '@/shared/ui/query-error'
 
 type Version = ReviewableVersion
 
@@ -160,6 +161,8 @@ export function ReviewerPicker<V extends Version>({
           <div className="max-h-72 min-h-36 shrink-0 overflow-y-auto overscroll-contain rounded-xl">
             {candidates.isPending ? (
               <SkeletonList rows={3} itemClassName="p-3" />
+            ) : candidates.isError ? (
+              <QueryError query={candidates} compact />
             ) : list.length === 0 ? (
               <Alert tone="error">{t('none')}</Alert>
             ) : (

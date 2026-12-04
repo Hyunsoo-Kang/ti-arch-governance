@@ -13,6 +13,7 @@ import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { QueryError } from '@/shared/ui/query-error'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { complianceQueries } from '../queries'
 import { type WithdrawReturnStage } from './withdraw-target'
@@ -122,10 +123,10 @@ export function RequestDialog({
             </div>
           ) : null}
 
-          {stages.isPending ? (
+          {stages.isError ? (
+            <QueryError query={stages} compact />
+          ) : stages.isPending ? (
             <SkeletonList rows={3} itemClassName="p-3" />
-          ) : stages.isError ? (
-            <Alert tone="error">{problem(stages.error)}</Alert>
           ) : (
             <ol className="relative flex flex-col gap-4">
               <span aria-hidden className="absolute top-4 bottom-4 left-4 w-0.5 bg-surface-2" />
@@ -193,6 +194,8 @@ export function RequestDialog({
             </ol>
           )}
 
+          {/* 최신 버전 etag를 못 읽으면 제출할 수 없으니 이유와 다시 읽기를 보인다 */}
+          <QueryError query={fresh} compact />
           {error ? <Alert tone="error">{error}</Alert> : null}
           <LoadingButton
             type="button"
@@ -302,7 +305,9 @@ export function StageReassignDialog({
             </Dialog.Close>
           </div>
 
-          {candidates.isPending ? (
+          {candidates.isError ? (
+            <QueryError query={candidates} compact />
+          ) : candidates.isPending ? (
             <SkeletonList rows={2} itemClassName="p-3" />
           ) : locked ? (
             <Alert tone="info">{t('locked')}</Alert>

@@ -5,10 +5,9 @@ import type { Schemas } from '@tig/api-client'
 import { AlertTriangle, CheckCircle2, Info, Send, ShieldCheck } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { QueryError } from '@/shared/ui/query-error'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { GradeBadge } from './detail-badges'
 import { RequestDialog } from './request-dialog'
@@ -39,7 +38,6 @@ export function ReadinessPanel({
   etag?: string | undefined
 }) {
   const t = useTranslations('compliance.detail.readiness')
-  const problem = useProblemMessage()
   const router = useRouter()
   const readiness = useQuery(complianceQueries.readiness(code))
   const data = readiness.data
@@ -91,7 +89,7 @@ export function ReadinessPanel({
       </div>
 
       {readiness.isError ? (
-        <Alert tone="error">{problem(readiness.error)}</Alert>
+        <QueryError query={readiness} compact />
       ) : !data ? (
         <div className="flex items-center gap-5">
           <Skeleton className="size-20 rounded-full" />

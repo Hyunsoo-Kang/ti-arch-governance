@@ -3,6 +3,7 @@
 import { Archive, MessagesSquare } from 'lucide-react'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
+import { QueryError } from '@/shared/ui/query-error'
 import type { ChatLabels } from './chat-labels'
 import { useArchiveConversation, useConversations } from './queries'
 
@@ -20,6 +21,7 @@ export function ConversationList({
   const list = useConversations()
   const archive = useArchiveConversation()
   const items = list.data?.items ?? []
+  if (list.isError) return <QueryError query={list} compact className="px-4 py-6" />
   if (list.isSuccess && items.length === 0)
     return <p className="px-4 py-10 text-center text-sm text-muted">{t('panel.noConversations')}</p>
   return (

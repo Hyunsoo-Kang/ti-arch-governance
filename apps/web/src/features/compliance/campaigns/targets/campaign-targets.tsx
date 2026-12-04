@@ -14,6 +14,7 @@ import { type LoadingState } from '@/shared/ui/motion/loading-button'
 import { RollingNumber } from '@/shared/ui/motion/rolling-number'
 import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { QueryError } from '@/shared/ui/query-error'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { TargetRow } from './target-row'
 import { TargetsActionBar } from './targets-action-bar'
@@ -178,7 +179,6 @@ export function CampaignTargets({
     )
 
   const loading = editable && options.isPending
-  const loadError = options.error
 
   return (
     <section aria-labelledby="campaign-targets" className="flex flex-col gap-4">
@@ -289,10 +289,8 @@ export function CampaignTargets({
         </table>
         {loading ? (
           <LoadingStatus label={t('loading')} />
-        ) : loadError ? (
-          <div className="px-4 py-6">
-            <Alert tone="error">{problem(loadError)}</Alert>
-          </div>
+        ) : options.isError ? (
+          <QueryError query={options} />
         ) : entries.length === 0 ? (
           <EmptyState title={t('empty')} />
         ) : visible.length === 0 ? (

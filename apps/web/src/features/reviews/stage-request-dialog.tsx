@@ -15,6 +15,7 @@ import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { reviewQueries } from './queries'
+import { QueryError } from '@/shared/ui/query-error'
 
 /** 한 사람은 한 단계만 맡는다 */
 export function StageRequestDialog({
@@ -98,6 +99,8 @@ export function StageRequestDialog({
 
           {stages.isPending ? (
             <SkeletonList rows={3} itemClassName="p-3" />
+          ) : stages.isError ? (
+            <QueryError query={stages} compact />
           ) : (
             <ol className="relative flex flex-col gap-4">
               <span aria-hidden className="absolute top-4 bottom-4 left-4 w-0.5 bg-surface-2" />
@@ -279,6 +282,8 @@ export function StageReassignDialog({
 
           {candidates.isPending ? (
             <SkeletonList rows={2} itemClassName="p-3" />
+          ) : candidates.isError ? (
+            <QueryError query={candidates} compact />
           ) : locked ? (
             <Alert tone="info">{t('locked')}</Alert>
           ) : options.length === 0 ? (

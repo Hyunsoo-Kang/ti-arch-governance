@@ -12,6 +12,7 @@ import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { QueryError } from '@/shared/ui/query-error'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { complianceQueries } from '../queries'
 
@@ -108,7 +109,9 @@ export function AssigneesDialog({
             </Dialog.Close>
           </div>
 
-          {options.isPending ? (
+          {options.isError ? (
+            <QueryError query={options} compact />
+          ) : options.isPending ? (
             <SkeletonList rows={2} itemClassName="h-20 p-3" />
           ) : (
             <div className="flex flex-col gap-5">
@@ -133,7 +136,6 @@ export function AssigneesDialog({
               />
             </div>
           )}
-          {options.error ? <Alert tone="error">{problem(options.error)}</Alert> : null}
           {error ? <Alert tone="error">{error}</Alert> : null}
           <div className="flex items-center justify-end gap-3">
             {!changed ? <span className="text-xs text-muted">{t('unchanged')}</span> : null}

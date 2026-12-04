@@ -13,6 +13,7 @@ import type { DivisionCode } from '@/shared/lib/divisions'
 import { Button } from '@/shared/ui/button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
+import { QueryError } from '@/shared/ui/query-error'
 
 export interface SystemRef {
   id: string
@@ -138,7 +139,11 @@ export function SystemCombobox({
                   </button>
                 </li>
               ))}
-              {items.length === 0 && !results.isFetching ? (
+              {results.isError ? (
+                <li>
+                  <QueryError query={results} compact />
+                </li>
+              ) : items.length === 0 && !results.isFetching ? (
                 <li className="px-3 py-2 text-xs text-muted">{t('none')}</li>
               ) : null}
               {!exact && divisions.length > 0 ? (

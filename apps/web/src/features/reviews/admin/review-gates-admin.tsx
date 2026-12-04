@@ -16,6 +16,7 @@ import { ChecklistEditor } from './checklist-editor'
 import { GateRoute } from './gate-route'
 import { Toggle } from '@/shared/ui/toggle'
 import { reviewKeys, reviewQueries } from '../queries'
+import { QueryError } from '@/shared/ui/query-error'
 
 type Gate = Schemas['GateDto']
 type Tab = 'checklist' | 'line'
@@ -170,6 +171,8 @@ export function ReviewGatesAdmin({
             {tab === 'checklist' ? (
               checklist.isPending ? (
                 <PanelSkeleton />
+              ) : checklist.isError ? (
+                <QueryError query={checklist} />
               ) : (
                 <ChecklistEditor
                   key={`${selected.id}-${checklist.data?.versionNo ?? 0}`}
@@ -181,6 +184,8 @@ export function ReviewGatesAdmin({
               )
             ) : line.isPending ? (
               <PanelSkeleton />
+            ) : line.isError ? (
+              <QueryError query={line} />
             ) : (
               <ApprovalLineEditor
                 key={`${selected.id}-${line.data?.versionNo ?? 0}`}

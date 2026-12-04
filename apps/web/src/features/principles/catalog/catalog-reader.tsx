@@ -26,6 +26,7 @@ import { CatalogToc } from './catalog-toc'
 import { useArrowPaging } from './use-arrow-paging'
 import { routes } from '@/shared/lib/routes'
 import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
+import { QueryError } from '@/shared/ui/query-error'
 
 export function CatalogReader({
   initial,
@@ -151,7 +152,9 @@ export function CatalogReader({
         <span className="ml-auto hidden text-xs text-muted xl:inline">{t('keys')}</span>
       </div>
 
-      {entries.length === 0 ? (
+      {catalog.isError ? (
+        <QueryError query={catalog} className="rounded-2xl bg-surface" />
+      ) : entries.length === 0 ? (
         <EmptyState
           className="rounded-2xl bg-surface"
           variant={needle ? 'filtered' : 'empty'}

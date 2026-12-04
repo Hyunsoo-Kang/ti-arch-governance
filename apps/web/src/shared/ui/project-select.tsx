@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { SpringDropdown } from './motion/spring-dropdown'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
+import { QueryError } from '@/shared/ui/query-error'
 
 const NONE = '__none__'
 
@@ -35,22 +36,25 @@ export function ProjectSelect({
     .map((p) => ({ value: `${p.division}/${p.code}`, label: p.name, hint: `${p.divisionName} / ${p.code}` }))
   if (value && !options.some((o) => o.value === value)) options.unshift({ value, label: value, hint: '' })
   return (
-    <SpringDropdown
-      label={t('label')}
-      placeholder={list.isPending ? t('loading') : t('placeholder')}
-      value={value ?? NONE}
-      disabled={disabled}
-      size={size}
-      maxRows={6}
-      options={[
-        { value: NONE, label: t('none') },
-        ...options.map((o) => ({
-          value: o.value,
-          label: o.label,
-          adornment: <span className="ml-auto font-mono text-[11px] text-muted">{o.hint}</span>,
-        })),
-      ]}
-      onChange={(next) => onChange(next === NONE ? null : next)}
-    />
+    <div className="flex flex-col gap-1">
+      <SpringDropdown
+        label={t('label')}
+        placeholder={list.isPending ? t('loading') : t('placeholder')}
+        value={value ?? NONE}
+        disabled={disabled}
+        size={size}
+        maxRows={6}
+        options={[
+          { value: NONE, label: t('none') },
+          ...options.map((o) => ({
+            value: o.value,
+            label: o.label,
+            adornment: <span className="ml-auto font-mono text-[11px] text-muted">{o.hint}</span>,
+          })),
+        ]}
+        onChange={(next) => onChange(next === NONE ? null : next)}
+      />
+      <QueryError query={list} compact />
+    </div>
   )
 }

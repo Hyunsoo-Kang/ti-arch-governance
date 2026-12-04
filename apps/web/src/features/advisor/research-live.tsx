@@ -9,6 +9,7 @@ import { type AgentStep, AgentSteps } from '@/shared/ui/agent-steps/agent-steps'
 import type { AgentStepsLabels } from '@/shared/ui/agent-steps/agent-steps-format'
 import { type StepLabelText, stepLabel } from '@/shared/ui/agent-steps/step-label'
 import { RollingNumber } from '@/shared/ui/motion/rolling-number'
+import { QueryError } from '@/shared/ui/query-error'
 import { REQUEST_POLL_MS } from './advisor-constants'
 import { advisorQueries } from './queries'
 import { formatClock, useNow } from './request-header'
@@ -141,6 +142,7 @@ export function ResearchLive({ request }: { request: AiRequest }) {
         </div>
       </div>
 
+      <QueryError query={trace} compact />
       <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
         <ResearchOrbit
           examined={request.progress.examined}

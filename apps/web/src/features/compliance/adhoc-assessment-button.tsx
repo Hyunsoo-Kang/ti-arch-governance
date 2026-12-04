@@ -15,6 +15,7 @@ import { cn } from '@/shared/lib/cn'
 import { Button, heroButtonClass } from '@/shared/ui/button'
 import { Alert, Field, Input } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
+import { QueryError } from '@/shared/ui/query-error'
 import { SkeletonList } from '@/shared/ui/skeleton'
 import { templateOptionsOf } from './campaigns/template-options'
 import { complianceQueries } from './queries'
@@ -90,7 +91,9 @@ export function AdhocAssessmentButton({ systemId, canCreate }: { systemId: strin
           <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-sm font-bold text-foreground">{t('template')}</legend>
-              {templates.isPending ? (
+              {templates.isError ? (
+                <QueryError query={templates} compact />
+              ) : templates.isPending ? (
                 <SkeletonList rows={2} itemClassName="h-16 p-3" />
               ) : options.length === 0 ? (
                 <Alert tone="error">{t('templateNone')}</Alert>

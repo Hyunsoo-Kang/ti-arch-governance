@@ -26,6 +26,7 @@ import { StageRequestDialog } from '../stage-request-dialog'
 import { routes } from '@/shared/lib/routes'
 import { bodyOf, type Draft, draftOf, SUMMARY_MAX, TECHNOLOGIES_MAX, TITLE_MAX } from './review-draft'
 import { SaveIndicator } from '@/shared/review/save-indicator'
+import { QueryError } from '@/shared/ui/query-error'
 
 type Version = Schemas['ReviewVersionDto']
 
@@ -300,7 +301,8 @@ export function ReviewEditor({
         </div>
 
         {editable ? (
-          <aside className="xl:sticky xl:top-36 xl:self-start">
+          <aside className="flex flex-col gap-3 xl:sticky xl:top-36 xl:self-start">
+            <QueryError query={readiness} compact className="rounded-xl bg-surface" />
             <ReadinessPanel
               readiness={readiness.data}
               pending={readiness.isFetching}

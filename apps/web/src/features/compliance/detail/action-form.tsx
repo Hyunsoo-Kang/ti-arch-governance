@@ -19,6 +19,7 @@ import { Alert } from '@/shared/ui/field'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { QueryError } from '@/shared/ui/query-error'
 import { kstToday } from '@/shared/lib/datetime'
 import { complianceQueries } from '../queries'
 
@@ -206,6 +207,7 @@ export function ActionFormDialog({
             onChange={(value) => set('body', value)}
           />
 
+          <QueryError query={options} compact />
           <div className="grid gap-4 sm:grid-cols-2">
             <SpringDropdown
               label={t('assignee')}

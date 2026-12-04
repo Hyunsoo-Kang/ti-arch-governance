@@ -4,6 +4,7 @@ import { CalendarClock, FileCheck2, PenLine } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { QueryError } from '@/shared/ui/query-error'
 import { useEvidenceCandidates } from './evidence-drawer'
 import { addMonths, type Item } from './answer-rules'
 import {
@@ -75,7 +76,9 @@ export function ExceptionInput({
       </div>
 
       {kind === 'adr' ? (
-        adrs.size === 0 ? (
+        candidates.isError && adrs.size === 0 ? (
+          <QueryError query={candidates} compact />
+        ) : adrs.size === 0 ? (
           <p className="text-xs text-muted">{t('adrNone')}</p>
         ) : (
           <div role="radiogroup" aria-label={t('adrPick')} className="flex flex-col gap-1.5">

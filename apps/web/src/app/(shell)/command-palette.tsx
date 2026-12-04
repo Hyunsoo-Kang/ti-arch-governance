@@ -10,6 +10,7 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { MorphPanel } from '@/shared/ui/motion/morph-panel'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
+import { QueryError } from '@/shared/ui/query-error'
 import { StatusBadge, type VersionStatus } from '@/shared/ui/status-badge'
 import { NAV_ICONS } from './nav-icons'
 import type { NavItem } from './nav-items'
@@ -254,12 +255,13 @@ export function CommandPalette({ screens }: { screens: NavItem[] }) {
               {hits.map((entry) => renderRow(entry, position(entry.key)))}
             </ul>
           </div>
-          {visible.length === 0 ? (
+          {visible.length === 0 && !search.isError ? (
             <p className="absolute inset-x-0 top-3 text-center text-sm text-muted">
               {search.isFetching ? t('searching') : t('empty')}
             </p>
           ) : null}
         </div>
+        <QueryError query={search} compact className="border-t" />
         <div
           className="flex items-center gap-4 border-t bg-surface px-4 text-[11px] text-muted"
           style={{ height: FOOT }}

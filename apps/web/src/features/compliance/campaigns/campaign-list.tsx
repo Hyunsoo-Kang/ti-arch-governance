@@ -4,10 +4,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
-import { Alert } from '@/shared/ui/field'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { ListFooter } from '@/shared/ui/list-footer'
+import { QueryError } from '@/shared/ui/query-error'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { CAMPAIGN_STATUSES, type CampaignFilters, campaignUrlOf } from './campaign-filters'
@@ -25,7 +24,6 @@ export function CampaignList({
 }) {
   const t = useTranslations('compliance.campaigns')
   const te = useTranslations('emptyState')
-  const problem = useProblemMessage()
   const [filters, setFilters] = useState(initial)
   const set = (patch: Partial<CampaignFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
   const filtered = filters.status !== 'all' || filters.division !== 'all'
@@ -51,7 +49,7 @@ export function CampaignList({
   const total = all.length
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const page = Math.min(filters.page, pageCount)
-  const items = loading ? [] : all.slice((page - 1) * pageSize, page * pageSize)
+  const items = loading || list.isError ? [] : all.slice((page - 1) * pageSize, page * pageSize)
   const from = total > 0 ? (page - 1) * pageSize + 1 : 0
   const to = Math.min(total, page * pageSize)
   const divisionName = (code: string) => divisions.find((d) => d.code === code)?.name ?? code
@@ -162,10 +160,8 @@ export function CampaignList({
         </table>
         {loading ? (
           <LoadingStatus label={t('loading')} />
-        ) : list.error ? (
-          <div className="px-4 py-6">
-            <Alert tone="error">{problem(list.error)}</Alert>
-          </div>
+        ) : list.isError ? (
+          <QueryError query={list} />
         ) : items.length === 0 ? (
           <EmptyState
             variant={filtered ? 'filtered' : 'empty'}

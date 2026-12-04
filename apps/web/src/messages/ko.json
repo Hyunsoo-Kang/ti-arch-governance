@@ -4849,5 +4849,9 @@
   "emptyState": {
     "clearFilters": "조건 지우기",
     "filteredHint": "검색어나 필터를 바꾸거나 지워 보세요"
+  },
+  "queryError": {
+    "title": "불러오지 못했어요",
+    "retry": "다시 불러오기"
   }
 }

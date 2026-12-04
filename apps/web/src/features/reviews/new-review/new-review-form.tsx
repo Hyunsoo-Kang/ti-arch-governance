@@ -23,6 +23,7 @@ import { CyclePicker } from './cycle-picker'
 import { GateTrack } from './gate-track'
 import { Step } from './step'
 import { type GateOption, Ticket } from './ticket'
+import { QueryError } from '@/shared/ui/query-error'
 
 /** 같은 회차·게이트 리뷰가 있으면 그리로 안내한다 */
 export function NewReviewForm({
@@ -143,7 +144,9 @@ export function NewReviewForm({
           done={cycleDone}
           active={systemDone}
         >
-          {systemDone ? (
+          {systemDone && cycles.isError ? (
+            <QueryError query={cycles} compact />
+          ) : systemDone ? (
             <CyclePicker
               pending={cycles.isPending}
               cycles={list}

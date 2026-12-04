@@ -5,13 +5,12 @@ import { Search, ShieldAlert, X } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
-import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { hasFilters } from '@/shared/lib/list-filters'
 import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 import { formatRelative } from '@/shared/lib/datetime'
 import { scopeLabelOf } from '@/shared/lib/divisions'
 import { routes } from '@/shared/lib/routes'
-import { Alert } from '@/shared/ui/field'
+import { QueryError } from '@/shared/ui/query-error'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { ProjectFilter } from '@/shared/ui/project-filter'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
@@ -35,7 +34,6 @@ export function AdrList({
   const t = useTranslations('adrs.list')
   const te = useTranslations('emptyState')
   const tst = useTranslations('adrs.status')
-  const problem = useProblemMessage()
   const [filters, setFilters] = useState(initial)
   const [draft, setDraft] = useState(initial.q)
   const set = (patch: Partial<AdrFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
@@ -239,11 +237,9 @@ export function AdrList({
         </table>
         {loading ? (
           <LoadingStatus label={t('loading')} />
-        ) : page.error ? (
+        ) : page.isError ? (
           // 오류는 표 상자 안에 둔다: 표 위에 생겼다 없어지면 표 높이·행 수가 바뀌며 다시 불러온다
-          <div className="px-4 py-6">
-            <Alert tone="error">{problem(page.error)}</Alert>
-          </div>
+          <QueryError query={page} className="px-4 py-6" />
         ) : items.length === 0 ? (
           <EmptyState
             variant={filtered ? 'filtered' : 'empty'}
