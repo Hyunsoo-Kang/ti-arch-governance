@@ -11,7 +11,7 @@ import {
 
 const SHOT = process.env['E2E_SHOT_DIR']
 
-/** 009부터 결과는 AI 배치가 기본이다. 007 다섯 구역을 보려면 "기본 보기"로 바꾼다 */
+/** 결과는 AI 배치가 기본이다. 007 다섯 구역을 보려면 "기본 보기"로 바꾼다 */
 async function openBasicView(page: Page): Promise<void> {
   const view = page.getByRole('radiogroup', { name: '결과 보기 방식' })
   await expect(view).toBeVisible({ timeout: 60_000 })
