@@ -46,11 +46,17 @@ export function splitByLevel(out: DestinationStream, err: DestinationStream): De
   )
 }
 
+/**
+ * Nest가 시작할 때 모듈·경로마다 한 줄씩 남기는 안내. 서버리스는 콜드 스타트마다 시작하므로 info면
+ * 요청 하나에 수십 줄이 붙어 운영 로그를 덮는다 — debug로 낮춘다(LOG_LEVEL=debug면 보인다)
+ */
+const STARTUP_CONTEXTS = new Set(['InstanceLoader', 'RoutesResolver', 'RouterExplorer', 'NestFactory'])
+
 export class PinoNestLogger implements LoggerService {
   constructor(private readonly logger: Logger) {}
 
   log(message: unknown, context?: string): void {
-    this.write('info', message, context)
+    this.write(context && STARTUP_CONTEXTS.has(context) ? 'debug' : 'info', message, context)
   }
   error(message: unknown, _trace?: string, context?: string): void {
     this.write('error', message, context)

@@ -1,7 +1,7 @@
 import { Writable } from 'node:stream'
 import { pino } from 'pino'
 import { describe, expect, it } from 'vitest'
-import { createRootLogger, REDACT_PATHS, splitByLevel } from './logger.js'
+import { createRootLogger, PinoNestLogger, REDACT_PATHS, splitByLevel } from './logger.js'
 
 describe('로그 마스킹', () => {
   it('이메일·코드·토큰·쿠키를 남기지 않는다', () => {
@@ -38,5 +38,19 @@ describe('splitByLevel', () => {
     const levels = (lines: string[]) => lines.map((l) => (JSON.parse(l) as { level: number }).level)
     expect(levels(out)).toEqual([20, 30, 40])
     expect(levels(err)).toEqual([50, 60])
+  })
+})
+
+describe('PinoNestLogger', () => {
+  it('Nest 시작 안내(경로·모듈 등록)는 debug로, 그 밖의 log는 info로 쓴다', () => {
+    const lines: string[] = []
+    const logger = new PinoNestLogger(
+      createRootLogger('info', { write: (line: string) => void lines.push(line) }),
+    )
+    logger.log('Mapped {/api/v1/divisions, GET} route', 'RouterExplorer')
+    logger.log('AppModule dependencies initialized', 'InstanceLoader')
+    logger.log('Nest application successfully started', 'NestApplication')
+    const messages = lines.map((l) => (JSON.parse(l) as { msg: string }).msg)
+    expect(messages).toEqual(['Nest application successfully started'])
   })
 })
