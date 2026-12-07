@@ -24,6 +24,11 @@ const fixture = (scopeNote: string | null = null): SurfaceDataIndex => ({
     decisions: ['D-1'],
     similar: ['S-1'],
     risks: ['R-1'],
+    current: [],
+    directions: [],
+    questions: [],
+    assumptions: [],
+    gaps: [],
   },
 })
 

@@ -13,7 +13,18 @@ const data = (scopeNote: string | null, risks: string[] = ['R-1']): SurfaceDataI
     'D-1': { section: 'decisions' },
     ...Object.fromEntries(risks.map((k) => [k, { section: 'risks' as const }])),
   },
-  sections: { principles: ['P-1'], technologies: ['T-1', 'T-2'], decisions: ['D-1'], similar: [], risks },
+  sections: {
+    principles: ['P-1'],
+    technologies: ['T-1', 'T-2'],
+    decisions: ['D-1'],
+    similar: [],
+    risks,
+    current: [],
+    directions: [],
+    questions: [],
+    assumptions: [],
+    gaps: [],
+  },
 })
 
 describe('defaultLayout (007 다섯 구역 순서)', () => {
@@ -47,7 +58,18 @@ describe('defaultLayout (007 다섯 구역 순서)', () => {
     const plain: SurfaceDataIndex = {
       scopeNote: null,
       claims: { 'T-1': { section: 'technologies', stance: 'recommend', technology: { name: 'Rocky' } } },
-      sections: { principles: [], technologies: ['T-1'], decisions: [], similar: [], risks: [] },
+      sections: {
+        principles: [],
+        technologies: ['T-1'],
+        decisions: [],
+        similar: [],
+        risks: [],
+        current: [],
+        directions: [],
+        questions: [],
+        assumptions: [],
+        gaps: [],
+      },
     }
     expect(defaultLayout(plain).some((c) => c.component === 'AlternativesCompare')).toBe(false)
     const empty = defaultLayout({
@@ -56,5 +78,45 @@ describe('defaultLayout (007 다섯 구역 순서)', () => {
       sections: { ...plain.sections, technologies: [] },
     })
     expect(empty.find((c) => c.id === 'root')?.children).toEqual(['s_summary'])
+  })
+})
+
+describe('defaultLayout 단계별 순서 (047)', () => {
+  it('사전영업은 현행 위험 → 제안 방향(카드) → 질문 → 가정 → 리스크 순', () => {
+    const presales: SurfaceDataIndex = {
+      scopeNote: null,
+      claims: {
+        'C-1': { section: 'current' },
+        'O-1': { section: 'directions' },
+        'Q-1': { section: 'questions' },
+        'A-1': { section: 'assumptions' },
+        'R-1': { section: 'risks' },
+      },
+      sections: {
+        principles: [],
+        technologies: [],
+        decisions: [],
+        similar: [],
+        risks: ['R-1'],
+        current: ['C-1'],
+        directions: ['O-1'],
+        questions: ['Q-1'],
+        assumptions: ['A-1'],
+        gaps: [],
+      },
+    }
+    const out = defaultLayout(presales, 'presales')
+    expect(out.find((c) => c.id === 'root')?.children).toEqual([
+      's_summary',
+      's_current',
+      's_directions',
+      's_questions',
+      's_assumptions',
+      's_risks',
+    ])
+    expect(out.find((c) => c.id === 'l_directions')).toMatchObject({
+      component: 'ClaimList',
+      variant: 'cards',
+    })
   })
 })

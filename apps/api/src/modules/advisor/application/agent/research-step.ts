@@ -1,20 +1,28 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
-import { adviceSubmission, citationStats, skeletonOf, type StoredAdvice } from '../../domain/advice.js'
+import {
+  adviceSubmission,
+  citationStats,
+  SECTION_PREFIX,
+  skeletonOf,
+  type StoredAdvice,
+} from '../../domain/advice.js'
+import { applyGrounding } from '../../domain/grounding.js'
 import { AdviceStore } from '../../infrastructure/advice.store.js'
 import { DivisionDirectory } from '../../infrastructure/division-directory.js'
 import { RequestStore } from '../../infrastructure/request.store.js'
 import { AdvisorTools } from '../advisor-tools.js'
 import { AttachmentsService } from '../attachments.service.js'
 import { CitationVerifier } from '../citation-verifier.js'
+import { type CurrentState, CurrentStateReader } from '../current-state.js'
 import { ClaimSupportJudge } from '../claim-support.js'
 import { LayoutRunner } from '../layout-runner.js'
 import { ADVISOR_MODEL, type AdvisorModel, ModelFailure, modelChoices } from '../ports.js'
-import { ADVICE_INSTRUCTIONS } from '../prompts.js'
+import { ADVICE_INSTRUCTIONS, PRESALES_INSTRUCTIONS } from '../prompts.js'
 import { AGENT_LIMITS } from '../run-limits.js'
 import { TechnologyReview } from '../technology-review.js'
 import type { ToolContext } from '../tools/tool-kit.js'
 import { SUBMIT_TOOLS } from '../tools/tool-names.js'
-import { requestPart } from './agent-input.js'
+import { presalesPart, requestPart } from './agent-input.js'
 import { RequestProgress } from './request-progress.js'
 import { projectKeyOf, type RunContext, runMeta } from './run-context.js'
 import { optional } from '../../../../shared/errors/missing.js'
@@ -38,6 +46,7 @@ export class ResearchStep {
     @Inject(CitationVerifier) private readonly verifier: CitationVerifier,
     @Inject(LayoutRunner) private readonly layout: LayoutRunner,
     @Inject(ClaimSupportJudge) private readonly support: ClaimSupportJudge,
+    @Inject(CurrentStateReader) private readonly current: CurrentStateReader,
   ) {}
 
   async run(run: RunContext): Promise<void> {
@@ -45,9 +54,19 @@ export class ResearchStep {
     if (!(await this.progress.startResearch(request.id))) return
     const divisionCode = request.division?.code ?? COMMON_DIVISION
     const files = await this.attachments.parts(request.id)
+    const current = await this.current.read(
+      actor,
+      request.systems.map((s) => s.id),
+    )
+    const presales = request.basedOn?.advice ?? null
     const result = await this.model.run({
-      instructions: ADVICE_INSTRUCTIONS,
-      parts: [requestPart(request, await this.attachments.forRequest(request.id)), ...files.parts],
+      instructions: request.stage === 'presales' ? PRESALES_INSTRUCTIONS : ADVICE_INSTRUCTIONS,
+      parts: [
+        requestPart(request, await this.attachments.forRequest(request.id)),
+        ...(current.part ? [current.part] : []),
+        ...(presales ? [presalesPart(presales)] : []),
+        ...files.parts,
+      ],
       tools: [
         ...this.tools.research(
           await this.toolContext(run, divisionCode),
@@ -67,8 +86,11 @@ export class ResearchStep {
     if (!(await this.store.move(request.id, 'verifying', meta))) return
     const advice = skeletonOf(parsed.data)
     const seen = await this.store.seen(request.id)
+    addCurrentState(advice, current, seen)
+    keepKnownAssumptions(advice, presales)
     await this.technology.apply(advice, { divisionCode, requirement: request.requirementText, seen })
     await this.verifier.verify(advice, { actor, seen, attachments: files.pages })
+    applyGrounding(advice)
     const stats = citationStats(advice)
     await this.results.saveAdvice(request.id, advice, stats)
     await this.layoutAndJudgeSupport(run, advice, stats)
@@ -115,4 +137,23 @@ export class ResearchStep {
     this.support.applyToAdvice(advice, support)
     await this.results.saveAdvice(request.id, advice, stats)
   }
+}
+
+/** 시스템이 만든 현행 위험을 AI 주장 앞에 둔다(가장 급한 순). 그 기준선 인용은 시스템 판정이라 검증의 seen에 더한다 */
+function addCurrentState(advice: StoredAdvice, current: CurrentState, seen: Set<string>): void {
+  if (current.claims.length === 0) return
+  for (const ref of current.seen) seen.add(ref)
+  const merged = [...current.claims, ...advice.sections.current]
+  advice.sections.current = merged.map((c, i) => ({ ...c, key: `${SECTION_PREFIX.current}-${i + 1}` }))
+}
+
+/** 가정 대조는 이어간 사전영업에 실제로 있는 가정만, 가정 하나에 한 번 */
+function keepKnownAssumptions(advice: StoredAdvice, presales: StoredAdvice | null): void {
+  const known = new Set(presales?.sections.assumptions.map((a) => a.key) ?? [])
+  const seen = new Set<string>()
+  advice.assumptionChecks = (advice.assumptionChecks ?? []).filter((c) => {
+    if (!known.has(c.key) || seen.has(c.key)) return false
+    seen.add(c.key)
+    return true
+  })
 }

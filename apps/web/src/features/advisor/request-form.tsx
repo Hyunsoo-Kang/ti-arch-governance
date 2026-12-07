@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { Check, Sparkles } from 'lucide-react'
+import { Check, Handshake, Sparkles, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -15,10 +15,13 @@ import { Alert, inputShellClass } from '@/shared/ui/field'
 import { LetterLimit } from '@/shared/ui/motion/letter-limit'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
+import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
+import { SystemCombobox, type SystemRef } from '@/shared/ui/system-combobox'
+import type { AdviceStage } from './advice-sections'
 import { AttachmentPicker, needsConsent, type PickedAttachment } from './attachment-picker'
-import { REQUIREMENT_MAX } from './advisor-constants'
+import { CURRENT_SYSTEMS_MAX, REQUIREMENT_MAX } from './advisor-constants'
 import { advisorQueries } from './queries'
 import type { DivisionOption } from './types'
 import { UsageMeter } from './usage-meter'
@@ -26,23 +29,42 @@ import { routes } from '@/shared/lib/routes'
 import { useSubmit } from '@/shared/lib/use-submit'
 
 const AUTO = '__auto__'
+const STAGES = ['presales', 'rfp'] as const satisfies readonly AdviceStage[]
 
-/** 새 권고(007 FR-001): 요구사항·범위(비우면 AI가 제안)·관심 영역 */
+/** 이어갈 사전영업 권고(047). 페이지가 내 완료된 사전영업일 때만 넘긴다 */
+export interface PresalesSource {
+  id: string
+  displayId: string
+  divisionCode: Schemas['DivisionCode'] | null
+  /** `부문/코드` */
+  project: string | null
+  systems: SystemRef[]
+}
+
+/** 새 권고(007 FR-001, 047): 단계·요구사항·범위(비우면 AI가 제안)·현행 시스템·관심 영역 */
 export function RequestForm({
   divisions,
   initialProject = null,
+  presales = null,
 }: {
   divisions: DivisionOption[]
   /** `부문/코드` — 프로젝트 허브에서 넘어온 미리 고른 프로젝트 */
   initialProject?: string | null
+  presales?: PresalesSource | null
 }) {
   const t = useTranslations('advisor.new')
   const router = useRouter()
+  const startProject = presales ? presales.project : initialProject
+  const [stage, setStage] = useState<AdviceStage>('rfp')
+  const [basedOn, setBasedOn] = useState<PresalesSource | null>(presales)
   const [requirement, setRequirement] = useState('')
   const [division, setDivision] = useState<Schemas['DivisionCode'] | typeof AUTO>(
-    divisions.find((d) => d.code === divisionOfProjectRef(initialProject))?.code ?? AUTO,
+    divisions.find(
+      (d) => d.code === (presales ? presales.divisionCode : divisionOfProjectRef(initialProject)),
+    )?.code ?? AUTO,
   )
-  const [project, setProject] = useState<string | null>(initialProject)
+  const [project, setProject] = useState<string | null>(startProject)
+  const [systems, setSystems] = useState<SystemRef[]>(presales?.systems ?? [])
   const [areas, setAreas] = useState<(typeof AREAS)[number][]>([])
   const [files, setFiles] = useState<PickedAttachment[]>([])
   const submission = useSubmit()
@@ -61,6 +83,9 @@ export function RequestForm({
         api.POST('/api/v1/advisor/requests', {
           body: {
             kind: 'advice',
+            stage,
+            ...(systems.length > 0 ? { systemIds: systems.map((s) => s.id) } : {}),
+            ...(basedOn && stage === 'rfp' ? { basedOnId: basedOn.id } : {}),
             ...(requirement.trim() ? { requirement: requirement.trim() } : {}),
             ...(division !== AUTO ? { divisionCode: division } : {}),
             ...(project ? { projectCode: project } : {}),
@@ -99,12 +124,40 @@ export function RequestForm({
       }}
     >
       <div className="flex flex-col gap-8 rounded-2xl border bg-surface p-6 shadow-card sm:p-8">
+        <div className="flex flex-col gap-3">
+          <SegmentedControl
+            label={t('stage.label')}
+            value={stage}
+            options={STAGES.map((s) => ({
+              value: s,
+              label: t(`stage.${s}`),
+              caption: t(`stage.caption.${s}`),
+              // 이어가기는 RFP 단계에서만 된다
+              disabled: s === 'presales' && basedOn !== null,
+            }))}
+            onChange={setStage}
+          />
+          {basedOn ? (
+            <p className="m-rise inline-flex items-center gap-2 self-start rounded-full bg-st-needs/12 py-1 pr-1 pl-3 text-xs font-bold text-st-needs">
+              <Handshake aria-hidden className="size-3.5" />
+              {t('basedOn', { id: basedOn.displayId })}
+              <button
+                type="button"
+                aria-label={t('basedOnRemove', { id: basedOn.displayId })}
+                onClick={() => setBasedOn(null)}
+                className="grid size-6 place-items-center rounded-full transition-colors hover:bg-st-needs/15 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              >
+                <X aria-hidden className="size-3.5" />
+              </button>
+            </p>
+          ) : null}
+        </div>
         <section className="flex flex-col gap-3">
           <StepHeading
             n={1}
             htmlFor="advisor-requirement"
-            title={t('requirement')}
-            hint={t('requirementHint')}
+            title={t(`copy.${stage}.requirement`)}
+            hint={t(`copy.${stage}.requirementHint`)}
           />
           {/* 공통 입력 상자 모양(테두리·포커스 링)에 글자 수 바닥줄을 함께 품는다 */}
           <div className={cn(inputShellClass, 'h-auto flex-col items-stretch gap-0 px-0')}>
@@ -114,7 +167,7 @@ export function RequestForm({
               value={requirement}
               maxLength={REQUIREMENT_MAX}
               onChange={(event) => setRequirement(event.target.value)}
-              placeholder={t('placeholder')}
+              placeholder={t(`copy.${stage}.placeholder`)}
               className="block w-full resize-y rounded-t-lg bg-transparent px-4 py-3 text-sm leading-7 focus:outline-none"
             />
             <div className="flex items-center justify-end border-t border-dashed px-3 py-2">
@@ -157,6 +210,13 @@ export function RequestForm({
               {t('autoHint')}
             </p>
           )}
+          <div className="flex flex-col gap-1.5">
+            <p className="text-sm font-bold text-foreground">{t('systems')}</p>
+            <SystemCombobox value={systems} onChange={setSystems} divisions={[]} max={CURRENT_SYSTEMS_MAX} />
+            <span className="text-xs leading-relaxed text-muted">
+              {t('systemsHint', { max: CURRENT_SYSTEMS_MAX })}
+            </span>
+          </div>
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 text-sm font-bold text-foreground">{t('areas')}</legend>
             <ul className="flex flex-col">

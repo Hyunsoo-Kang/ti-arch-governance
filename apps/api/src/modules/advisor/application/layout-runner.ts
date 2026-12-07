@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common'
 import { z } from 'zod'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
-import { type StoredAdvice } from '../domain/advice.js'
+import { type Stage, type StoredAdvice } from '../domain/advice.js'
 import type { Provider } from '../domain/provider.js'
 import { CATALOG_ID, CATALOG_VERSION, LIMITS } from '../domain/surface/catalog.js'
 import { type Dropped, sanitizeLayout } from '../domain/surface/sanitize.js'
@@ -160,7 +160,7 @@ export class LayoutRunner {
     ) as AgentTool
     const run = this.model.run({
       instructions: LAYOUT_INSTRUCTIONS,
-      parts: [{ type: 'text', text: layoutInput(request.requirementText, advice) }],
+      parts: [{ type: 'text', text: layoutInput(request.requirementText, advice, request.stage) }],
       tools: [tool],
       submitTool: SUBMIT_TOOLS.layout,
       maxToolCalls: LAYOUT_LIMITS.maxToolCalls,
@@ -175,7 +175,7 @@ export class LayoutRunner {
 }
 
 /** 배치 입력: 가린 요구사항 앞부분 + 검증된 주장 요약(새 거버넌스 데이터를 보내지 않는다, FR-009) */
-export function layoutInput(requirement: string, advice: StoredAdvice): string {
+export function layoutInput(requirement: string, advice: StoredAdvice, stage: Stage = 'rfp'): string {
   const data = surfaceData(advice, { total: 0, verified: 0, removed: 0 })
   const claims = Object.values(data.claims).map((c) => ({
     key: c.key,
@@ -184,7 +184,8 @@ export function layoutInput(requirement: string, advice: StoredAdvice): string {
     ...(c.stance ? { stance: c.stance } : {}),
     ...(c.baselineVerdict ? { verdict: c.baselineVerdict.status } : {}),
     grounded: c.grounded,
+    ...(c.tier ? { tier: c.tier } : {}),
     citations: c.citations.filter((x) => x.verdict !== 'removed').length,
   }))
-  return `<requirement_digest>\n${requirement.slice(0, LAYOUT_LIMITS.requirementChars)}\n</requirement_digest>\n<claims>\n${JSON.stringify(claims)}\n</claims>`
+  return `<stage>${stage}</stage>\n<coverage>${advice.coverage?.level ?? 'none'}</coverage>\n<requirement_digest>\n${requirement.slice(0, LAYOUT_LIMITS.requirementChars)}\n</requirement_digest>\n<claims>\n${JSON.stringify(claims)}\n</claims>`
 }

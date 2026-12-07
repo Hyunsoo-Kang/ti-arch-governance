@@ -41,7 +41,18 @@ const advice = (claims: StoredClaim[]): StoredAdvice => ({
   schema: 'advice@1',
   summary: '',
   scopeNote: null,
-  sections: { principles: [], technologies: claims, decisions: [], similar: [], risks: [] },
+  sections: {
+    principles: [],
+    technologies: claims,
+    decisions: [],
+    similar: [],
+    risks: [],
+    current: [],
+    directions: [],
+    questions: [],
+    assumptions: [],
+    gaps: [],
+  },
 })
 
 describe('인용 뒷받침 (011 US1)', () => {

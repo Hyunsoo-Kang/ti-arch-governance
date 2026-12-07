@@ -160,6 +160,11 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
         'decisions',
         'similar',
         'risks',
+        'current',
+        'directions',
+        'questions',
+        'assumptions',
+        'gaps',
       ])
       const centos = done.advice?.sections.technologies.find((c) => c.statement.includes('CentOS'))
       expect(centos).toMatchObject({ stance: 'avoid', basis: 'baseline', conflict: false })
@@ -1062,6 +1067,161 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
   })
 
   /* ---------- 기준 데이터 ---------- */
+
+  describe('047 근거 등급·빈칸·사전영업', () => {
+    type Advice = {
+      coverage: {
+        counts: Record<'current' | 'directions' | 'questions' | 'assumptions' | 'gaps', number>
+        level: string
+      }
+      concerns: { name: string; tier: string; gap: boolean }[]
+      assumptionChecks: { key: string; statement: string; status: string }[]
+      sections: Record<
+        'current' | 'directions' | 'questions' | 'assumptions' | 'gaps',
+        (Claim & { tier: string; concern?: string; facts?: string[]; pros?: string[] })[]
+      >
+    }
+    type Detail = Request & {
+      stage: string
+      systems: { id: string; name: string }[]
+      basedOn: { id: string; displayId: string } | null
+      continuations: { id: string; status: string }[]
+      advice: Advice | null
+    }
+    const detail = async (user: TestUser, id: string) => (await read(user, id)) as unknown as Detail
+
+    it('사전영업: 현행 시스템의 기준선 위반을 시스템이 인용과 함께 내고, 질문·방향·가정·빈칸이 나온다', async () => {
+      await call('put', `/systems/${systemId}/stack`, admin)
+        .send({
+          version: 0,
+          servers: [
+            {
+              role: 'batch',
+              environment: 'prod',
+              name: '정산 배치',
+              count: 1,
+              components: [{ technologyId: centosId, version: '7.9' }],
+            },
+          ],
+        })
+        .expect(200)
+      const { id } = await ask(sales, {
+        stage: 'presales',
+        divisionCode: 'FIN',
+        systemIds: [systemId],
+        requirement: '고객사가 정산 시스템 개편을 검토 중이다. 아직 RFP는 없다.',
+      })
+      const done = await detail(sales, id)
+      expect(done).toMatchObject({ status: 'completed', stage: 'presales', systems: [{ id: systemId }] })
+      const advice = done.advice
+      const current = advice?.sections.current[0]
+      expect(current).toMatchObject({ key: 'C-1', tier: 'standard', concern: '현행 시스템', stance: 'avoid' })
+      expect(current?.statement).toContain('CentOS 7.9')
+      expect(current?.citations[0]).toMatchObject({ verdict: 'verified' })
+      expect(advice?.sections.directions).toHaveLength(2)
+      expect(advice?.sections.directions[0]?.pros?.length).toBeGreaterThan(0)
+      expect(advice?.sections.questions.length).toBeGreaterThan(0)
+      expect(advice?.sections.assumptions.map((a) => a.key)).toEqual(['A-1', 'A-2'])
+      expect(advice?.concerns).toContainEqual({
+        name: '인증',
+        tier: 'general',
+        claimKeys: ['G-1'],
+        gap: true,
+      })
+      expect(advice?.coverage.level).toBe('grounded')
+
+      const audit = await ownerDb().auditEntry.findFirstOrThrow({
+        where: { action: 'advisor.requested', targetId: id },
+      })
+      expect(audit.after).toMatchObject({ stage: 'presales', systemIds: [systemId] })
+    })
+
+    it('RFP로 이어가면 사전영업 가정을 대조하고, 사전영업 쪽에 이어간 요청이 보인다', async () => {
+      const presales = await ask(sales, {
+        stage: 'presales',
+        divisionCode: 'FIN',
+        requirement: '이어가기 시험 — 사전영업 메모',
+      })
+      await read(sales, presales.id)
+      await ask(
+        sales,
+        { stage: 'presales', basedOnId: presales.id, requirement: '잘못', divisionCode: 'FIN' },
+        400,
+      )
+      await ask(finTA, { basedOnId: presales.id, requirement: '남의 것', divisionCode: 'FIN' }, 400)
+
+      const rfp = await ask(sales, {
+        basedOnId: presales.id,
+        divisionCode: 'FIN',
+        requirement: 'RFP: 정산 개편. 예산은 유지보수의 2배 이내.',
+      })
+      const done = await detail(sales, rfp.id)
+      expect(done).toMatchObject({ stage: 'rfp', basedOn: { id: presales.id } })
+      expect(done.advice?.assumptionChecks).toEqual([
+        expect.objectContaining({
+          key: 'A-1',
+          status: 'confirmed',
+          statement: expect.stringContaining('예산') as unknown,
+        }),
+        expect.objectContaining({ key: 'A-2', status: 'unknown' }),
+      ])
+      expect((await detail(sales, presales.id)).continuations).toEqual([
+        expect.objectContaining({ id: rfp.id, status: 'completed' }),
+      ])
+    })
+
+    it('현행 시스템 검사: 6개 이상·없는 시스템은 400', async () => {
+      const ids = Array.from({ length: 6 }, () => systemId)
+      await ask(sales, { requirement: '많음', divisionCode: 'FIN', systemIds: ids }, 400)
+      await ask(
+        sales,
+        { requirement: '없음', divisionCode: 'FIN', systemIds: ['00000000-0000-7000-8000-000000000000'] },
+        400,
+      )
+    })
+
+    it('사내 근거가 하나도 없으면 충족도 none, 주장은 일반 지식, 빈칸이 정해야 할 것으로 남는다', async () => {
+      const general = (statement: string, concern: string) => ({
+        statement,
+        rationale: '사내 근거 없음 — 일반 지식',
+        confidence: 'low',
+        citations: [],
+        concern,
+      })
+      scripted.next({
+        steps: [
+          {
+            tool: 'submit_advice',
+            input: {
+              summary: '사내에 이 영역의 기록이 없어 일반 지식과 기준선으로 답한다.',
+              risks: [general('모델 학습 데이터 보안을 따로 검토해야 한다', 'AI 데이터 보안')],
+              gaps: [
+                general('추론 서버를 어디에 둘지 정해야 한다', 'AI 추론 인프라'),
+                general('모델 성능 기준을 정해야 한다', 'AI 품질'),
+              ],
+            },
+          },
+        ],
+      })
+      const { id } = await ask(finTA2, { requirement: '사내 첫 생성형 AI 상담봇 구축', divisionCode: 'FIN' })
+      const advice = (await detail(finTA2, id)).advice
+      expect(advice?.coverage).toEqual({
+        counts: { internal: 0, standard: 0, reference: 0, material: 0, general: 1 },
+        level: 'none',
+      })
+      expect(advice?.sections.gaps.map((g) => [g.key, g.tier])).toEqual([
+        ['G-1', 'general'],
+        ['G-2', 'general'],
+      ])
+      expect(advice?.concerns.filter((c) => c.gap).map((c) => c.name)).toEqual(['AI 추론 인프라', 'AI 품질'])
+
+      // 빈칸은 아직 정한 것이 없어 ADR 초안의 결정은 비운다
+      const preview = (
+        await call('get', `/advisor/requests/${id}/adr-draft-preview?claims=G-1`, finTA2).expect(200)
+      ).body as { title: string; decision: string }
+      expect(preview).toMatchObject({ title: '추론 서버를 어디에 둘지 정해야 한다', decision: '' })
+    })
+  })
 
   async function approvedPrinciple() {
     const { code } = (

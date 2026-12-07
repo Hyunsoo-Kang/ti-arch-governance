@@ -2,7 +2,9 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { DivisionCode } from '../../../shared/authz/index.js'
 import { BaselineConformance } from '../../baselines/index.js'
 import { TechnologyService } from '../../taxonomy/index.js'
+import { intelKey, TechIntelReader } from '../../tech-intel/index.js'
 import type { BaselineVerdict, StoredAdvice, StoredClaim } from '../domain/advice.js'
+import { intelFacts } from './current-state.js'
 import { verdictOf } from './tools/research-tools.js'
 import { citationBase } from './tools/tool-kit.js'
 
@@ -42,12 +44,14 @@ export function techCandidates(text: string): string[] {
  * - 각 기술 주장에 기준선 판정·근거 항목을 붙이고, AI 입장과 다르면 conflict
  * - 요구사항에 나온 금지·기한 지난 퇴출 예정 기술을 AI가 빠뜨렸으면 시스템 주장으로 더한다(SC-005)
  * 시스템이 붙인 기준선 인용은 시스템 판정이라 인용 검증의 seen에 더한다.
+ * - 047: 기술 동향이 아는 기술이면 공개 정보 사실(최신 버전 등)을 붙인다 — 사내 기록이 없어도 근거가 된다
  */
 @Injectable()
 export class TechnologyReview {
   constructor(
     @Inject(TechnologyService) private readonly technologies: TechnologyService,
     @Inject(BaselineConformance) private readonly baselines: BaselineConformance,
+    @Inject(TechIntelReader) private readonly intel: TechIntelReader,
   ) {}
 
   async apply(advice: StoredAdvice, input: ReviewInput): Promise<void> {
@@ -65,6 +69,19 @@ export class TechnologyReview {
       covered.add(tech.id)
       input.seen.add(citationBase(entry.citation))
       claims.push(missedRetiredClaim(`T-${claims.length + 1}`, tech, entry.citation, verdict))
+    }
+    await this.attachFacts(claims)
+  }
+
+  private async attachFacts(claims: StoredClaim[]): Promise<void> {
+    const ids = [...new Set(claims.flatMap((c) => (c.technology?.id ? [c.technology.id] : [])))]
+    const summaries = await this.intel.summaries(
+      ids.map((technologyId) => ({ technologyId, minVersion: null })),
+    )
+    for (const claim of claims) {
+      const view = claim.technology?.id ? summaries.get(intelKey(claim.technology.id, null)) : undefined
+      const facts = view ? intelFacts({ intel: view }) : []
+      if (facts.length > 0) claim.facts = facts
     }
   }
 

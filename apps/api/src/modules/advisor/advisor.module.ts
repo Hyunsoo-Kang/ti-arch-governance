@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { CurrentStateReader } from './application/current-state.js'
 import { ArtifactsModule } from '../artifacts/index.js'
 import { BaselinesModule } from '../baselines/index.js'
 import { ComplianceModule } from '../compliance/index.js'
@@ -6,6 +7,7 @@ import { DecisionsModule } from '../decisions/index.js'
 import { GateReviewsModule } from '../gate-reviews/index.js'
 import { InboxModule } from '../inbox/index.js'
 import { TaxonomyModule } from '../taxonomy/index.js'
+import { TechIntelModule } from '../tech-intel/index.js'
 import { UsersModule } from '../users/index.js'
 import { AdvisorTools } from './application/advisor-tools.js'
 import { ChatContexts } from './application/chat-context.js'
@@ -67,6 +69,7 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
 @Module({
   imports: [
     ArtifactsModule,
+    TechIntelModule,
     BaselinesModule,
     ComplianceModule,
     DecisionsModule,
@@ -86,6 +89,7 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
   ],
   providers: [
     AdviceStore,
+    CurrentStateReader,
     AiSettingsStore,
     ChatStore,
     DivisionDirectory,

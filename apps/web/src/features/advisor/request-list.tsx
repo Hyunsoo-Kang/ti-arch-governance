@@ -16,6 +16,7 @@ import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { advisorQueries, type RequestListQuery } from './queries'
 import { type AiRequestStatus, isRunning } from './request-status'
+import { StageBadge } from './stage-badge'
 import { UsageMeter } from './usage-meter'
 import { routes } from '@/shared/lib/routes'
 import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
@@ -35,7 +36,7 @@ const STATUS_TONE: Record<AiRequestStatus, { pill: string; dot: string }> = {
   canceled: { pill: 'bg-surface-2 text-muted', dot: 'bg-muted' },
 }
 
-function StatusPill({ status, label }: { status: AiRequestStatus; label: string }) {
+export function StatusPill({ status, label }: { status: AiRequestStatus; label: string }) {
   const tone = STATUS_TONE[status]
   return (
     <span
@@ -189,9 +190,10 @@ export function RequestList() {
                 <td className="px-4 py-2">
                   <Link
                     href={routes.advisor.detail(r.id)}
-                    className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
+                    className="flex items-center gap-2 font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
                   >
-                    {r.excerpt || t('noText')}
+                    <StageBadge stage={r.stage} />
+                    <span className="truncate">{r.excerpt || t('noText')}</span>
                   </Link>
                   <span className="mt-0.5 block text-xs text-muted">{formatKstDateTime(r.createdAt)}</span>
                 </td>

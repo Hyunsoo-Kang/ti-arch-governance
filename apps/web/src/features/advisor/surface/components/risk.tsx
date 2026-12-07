@@ -4,7 +4,7 @@ import { CircleHelp } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { CSSProperties } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { CitationChips, ClaimSupportTag, UngroundedBadge } from '../../claim-item'
+import { CitationChips, ClaimSupportTag, GroundBadge } from '../../claim-item'
 import { claimAnchor, claimsOf, type SurfaceClaim, type SurfaceNode } from '../a2ui'
 import { useOutline, useSurface } from '../context'
 
@@ -86,7 +86,7 @@ export function RiskTableView({ node }: { node: SurfaceNode }) {
                 </td>
                 <td data-label={ts('citations')} className={cell}>
                   <div className="flex flex-col items-start gap-1.5">
-                    {!c.grounded ? <UngroundedBadge /> : null}
+                    <GroundBadge claim={c} />
                     <ClaimSupportTag claim={c} />
                     <CitationChips claim={c} attachmentName={attachmentName} />
                   </div>
@@ -116,7 +116,7 @@ export function RiskTableView({ node }: { node: SurfaceNode }) {
                   <p className="text-xs leading-relaxed text-muted">{c.rationale}</p>
                   <div className="flex flex-wrap items-center gap-2">
                     <Confidence value={c.confidence} />
-                    {!c.grounded ? <UngroundedBadge /> : null}
+                    <GroundBadge claim={c} />
                     <ClaimSupportTag claim={c} />
                   </div>
                   <CitationChips claim={c} attachmentName={attachmentName} />

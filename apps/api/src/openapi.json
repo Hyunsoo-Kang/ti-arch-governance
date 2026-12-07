@@ -30394,6 +30394,14 @@
           "confirmedUnmasked"
         ]
       },
+      "AdviceStage": {
+        "type": "string",
+        "enum": [
+          "presales",
+          "rfp"
+        ],
+        "description": "047 사전영업/RFP(기본 rfp)"
+      },
       "CreateAdviceDto": {
         "type": "object",
         "properties": {
@@ -30457,6 +30465,31 @@
                 "DA"
               ]
             }
+          },
+          "stage": {
+            "description": "047 사전영업/RFP(기본 rfp)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdviceStage"
+              }
+            ]
+          },
+          "systemIds": {
+            "maxItems": 5,
+            "description": "047 현행 시스템. 서버 구성으로 현행 위험을 만든다",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "basedOnId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "047 이어갈 사전영업 권고(내 것, 완료). stage=rfp일 때만"
           }
         },
         "required": [
@@ -30533,6 +30566,13 @@
               }
             ]
           },
+          "stage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdviceStage"
+              }
+            ]
+          },
           "excerpt": {
             "type": "string"
           },
@@ -30579,6 +30619,7 @@
           "displayId",
           "kind",
           "status",
+          "stage",
           "excerpt",
           "division",
           "project",
@@ -30819,6 +30860,53 @@
         "required": [
           "id",
           "name"
+        ]
+      },
+      "AiRequestLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayId": {
+            "type": "string",
+            "example": "AI-01a2b3c4"
+          }
+        },
+        "required": [
+          "id",
+          "displayId"
+        ]
+      },
+      "AiContinuationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayId": {
+            "type": "string",
+            "example": "AI-01a2b3c4"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiRequestStatus"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "displayId",
+          "status",
+          "createdAt"
         ]
       },
       "AttachmentMediaType": {
@@ -31156,6 +31244,17 @@
           "model"
         ]
       },
+      "GroundTier": {
+        "type": "string",
+        "enum": [
+          "internal",
+          "standard",
+          "reference",
+          "material",
+          "general"
+        ],
+        "description": "047 근거 등급(시스템 판정)"
+      },
       "ClaimDto": {
         "type": "object",
         "properties": {
@@ -31249,6 +31348,39 @@
                 "type": "null"
               }
             ]
+          },
+          "tier": {
+            "description": "047 근거 등급(시스템 판정)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GroundTier"
+              }
+            ]
+          },
+          "concern": {
+            "type": "string",
+            "description": "047 관심사"
+          },
+          "facts": {
+            "description": "047 시스템이 붙인 공개 정보(기술 동향·서버 구성)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pros": {
+            "description": "047 제안 방향 장점",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cons": {
+            "description": "047 제안 방향 단점",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -31297,6 +31429,36 @@
             "items": {
               "$ref": "#/components/schemas/ClaimDto"
             }
+          },
+          "current": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimDto"
+            }
+          },
+          "directions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimDto"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimDto"
+            }
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimDto"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimDto"
+            }
           }
         },
         "required": [
@@ -31304,7 +31466,142 @@
           "technologies",
           "decisions",
           "similar",
-          "risks"
+          "risks",
+          "current",
+          "directions",
+          "questions",
+          "assumptions",
+          "gaps"
+        ]
+      },
+      "TierCountsDto": {
+        "type": "object",
+        "properties": {
+          "internal": {
+            "type": "number"
+          },
+          "standard": {
+            "type": "number"
+          },
+          "reference": {
+            "type": "number"
+          },
+          "material": {
+            "type": "number"
+          },
+          "general": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "internal",
+          "standard",
+          "reference",
+          "material",
+          "general"
+        ]
+      },
+      "CoverageLevel": {
+        "type": "string",
+        "enum": [
+          "grounded",
+          "thin",
+          "none"
+        ],
+        "description": "grounded 사내 기록 있음 · thin 기준·공개 정보만 · none 회사·공개 근거 없음"
+      },
+      "CoverageDto": {
+        "type": "object",
+        "properties": {
+          "counts": {
+            "description": "등급별 사실 주장 수(질문·가정·빈칸 제외)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TierCountsDto"
+              }
+            ]
+          },
+          "level": {
+            "description": "grounded 사내 기록 있음 · thin 기준·공개 정보만 · none 회사·공개 근거 없음",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CoverageLevel"
+              }
+            ]
+          }
+        },
+        "required": [
+          "counts",
+          "level"
+        ]
+      },
+      "ConcernDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "tier": {
+            "description": "그 관심사의 가장 높은 근거 등급",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GroundTier"
+              }
+            ]
+          },
+          "claimKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gap": {
+            "type": "boolean",
+            "description": "빈칸이 있는 관심사"
+          }
+        },
+        "required": [
+          "name",
+          "tier",
+          "claimKeys",
+          "gap"
+        ]
+      },
+      "AssumptionStatus": {
+        "type": "string",
+        "enum": [
+          "confirmed",
+          "changed",
+          "unknown"
+        ]
+      },
+      "AssumptionCheckDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "A-1"
+          },
+          "statement": {
+            "type": "string",
+            "description": "사전영업의 가정 문장"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssumptionStatus"
+              }
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "statement",
+          "status",
+          "note"
         ]
       },
       "AdviceViewDto": {
@@ -31344,6 +31641,22 @@
           },
           "sections": {
             "$ref": "#/components/schemas/AdviceSectionsDto"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/CoverageDto"
+          },
+          "concerns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConcernDto"
+            }
+          },
+          "assumptionChecks": {
+            "description": "047 이어간 사전영업 가정 대조",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssumptionCheckDto"
+            }
           }
         },
         "required": [
@@ -31354,7 +31667,10 @@
           "citationVerified",
           "citationRemoved",
           "support",
-          "sections"
+          "sections",
+          "coverage",
+          "concerns",
+          "assumptionChecks"
         ]
       },
       "PathBindingDto": {
@@ -31690,7 +32006,12 @@
                         "technologies",
                         "decisions",
                         "similar",
-                        "risks"
+                        "risks",
+                        "current",
+                        "directions",
+                        "questions",
+                        "assumptions",
+                        "gaps"
                       ]
                     }
                   }
@@ -31730,6 +32051,36 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "current": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "directions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "questions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "assumptions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "gaps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             },
             "required": [
@@ -31737,7 +32088,12 @@
               "technologies",
               "decisions",
               "similar",
-              "risks"
+              "risks",
+              "current",
+              "directions",
+              "questions",
+              "assumptions",
+              "gaps"
             ]
           }
         },
@@ -31862,6 +32218,13 @@
               }
             ]
           },
+          "stage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdviceStage"
+              }
+            ]
+          },
           "excerpt": {
             "type": "string"
           },
@@ -31955,6 +32318,31 @@
                 "type": "null"
               }
             ]
+          },
+          "systems": {
+            "description": "047 현행 시스템",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiSystemRefDto"
+            }
+          },
+          "basedOn": {
+            "description": "047 이어간 사전영업 권고",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiRequestLinkDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "continuations": {
+            "description": "047 이 사전영업에서 이어간 요청(최근 5개)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiContinuationDto"
+            }
           },
           "attachments": {
             "type": "array",
@@ -32051,6 +32439,7 @@
           "displayId",
           "kind",
           "status",
+          "stage",
           "excerpt",
           "division",
           "project",
@@ -32064,6 +32453,9 @@
           "requirement",
           "redactions",
           "system",
+          "systems",
+          "basedOn",
+          "continuations",
           "attachments",
           "target",
           "findings",

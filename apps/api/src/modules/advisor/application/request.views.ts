@@ -1,6 +1,9 @@
 import { toolInputOf } from '../domain/tool-input.js'
 import {
   allClaims,
+  type AssumptionStatus,
+  type ConcernSummary,
+  type Coverage,
   noVerifiedGrounds,
   type Section,
   SECTIONS,
@@ -39,6 +42,10 @@ export interface AdviceView {
   citationRemoved: number
   support: ReturnType<typeof supportSummary>
   sections: Record<Section, ClaimView[]>
+  /** 047 근거 충족도·관심사 지도·사전영업 가정 대조 */
+  coverage: Coverage
+  concerns: ConcernSummary[]
+  assumptionChecks: { key: string; statement: string; status: AssumptionStatus; note: string }[]
 }
 
 export const storedAdvice = (request: RequestRecord): StoredAdvice | null => request.advice?.body ?? null
@@ -58,6 +65,7 @@ export function requestSummary(request: RequestRecord) {
     displayId: displayId(request.id),
     kind: request.kind,
     status: request.status,
+    stage: request.stage,
     excerpt: request.requirementText.slice(0, EXCERPT_CHARS),
     division: request.division?.code ?? null,
     project: request.project
@@ -105,7 +113,10 @@ export function adviceView(
   counts: { citationTotal: number; citationVerified: number; citationRemoved: number },
   changed: ReadonlySet<string>,
   auditor: boolean,
+  /** 이어간 사전영업 권고(가정 문장을 붙인다) */
+  presales: StoredAdvice | null = null,
 ): AdviceView {
+  const assumptions = new Map(presales?.sections.assumptions.map((a) => [a.key, a.statement]) ?? [])
   return {
     summary: advice.summary,
     scopeNote: advice.scopeNote,
@@ -117,6 +128,16 @@ export function adviceView(
     sections: Object.fromEntries(
       SECTIONS.map((s) => [s, advice.sections[s].map((c) => claimView(c, changed, auditor))]),
     ) as Record<Section, ClaimView[]>,
+    // normalizeAdvice가 읽을 때 채우므로 여기서는 늘 있다
+    coverage: advice.coverage ?? {
+      counts: { internal: 0, standard: 0, reference: 0, material: 0, general: 0 },
+      level: 'none',
+    },
+    concerns: advice.concerns ?? [],
+    assumptionChecks: (advice.assumptionChecks ?? []).map((c) => ({
+      ...c,
+      statement: assumptions.get(c.key) ?? '',
+    })),
   }
 }
 

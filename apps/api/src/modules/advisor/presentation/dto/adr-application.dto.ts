@@ -1,3 +1,4 @@
+import { SECTION_PREFIX } from '../../domain/advice.js'
 import { TITLE_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
@@ -62,10 +63,14 @@ export class AdrDraftPreviewDto {
   @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(50) @IsString({ each: true }) claimKeys: string[]
 }
 
+/** 권고 항목 키 목록: 구역 머리글자(SECTION_PREFIX)-번호를 쉼표로 */
+const PREFIXES = Object.values(SECTION_PREFIX).join('')
+const CLAIM_KEYS = new RegExp(`^[${PREFIXES}]-\\d+(,[${PREFIXES}]-\\d+)*$`)
+
 export class AdrPreviewQueryDto {
   @ApiProperty({ description: '쉼표로 이은 권고 항목 키(P-1,T-2)' })
   @IsString()
-  @Matches(/^[PTDSR]-\d+(,[PTDSR]-\d+)*$/)
+  @Matches(CLAIM_KEYS)
   claims: string
 }
 

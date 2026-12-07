@@ -23,6 +23,7 @@ import { ATTACHMENT_LIMITS } from '../../domain/attachment.js'
 import {
   FEEDBACK_RATINGS,
   type FeedbackRating,
+  MAX_CURRENT_SYSTEMS,
   REQUEST_FAILURES,
   REQUEST_KINDS,
   REQUEST_STATUSES,
@@ -30,6 +31,7 @@ import {
   type RequestKind,
   type RequestStatus,
 } from '../../domain/request.js'
+import { type Stage, STAGES } from '../../domain/advice.js'
 import { AdviceViewDto } from './advice-view.dto.js'
 import { AttachmentDto, AttachmentUseDto, RedactionsDto } from './attachment.dto.js'
 import { DraftFindingDto } from './draft-check.dto.js'
@@ -85,6 +87,34 @@ export class CreateAdviceDto {
   @ArrayMaxSize(ARCHITECT_AREAS.length)
   @IsIn(ARCHITECT_AREAS, { each: true })
   areas?: ArchitectArea[]
+
+  @ApiPropertyOptional({ enum: STAGES, enumName: 'AdviceStage', description: '047 사전영업/RFP(기본 rfp)' })
+  @IsOptional()
+  @IsIn(STAGES)
+  stage?: Stage
+
+  @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    maxItems: MAX_CURRENT_SYSTEMS,
+    description: '047 현행 시스템. 서버 구성으로 현행 위험을 만든다',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_CURRENT_SYSTEMS)
+  @IsUUID('all', { each: true })
+  systemIds?: string[]
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    type: String,
+    description: '047 이어갈 사전영업 권고(내 것, 완료). stage=rfp일 때만',
+  })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  basedOnId?: string | null
 }
 
 export class ConfirmScopeDto {
@@ -154,6 +184,7 @@ export class AiRequestSummaryDto {
   @ApiProperty({ example: 'AI-01a2b3c4' }) displayId: string
   @ApiProperty({ enum: REQUEST_KINDS }) kind: string
   @ApiProperty({ enum: REQUEST_STATUSES, enumName: 'AiRequestStatus' }) status: string
+  @ApiProperty({ enum: STAGES, enumName: 'AdviceStage' }) stage: Stage
   @ApiProperty() excerpt: string
   @ApiProperty({ type: String, nullable: true }) division: string | null
   @ApiProperty({ type: ProjectRefDto, nullable: true }) project: ProjectRefDto | null
@@ -167,6 +198,16 @@ export class AiSystemRefDto {
   @ApiProperty() name: string
 }
 
+export class AiRequestLinkDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty({ example: 'AI-01a2b3c4' }) displayId: string
+}
+
+export class AiContinuationDto extends AiRequestLinkDto {
+  @ApiProperty({ enum: REQUEST_STATUSES, enumName: 'AiRequestStatus' }) status: string
+  @ApiProperty({ format: 'date-time' }) createdAt: string
+}
+
 export class AiRequestDto extends AiRequestSummaryDto {
   @ApiProperty({ enum: REQUEST_FAILURES, nullable: true, type: String })
   failure: string | null
@@ -177,6 +218,11 @@ export class AiRequestDto extends AiRequestSummaryDto {
   @ApiProperty({ description: '가린 요구사항(요청자·감사자만)' }) requirement: string
   @ApiProperty({ type: RedactionsDto }) redactions: RedactionsDto
   @ApiProperty({ type: AiSystemRefDto, nullable: true }) system: AiSystemRefDto | null
+  @ApiProperty({ type: [AiSystemRefDto], description: '047 현행 시스템' }) systems: AiSystemRefDto[]
+  @ApiProperty({ type: AiRequestLinkDto, nullable: true, description: '047 이어간 사전영업 권고' })
+  basedOn: AiRequestLinkDto | null
+  @ApiProperty({ type: [AiContinuationDto], description: '047 이 사전영업에서 이어간 요청(최근 5개)' })
+  continuations: AiContinuationDto[]
   @ApiProperty({ type: [AttachmentDto] }) attachments: AttachmentDto[]
   @ApiProperty({ type: String, nullable: true, description: 'draft_check 대상 초안' }) target: string | null
   @ApiProperty({ type: () => [DraftFindingDto] }) findings: DraftFindingDto[]

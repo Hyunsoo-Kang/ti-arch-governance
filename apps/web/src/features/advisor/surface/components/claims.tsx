@@ -3,12 +3,18 @@
 import { useTranslations } from 'next-intl'
 import type { CSSProperties } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { CitationChips, ClaimItem, ClaimSupportTag, STANCE_TONE, UngroundedBadge } from '../../claim-item'
+import { ALL_SECTIONS } from '../../advice-sections'
+import {
+  CitationChips,
+  ClaimFacts,
+  ClaimItem,
+  ClaimSupportTag,
+  GroundBadge,
+  STANCE_TONE,
+} from '../../claim-item'
 import { claimAnchor, claimsOf, type SurfaceClaim, type SurfaceNode } from '../a2ui'
 import { useOutline, useSurface } from '../context'
 import { EmptyState } from '@/shared/ui/empty-state'
-
-const SECTION_ORDER = ['principles', 'technologies', 'decisions', 'similar', 'risks'] as const
 
 /** 항목이 하나씩 떠오르는 지연(최대 8개까지만 늘린다) */
 const stagger = (i: number) => ({ '--d': `${Math.min(i, 8) * 40}ms` }) as CSSProperties
@@ -57,13 +63,14 @@ function CompactItems({ claims }: { claims: SurfaceClaim[] }) {
                 {t(`stance.${c.stance}`)}
               </span>
             ) : null}
-            {!c.grounded ? <UngroundedBadge /> : null}
+            <GroundBadge claim={c} />
             <ClaimSupportTag claim={c} />
           </p>
           <details className="group text-sm text-muted">
             <summary className="cursor-pointer text-xs font-bold hover:text-foreground">{ts('more')}</summary>
             <p className="mt-1 leading-relaxed whitespace-pre-line">{c.rationale}</p>
           </details>
+          <ClaimFacts facts={c.facts} />
           <CitationChips claim={c} attachmentName={attachmentName} />
         </li>
       ))}
@@ -132,7 +139,7 @@ export function RemainingClaimsView({ node }: { node: SurfaceNode }) {
   const claims = claimsOf(data, node.component.claims)
   if (claims.length === 0) return null
   const Sub = `h${Math.min(4, outline.level + (outline.inSection ? 0 : 1))}` as 'h3'
-  const groups = SECTION_ORDER.map((s) => [s, claims.filter((c) => c.section === s)] as const).filter(
+  const groups = ALL_SECTIONS.map((s) => [s, claims.filter((c) => c.section === s)] as const).filter(
     ([, list]) => list.length > 0,
   )
   const body = (

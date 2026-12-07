@@ -82,7 +82,7 @@ erDiagram
 | REV | `rev@1`(체크리스트 응답·설계 요약·사용 기술·결과) | gate-reviews |
 | CMP | `cmp@1`(평가 항목 `K-n`·기준선 대조 `B-n`·판정) | compliance |
 
-AI 쪽 저장 판: `advice@1`(권고), `chat@1`(채팅 블록).
+AI 쪽 저장 판: `advice@2`(권고 — 047에서 구역·근거 등급·충족도·관심사·가정 대조 추가, `advice@1`은 읽을 때 맞춤), `chat@1`(채팅 블록).
 
 ## 2. 영역별 엔터티
 
@@ -234,12 +234,15 @@ erDiagram
 ```mermaid
 erDiagram
   ai_request ||--o{ ai_tool_call : "도구 호출 기록"
-  ai_request ||--o| ai_advice : "검증된 권고(advice@1)"
+  ai_request ||--o| ai_advice : "검증된 권고(advice@2)"
   ai_request ||--o| ai_advice_surface : "A2UI 배치"
   ai_request ||--o{ ai_draft_finding : "초안 점검 지적"
   ai_request ||--o{ ai_attachment : "첨부 메타데이터"
   ai_request ||--o{ ai_application : "권고 → 산출물 반영 기록"
   ai_request ||--o{ ai_request : "다시 만들기"
+  ai_request ||--o{ ai_request : "사전영업 → RFP 이어가기(based_on)"
+  ai_request ||--o{ ai_request_system : "현행 시스템(최대 5)"
+  system ||--o{ ai_request_system : "연결"
   artifact_version ||--o{ ai_request : "초안 점검 대상"
   ai_conversation ||--|{ ai_chat_turn : "연결"
   ai_chat_turn ||--o{ ai_tool_call : "연결"
@@ -247,6 +250,7 @@ erDiagram
 
   ai_request {
     enum kind "advice draft_check"
+    enum stage "presales rfp"
     enum status "queued scoping awaiting_scope researching verifying completed failed canceled"
     string requirement_text "가린 뒤 저장"
     json redactions "가림 개수"

@@ -24,6 +24,11 @@ const advice = {
     decisions: [],
     similar: [],
     risks: [claim('R-1')],
+    current: [],
+    directions: [],
+    questions: [],
+    assumptions: [],
+    gaps: [],
   },
 }
 
@@ -51,6 +56,11 @@ describe('화면 데이터·보는 사람 거르기·메시지', () => {
       decisions: [],
       similar: [],
       risks: ['R-1'],
+      current: [],
+      directions: [],
+      questions: [],
+      assumptions: [],
+      gaps: [],
     })
     expect(data.stats).toEqual({ total: 4, verified: 3, removed: 1, rate: 0.75 })
     expect(surfaceData(advice, { total: 0, verified: 0, removed: 0 }).stats.rate).toBeNull()

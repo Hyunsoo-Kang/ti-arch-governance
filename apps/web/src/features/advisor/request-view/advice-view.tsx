@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { prefersReducedMotion } from '@/shared/ui/motion/spring'
 import { AdrDraftDialog } from '../adr-draft-dialog'
+import { visibleSections } from '../advice-sections'
 import { ClaimItem } from '../claim-item'
 import { Feedback } from '../feedback'
 import { type ActionContext, type ActionName, buildSurface, claimAnchor, contains } from '../surface/a2ui'
@@ -14,12 +15,14 @@ import { SurfaceRenderer } from '../surface/surface-renderer'
 import { useSurfaceView } from '../surface/use-surface-view'
 import { TraceView } from '../trace-view'
 import { SupportCounts, VerifiedDial } from '../verified-dial'
+import { CoverageMeter } from './coverage-meter'
+import { AssumptionChecks, ConcernMap, GroundingBanner } from './grounding-panels'
 import { Regenerate, RegenerateConfirm } from './regenerate'
+import { Continuations, ContinueToRfp } from './stage-links'
 import { ViewBar } from './view-bar'
 import { EmptyState } from '@/shared/ui/empty-state'
 
 type AiRequest = Schemas['AiRequestDto']
-const SECTIONS = ['principles', 'technologies', 'decisions', 'similar', 'risks'] as const
 
 /** 결과 화면 안의 주장으로 옮겨 가 초점을 준다. 닫힌 탭 안이면 그 탭을 먼저 연다 */
 function reveal(id: string) {
@@ -97,7 +100,6 @@ export function AdviceView({
   )
 
   const notes = [
-    advice.noVerifiedGrounds ? t('noVerified') : null,
     showSurface && contains(surface.tree, 'ScopeNote') ? null : advice.scopeNote,
     request.limitReached ? t('limitReached') : null,
     request.excludedByPolicy > 0 ? t('excluded', { n: request.excludedByPolicy }) : null,
@@ -114,9 +116,28 @@ export function AdviceView({
         ))}
       </ul>
     ) : null
+  const sections = visibleSections(advice.sections, request.stage)
+  const coverageLevel = advice.coverage.level
+  const pick = useCallback((key: string) => reveal(claimAnchor(key)), [])
+  // 사내 기록이 없거나 얇으면 무엇으로 만든 답인지 먼저 밝히고, 빈칸을 먼저 정할 결정으로 내민다(047)
+  const grounding = (
+    <>
+      {coverageLevel !== 'grounded' ? (
+        <GroundingBanner
+          level={coverageLevel}
+          gaps={advice.sections.gaps}
+          onPick={pick}
+          onDraft={can('open_adr_draft') ? (keys) => setAdr({ open: true, keys }) : undefined}
+        />
+      ) : null}
+      <ConcernMap concerns={advice.concerns} onPick={pick} />
+    </>
+  )
+  const assumptions = <AssumptionChecks checks={advice.assumptionChecks} basedOn={request.basedOn} />
+  const presales = request.stage === 'presales'
   const dial =
     !showSurface || !contains(surface.tree, 'VerifiedDial') ? (
-      <AsideGroup label={ta('grounds')}>
+      <div className="flex flex-col gap-3 border-t border-dashed pt-4">
         <div className="flex flex-col items-center gap-3">
           <VerifiedDial verified={advice.citationVerified} total={advice.citationTotal} />
           <p className="text-center text-xs leading-relaxed text-muted">
@@ -128,7 +149,7 @@ export function AdviceView({
           </p>
           <SupportCounts support={advice.support} />
         </div>
-      </AsideGroup>
+      </div>
     ) : null
 
   return (
@@ -161,17 +182,27 @@ export function AdviceView({
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
         {showSurface ? (
           <article key="surface" className="flex min-w-0 flex-col gap-6">
+            {grounding}
             {noteList}
+            {assumptions}
             <SurfaceRenderer surface={surface} onAction={onAction} attachmentName={attachmentName} />
           </article>
         ) : (
           <article key="basic" className="m-rise flex min-w-0 flex-col gap-10">
+            {coverageLevel !== 'grounded' ? grounding : null}
             <header className="flex flex-col gap-3">
               <p className="font-mono text-xs font-bold tracking-[0.3em] text-link">{t('eyebrow')}</p>
               <p className="text-xl leading-relaxed font-bold text-foreground">{advice.summary}</p>
               {noteList}
+              {coverageLevel === 'grounded' ? (
+                <div className="pt-2">
+                  <ConcernMap concerns={advice.concerns} onPick={pick} />
+                </div>
+              ) : null}
             </header>
-            {SECTIONS.map((s, index) => {
+            {assumptions}
+            {sections.length === 0 ? <EmptyState compact title={ts('empty')} /> : null}
+            {sections.map((s, index) => {
               const claims = advice.sections[s]
               return (
                 <section key={s} aria-labelledby={`section-${s}`} className="flex flex-col">
@@ -185,15 +216,16 @@ export function AdviceView({
                       {claims.length}
                     </span>
                   </h2>
-                  {claims.length === 0 ? (
-                    <EmptyState compact title={t('emptySection')} />
-                  ) : (
-                    <ol className="divide-y">
-                      {claims.map((c) => (
-                        <ClaimItem key={c.key} claim={c} attachmentName={attachmentName} />
-                      ))}
-                    </ol>
-                  )}
+                  <ol className="divide-y">
+                    {claims.map((c) => (
+                      <ClaimItem
+                        key={c.key}
+                        id={claimAnchor(c.key)}
+                        claim={c}
+                        attachmentName={attachmentName}
+                      />
+                    ))}
+                  </ol>
                 </section>
               )
             })}
@@ -203,9 +235,13 @@ export function AdviceView({
           aria-label={ta('label')}
           className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl bg-surface shadow-card lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto"
         >
-          {dial}
+          <AsideGroup label={ta('grounds')}>
+            <CoverageMeter coverage={advice.coverage} />
+            {dial}
+          </AsideGroup>
           <AsideGroup label={ta('next')}>
             <div className="flex flex-col gap-2">
+              {presales && can('regenerate') ? <ContinueToRfp id={request.id} /> : null}
               {can('open_adr_draft') ? (
                 <AdrDraftDialog
                   requestId={request.id}
@@ -236,6 +272,11 @@ export function AdviceView({
               </div>
             ) : null}
           </AsideGroup>
+          {presales && request.continuations.length > 0 ? (
+            <AsideGroup label={ta('continuations')}>
+              <Continuations items={request.continuations} />
+            </AsideGroup>
+          ) : null}
           {can('feedback') ? (
             <div ref={feedbackRef} className="scroll-mt-24">
               <AsideGroup label={ta('feedback')}>

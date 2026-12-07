@@ -1,5 +1,6 @@
-import { readTagged } from '../../../shared/json/stored.js'
-import type { StoredAdvice } from '../domain/advice.js'
+import { StoredShapeError } from '../../../shared/json/stored.js'
+import type { Stage, StoredAdvice } from '../domain/advice.js'
+import { normalizeAdvice } from '../domain/grounding.js'
 import { type ProposedScope, readProposedScope } from '../domain/proposed-scope.js'
 import type { RequestRecord, ToolCallEntry } from '../domain/request-record.js'
 import { Inject, Injectable } from '@nestjs/common'
@@ -43,6 +44,8 @@ const requestSelect = {
   projectId: true,
   systemId: true,
   areas: true,
+  stage: true,
+  basedOnId: true,
   proposedScope: true,
   targetVersionId: true,
   inputHash: true,
@@ -66,6 +69,16 @@ const requestSelect = {
     select: { id: true, code: true, name: true, status: true, division: { select: { code: true } } },
   },
   system: { select: { id: true, name: true } },
+  basedOn: {
+    select: {
+      id: true,
+      requirementText: true,
+      status: true,
+      stage: true,
+      advice: { select: { body: true } },
+    },
+  },
+  systems: { orderBy: { position: 'asc' }, select: { system: { select: { id: true, name: true } } } },
   targetVersion: { select: { versionNo: true, artifact: { select: { code: true } } } },
   advice: true,
 } as const satisfies Prisma.AiRequestSelect
@@ -74,21 +87,38 @@ type Row = Prisma.AiRequestGetPayload<{ select: typeof requestSelect }>
 
 /** DB 행 → 응용 모델. JSON 열은 여기서 한 번 확인한다(권고 본문은 형식 태그까지) */
 function toRecord(row: Row): RequestRecord {
-  const { targetVersion, advice, redactions, proposedScope, ...rest } = row
+  const { targetVersion, advice, redactions, proposedScope, basedOn, systems, ...rest } = row
   return {
     ...rest,
+    systems: systems.map((s) => s.system),
+    basedOn: basedOn
+      ? {
+          id: basedOn.id,
+          stage: basedOn.stage,
+          status: basedOn.status,
+          requirementText: basedOn.requirementText,
+          advice: basedOn.advice ? readAdvice(basedOn.advice.body) : null,
+        }
+      : null,
     redactions: redactions as Partial<Redactions>,
     proposedScope: readProposedScope(proposedScope),
     target: targetVersion ? { code: targetVersion.artifact.code, versionNo: targetVersion.versionNo } : null,
     advice: advice
       ? {
-          body: readTagged<StoredAdvice>(advice.body, 'advice@1'),
+          body: readAdvice(advice.body),
           citationTotal: advice.citationTotal,
           citationVerified: advice.citationVerified,
           citationRemoved: advice.citationRemoved,
         }
       : null,
   }
+}
+
+/** 권고 본문: advice@1(007~046)·advice@2(047). 지금 모양으로 맞춰 넘긴다 */
+function readAdvice(value: unknown): StoredAdvice {
+  const tag = typeof value === 'object' && value !== null ? (value as { schema?: unknown }).schema : undefined
+  if (tag !== 'advice@1' && tag !== 'advice@2') throw new StoredShapeError('advice@2', tag)
+  return normalizeAdvice(value as StoredAdvice)
 }
 
 export type ToolPhase = 'scoping' | 'research'
@@ -102,6 +132,10 @@ export interface NewRequest {
   projectId: string | null
   systemId: string | null
   areas: ArchitectArea[]
+  stage: Stage
+  basedOnId: string | null
+  /** 현행 시스템(순서대로) */
+  systemIds: string[]
   targetVersionId: string | null
   inputHash: string
   regenerateOfId: string | null
@@ -188,8 +222,25 @@ export class RequestStore {
     return row?.id ?? null
   }
 
+  /** 047 이 사전영업에서 이어간 요청(최근 것부터) */
+  async continuations(id: string): Promise<{ id: string; status: RequestStatus; createdAt: Date }[]> {
+    return this.db.client.aiRequest.findMany({
+      where: { basedOnId: id },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+      select: { id: true, status: true, createdAt: true },
+    })
+  }
+
   async create(data: NewRequest): Promise<string> {
-    const row = await this.db.client.aiRequest.create({ data, select: { id: true } })
+    const { systemIds, ...fields } = data
+    const row = await this.db.client.aiRequest.create({
+      data: {
+        ...fields,
+        systems: { create: systemIds.map((systemId, position) => ({ systemId, position })) },
+      },
+      select: { id: true },
+    })
     return row.id
   }
 

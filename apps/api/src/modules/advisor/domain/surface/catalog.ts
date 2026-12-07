@@ -93,6 +93,11 @@ export const SECTION_TITLES: Readonly<Record<Section | 'summary' | 'remaining', 
   decisions: '참고할 결정',
   similar: '유사 시스템 리뷰·판정',
   risks: '리스크와 확인할 질문',
+  current: '현행 시스템 위험',
+  directions: '제안 방향',
+  questions: '확인할 질문',
+  assumptions: '가정',
+  gaps: '정해야 할 것(근거 없음)',
   remaining: '나머지 항목',
 }
 

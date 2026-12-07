@@ -1,5 +1,5 @@
 import type { ArchitectArea } from '../../../shared/authz/index.js'
-import type { StoredAdvice } from './advice.js'
+import type { Stage, StoredAdvice } from './advice.js'
 import type { ProposedScope } from './proposed-scope.js'
 import type { Redactions } from './redaction.js'
 import type { FeedbackRating, RequestFailure, RequestKind, RequestStatus } from './request.js'
@@ -20,6 +20,9 @@ export interface RequestRecord {
   projectId: string | null
   systemId: string | null
   areas: ArchitectArea[]
+  /** 047 사전영업/RFP */
+  stage: Stage
+  basedOnId: string | null
   proposedScope: ProposedScope | null
   targetVersionId: string | null
   inputHash: string
@@ -41,6 +44,16 @@ export interface RequestRecord {
   division: { code: string; name: string } | null
   project: { id: string; code: string; name: string; status: string; division: { code: string } } | null
   system: { id: string; name: string } | null
+  /** 047 현행 시스템(순서대로) */
+  systems: { id: string; name: string }[]
+  /** 047 이어간 사전영업 요청 */
+  basedOn: {
+    id: string
+    stage: Stage
+    status: RequestStatus
+    requirementText: string
+    advice: StoredAdvice | null
+  } | null
   /** 초안 점검 대상 */
   target: { code: string; versionNo: number } | null
   advice: {

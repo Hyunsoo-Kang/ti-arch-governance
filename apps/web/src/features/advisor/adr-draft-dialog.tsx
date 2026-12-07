@@ -17,10 +17,21 @@ import { Alert, Field, Input, Textarea } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 import { routes } from '@/shared/lib/routes'
+import type { AdviceSection } from './advice-sections'
 
 type Advice = NonNullable<Schemas['AiRequestDto']['advice']>
 type Preview = Schemas['AdrDraftPreviewDto']
-const SECTIONS = ['decisions', 'technologies', 'principles', 'risks', 'similar'] as const
+/** ADR로 이어질 만한 구역. 빈칸(047)은 "먼저 정할 결정"이라 맨 앞 — 질문·가정은 결정이 아니라 뺀다 */
+const SECTIONS = [
+  'gaps',
+  'decisions',
+  'directions',
+  'technologies',
+  'principles',
+  'current',
+  'risks',
+  'similar',
+] as const satisfies readonly AdviceSection[]
 
 /** 권고 → ADR 초안(US5, FR-017): 고르기 → 미리보기(고칠 수 있음) → 확인해야 만든다 */
 export function AdrDraftDialog({

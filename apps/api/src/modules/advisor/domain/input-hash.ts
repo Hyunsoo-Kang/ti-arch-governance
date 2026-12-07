@@ -11,6 +11,10 @@ export interface HashInput {
   systemId: string | null
   areas: string[]
   target: string | null
+  /** 047 — 없으면(초안 점검) 007 해시와 같다 */
+  stage?: string
+  systemIds?: string[]
+  basedOnId?: string | null
 }
 
 export function inputHash(input: HashInput): string {
@@ -23,6 +27,10 @@ export function inputHash(input: HashInput): string {
     input.systemId,
     [...input.areas].sort(),
     input.target,
+    // 047 값은 있을 때만 붙인다: 기존 RFP 요청과 해시가 같아야 진행 중 중복 판정이 이어진다
+    ...(input.stage && input.stage !== 'rfp' ? [input.stage] : []),
+    ...(input.systemIds?.length ? [[...input.systemIds].sort()] : []),
+    ...(input.basedOnId ? [input.basedOnId] : []),
   ])
   return createHash('sha256').update(canonical).digest('hex')
 }

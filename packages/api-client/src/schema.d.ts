@@ -6318,6 +6318,11 @@ export interface components {
             /** @description 그림·개인정보 원본 전송 확인(FR-001b) */
             confirmedUnmasked: boolean;
         };
+        /**
+         * @description 047 사전영업/RFP(기본 rfp)
+         * @enum {string}
+         */
+        AdviceStage: "presales" | "rfp";
         CreateAdviceDto: {
             /** @enum {string} */
             kind: "advice" | "draft_check";
@@ -6332,6 +6337,15 @@ export interface components {
             /** Format: uuid */
             systemId?: string | null;
             areas?: ("AA" | "TA" | "DA")[];
+            /** @description 047 사전영업/RFP(기본 rfp) */
+            stage?: components["schemas"]["AdviceStage"];
+            /** @description 047 현행 시스템. 서버 구성으로 현행 위험을 만든다 */
+            systemIds?: string[];
+            /**
+             * Format: uuid
+             * @description 047 이어갈 사전영업 권고(내 것, 완료). stage=rfp일 때만
+             */
+            basedOnId?: string | null;
         };
         CreatedAiRequestDto: {
             /** Format: uuid */
@@ -6353,6 +6367,7 @@ export interface components {
             /** @enum {string} */
             kind: "advice" | "draft_check";
             status: components["schemas"]["AiRequestStatus"];
+            stage: components["schemas"]["AdviceStage"];
             excerpt: string;
             division: string | null;
             project: components["schemas"]["ProjectRefDto"] | null;
@@ -6426,6 +6441,21 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        AiRequestLinkDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example AI-01a2b3c4 */
+            displayId: string;
+        };
+        AiContinuationDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example AI-01a2b3c4 */
+            displayId: string;
+            status: components["schemas"]["AiRequestStatus"];
+            /** Format: date-time */
+            createdAt: string;
         };
         /** @enum {string} */
         AttachmentMediaType: "pdf" | "docx" | "pptx" | "png" | "jpeg";
@@ -6507,6 +6537,11 @@ export interface components {
             /** @description 판정 모델 판 */
             model: string;
         };
+        /**
+         * @description 047 근거 등급(시스템 판정)
+         * @enum {string}
+         */
+        GroundTier: "internal" | "standard" | "reference" | "material" | "general";
         ClaimDto: {
             /** @example T-1 */
             key: string;
@@ -6529,6 +6564,16 @@ export interface components {
             grounded: boolean;
             /** @description 011 인용 뒷받침(판정 없으면 null) */
             support: components["schemas"]["SupportDto"] | null;
+            /** @description 047 근거 등급(시스템 판정) */
+            tier?: components["schemas"]["GroundTier"];
+            /** @description 047 관심사 */
+            concern?: string;
+            /** @description 047 시스템이 붙인 공개 정보(기술 동향·서버 구성) */
+            facts?: string[];
+            /** @description 047 제안 방향 장점 */
+            pros?: string[];
+            /** @description 047 제안 방향 단점 */
+            cons?: string[];
         };
         AdviceSectionsDto: {
             principles: components["schemas"]["ClaimDto"][];
@@ -6536,6 +6581,47 @@ export interface components {
             decisions: components["schemas"]["ClaimDto"][];
             similar: components["schemas"]["ClaimDto"][];
             risks: components["schemas"]["ClaimDto"][];
+            current: components["schemas"]["ClaimDto"][];
+            directions: components["schemas"]["ClaimDto"][];
+            questions: components["schemas"]["ClaimDto"][];
+            assumptions: components["schemas"]["ClaimDto"][];
+            gaps: components["schemas"]["ClaimDto"][];
+        };
+        TierCountsDto: {
+            internal: number;
+            standard: number;
+            reference: number;
+            material: number;
+            general: number;
+        };
+        /**
+         * @description grounded 사내 기록 있음 · thin 기준·공개 정보만 · none 회사·공개 근거 없음
+         * @enum {string}
+         */
+        CoverageLevel: "grounded" | "thin" | "none";
+        CoverageDto: {
+            /** @description 등급별 사실 주장 수(질문·가정·빈칸 제외) */
+            counts: components["schemas"]["TierCountsDto"];
+            /** @description grounded 사내 기록 있음 · thin 기준·공개 정보만 · none 회사·공개 근거 없음 */
+            level: components["schemas"]["CoverageLevel"];
+        };
+        ConcernDto: {
+            name: string;
+            /** @description 그 관심사의 가장 높은 근거 등급 */
+            tier: components["schemas"]["GroundTier"];
+            claimKeys: string[];
+            /** @description 빈칸이 있는 관심사 */
+            gap: boolean;
+        };
+        /** @enum {string} */
+        AssumptionStatus: "confirmed" | "changed" | "unknown";
+        AssumptionCheckDto: {
+            /** @example A-1 */
+            key: string;
+            /** @description 사전영업의 가정 문장 */
+            statement: string;
+            status: components["schemas"]["AssumptionStatus"];
+            note: string;
         };
         AdviceViewDto: {
             summary: string;
@@ -6547,6 +6633,10 @@ export interface components {
             /** @description 011 인용 뒷받침 요약(판정 없으면 null) */
             support: components["schemas"]["SupportSummaryDto"] | null;
             sections: components["schemas"]["AdviceSectionsDto"];
+            coverage: components["schemas"]["CoverageDto"];
+            concerns: components["schemas"]["ConcernDto"][];
+            /** @description 047 이어간 사전영업 가정 대조 */
+            assumptionChecks: components["schemas"]["AssumptionCheckDto"][];
         };
         PathBindingDto: {
             /** @example /summary */
@@ -6629,7 +6719,7 @@ export interface components {
             claims: {
                 [key: string]: components["schemas"]["ClaimDto"] & {
                     /** @enum {string} */
-                    section: "principles" | "technologies" | "decisions" | "similar" | "risks";
+                    section: "principles" | "technologies" | "decisions" | "similar" | "risks" | "current" | "directions" | "questions" | "assumptions" | "gaps";
                 };
             };
             sections?: {
@@ -6638,6 +6728,11 @@ export interface components {
                 decisions: string[];
                 similar: string[];
                 risks: string[];
+                current: string[];
+                directions: string[];
+                questions: string[];
+                assumptions: string[];
+                gaps: string[];
             };
         };
         UpdateDataModelBodyDto: {
@@ -6671,6 +6766,7 @@ export interface components {
             /** @enum {string} */
             kind: "advice" | "draft_check";
             status: components["schemas"]["AiRequestStatus"];
+            stage: components["schemas"]["AdviceStage"];
             excerpt: string;
             division: string | null;
             project: components["schemas"]["ProjectRefDto"] | null;
@@ -6689,6 +6785,12 @@ export interface components {
             requirement: string;
             redactions: components["schemas"]["RedactionsDto"];
             system: components["schemas"]["AiSystemRefDto"] | null;
+            /** @description 047 현행 시스템 */
+            systems: components["schemas"]["AiSystemRefDto"][];
+            /** @description 047 이어간 사전영업 권고 */
+            basedOn: components["schemas"]["AiRequestLinkDto"] | null;
+            /** @description 047 이 사전영업에서 이어간 요청(최근 5개) */
+            continuations: components["schemas"]["AiContinuationDto"][];
             attachments: components["schemas"]["AttachmentDto"][];
             /** @description draft_check 대상 초안 */
             target: string | null;

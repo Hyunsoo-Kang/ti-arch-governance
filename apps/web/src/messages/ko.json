@@ -3979,9 +3979,29 @@
       "eyebrow": "AI ADVISOR",
       "title": "새 아키텍처 권고",
       "lead": "RFP·요구사항을 넣으면 AI가 승인된 원칙·기준선·ADR·리뷰·평가를 찾아 근거가 붙은 권고를 만듭니다. 공식 기록 반영은 사람이 합니다.",
-      "requirement": "요구사항",
-      "requirementHint": "RFP 본문·설계 설명을 붙여 넣으세요. 휴대폰·이메일·주민번호 같은 개인정보는 보내기 전에 자동으로 가립니다.",
-      "placeholder": "예) 정산 배치를 리눅스 서버에서 돌리고, 주문 DB는 Oracle을 쓴다. 야간 배치 3시간 안에 끝나야 한다…",
+      "stage": {
+        "label": "권고 단계",
+        "presales": "사전영업 (RFP 전)",
+        "rfp": "RFP·요구사항",
+        "caption": {
+          "presales": "회의 메모·고객 현행으로 물어볼 질문, 현행 위험, 제안 방향을 정리합니다.",
+          "rfp": "RFP·요구사항에 맞춰 원칙·기준선·결정을 근거로 권고합니다."
+        }
+      },
+      "copy": {
+        "rfp": {
+          "requirement": "요구사항",
+          "requirementHint": "RFP 본문·설계 설명을 붙여 넣으세요. 휴대폰·이메일·주민번호 같은 개인정보는 보내기 전에 자동으로 가립니다.",
+          "placeholder": "예) 정산 배치를 리눅스 서버에서 돌리고, 주문 DB는 Oracle을 쓴다. 야간 배치 3시간 안에 끝나야 한다…"
+        },
+        "presales": {
+          "requirement": "회의 메모·고객 상황",
+          "requirementHint": "고객과 나눈 이야기, 현행 시스템의 불편, 일정·예산 단서를 적어 주세요. 개인정보는 보내기 전에 자동으로 가립니다.",
+          "placeholder": "예) 물류 고객. 10년 된 WMS를 쓰는데 성수기마다 느려진다고 함. 클라우드 전환은 아직 미정, 보안팀이 망분리를 신경 씀…"
+        }
+      },
+      "basedOn": "사전영업 {id} 이어서",
+      "basedOnRemove": "{id} 이어가기 빼기",
       "left": "{n}자 남음",
       "division": "사업부문",
       "divisionAuto": "AI가 제안(요구사항으로 추정)",
@@ -3993,6 +4013,8 @@
       "files": "자료 파일(선택)",
       "scope": "조사 범위",
       "scopeHint": "부문을 고르면 그 부문의 기준선·원칙을 우선 찾습니다.",
+      "systems": "현행 시스템(선택)",
+      "systemsHint": "최대 {max}개. 고르면 서버 구성을 기준선·지원 종료·취약점과 대조해 현행 위험을 먼저 짚습니다.",
       "areaName": {
         "AA": "애플리케이션",
         "TA": "기술",
@@ -4065,7 +4087,9 @@
           "advice": "아키텍처 권고",
           "draft_check": "초안 점검"
         },
-        "areas": "관심 영역"
+        "areas": "관심 영역",
+        "systems": "현행 시스템",
+        "basedOn": "사전영업 {id}에서 이어짐"
       },
       "stepper": {
         "label": "진행 단계",
@@ -4097,7 +4121,8 @@
         "grounds": "근거",
         "next": "다음 할 일",
         "feedback": "평가",
-        "label": "권고 작업"
+        "label": "권고 작업",
+        "continuations": "이어간 RFP 권고"
       },
       "failedLead": "요구사항과 첨부는 그대로 남아 있습니다. 다시 시도하면 같은 요구사항으로 새 요청을 만들고, 하루 요청 한도에 1회로 셉니다.",
       "failedProgress": "멈추기 전까지 도구 {calls}회 · 산출물 {examined}건을 살펴봤습니다.",
@@ -4143,7 +4168,6 @@
       "eyebrow": "RECOMMENDATION",
       "dial": "근거 확인률",
       "dialNote": "AI가 낸 인용 {total}개 중 {verified}개를 확인했습니다. 확인되지 않은 {removed}개는 링크로 보이지 않습니다.",
-      "noVerified": "검증된 근거가 하나도 없습니다. 요구사항을 보완하거나 다시 시도해 주세요.",
       "limitReached": "조사 한도에 닿아 일부만 살펴봤습니다.",
       "excluded": "정책으로 제외한 근거 {n}건",
       "fallback": "대체 제공자로 응답했습니다.",
@@ -4152,9 +4176,13 @@
         "technologies": "기술 권고",
         "decisions": "참고할 결정",
         "similar": "유사 리뷰·판정",
-        "risks": "리스크·확인할 질문"
+        "risks": "리스크·확인할 질문",
+        "current": "현행 시스템 위험",
+        "directions": "제안 방향",
+        "questions": "확인할 질문",
+        "assumptions": "가정",
+        "gaps": "정해야 할 것(근거 없음)"
       },
-      "emptySection": "이 구역의 권고가 없습니다.",
       "regenerate": "다시 생성",
       "showTrace": "조사 기록 보기",
       "hideTrace": "조사 기록 닫기",
@@ -4194,7 +4222,11 @@
       "superseded": "현재 v{n}",
       "source": "{file} p.{page}",
       "file": "자료",
-      "removed": "확인되지 않은 인용 {n}개 제외"
+      "removed": "확인되지 않은 인용 {n}개 제외",
+      "concern": "관심사",
+      "facts": "시스템이 붙인 공개 정보",
+      "pros": "장점",
+      "cons": "단점"
     },
     "trace": {
       "returned": "인용 {n}개",
@@ -4553,7 +4585,7 @@
       },
       "viewCaption": {
         "ai": "요구사항에 맞춰 AI가 순서·강조를 정했습니다. 내용은 모두 검증된 권고입니다.",
-        "basic": "007 다섯 구역 순서로 봅니다."
+        "basic": "단계별 기본 순서로 봅니다."
       },
       "basicBadge": "기본 보기",
       "fallbackReason": {
@@ -4574,7 +4606,12 @@
         "similar": "유사 시스템 리뷰·판정",
         "risks": "리스크와 확인할 질문",
         "remaining": "나머지 항목",
-        "other": "권고"
+        "other": "권고",
+        "current": "현행 시스템 위험",
+        "directions": "제안 방향",
+        "questions": "확인할 질문",
+        "assumptions": "가정",
+        "gaps": "정해야 할 것(근거 없음)"
       },
       "count": "{n}건",
       "empty": "보일 항목이 없습니다.",
@@ -4611,6 +4648,64 @@
       "regenerateLead": "같은 요구사항으로 새 권고를 만듭니다. 지금 권고는 그대로 남고, 하루 요청 한도에 1회로 셉니다.",
       "regenerateConfirm": "다시 생성",
       "cancel": "취소"
+    },
+    "stage": {
+      "presales": "사전영업",
+      "continue": "RFP 받음 → 이어서 권고"
+    },
+    "tier": {
+      "tag": {
+        "internal": "사내 기록",
+        "standard": "기준·원칙",
+        "reference": "공개 정보",
+        "material": "제출 자료",
+        "general": "일반 지식 · 사내 근거 없음"
+      },
+      "name": {
+        "internal": "사내 기록",
+        "standard": "기준·원칙",
+        "reference": "공개 정보",
+        "material": "제출 자료",
+        "general": "일반 지식"
+      },
+      "level": {
+        "grounded": "사내 기록으로 뒷받침",
+        "thin": "사내 결정 기록 없음",
+        "none": "회사 근거 없음"
+      },
+      "verdict": {
+        "grounded": "이 회사가 실제로 내린 결정·판정을 근거로 한 권고입니다.",
+        "thin": "기준·원칙과 공개 정보는 있지만, 사내에서 내린 결정은 아직 없습니다.",
+        "none": "회사 기록도 공개 정보도 없어 일반 지식으로 답했습니다. 빈칸부터 정하세요."
+      },
+      "claims": "주장 {n}개",
+      "barLabel": "근거 등급별 주장 수: {parts}",
+      "noClaims": "셀 주장 없음"
+    },
+    "grounding": {
+      "title": {
+        "none": "사내에 이 영역의 기록이 없습니다",
+        "thin": "사내에서 내린 결정이 아직 없습니다"
+      },
+      "body": {
+        "none": "아래 권고는 AI의 일반 지식과 회사 기준선으로 만든 것입니다. ‘일반 지식’ 표시는 회사 사실이 아니니 그대로 믿지 말고, 오른쪽 빈칸을 먼저 결정해 기록으로 남기세요.",
+        "thin": "기준·원칙과 기술 동향으로 만든 권고입니다. 비슷한 결정·리뷰가 사내에 없어, 빈칸을 정해 기록하면 다음 권고부터 근거가 됩니다."
+      },
+      "gapsTitle": "먼저 정할 것",
+      "draft": "빈칸 → ADR 초안",
+      "mapLabel": "관심사 지도",
+      "mapTitle": "관심사 지도 · 가장 높은 근거 등급",
+      "gap": "빈칸"
+    },
+    "assumption": {
+      "title": "사전영업 가정 대조",
+      "summary": "맞음 {confirmed} · 바뀜 {changed} · 모름 {unknown}",
+      "source": "사전영업 {id} 보기",
+      "status": {
+        "confirmed": "맞음",
+        "changed": "바뀜",
+        "unknown": "모름"
+      }
     }
   },
   "projects": {

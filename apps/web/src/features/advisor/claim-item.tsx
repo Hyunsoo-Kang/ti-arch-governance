@@ -1,12 +1,23 @@
 'use client'
 
 import type { Schemas } from '@tig/api-client'
-import { AlertTriangle, FileText, History, ShieldAlert, ShieldCheck } from 'lucide-react'
+import {
+  AlertTriangle,
+  FileText,
+  Hash,
+  History,
+  Minus,
+  Plus,
+  Radar,
+  ShieldAlert,
+  ShieldCheck,
+} from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { citationHref } from '@/shared/lib/citation-href'
 import { SupportTag } from '@/shared/ui/support-tag'
+import { TierTag } from './ground-tier'
 
 type Claim = Schemas['ClaimDto']
 
@@ -16,7 +27,7 @@ export const STANCE_TONE: Record<string, string> = {
   consider: 'bg-st-waiver/12 text-st-waiver',
 }
 
-/** 권고 주장 하나(FR-002·FR-003·FR-007): 확신도·입장·기준선 근거/AI 의견·충돌·인용 칩·자료 쪽을 글로도 보인다 */
+/** 권고 주장 하나(FR-002·FR-003·FR-007, 047): 근거 등급·관심사·입장·기준선·충돌·인용 칩·자료 쪽·공개 사실·장단점 */
 export function ClaimItem({
   claim,
   attachmentName,
@@ -40,6 +51,8 @@ export function ClaimItem({
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <p className="text-[15px] leading-relaxed font-bold text-foreground">{claim.statement}</p>
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+          <GroundBadge claim={claim} />
+          {claim.concern ? <ConcernLabel name={claim.concern} /> : null}
           {claim.stance ? (
             <span className={cn('rounded-full px-2 py-0.5', STANCE_TONE[claim.stance])}>
               {t(`stance.${claim.stance}`)}
@@ -66,12 +79,6 @@ export function ClaimItem({
           <span className="rounded-full bg-surface-2 px-2 py-0.5 text-muted">
             {t(`confidence.${claim.confidence}`)}
           </span>
-          {!claim.grounded ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-st-waiver px-2 py-0.5 text-st-waiver">
-              <AlertTriangle aria-hidden className="size-3" />
-              {t('ungrounded')}
-            </span>
-          ) : null}
           <ClaimSupportTag claim={claim} />
           {claim.changedSince ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-st-review/12 px-2 py-0.5 text-st-review">
@@ -81,9 +88,78 @@ export function ClaimItem({
           ) : null}
         </div>
         <p className="text-sm leading-relaxed whitespace-pre-line text-muted">{claim.rationale}</p>
+        <ProsCons claim={claim} />
+        <ClaimFacts facts={claim.facts} />
         <CitationChips claim={claim} attachmentName={attachmentName} />
       </div>
     </li>
+  )
+}
+
+/** 근거 등급(047). 등급이 없는 옛 권고는 "근거 없음"만 보인다 — 같은 뜻을 두 번 쓰지 않는다 */
+export function GroundBadge({ claim }: { claim: Pick<Claim, 'tier' | 'grounded'> }) {
+  if (claim.tier) return <TierTag tier={claim.tier} className="text-[11px] font-bold" />
+  return claim.grounded ? null : <UngroundedBadge />
+}
+
+export function ConcernLabel({ name }: { name: string }) {
+  const t = useTranslations('advisor.claim')
+  return (
+    <span className="inline-flex items-center gap-0.5 px-1 text-muted">
+      <Hash aria-hidden className="size-3" />
+      <span className="sr-only">{t('concern')} </span>
+      {name}
+    </span>
+  )
+}
+
+/** 시스템이 붙인 공개 사실(지원 종료·최신 버전·취약점·서버 구성). AI가 쓴 글과 구분되게 작게 */
+export function ClaimFacts({ facts }: { facts: readonly string[] | undefined }) {
+  const t = useTranslations('advisor.claim')
+  if (!facts || facts.length === 0) return null
+  return (
+    <ul aria-label={t('facts')} className="flex flex-col gap-1 rounded-lg bg-st-superseded/5 px-3 py-2">
+      {facts.map((f) => (
+        <li key={f} className="flex items-start gap-2 text-xs leading-relaxed text-foreground/80">
+          <Radar aria-hidden className="mt-0.5 size-3.5 shrink-0 text-st-superseded" />
+          {f}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** 제안 방향의 장점·단점(047) */
+function ProsCons({ claim }: { claim: Pick<Claim, 'pros' | 'cons'> }) {
+  const t = useTranslations('advisor.claim')
+  const pros = claim.pros ?? []
+  const cons = claim.cons ?? []
+  if (pros.length === 0 && cons.length === 0) return null
+  const column = (kind: 'pros' | 'cons', items: string[]) =>
+    items.length === 0 ? null : (
+      <div className="flex flex-col gap-1">
+        <p className={cn('text-[11px] font-black', kind === 'pros' ? 'text-st-accepted' : 'text-danger')}>
+          {t(kind)}
+        </p>
+        <ul className="flex flex-col gap-1">
+          {items.map((item) => (
+            <li key={item} className="flex items-start gap-1.5 text-xs leading-relaxed text-foreground">
+              {kind === 'pros' ? (
+                <Plus aria-hidden className="mt-0.5 size-3 shrink-0 text-st-accepted" strokeWidth={3} />
+              ) : (
+                <Minus aria-hidden className="mt-0.5 size-3 shrink-0 text-danger" strokeWidth={3} />
+              )}
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {column('pros', pros)}
+      {column('cons', cons)}
+    </div>
   )
 }
 
@@ -146,7 +222,7 @@ export function CitationChips({
   )
 }
 
-export function UngroundedBadge() {
+function UngroundedBadge() {
   const t = useTranslations('advisor.claim')
   return (
     <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-st-waiver px-2 py-0.5 text-[11px] font-bold text-st-waiver">
