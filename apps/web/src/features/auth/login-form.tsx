@@ -1,6 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert } from '@/shared/ui/field'
@@ -11,13 +10,15 @@ import { formatWait, WordRoll } from '@/shared/ui/motion/word-roll'
 import { Button } from '@/shared/ui/button'
 import { authApi } from './api'
 import { consumeSessionExpired } from './use-session-expiry'
-import { SUCCESS_HOLD, useVerification } from './use-verification'
+import { EnteringPanel } from './entering-panel'
+import { useEnterApp } from './use-enter-app'
+import { useVerification } from './use-verification'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 export function LoginForm({ next }: { next: string }) {
   const t = useTranslations('auth')
-  const router = useRouter()
+  const app = useEnterApp(next)
   const [email, setEmail] = useState('')
   const [fieldError, setFieldError] = useState<string | undefined>()
   const [expired, setExpired] = useState(false)
@@ -27,12 +28,9 @@ export function LoginForm({ next }: { next: string }) {
   const verifyLogin = useCallback(
     async (code: string) => {
       await authApi.verifyLogin(emailRef.current.trim(), code)
-      window.setTimeout(() => {
-        router.replace(next)
-        router.refresh()
-      }, SUCCESS_HOLD)
+      app.enter()
     },
-    [next, router],
+    [app],
   )
   const login = useVerification(verifyLogin)
 
@@ -53,6 +51,8 @@ export function LoginForm({ next }: { next: string }) {
   }
 
   const sent = login.sentTo !== null && login.sendState !== 'success'
+
+  if (app.entering) return <EnteringPanel title={t('enteredLogin')} />
 
   return (
     <form
