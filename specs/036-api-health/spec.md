@@ -11,6 +11,10 @@ API 배포 주소(`https://ti-arch-governance-api.vercel.app/`)를 열면 `Canno
 - `GET /` (접두사 밖, OpenAPI 문서에서 제외): `{ service, health: "/api/v1/health", docs: "/api/v1/docs" }`.
 - 계약: OpenAPI에 `/api/v1/health` 추가(추가만), `@tig/api-client` 재생성.
 
+## Vercel 헬스체크
+
+`apps/api/vercel.json` `redirects`로 배포 루트(`/`)를 `/api/v1/health`로 보낸다(307). Vercel에서 배포를 열면 바로 헬스체크가 보인다. 무료(Hobby) 플랜이라 헬스체크용 크론은 두지 않는다.
+
 ## 시험
 
 `test/integration/health.int.spec.ts` — 루트 안내, 정상 200, DB 실패 503, 접두사 밖 `/health`는 404.
