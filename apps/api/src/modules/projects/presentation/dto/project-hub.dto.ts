@@ -286,3 +286,14 @@ export class MemberCandidateDto {
   @ApiProperty({ type: String, nullable: true }) jobTitle: string | null
   @ApiProperty({ type: [String], description: '역할(영역): architect:TA 등' }) roles: string[]
 }
+
+export class NextProjectCodeQueryDto {
+  @ApiProperty({ enum: DIVISION_CODES, enumName: 'DivisionCode' })
+  @IsIn(DIVISION_CODES)
+  division: (typeof DIVISION_CODES)[number]
+}
+
+export class NextProjectCodeDto {
+  @ApiProperty({ example: 'FIN-2026-004', description: '부문-연도-일련번호. 비어 있는 다음 번호' })
+  code: string
+}

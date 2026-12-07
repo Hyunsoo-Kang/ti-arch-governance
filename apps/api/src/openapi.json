@@ -16713,6 +16713,66 @@
         ]
       }
     },
+    "/api/v1/projects/next-code": {
+      "get": {
+        "operationId": "Project_nextCode",
+        "parameters": [
+          {
+            "name": "division",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/DivisionCode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "새 프로젝트에 붙일 다음 코드(부문-연도-일련번호) — 그 부문 프로젝트를 관리할 수 있는 사람만",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextProjectCodeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
     "/api/v1/projects/member-candidates": {
       "get": {
         "operationId": "Project_candidates",
@@ -33659,6 +33719,19 @@
           "gatePlan",
           "systems",
           "etag"
+        ]
+      },
+      "NextProjectCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "FIN-2026-004",
+            "description": "부문-연도-일련번호. 비어 있는 다음 번호"
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "MemberCandidateDto": {

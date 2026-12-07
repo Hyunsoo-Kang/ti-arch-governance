@@ -1,25 +1,26 @@
 'use client'
 
 import type { Schemas } from '@tig/api-client'
-import { CalendarClock, FolderKanban, Network, Users } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { CalendarClock, FolderKanban, Network, Users, WandSparkles } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { type SyntheticEvent, useState } from 'react'
+import { type SyntheticEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
 import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
 import { DateRangePicker } from '@/shared/ui/date-picker/date-picker'
 import { formatDay } from '@/shared/ui/date-picker/day'
-import { Alert, Field, Input } from '@/shared/ui/field'
+import { Alert, Field, Input, inputShellClass, InputShellInput } from '@/shared/ui/field'
 import { FormPage, FormPreview, FormSection } from '@/shared/ui/form-page'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { SystemCombobox } from '@/shared/ui/system-combobox'
 import { PROJECT_PHASES } from '../project-filters'
 import { MAX_LENGTH, MAX_SYSTEMS, SAVED_FLASH_MS } from '../project-limits'
-import { useSaveProject } from '../queries'
+import { nextProjectCodeQuery, useSaveProject } from '../queries'
 import { GatePlanFields } from './gate-plan-fields'
 import { MemberSelect } from './member-select'
 import { draftErrors, draftFields, draftFrom, type ProjectDraft } from './project-draft'
@@ -44,6 +45,35 @@ export function ProjectForm({
   const [touched, setTouched] = useState(false)
   const submission = useSubmit()
   const save = useSaveProject(project)
+  const queryClient = useQueryClient()
+  /** 마지막으로 자동으로 채운 코드. 칸이 이것 그대로면(손대지 않았으면) 부문을 바꿀 때 새 코드로 바꾼다 */
+  const autoCode = useRef<string | null>(null)
+  const [codeLoading, setCodeLoading] = useState(false)
+
+  const fillCode = useCallback(
+    async (division: Schemas['DivisionCode'], force = false) => {
+      setCodeLoading(true)
+      try {
+        const code = await queryClient.query(nextProjectCodeQuery(division))
+        setDraft((d) => {
+          if (!force && d.code !== '' && d.code !== autoCode.current) return d
+          autoCode.current = code
+          return { ...d, code }
+        })
+      } catch {
+        // 못 받아 오면 손으로 쓰면 된다 — 화면을 막지 않는다
+      } finally {
+        setCodeLoading(false)
+      }
+    },
+    [queryClient],
+  )
+
+  // 부문이 하나뿐이라 미리 골라져 있으면 처음부터 채워 둔다
+  const initialDivision = useRef(editing ? undefined : draft.division)
+  useEffect(() => {
+    if (initialDivision.current) void fillCode(initialDivision.current)
+  }, [fillCode])
 
   const errors = draftErrors(draft)
   const shown = touched ? errors : {}
@@ -143,28 +173,50 @@ export function ProjectForm({
             value={draft.division}
             error={shown.division && t(shown.division)}
             options={divisions.map((d) => ({ value: d.code, label: d.name }))}
-            onChange={(division) => set({ division, lead: null, pm: null })}
+            onChange={(division) => {
+              set({ division, lead: null, pm: null })
+              void fillCode(division)
+            }}
           />
         )}
-        <div className="grid items-start gap-5 sm:grid-cols-[11rem_minmax(0,1fr)]">
-          <Field label={t('code')} error={shown.code && t(shown.code)} hint={t('codeHint')}>
+        <div className="grid items-start gap-5 sm:grid-cols-[14rem_minmax(0,1fr)]">
+          <Field
+            label={t('code')}
+            error={shown.code && t(shown.code)}
+            hint={editing ? t('codeHint') : t('codeAutoHint')}
+          >
             {(props) => (
-              <Input
-                {...props}
-                autoFocus={!editing}
-                autoCapitalize="characters"
-                autoComplete="off"
-                maxLength={MAX_LENGTH.code}
-                value={draft.code}
-                onChange={(event) => set({ code: event.target.value.toUpperCase() })}
-                className="font-mono uppercase"
-              />
+              <div className={inputShellClass}>
+                <InputShellInput
+                  {...props}
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  maxLength={MAX_LENGTH.code}
+                  value={draft.code}
+                  placeholder={editing ? undefined : t('codePlaceholder')}
+                  onChange={(event) => set({ code: event.target.value.toUpperCase() })}
+                  className="font-mono uppercase placeholder:normal-case"
+                />
+                {editing ? null : (
+                  <button
+                    type="button"
+                    disabled={!draft.division || codeLoading}
+                    aria-label={t('codeAuto')}
+                    title={t('codeAuto')}
+                    onClick={() => draft.division && void fillCode(draft.division, true)}
+                    className="grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-brand disabled:opacity-40"
+                  >
+                    <WandSparkles aria-hidden className={cn('size-4', codeLoading && 'animate-pulse')} />
+                  </button>
+                )}
+              </div>
             )}
           </Field>
           <Field label={t('name')} error={shown.name && t(shown.name)}>
             {(props) => (
               <Input
                 {...props}
+                autoFocus={!editing}
                 maxLength={MAX_LENGTH.name}
                 value={draft.name}
                 onChange={(event) => set({ name: event.target.value })}

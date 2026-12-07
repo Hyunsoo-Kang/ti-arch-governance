@@ -2991,6 +2991,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/next-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Project_nextCode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/member-candidates": {
         parameters: {
             query?: never;
@@ -7110,6 +7126,13 @@ export interface components {
             systems: components["schemas"]["ProjectSystemDto"][];
             /** @description 수정 시 If-Match */
             etag: string;
+        };
+        NextProjectCodeDto: {
+            /**
+             * @description 부문-연도-일련번호. 비어 있는 다음 번호
+             * @example FIN-2026-004
+             */
+            code: string;
         };
         MemberCandidateDto: {
             /** Format: uuid */
@@ -19554,6 +19577,55 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Project_nextCode: {
+        parameters: {
+            query: {
+                division: components["schemas"]["DivisionCode"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 새 프로젝트에 붙일 다음 코드(부문-연도-일련번호) — 그 부문 프로젝트를 관리할 수 있는 사람만 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextProjectCodeDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

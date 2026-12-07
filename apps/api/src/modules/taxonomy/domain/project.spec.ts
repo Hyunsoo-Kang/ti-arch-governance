@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   checkProjectCode,
+  nextProjectCode,
   checkProjectDescription,
   checkProjectName,
   checkProjectPeriod,
@@ -51,5 +52,23 @@ describe('프로젝트 (data-model Project)', () => {
     expect(parseProjectKey('FIN/NGB')).toEqual({ divisionCode: 'FIN', code: 'NGB' })
     expect(parseProjectKey('NGB')).toBeNull()
     expect(parseProjectKey('A/B/C')).toBeNull()
+  })
+})
+
+describe('다음 프로젝트 코드', () => {
+  it('처음이면 001', () => {
+    expect(nextProjectCode('FIN', '2026', [])).toBe('FIN-2026-001')
+  })
+  it('같은 부문·연도의 가장 큰 번호 다음', () => {
+    expect(nextProjectCode('FIN', '2026', ['FIN-2026-001', 'FIN-2026-007', 'FIN-2026-003'])).toBe('FIN-2026-008')
+  })
+  it('다른 연도·손으로 붙인 코드는 세지 않는다', () => {
+    expect(nextProjectCode('FIN', '2026', ['FIN-2025-040', 'FIN-2026-X1', 'PAY-GW'])).toBe('FIN-2026-001')
+  })
+  it('999를 넘으면 자릿수가 늘어난다', () => {
+    expect(nextProjectCode('AIR', '2026', ['AIR-2026-999'])).toBe('AIR-2026-1000')
+  })
+  it('가장 긴 부문 코드여도 20자 규칙 안이다', () => {
+    expect(() => checkProjectCode(nextProjectCode('COMMON', '2026', []))).not.toThrow()
   })
 })

@@ -2,14 +2,16 @@ import { Inject, Injectable } from '@nestjs/common'
 import { canManageProject, type DivisionCode, readScope, type Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { isoDay } from '../../../shared/time/date.js'
+import { isoDay, kstToday } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { DivisionDirectory, SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import {
+  autoCodePrefix,
   checkProjectCode,
   checkProjectDescription,
   checkProjectName,
   checkProjectPeriod,
+  nextProjectCode,
   parseProjectDate,
   PROJECT_GATE_PLAN_MAX,
   type ProjectPhase,
@@ -386,6 +388,20 @@ export class ProjectService {
   private canRead(actor: Subject, divisionCode: string): boolean {
     const readable = this.readableDivisions(actor)
     return readable === null || readable.includes(divisionCode)
+  }
+
+  /** 새 프로젝트에 붙일 다음 코드(부문-연도-일련번호). 등록 권한이 있는 부문만 */
+  async nextCode(actor: Subject, divisionCode: DivisionCode): Promise<string> {
+    if (!canManageProject(actor, divisionCode))
+      throw new DomainError('forbidden', '이 부문의 프로젝트를 관리할 권한 없음')
+    const divisionId = await this.divisions.idOf(divisionCode)
+    if (!divisionId) throw new DomainError('validation', '없는 부문')
+    const year = kstToday().slice(0, 4)
+    const rows = await this.db.client.project.findMany({
+      where: { divisionId, code: { startsWith: autoCodePrefix(divisionCode, year) } },
+      select: { code: true },
+    })
+    return nextProjectCode(divisionCode, year, rows.map((r) => r.code))
   }
 
   private async requireUniqueCode(divisionId: string, code: string): Promise<void> {

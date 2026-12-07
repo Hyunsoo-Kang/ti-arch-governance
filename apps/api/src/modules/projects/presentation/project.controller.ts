@@ -9,6 +9,8 @@ import { ProjectHub } from '../application/project-hub.js'
 import {
   MemberCandidateDto,
   MemberCandidateQueryDto,
+  NextProjectCodeDto,
+  NextProjectCodeQueryDto,
   ProjectOverviewDto,
   ProjectPageDto,
   ProjectPortfolioQueryDto,
@@ -60,6 +62,19 @@ export class ProjectController {
     @ValidBody(CreateProjectDto) body: CreateProjectDto,
   ): Promise<ProjectDto> {
     return this.projects.create(subject, body)
+  }
+
+  @Get('next-code')
+  @ApiOkResponse({
+    type: NextProjectCodeDto,
+    description: '새 프로젝트에 붙일 다음 코드(부문-연도-일련번호) — 그 부문 프로젝트를 관리할 수 있는 사람만',
+  })
+  @ApiProblems(400, 401, 403)
+  async nextCode(
+    @CurrentSubject() subject: Subject,
+    @ValidQuery(NextProjectCodeQueryDto) query: NextProjectCodeQueryDto,
+  ): Promise<NextProjectCodeDto> {
+    return { code: await this.projects.nextCode(subject, query.division) }
   }
 
   @Get('member-candidates')
