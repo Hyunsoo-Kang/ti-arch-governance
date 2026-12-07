@@ -9,25 +9,25 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 
 const E2E_DIR = 'apps/web/e2e'
-/** 지난 실행에서 잰 spec별 시간(초). 새 spec은 DEFAULT_SECONDS로 본다 — 크게 어긋나면 고친다 */
+/** spec별 시간(초): CI 실측(027)에 028 로컬 전후 비율을 곱한 추정. 새 spec은 DEFAULT_SECONDS — CI에서 다시 재서 고친다 */
 const SECONDS = {
-  'principles.spec.ts': 376,
-  'compliance.spec.ts': 186,
-  'baselines.spec.ts': 166,
   'a11y.spec.ts': 161,
-  'adrs.spec.ts': 126,
-  'reviews.spec.ts': 114,
-  'advisor.spec.ts': 88,
-  'chat.spec.ts': 85,
-  'auth.spec.ts': 72,
-  'shell.spec.ts': 69,
-  'advice-surface.spec.ts': 64,
-  'projects.spec.ts': 52,
-  'users.spec.ts': 50,
-  'audit.spec.ts': 33,
-  'taxonomy.spec.ts': 27,
+  'principles.spec.ts': 115,
+  'compliance.spec.ts': 55,
+  'advisor.spec.ts': 50,
+  'projects.spec.ts': 20,
+  'baselines.spec.ts': 45,
+  'adrs.spec.ts': 45,
+  'chat.spec.ts': 45,
+  'reviews.spec.ts': 40,
+  'auth.spec.ts': 40,
+  'shell.spec.ts': 25,
+  'advice-surface.spec.ts': 25,
+  'users.spec.ts': 15,
+  'audit.spec.ts': 15,
+  'taxonomy.spec.ts': 10,
 }
-const DEFAULT_SECONDS = 90
+const DEFAULT_SECONDS = 60
 /** 샤드 하나가 맡을 목표 시간(초)과 최대 샤드 수. 샤드마다 준비(설치·마이그레이션·웹 빌드)에 약 1분이 더 든다 */
 const TARGET_PER_SHARD = 240
 const MAX_SHARDS = 8

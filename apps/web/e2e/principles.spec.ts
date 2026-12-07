@@ -1,15 +1,15 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
 import { createUser, expectNoA11yViolations, grantArchitect, login, uniqueEmail } from './support'
 
-function makeArchitect(name: string): { email: string; phone: string } {
+async function makeArchitect(name: string): Promise<{ email: string; phone: string }> {
   const email = uniqueEmail('e2e-prn')
-  const phone = createUser(email, name)
-  grantArchitect(email, 'TA', 'FIN')
+  const phone = await createUser(email, name)
+  await grantArchitect(email, 'TA', 'FIN')
   return { email, phone }
 }
 
 async function architect(page: Page, name: string): Promise<void> {
-  const { email, phone } = makeArchitect(name)
+  const { email, phone } = await makeArchitect(name)
   await login(page, email, phone)
 }
 
@@ -49,7 +49,7 @@ async function approvedPrinciple(
   input: { name: string; statement: string },
 ): Promise<string> {
   const reviewerName = `승인자${Date.now().toString(36)}`
-  const reviewer = makeArchitect(reviewerName)
+  const reviewer = await makeArchitect(reviewerName)
   const created = await author.request.post('/api/v1/principles', {
     data: {
       area: 'TA',
@@ -124,7 +124,7 @@ test.describe('원칙 (002)', () => {
     page,
   }) => {
     const reviewerName = `구역검토${Date.now().toString(36)}`
-    makeArchitect(reviewerName)
+    await makeArchitect(reviewerName)
     await architect(page, '구역작성자')
     const code = await newDraft(page, `구역 ${Date.now().toString(36)}`)
     await box(page, '원칙').fill('새 시스템은 관리형 서비스를 먼저 검토한다.')
@@ -181,7 +181,7 @@ test.describe('원칙 (002)', () => {
     browser,
   }) => {
     const reviewerName = `검토자${Date.now().toString(36)}`
-    const reviewer = makeArchitect(reviewerName)
+    const reviewer = await makeArchitect(reviewerName)
     await architect(page, '요청작성자')
     const code = await draftWithContent(page, `검토 ${Date.now().toString(36)}`)
 
@@ -278,7 +278,7 @@ test.describe('원칙 (002)', () => {
     await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({ timeout: 10_000 })
 
     const reviewerName = `개정검토${Date.now().toString(36)}`
-    const reviewer = makeArchitect(reviewerName)
+    const reviewer = await makeArchitect(reviewerName)
     await page.getByRole('button', { name: '검토 요청' }).click()
     const dialog = page.getByRole('dialog', { name: '검토 요청' })
     await dialog.getByRole('checkbox', { name: new RegExp(reviewerName) }).check()
@@ -360,7 +360,7 @@ test.describe('원칙 (002)', () => {
     browser,
   }) => {
     const reviewerName = `할일검토${Date.now().toString(36)}`
-    const reviewer = makeArchitect(reviewerName)
+    const reviewer = await makeArchitect(reviewerName)
     await architect(page, '할일작성자')
     const tag = Date.now().toString(36)
     const created = await page.request.post('/api/v1/principles', {

@@ -13,9 +13,9 @@ import {
 
 type User = E2eUser & { name: string }
 
-function makeUser(name: string): User {
+async function makeUser(name: string): Promise<User> {
   const email = uniqueEmail('e2e-cmp')
-  const phone = createUser(email, name)
+  const phone = await createUser(email, name)
   return { email, phone, name }
 }
 
@@ -35,18 +35,18 @@ test.describe('아키텍처 컴플라이언스 평가 (006, 헌장 IV)', () => {
     browser,
   }) => {
     const tag = Date.now().toString(36)
-    const adminUser = makeUser(`점검관리${tag}`)
-    grantAdmin(adminUser.email)
-    const deliveryUser = makeUser(`점검수행${tag}`)
-    grantRole(deliveryUser.email, 'delivery', 'FIN')
-    const taUser = makeUser(`평가TA${tag}`)
-    grantArchitect(taUser.email, 'TA', 'FIN')
-    const ta2User = makeUser(`결재TA${tag}`)
-    grantArchitect(ta2User.email, 'TA', 'FIN')
-    const aaUser = makeUser(`결재AA${tag}`)
-    grantArchitect(aaUser.email, 'AA', 'FIN')
-    const salesUser = makeUser(`점검영업${tag}`)
-    grantRole(salesUser.email, 'sales', 'FIN')
+    const adminUser = await makeUser(`점검관리${tag}`)
+    await grantAdmin(adminUser.email)
+    const deliveryUser = await makeUser(`점검수행${tag}`)
+    await grantRole(deliveryUser.email, 'delivery', 'FIN')
+    const taUser = await makeUser(`평가TA${tag}`)
+    await grantArchitect(taUser.email, 'TA', 'FIN')
+    const ta2User = await makeUser(`결재TA${tag}`)
+    await grantArchitect(ta2User.email, 'TA', 'FIN')
+    const aaUser = await makeUser(`결재AA${tag}`)
+    await grantArchitect(aaUser.email, 'AA', 'FIN')
+    const salesUser = await makeUser(`점검영업${tag}`)
+    await grantRole(salesUser.email, 'sales', 'FIN')
 
     const admin = await openAs(browser, adminUser)
     const delivery = await openAs(browser, deliveryUser)

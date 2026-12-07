@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { type Browser, expect, type Page } from '@playwright/test'
+import { apiHelper } from './api-helper'
 
 function allowedDomain(): string {
   const fromEnv = process.env['E2E_EMAIL_DOMAIN']
@@ -18,7 +19,8 @@ function allowedDomain(): string {
 
 export const DOMAIN = allowedDomain()
 
-/** 자식의 stderr는 담아 둔다 — `.env.local`이 없는 CI에서 Node가 매번 찍는 안내를 감추고, 실패하면 던진 오류에 남는다 */
+/** 드물게 쓰는 API 스크립트(시드 등)를 그대로 돌린다. 자주 쓰는 동작은 apiHelper(프로세스 하나 재사용)로 한다.
+ *  자식의 stderr는 담아 둔다 — `.env.local`이 없는 CI에서 Node가 매번 찍는 안내를 감추고, 실패하면 던진 오류에 남는다 */
 export function apiScript(script: string, ...args: string[]): string {
   return execFileSync('pnpm', ['--filter', 'api', '--silent', script, ...args], {
     encoding: 'utf8',
@@ -30,8 +32,8 @@ export function uniqueEmail(prefix: string): string {
   return `${prefix}-${randomUUID().slice(0, 8)}@${DOMAIN}`
 }
 
-export function lastMailCode(email: string): string {
-  const out = apiScript('mail:last', email)
+export async function lastMailCode(email: string): Promise<string> {
+  const out = String(await apiHelper('lastMail', email))
   const code = /인증 코드: (\d{6})/.exec(out)?.[1]
   if (!code) throw new Error(`코드를 찾지 못함: ${out}`)
   return code
@@ -42,60 +44,81 @@ export function uniquePhone(): string {
   return `010-${digits.slice(0, 4)}-${digits.slice(4)}`
 }
 
-export function createUser(email: string, name: string, phone = uniquePhone()): string {
-  apiScript('dev:user', email, name, 'DTI', phone)
+export async function createUser(email: string, name: string, phone = uniquePhone()): Promise<string> {
+  await apiHelper('user', email, name, 'DTI', phone)
   return phone
 }
 
-export function grantAdmin(email: string): void {
-  apiScript('dev:grant', email, 'admin')
+export async function grantAdmin(email: string): Promise<void> {
+  await apiHelper('grant', email, 'admin')
 }
 
 /** 새 DB(CI)에는 리뷰 게이트가 없다. 운영과 같은 기본 게이트 시드(seed:reviews, 게이트가 없을 때만 넣음)를 돌린다 */
-export function ensureReviewGates(): void {
+export async function ensureReviewGates(): Promise<void> {
   const email = uniqueEmail('e2e-gate')
-  createUser(email, '게이트관리자')
-  grantAdmin(email)
+  await createUser(email, '게이트관리자')
+  await grantAdmin(email)
   apiScript('seed:reviews')
 }
 
-export function grantRole(email: string, role: 'sales' | 'delivery' | 'common_dev', division: string): void {
-  apiScript('dev:grant', email, role, division)
+export async function grantRole(
+  email: string,
+  role: 'sales' | 'delivery' | 'common_dev',
+  division: string,
+): Promise<void> {
+  await apiHelper('grant', email, role, division)
 }
 
-export function grantArchitect(email: string, area: 'AA' | 'TA' | 'DA', division: string): void {
-  apiScript('dev:grant', email, 'architect', area, division)
+export async function grantArchitect(
+  email: string,
+  area: 'AA' | 'TA' | 'DA',
+  division: string,
+): Promise<void> {
+  await apiHelper('grant', email, 'architect', area, division)
 }
 
+/**
+ * 준비 단계용 로그인 — 로그인 화면을 거치지 않고 화면이 쓰는 인증 API(코드 요청 → 받은 문자 코드로 확인)를
+ * 같은 브라우저 컨텍스트에서 불러 세션 쿠키를 받고 첫 화면(/)을 연다. 로그인 화면 자체는 auth·a11y spec이 화면으로 검증한다.
+ */
 export async function login(page: Page, email: string, phone: string): Promise<void> {
-  await page.goto('/login')
-  await page.getByLabel('회사 이메일').fill(email)
-  await page.getByRole('button', { name: '인증 코드 받기' }).click()
-  await page.getByLabel('문자 인증 코드').fill(lastSmsCode(phone))
-  await page.waitForURL((url) => url.pathname === '/')
-  releaseCodes()
+  await expectStatus(await page.request.post('/api/v1/auth/login/code', { data: { email } }), 202)
+  const code = await lastSmsCode(phone)
+  await expectStatus(await page.request.post('/api/v1/auth/login/verify', { data: { email, code } }), 200)
+  await page.goto('/')
+  await releaseCodes()
 }
 
-function releaseCodes(): void {
-  apiScript('dev:reset-codes', 'e2e-', '--consumed')
+async function releaseCodes(): Promise<void> {
+  await apiHelper('resetCodes', 'e2e-', 'consumed')
 }
 
-export function lastSmsCode(phone: string): string {
-  const out = apiScript('sms:last', phone)
+export async function lastSmsCode(phone: string): Promise<string> {
+  const out = String(await apiHelper('lastSms', phone))
   const code = /인증 코드 (\d{6})/.exec(out)?.[1]
   if (!code) throw new Error(`문자에서 코드를 찾지 못함: ${out}`)
   return code
 }
 
 export async function expectNoA11yViolations(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    Promise.all(
+  // 진입 애니메이션(흐리게 시작하는 fade-in)이 끝난 화면을 검사한다. 부르는 순간 돌던 애니메이션만 기다리면, 그 뒤에
+  // 그려진 구역(늦게 온 데이터)이 흐린 채로 잡혀 대비 위반이 된다 — 두 프레임 동안 새 애니메이션이 없을 때까지 기다린다
+  await page.evaluate(async () => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    const running = () =>
       document
         .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
-  )
+        .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity)
+    for (let round = 0; round < 20; round++) {
+      if (running().length === 0) {
+        await frame()
+        await frame()
+        if (running().length === 0) return
+        continue
+      }
+      await Promise.all(running().map((a) => a.finished.catch(() => undefined)))
+    }
+  })
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze()
@@ -121,21 +144,23 @@ export async function signup(
   await page.getByLabel('회사 이메일').fill(email)
   await page.getByRole('button', { name: '인증 요청' }).click()
   await page.getByLabel('이메일 인증 코드').waitFor()
-  await page.getByLabel('이메일 인증 코드').fill(lastMailCode(email))
+  await page.getByLabel('이메일 인증 코드').fill(await lastMailCode(email))
   await expect(page.getByRole('img', { name: '이메일 인증 완료' })).toBeVisible()
   await expect(page.getByLabel('이메일 인증 코드')).toBeHidden()
   await page.getByLabel('휴대폰 번호').fill(phone)
   await page.getByRole('button', { name: '인증번호 발송' }).click()
   await page.getByLabel('문자 인증 코드').waitFor()
-  await page.getByLabel('문자 인증 코드').fill(lastSmsCode(phone))
+  await page.getByLabel('문자 인증 코드').fill(await lastSmsCode(phone))
   await expect(page.getByRole('img', { name: '휴대폰 인증 완료' })).toBeVisible()
   await page.getByLabel('이름').fill(name)
   await pick(page, '소속 담당', '금융담당')
   await pick(page, '소속 팀', '금융DX1팀')
   await page.getByLabel('직무 (선택)').fill('수행 PM')
   await page.getByRole('button', { name: '가입하기' }).click()
+  // 가입 완료 표시 뒤 첫 화면(/)으로 옮겨 간다. 부하가 크면 이 이동이 기본 기대 시간(5초)을 넘으니 이동부터 기다린다
+  await page.waitForURL((url) => url.pathname === '/')
   await expect(page.getByRole('heading', { name: `${name}님, 환영합니다` })).toBeVisible()
-  releaseCodes()
+  await releaseCodes()
 }
 
 export type E2eUser = { email: string; phone: string }

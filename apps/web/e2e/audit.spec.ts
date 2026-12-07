@@ -4,10 +4,10 @@ import { createUser, expectNoA11yViolations, grantAdmin, login, uniqueEmail } fr
 test.describe('감사 이력 (US4)', () => {
   test('관리자가 역할을 주면 최근 7일 · 권한 변경 기록에 전·후가 남는다', async ({ page }) => {
     const adminEmail = uniqueEmail('e2e-audit-admin')
-    const adminPhone = createUser(adminEmail, '감사관리자')
-    grantAdmin(adminEmail)
+    const adminPhone = await createUser(adminEmail, '감사관리자')
+    await grantAdmin(adminEmail)
     const memberEmail = uniqueEmail('e2e-audit-member')
-    createUser(memberEmail, '최감사대상')
+    await createUser(memberEmail, '최감사대상')
 
     await login(page, adminEmail, adminPhone)
     await page.goto(`/admin/users?q=${encodeURIComponent(memberEmail)}`)
@@ -38,7 +38,7 @@ test.describe('감사 이력 (US4)', () => {
 
   test('일반 사용자는 감사 이력을 볼 수 없다', async ({ page }) => {
     const email = uniqueEmail('e2e-audit-user')
-    await login(page, email, createUser(email, '최일반'))
+    await login(page, email, await createUser(email, '최일반'))
     await expect(page.getByRole('link', { name: '감사 이력' })).toHaveCount(0)
     await page.goto('/admin/audit')
     await expect(page.getByRole('main').getByRole('alert')).toContainText('관리자와 감사자만')

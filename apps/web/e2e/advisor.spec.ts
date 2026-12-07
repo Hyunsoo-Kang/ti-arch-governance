@@ -24,8 +24,8 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
 
   test('요구사항 → 범위 확인 → 권고(인용) → 이력', async ({ browser }) => {
     const email = uniqueEmail('e2e-adv')
-    const phone = createUser(email, '권고수행')
-    grantRole(email, 'delivery', 'FIN')
+    const phone = await createUser(email, '권고수행')
+    await grantRole(email, 'delivery', 'FIN')
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
 
@@ -62,8 +62,8 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
 
   test('그림 파일은 원본 전송 확인 뒤에 요청된다', async ({ browser }) => {
     const email = uniqueEmail('e2e-adv-file')
-    const phone = createUser(email, '첨부수행')
-    grantRole(email, 'delivery', 'FIN')
+    const phone = await createUser(email, '첨부수행')
+    await grantRole(email, 'delivery', 'FIN')
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
     await page.goto('/advisor/new')
@@ -85,8 +85,8 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
 
   test('권고로 ADR 초안을 만들고 편집기에서 AI 점검을 돌린다', async ({ browser }) => {
     const email = uniqueEmail('e2e-adv-adr')
-    const phone = createUser(email, '권고아키')
-    grantArchitect(email, 'TA', 'FIN')
+    const phone = await createUser(email, '권고아키')
+    await grantArchitect(email, 'TA', 'FIN')
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
     await page.goto('/advisor/new')
@@ -115,8 +115,8 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
 
   test('관리자가 AI 기능을 끄면 메뉴가 사라지고 다시 켜면 돌아온다', async ({ browser }) => {
     const email = uniqueEmail('e2e-adv-admin')
-    const phone = createUser(email, 'AI관리')
-    grantAdmin(email)
+    const phone = await createUser(email, 'AI관리')
+    await grantAdmin(email)
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
     const toggle = async (on: boolean) => {

@@ -6,8 +6,8 @@ test.describe('AI가 구성하는 권고 결과 화면 (009, 헌장 IV)', () => 
 
   test('기술 중심 권고는 기술 판정이 먼저, 보기 전환·같은 배치·ADR 초안 버튼', async ({ browser }) => {
     const email = uniqueEmail('e2e-surface')
-    const phone = createUser(email, '화면수행')
-    grantRole(email, 'delivery', 'FIN')
+    const phone = await createUser(email, '화면수행')
+    await grantRole(email, 'delivery', 'FIN')
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
 
@@ -52,8 +52,8 @@ test.describe('AI가 구성하는 권고 결과 화면 (009, 헌장 IV)', () => 
 
   test('검사를 통과하지 못한 부분은 버리고 나머지 항목을 붙인다', async ({ browser }) => {
     const email = uniqueEmail('e2e-surface-bad')
-    const phone = createUser(email, '화면검사')
-    grantRole(email, 'delivery', 'FIN')
+    const phone = await createUser(email, '화면검사')
+    await grantRole(email, 'delivery', 'FIN')
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
     const created = await page.request.post('/api/v1/advisor/requests', {
@@ -71,8 +71,8 @@ test.describe('AI가 구성하는 권고 결과 화면 (009, 헌장 IV)', () => 
 
   test('ADR을 만들 수 없는 영업 사용자에게는 초안 만들기 버튼이 없다', async ({ browser }) => {
     const email = uniqueEmail('e2e-surface-sales')
-    const phone = createUser(email, '화면영업')
-    grantRole(email, 'sales', 'FIN')
+    const phone = await createUser(email, '화면영업')
+    await grantRole(email, 'sales', 'FIN')
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
     const created = await page.request.post('/api/v1/advisor/requests', {

@@ -4,8 +4,8 @@ import { createUser, expectNoA11yViolations, grantAdmin, login, signup, uniqueEm
 test.describe('앱 셸 (US5)', () => {
   test('⌘K를 키보드만으로 열고 찾아 이동한다', async ({ page }) => {
     const email = uniqueEmail('e2e-shell-admin')
-    const phone = createUser(email, '셸관리자')
-    grantAdmin(email)
+    const phone = await createUser(email, '셸관리자')
+    await grantAdmin(email)
     await login(page, email, phone)
 
     await page.keyboard.press('ControlOrMeta+k')
@@ -21,8 +21,8 @@ test.describe('앱 셸 (US5)', () => {
 
   test('가입 알림을 열어 해당 사용자로 이동하고 읽음 처리된다', async ({ page, browser }) => {
     const email = uniqueEmail('e2e-bell-admin')
-    const phone = createUser(email, '알림관리자')
-    grantAdmin(email)
+    const phone = await createUser(email, '알림관리자')
+    await grantAdmin(email)
 
     const newcomer = await browser.newPage()
     const newcomerEmail = uniqueEmail('e2e-bell-new')
@@ -44,7 +44,7 @@ test.describe('앱 셸 (US5)', () => {
 
   test('다크 테마와 사이드바 접힘이 다시 열어도 유지되고 첫 화면부터 적용된다', async ({ page }) => {
     const email = uniqueEmail('e2e-theme')
-    await login(page, email, createUser(email, '테마사용자'))
+    await login(page, email, await createUser(email, '테마사용자'))
 
     await page.getByRole('button', { name: /사용자 메뉴/ }).click()
     await page.getByRole('radio', { name: '다크' }).click()
