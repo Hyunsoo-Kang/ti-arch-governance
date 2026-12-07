@@ -4,7 +4,7 @@ import type { ArchitectArea, DivisionCode } from '../src/shared/authz/index.js'
 import { createPrismaClient } from '../src/shared/prisma/prisma.service.js'
 import { ensureSeedUser, type SeedGrant } from './seed-user.js'
 
-const USAGE = '사용법: seed:projects demo'
+const USAGE = '사용법: seed:projects demo | seed:projects health-029'
 
 type Phase = 'planning' | 'analysis' | 'design' | 'build' | 'test' | 'transition' | 'operation'
 type Member = {
@@ -20,7 +20,7 @@ type Member = {
  * 그 시스템을 대상으로 한 기존 ADR·리뷰를 연결한다. seed:reviews demo·seed:compliance demo·seed:decisions demo 뒤에 돌린다.
  * 게이트 계획 기한은 오늘 기준 상대 날짜라 다시 돌리면 기한 초과·임박 신호가 같은 모양으로 보인다.
  */
-const PROJECTS: {
+type ProjectSeed = {
   division: DivisionCode
   code: string
   name: string
@@ -36,7 +36,9 @@ const PROJECTS: {
   /** 게이트 이름 → 오늘 기준 일수 */
   plan: Record<string, number>
   linkArtifacts?: boolean
-}[] = [
+}
+
+const PROJECTS: ProjectSeed[] = [
   {
     division: 'FIN',
     code: 'NGB',
@@ -147,6 +149,35 @@ const PROJECTS: {
   },
 ]
 
+const HEALTH_PROJECTS: ProjectSeed[] = [
+  ...PROJECTS.filter((p) => p.division === 'FIN' && p.code === 'CARDX').map((p) => ({
+    ...p,
+    description: '카드 승인·취소를 안정적으로 접수하고 거래별 정산 및 대사 이력을 추적한다.',
+    phase: 'design' as const,
+    starts: -45,
+    lead: 'seed-kim-ta@example.com',
+    pm: 'seed-park-delivery@example.com',
+    plan: { 착수: -5, 설계: 40 },
+  })),
+  {
+    division: 'LOG',
+    code: 'MFGQ',
+    name: '생산 실적·품질 추적',
+    description: '공정별 생산 실적과 검사 결과를 수집하고 원자재부터 출하품까지 로트 이력을 연결한다.',
+    phase: 'design',
+    starts: -30,
+    ends: 180,
+    lead: 'seed-log-ta@example.com',
+    pm: 'seed-log-delivery@example.com',
+    systems: ['공정 실적·품질 관리', '창고 관리'],
+    plan: { 설계: 7 },
+  },
+  ...PROJECTS.filter((p) => p.division === 'AIR' && p.code === 'CKIN').map((p) => ({
+    ...p,
+    plan: { '오픈 전': 30 },
+  })),
+]
+
 const dayFromToday = (offset: number): Date => {
   const now = new Date(Date.now() + 9 * 3_600_000)
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset))
@@ -173,10 +204,17 @@ async function ensureSystem(db: PrismaClient, name: string, divisionId: string, 
 }
 
 async function main(): Promise<void> {
-  if (process.argv[2] !== 'demo') throw new Error(USAGE)
+  const mode = process.argv[2]
+  if (mode !== 'demo' && mode !== 'health-029') throw new Error(USAGE)
   if (process.env['NODE_ENV'] === 'production') throw new Error('production에서는 demo를 쓸 수 없다')
   const url = process.env['MIGRATION_DATABASE_URL']
   if (!url) throw new Error('MIGRATION_DATABASE_URL이 필요하다')
+  if (mode === 'health-029') {
+    const target = new URL(url)
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(target.hostname) || target.pathname !== '/tig_demo_029')
+      throw new Error('health-029 시드는 로컬 tig_demo_029에서만 실행할 수 있습니다')
+  }
+  const projects = mode === 'health-029' ? HEALTH_PROJECTS : PROJECTS
   const db = createPrismaClient(url)
   try {
     const admin = await db.user.findFirst({
@@ -189,8 +227,13 @@ async function main(): Promise<void> {
         (g) => [g.name, g.id],
       ),
     )
+    if (mode === 'health-029') {
+      for (const p of projects)
+        for (const gate of Object.keys(p.plan))
+          if (!gates.has(gate)) throw new Error(`활성 게이트가 없습니다: ${gate}`)
+    }
     const lines: string[] = []
-    for (const p of PROJECTS) {
+    for (const p of projects) {
       const division = await db.division.findUniqueOrThrow({ where: { code: p.division } })
       const systemIds = []
       for (const name of p.systems) systemIds.push(await ensureSystem(db, name, division.id, admin.id))
@@ -209,17 +252,19 @@ async function main(): Promise<void> {
         update: fields,
         create: { ...fields, divisionId: division.id, code: p.code, createdBy: admin.id },
       })
-      await db.projectSystem.deleteMany({ where: { projectId: project.id } })
-      await db.projectSystem.createMany({
-        data: systemIds.map((systemId) => ({ projectId: project.id, systemId })),
-      })
-      await db.projectGatePlan.deleteMany({ where: { projectId: project.id } })
-      await db.projectGatePlan.createMany({
-        data: Object.entries(p.plan).flatMap(([gate, offset]) => {
-          const gateId = gates.get(gate)
-          return gateId ? [{ projectId: project.id, gateId, dueOn: dayFromToday(offset) }] : []
+      await db.$transaction([
+        db.projectSystem.deleteMany({ where: { projectId: project.id } }),
+        db.projectSystem.createMany({
+          data: systemIds.map((systemId) => ({ projectId: project.id, systemId })),
         }),
-      })
+        db.projectGatePlan.deleteMany({ where: { projectId: project.id } }),
+        db.projectGatePlan.createMany({
+          data: Object.entries(p.plan).flatMap(([gate, offset]) => {
+            const gateId = gates.get(gate)
+            return gateId ? [{ projectId: project.id, gateId, dueOn: dayFromToday(offset) }] : []
+          }),
+        }),
+      ])
       let linked = 0
       if (p.linkArtifacts) {
         const result = await db.artifact.updateMany({
