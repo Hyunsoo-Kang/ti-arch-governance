@@ -66,7 +66,9 @@ export function CoverageMeter({ coverage }: { coverage: Coverage }) {
             >
               {/* 0개인 등급은 흐리게 — 글자 투명도 대신 색으로(명도 대비 유지) */}
               <TierDot tier={tier} className={n === 0 ? 'opacity-40' : undefined} />
-              <span className={cn('truncate font-bold', n === 0 ? 'text-muted' : 'text-foreground')}>{t(`name.${tier}`)}</span>
+              <span className={cn('truncate font-bold', n === 0 ? 'text-muted' : 'text-foreground')}>
+                {t(`name.${tier}`)}
+              </span>
               <span className="ml-auto font-mono text-muted tabular-nums">{n}</span>
             </li>
           )
