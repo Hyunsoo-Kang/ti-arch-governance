@@ -53,7 +53,6 @@ export function checkTurn(reviewers: readonly StagedReviewer[], userId: string):
   return me
 }
 
-/** 마지막 단계 결재자인지 */
 export function isFinalStage(reviewers: readonly StagedReviewer[], stage: number): boolean {
   return Math.max(...reviewers.filter((r) => !r.removed).map((r) => r.stage)) === stage
 }

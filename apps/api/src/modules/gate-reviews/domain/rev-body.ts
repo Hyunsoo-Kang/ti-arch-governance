@@ -14,7 +14,6 @@ import { stripMarkdown } from '../../../shared/text/markdown.js'
 
 /** 리뷰 버전 본문(data-model rev@1, research R2) */
 export const REV_SCHEMA = 'rev@1'
-/** 커널 title(data-model "제목 ≤120, 기본 시스템 · 게이트") */
 const LINKS_MAX = 20
 const EVIDENCE_MAX = 5
 const PLAIN_SUMMARY_MAX = 300
