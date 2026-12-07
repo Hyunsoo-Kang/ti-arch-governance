@@ -9,26 +9,134 @@ import { AdrViews } from '../src/modules/decisions/application/adr-views.js'
 import { ReviewWorkflow } from '../src/modules/reviews/application/review-workflow.js'
 import { SystemService } from '../src/modules/taxonomy/application/system.service.js'
 import { SUBJECT_READER, type SubjectReader } from '../src/modules/users/index.js'
-import type { Subject } from '../src/shared/authz/index.js'
+import type { ArchitectArea, Subject } from '../src/shared/authz/index.js'
 import { Database } from '../src/shared/prisma/transaction.js'
 import { ensureSeedUser, ms } from './seed-user.js'
 
-const USAGE = '사용법: seed:decisions demo | seed:decisions perf [ADR 수 1~1000] [시스템 수 1~200]'
+const USAGE =
+  '사용법: seed:decisions demo | seed:decisions perf [ADR 수 1~1000] [시스템 수 1~200] | seed:decisions cardx'
+
+const CARDX_DECISIONS = [
+  {
+    area: 'AA',
+    user: ['han-aa', '한AA', '0002'],
+    title: '카드 정산의 승인·취소 책임 분리',
+    context: '중복 취소 요청과 승인 후 부분 취소가 정산 금액에 중복 반영되지 않아야 한다.',
+    drivers: ['승인·취소 상태 전이 일관성', '정산 재처리 독립성'],
+    options: ['승인 서비스에서 정산까지 처리', '승인·취소를 기록하고 정산 서비스에서 집계'],
+    rationale:
+      '승인 서비스가 유효한 상태 전이를 결정하고 정산 서비스가 확정 거래만 집계하면 책임과 재처리 범위가 명확해진다.',
+  },
+  {
+    area: 'TA',
+    user: ['kim-ta', '김TA', '0001'],
+    title: '카드 승인·취소 이벤트의 아웃박스 전달',
+    context: '정산 서비스가 중단된 동안에도 승인·취소를 접수하고 복구 후 전달해야 한다.',
+    drivers: ['승인 API 가용성', '누락 없는 재전송'],
+    options: ['정산 API 동기 호출', '트랜잭션 아웃박스로 비동기 전달'],
+    rationale:
+      '거래 변경과 발행 대상을 함께 저장하고 이벤트 ID로 중복을 제거하면 장애 후 안전하게 재전송할 수 있다.',
+  },
+  {
+    area: 'DA',
+    user: ['cardx-da', '카드정산 DA', '0029'],
+    title: '카드 정산 원장의 거래·조정 이력 보존',
+    context: '마감 이후 취소와 금액 정정이 발생해도 원거래부터 최종 입금까지 대사할 수 있어야 한다.',
+    drivers: ['마감 금액 재현', '원거래와 조정 기록 추적'],
+    options: ['원거래 금액을 최신 값으로 덮어쓰기', '원거래를 보존하고 조정 내역을 별도 기록'],
+    rationale:
+      '조정 행에 원거래 키와 반영일을 저장하면 마감 결과를 재현하고 차이를 거래 단위로 추적할 수 있다.',
+  },
+] as const satisfies readonly {
+  area: ArchitectArea
+  user: readonly [string, string, string]
+  title: string
+  context: string
+  drivers: readonly string[]
+  options: readonly [string, string]
+  rationale: string
+}[]
+
+async function seedCardx(database: Database, writer: AdrWriter, subjects: SubjectReader): Promise<void> {
+  const scope = { kind: 'divisions', codes: ['FIN'] } as const
+  const results = await database.transaction(async () => {
+    const db = database.client
+    const project = await db.project.findFirstOrThrow({
+      where: { code: 'CARDX', division: { code: 'FIN' } },
+    })
+    const entries = []
+    for (const fixture of CARDX_DECISIONS) {
+      const existing = await db.artifact.findFirst({
+        where: {
+          type: 'ADR',
+          projectId: project.id,
+          searchTitle: fixture.title,
+          adr: { architectArea: fixture.area },
+        },
+        select: { code: true },
+      })
+      if (existing) {
+        entries.push([fixture.area, existing.code])
+        continue
+      }
+      const [key, name, last4] = fixture.user
+      const id = await ensureSeedUser(db, key, name, { role: 'architect', area: fixture.area }, 'FIN', last4)
+      const actor = await subjects.load(id)
+      if (!actor) throw new Error('카드 정산 시험 사용자를 읽지 못했다')
+      const changeScope: AdrDraftChange['scope'] = { kind: scope.kind, codes: [...scope.codes] }
+      const { code } = await writer.create(actor, {
+        area: fixture.area,
+        title: fixture.title,
+        scope: changeScope,
+        projectCode: 'FIN/CARDX',
+      })
+      const version = await db.artifactVersion.findFirstOrThrow({
+        where: { artifact: { code }, versionNo: 1 },
+      })
+      await writer.saveDraft(actor, code, 1, `"${version.version}"`, {
+        title: fixture.title,
+        scope: changeScope,
+        context: fixture.context,
+        drivers: [...fixture.drivers],
+        options: fixture.options.map((name) => ({ name, description: '', pros: [], cons: [] })),
+        decision: { optionKey: 'index:1', rationale: fixture.rationale },
+        consequences: { positive: [], negative: [], risks: [] },
+        technologyIds: [],
+        systemIds: [],
+        grounds: [],
+        supersedes: [],
+      })
+      entries.push([fixture.area, code])
+    }
+    return entries
+  })
+  for (const [area, code] of results) console.log(`FIN/CARDX ${area}: ${code}`)
+}
 
 async function main(): Promise<void> {
   if (process.env['NODE_ENV'] === 'production') throw new Error('production에서는 쓸 수 없다')
   const [mode = 'demo', a, b] = process.argv.slice(2)
-  if (mode !== 'demo' && mode !== 'perf') throw new Error(USAGE)
+  if (mode !== 'demo' && mode !== 'perf' && mode !== 'cardx') throw new Error(USAGE)
+  if (mode === 'cardx') {
+    const target = new URL(process.env['DATABASE_URL'] ?? '')
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(target.hostname) || target.pathname !== '/tig_demo_029')
+      throw new Error('cardx 시드는 로컬 tig_demo_029에서만 실행할 수 있습니다')
+  }
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error'] })
   try {
-    const db = app.get(Database, { strict: false }).client
+    const database = app.get(Database, { strict: false })
+    const db = database.client
     const subjects = app.get<SubjectReader>(SUBJECT_READER, { strict: false })
+    const writer = app.get(AdrWriter, { strict: false })
+    if (mode === 'cardx') {
+      await seedCardx(database, writer, subjects)
+      return
+    }
     const load = async (id: string): Promise<Subject> => {
       const subject = await subjects.load(id)
       if (!subject) throw new Error('시험 사용자를 읽지 못했다')
       return subject
     }
-    const writer = app.get(AdrWriter, { strict: false })
     const review = app.get(AdrReview, { strict: false })
     const views = app.get(AdrViews, { strict: false })
     const queries = app.get(AdrQueries, { strict: false })
