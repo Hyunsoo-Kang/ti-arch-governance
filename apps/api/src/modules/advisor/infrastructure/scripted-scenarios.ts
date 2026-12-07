@@ -23,12 +23,54 @@ const techWords = (text: string): string[] =>
     .filter((w) => !w.startsWith('scenario'))
     .slice(0, 10)
 
-const claim = (statement: string, citations: string[]) => ({
+const claim = (statement: string, citations: string[], concern?: string) => ({
   statement,
-  rationale: '각본 모델이 도구 결과로 만든 시연용 권고입니다.',
+  rationale:
+    citations.length > 0
+      ? '각본 모델이 도구 결과로 만든 시연용 권고입니다.'
+      : '사내 근거 없음 — 일반 지식. 각본 모델의 시연용 권고입니다.',
   confidence: citations.length > 0 ? ('high' as const) : ('low' as const),
   citations,
+  ...(concern ? { concern } : {}),
 })
+
+/** <presales> 블록의 가정 key(A-n) */
+const presalesAssumptions = (text: string): string[] => {
+  const block = /<presales>([\s\S]*?)<\/presales>/.exec(text)?.[1] ?? ''
+  return [...block.matchAll(/^- (A-\d+):/gm)].flatMap((m) => (m[1] ? [m[1]] : []))
+}
+
+/** 047 사전영업 각본: 질문·방향·가정 위주 */
+function presalesAdvice(ctx: ScriptContext) {
+  const hits = hitsOf(ctx)
+  const adr = hits.find((h) => h.type === 'ADR')
+  return {
+    summary: '사전영업 단계라 확정 권고 대신 물어볼 것과 제안 방향을 정리했습니다.',
+    current: [],
+    directions: [
+      {
+        ...claim('현행 구조를 유지하고 화면·연계만 개선', [], '구조'),
+        pros: ['비용과 기간이 적다', '운영 조직 변화가 적다'],
+        cons: ['기술 부채가 남는다'],
+      },
+      {
+        ...claim('핵심 업무부터 단계적으로 전환', adr ? [adr.citation] : [], '구조'),
+        pros: ['위험을 나눠 진다'],
+        cons: ['과도기 이중 운영 비용'],
+      },
+    ],
+    questions: [
+      claim('목표 오픈 시점과 무중단 전환이 필요한지 확인합니다.', [], '일정'),
+      claim('현행 데이터 규모와 이관 범위를 확인합니다.', [], '데이터 이관'),
+    ],
+    assumptions: [
+      claim('예산은 현행 유지보수 수준의 2배 이내로 가정합니다.', [], '예산'),
+      claim('운영 DB는 기존 제품을 유지한다고 가정합니다.', [], 'DB'),
+    ],
+    risks: [claim('요구사항이 확정되지 않아 범위가 커질 수 있습니다.', [], '범위')],
+    gaps: [claim('인증 방식(SSO 연계 여부)을 정해야 합니다.', [], '인증')],
+  }
+}
 
 function scoping(): Script {
   return {
@@ -68,6 +110,7 @@ function research(input: AgentRunInput): Script {
       {
         tool: 'submit_advice',
         input: (ctx: ScriptContext) => {
+          if (text.includes('단계: 사전영업')) return presalesAdvice(ctx)
           const hits = hitsOf(ctx)
           const of = (type: string) => hits.filter((h) => h.type === type).slice(0, 3)
           return {
@@ -83,7 +126,13 @@ function research(input: AgentRunInput): Script {
             similar: [...of('REV'), ...of('CMP')].map((h) =>
               claim(`${h.title}의 지적·판정을 참고합니다.`, [h.citation]),
             ),
-            risks: [claim('운영 이관 일정과 데이터 이관 범위를 먼저 확인해야 합니다.', [])],
+            risks: [claim('운영 이관 일정과 데이터 이관 범위를 먼저 확인해야 합니다.', [], '데이터 이관')],
+            gaps: hits.length === 0 ? [claim('배치 처리 방식을 정해야 합니다.', [], '배치')] : [],
+            assumptionChecks: presalesAssumptions(text).map((key, i) => ({
+              key,
+              status: i === 0 ? 'confirmed' : 'unknown',
+              note: i === 0 ? '요구사항에 같은 내용이 있습니다.' : '요구사항에 언급이 없습니다.',
+            })),
           }
         },
       },
@@ -257,6 +306,25 @@ function badLayout(input: AgentRunInput): Script {
   return { steps: [{ tool: 'submit_layout', input: { components } }] }
 }
 
+/** 예시 문장(047): 칸마다 두어 개 */
+const samples = (): Script => ({
+  steps: [
+    {
+      tool: 'submit_samples',
+      input: {
+        chatGeneral: ['각본: 금융 부문에서 PostgreSQL 15 써도 돼?', '각본: Java 8 서버는 언제까지 써도 돼?'],
+        chatArtifact: ['각본: 이 결정과 충돌하는 기준선이 있어?'],
+        chatProject: ['각본: 이 프로젝트에서 먼저 정할 기술은?'],
+        chatSystem: ['각본: 이 시스템에서 지원이 끝난 구성 요소는?'],
+        chatAdvice: ['각본: 질문 2번은 고객에게 어떻게 물어?'],
+        chatPlaceholder: ['각본: 예: Redis 7 써도 돼?'],
+        presalesRequirement: ['각본: A 보험사 미팅. 상담 이력으로 AI 요약을 하고 싶어 함.'],
+        rfpRequirement: ['각본: B 은행 RFP 발췌. 계정계 연계 배치 재구축, 가용성 99.9%.'],
+      },
+    },
+  ],
+})
+
 const byPhase = (input: AgentRunInput): Script =>
   input.submitTool === 'propose_scope'
     ? scoping()
@@ -264,7 +332,9 @@ const byPhase = (input: AgentRunInput): Script =>
       ? draftCheck()
       : input.submitTool === 'submit_layout'
         ? layout(input)
-        : research(input)
+        : input.submitTool === 'submit_samples'
+          ? samples()
+          : research(input)
 
 export const SCENARIOS: Record<string, (input: AgentRunInput) => Script> = {
   default: byPhase,

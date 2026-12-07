@@ -20,8 +20,11 @@ export function ResearchOrbit({
   examined,
   active,
   recent,
+  tone = 'var(--primary)',
   className,
 }: {
+  /** 궤도 중심·점 색 — 단계 색을 받는다(047) */
+  tone?: string
   examined: number
   active: boolean
   recent?: readonly string[]
@@ -30,7 +33,9 @@ export function ResearchOrbit({
   const dots = Array.from({ length: Math.min(examined, SLOTS) }, (_, i) => {
     const angle = ((i * GOLDEN) % 360) * (Math.PI / 180)
     const radius = 34 + (i % 3) * 13
-    return { x: 100 + radius * Math.cos(angle), y: 100 + radius * Math.sin(angle), i }
+    // 서버와 브라우저의 삼각함수 끝자리가 달라 하이드레이션이 어긋나지 않게 반올림한다
+    const at = (v: number) => Math.round(v * 100) / 100
+    return { x: at(100 + radius * Math.cos(angle)), y: at(100 + radius * Math.sin(angle)), i }
   })
   const svg = (
     <svg
@@ -40,15 +45,15 @@ export function ResearchOrbit({
     >
       <defs>
         <radialGradient id="orbit-core" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
+          <stop offset="0%" stopColor={tone} stopOpacity="0.9" />
+          <stop offset="100%" stopColor={tone} stopOpacity="0" />
         </radialGradient>
         <linearGradient id="orbit-sweep" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="var(--accent)" stopOpacity="0" />
           <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.55" />
         </linearGradient>
       </defs>
-      <circle cx="100" cy="100" r="78" fill="var(--primary)" fillOpacity="0.04" />
+      <circle cx="100" cy="100" r="78" fill={tone} fillOpacity="0.04" />
       {[34, 47, 60, 78].map((r) => (
         <circle
           key={r}
@@ -79,7 +84,7 @@ export function ResearchOrbit({
             cx={d.x}
             cy={d.y}
             r={3.4}
-            fill={d.i % 4 === 0 ? 'var(--st-accepted)' : 'var(--primary)'}
+            fill={d.i % 4 === 0 ? 'var(--st-accepted)' : tone}
             className="m-check-pop"
             style={{ transformBox: 'view-box', transformOrigin: `${d.x}px ${d.y}px` }}
           />
@@ -92,7 +97,7 @@ export function ResearchOrbit({
         fill="url(#orbit-core)"
         className={cn(active ? 'animate-pulse motion-reduce:animate-none' : '')}
       />
-      <circle cx="100" cy="100" r="7" fill="var(--primary)" />
+      <circle cx="100" cy="100" r="7" fill={tone} />
     </svg>
   )
   if (!recent) return svg

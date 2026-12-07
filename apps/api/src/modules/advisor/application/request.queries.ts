@@ -6,7 +6,7 @@ import { ArtifactReader, GetArtifactQuery, parseItemCitation } from '../../artif
 import { canStartAdr } from '../../decisions/index.js'
 import { allClaims, type StoredAdvice } from '../domain/advice.js'
 import { kstDayStart } from '../domain/quota.js'
-import type { FeedbackRating, RequestKind, RequestStatus } from '../domain/request.js'
+import { displayId, type FeedbackRating, type RequestKind, type RequestStatus } from '../domain/request.js'
 import { ACTIONS, type ActionName } from '../domain/surface/catalog.js'
 import type { Component } from '../domain/surface/component.js'
 import { defaultLayout } from '../domain/surface/default-layout.js'
@@ -21,6 +21,7 @@ import {
   type AdviceView,
   adviceView,
   findingView,
+  type RequestSummary,
   requestSummary,
   storedAdvice,
   storedRedactions,
@@ -64,6 +65,14 @@ export class RequestQueries {
       requirement: request.requirementText,
       redactions: storedRedactions(request),
       system: request.system,
+      systems: request.systems,
+      basedOn: request.basedOn ? { id: request.basedOn.id, displayId: displayId(request.basedOn.id) } : null,
+      continuations: (await this.store.continuations(id)).map((c) => ({
+        id: c.id,
+        displayId: displayId(c.id),
+        status: c.status,
+        createdAt: c.createdAt.toISOString(),
+      })),
       attachments: await this.attachments.views(id),
       target: targetRef(request),
       findings: (await this.results.findings(id)).map(findingView),
@@ -80,6 +89,16 @@ export class RequestQueries {
           : null,
       actions: ACTIONS.filter((a) => this.can(actor, request, a)),
     }
+  }
+
+  /**
+   * 채팅 맥락(047): 볼 수 있는 완료된 권고의 머리와 내용. 감사자라도 지운 인용은 싣지 않는다(모델 입력).
+   * 권고가 없으면(진행 중·실패) null
+   */
+  async forChat(actor: Subject, id: string): Promise<{ request: RequestSummary; advice: AdviceView } | null> {
+    const request = await this.access.visible(actor, id)
+    const advice = await this.adviceOf(request, false)
+    return advice ? { request: requestSummary(request), advice } : null
   }
 
   /** 이력(FR-020): 본인 것만. requesterId는 audit.read만 */
@@ -127,7 +146,13 @@ export class RequestQueries {
   private async adviceOf(request: RequestRecord, auditor: boolean): Promise<AdviceView | null> {
     const advice = storedAdvice(request)
     if (!advice || !request.advice) return null
-    return adviceView(advice, request.advice, await this.changedBases(advice), auditor)
+    return adviceView(
+      advice,
+      request.advice,
+      await this.changedBases(advice),
+      auditor,
+      request.basedOn?.advice ?? null,
+    )
   }
 
   /**
@@ -142,7 +167,8 @@ export class RequestQueries {
     })
     const row = await this.results.surface(request.id)
     const reason: FallbackReason | null = row ? (row.fallbackReason ?? null) : 'legacy'
-    const components = row && !reason ? readList<Component>(row.components, '화면 구성') : defaultLayout(data)
+    const components =
+      row && !reason ? readList<Component>(row.components, '화면 구성') : defaultLayout(data, request.stage)
     return surfaceMessages(
       request.id,
       forViewer(components, (a) => this.can(actor, request, a)),

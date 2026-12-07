@@ -1,14 +1,29 @@
 'use client'
 
 import type { Schemas } from '@tig/api-client'
-import { Ban, Check, Clock, EyeOff, Paperclip, RefreshCw, ShieldCheck, Shuffle, X } from 'lucide-react'
+import {
+  Ban,
+  Check,
+  Clock,
+  EyeOff,
+  Handshake,
+  Paperclip,
+  RefreshCw,
+  Server,
+  ShieldCheck,
+  Shuffle,
+  X,
+} from 'lucide-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
+import { routes } from '@/shared/lib/routes'
 import { CLOCK_TICK_MS } from './advisor-constants'
 import { type AiRequestStatus, isRunning, REQUEST_STEPS, stepPosition, type StepMode } from './request-status'
 import { AutoScopeChip } from './scope-confidence'
+import { StageBadge } from './stage-badge'
 import type { DivisionOption } from './types'
 
 type AiRequest = Schemas['AiRequestDto']
@@ -115,6 +130,9 @@ export function RequestHeader({ request, divisions }: { request: AiRequest; divi
           </span>
           {t(`status.${request.status}`)}
         </li>
+        <li>
+          <StageBadge stage={request.stage} always className="h-7 px-2.5 text-xs" />
+        </li>
         {scope.length === 0 ? (
           request.status === 'awaiting_scope' ? null : (
             <Chip className="text-muted">{t('noScope')}</Chip>
@@ -122,6 +140,29 @@ export function RequestHeader({ request, divisions }: { request: AiRequest; divi
         ) : (
           scope.map((p) => <Chip key={p}>{p}</Chip>)
         )}
+        {request.systems.length > 0 ? (
+          <li className="inline-flex max-w-full items-center gap-1">
+            <span className="sr-only">{t('header.systems')}</span>
+            <ul className="flex flex-wrap items-center gap-1">
+              {request.systems.map((s) => (
+                <Chip key={s.id} icon={<Server aria-hidden className="size-3.5 text-muted" />}>
+                  {s.name}
+                </Chip>
+              ))}
+            </ul>
+          </li>
+        ) : null}
+        {request.basedOn ? (
+          <li>
+            <Link
+              href={routes.advisor.detail(request.basedOn.id)}
+              className="inline-flex h-7 items-center gap-1.5 rounded-full bg-st-needs/10 px-2.5 text-xs font-bold text-st-needs transition-colors hover:bg-st-needs/20 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+            >
+              <Handshake aria-hidden className="size-3.5" />
+              {t('header.basedOn', { id: request.basedOn.displayId })}
+            </Link>
+          </li>
+        ) : null}
         {judgment?.autoConfirmed ? (
           <AutoScopeChip
             judgment={judgment}
@@ -180,7 +221,10 @@ export function RequestHeader({ request, divisions }: { request: AiRequest; divi
       <p className="line-clamp-3 text-lg leading-relaxed font-bold break-keep text-foreground sm:text-xl">
         <MaskedText text={excerpt} />
       </p>
-      <Stepper status={request.status} toolCalls={request.progress.toolCalls} />
+      {/* 다 끝난 요청은 진행 단계가 할 말이 없다 — 결과를 한 화면에 더 담는다 */}
+      {request.status === 'completed' ? null : (
+        <Stepper status={request.status} stage={request.stage} toolCalls={request.progress.toolCalls} />
+      )}
     </section>
   )
 }
@@ -195,7 +239,15 @@ const NODE: Record<StepMode, string> = {
 }
 
 /** 범위 → 조사 → 인용 확인 → 완료. 끝난 단계는 체크, 지금 단계는 채움+맥박, 남은 단계는 흐리게 */
-function Stepper({ status, toolCalls }: { status: AiRequestStatus; toolCalls: number }) {
+function Stepper({
+  status,
+  stage,
+  toolCalls,
+}: {
+  status: AiRequestStatus
+  stage: AiRequest['stage']
+  toolCalls: number
+}) {
   const t = useTranslations('advisor.request')
   const { at, mode } = stepPosition(status, toolCalls)
   return (
@@ -266,7 +318,7 @@ function Stepper({ status, toolCalls }: { status: AiRequestStatus; toolCalls: nu
                   done || current ? 'text-foreground' : 'text-muted',
                 )}
               >
-                {t(`steps.${step}`)}
+                {step === 'completed' ? t(`stepsDone.${stage}`) : t(`steps.${step}`)}
               </p>
               <p className="truncate text-[11px] font-bold text-muted">{sub}</p>
             </div>

@@ -16,6 +16,8 @@ import {
   getSystem,
   searchArtifacts,
 } from './tools/research-tools.js'
+import { RequestQueries } from './request.queries.js'
+import { getAdvice } from './tools/advice-tool.js'
 import { findProjects, listDivisions, proposeScopeInput } from './tools/scope-tools.js'
 import { bind, submitTool, type ToolCallRecord, type ToolContext } from './tools/tool-kit.js'
 import { SUBMIT_TOOLS } from './tools/tool-names.js'
@@ -35,6 +37,7 @@ export class AdvisorTools {
     @Inject(ReviewDigests) private readonly reviews: ReviewDigests,
     @Inject(AssessmentDigests) private readonly assessments: AssessmentDigests,
     @Inject(ArtifactDigests) private readonly digests: ArtifactDigests,
+    @Inject(RequestQueries) private readonly requests: RequestQueries,
   ) {}
 
   scoping(ctx: ToolContext, record: RecordCall): AgentTool[] {
@@ -55,6 +58,11 @@ export class AdvisorTools {
       bind(getSystem({ systems: this.systems, reviews, assessments }), ctx, record),
       bind(checkTechnologies({ technologies: this.technologies, baselines: this.baselines }), ctx, record),
     ] as AgentTool[]
+  }
+
+  /** 채팅 도구: 조사 도구 + 보고 있는 AI 권고 읽기(047) */
+  chat(ctx: ToolContext, record: RecordCall): AgentTool[] {
+    return [...this.research(ctx, record), bind(getAdvice(this.requests), ctx, record) as AgentTool]
   }
 
   submitFindings(): AgentTool {

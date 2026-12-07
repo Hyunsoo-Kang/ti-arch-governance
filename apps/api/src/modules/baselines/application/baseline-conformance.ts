@@ -75,13 +75,18 @@ export class BaselineConformance {
    * 부문(전사 공통 포함)에서 기술마다 유효한 기준선 수준(007 FR-003). 기술 기준표와 같은 규칙으로 고르고, 부문 항목이 공통 항목보다
    * 앞선다. 승인 기준선에 없는 기술은 빠진다.
    */
-  async levels(input: {
-    divisionCode: DivisionCode
-    technologyIds: readonly string[]
-  }): Promise<
+  async levels(input: { divisionCode: DivisionCode; technologyIds: readonly string[] }): Promise<
     Map<
       string,
-      { level: Level; citation: string; sunsetOn: string | null; sunsetPassed: boolean; versionLabel: string }
+      {
+        level: Level
+        citation: string
+        sunsetOn: string | null
+        sunsetPassed: boolean
+        versionLabel: string
+        /** 항목이 버전 범위를 가진다 — 버전 없이 물으면 그 버전에만 맞는 판정일 수 있다 */
+        ranged: boolean
+      }
     >
   > {
     if (input.technologyIds.length === 0) return new Map()
@@ -102,7 +107,14 @@ export class BaselineConformance {
     )
     const result = new Map<
       string,
-      { level: Level; citation: string; sunsetOn: string | null; sunsetPassed: boolean; versionLabel: string }
+      {
+        level: Level
+        citation: string
+        sunsetOn: string | null
+        sunsetPassed: boolean
+        versionLabel: string
+        ranged: boolean
+      }
     >()
     for (const id of input.technologyIds) {
       const entry = [...own, ...common].find((e) => e.technologyId === resolve(id))
@@ -113,6 +125,7 @@ export class BaselineConformance {
         sunsetOn: entry.sunsetOn,
         sunsetPassed: entry.sunsetPassed,
         versionLabel: entry.versionLabel,
+        ranged: entry.minVersion !== null || entry.maxVersion !== null,
       })
     }
     return result

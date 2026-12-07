@@ -71,7 +71,7 @@ export class ChatTools {
       gate,
     }
     return this.tools
-      .research(ctx, () => Promise.resolve())
+      .chat(ctx, () => Promise.resolve())
       .map(({ name, description, input }) => ({
         name,
         description,
@@ -105,7 +105,7 @@ export class ChatTools {
     })
     const captured: { record: ToolCallRecord | null } = { record: null }
     const bound = this.tools
-      .research(ctx, (call) => {
+      .chat(ctx, (call) => {
         captured.record = call
         return Promise.resolve()
       })
@@ -141,8 +141,16 @@ function factsOf(output: unknown): TechnologyFact[] {
   const results = (output as { results?: unknown } | null)?.results
   if (!Array.isArray(results)) return []
   return results.flatMap((r: unknown) => {
-    const row = r as { name?: unknown; verdict?: unknown; item?: unknown; successors?: unknown }
+    const row = r as {
+      name?: unknown
+      verdict?: unknown
+      item?: unknown
+      successors?: unknown
+      versionUnclear?: unknown
+    }
     if (typeof row.name !== 'string' || typeof row.verdict !== 'string') return []
+    // 버전을 모르는 판정은 그 기술의 모든 언급에 붙이면 틀린다
+    if (row.versionUnclear === true) return []
     return [
       {
         name: row.name,

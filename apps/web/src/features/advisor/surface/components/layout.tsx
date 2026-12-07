@@ -79,17 +79,27 @@ function defaultTitleKey(node: SurfaceNode, claimSection: (key: string) => Surfa
   return 'other'
 }
 
+/** 구획 제목(비었으면 하위 주장 구역의 기본 제목) — 결과 목차도 같은 제목을 쓴다 */
+export function sectionTitleOf(
+  node: SurfaceNode,
+  data: ReturnType<typeof useSurface>['data'],
+  t: (key: string) => string,
+): string {
+  return (
+    node.component.title?.trim() ||
+    t(
+      `sections.${defaultTitleKey(node, (key) => (Object.hasOwn(data.claims, key) ? data.claims[key]?.section : undefined))}`,
+    )
+  )
+}
+
 export function SectionView({ node }: { node: SurfaceNode }) {
   const t = useTranslations('advisor.surface')
   const { render, data, sectionIndex } = useSurface()
   const outline = useOutline()
   const headingId = useId()
   const c = node.component
-  const title =
-    c.title?.trim() ||
-    t(
-      `sections.${defaultTitleKey(node, (key) => (Object.hasOwn(data.claims, key) ? data.claims[key]?.section : undefined))}`,
-    )
+  const title = sectionTitleOf(node, data, t)
   const emphasis = c.emphasis ?? 'default'
   const tone = TONE[c.tone ?? 'neutral']
   const index = sectionIndex.get(node.id)

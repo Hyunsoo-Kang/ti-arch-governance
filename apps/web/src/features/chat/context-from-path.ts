@@ -1,6 +1,6 @@
 // 화면 경로 → 채팅 맥락(research R4). 화면마다 등록하지 않고 경로 규칙 하나로 뽑는다.
 
-type ChatContextKind = 'artifact' | 'project' | 'system'
+type ChatContextKind = 'artifact' | 'project' | 'system' | 'advice'
 
 interface PathContext {
   kind: ChatContextKind
@@ -20,6 +20,7 @@ const ARTIFACT_PREFIX: Record<string, string> = {
 const SUB_PAGES = new Set(['edit', 'compare', 'graph', 'judge', 'self-check'])
 
 const POSITIVE_INT = /^[1-9]\d*$/
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function decode(segment: string): string | null {
   try {
@@ -71,5 +72,8 @@ export function contextFromPath(pathname: string, search: URLSearchParams): Path
     const id = decode(rest[0])
     return id ? { kind: 'system', ref: id } : null
   }
+  // AI 권고 결과(047): /advisor/{요청 id}만 — 새 요청·목록·설정 화면은 맥락이 없다
+  if (head === 'advisor' && rest.length === 1 && rest[0] !== undefined && UUID.test(rest[0]))
+    return { kind: 'advice', ref: rest[0] }
   return null
 }

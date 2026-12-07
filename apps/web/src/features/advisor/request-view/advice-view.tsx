@@ -7,6 +7,8 @@ import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { prefersReducedMotion } from '@/shared/ui/motion/spring'
 import { AdrDraftDialog } from '../adr-draft-dialog'
+import { type AdviceSection, type AdviceStage, visibleSections } from '../advice-sections'
+import { AssumptionList, DirectionsCompare, QuestionChecklist } from '../stage-lists'
 import { ClaimItem } from '../claim-item'
 import { Feedback } from '../feedback'
 import { type ActionContext, type ActionName, buildSurface, claimAnchor, contains } from '../surface/a2ui'
@@ -14,12 +16,17 @@ import { SurfaceRenderer } from '../surface/surface-renderer'
 import { useSurfaceView } from '../surface/use-surface-view'
 import { TraceView } from '../trace-view'
 import { SupportCounts, VerifiedDial } from '../verified-dial'
+import { CoverageMeter } from './coverage-meter'
+import { AssumptionChecks, ConcernMap, ExperiencePanel } from './grounding-panels'
 import { Regenerate, RegenerateConfirm } from './regenerate'
+import { Continuations, ContinueToRfp, StageJourney } from './stage-links'
 import { ViewBar } from './view-bar'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { cn } from '@/shared/lib/cn'
+import { STAGE_META } from '../stage-badge'
+import { SectionPager } from '../section-pager'
 
 type AiRequest = Schemas['AiRequestDto']
-const SECTIONS = ['principles', 'technologies', 'decisions', 'similar', 'risks'] as const
 
 /** 결과 화면 안의 주장으로 옮겨 가 초점을 준다. 닫힌 탭 안이면 그 탭을 먼저 연다 */
 function reveal(id: string) {
@@ -97,7 +104,6 @@ export function AdviceView({
   )
 
   const notes = [
-    advice.noVerifiedGrounds ? t('noVerified') : null,
     showSurface && contains(surface.tree, 'ScopeNote') ? null : advice.scopeNote,
     request.limitReached ? t('limitReached') : null,
     request.excludedByPolicy > 0 ? t('excluded', { n: request.excludedByPolicy }) : null,
@@ -114,9 +120,24 @@ export function AdviceView({
         ))}
       </ul>
     ) : null
+  const sections = visibleSections(advice.sections, request.stage)
+  const pick = useCallback((key: string) => reveal(claimAnchor(key)), [])
+  // 해 본 유형인지를 단계와 상관없이 맨 위에 — 처음인 관심사와 먼저 정할 빈칸을 내민다(047)
+  const experience = (
+    <ExperiencePanel
+      experience={advice.experience}
+      concerns={advice.concerns}
+      gaps={advice.sections.gaps}
+      onPick={pick}
+      onDraft={can('open_adr_draft') ? (keys) => setAdr({ open: true, keys }) : undefined}
+      map={<ConcernMap concerns={advice.concerns} onPick={pick} defaultOpen />}
+    />
+  )
+  const assumptions = <AssumptionChecks checks={advice.assumptionChecks} basedOn={request.basedOn} />
+  const presales = request.stage === 'presales'
   const dial =
     !showSurface || !contains(surface.tree, 'VerifiedDial') ? (
-      <AsideGroup label={ta('grounds')}>
+      <div className="flex flex-col gap-3 border-t border-dashed pt-4">
         <div className="flex flex-col items-center gap-3">
           <VerifiedDial verified={advice.citationVerified} total={advice.citationTotal} />
           <p className="text-center text-xs leading-relaxed text-muted">
@@ -128,7 +149,7 @@ export function AdviceView({
           </p>
           <SupportCounts support={advice.support} />
         </div>
-      </AsideGroup>
+      </div>
     ) : null
 
   return (
@@ -147,6 +168,7 @@ export function AdviceView({
           }
         />
       ) : null}
+      <StageJourney request={request} canContinue={can('regenerate')} />
       <p className="sr-only" aria-live="polite">
         {announce}
       </p>
@@ -161,51 +183,79 @@ export function AdviceView({
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
         {showSurface ? (
           <article key="surface" className="flex min-w-0 flex-col gap-6">
+            {experience}
             {noteList}
-            <SurfaceRenderer surface={surface} onAction={onAction} attachmentName={attachmentName} />
+            {assumptions}
+            <SurfaceRenderer
+              surface={surface}
+              stage={request.stage}
+              requestId={request.id}
+              paged
+              onAction={onAction}
+              attachmentName={attachmentName}
+            />
           </article>
         ) : (
           <article key="basic" className="m-rise flex min-w-0 flex-col gap-10">
+            {experience}
             <header className="flex flex-col gap-3">
-              <p className="font-mono text-xs font-bold tracking-[0.3em] text-link">{t('eyebrow')}</p>
+              <p
+                className={cn('font-mono text-xs font-bold tracking-[0.3em]', STAGE_META[request.stage].text)}
+              >
+                {t(`eyebrow.${request.stage}`)}
+              </p>
               <p className="text-xl leading-relaxed font-bold text-foreground">{advice.summary}</p>
               {noteList}
             </header>
-            {SECTIONS.map((s, index) => {
-              const claims = advice.sections[s]
-              return (
-                <section key={s} aria-labelledby={`section-${s}`} className="flex flex-col">
-                  <h2
-                    id={`section-${s}`}
-                    className="flex items-baseline gap-3 border-b pb-3 text-lg font-black text-brand"
-                  >
-                    <span className="font-mono text-sm text-link">{String(index + 1).padStart(2, '0')}</span>
-                    {t(`sections.${s}`)}
-                    <span className="font-mono text-sm font-bold text-muted tabular-nums">
-                      {claims.length}
-                    </span>
-                  </h2>
-                  {claims.length === 0 ? (
-                    <EmptyState compact title={t('emptySection')} />
-                  ) : (
-                    <ol className="divide-y">
-                      {claims.map((c) => (
-                        <ClaimItem key={c.key} claim={c} attachmentName={attachmentName} />
-                      ))}
-                    </ol>
-                  )}
-                </section>
-              )
-            })}
+            {assumptions}
+            {sections.length === 0 ? <EmptyState compact title={ts('empty')} /> : null}
+            <SectionPager
+              tone={STAGE_META[request.stage].text}
+              pages={sections.map((s, index) => {
+                const claims = advice.sections[s]
+                return {
+                  id: s,
+                  title: t(`sections.${s}`),
+                  count: claims.length,
+                  content: (
+                    <section aria-labelledby={`section-${s}`} className="flex flex-col">
+                      <h2
+                        id={`section-${s}`}
+                        className="flex items-baseline gap-3 border-b pb-3 text-lg font-black text-brand"
+                      >
+                        <span className={cn('font-mono text-sm', STAGE_META[request.stage].text)}>
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        {t(`sections.${s}`)}
+                        <span className="font-mono text-sm font-bold text-muted tabular-nums">
+                          {claims.length}
+                        </span>
+                      </h2>
+                      <SectionBody
+                        section={s}
+                        claims={claims}
+                        stage={request.stage}
+                        requestId={request.id}
+                        attachmentName={attachmentName}
+                      />
+                    </section>
+                  ),
+                }
+              })}
+            />
           </article>
         )}
         <aside
           aria-label={ta('label')}
           className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl bg-surface shadow-card lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto"
         >
-          {dial}
+          <AsideGroup label={ta('grounds')}>
+            <CoverageMeter coverage={advice.coverage} />
+            {dial}
+          </AsideGroup>
           <AsideGroup label={ta('next')}>
             <div className="flex flex-col gap-2">
+              {presales && can('regenerate') ? <ContinueToRfp id={request.id} /> : null}
               {can('open_adr_draft') ? (
                 <AdrDraftDialog
                   requestId={request.id}
@@ -236,6 +286,11 @@ export function AdviceView({
               </div>
             ) : null}
           </AsideGroup>
+          {presales && request.continuations.length > 0 ? (
+            <AsideGroup label={ta('continuations')}>
+              <Continuations items={request.continuations} />
+            </AsideGroup>
+          ) : null}
           {can('feedback') ? (
             <div ref={feedbackRef} className="scroll-mt-24">
               <AsideGroup label={ta('feedback')}>
@@ -249,6 +304,42 @@ export function AdviceView({
         <RegenerateConfirm id={request.id} open={regenerate} onOpenChange={setRegenerate} />
       ) : null}
     </div>
+  )
+}
+
+/** 기본 보기의 구역 본문 — 사전영업 브리프는 질문·방향·가정을 브리프 모양으로(AI 배치와 같게) */
+function SectionBody({
+  section,
+  claims,
+  stage,
+  requestId,
+  attachmentName,
+}: {
+  section: AdviceSection
+  claims: Schemas['ClaimDto'][]
+  stage: AdviceStage
+  requestId: string
+  attachmentName: (id: string) => string
+}) {
+  if (section === 'directions')
+    return <DirectionsCompare claims={claims} anchor={claimAnchor} attachmentName={attachmentName} />
+  if (stage === 'presales' && section === 'questions')
+    return (
+      <QuestionChecklist
+        claims={claims}
+        requestId={requestId}
+        anchor={claimAnchor}
+        attachmentName={attachmentName}
+      />
+    )
+  if (stage === 'presales' && section === 'assumptions')
+    return <AssumptionList claims={claims} anchor={claimAnchor} />
+  return (
+    <ol className="divide-y">
+      {claims.map((c) => (
+        <ClaimItem key={c.key} id={claimAnchor(c.key)} claim={c} attachmentName={attachmentName} />
+      ))}
+    </ol>
   )
 }
 

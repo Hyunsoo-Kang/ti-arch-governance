@@ -927,6 +927,486 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/advisor/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminAi_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminAi_view"];
+        put: operations["AdminAi_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminAi_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Advisor_list"];
+        put?: never;
+        post: operations["Advisor_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/findings/{seq}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Advisor_resolve"];
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Advisor_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/scope": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Advisor_scope"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Advisor_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Advisor_regenerate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/adr-draft-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Advisor_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/adr-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Advisor_createAdr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Advisor_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["Advisor_feedback"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Advisor_trace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/drafts/{code}/v/{versionNo}/provenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdvisorDrafts_provenance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/drafts/{code}/v/{versionNo}/last-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdvisorDrafts_lastCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdvisorJudgments_scores"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/compliance/assessments/{code}/versions/{versionNo}/prejudgment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdvisorJudgments_latest"];
+        put?: never;
+        post: operations["AdvisorJudgments_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdvisorSamples_samples"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Attachments_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/attachments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Attachments_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/attachments/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Attachments_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Chat_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/turns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Chat_turn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/turns/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Chat_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/turns/{id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["Chat_feedback"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Chat_conversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Chat_conversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/conversations/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Chat_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Chat_context"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compliance/templates": {
         parameters: {
             query?: never;
@@ -2527,470 +3007,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/advisor/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["AdminAi_status"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/ai/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["AdminAi_view"];
-        put: operations["AdminAi_update"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/ai/metrics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["AdminAi_summary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Advisor_list"];
-        put?: never;
-        post: operations["Advisor_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/requests/{id}/findings/{seq}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["Advisor_resolve"];
-        trace?: never;
-    };
-    "/api/v1/advisor/requests/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Advisor_detail"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/requests/{id}/scope": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Advisor_scope"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/requests/{id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Advisor_cancel"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/requests/{id}/regenerate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Advisor_regenerate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/requests/{id}/adr-draft-preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Advisor_preview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/requests/{id}/adr-draft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Advisor_createAdr"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/requests/{id}/applications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Advisor_apply"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/requests/{id}/feedback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["Advisor_feedback"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/requests/{id}/trace": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Advisor_trace"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/drafts/{code}/v/{versionNo}/provenance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["AdvisorDrafts_provenance"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/drafts/{code}/v/{versionNo}/last-check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["AdvisorDrafts_lastCheck"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/requests/{id}/scores": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["AdvisorJudgments_scores"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/compliance/assessments/{code}/versions/{versionNo}/prejudgment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["AdvisorJudgments_latest"];
-        put?: never;
-        post: operations["AdvisorJudgments_run"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/attachments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Attachments_issue"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/attachments/{id}/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Attachments_confirm"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/advisor/attachments/{id}/download": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Attachments_download"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/chat/turns": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Chat_ask"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/chat/turns/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Chat_turn"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/chat/turns/{id}/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Chat_stop"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/chat/turns/{id}/feedback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["Chat_feedback"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/chat/conversations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Chat_conversations"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/chat/conversations/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Chat_conversation"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/chat/conversations/{id}/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Chat_archive"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/chat/context": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Chat_context"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/projects": {
         parameters: {
             query?: never;
@@ -4228,6 +4244,1028 @@ export interface components {
         };
         ClearNeedsReviewDto: {
             reason: string;
+        };
+        AiStatusDto: {
+            /** @description AI 기능을 지금 쓸 수 있는지(설정 켜짐 + 제공자 키) */
+            enabled: boolean;
+        };
+        AiDivisionPolicyDto: {
+            code: components["schemas"]["DivisionCode"];
+            name: string;
+            externalTransfer: boolean;
+        };
+        AiSettingsDto: {
+            enabled: boolean;
+            /** @enum {string} */
+            primaryProvider: "anthropic" | "google";
+            primaryModel: string;
+            /** @enum {string|null} */
+            fallbackProvider: "anthropic" | "google" | null;
+            fallbackModel: string | null;
+            dailyLimit: number;
+            /** @description 사용자별 하루 채팅 질문 수(008 FR-023) */
+            chatDailyLimit: number;
+            /** @description AI 배치 사용(009 FR-016) */
+            layoutEnabled: boolean;
+            /** @description 011 인용 뒷받침 판정 */
+            judgeClaims: boolean;
+            /** @description 011 범위 신뢰도 판정 */
+            judgeScope: boolean;
+            /** @description 011 ADR 점검 항목별 점수 */
+            judgeAdrCheck: boolean;
+            /** @description 011 컴플라이언스 사전 판정 */
+            judgeCompliance: boolean;
+            /** @description 판정 키(TYPESAFE_API_KEY)가 있어 판정을 쓸 수 있음 */
+            judgeAvailable: boolean;
+            /** @description 키가 있는 제공자 */
+            configuredProviders: string[];
+            divisions: components["schemas"]["AiDivisionPolicyDto"][];
+            etag: string;
+        };
+        AiDivisionPolicyInputDto: {
+            code: components["schemas"]["DivisionCode"];
+            externalTransfer: boolean;
+        };
+        UpdateAiSettingsDto: {
+            enabled?: boolean;
+            /** @enum {string} */
+            primaryProvider?: "anthropic" | "google";
+            primaryModel?: string;
+            /** @enum {string|null} */
+            fallbackProvider?: "anthropic" | "google" | null;
+            fallbackModel?: string | null;
+            dailyLimit?: number;
+            chatDailyLimit?: number;
+            /** @description AI 배치 사용(009) */
+            layoutEnabled?: boolean;
+            /** @description 011 인용 뒷받침 판정 */
+            judgeClaims?: boolean;
+            /** @description 011 범위 신뢰도 판정 */
+            judgeScope?: boolean;
+            /** @description 011 ADR 점검 항목별 점수 */
+            judgeAdrCheck?: boolean;
+            /** @description 011 컴플라이언스 사전 판정 */
+            judgeCompliance?: boolean;
+            divisions?: components["schemas"]["AiDivisionPolicyInputDto"][];
+        };
+        AiJudgmentFeatureMetricsDto: {
+            /** @enum {string} */
+            feature: "claims" | "scope" | "adrCheck" | "compliance";
+            calls: number;
+            failed: number;
+            avgMs: number | null;
+            p95Ms: number | null;
+            inputTokens: number;
+        };
+        AiJudgmentMetricsDto: {
+            calls: number;
+            failureRate: number;
+            p95Ms: number | null;
+            inputTokens: number;
+            byFeature: components["schemas"]["AiJudgmentFeatureMetricsDto"][];
+        };
+        AiChatMetricsDto: {
+            turns: number;
+            completed: number;
+            stopped: number;
+            failed: number;
+            failureRate: number;
+            avgVerifiedRate: number | null;
+            avgMs: number | null;
+            helpfulRate: number | null;
+        };
+        AiLayoutMetricsDto: {
+            surfaces: number;
+            /** @description AI 배치로 보인 비율 */
+            aiLayoutRate: number | null;
+            fallbackByReason: {
+                [key: string]: number;
+            };
+            droppedByReason: {
+                [key: string]: number;
+            };
+        };
+        AiKindCountDto: {
+            advice: number;
+            draftCheck: number;
+        };
+        AiDailyMetricDto: {
+            date: string;
+            requests: number;
+            verifiedRate: number | null;
+        };
+        AiMetricsDto: {
+            /** @description 011 보정 판정 묶음 */
+            judgments: components["schemas"]["AiJudgmentMetricsDto"];
+            /** @description 채팅 묶음(008 FR-025) */
+            chat: components["schemas"]["AiChatMetricsDto"];
+            /** @description AI 배치 묶음(009 FR-017) */
+            layout: components["schemas"]["AiLayoutMetricsDto"];
+            requests: number;
+            byKind: components["schemas"]["AiKindCountDto"];
+            failureRateByProvider: {
+                [key: string]: number;
+            };
+            fallbackRate: number;
+            verifiedRate: number | null;
+            helpfulRate: number | null;
+            conversionRate: number | null;
+            daily: components["schemas"]["AiDailyMetricDto"][];
+        };
+        AttachmentUseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            sendMode: "original" | "masked_text";
+            /** @description 그림·개인정보 원본 전송 확인(FR-001b) */
+            confirmedUnmasked: boolean;
+        };
+        /**
+         * @description 047 사전영업/RFP(기본 rfp)
+         * @enum {string}
+         */
+        AdviceStage: "presales" | "rfp";
+        CreateAdviceDto: {
+            /** @enum {string} */
+            kind: "advice" | "draft_check";
+            /** @description draft_check: 리뷰·ADR 초안 인용 CODE@vN */
+            target?: string;
+            attachments?: components["schemas"]["AttachmentUseDto"][];
+            requirement?: string;
+            /** @enum {string|null} */
+            divisionCode?: "COMMON" | "FIN" | "AIR" | "LOG" | "MOB" | null;
+            /** @description `{부문}/{코드}` */
+            projectCode?: string | null;
+            /** Format: uuid */
+            systemId?: string | null;
+            areas?: ("AA" | "TA" | "DA")[];
+            /** @description 047 사전영업/RFP(기본 rfp) */
+            stage?: components["schemas"]["AdviceStage"];
+            /** @description 047 현행 시스템. 서버 구성으로 현행 위험을 만든다 */
+            systemIds?: string[];
+            /**
+             * Format: uuid
+             * @description 047 이어갈 사전영업 권고(내 것, 완료). stage=rfp일 때만
+             */
+            basedOnId?: string | null;
+        };
+        CreatedAiRequestDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description 같은 입력이 10분 안에 끝나 기존 요청을 돌려줌 */
+            reused: boolean;
+        };
+        ResolveFindingDto: {
+            /** @enum {string} */
+            resolution: "dismissed" | "open";
+        };
+        /** @enum {string} */
+        AiRequestStatus: "queued" | "scoping" | "awaiting_scope" | "researching" | "verifying" | "completed" | "failed" | "canceled";
+        AiRequestSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example AI-01a2b3c4 */
+            displayId: string;
+            /** @enum {string} */
+            kind: "advice" | "draft_check";
+            status: components["schemas"]["AiRequestStatus"];
+            stage: components["schemas"]["AdviceStage"];
+            excerpt: string;
+            division: string | null;
+            project: components["schemas"]["ProjectRefDto"] | null;
+            verifiedRate: number | null;
+            /** @enum {string|null} */
+            feedback: "helpful" | "not_helpful" | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AiRequestPageDto: {
+            items: components["schemas"]["AiRequestSummaryDto"][];
+            total: number;
+            page: number;
+            limit: number;
+            /** @description 오늘(KST) 쓴 요청 수 */
+            todayUsed: number;
+            dailyLimit: number;
+        };
+        AiProgressDto: {
+            toolCalls: number;
+            /** @description 지금까지 살펴본 산출물 수 */
+            examined: number;
+            lastTool: string | null;
+        };
+        ScopeChoiceDto: {
+            code: string;
+            /** @description 0~1 */
+            confidence: number;
+        };
+        ScopeProjectChoiceDto: {
+            /** @description 프로젝트 코드, new(새 프로젝트), none(특정 프로젝트 없음) */
+            choice: string;
+            /** @description 0~1 */
+            confidence: number;
+        };
+        ScopeAreasDto: {
+            AA: number;
+            TA: number;
+            DA: number;
+        };
+        ScopeJudgmentDto: {
+            /** @description 판정 모델 판 */
+            model: string;
+            division: components["schemas"]["ScopeChoiceDto"];
+            project: components["schemas"]["ScopeProjectChoiceDto"];
+            /** @description 영역별 필요 확률 */
+            areas: components["schemas"]["ScopeAreasDto"];
+            /** @description 부문·프로젝트 신뢰도 중 낮은 쪽 */
+            confidence: number;
+            /** @description 판정이 AI 제안과 같음 */
+            agrees: boolean;
+            /** @description 신뢰도가 높아 범위 확인을 건너뜀 */
+            autoConfirmed: boolean;
+        };
+        ProposedScopeDto: {
+            divisionCode: string;
+            projectCode: string | null;
+            newProjectName: string | null;
+            reason: string;
+            /** @description 011 범위 신뢰도(판정이 있을 때만) */
+            judgment?: components["schemas"]["ScopeJudgmentDto"];
+        };
+        RedactionsDto: {
+            phone: number;
+            email: number;
+            rrn: number;
+            card: number;
+            account: number;
+        };
+        AiSystemRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        AiRequestLinkDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example AI-01a2b3c4 */
+            displayId: string;
+        };
+        AiContinuationDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example AI-01a2b3c4 */
+            displayId: string;
+            status: components["schemas"]["AiRequestStatus"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @enum {string} */
+        AttachmentMediaType: "pdf" | "docx" | "pptx" | "png" | "jpeg";
+        AttachmentDto: {
+            /** Format: uuid */
+            id: string;
+            fileName: string;
+            mediaType: components["schemas"]["AttachmentMediaType"];
+            sizeBytes: number;
+            pageCount: number | null;
+            hasImages: boolean;
+            textRedactions: components["schemas"]["RedactionsDto"];
+            /** @description PDF 원본 전송 시 가릴 수 없는 개인정보가 있음 */
+            pdfTextHasPersonalData: boolean;
+            /** @enum {string} */
+            status: "uploaded" | "ready" | "rejected";
+            rejectReason: string | null;
+        };
+        FindingCitationDto: {
+            ref: string;
+            /** @enum {string} */
+            verdict: "verified" | "superseded";
+            title: string | null;
+        };
+        DraftFindingDto: {
+            seq: number;
+            /** @enum {string} */
+            category: "baseline_conflict" | "missing_ground" | "weak_answer" | "design_mismatch" | "weak_alternatives";
+            /** @enum {string} */
+            source: "system" | "ai";
+            location: string;
+            message: string;
+            citations: components["schemas"]["FindingCitationDto"][];
+            suggestedGround: string | null;
+            /** @enum {string} */
+            resolution: "open" | "applied" | "dismissed";
+        };
+        SupportSummaryDto: {
+            /** @description 판정한 주장 수 */
+            judged: number;
+            /** @description 근거 약함 */
+            weak: number;
+            /** @description 확인 필요 */
+            check: number;
+        };
+        ClaimTechnologyDto: {
+            id: string | null;
+            name: string;
+            /** @description 권하거나 피하는 버전 */
+            version?: string | null;
+        };
+        BaselineVerdictDto: {
+            /** @enum {string} */
+            status: "standard" | "allowed" | "assess" | "sunset" | "sunset_overdue" | "forbidden";
+            item: string | null;
+            /** @description 판정한 기준선 항목이 덮는 버전(예: "8 이하") */
+            versions?: string;
+            /** @description 버전 없이 판정했는데 버전마다 판정이 다르다 */
+            versionUnclear?: boolean;
+        };
+        ClaimScopeDto: {
+            divisionCode: string;
+            projectCode: string | null;
+        };
+        ClaimCitationDto: {
+            /** @example BSL-TA-0003@v2 #7 */
+            ref: string;
+            /** @enum {string} */
+            verdict: "verified" | "superseded";
+            currentVersionNo: number | null;
+            title: string | null;
+            /** @description 011 뒷받침 확률(판정 없으면 null) */
+            support: number | null;
+        };
+        SourceRefDto: {
+            attachmentId: string;
+            page: number;
+        };
+        /** @enum {string} */
+        SupportLevel: "supported" | "check" | "weak";
+        SupportDto: {
+            /** @description 인용 내용이 주장을 뒷받침할 확률(0~1) */
+            probability: number;
+            level: components["schemas"]["SupportLevel"];
+            /** @description 판정 모델 판 */
+            model: string;
+        };
+        /**
+         * @description 047 근거 등급(시스템 판정)
+         * @enum {string}
+         */
+        GroundTier: "internal" | "standard" | "reference" | "material" | "general";
+        ClaimDto: {
+            /** @example T-1 */
+            key: string;
+            statement: string;
+            rationale: string;
+            /** @enum {string} */
+            confidence: "high" | "medium" | "low";
+            /** @enum {string} */
+            stance?: "recommend" | "avoid" | "consider";
+            technology?: components["schemas"]["ClaimTechnologyDto"];
+            /** @enum {string} */
+            basis?: "baseline" | "ai_opinion";
+            baselineVerdict?: components["schemas"]["BaselineVerdictDto"] | null;
+            conflict: boolean;
+            scope?: components["schemas"]["ClaimScopeDto"] | null;
+            citations: components["schemas"]["ClaimCitationDto"][];
+            removedCount: number;
+            changedSince: boolean;
+            sourceRefs: components["schemas"]["SourceRefDto"][];
+            grounded: boolean;
+            /** @description 011 인용 뒷받침(판정 없으면 null) */
+            support: components["schemas"]["SupportDto"] | null;
+            /** @description 047 근거 등급(시스템 판정) */
+            tier?: components["schemas"]["GroundTier"];
+            /** @description 047 관심사 */
+            concern?: string;
+            /** @description 047 시스템이 붙인 공개 정보(기술 동향·서버 구성) */
+            facts?: string[];
+            /** @description 047 제안 방향 장점 */
+            pros?: string[];
+            /** @description 047 제안 방향 단점 */
+            cons?: string[];
+        };
+        AdviceSectionsDto: {
+            principles: components["schemas"]["ClaimDto"][];
+            technologies: components["schemas"]["ClaimDto"][];
+            decisions: components["schemas"]["ClaimDto"][];
+            similar: components["schemas"]["ClaimDto"][];
+            risks: components["schemas"]["ClaimDto"][];
+            current: components["schemas"]["ClaimDto"][];
+            directions: components["schemas"]["ClaimDto"][];
+            questions: components["schemas"]["ClaimDto"][];
+            assumptions: components["schemas"]["ClaimDto"][];
+            gaps: components["schemas"]["ClaimDto"][];
+        };
+        TierCountsDto: {
+            internal: number;
+            standard: number;
+            reference: number;
+            material: number;
+            general: number;
+        };
+        /**
+         * @description grounded 사내 기록 있음 · thin 기준·공개 정보만 · none 회사·공개 근거 없음
+         * @enum {string}
+         */
+        CoverageLevel: "grounded" | "thin" | "none";
+        CoverageDto: {
+            /** @description 등급별 사실 주장 수(질문·가정·빈칸 제외) */
+            counts: components["schemas"]["TierCountsDto"];
+            /** @description grounded 사내 기록 있음 · thin 기준·공개 정보만 · none 회사·공개 근거 없음 */
+            level: components["schemas"]["CoverageLevel"];
+        };
+        ConcernDto: {
+            name: string;
+            /** @description 그 관심사의 가장 높은 근거 등급 */
+            tier: components["schemas"]["GroundTier"];
+            claimKeys: string[];
+            /** @description 빈칸이 있는 관심사 */
+            gap: boolean;
+        };
+        /**
+         * @description familiar 해 본 유형 · partial 일부만 · new 처음(사내 기록이 있는 관심사 없음)
+         * @enum {string}
+         */
+        ExperienceLevel: "familiar" | "partial" | "new";
+        ExperienceDto: {
+            /** @description familiar 해 본 유형 · partial 일부만 · new 처음(사내 기록이 있는 관심사 없음) */
+            level: components["schemas"]["ExperienceLevel"];
+            /** @description 사내 기록이 있는 관심사(현행 시스템 제외) */
+            known: string[];
+            /** @description 사내 기록이 없는 관심사 */
+            unknown: string[];
+            /** @description 사내 기록으로 뒷받침된 비슷한 사례 수 */
+            similar: number;
+        };
+        /** @enum {string} */
+        AssumptionStatus: "confirmed" | "changed" | "unknown";
+        AssumptionCheckDto: {
+            /** @example A-1 */
+            key: string;
+            /** @description 사전영업의 가정 문장 */
+            statement: string;
+            status: components["schemas"]["AssumptionStatus"];
+            note: string;
+        };
+        AdviceViewDto: {
+            summary: string;
+            scopeNote: string | null;
+            noVerifiedGrounds: boolean;
+            citationTotal: number;
+            citationVerified: number;
+            citationRemoved: number;
+            /** @description 011 인용 뒷받침 요약(판정 없으면 null) */
+            support: components["schemas"]["SupportSummaryDto"] | null;
+            sections: components["schemas"]["AdviceSectionsDto"];
+            coverage: components["schemas"]["CoverageDto"];
+            concerns: components["schemas"]["ConcernDto"][];
+            /** @description 047 해 본 유형인가 */
+            experience: components["schemas"]["ExperienceDto"];
+            /** @description 047 이어간 사전영업 가정 대조 */
+            assumptionChecks: components["schemas"]["AssumptionCheckDto"][];
+        };
+        PathBindingDto: {
+            /** @example /summary */
+            "@path": string;
+        };
+        CreateSurfaceBodyDto: {
+            surfaceId: string;
+            /** @example https://tig.local/a2ui/governance/v1 */
+            catalogId: string;
+        };
+        CreateSurfaceMessageDto: {
+            /** @enum {string} */
+            version: "1.0";
+            createSurface: components["schemas"]["CreateSurfaceBodyDto"];
+        };
+        /** @enum {string} */
+        GovernanceComponentName: "Column" | "Row" | "Tabs" | "Section" | "Summary" | "ScopeNote" | "VerifiedDial" | "ClaimList" | "TechVerdictTable" | "AlternativesCompare" | "DecisionList" | "SimilarList" | "RiskTable" | "Highlight" | "ActionBar" | "Button" | "Divider" | "RemainingClaims";
+        SurfaceTabDto: {
+            title: string;
+            child: string;
+        };
+        SurfaceActionEventDto: {
+            /** @enum {string} */
+            name: "open_adr_draft" | "add_ground" | "regenerate" | "feedback";
+            context?: {
+                claims?: string[];
+            };
+        };
+        SurfaceActionDto: {
+            event: components["schemas"]["SurfaceActionEventDto"];
+        };
+        GovernanceComponentDto: {
+            /** @example root */
+            id: string;
+            component: components["schemas"]["GovernanceComponentName"];
+            children?: string[];
+            child?: string;
+            tabs?: components["schemas"]["SurfaceTabDto"][];
+            title?: string;
+            /** @enum {string} */
+            emphasis?: "primary" | "default" | "subtle";
+            /** @enum {string} */
+            tone?: "neutral" | "info" | "warning" | "danger";
+            /** @enum {string} */
+            gap?: "sm" | "md" | "lg";
+            wrap?: boolean;
+            /** @description Summary·ScopeNote는 경로, Highlight는 40자 이하 Label */
+            text?: string | components["schemas"]["PathBindingDto"];
+            stats?: components["schemas"]["PathBindingDto"];
+            /** @description 주장 key 목록 */
+            claims?: string[];
+            /** @description Highlight가 가리키는 주장 key */
+            claim?: string;
+            /** @enum {string} */
+            variant?: "list" | "cards" | "compact" | "primary" | "default";
+            showQuestions?: boolean;
+            label?: string;
+            action?: components["schemas"]["SurfaceActionDto"];
+        };
+        UpdateComponentsBodyDto: {
+            surfaceId: string;
+            components: components["schemas"]["GovernanceComponentDto"][];
+        };
+        UpdateComponentsMessageDto: {
+            /** @enum {string} */
+            version: "1.0";
+            updateComponents: components["schemas"]["UpdateComponentsBodyDto"];
+        };
+        SurfaceStatsDto: {
+            total: number;
+            verified: number;
+            removed: number;
+            rate: number | null;
+        };
+        AdviceSurfaceDataDto: {
+            summary: string;
+            scopeNote: string | null;
+            stats: components["schemas"]["SurfaceStatsDto"];
+            /** @description 주장 key → 007 ClaimDto + section */
+            claims: {
+                [key: string]: components["schemas"]["ClaimDto"] & {
+                    /** @enum {string} */
+                    section: "principles" | "technologies" | "decisions" | "similar" | "risks" | "current" | "directions" | "questions" | "assumptions" | "gaps";
+                };
+            };
+            sections?: {
+                principles: string[];
+                technologies: string[];
+                decisions: string[];
+                similar: string[];
+                risks: string[];
+                current: string[];
+                directions: string[];
+                questions: string[];
+                assumptions: string[];
+                gaps: string[];
+            };
+        };
+        UpdateDataModelBodyDto: {
+            surfaceId: string;
+            /** @enum {string} */
+            path: "/";
+            value: components["schemas"]["AdviceSurfaceDataDto"];
+        };
+        UpdateDataModelMessageDto: {
+            /** @enum {string} */
+            version: "1.0";
+            updateDataModel: components["schemas"]["UpdateDataModelBodyDto"];
+        };
+        AdviceSurfaceDto: {
+            /** @example https://tig.local/a2ui/governance/v1 */
+            catalogId: string;
+            /** @example 1.0.0 */
+            catalogVersion: string;
+            fallback: boolean;
+            /** @enum {string|null} */
+            fallbackReason: "disabled" | "empty" | "invalid" | "timeout" | "provider_error" | "legacy" | null;
+            create: components["schemas"]["CreateSurfaceMessageDto"];
+            components: components["schemas"]["UpdateComponentsMessageDto"];
+            data: components["schemas"]["UpdateDataModelMessageDto"];
+        };
+        AiRequestDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example AI-01a2b3c4 */
+            displayId: string;
+            /** @enum {string} */
+            kind: "advice" | "draft_check";
+            status: components["schemas"]["AiRequestStatus"];
+            stage: components["schemas"]["AdviceStage"];
+            excerpt: string;
+            division: string | null;
+            project: components["schemas"]["ProjectRefDto"] | null;
+            verifiedRate: number | null;
+            /** @enum {string|null} */
+            feedback: "helpful" | "not_helpful" | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string|null} */
+            failure: "timeout" | "provider_error" | "invalid_output" | null;
+            progress: components["schemas"]["AiProgressDto"];
+            proposedScope: components["schemas"]["ProposedScopeDto"] | null;
+            /** @description 관심 영역(요청자 지정 또는 판정) */
+            areas: ("AA" | "TA" | "DA")[];
+            /** @description 가린 요구사항(요청자·감사자만) */
+            requirement: string;
+            redactions: components["schemas"]["RedactionsDto"];
+            system: components["schemas"]["AiSystemRefDto"] | null;
+            /** @description 047 현행 시스템 */
+            systems: components["schemas"]["AiSystemRefDto"][];
+            /** @description 047 이어간 사전영업 권고 */
+            basedOn: components["schemas"]["AiRequestLinkDto"] | null;
+            /** @description 047 이 사전영업에서 이어간 요청(최근 5개) */
+            continuations: components["schemas"]["AiContinuationDto"][];
+            attachments: components["schemas"]["AttachmentDto"][];
+            /** @description draft_check 대상 초안 */
+            target: string | null;
+            findings: components["schemas"]["DraftFindingDto"][];
+            /** @enum {string|null} */
+            providerNote: "fallback" | null;
+            limitReached: boolean;
+            excludedByPolicy: number;
+            /** Format: date-time */
+            groundsAsOf: string | null;
+            /** Format: uuid */
+            regenerateOf: string | null;
+            feedbackComment: string | null;
+            advice: components["schemas"]["AdviceViewDto"] | null;
+            /** @description 009 A2UI 결과 화면(완료된 권고만) */
+            surface: components["schemas"]["AdviceSurfaceDto"] | null;
+            /** @description 보는 사람이 할 수 있는 결과 화면 동작(009 FR-014) */
+            actions: ("open_adr_draft" | "add_ground" | "regenerate" | "feedback")[];
+        };
+        ConfirmScopeDto: {
+            divisionCode: components["schemas"]["DivisionCode"];
+            /** @description `{부문}/{코드}` */
+            projectCode?: string | null;
+            /** Format: uuid */
+            systemId?: string | null;
+        };
+        AdrPreviewOptionDto: {
+            name: string;
+            pros: string[];
+            cons: string[];
+        };
+        AdrDraftPreviewDto: {
+            title: string;
+            /** @enum {string} */
+            area: "AA" | "TA" | "DA";
+            divisionCodes: string[];
+            projectCode: string | null;
+            systemIds: string[];
+            context: string;
+            options: components["schemas"]["AdrPreviewOptionDto"][];
+            decision: string;
+            grounds: string[];
+            claimKeys: string[];
+        };
+        CreatedAdrDraftDto: {
+            code: string;
+            versionNo: number;
+        };
+        RecordApplicationDto: {
+            /** @enum {string} */
+            action: "ground_added";
+            /** @description 근거를 넣은 초안 CODE@vN */
+            target: string;
+            /** @description 추가한 근거 인용 */
+            citation: string;
+            claimKeys?: string[];
+            findingSeq?: number;
+        };
+        FeedbackDto: {
+            /** @enum {string} */
+            rating: "helpful" | "not_helpful";
+            comment?: string;
+        };
+        ToolInputDto: {
+            query: string | null;
+            citation: string | null;
+            divisionCode: string | null;
+            projectCode: string | null;
+            /** @description 시스템 이름, 없으면 id */
+            system: string | null;
+            names: string[];
+        };
+        ToolCallDto: {
+            seq: number;
+            /** @enum {string} */
+            phase: "scoping" | "research";
+            tool: string;
+            /** @description 모델이 만든 원본 인자(감사 표시용, 모양 보장 없음) */
+            args: Record<string, never>;
+            /** @description 화면이 쓰는 도구 입력(서버가 읽어 정리) */
+            input: components["schemas"]["ToolInputDto"];
+            returnedCitations: string[];
+            excludedByPolicy: number;
+            truncated: boolean;
+            durationMs: number;
+            error: string | null;
+        };
+        ProvenanceDto: {
+            /** Format: uuid */
+            requestId: string;
+            displayId: string;
+            /** @enum {string} */
+            action: "adr_draft_created" | "ground_added";
+            citation: string | null;
+            claimKeys: string[];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        LastCheckDto: {
+            /** Format: uuid */
+            requestId: string | null;
+            /** Format: date-time */
+            checkedAt: string | null;
+            openFindings: number;
+        };
+        /** @enum {string} */
+        DraftDimensionKey: "context" | "drivers" | "options" | "rationale" | "consequences" | "grounds";
+        DraftDimensionDto: {
+            key: components["schemas"]["DraftDimensionKey"];
+            /** @description 0~1 정규화 점수 */
+            score: number;
+            /** @description 판정 신뢰도 0~1 */
+            confidence: number;
+            /** @description 가장 가까운 단계(0부터) */
+            level: number;
+            /** @description 단계 수 */
+            levels: number;
+            /** @description 그 단계의 기준표 서술 */
+            explanation: string;
+            /** @description 신뢰도가 낮아 사람 확인이 필요함 */
+            uncertain: boolean;
+        };
+        DraftScoreBoardDto: {
+            model: string;
+            /** @description 항목 점수 가중 평균 0~1 */
+            overall: number;
+            /** @description 인용한 기준선 항목의 채택 수준과 충돌할 확률. 기준선 근거가 없으면 null */
+            conflict: number | null;
+            latencyMs: number;
+            /** Format: date-time */
+            createdAt: string;
+            dimensions: components["schemas"]["DraftDimensionDto"][];
+        };
+        DraftScoresDto: {
+            /** @description 판정이 꺼졌거나 실패했으면 null */
+            board: components["schemas"]["DraftScoreBoardDto"] | null;
+        };
+        /** @enum {string} */
+        ComplianceSuggestionChoice: "compliant" | "noncompliant" | "exception" | "na";
+        ComplianceSuggestionDto: {
+            /** @example K-1 */
+            itemKey: string;
+            choice: components["schemas"]["ComplianceSuggestionChoice"];
+            confidence: number;
+            probabilities: {
+                [key: string]: number;
+            };
+            /** @description 증빙이 답변을 뒷받침할 확률. 증빙이 없으면 null */
+            evidenceSupport: number | null;
+        };
+        CompliancePrejudgmentDto: {
+            /** Format: uuid */
+            runId: string | null;
+            model: string | null;
+            /** Format: date-time */
+            createdAt: string | null;
+            suggestions: components["schemas"]["ComplianceSuggestionDto"][];
+        };
+        AiSamplesDto: {
+            /** @description 아무 화면에서의 채팅 예시 질문 */
+            chatGeneral: string[];
+            /** @description 원칙·ADR·기준선 화면의 채팅 예시 질문 */
+            chatArtifact: string[];
+            /** @description 프로젝트 화면의 채팅 예시 질문 */
+            chatProject: string[];
+            /** @description 시스템 화면의 채팅 예시 질문 */
+            chatSystem: string[];
+            /** @description AI 권고 결과 화면의 채팅 예시 질문 */
+            chatAdvice: string[];
+            /** @description 채팅 입력창 안내 문구 */
+            chatPlaceholder: string[];
+            /** @description 사전영업 요구사항 예시 */
+            presalesRequirement: string[];
+            /** @description RFP 요구사항 예시 */
+            rfpRequirement: string[];
+            /** Format: date-time */
+            generatedAt: string | null;
+        };
+        IssueAttachmentDto: {
+            fileName: string;
+            mediaType: components["schemas"]["AttachmentMediaType"];
+            sizeBytes: number;
+        };
+        IssuedAttachmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description 브라우저가 PUT으로 직접 올린다 */
+            uploadUrl: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        ChatContextChipDto: {
+            /** @enum {string} */
+            kind: "artifact" | "project" | "system" | "advice";
+            /** @description artifact는 CODE@vN, project는 {부문}/{코드}, system은 id */
+            ref: string;
+            versionNo: number | null;
+            title: string;
+            status: string | null;
+            /** @description 승인 전 버전(근거 인용 불가, FR-013) */
+            draft: boolean;
+            /** @description 외부 전송이 꺼진 부문(맥락으로 보내지 않음, FR-012) */
+            transferBlocked: boolean;
+        };
+        ChatTurnEventDto: {
+            /** @enum {string} */
+            type: "turn";
+            /** Format: uuid */
+            turnId: string;
+            /** Format: uuid */
+            conversationId: string;
+            seq: number;
+            context: components["schemas"]["ChatContextChipDto"][];
+            redactions: {
+                [key: string]: number;
+            };
+        };
+        ChatStepDto: {
+            seq: number;
+            /** @description search_artifacts·get_artifact·get_project·get_system·check_technologies */
+            tool: string;
+            /** @description 모델이 만든 원본 인자(감사 표시용, 모양 보장 없음) */
+            args: Record<string, never>;
+            /** @description 화면이 단계 이름을 만드는 도구 입력 */
+            input: components["schemas"]["ToolInputDto"];
+            /** @enum {string} */
+            status: "running" | "done" | "error";
+            resultCount: number | null;
+            /** @description 돌려준 CODE@vN */
+            citations: string[];
+            durationMs: number | null;
+        };
+        ChatStepEventDto: {
+            /** @enum {string} */
+            type: "step";
+            step: components["schemas"]["ChatStepDto"];
+        };
+        ChatDeltaEventDto: {
+            /** @enum {string} */
+            type: "delta";
+            /** @description 이어 붙일 글 조각(인용 토큰 포함 가능) */
+            text: string;
+        };
+        ChatCitationDto: {
+            /** @description removed면 없음 */
+            ref?: string;
+            /** @enum {string} */
+            verdict: "verified" | "superseded" | "removed";
+            /** @enum {string} */
+            removedReason?: "not_found_or_forbidden" | "not_retrieved" | "invalid_item" | "not_approved" | "malformed";
+            currentVersionNo?: number;
+            title?: string;
+            /** @description 011 뒷받침 확률(0~1) */
+            support?: number;
+        };
+        ChatTechnologyVerdictDto: {
+            name: string;
+            /** @enum {string} */
+            verdict: "standard" | "allowed" | "assess" | "sunset" | "sunset_overdue" | "forbidden" | "unknown";
+            item: string | null;
+        };
+        ChatBlockDto: {
+            key: string;
+            /** @enum {string} */
+            kind: "heading" | "paragraph" | "list_item" | "quote" | "code";
+            depth: number;
+            ordered: boolean;
+            text: string;
+            citations: components["schemas"]["ChatCitationDto"][];
+            opinion: boolean;
+            grounded: boolean;
+            technologyVerdicts: components["schemas"]["ChatTechnologyVerdictDto"][];
+            /** @description 011 인용 뒷받침(판정 있을 때만) */
+            support?: components["schemas"]["SupportDto"];
+        };
+        ChatAnswerStatsDto: {
+            total: number;
+            verified: number;
+            removed: number;
+        };
+        ChatAnswerDto: {
+            /** @enum {string} */
+            schema: "chat@1";
+            blocks: components["schemas"]["ChatBlockDto"][];
+            stats: components["schemas"]["ChatAnswerStatsDto"];
+            /** @description 011 인용 뒷받침 요약(판정 있을 때만) */
+            support?: components["schemas"]["SupportSummaryDto"];
+        };
+        ChatTechnologyFactDto: {
+            name: string;
+            /** @enum {string} */
+            verdict: "standard" | "allowed" | "assess" | "sunset" | "sunset_overdue" | "forbidden" | "unknown";
+            item: string | null;
+            successors?: string[];
+        };
+        ChatTurnDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            conversationId: string;
+            seq: number;
+            /** @enum {string} */
+            status: "streaming" | "completed" | "stopped" | "failed";
+            /** @enum {string|null} */
+            failure: "timeout" | "provider_error" | "invalid_output" | null;
+            /** @description 본인에게는 원문, 감사자에게는 가린 글 */
+            question: string;
+            redactions: {
+                [key: string]: number;
+            };
+            context: components["schemas"]["ChatContextChipDto"][];
+            steps: components["schemas"]["ChatStepDto"][];
+            /** @description 진행 중일 때 지금까지의 글(인용 토큰 포함) */
+            draftText: string | null;
+            answer: components["schemas"]["ChatAnswerDto"] | null;
+            technologyFacts: components["schemas"]["ChatTechnologyFactDto"][];
+            verifiedRate: number | null;
+            limitReached: boolean;
+            /** @enum {string|null} */
+            feedback: "helpful" | "not_helpful" | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+        };
+        ChatAnswerEventDto: {
+            /** @enum {string} */
+            type: "answer";
+            turn: components["schemas"]["ChatTurnDto"];
+        };
+        ChatErrorEventDto: {
+            /** @enum {string} */
+            type: "error";
+            /** @enum {string} */
+            failure: "timeout" | "provider_error" | "invalid_output";
+            message: string;
+        };
+        ChatContextInputDto: {
+            /** @enum {string} */
+            kind: "artifact" | "project" | "system" | "advice";
+            ref: string;
+        };
+        AskChatDto: {
+            /** Format: uuid */
+            conversationId?: string;
+            question: string;
+            context?: components["schemas"]["ChatContextInputDto"][];
+        };
+        ChatFeedbackDto: {
+            /** @enum {string|null} */
+            value: "helpful" | "not_helpful" | null;
+        };
+        ConversationSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            turnCount: number;
+            /** Format: date-time */
+            lastTurnAt: string;
+            /** @description 진행 중 질문이 있는지 */
+            streaming: boolean;
+            /** @description 질문이 30개를 넘어 새 대화를 권함(FR-018) */
+            long: boolean;
+        };
+        ChatUsageDto: {
+            todayUsed: number;
+            dailyLimit: number;
+            /**
+             * Format: date-time
+             * @description 다음 KST 자정
+             */
+            resetsAt: string;
+        };
+        ConversationPageDto: {
+            items: components["schemas"]["ConversationSummaryDto"][];
+            usage: components["schemas"]["ChatUsageDto"];
+        };
+        ConversationDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            turnCount: number;
+            /** Format: date-time */
+            lastTurnAt: string;
+            /** @description 진행 중 질문이 있는지 */
+            streaming: boolean;
+            /** @description 질문이 30개를 넘어 새 대화를 권함(FR-018) */
+            long: boolean;
+            archived: boolean;
+            turns: components["schemas"]["ChatTurnDto"][];
         };
         CmpGroundDto: {
             code: string;
@@ -6182,883 +7220,6 @@ export interface components {
             replacementCode?: string;
             /** @description 승인본이 있으면 필수 */
             reviewerIds?: string[];
-        };
-        AiStatusDto: {
-            /** @description AI 기능을 지금 쓸 수 있는지(설정 켜짐 + 제공자 키) */
-            enabled: boolean;
-        };
-        AiDivisionPolicyDto: {
-            code: components["schemas"]["DivisionCode"];
-            name: string;
-            externalTransfer: boolean;
-        };
-        AiSettingsDto: {
-            enabled: boolean;
-            /** @enum {string} */
-            primaryProvider: "anthropic" | "google";
-            primaryModel: string;
-            /** @enum {string|null} */
-            fallbackProvider: "anthropic" | "google" | null;
-            fallbackModel: string | null;
-            dailyLimit: number;
-            /** @description 사용자별 하루 채팅 질문 수(008 FR-023) */
-            chatDailyLimit: number;
-            /** @description AI 배치 사용(009 FR-016) */
-            layoutEnabled: boolean;
-            /** @description 011 인용 뒷받침 판정 */
-            judgeClaims: boolean;
-            /** @description 011 범위 신뢰도 판정 */
-            judgeScope: boolean;
-            /** @description 011 ADR 점검 항목별 점수 */
-            judgeAdrCheck: boolean;
-            /** @description 011 컴플라이언스 사전 판정 */
-            judgeCompliance: boolean;
-            /** @description 판정 키(TYPESAFE_API_KEY)가 있어 판정을 쓸 수 있음 */
-            judgeAvailable: boolean;
-            /** @description 키가 있는 제공자 */
-            configuredProviders: string[];
-            divisions: components["schemas"]["AiDivisionPolicyDto"][];
-            etag: string;
-        };
-        AiDivisionPolicyInputDto: {
-            code: components["schemas"]["DivisionCode"];
-            externalTransfer: boolean;
-        };
-        UpdateAiSettingsDto: {
-            enabled?: boolean;
-            /** @enum {string} */
-            primaryProvider?: "anthropic" | "google";
-            primaryModel?: string;
-            /** @enum {string|null} */
-            fallbackProvider?: "anthropic" | "google" | null;
-            fallbackModel?: string | null;
-            dailyLimit?: number;
-            chatDailyLimit?: number;
-            /** @description AI 배치 사용(009) */
-            layoutEnabled?: boolean;
-            /** @description 011 인용 뒷받침 판정 */
-            judgeClaims?: boolean;
-            /** @description 011 범위 신뢰도 판정 */
-            judgeScope?: boolean;
-            /** @description 011 ADR 점검 항목별 점수 */
-            judgeAdrCheck?: boolean;
-            /** @description 011 컴플라이언스 사전 판정 */
-            judgeCompliance?: boolean;
-            divisions?: components["schemas"]["AiDivisionPolicyInputDto"][];
-        };
-        AiJudgmentFeatureMetricsDto: {
-            /** @enum {string} */
-            feature: "claims" | "scope" | "adrCheck" | "compliance";
-            calls: number;
-            failed: number;
-            avgMs: number | null;
-            p95Ms: number | null;
-            inputTokens: number;
-        };
-        AiJudgmentMetricsDto: {
-            calls: number;
-            failureRate: number;
-            p95Ms: number | null;
-            inputTokens: number;
-            byFeature: components["schemas"]["AiJudgmentFeatureMetricsDto"][];
-        };
-        AiChatMetricsDto: {
-            turns: number;
-            completed: number;
-            stopped: number;
-            failed: number;
-            failureRate: number;
-            avgVerifiedRate: number | null;
-            avgMs: number | null;
-            helpfulRate: number | null;
-        };
-        AiLayoutMetricsDto: {
-            surfaces: number;
-            /** @description AI 배치로 보인 비율 */
-            aiLayoutRate: number | null;
-            fallbackByReason: {
-                [key: string]: number;
-            };
-            droppedByReason: {
-                [key: string]: number;
-            };
-        };
-        AiKindCountDto: {
-            advice: number;
-            draftCheck: number;
-        };
-        AiDailyMetricDto: {
-            date: string;
-            requests: number;
-            verifiedRate: number | null;
-        };
-        AiMetricsDto: {
-            /** @description 011 보정 판정 묶음 */
-            judgments: components["schemas"]["AiJudgmentMetricsDto"];
-            /** @description 채팅 묶음(008 FR-025) */
-            chat: components["schemas"]["AiChatMetricsDto"];
-            /** @description AI 배치 묶음(009 FR-017) */
-            layout: components["schemas"]["AiLayoutMetricsDto"];
-            requests: number;
-            byKind: components["schemas"]["AiKindCountDto"];
-            failureRateByProvider: {
-                [key: string]: number;
-            };
-            fallbackRate: number;
-            verifiedRate: number | null;
-            helpfulRate: number | null;
-            conversionRate: number | null;
-            daily: components["schemas"]["AiDailyMetricDto"][];
-        };
-        AttachmentUseDto: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            sendMode: "original" | "masked_text";
-            /** @description 그림·개인정보 원본 전송 확인(FR-001b) */
-            confirmedUnmasked: boolean;
-        };
-        CreateAdviceDto: {
-            /** @enum {string} */
-            kind: "advice" | "draft_check";
-            /** @description draft_check: 리뷰·ADR 초안 인용 CODE@vN */
-            target?: string;
-            attachments?: components["schemas"]["AttachmentUseDto"][];
-            requirement?: string;
-            /** @enum {string|null} */
-            divisionCode?: "COMMON" | "FIN" | "AIR" | "LOG" | "MOB" | null;
-            /** @description `{부문}/{코드}` */
-            projectCode?: string | null;
-            /** Format: uuid */
-            systemId?: string | null;
-            areas?: ("AA" | "TA" | "DA")[];
-        };
-        CreatedAiRequestDto: {
-            /** Format: uuid */
-            id: string;
-            /** @description 같은 입력이 10분 안에 끝나 기존 요청을 돌려줌 */
-            reused: boolean;
-        };
-        ResolveFindingDto: {
-            /** @enum {string} */
-            resolution: "dismissed" | "open";
-        };
-        /** @enum {string} */
-        AiRequestStatus: "queued" | "scoping" | "awaiting_scope" | "researching" | "verifying" | "completed" | "failed" | "canceled";
-        AiRequestSummaryDto: {
-            /** Format: uuid */
-            id: string;
-            /** @example AI-01a2b3c4 */
-            displayId: string;
-            /** @enum {string} */
-            kind: "advice" | "draft_check";
-            status: components["schemas"]["AiRequestStatus"];
-            excerpt: string;
-            division: string | null;
-            project: components["schemas"]["ProjectRefDto"] | null;
-            verifiedRate: number | null;
-            /** @enum {string|null} */
-            feedback: "helpful" | "not_helpful" | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        AiRequestPageDto: {
-            items: components["schemas"]["AiRequestSummaryDto"][];
-            total: number;
-            page: number;
-            limit: number;
-            /** @description 오늘(KST) 쓴 요청 수 */
-            todayUsed: number;
-            dailyLimit: number;
-        };
-        AiProgressDto: {
-            toolCalls: number;
-            /** @description 지금까지 살펴본 산출물 수 */
-            examined: number;
-            lastTool: string | null;
-        };
-        ScopeChoiceDto: {
-            code: string;
-            /** @description 0~1 */
-            confidence: number;
-        };
-        ScopeProjectChoiceDto: {
-            /** @description 프로젝트 코드, new(새 프로젝트), none(특정 프로젝트 없음) */
-            choice: string;
-            /** @description 0~1 */
-            confidence: number;
-        };
-        ScopeAreasDto: {
-            AA: number;
-            TA: number;
-            DA: number;
-        };
-        ScopeJudgmentDto: {
-            /** @description 판정 모델 판 */
-            model: string;
-            division: components["schemas"]["ScopeChoiceDto"];
-            project: components["schemas"]["ScopeProjectChoiceDto"];
-            /** @description 영역별 필요 확률 */
-            areas: components["schemas"]["ScopeAreasDto"];
-            /** @description 부문·프로젝트 신뢰도 중 낮은 쪽 */
-            confidence: number;
-            /** @description 판정이 AI 제안과 같음 */
-            agrees: boolean;
-            /** @description 신뢰도가 높아 범위 확인을 건너뜀 */
-            autoConfirmed: boolean;
-        };
-        ProposedScopeDto: {
-            divisionCode: string;
-            projectCode: string | null;
-            newProjectName: string | null;
-            reason: string;
-            /** @description 011 범위 신뢰도(판정이 있을 때만) */
-            judgment?: components["schemas"]["ScopeJudgmentDto"];
-        };
-        RedactionsDto: {
-            phone: number;
-            email: number;
-            rrn: number;
-            card: number;
-            account: number;
-        };
-        AiSystemRefDto: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-        };
-        /** @enum {string} */
-        AttachmentMediaType: "pdf" | "docx" | "pptx" | "png" | "jpeg";
-        AttachmentDto: {
-            /** Format: uuid */
-            id: string;
-            fileName: string;
-            mediaType: components["schemas"]["AttachmentMediaType"];
-            sizeBytes: number;
-            pageCount: number | null;
-            hasImages: boolean;
-            textRedactions: components["schemas"]["RedactionsDto"];
-            /** @description PDF 원본 전송 시 가릴 수 없는 개인정보가 있음 */
-            pdfTextHasPersonalData: boolean;
-            /** @enum {string} */
-            status: "uploaded" | "ready" | "rejected";
-            rejectReason: string | null;
-        };
-        FindingCitationDto: {
-            ref: string;
-            /** @enum {string} */
-            verdict: "verified" | "superseded";
-            title: string | null;
-        };
-        DraftFindingDto: {
-            seq: number;
-            /** @enum {string} */
-            category: "baseline_conflict" | "missing_ground" | "weak_answer" | "design_mismatch" | "weak_alternatives";
-            /** @enum {string} */
-            source: "system" | "ai";
-            location: string;
-            message: string;
-            citations: components["schemas"]["FindingCitationDto"][];
-            suggestedGround: string | null;
-            /** @enum {string} */
-            resolution: "open" | "applied" | "dismissed";
-        };
-        SupportSummaryDto: {
-            /** @description 판정한 주장 수 */
-            judged: number;
-            /** @description 근거 약함 */
-            weak: number;
-            /** @description 확인 필요 */
-            check: number;
-        };
-        ClaimTechnologyDto: {
-            id: string | null;
-            name: string;
-        };
-        BaselineVerdictDto: {
-            /** @enum {string} */
-            status: "standard" | "allowed" | "assess" | "sunset" | "sunset_overdue" | "forbidden";
-            item: string | null;
-        };
-        ClaimScopeDto: {
-            divisionCode: string;
-            projectCode: string | null;
-        };
-        ClaimCitationDto: {
-            /** @example BSL-TA-0003@v2 #7 */
-            ref: string;
-            /** @enum {string} */
-            verdict: "verified" | "superseded";
-            currentVersionNo: number | null;
-            title: string | null;
-            /** @description 011 뒷받침 확률(판정 없으면 null) */
-            support: number | null;
-        };
-        SourceRefDto: {
-            attachmentId: string;
-            page: number;
-        };
-        /** @enum {string} */
-        SupportLevel: "supported" | "check" | "weak";
-        SupportDto: {
-            /** @description 인용 내용이 주장을 뒷받침할 확률(0~1) */
-            probability: number;
-            level: components["schemas"]["SupportLevel"];
-            /** @description 판정 모델 판 */
-            model: string;
-        };
-        ClaimDto: {
-            /** @example T-1 */
-            key: string;
-            statement: string;
-            rationale: string;
-            /** @enum {string} */
-            confidence: "high" | "medium" | "low";
-            /** @enum {string} */
-            stance?: "recommend" | "avoid" | "consider";
-            technology?: components["schemas"]["ClaimTechnologyDto"];
-            /** @enum {string} */
-            basis?: "baseline" | "ai_opinion";
-            baselineVerdict?: components["schemas"]["BaselineVerdictDto"] | null;
-            conflict: boolean;
-            scope?: components["schemas"]["ClaimScopeDto"] | null;
-            citations: components["schemas"]["ClaimCitationDto"][];
-            removedCount: number;
-            changedSince: boolean;
-            sourceRefs: components["schemas"]["SourceRefDto"][];
-            grounded: boolean;
-            /** @description 011 인용 뒷받침(판정 없으면 null) */
-            support: components["schemas"]["SupportDto"] | null;
-        };
-        AdviceSectionsDto: {
-            principles: components["schemas"]["ClaimDto"][];
-            technologies: components["schemas"]["ClaimDto"][];
-            decisions: components["schemas"]["ClaimDto"][];
-            similar: components["schemas"]["ClaimDto"][];
-            risks: components["schemas"]["ClaimDto"][];
-        };
-        AdviceViewDto: {
-            summary: string;
-            scopeNote: string | null;
-            noVerifiedGrounds: boolean;
-            citationTotal: number;
-            citationVerified: number;
-            citationRemoved: number;
-            /** @description 011 인용 뒷받침 요약(판정 없으면 null) */
-            support: components["schemas"]["SupportSummaryDto"] | null;
-            sections: components["schemas"]["AdviceSectionsDto"];
-        };
-        PathBindingDto: {
-            /** @example /summary */
-            "@path": string;
-        };
-        CreateSurfaceBodyDto: {
-            surfaceId: string;
-            /** @example https://tig.local/a2ui/governance/v1 */
-            catalogId: string;
-        };
-        CreateSurfaceMessageDto: {
-            /** @enum {string} */
-            version: "1.0";
-            createSurface: components["schemas"]["CreateSurfaceBodyDto"];
-        };
-        /** @enum {string} */
-        GovernanceComponentName: "Column" | "Row" | "Tabs" | "Section" | "Summary" | "ScopeNote" | "VerifiedDial" | "ClaimList" | "TechVerdictTable" | "AlternativesCompare" | "DecisionList" | "SimilarList" | "RiskTable" | "Highlight" | "ActionBar" | "Button" | "Divider" | "RemainingClaims";
-        SurfaceTabDto: {
-            title: string;
-            child: string;
-        };
-        SurfaceActionEventDto: {
-            /** @enum {string} */
-            name: "open_adr_draft" | "add_ground" | "regenerate" | "feedback";
-            context?: {
-                claims?: string[];
-            };
-        };
-        SurfaceActionDto: {
-            event: components["schemas"]["SurfaceActionEventDto"];
-        };
-        GovernanceComponentDto: {
-            /** @example root */
-            id: string;
-            component: components["schemas"]["GovernanceComponentName"];
-            children?: string[];
-            child?: string;
-            tabs?: components["schemas"]["SurfaceTabDto"][];
-            title?: string;
-            /** @enum {string} */
-            emphasis?: "primary" | "default" | "subtle";
-            /** @enum {string} */
-            tone?: "neutral" | "info" | "warning" | "danger";
-            /** @enum {string} */
-            gap?: "sm" | "md" | "lg";
-            wrap?: boolean;
-            /** @description Summary·ScopeNote는 경로, Highlight는 40자 이하 Label */
-            text?: string | components["schemas"]["PathBindingDto"];
-            stats?: components["schemas"]["PathBindingDto"];
-            /** @description 주장 key 목록 */
-            claims?: string[];
-            /** @description Highlight가 가리키는 주장 key */
-            claim?: string;
-            /** @enum {string} */
-            variant?: "list" | "cards" | "compact" | "primary" | "default";
-            showQuestions?: boolean;
-            label?: string;
-            action?: components["schemas"]["SurfaceActionDto"];
-        };
-        UpdateComponentsBodyDto: {
-            surfaceId: string;
-            components: components["schemas"]["GovernanceComponentDto"][];
-        };
-        UpdateComponentsMessageDto: {
-            /** @enum {string} */
-            version: "1.0";
-            updateComponents: components["schemas"]["UpdateComponentsBodyDto"];
-        };
-        SurfaceStatsDto: {
-            total: number;
-            verified: number;
-            removed: number;
-            rate: number | null;
-        };
-        AdviceSurfaceDataDto: {
-            summary: string;
-            scopeNote: string | null;
-            stats: components["schemas"]["SurfaceStatsDto"];
-            /** @description 주장 key → 007 ClaimDto + section */
-            claims: {
-                [key: string]: components["schemas"]["ClaimDto"] & {
-                    /** @enum {string} */
-                    section: "principles" | "technologies" | "decisions" | "similar" | "risks";
-                };
-            };
-            sections?: {
-                principles: string[];
-                technologies: string[];
-                decisions: string[];
-                similar: string[];
-                risks: string[];
-            };
-        };
-        UpdateDataModelBodyDto: {
-            surfaceId: string;
-            /** @enum {string} */
-            path: "/";
-            value: components["schemas"]["AdviceSurfaceDataDto"];
-        };
-        UpdateDataModelMessageDto: {
-            /** @enum {string} */
-            version: "1.0";
-            updateDataModel: components["schemas"]["UpdateDataModelBodyDto"];
-        };
-        AdviceSurfaceDto: {
-            /** @example https://tig.local/a2ui/governance/v1 */
-            catalogId: string;
-            /** @example 1.0.0 */
-            catalogVersion: string;
-            fallback: boolean;
-            /** @enum {string|null} */
-            fallbackReason: "disabled" | "empty" | "invalid" | "timeout" | "provider_error" | "legacy" | null;
-            create: components["schemas"]["CreateSurfaceMessageDto"];
-            components: components["schemas"]["UpdateComponentsMessageDto"];
-            data: components["schemas"]["UpdateDataModelMessageDto"];
-        };
-        AiRequestDto: {
-            /** Format: uuid */
-            id: string;
-            /** @example AI-01a2b3c4 */
-            displayId: string;
-            /** @enum {string} */
-            kind: "advice" | "draft_check";
-            status: components["schemas"]["AiRequestStatus"];
-            excerpt: string;
-            division: string | null;
-            project: components["schemas"]["ProjectRefDto"] | null;
-            verifiedRate: number | null;
-            /** @enum {string|null} */
-            feedback: "helpful" | "not_helpful" | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** @enum {string|null} */
-            failure: "timeout" | "provider_error" | "invalid_output" | null;
-            progress: components["schemas"]["AiProgressDto"];
-            proposedScope: components["schemas"]["ProposedScopeDto"] | null;
-            /** @description 관심 영역(요청자 지정 또는 판정) */
-            areas: ("AA" | "TA" | "DA")[];
-            /** @description 가린 요구사항(요청자·감사자만) */
-            requirement: string;
-            redactions: components["schemas"]["RedactionsDto"];
-            system: components["schemas"]["AiSystemRefDto"] | null;
-            attachments: components["schemas"]["AttachmentDto"][];
-            /** @description draft_check 대상 초안 */
-            target: string | null;
-            findings: components["schemas"]["DraftFindingDto"][];
-            /** @enum {string|null} */
-            providerNote: "fallback" | null;
-            limitReached: boolean;
-            excludedByPolicy: number;
-            /** Format: date-time */
-            groundsAsOf: string | null;
-            /** Format: uuid */
-            regenerateOf: string | null;
-            feedbackComment: string | null;
-            advice: components["schemas"]["AdviceViewDto"] | null;
-            /** @description 009 A2UI 결과 화면(완료된 권고만) */
-            surface: components["schemas"]["AdviceSurfaceDto"] | null;
-            /** @description 보는 사람이 할 수 있는 결과 화면 동작(009 FR-014) */
-            actions: ("open_adr_draft" | "add_ground" | "regenerate" | "feedback")[];
-        };
-        ConfirmScopeDto: {
-            divisionCode: components["schemas"]["DivisionCode"];
-            /** @description `{부문}/{코드}` */
-            projectCode?: string | null;
-            /** Format: uuid */
-            systemId?: string | null;
-        };
-        AdrPreviewOptionDto: {
-            name: string;
-            pros: string[];
-            cons: string[];
-        };
-        AdrDraftPreviewDto: {
-            title: string;
-            /** @enum {string} */
-            area: "AA" | "TA" | "DA";
-            divisionCodes: string[];
-            projectCode: string | null;
-            systemIds: string[];
-            context: string;
-            options: components["schemas"]["AdrPreviewOptionDto"][];
-            decision: string;
-            grounds: string[];
-            claimKeys: string[];
-        };
-        CreatedAdrDraftDto: {
-            code: string;
-            versionNo: number;
-        };
-        RecordApplicationDto: {
-            /** @enum {string} */
-            action: "ground_added";
-            /** @description 근거를 넣은 초안 CODE@vN */
-            target: string;
-            /** @description 추가한 근거 인용 */
-            citation: string;
-            claimKeys?: string[];
-            findingSeq?: number;
-        };
-        FeedbackDto: {
-            /** @enum {string} */
-            rating: "helpful" | "not_helpful";
-            comment?: string;
-        };
-        ToolInputDto: {
-            query: string | null;
-            citation: string | null;
-            divisionCode: string | null;
-            projectCode: string | null;
-            /** @description 시스템 이름, 없으면 id */
-            system: string | null;
-            names: string[];
-        };
-        ToolCallDto: {
-            seq: number;
-            /** @enum {string} */
-            phase: "scoping" | "research";
-            tool: string;
-            /** @description 모델이 만든 원본 인자(감사 표시용, 모양 보장 없음) */
-            args: Record<string, never>;
-            /** @description 화면이 쓰는 도구 입력(서버가 읽어 정리) */
-            input: components["schemas"]["ToolInputDto"];
-            returnedCitations: string[];
-            excludedByPolicy: number;
-            truncated: boolean;
-            durationMs: number;
-            error: string | null;
-        };
-        ProvenanceDto: {
-            /** Format: uuid */
-            requestId: string;
-            displayId: string;
-            /** @enum {string} */
-            action: "adr_draft_created" | "ground_added";
-            citation: string | null;
-            claimKeys: string[];
-            /** Format: date-time */
-            createdAt: string;
-        };
-        LastCheckDto: {
-            /** Format: uuid */
-            requestId: string | null;
-            /** Format: date-time */
-            checkedAt: string | null;
-            openFindings: number;
-        };
-        /** @enum {string} */
-        DraftDimensionKey: "context" | "drivers" | "options" | "rationale" | "consequences" | "grounds";
-        DraftDimensionDto: {
-            key: components["schemas"]["DraftDimensionKey"];
-            /** @description 0~1 정규화 점수 */
-            score: number;
-            /** @description 판정 신뢰도 0~1 */
-            confidence: number;
-            /** @description 가장 가까운 단계(0부터) */
-            level: number;
-            /** @description 단계 수 */
-            levels: number;
-            /** @description 그 단계의 기준표 서술 */
-            explanation: string;
-            /** @description 신뢰도가 낮아 사람 확인이 필요함 */
-            uncertain: boolean;
-        };
-        DraftScoreBoardDto: {
-            model: string;
-            /** @description 항목 점수 가중 평균 0~1 */
-            overall: number;
-            /** @description 인용한 기준선 항목의 채택 수준과 충돌할 확률. 기준선 근거가 없으면 null */
-            conflict: number | null;
-            latencyMs: number;
-            /** Format: date-time */
-            createdAt: string;
-            dimensions: components["schemas"]["DraftDimensionDto"][];
-        };
-        DraftScoresDto: {
-            /** @description 판정이 꺼졌거나 실패했으면 null */
-            board: components["schemas"]["DraftScoreBoardDto"] | null;
-        };
-        /** @enum {string} */
-        ComplianceSuggestionChoice: "compliant" | "noncompliant" | "exception" | "na";
-        ComplianceSuggestionDto: {
-            /** @example K-1 */
-            itemKey: string;
-            choice: components["schemas"]["ComplianceSuggestionChoice"];
-            confidence: number;
-            probabilities: {
-                [key: string]: number;
-            };
-            /** @description 증빙이 답변을 뒷받침할 확률. 증빙이 없으면 null */
-            evidenceSupport: number | null;
-        };
-        CompliancePrejudgmentDto: {
-            /** Format: uuid */
-            runId: string | null;
-            model: string | null;
-            /** Format: date-time */
-            createdAt: string | null;
-            suggestions: components["schemas"]["ComplianceSuggestionDto"][];
-        };
-        IssueAttachmentDto: {
-            fileName: string;
-            mediaType: components["schemas"]["AttachmentMediaType"];
-            sizeBytes: number;
-        };
-        IssuedAttachmentDto: {
-            /** Format: uuid */
-            id: string;
-            /** @description 브라우저가 PUT으로 직접 올린다 */
-            uploadUrl: string;
-            /** Format: date-time */
-            expiresAt: string;
-        };
-        ChatContextChipDto: {
-            /** @enum {string} */
-            kind: "artifact" | "project" | "system";
-            /** @description artifact는 CODE@vN, project는 {부문}/{코드}, system은 id */
-            ref: string;
-            versionNo: number | null;
-            title: string;
-            status: string | null;
-            /** @description 승인 전 버전(근거 인용 불가, FR-013) */
-            draft: boolean;
-            /** @description 외부 전송이 꺼진 부문(맥락으로 보내지 않음, FR-012) */
-            transferBlocked: boolean;
-        };
-        ChatTurnEventDto: {
-            /** @enum {string} */
-            type: "turn";
-            /** Format: uuid */
-            turnId: string;
-            /** Format: uuid */
-            conversationId: string;
-            seq: number;
-            context: components["schemas"]["ChatContextChipDto"][];
-            redactions: {
-                [key: string]: number;
-            };
-        };
-        ChatStepDto: {
-            seq: number;
-            /** @description search_artifacts·get_artifact·get_project·get_system·check_technologies */
-            tool: string;
-            /** @description 모델이 만든 원본 인자(감사 표시용, 모양 보장 없음) */
-            args: Record<string, never>;
-            /** @description 화면이 단계 이름을 만드는 도구 입력 */
-            input: components["schemas"]["ToolInputDto"];
-            /** @enum {string} */
-            status: "running" | "done" | "error";
-            resultCount: number | null;
-            /** @description 돌려준 CODE@vN */
-            citations: string[];
-            durationMs: number | null;
-        };
-        ChatStepEventDto: {
-            /** @enum {string} */
-            type: "step";
-            step: components["schemas"]["ChatStepDto"];
-        };
-        ChatDeltaEventDto: {
-            /** @enum {string} */
-            type: "delta";
-            /** @description 이어 붙일 글 조각(인용 토큰 포함 가능) */
-            text: string;
-        };
-        ChatCitationDto: {
-            /** @description removed면 없음 */
-            ref?: string;
-            /** @enum {string} */
-            verdict: "verified" | "superseded" | "removed";
-            /** @enum {string} */
-            removedReason?: "not_found_or_forbidden" | "not_retrieved" | "invalid_item" | "not_approved" | "malformed";
-            currentVersionNo?: number;
-            title?: string;
-            /** @description 011 뒷받침 확률(0~1) */
-            support?: number;
-        };
-        ChatTechnologyVerdictDto: {
-            name: string;
-            /** @enum {string} */
-            verdict: "standard" | "allowed" | "assess" | "sunset" | "sunset_overdue" | "forbidden" | "unknown";
-            item: string | null;
-        };
-        ChatBlockDto: {
-            key: string;
-            /** @enum {string} */
-            kind: "heading" | "paragraph" | "list_item" | "quote" | "code";
-            depth: number;
-            ordered: boolean;
-            text: string;
-            citations: components["schemas"]["ChatCitationDto"][];
-            opinion: boolean;
-            grounded: boolean;
-            technologyVerdicts: components["schemas"]["ChatTechnologyVerdictDto"][];
-            /** @description 011 인용 뒷받침(판정 있을 때만) */
-            support?: components["schemas"]["SupportDto"];
-        };
-        ChatAnswerStatsDto: {
-            total: number;
-            verified: number;
-            removed: number;
-        };
-        ChatAnswerDto: {
-            /** @enum {string} */
-            schema: "chat@1";
-            blocks: components["schemas"]["ChatBlockDto"][];
-            stats: components["schemas"]["ChatAnswerStatsDto"];
-            /** @description 011 인용 뒷받침 요약(판정 있을 때만) */
-            support?: components["schemas"]["SupportSummaryDto"];
-        };
-        ChatTechnologyFactDto: {
-            name: string;
-            /** @enum {string} */
-            verdict: "standard" | "allowed" | "assess" | "sunset" | "sunset_overdue" | "forbidden" | "unknown";
-            item: string | null;
-            successors?: string[];
-        };
-        ChatTurnDto: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            conversationId: string;
-            seq: number;
-            /** @enum {string} */
-            status: "streaming" | "completed" | "stopped" | "failed";
-            /** @enum {string|null} */
-            failure: "timeout" | "provider_error" | "invalid_output" | null;
-            /** @description 본인에게는 원문, 감사자에게는 가린 글 */
-            question: string;
-            redactions: {
-                [key: string]: number;
-            };
-            context: components["schemas"]["ChatContextChipDto"][];
-            steps: components["schemas"]["ChatStepDto"][];
-            /** @description 진행 중일 때 지금까지의 글(인용 토큰 포함) */
-            draftText: string | null;
-            answer: components["schemas"]["ChatAnswerDto"] | null;
-            technologyFacts: components["schemas"]["ChatTechnologyFactDto"][];
-            verifiedRate: number | null;
-            limitReached: boolean;
-            /** @enum {string|null} */
-            feedback: "helpful" | "not_helpful" | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            finishedAt: string | null;
-        };
-        ChatAnswerEventDto: {
-            /** @enum {string} */
-            type: "answer";
-            turn: components["schemas"]["ChatTurnDto"];
-        };
-        ChatErrorEventDto: {
-            /** @enum {string} */
-            type: "error";
-            /** @enum {string} */
-            failure: "timeout" | "provider_error" | "invalid_output";
-            message: string;
-        };
-        ChatContextInputDto: {
-            /** @enum {string} */
-            kind: "artifact" | "project" | "system";
-            ref: string;
-        };
-        AskChatDto: {
-            /** Format: uuid */
-            conversationId?: string;
-            question: string;
-            context?: components["schemas"]["ChatContextInputDto"][];
-        };
-        ChatFeedbackDto: {
-            /** @enum {string|null} */
-            value: "helpful" | "not_helpful" | null;
-        };
-        ConversationSummaryDto: {
-            /** Format: uuid */
-            id: string;
-            title: string;
-            turnCount: number;
-            /** Format: date-time */
-            lastTurnAt: string;
-            /** @description 진행 중 질문이 있는지 */
-            streaming: boolean;
-            /** @description 질문이 30개를 넘어 새 대화를 권함(FR-018) */
-            long: boolean;
-        };
-        ChatUsageDto: {
-            todayUsed: number;
-            dailyLimit: number;
-            /**
-             * Format: date-time
-             * @description 다음 KST 자정
-             */
-            resetsAt: string;
-        };
-        ConversationPageDto: {
-            items: components["schemas"]["ConversationSummaryDto"][];
-            usage: components["schemas"]["ChatUsageDto"];
-        };
-        ConversationDto: {
-            /** Format: uuid */
-            id: string;
-            title: string;
-            turnCount: number;
-            /** Format: date-time */
-            lastTurnAt: string;
-            /** @description 진행 중 질문이 있는지 */
-            streaming: boolean;
-            /** @description 질문이 30개를 넘어 새 대화를 권함(FR-018) */
-            long: boolean;
-            archived: boolean;
-            turns: components["schemas"]["ChatTurnDto"][];
         };
         /** @enum {string} */
         ProjectPhase: "planning" | "analysis" | "design" | "build" | "test" | "transition" | "operation";
@@ -11156,6 +11317,1626 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdminAi_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AI 기능 사용 가능 여부(메뉴·버튼 표시) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStatusDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdminAi_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AI 설정(FR-023) — 관리자 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdminAi_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 설정 etag */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAiSettingsDto"];
+            };
+        };
+        responses: {
+            /** @description AI 설정 변경 — 전후 값 감사(FR-026) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdminAi_summary: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 품질 지표(FR-022) — 관리자·아키텍트, 원문 없음 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiMetricsDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_list: {
+        parameters: {
+            query?: {
+                kind?: "advice" | "draft_check";
+                status?: components["schemas"]["AiRequestStatus"];
+                feedback?: "helpful" | "not_helpful" | "none";
+                q?: string;
+                /** @description audit.read만 */
+                requesterId?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 내 권고 이력(FR-020)과 오늘 사용 수 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiRequestPageDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAdviceDto"];
+            };
+        };
+        responses: {
+            /** @description 권고 요청(비동기, 007 FR-001). 같은 입력이 10분 안에 끝났으면 그 요청(reused) */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedAiRequestDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                seq: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveFindingDto"];
+            };
+        };
+        responses: {
+            /** @description 초안 점검 지적 무시·되돌림(FR-016) — 요청자 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 진행·범위 제안·결과(폴링, FR-027). 요청자·audit.read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiRequestDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_scope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmScopeDto"];
+            };
+        };
+        responses: {
+            /** @description 범위 확인·수정 → 조사 시작(US1-1) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 범위 확인 대기 중 취소 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_regenerate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 다시 생성(FR-004) — 한도에 포함 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedAiRequestDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_preview: {
+        parameters: {
+            query: {
+                /** @description 쉼표로 이은 권고 항목 키(P-1,T-2) */
+                claims: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ADR 초안 미리보기 — 아무것도 만들지 않음(US5-1) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdrDraftPreviewDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_createAdr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdrDraftPreviewDto"];
+            };
+        };
+        responses: {
+            /** @description 확인한 미리보기로 ADR 초안 만들기(FR-017) — 004 규칙·권한 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedAdrDraftDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_apply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordApplicationDto"];
+            };
+        };
+        responses: {
+            /** @description 근거 추가 출처 기록(FR-018·FR-019) — 초안 저장 뒤 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackDto"];
+            };
+        };
+        responses: {
+            /** @description 평가 남기기·고치기(FR-021) — 요청자 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_trace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 조사 기록(도구 호출, FR-013) — 요청자·audit.read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolCallDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdvisorDrafts_provenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 이 버전에 남은 AI 제안 출처(FR-019) — 산출물을 볼 수 있는 사람 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvenanceDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdvisorDrafts_lastCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 초안의 마지막 AI 점검 시각·남은 지적 수(FR-015) — 초안을 볼 수 있는 사람 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LastCheckDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdvisorJudgments_scores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ADR 초안 점검의 기준표 점수(011 US3) — 요청을 볼 수 있는 사람. 판정이 없었으면 board=null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftScoresDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdvisorJudgments_latest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 평가 버전의 마지막 AI 사전 판정(011 US4) — 평가 내용을 볼 수 있는 사람(영업 제외) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompliancePrejudgmentDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdvisorJudgments_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 자가 점검 답변마다 판정 보기를 고르고 신뢰도를 붙인다(011 US4). 판정은 바꾸지 않는다 — 이 버전을 판정할 수 있는 사람 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompliancePrejudgmentDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdvisorSamples_samples: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 화면 예시 문장(047) — 로그인한 누구나. 비었거나 하루가 지났으면 뒤에서 새로 만든다(이번 응답은 기다리지 않음) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSamplesDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Attachments_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueAttachmentDto"];
+            };
+        };
+        responses: {
+            /** @description 업로드 준비 — 서명 업로드 URL(FR-001a, research R4) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedAttachmentDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Attachments_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 올린 뒤 확인: 형식·크기·쪽 수·암호 검사, 가림 개수 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Attachments_download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 원본 서명 URL(5분)로 이동 — 업로더·감사자만(FR-001b) */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskChatDto"];
+            };
+        };
+        responses: {
+            /** @description SSE: turn → step·delta → answer 또는 error. 15초마다 ": ping". 끊겨도 서버는 끝까지 만들고 저장한다(GET /chat/turns/{id}로 이어 보기) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ChatTurnEventDto"] | components["schemas"]["ChatStepEventDto"] | components["schemas"]["ChatDeltaEventDto"] | components["schemas"]["ChatAnswerEventDto"] | components["schemas"]["ChatErrorEventDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_turn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 질문 하나의 지금 상태(폴링·다시 열기). 본인·audit.read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatTurnDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_stop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 진행 중인 답 멈추기(FR-009). 이미 끝났으면 그대로 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatFeedbackDto"];
+            };
+        };
+        responses: {
+            /** @description 답 평가(FR-026). null이면 지움 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_conversations: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description 이 시각 이전(lastTurnAt) 커서 */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 내 대화 목록(보관 제외, 최근순)과 오늘 사용량 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationPageDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 대화와 모든 질문·답. 본인·audit.read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 보관(목록에서 숨김, 삭제 아님, FR-017). 본인만 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Chat_context: {
+        parameters: {
+            query: {
+                kind: "artifact" | "project" | "system" | "advice";
+                ref: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 맥락 칩 풀기(FR-010~FR-013). 볼 수 없으면 404 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatContextChipDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18106,1597 +19887,6 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    AdminAi_status: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description AI 기능 사용 가능 여부(메뉴·버튼 표시) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiStatusDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    AdminAi_view: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description AI 설정(FR-023) — 관리자 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiSettingsDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    AdminAi_update: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description 설정 etag */
-                "If-Match": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateAiSettingsDto"];
-            };
-        };
-        responses: {
-            /** @description AI 설정 변경 — 전후 값 감사(FR-026) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiSettingsDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    AdminAi_summary: {
-        parameters: {
-            query: {
-                from: string;
-                to: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 품질 지표(FR-022) — 관리자·아키텍트, 원문 없음 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiMetricsDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Advisor_list: {
-        parameters: {
-            query?: {
-                kind?: "advice" | "draft_check";
-                status?: components["schemas"]["AiRequestStatus"];
-                feedback?: "helpful" | "not_helpful" | "none";
-                q?: string;
-                /** @description audit.read만 */
-                requesterId?: string;
-                page?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 내 권고 이력(FR-020)과 오늘 사용 수 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiRequestPageDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Advisor_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateAdviceDto"];
-            };
-        };
-        responses: {
-            /** @description 권고 요청(비동기, 007 FR-001). 같은 입력이 10분 안에 끝났으면 그 요청(reused) */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreatedAiRequestDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Advisor_resolve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                seq: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResolveFindingDto"];
-            };
-        };
-        responses: {
-            /** @description 초안 점검 지적 무시·되돌림(FR-016) — 요청자 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Advisor_detail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 진행·범위 제안·결과(폴링, FR-027). 요청자·audit.read */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiRequestDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Advisor_scope: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConfirmScopeDto"];
-            };
-        };
-        responses: {
-            /** @description 범위 확인·수정 → 조사 시작(US1-1) */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Advisor_cancel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 범위 확인 대기 중 취소 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Advisor_regenerate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 다시 생성(FR-004) — 한도에 포함 */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreatedAiRequestDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Advisor_preview: {
-        parameters: {
-            query: {
-                /** @description 쉼표로 이은 권고 항목 키(P-1,T-2) */
-                claims: string;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description ADR 초안 미리보기 — 아무것도 만들지 않음(US5-1) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdrDraftPreviewDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Advisor_createAdr: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdrDraftPreviewDto"];
-            };
-        };
-        responses: {
-            /** @description 확인한 미리보기로 ADR 초안 만들기(FR-017) — 004 규칙·권한 */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreatedAdrDraftDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Advisor_apply: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecordApplicationDto"];
-            };
-        };
-        responses: {
-            /** @description 근거 추가 출처 기록(FR-018·FR-019) — 초안 저장 뒤 */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Advisor_feedback: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FeedbackDto"];
-            };
-        };
-        responses: {
-            /** @description 평가 남기기·고치기(FR-021) — 요청자 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Advisor_trace: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 조사 기록(도구 호출, FR-013) — 요청자·audit.read */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ToolCallDto"][];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    AdvisorDrafts_provenance: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-                versionNo: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 이 버전에 남은 AI 제안 출처(FR-019) — 산출물을 볼 수 있는 사람 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProvenanceDto"][];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    AdvisorDrafts_lastCheck: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-                versionNo: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 초안의 마지막 AI 점검 시각·남은 지적 수(FR-015) — 초안을 볼 수 있는 사람 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LastCheckDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    AdvisorJudgments_scores: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description ADR 초안 점검의 기준표 점수(011 US3) — 요청을 볼 수 있는 사람. 판정이 없었으면 board=null */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DraftScoresDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    AdvisorJudgments_latest: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-                versionNo: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 평가 버전의 마지막 AI 사전 판정(011 US4) — 평가 내용을 볼 수 있는 사람(영업 제외) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompliancePrejudgmentDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    AdvisorJudgments_run: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-                versionNo: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 자가 점검 답변마다 판정 보기를 고르고 신뢰도를 붙인다(011 US4). 판정은 바꾸지 않는다 — 이 버전을 판정할 수 있는 사람 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompliancePrejudgmentDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Attachments_issue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IssueAttachmentDto"];
-            };
-        };
-        responses: {
-            /** @description 업로드 준비 — 서명 업로드 URL(FR-001a, research R4) */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IssuedAttachmentDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Attachments_confirm: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 올린 뒤 확인: 형식·크기·쪽 수·암호 검사, 가림 개수 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AttachmentDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Attachments_download: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 원본 서명 URL(5분)로 이동 — 업로더·감사자만(FR-001b) */
-            302: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Chat_ask: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AskChatDto"];
-            };
-        };
-        responses: {
-            /** @description SSE: turn → step·delta → answer 또는 error. 15초마다 ": ping". 끊겨도 서버는 끝까지 만들고 저장한다(GET /chat/turns/{id}로 이어 보기) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["ChatTurnEventDto"] | components["schemas"]["ChatStepEventDto"] | components["schemas"]["ChatDeltaEventDto"] | components["schemas"]["ChatAnswerEventDto"] | components["schemas"]["ChatErrorEventDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Chat_turn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 질문 하나의 지금 상태(폴링·다시 열기). 본인·audit.read */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChatTurnDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Chat_stop: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 진행 중인 답 멈추기(FR-009). 이미 끝났으면 그대로 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Chat_feedback: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChatFeedbackDto"];
-            };
-        };
-        responses: {
-            /** @description 답 평가(FR-026). null이면 지움 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Chat_conversations: {
-        parameters: {
-            query?: {
-                limit?: number;
-                /** @description 이 시각 이전(lastTurnAt) 커서 */
-                before?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 내 대화 목록(보관 제외, 최근순)과 오늘 사용량 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConversationPageDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Chat_conversation: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 대화와 모든 질문·답. 본인·audit.read */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConversationDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Chat_archive: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 보관(목록에서 숨김, 삭제 아님, FR-017). 본인만 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Chat_context: {
-        parameters: {
-            query: {
-                kind: "artifact" | "project" | "system";
-                ref: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 맥락 칩 풀기(FR-010~FR-013). 볼 수 없으면 404 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChatContextChipDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };

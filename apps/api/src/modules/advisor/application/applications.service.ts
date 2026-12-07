@@ -57,14 +57,19 @@ export class ApplicationsService {
         errors: [{ field: 'claims', message: '권고 항목을 하나 이상 고르세요' }],
       })
     const techs = picked.filter((c) => c.technology)
+    // 047: 제안 방향은 장단점이 있어 그대로 대안이 된다. 빈칸만 골랐으면 아직 정한 것이 없어 결정은 비운다
+    const directions = picked.filter((c) => c.pros || c.cons)
+    const gapsOnly = picked.every((c) => advice.sections.gaps.includes(c))
     const options =
-      techs.length > 0
-        ? techs.map((c) => ({
-            name: c.technology?.name ?? c.statement.slice(0, 50),
-            pros: c.stance === 'recommend' ? [c.statement] : [],
-            cons: c.stance === 'avoid' ? [c.statement] : [],
-          }))
-        : picked.slice(0, 5).map((c) => ({ name: c.statement.slice(0, 50), pros: [], cons: [] }))
+      directions.length > 0
+        ? directions.map((c) => ({ name: c.statement.slice(0, 50), pros: c.pros ?? [], cons: c.cons ?? [] }))
+        : techs.length > 0
+          ? techs.map((c) => ({
+              name: c.technology?.name ?? c.statement.slice(0, 50),
+              pros: c.stance === 'recommend' ? [c.statement] : [],
+              cons: c.stance === 'avoid' ? [c.statement] : [],
+            }))
+          : picked.slice(0, 5).map((c) => ({ name: c.statement.slice(0, 50), pros: [], cons: [] }))
     const recommended = techs.find((c) => c.stance === 'recommend' && !c.conflict) ?? picked[0]
     const grounds = [
       ...new Set(
@@ -81,7 +86,9 @@ export class ApplicationsService {
       area,
       divisionCodes: division ? [division] : [],
       projectCode: request.project ? `${request.project.division.code}/${request.project.code}` : null,
-      systemIds: request.systemId ? [request.systemId] : [],
+      systemIds: [
+        ...new Set([...(request.systemId ? [request.systemId] : []), ...request.systems.map((s) => s.id)]),
+      ],
       context: [
         advice.summary,
         ...picked.map((c) => `- ${c.statement}: ${c.rationale}`),
@@ -90,7 +97,7 @@ export class ApplicationsService {
         .join('\n')
         .slice(0, 4000),
       options,
-      decision: recommended?.statement ?? '',
+      decision: gapsOnly ? '' : (recommended?.statement ?? ''),
       grounds,
       claimKeys: picked.map((c) => c.key),
     }

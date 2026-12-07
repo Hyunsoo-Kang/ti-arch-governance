@@ -15,6 +15,8 @@ import { advisorQueries } from './queries'
 import { formatClock, useNow } from './request-header'
 import { isRunning } from './request-status'
 import { ResearchOrbit } from './research-orbit'
+import { STAGE_META } from './stage-badge'
+import { cn } from '@/shared/lib/cn'
 
 type AiRequest = Schemas['AiRequestDto']
 const LIVE_LINES = 6
@@ -38,6 +40,7 @@ function useStepText() {
       getProject: (div, code) => t('step.getProject', { div, code }),
       getSystem: (name) => t('step.getSystem', { name }),
       checkTechnologies: (names) => t('step.checkTechnologies', { names }),
+      getAdvice: t('step.getAdvice'),
       more: (n) => t('step.more', { n }),
     }
     return { steps, step }
@@ -50,6 +53,7 @@ function useStepText() {
  */
 export function ResearchLive({ request }: { request: AiRequest }) {
   const t = useTranslations('advisor.request')
+  const meta = STAGE_META[request.stage]
   const tools = useTranslations('advisor.request.tools')
   const text = useStepText()
   const running = isRunning(request.status)
@@ -122,17 +126,24 @@ export function ResearchLive({ request }: { request: AiRequest }) {
     >
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.3em] text-link">
+          <p
+            className={cn(
+              'flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.3em]',
+              meta.text,
+            )}
+          >
             <span aria-hidden className="relative grid size-2 place-items-center">
-              <span className="m-ping absolute inset-0 rounded-full bg-accent" />
-              <span className="size-2 rounded-full bg-accent" />
+              <span className={cn('m-ping absolute inset-0 rounded-full', meta.fill)} />
+              <span className={cn('size-2 rounded-full', meta.fill)} />
             </span>
-            {t('live.eyebrow')}
+            {t(`live.eyebrow.${request.stage}`)}
           </p>
           <h2 id="research-live-title" className="mt-2 text-xl font-black text-brand sm:text-2xl">
-            {t(`status.${request.status}`)}
+            {t(`live.title.${request.stage}`)}
           </h2>
-          <p className="mt-1 max-w-prose text-sm leading-relaxed text-muted">{t('runningLead')}</p>
+          <p className="mt-1 max-w-prose text-sm leading-relaxed text-muted">
+            {t(`runningLead.${request.stage}`)}
+          </p>
         </div>
         <div className="shrink-0 sm:text-right">
           <p className="text-[11px] font-bold text-muted">{t('live.elapsed')}</p>
@@ -148,6 +159,7 @@ export function ResearchLive({ request }: { request: AiRequest }) {
           examined={request.progress.examined}
           active={running}
           recent={refs}
+          tone={request.stage === 'presales' ? 'var(--st-needs)' : 'var(--primary)'}
           className="mx-auto max-w-[15rem]"
         />
         <div className="flex min-w-0 flex-col gap-4">

@@ -19,6 +19,6 @@ import { SystemStackController } from './presentation/system-stack.controller.js
     StackViolations,
     { provide: BaselineViolationSource, useExisting: StackViolations },
   ],
-  exports: [BaselineViolationSource],
+  exports: [BaselineViolationSource, SystemStackService],
 })
 export class SystemStackModule {}

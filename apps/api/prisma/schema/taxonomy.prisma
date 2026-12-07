@@ -151,6 +151,7 @@ model System {
   complianceAssessments ComplianceAssessment[]
   complianceTargets     ComplianceCampaignTarget[]
   projects              ProjectSystem[]
+  aiRequestSystems      AiRequestSystem[]
   aiRequests            AiRequest[]
   servers               SystemServer[]
 

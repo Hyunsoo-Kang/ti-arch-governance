@@ -1,7 +1,10 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { type ReactNode, useMemo } from 'react'
-import type { ComponentName, SurfaceNode, SurfaceState } from './a2ui'
+import { SectionPager } from '../section-pager'
+import { STAGE_META } from '../stage-badge'
+import { claimKeysIn, type ComponentName, type SurfaceNode, type SurfaceState } from './a2ui'
 import { ClaimListView, DecisionListView, RemainingClaimsView, SimilarListView } from './components/claims'
 import { DialView, HighlightView, ScopeNoteView, SummaryView } from './components/content'
 import {
@@ -11,11 +14,13 @@ import {
   DividerView,
   RowView,
   SectionView,
+  sectionTitleOf,
   TabsView,
 } from './components/layout'
 import { RiskTableView } from './components/risk'
 import { AlternativesCompareView, TechVerdictTableView } from './components/tech'
-import { type SurfaceActionHandler, type SurfaceEnv, SurfaceEnvContext } from './context'
+import type { AdviceStage } from '../advice-sections'
+import { type SurfaceActionHandler, type SurfaceEnv, SurfaceEnvContext, useSurface } from './context'
 
 const VIEWS: Record<ComponentName, (props: { node: SurfaceNode }) => ReactNode> = {
   Column: ColumnView,
@@ -36,6 +41,27 @@ const VIEWS: Record<ComponentName, (props: { node: SurfaceNode }) => ReactNode> 
   Button: ButtonView,
   Divider: DividerView,
   RemainingClaims: RemainingClaimsView,
+}
+
+/** 바깥 구획마다 한 쪽. 구획이 아닌 것(버튼 줄 등)은 쪽 아래에 늘 보인다 */
+function PagedRoot({ root }: { root: SurfaceNode }) {
+  const t = useTranslations('advisor.surface')
+  const { data, sectionIndex, stage, render } = useSurface()
+  const pages = root.children
+    .filter((c) => sectionIndex.has(c.id))
+    .map((c) => ({
+      id: c.id,
+      title: sectionTitleOf(c, data, t),
+      count: claimKeysIn(c).length || undefined,
+      content: render(c),
+    }))
+  const rest = root.children.filter((c) => !sectionIndex.has(c.id))
+  return (
+    <>
+      <SectionPager pages={pages} tone={STAGE_META[stage].text} />
+      {rest.map((c) => render(c))}
+    </>
+  )
 }
 
 function NodeView({ node }: { node: SurfaceNode }) {
@@ -62,28 +88,40 @@ function outerSections(tree: SurfaceNode | null): Map<string, number> {
  */
 export function SurfaceRenderer({
   surface,
+  stage = 'rfp',
+  requestId = '',
   onAction,
   attachmentName,
+  paged = false,
 }: {
   surface: SurfaceState
+  /** 바깥 구획을 한 쪽씩 넘겨 본다(047) */
+  paged?: boolean
+  stage?: AdviceStage
+  requestId?: string
   onAction: SurfaceActionHandler
   attachmentName?: (id: string) => string
 }) {
   const env = useMemo<SurfaceEnv>(
     () => ({
       data: surface.data,
+      stage,
+      requestId,
       onAction,
       attachmentName,
       render: (node) => <NodeView key={node.id} node={node} />,
       sectionIndex: outerSections(surface.tree),
     }),
-    [surface, onAction, attachmentName],
+    [surface, stage, requestId, onAction, attachmentName],
   )
   if (!surface.tree) return null
+  const root = surface.tree
+  const pageable =
+    paged && root.component.component === 'Column' && root.children.some((c) => env.sectionIndex.has(c.id))
   return (
     <SurfaceEnvContext.Provider value={env}>
       <div className="flex min-w-0 flex-col gap-10" data-surface={surface.surfaceId}>
-        <NodeView node={surface.tree} />
+        {pageable ? <PagedRoot root={root} /> : <NodeView node={root} />}
       </div>
     </SurfaceEnvContext.Provider>
   )

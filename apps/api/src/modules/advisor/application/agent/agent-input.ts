@@ -1,3 +1,4 @@
+import type { StoredAdvice } from '../../domain/advice.js'
 import { REQUIREMENT_MAX } from '../../domain/request.js'
 import type { RequestRecord } from '../../domain/request-record.js'
 import type { DraftFact } from '../draft-check.js'
@@ -15,6 +16,7 @@ const block = (tag: string, body: string) => `<${tag}>\n${body}\n</${tag}>`
 
 function scopeLines(request: RequestRecord): string[] {
   const lines = [
+    request.stage === 'presales' ? '단계: 사전영업(RFP 전)' : '단계: RFP·요구사항',
     request.division ? `부문: ${request.division.name}(${request.division.code})` : '부문: 미정',
     request.project ? `프로젝트: ${request.project.name}(${projectKeyOf(request)})` : null,
     request.system ? `시스템: ${request.system.name}` : null,
@@ -33,6 +35,23 @@ export function requestPart(request: RequestRecord, files: readonly AttachmentLi
   return {
     type: 'text',
     text: `${attachments}${block('scope', scopeLines(request).join('\n'))}\n${block('requirement', request.requirementText.slice(0, REQUIREMENT_MAX))}`,
+  }
+}
+
+/** 047 이어가기: 사전영업 권고의 요약·가정·질문을 데이터 블록으로. RFP 권고가 가정을 대조한다 */
+export function presalesPart(advice: StoredAdvice): AgentPart {
+  const list = (claims: StoredAdvice['sections']['assumptions']) =>
+    claims.map((c) => `- ${c.key}: ${c.statement}`).join('\n') || '- 없음'
+  return {
+    type: 'text',
+    text: block(
+      'presales',
+      [
+        `요약: ${advice.summary}`,
+        `가정:\n${list(advice.sections.assumptions)}`,
+        `고객에게 물을 질문:\n${list(advice.sections.questions)}`,
+      ].join('\n'),
+    ),
   }
 }
 

@@ -25,9 +25,9 @@ test.describe('AI가 구성하는 권고 결과 화면 (009, 헌장 IV)', () => 
     const view = page.getByRole('radiogroup', { name: '결과 보기 방식' })
     await expect(view).toBeVisible({ timeout: 60_000 })
     await expect(view.getByRole('radio', { name: 'AI 배치' })).toHaveAttribute('aria-checked', 'true')
-    // 각본 배치: 기술 판정 구획이 첫 구획
-    const headings = page.getByRole('main').getByRole('heading', { level: 2 })
-    await expect(headings.first()).toContainText('먼저 확인할 기술 판정')
+    // 각본 배치: 기술 판정 구획이 첫 쪽(047 쪽 넘김 — 고른 쪽이 처음에 보인다)
+    const current = page.getByRole('tab', { selected: true })
+    await expect(current).toContainText('먼저 확인할 기술 판정')
     await expect(page.getByRole('table').first()).toBeVisible()
     await expectNoA11yViolations(page)
 
@@ -35,13 +35,11 @@ test.describe('AI가 구성하는 권고 결과 화면 (009, 헌장 IV)', () => 
     await view.getByRole('radio', { name: '기본 보기' }).click()
     await expect(page.getByRole('heading', { name: '기술 권고' })).toBeVisible()
     await view.getByRole('radio', { name: 'AI 배치' }).click()
-    await expect(headings.first()).toContainText('먼저 확인할 기술 판정')
+    await expect(current).toContainText('먼저 확인할 기술 판정')
 
     // 다시 열어도 같은 배치
     await page.reload()
-    await expect(page.getByRole('main').getByRole('heading', { level: 2 }).first()).toContainText(
-      '먼저 확인할 기술 판정',
-    )
+    await expect(current).toContainText('먼저 확인할 기술 판정')
 
     // 배치의 버튼 → 007 ADR 초안 미리보기(주장 미리 선택)
     await page.getByRole('button', { name: '결정 초안 만들기' }).click()

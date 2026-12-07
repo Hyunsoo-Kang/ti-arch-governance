@@ -36,7 +36,18 @@ const data: SurfaceData = {
   scopeNote: null,
   stats: { total: 4, verified: 3, removed: 1, rate: 0.75 },
   claims: { 'T-1': claim('T-1', 'technologies'), 'R-1': claim('R-1', 'risks') },
-  sections: { principles: [], technologies: ['T-1'], decisions: [], similar: [], risks: ['R-1'] },
+  sections: {
+    principles: [],
+    technologies: ['T-1'],
+    decisions: [],
+    similar: [],
+    risks: ['R-1'],
+    current: [],
+    directions: [],
+    questions: [],
+    assumptions: [],
+    gaps: [],
+  },
 }
 
 const map = (list: SurfaceComponent[]) => new Map(list.map((c) => [c.id, c]))

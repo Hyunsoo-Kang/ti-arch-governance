@@ -283,7 +283,7 @@ describe('모든 화면의 AI 채팅 (008)', () => {
           ownerId: sales.id,
           seq: 99,
           questionText: '멈춘 질문',
-          promptVersion: 'c1',
+          promptVersion: 'c2',
           startedAt: new Date(Date.now() - 120_000),
         },
       })
@@ -392,6 +392,45 @@ describe('모든 화면의 AI 채팅 (008)', () => {
       expect(draft.turn?.answer?.blocks[0]?.citations[0]).toMatchObject({ verdict: 'removed' })
     })
 
+    it('보고 있는 AI 권고(047): 칩 제목에 단계, 권고를 읽어 그 확인된 인용을 쓸 수 있다. 남의 권고·형식 틀림은 404', async () => {
+      const { id } = (
+        await call('post', '/advisor/requests', finTA)
+          .send({
+            kind: 'advice',
+            stage: 'presales',
+            requirement: '정산 배치 OS 교체 미팅',
+            divisionCode: 'FIN',
+          })
+          .expect(202)
+      ).body as { id: string }
+      await runner.settle()
+      const chip = (await call('get', `/chat/context?kind=advice&ref=${id}`, finTA).expect(200))
+        .body as Turn['context'][number]
+      expect(chip).toMatchObject({ kind: 'advice', ref: id, status: 'presales', transferBlocked: false })
+      expect(chip.title).toContain('사전영업 브리프')
+      await call('get', `/chat/context?kind=advice&ref=${id}`, finTA2).expect(404)
+      await call('get', '/chat/context?kind=advice&ref=not-a-uuid', finTA).expect(404)
+
+      const detail = (await call('get', `/advisor/requests/${id}`, finTA).expect(200)).body as {
+        advice: { sections: Record<string, { citations: { ref: string; verdict: string }[] }[]> }
+      }
+      const ref = Object.values(detail.advice.sections)
+        .flat()
+        .flatMap((c) => c.citations)
+        .find((c) => c.verdict === 'verified')?.ref
+      if (!ref) throw new Error('확인된 인용이 있는 권고가 필요함')
+      scripted.nextChat({ steps: [], answer: `첫 질문은 현행 OS 지원 기간부터 묻는다 ⟦${ref}⟧` })
+      const { turn } = await ask(finTA, {
+        question: '질문 1번은 어떻게 물어?',
+        context: [{ kind: 'advice', ref: id }],
+      })
+      expect(lastQuestion()).toContain(`<context kind="advice" ref="${id}" draft="false">`)
+      expect(lastQuestion()).toContain('"stage":"presales"')
+      expect(turn?.steps[0]).toMatchObject({ tool: 'get_advice' })
+      const cited = turn?.answer?.blocks.flatMap((b) => b.citations) ?? []
+      expect(cited).toContainEqual(expect.objectContaining({ ref, verdict: 'verified' }))
+    })
+
     it('영업 사용자의 리뷰 맥락은 결과 수준만 보낸다', async () => {
       await ask(finTA, { question: '이 리뷰', context: [{ kind: 'artifact', ref: review }] })
       expect(lastQuestion()).toContain('체크리스트 응답 비밀 메모')
@@ -400,6 +439,24 @@ describe('모든 화면의 AI 채팅 (008)', () => {
       await ask(sales, { question: '이 리뷰', context: [{ kind: 'artifact', ref: `${review}@v1` }] })
       expect(lastQuestion()).toContain(`ref="${review}@v1"`)
       expect(lastQuestion()).not.toContain('체크리스트 응답 비밀 메모')
+    })
+  })
+
+  describe('047 AI 예시 문장', () => {
+    it('처음엔 비어 있고 뒤에서 한 번 만들어 둔 뒤 같은 묶음을 준다. 로그인 필요', async () => {
+      await ownerDb().aiSamplePool.deleteMany()
+      await t.http().get('/api/v1/advisor/samples').expect(401)
+      const first = (await call('get', '/advisor/samples', finTA).expect(200)).body as Record<string, unknown>
+      expect(first).toMatchObject({ chatGeneral: [], generatedAt: null })
+      await runner.settle()
+      const next = (await call('get', '/advisor/samples', sales).expect(200)).body as {
+        chatGeneral: string[]
+        rfpRequirement: string[]
+        generatedAt: string | null
+      }
+      expect(next.chatGeneral.length).toBeGreaterThan(0)
+      expect(next.rfpRequirement.length).toBeGreaterThan(0)
+      expect(next.generatedAt).not.toBeNull()
     })
   })
 

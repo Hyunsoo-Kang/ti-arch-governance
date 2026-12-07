@@ -7,6 +7,7 @@ import type { ReviewDigests } from '../../../gate-reviews/index.js'
 import type { ProjectService, SystemService, TechnologyService } from '../../../taxonomy/index.js'
 import { byScope } from '../../domain/scope.js'
 import type { ArtifactDigests } from '../artifact-digest.js'
+import { judgeTechnologies } from '../tech-verdict.js'
 import {
   citationBase,
   divisionCode,
@@ -283,16 +284,6 @@ export function getSystem(deps: {
   }
 }
 
-export type TechVerdict =
-  'standard' | 'allowed' | 'assess' | 'sunset' | 'sunset_overdue' | 'forbidden' | 'unknown'
-
-export function verdictOf(entry: { level: string; sunsetPassed: boolean } | undefined): TechVerdict {
-  if (!entry) return 'unknown'
-  if (entry.level === 'prohibited') return 'forbidden'
-  if (entry.level === 'sunset') return entry.sunsetPassed ? 'sunset_overdue' : 'sunset'
-  return entry.level as TechVerdict
-}
-
 export function checkTechnologies(deps: {
   technologies: TechnologyService
   baselines: BaselineConformance
@@ -300,26 +291,29 @@ export function checkTechnologies(deps: {
   return {
     name: 'check_technologies',
     description:
-      '기술 이름들을 부문 기준선과 대조(시스템 판정). verdict: standard·allowed·assess·sunset·sunset_overdue·forbidden·unknown, item은 근거 기준선 항목',
+      '기술 이름들을 부문 기준선과 대조(시스템 판정). 버전을 붙이면("Java 8", "Oracle 11g") 그 버전으로 판정. verdict: standard·allowed·assess·sunset·sunset_overdue·forbidden·unknown, item은 근거 기준선 항목, versions는 그 항목이 덮는 버전',
     input: z.object({
       names: z.array(z.string().min(1).max(80)).min(1).max(30),
       divisionCode: divisionCode.optional(),
     }),
     run: async (input, ctx) => {
       const division = (input.divisionCode ?? ctx.target.divisionCode ?? 'COMMON') as DivisionCode
-      const matched = await deps.technologies.matchNames(input.names)
-      const ids = [...new Set([...matched.values()].map((t) => t.id))]
-      const levels = await deps.baselines.levels({ divisionCode: division, technologyIds: ids })
-      const results = input.names.map((name) => {
-        const tech = matched.get(name)
-        const entry = tech ? levels.get(tech.id) : undefined
-        return {
-          name: tech?.name ?? name,
-          verdict: verdictOf(entry),
-          item: entry?.citation ?? null,
-          ...(entry?.sunsetOn ? { sunsetOn: entry.sunsetOn } : {}),
-        }
-      })
+      const judged = await judgeTechnologies(
+        deps,
+        division,
+        input.names.map((name) => ({ name })),
+      )
+      const results = judged.map((j, i) => ({
+        // 버전째 판정했으면 이름에도 버전을 남긴다 — 채팅 검증이 "Java 17" 문장을 "Java 8" 금지로 잡지 않게
+        name: j.tech ? [j.tech.name, j.version].filter(Boolean).join(' ') : (input.names[i] ?? ''),
+        verdict: j.verdict,
+        item: j.entry?.citation ?? null,
+        ...(j.entry ? { versions: j.entry.versionLabel } : {}),
+        ...(j.versionUnclear
+          ? { versionUnclear: true, note: '버전마다 판정이 다르다 — 버전을 붙여 다시 물어라' }
+          : {}),
+        ...(j.entry?.sunsetOn ? { sunsetOn: j.entry.sunsetOn } : {}),
+      }))
       return {
         output: { division, results },
         citations: results.flatMap((r) => (r.item ? [citationBase(r.item)] : [])),

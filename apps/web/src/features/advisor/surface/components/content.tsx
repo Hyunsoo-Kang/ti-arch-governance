@@ -7,18 +7,21 @@ import { ClaimItem } from '../../claim-item'
 import { SupportCounts, supportOf, VerifiedDial } from '../../verified-dial'
 import { claimAnchor, claimsOf, resolve, type SurfaceNode } from '../a2ui'
 import { useSurface } from '../context'
+import { STAGE_META } from '../../stage-badge'
 import { TONE } from './layout'
 
 const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value : null)
 
 export function SummaryView({ node }: { node: SurfaceNode }) {
   const t = useTranslations('advisor.surface')
-  const { data } = useSurface()
+  const { data, stage } = useSurface()
   const summary = text(resolve(data, node.component.text))
   if (!summary) return null
   return (
     <div className="flex flex-col gap-3 py-4">
-      <p className="font-mono text-xs font-bold tracking-[0.3em] text-link">{t('eyebrow')}</p>
+      <p className={cn('font-mono text-xs font-bold tracking-[0.3em]', STAGE_META[stage].text)}>
+        {t(`eyebrow.${stage}`)}
+      </p>
       <p className="text-xl leading-relaxed font-bold text-foreground">{summary}</p>
     </div>
   )

@@ -5,10 +5,16 @@ import { isUniqueViolation } from '../../../shared/prisma/errors.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ProjectService, SystemService } from '../../taxonomy/index.js'
+import type { Stage } from '../domain/advice.js'
 import { inputHash } from '../domain/input-hash.js'
 import { kstDayStart, quotaExceeded, quotaResetAt } from '../domain/quota.js'
 import { emptyRedactions, redact } from '../domain/redaction.js'
-import { type FeedbackRating, REQUIREMENT_MAX, REUSE_WINDOW_MS } from '../domain/request.js'
+import {
+  type FeedbackRating,
+  MAX_CURRENT_SYSTEMS,
+  REQUIREMENT_MAX,
+  REUSE_WINDOW_MS,
+} from '../domain/request.js'
 import { AdviceStore } from '../infrastructure/advice.store.js'
 import { AiSettingsStore } from '../infrastructure/ai-settings.store.js'
 import { DivisionDirectory } from '../infrastructure/division-directory.js'
@@ -37,6 +43,12 @@ export interface AdviceInput extends ScopeInput {
   requirement?: string | undefined
   attachments?: AttachmentUse[] | undefined
   areas?: ArchitectArea[] | undefined
+  /** 047 사전영업/RFP(기본) */
+  stage?: Stage | undefined
+  /** 047 현행 시스템 */
+  systemIds?: string[] | undefined
+  /** 047 이어갈 사전영업 요청(같은 요청자, 완료) */
+  basedOnId?: string | null | undefined
 }
 
 interface ResolvedScope {
@@ -88,6 +100,9 @@ export class RequestService {
     const scope = await this.resolveScope(actor, input)
     const { text, redactions } = redact(raw)
     const areas = input.areas ?? []
+    const stage = input.stage ?? 'rfp'
+    const systemIds = await this.resolveCurrentSystems(actor, input.systemIds ?? [])
+    const basedOnId = input.basedOnId ? await this.resolveBasedOn(actor, input.basedOnId, stage) : null
     const now = new Date()
     const hash = inputHash({
       kind: 'advice',
@@ -98,6 +113,9 @@ export class RequestService {
       systemId: scope.systemId,
       areas,
       target: null,
+      stage,
+      systemIds,
+      basedOnId,
     })
     if (!options.regenerateOf && attachments.length === 0) {
       const reused = await this.store.reusable(actor.userId, hash, new Date(now.getTime() - REUSE_WINDOW_MS))
@@ -123,6 +141,9 @@ export class RequestService {
           projectId: scope.projectId,
           systemId: scope.systemId,
           areas,
+          stage,
+          basedOnId,
+          systemIds,
           targetVersionId: null,
           inputHash: hash,
           regenerateOfId: options.regenerateOf ?? null,
@@ -139,6 +160,9 @@ export class RequestService {
             project: scope.projectKey,
             systemId: scope.systemId,
             areas,
+            stage,
+            systemIds,
+            basedOnId,
             redactions,
             attachments: attachmentAudit(attachments),
             regenerateOf: options.regenerateOf ?? null,
@@ -174,6 +198,9 @@ export class RequestService {
         projectId: null,
         systemId: null,
         areas: [],
+        stage: 'rfp',
+        basedOnId: null,
+        systemIds: [],
         targetVersionId: draft.versionId,
         inputHash: inputHash({
           kind: 'draft_check',
@@ -277,6 +304,9 @@ export class RequestService {
         projectCode: request.project ? `${request.project.division.code}/${request.project.code}` : null,
         systemId: request.systemId,
         areas: request.areas,
+        stage: request.stage,
+        systemIds: request.systems.map((s) => s.id),
+        basedOnId: request.basedOnId,
       },
       { regenerateOf: id },
     )
@@ -324,6 +354,39 @@ export class RequestService {
     if (divisionCode && divisionCode !== project.division)
       throw invalidField('projectCode', '프로젝트 부문이 고른 부문과 다릅니다')
     return project
+  }
+
+  /** 현행 시스템: 합쳐진 시스템은 남은 쪽으로, 볼 수 없는 부문·쓰지 않는 시스템은 거절, 중복은 한 번만 */
+  private async resolveCurrentSystems(actor: Subject, ids: readonly string[]): Promise<string[]> {
+    if (ids.length === 0) return []
+    const resolved = await this.systems.resolve(ids)
+    const out = [...new Set(ids.map((id) => resolved.get(id)?.id ?? null))]
+    if (out.includes(null) || ids.some((id) => resolved.get(id)?.active === false))
+      throw invalidField('systemIds', '없거나 쓰지 않는 시스템입니다')
+    const kept = out.filter((id): id is string => id !== null)
+    if (kept.length > MAX_CURRENT_SYSTEMS)
+      throw invalidField('systemIds', `현행 시스템은 ${MAX_CURRENT_SYSTEMS}개까지입니다`)
+    const readable = this.projects.readableDivisions(actor)
+    if (readable !== null) {
+      const rows = await this.db.client.system.findMany({
+        where: { id: { in: kept } },
+        select: { division: { select: { code: true } } },
+      })
+      if (rows.some((r) => !readable.includes(r.division.code)))
+        throw invalidField('systemIds', '없거나 쓰지 않는 시스템입니다')
+    }
+    return kept
+  }
+
+  /** 이어가기: 내 완료된 사전영업 권고만. 사전영업에서 사전영업으로는 잇지 않는다 */
+  private async resolveBasedOn(actor: Subject, id: string, stage: Stage): Promise<string> {
+    if (stage !== 'rfp') throw invalidField('basedOnId', 'RFP 단계에서만 사전영업을 이어갈 수 있습니다')
+    const based = await this.store.get(id)
+    if (!based || based.requesterId !== actor.userId || based.kind !== 'advice')
+      throw invalidField('basedOnId', '이어갈 수 있는 사전영업 권고가 아닙니다')
+    if (based.stage !== 'presales' || based.status !== 'completed')
+      throw invalidField('basedOnId', '완료된 사전영업 권고만 이어갈 수 있습니다')
+    return based.id
   }
 
   private async resolveSystem(systemId: string): Promise<string> {

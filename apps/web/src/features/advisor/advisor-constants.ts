@@ -10,3 +10,6 @@ export const AI_LIMIT_MAX = { advice: 200, chat: 500 } as const
 export const MODEL_NAME_MAX = 80
 
 export { REQUIREMENT_MAX }
+
+/** 현행 시스템 최대 수(047). API MAX_CURRENT_SYSTEMS와 같은 값 */
+export const CURRENT_SYSTEMS_MAX = 5

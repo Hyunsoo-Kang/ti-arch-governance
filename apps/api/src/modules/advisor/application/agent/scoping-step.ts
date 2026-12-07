@@ -1,3 +1,4 @@
+import { readSubmission } from './read-submission.js'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { Database } from '../../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../../audit/index.js'
@@ -6,13 +7,7 @@ import { DivisionDirectory } from '../../infrastructure/division-directory.js'
 import { RequestStore, type Transition } from '../../infrastructure/request.store.js'
 import { AdvisorTools } from '../advisor-tools.js'
 import { AttachmentsService } from '../attachments.service.js'
-import {
-  ADVISOR_MODEL,
-  type AdvisorModel,
-  type AgentRunResult,
-  ModelFailure,
-  modelChoices,
-} from '../ports.js'
+import { ADVISOR_MODEL, type AdvisorModel, type AgentRunResult, modelChoices } from '../ports.js'
 import { SCOPING_INSTRUCTIONS } from '../prompts.js'
 import { RequestNotifier } from '../request-notifier.js'
 import { AGENT_LIMITS } from '../run-limits.js'
@@ -53,10 +48,13 @@ export class ScopingStep {
     const { request } = run
     if (!(await this.store.move(request.id, 'scoping'))) return
     const result = await this.propose(run)
-    const parsed = proposeScopeInput.safeParse(result.submitted)
-    if (!parsed.success)
-      throw new ModelFailure('invalid_output', '범위 제안 형식이 맞지 않음', result.fallbackUsed)
-    const { proposal, project } = await this.readableProposal(run, parsed.data)
+    const submitted = readSubmission(proposeScopeInput, result.submitted, {
+      logger: this.logger,
+      requestId: request.id,
+      what: '범위 제안',
+      fallbackUsed: result.fallbackUsed,
+    })
+    const { proposal, project } = await this.readableProposal(run, submitted)
     const judgment = await optional(
       this.scopeJudge.judge(run.actor, request, proposal),
       this.logger,
@@ -67,7 +65,7 @@ export class ScopingStep {
       provider: result.provider,
       model: result.model,
       fallbackUsed: result.fallbackUsed,
-      proposedScope: { ...proposal, reason: parsed.data.reason, ...(judgment ? { judgment } : {}) },
+      proposedScope: { ...proposal, reason: submitted.reason, ...(judgment ? { judgment } : {}) },
       ...(judgment && request.areas.length === 0 ? { areas: judgedAreas(judgment) } : {}),
     }
     if (judgment?.autoConfirmed && (await this.autoConfirm(run, proposal, project, judgment, changes))) return

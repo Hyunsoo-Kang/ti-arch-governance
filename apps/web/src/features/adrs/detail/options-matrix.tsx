@@ -8,9 +8,8 @@ import { SectionHead, stagger } from '@/shared/ui/record'
 export function OptionsMatrix({ version }: { version: Schemas['AdrVersionDto'] }) {
   const t = useTranslations('adrs.detail')
   const chosen = version.decision?.optionNo
-  const most = Math.max(0, ...version.options.map((o) => o.pros.length + o.cons.length))
   // 장단점을 하나도 적지 않았으면 빈 칸 대신 대안 이름만 줄로 보인다
-  const matrix = most > 0
+  const matrix = version.options.some((o) => o.pros.length + o.cons.length > 0)
   return (
     <section aria-labelledby="options-title" className="m-fade-up flex flex-col gap-3" style={stagger(3)}>
       <SectionHead
@@ -77,7 +76,7 @@ export function OptionsMatrix({ version }: { version: Schemas['AdrVersionDto'] }
                     {o.description.trim() ? (
                       <Markdown source={o.description} className="pl-8 text-sm text-muted" />
                     ) : null}
-                    {matrix ? <Balance pros={o.pros.length} cons={o.cons.length} most={most} /> : null}
+                    {matrix ? <Balance pros={o.pros.length} cons={o.cons.length} /> : null}
                   </div>
                   {matrix ? (
                     <>
@@ -95,14 +94,21 @@ export function OptionsMatrix({ version }: { version: Schemas['AdrVersionDto'] }
   )
 }
 
-/** 장단점 수 막대: 길이 = 다룬 항목 수, 초록/빨강 비율 = 장점/단점 */
-function Balance({ pros, cons, most }: { pros: number; cons: number; most: number }) {
+/** 장단점 막대: 대안마다 꽉 채우고 초록/빨강 비율만 보인다(수는 옆 숫자) — 대안끼리 길이가 달라 비어 보이지 않게 */
+function Balance({ pros, cons }: { pros: number; cons: number }) {
+  const total = pros + cons
   const t = useTranslations('adrs.detail')
   return (
     <div className="flex items-center gap-2 pl-8 text-[11px] text-muted tabular-nums">
       <span className="flex h-1.5 w-24 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-        <span className="m-grow-x h-full bg-st-accepted" style={{ width: `${(pros / most) * 100}%` }} />
-        <span className="m-grow-x h-full bg-st-rejected" style={{ width: `${(cons / most) * 100}%` }} />
+        <span
+          className="m-grow-x h-full bg-st-accepted"
+          style={{ width: total > 0 ? `${(pros / total) * 100}%` : '0%' }}
+        />
+        <span
+          className="m-grow-x h-full bg-st-rejected"
+          style={{ width: total > 0 ? `${(cons / total) * 100}%` : '0%' }}
+        />
       </span>
       <span className="inline-flex items-center gap-2">
         <span className="sr-only">

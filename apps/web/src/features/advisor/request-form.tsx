@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { Check, Sparkles } from 'lucide-react'
+import { Check, Handshake, Sparkles, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -10,15 +10,21 @@ import { AREAS } from '@/shared/lib/areas'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
-import { divisionOfProjectRef } from '@/shared/lib/project-ref'
+import { divisionOfProjectRef, projectRefOf } from '@/shared/lib/project-ref'
+import { sharedQueries } from '@/shared/lib/query/shared-queries'
 import { Alert, inputShellClass } from '@/shared/ui/field'
 import { LetterLimit } from '@/shared/ui/motion/letter-limit'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
+import { SystemCombobox, type SystemRef } from '@/shared/ui/system-combobox'
+import type { AdviceStage } from './advice-sections'
+import { pickRandom, seeded } from '@/shared/lib/ai-samples/pick'
+import { useAiSamples, useSampleSeed } from '@/shared/lib/ai-samples/use-ai-samples'
+import { StagePicker } from './stage-picker'
 import { AttachmentPicker, needsConsent, type PickedAttachment } from './attachment-picker'
-import { REQUIREMENT_MAX } from './advisor-constants'
+import { CURRENT_SYSTEMS_MAX, REQUIREMENT_MAX } from './advisor-constants'
 import { advisorQueries } from './queries'
 import type { DivisionOption } from './types'
 import { UsageMeter } from './usage-meter'
@@ -27,24 +33,56 @@ import { useSubmit } from '@/shared/lib/use-submit'
 
 const AUTO = '__auto__'
 
-/** 새 권고(007 FR-001): 요구사항·범위(비우면 AI가 제안)·관심 영역 */
+/** 이어갈 사전영업 권고(047). 페이지가 내 완료된 사전영업일 때만 넘긴다 */
+export interface PresalesSource {
+  id: string
+  displayId: string
+  divisionCode: Schemas['DivisionCode'] | null
+  /** `부문/코드` */
+  project: string | null
+  systems: SystemRef[]
+}
+
+/** 새 권고(007 FR-001, 047): 단계·요구사항·범위(비우면 AI가 제안)·현행 시스템·관심 영역 */
 export function RequestForm({
   divisions,
   initialProject = null,
+  presales = null,
 }: {
   divisions: DivisionOption[]
   /** `부문/코드` — 프로젝트 허브에서 넘어온 미리 고른 프로젝트 */
   initialProject?: string | null
+  presales?: PresalesSource | null
 }) {
   const t = useTranslations('advisor.new')
   const router = useRouter()
+  const startProject = presales ? presales.project : initialProject
+  const [stage, setStage] = useState<AdviceStage>('rfp')
+  const samples = useAiSamples()
+  const seed = useSampleSeed()
+  // 047: AI가 매일 만든 요구사항 예시에서 하나(단계마다). 비었으면 고정 예시
+  const sample = samples
+    ? pickRandom(
+        stage === 'presales' ? samples.presalesRequirement : samples.rfpRequirement,
+        1,
+        seeded(seed),
+      )[0]
+    : undefined
+  const [basedOn, setBasedOn] = useState<PresalesSource | null>(presales)
   const [requirement, setRequirement] = useState('')
   const [division, setDivision] = useState<Schemas['DivisionCode'] | typeof AUTO>(
-    divisions.find((d) => d.code === divisionOfProjectRef(initialProject))?.code ?? AUTO,
+    divisions.find(
+      (d) => d.code === (presales ? presales.divisionCode : divisionOfProjectRef(initialProject)),
+    )?.code ?? AUTO,
   )
-  const [project, setProject] = useState<string | null>(initialProject)
+  const [project, setProject] = useState<string | null>(startProject)
+  const [systems, setSystems] = useState<SystemRef[]>(presales?.systems ?? [])
   const [areas, setAreas] = useState<(typeof AREAS)[number][]>([])
   const [files, setFiles] = useState<PickedAttachment[]>([])
+  // RFP는 프로젝트 단위 — 프로젝트를 고르면 그 시스템은 서버가 함께 읽는다(여기서는 보여 주기만)
+  const projectList = useQuery({ ...sharedQueries.activeProjects(), enabled: project !== null })
+  const projectSystems =
+    (project ? projectList.data?.items.find((p) => projectRefOf(p) === project)?.systems : undefined) ?? []
   const submission = useSubmit()
   const usage = useQuery(advisorQueries.usage())
   const left = REQUIREMENT_MAX - requirement.length
@@ -55,12 +93,17 @@ export function RequestForm({
     !files.some((f) => f.state === 'uploading') &&
     !files.some((f) => needsConsent(f) && !f.confirmed)
 
+  const extraSystems = systems.filter((s) => !projectSystems.some((p) => p.id === s.id))
+
   async function submit() {
     await submission.run(async () => {
       const created = await unwrap(
         api.POST('/api/v1/advisor/requests', {
           body: {
             kind: 'advice',
+            stage,
+            ...(extraSystems.length > 0 ? { systemIds: extraSystems.map((s) => s.id) } : {}),
+            ...(basedOn && stage === 'rfp' ? { basedOnId: basedOn.id } : {}),
             ...(requirement.trim() ? { requirement: requirement.trim() } : {}),
             ...(division !== AUTO ? { divisionCode: division } : {}),
             ...(project ? { projectCode: project } : {}),
@@ -99,12 +142,29 @@ export function RequestForm({
       }}
     >
       <div className="flex flex-col gap-8 rounded-2xl border bg-surface p-6 shadow-card sm:p-8">
+        <div className="flex flex-col gap-3">
+          <StagePicker value={stage} onChange={setStage} lockPresales={basedOn !== null} />
+          {basedOn ? (
+            <p className="m-rise inline-flex items-center gap-2 self-start rounded-full bg-st-needs/12 py-1 pr-1 pl-3 text-xs font-bold text-st-needs">
+              <Handshake aria-hidden className="size-3.5" />
+              {t('basedOn', { id: basedOn.displayId })}
+              <button
+                type="button"
+                aria-label={t('basedOnRemove', { id: basedOn.displayId })}
+                onClick={() => setBasedOn(null)}
+                className="grid size-6 place-items-center rounded-full transition-colors hover:bg-st-needs/15 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              >
+                <X aria-hidden className="size-3.5" />
+              </button>
+            </p>
+          ) : null}
+        </div>
         <section className="flex flex-col gap-3">
           <StepHeading
             n={1}
             htmlFor="advisor-requirement"
-            title={t('requirement')}
-            hint={t('requirementHint')}
+            title={t(`copy.${stage}.requirement`)}
+            hint={t(`copy.${stage}.requirementHint`)}
           />
           {/* 공통 입력 상자 모양(테두리·포커스 링)에 글자 수 바닥줄을 함께 품는다 */}
           <div className={cn(inputShellClass, 'h-auto flex-col items-stretch gap-0 px-0')}>
@@ -114,7 +174,7 @@ export function RequestForm({
               value={requirement}
               maxLength={REQUIREMENT_MAX}
               onChange={(event) => setRequirement(event.target.value)}
-              placeholder={t('placeholder')}
+              placeholder={sample ? t('samplePlaceholder', { text: sample }) : t(`copy.${stage}.placeholder`)}
               className="block w-full resize-y rounded-t-lg bg-transparent px-4 py-3 text-sm leading-7 focus:outline-none"
             />
             <div className="flex items-center justify-end border-t border-dashed px-3 py-2">
@@ -149,14 +209,40 @@ export function RequestForm({
               setProject(null)
             }}
           />
-          {division !== AUTO ? (
-            <ProjectSelect divisions={[division]} value={project} onChange={setProject} />
-          ) : (
+          {/* 프로젝트부터 골라도 된다 — 고르면 부문이 따라온다 */}
+          <ProjectSelect
+            {...(division !== AUTO ? { divisions: [division] } : {})}
+            value={project}
+            onChange={(value) => {
+              setProject(value)
+              const owner = divisions.find((d) => d.code === divisionOfProjectRef(value))?.code
+              if (value && owner) setDivision(owner)
+            }}
+          />
+          {division === AUTO && !project ? (
             <p className="m-rise flex gap-2 rounded-xl bg-primary/5 px-3.5 py-3 text-xs leading-relaxed text-brand">
               <Sparkles aria-hidden className="mt-0.5 size-3.5 shrink-0" />
               {t('autoHint')}
             </p>
-          )}
+          ) : null}
+          {projectSystems.length > 0 ? (
+            <div className="flex flex-col gap-1.5">
+              <p className="text-sm font-bold text-foreground">{t('projectSystems')}</p>
+              <p className="text-sm leading-relaxed text-foreground">
+                {projectSystems.map((s) => s.name).join(', ')}
+              </p>
+              <span className="text-xs leading-relaxed text-muted">{t('projectSystemsHint')}</span>
+            </div>
+          ) : null}
+          <div className="flex flex-col gap-1.5">
+            <p className="text-sm font-bold text-foreground">
+              {t(projectSystems.length > 0 ? 'extraSystems' : 'systems')}
+            </p>
+            <SystemCombobox value={systems} onChange={setSystems} divisions={[]} max={CURRENT_SYSTEMS_MAX} />
+            <span className="text-xs leading-relaxed text-muted">
+              {t('systemsHint', { max: CURRENT_SYSTEMS_MAX })}
+            </span>
+          </div>
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 text-sm font-bold text-foreground">{t('areas')}</legend>
             <ul className="flex flex-col">
@@ -222,7 +308,7 @@ export function RequestForm({
             disabled={!ready || submission.state !== 'idle'}
           >
             <Sparkles aria-hidden className="size-4" />
-            {t('submit')}
+            {t(`submit.${stage}`)}
           </LoadingButton>
         </section>
       </aside>

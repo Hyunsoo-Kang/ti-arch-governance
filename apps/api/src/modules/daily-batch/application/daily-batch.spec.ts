@@ -19,9 +19,10 @@ describe('매일 배치 묶음', () => {
       job(ok('finding')),
       job(ok('compliance')),
       job(ok('intel')),
+      { refresh: ok('samples') } as never,
     )
     const result = await batch.run(new Date('2026-12-07T22:00:00Z'))
-    expect(order).toEqual(['adr', 'sunset', 'finding', 'compliance', 'intel'])
+    expect(order).toEqual(['adr', 'sunset', 'finding', 'compliance', 'intel', 'samples'])
     expect(result.ok).toBe(false)
     expect(result.jobs['baseline-sunsets']).toMatchObject({ ok: false, error: 'DB 끊김' })
     expect(result.jobs['tech-intel']).toMatchObject({ ok: true, result: { name: 'intel' } })

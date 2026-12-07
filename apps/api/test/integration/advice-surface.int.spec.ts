@@ -1,3 +1,4 @@
+import { LAYOUT_PROMPT_VERSION } from '../../src/modules/advisor/application/prompts.js'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { InlineRunner } from '../../src/modules/advisor/infrastructure/inline-runner.js'
 import { ScriptedModel } from '../../src/modules/advisor/infrastructure/scripted-model.js'
@@ -183,7 +184,12 @@ describe('AI가 구성하는 권고 결과 화면 (009)', () => {
     expect(request.actions).toEqual(['open_adr_draft', 'add_ground', 'regenerate', 'feedback'])
 
     const row = await ownerDb().aiAdviceSurface.findUniqueOrThrow({ where: { requestId: id } })
-    expect(row).toMatchObject({ fallback: false, promptVersion: 'l1', provider: 'anthropic', dropped: {} })
+    expect(row).toMatchObject({
+      fallback: false,
+      promptVersion: LAYOUT_PROMPT_VERSION,
+      provider: 'anthropic',
+      dropped: {},
+    })
     expect(row.componentCount).toBe((row.components as unknown[]).length)
 
     // 다시 열어도 같은 배치(다시 만들지 않음)
@@ -243,11 +249,11 @@ describe('AI가 구성하는 권고 결과 화면 (009)', () => {
     expect(request.surface).toMatchObject({ fallback: true, fallbackReason: 'provider_error' })
     const surface = request.surface
     if (!surface) throw new Error('surface 없음')
-    // 기본 배치: 요약 → 원칙 → 기술 판정 … (007 순서)
+    // 기본 배치(RFP 권고서): 결론 → 기술 판정 → 원칙 … (047 순서)
     expect(sections(surface).map((s) => s?.title)).toEqual(
-      expect.arrayContaining(['요약', '적용할 원칙', '기술 판정']),
+      expect.arrayContaining(['결론', '적용할 원칙', '기술 판정']),
     )
-    expect(sections(surface)[0]?.title).toBe('요약')
+    expect(sections(surface)[0]?.title).toBe('결론')
     expectEachClaimOnce(surface)
     expect(await ownerDb().aiAdviceSurface.findUniqueOrThrow({ where: { requestId: id } })).toMatchObject({
       fallback: true,

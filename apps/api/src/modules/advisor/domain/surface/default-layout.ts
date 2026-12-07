@@ -1,5 +1,5 @@
-import type { Section } from '../advice.js'
-import { type ComponentName, SECTION_TITLES } from './catalog.js'
+import { type Section, type Stage, STAGE_SECTIONS } from '../advice.js'
+import { type ComponentName, SECTION_TITLES, SUMMARY_TITLES } from './catalog.js'
 import type { Component, SurfaceDataIndex } from './component.js'
 import { claimFits } from './sanitize.js'
 
@@ -9,20 +9,25 @@ const LIST: Record<Section, ComponentName> = {
   decisions: 'DecisionList',
   similar: 'SimilarList',
   risks: 'RiskTable',
+  current: 'ClaimList',
+  directions: 'ClaimList',
+  questions: 'ClaimList',
+  assumptions: 'ClaimList',
+  gaps: 'ClaimList',
 }
 
 /**
  * 기본 배치(FR-007): 007 결과 화면 순서(요약·확인률 → 원칙 → 기술 판정 → 참고 결정 → 유사 → 리스크)를 같은 카탈로그로.
- * AI 배치가 꺼졌거나 실패했거나 009 전 권고일 때 쓴다. 저장하지 않고 매번 만든다.
+ * AI 배치가 꺼졌거나 실패했거나 009 전 권고일 때 쓴다. 저장하지 않고 매번 만든다. 구역 순서는 단계(047)를 따른다.
  */
-export function defaultLayout(data: SurfaceDataIndex): Component[] {
+export function defaultLayout(data: SurfaceDataIndex, stage: Stage = 'rfp'): Component[] {
   const root: Component = { id: 'root', component: 'Column', gap: 'lg', children: ['s_summary'] }
   const out: Component[] = [
     root,
     {
       id: 's_summary',
       component: 'Section',
-      title: SECTION_TITLES.summary,
+      title: SUMMARY_TITLES[stage],
       emphasis: 'primary',
       child: 'summary_col',
     },
@@ -37,7 +42,7 @@ export function defaultLayout(data: SurfaceDataIndex): Component[] {
     { id: 'dial', component: 'VerifiedDial', stats: { '@path': '/stats' } },
   ]
   if (data.scopeNote) out.push({ id: 'scope_note', component: 'ScopeNote', text: { '@path': '/scopeNote' } })
-  for (const section of Object.keys(LIST) as Section[]) {
+  for (const section of STAGE_SECTIONS[stage]) {
     const keys = data.sections[section]
     if (keys.length === 0) continue
     const list = `l_${section}`
@@ -56,6 +61,7 @@ export function defaultLayout(data: SurfaceDataIndex): Component[] {
       component: LIST[section],
       claims: keys,
       ...(section === 'risks' ? { showQuestions: true } : {}),
+      ...(section === 'directions' ? { variant: 'cards' as const } : {}),
     })
   }
   return out

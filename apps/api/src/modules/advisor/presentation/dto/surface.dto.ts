@@ -1,3 +1,4 @@
+import { type Section, SECTIONS } from '../../domain/advice.js'
 import { ApiExtraModels, ApiProperty, ApiPropertyOptional, getSchemaPath } from '@nestjs/swagger'
 import { ACTIONS, CATALOG_ID, COMPONENT_NAMES } from '../../domain/surface/catalog.js'
 
@@ -81,7 +82,7 @@ export class AdviceSurfaceDataDto {
           properties: {
             section: {
               type: 'string',
-              enum: ['principles', 'technologies', 'decisions', 'similar', 'risks'],
+              enum: [...SECTIONS],
             },
           },
         },
@@ -91,15 +92,10 @@ export class AdviceSurfaceDataDto {
   claims: Record<string, SurfaceClaim>
   @ApiProperty({
     type: 'object',
-    properties: Object.fromEntries(
-      ['principles', 'technologies', 'decisions', 'similar', 'risks'].map((s) => [
-        s,
-        { type: 'array', items: { type: 'string' } },
-      ]),
-    ),
-    required: ['principles', 'technologies', 'decisions', 'similar', 'risks'],
+    properties: Object.fromEntries(SECTIONS.map((s) => [s, { type: 'array', items: { type: 'string' } }])),
+    required: [...SECTIONS],
   })
-  sections: Record<'principles' | 'technologies' | 'decisions' | 'similar' | 'risks', string[]>
+  sections: Record<Section, string[]>
 }
 
 export class CreateSurfaceBodyDto {

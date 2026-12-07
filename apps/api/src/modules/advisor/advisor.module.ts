@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { CurrentStateReader } from './application/current-state.js'
 import { ArtifactsModule } from '../artifacts/index.js'
 import { BaselinesModule } from '../baselines/index.js'
 import { ComplianceModule } from '../compliance/index.js'
@@ -6,6 +7,7 @@ import { DecisionsModule } from '../decisions/index.js'
 import { GateReviewsModule } from '../gate-reviews/index.js'
 import { InboxModule } from '../inbox/index.js'
 import { TaxonomyModule } from '../taxonomy/index.js'
+import { TechIntelModule } from '../tech-intel/index.js'
 import { UsersModule } from '../users/index.js'
 import { AdvisorTools } from './application/advisor-tools.js'
 import { ChatContexts } from './application/chat-context.js'
@@ -22,6 +24,9 @@ import { JudgeGate } from './application/judge-gate.js'
 import { ScopeJudge } from './application/scope-judge.js'
 import { CompliancePrejudgment } from './application/compliance-prejudgment.js'
 import { DraftScoring } from './application/draft-scoring.js'
+import { SampleWriter } from './application/sample-writer.js'
+import { SampleStore } from './infrastructure/sample.store.js'
+import { AdvisorSamplesController } from './presentation/samples.controller.js'
 import { AdvisorJudgmentsController } from './presentation/judgments.controller.js'
 import { DraftCheck } from './application/draft-check.js'
 import { LayoutRunner } from './application/layout-runner.js'
@@ -67,6 +72,7 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
 @Module({
   imports: [
     ArtifactsModule,
+    TechIntelModule,
     BaselinesModule,
     ComplianceModule,
     DecisionsModule,
@@ -80,12 +86,14 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     AdvisorController,
     AdvisorDraftsController,
     AdvisorJudgmentsController,
+    AdvisorSamplesController,
     AttachmentsController,
     ChatController,
     DevStorageController,
   ],
   providers: [
     AdviceStore,
+    CurrentStateReader,
     AiSettingsStore,
     ChatStore,
     DivisionDirectory,
@@ -121,6 +129,8 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     RequestNotifier,
     RequestQueries,
     RequestService,
+    SampleStore,
+    SampleWriter,
     TechnologyReview,
     TransferPolicy,
     ScriptedModel,
@@ -158,6 +168,6 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
       useFactory: (inline: InlineRunner) => (process.env['VERCEL'] ? new VercelRunner() : inline),
     },
   ],
-  exports: [JudgeGate],
+  exports: [JudgeGate, SampleWriter],
 })
 export class AdvisorModule {}
