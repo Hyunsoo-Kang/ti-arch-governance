@@ -1,48 +1,29 @@
-'use client'
-
-import type { Schemas } from '@tig/api-client'
 import { Pencil, Plus } from 'lucide-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { routes } from '@/shared/lib/routes'
 import { Button } from '@/shared/ui/button'
-import { ProjectForm, type ProjectDivisionOption } from './form/project-form'
 
-export function NewProjectButton({ divisions }: { divisions: ProjectDivisionOption[] }) {
+export function NewProjectButton() {
   const t = useTranslations('projects')
-  const [open, setOpen] = useState(false)
   return (
-    <>
-      <Button className="rounded-full" onClick={() => setOpen(true)}>
+    <Button asChild className="rounded-full">
+      <Link href={routes.projects.create()}>
         <Plus aria-hidden strokeWidth={2} className="size-4" />
         {t('new')}
-      </Button>
-      {open ? <ProjectForm open={open} onOpenChange={setOpen} divisions={divisions} /> : null}
-    </>
+      </Link>
+    </Button>
   )
 }
 
-export function EditProjectButton({
-  project,
-  divisions,
-}: {
-  project: Schemas['ProjectDto']
-  divisions: ProjectDivisionOption[]
-}) {
+export function EditProjectButton({ id }: { id: string }) {
   const t = useTranslations('projects')
-  const [open, setOpen] = useState(false)
   return (
-    <>
-      <Button
-        variant="outline"
-        className="shrink-0 rounded-full whitespace-nowrap"
-        onClick={() => setOpen(true)}
-      >
+    <Button asChild variant="outline" className="shrink-0 rounded-full whitespace-nowrap">
+      <Link href={routes.projects.edit(id)}>
         <Pencil aria-hidden className="size-4" />
         {t('edit')}
-      </Button>
-      {open ? (
-        <ProjectForm open={open} onOpenChange={setOpen} divisions={divisions} project={project} />
-      ) : null}
-    </>
+      </Link>
+    </Button>
   )
 }

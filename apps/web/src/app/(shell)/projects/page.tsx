@@ -29,7 +29,7 @@ export default async function ProjectsPage({
         image={HERO.projects}
         title={t('title')}
         lead={t('lead')}
-        action={manageable.length > 0 ? <NewProjectButton divisions={manageable} /> : null}
+        action={manageable.length > 0 ? <NewProjectButton /> : null}
       />
       <div className="flex flex-col px-4 pb-10 sm:px-6 lg:px-8">
         <ProjectList initial={projectFiltersFrom(query)} divisions={all} />

@@ -41,7 +41,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         action={
           canEdit ? (
             <div className="flex flex-wrap gap-2">
-              <EditProjectButton project={project} divisions={manageable} />
+              <EditProjectButton id={project.id} />
               <ProjectStatusButton project={project} />
             </div>
           ) : null
