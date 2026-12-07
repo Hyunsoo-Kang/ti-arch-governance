@@ -33,7 +33,7 @@ function Confidence({ value }: { value: SurfaceClaim['confidence'] }) {
 const isQuestion = (c: SurfaceClaim) => /[?？]\s*$/.test(c.statement)
 
 const cell =
-  'px-3 py-3 align-top md:first:pl-4 max-md:flex max-md:items-start max-md:gap-3 max-md:px-0 max-md:py-1 max-md:before:w-16 max-md:before:shrink-0 max-md:before:text-xs max-md:before:font-bold max-md:before:text-muted max-md:before:content-[attr(data-label)]'
+  'px-3 py-3 align-top @2xl:first:pl-4 @max-2xl:flex @max-2xl:items-start @max-2xl:gap-3 @max-2xl:px-0 @max-2xl:py-1 @max-2xl:before:w-16 @max-2xl:before:shrink-0 @max-2xl:before:text-xs @max-2xl:before:font-bold @max-2xl:before:text-muted @max-2xl:before:content-[attr(data-label)]'
 
 export function RiskTableView({ node }: { node: SurfaceNode }) {
   const t = useTranslations('advisor.surface')
@@ -47,10 +47,10 @@ export function RiskTableView({ node }: { node: SurfaceNode }) {
   const risks = split ? claims.filter((c) => !isQuestion(c)) : claims
   const Sub = `h${Math.min(4, outline.level)}` as 'h3'
   return (
-    <div className="flex flex-col gap-4 py-3">
+    <div className="@container flex flex-col gap-4 py-3">
       {risks.length > 0 ? (
-        <table className="w-full border-separate border-spacing-0 text-sm max-md:block">
-          <thead className="max-md:hidden">
+        <table className="w-full border-separate border-spacing-0 text-sm @max-2xl:block">
+          <thead className="@max-2xl:hidden">
             <tr className="text-left text-xs font-bold text-muted">
               <th scope="col" className="border-b px-3 py-2 pl-4">
                 {ts('risk')}
@@ -63,14 +63,14 @@ export function RiskTableView({ node }: { node: SurfaceNode }) {
               </th>
             </tr>
           </thead>
-          <tbody className="max-md:flex max-md:flex-col max-md:gap-3">
+          <tbody className="@max-2xl:flex @max-2xl:flex-col @max-2xl:gap-3">
             {risks.map((c, i) => (
               <tr
                 key={c.key}
                 id={claimAnchor(c.key)}
                 tabIndex={-1}
                 style={{ '--d': `${Math.min(i, 8) * 50}ms` } as CSSProperties}
-                className="m-rise scroll-mt-24 focus:outline-none md:hover:bg-surface-2/60 [&>td]:border-b max-md:flex max-md:flex-col max-md:rounded-xl max-md:border max-md:p-3 max-md:[&>td]:border-b-0"
+                className="m-rise scroll-mt-24 focus:outline-none @2xl:hover:bg-surface-2/60 [&>td]:border-b @max-2xl:flex @max-2xl:flex-col @max-2xl:rounded-xl @max-2xl:border @max-2xl:p-3 @max-2xl:[&>td]:border-b-0"
               >
                 <td data-label={ts('risk')} className={cell}>
                   <div className="flex min-w-0 flex-col gap-1">

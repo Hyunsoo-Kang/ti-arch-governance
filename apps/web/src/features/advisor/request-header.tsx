@@ -221,7 +221,10 @@ export function RequestHeader({ request, divisions }: { request: AiRequest; divi
       <p className="line-clamp-3 text-lg leading-relaxed font-bold break-keep text-foreground sm:text-xl">
         <MaskedText text={excerpt} />
       </p>
-      <Stepper status={request.status} stage={request.stage} toolCalls={request.progress.toolCalls} />
+      {/* 다 끝난 요청은 진행 단계가 할 말이 없다 — 결과를 한 화면에 더 담는다 */}
+      {request.status === 'completed' ? null : (
+        <Stepper status={request.status} stage={request.stage} toolCalls={request.progress.toolCalls} />
+      )}
     </section>
   )
 }

@@ -4731,8 +4731,9 @@
       "gapsTitle": "먼저 정할 것",
       "draft": "빈칸 → ADR 초안",
       "mapLabel": "관심사 지도",
-      "mapTitle": "관심사 지도 · 가장 높은 근거 등급",
-      "gap": "빈칸"
+      "mapTitle": "관심사 지도",
+      "gap": "빈칸",
+      "mapCount": "{n}개 · 빈칸 {gaps}"
     },
     "assumption": {
       "title": "사전영업 가정 대조",
@@ -4758,7 +4759,9 @@
       "ratio": "관심사 {total}개 중 {known}개에 사내 기록",
       "unknownTitle": "처음인 관심사:",
       "similar": "비슷한 사례 {n}건",
-      "noSimilar": "사내에 비슷한 사례 없음"
+      "noSimilar": "사내에 비슷한 사례 없음",
+      "more": "자세히",
+      "less": "접기"
     },
     "brief": {
       "asked": "물어본 질문 {done}/{total} — 체크는 이 브라우저에만 남습니다",
@@ -4797,6 +4800,13 @@
           "gaps": "정해야 할 것"
         }
       }
+    },
+    "pager": {
+      "label": "결과 목차",
+      "all": "모두 펼치기",
+      "paged": "한 쪽씩 보기",
+      "position": "{n} / {total}",
+      "next": "다음: {title}"
     }
   },
   "projects": {

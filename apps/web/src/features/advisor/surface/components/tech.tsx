@@ -55,9 +55,9 @@ function VerdictChip({ verdict }: { verdict: SurfaceClaim['baselineVerdict'] }) 
 const techName = (c: SurfaceClaim) =>
   c.technology ? [c.technology.name, c.technology.version].filter(Boolean).join(' ') : c.key
 
-/** 판정 칸은 넓은 화면에서 표, 좁은 화면에서 이름표가 붙은 카드(같은 DOM, 읽기 순서 유지) */
+/** 판정 칸은 놓인 자리가 넓으면 표, 좁으면(결과 목차 옆 등) 이름표가 붙은 카드(같은 DOM, 읽기 순서 유지) */
 const cell =
-  'px-3 py-3 align-top md:first:pl-4 max-md:flex max-md:items-start max-md:gap-3 max-md:px-0 max-md:py-1 max-md:before:w-20 max-md:before:shrink-0 max-md:before:text-xs max-md:before:font-bold max-md:before:text-muted max-md:before:content-[attr(data-label)]'
+  'px-3 py-3 align-top @3xl:first:pl-4 @max-3xl:flex @max-3xl:items-start @max-3xl:gap-3 @max-3xl:px-0 @max-3xl:py-1 @max-3xl:before:w-20 @max-3xl:before:shrink-0 @max-3xl:before:text-xs @max-3xl:before:font-bold @max-3xl:before:text-muted @max-3xl:before:content-[attr(data-label)]'
 
 export function TechVerdictTableView({ node }: { node: SurfaceNode }) {
   const ts = useTranslations('advisor.surface.table')
@@ -66,91 +66,93 @@ export function TechVerdictTableView({ node }: { node: SurfaceNode }) {
   const claims = claimsOf(data, node.component.claims)
   if (claims.length === 0) return null
   return (
-    <table className="my-3 w-full border-separate border-spacing-0 text-sm max-md:block">
-      <thead className="max-md:hidden">
-        <tr className="text-left text-xs font-bold text-muted">
-          <th scope="col" className="border-b px-3 py-2 pl-4">
-            {ts('technology')}
-          </th>
-          <th scope="col" className="border-b px-3 py-2">
-            {ts('stance')}
-          </th>
-          <th scope="col" className="border-b px-3 py-2">
-            {ts('verdict')}
-          </th>
-          <th scope="col" className="border-b px-3 py-2">
-            {ts('citations')}
-          </th>
-        </tr>
-      </thead>
-      <tbody className="max-md:flex max-md:flex-col max-md:gap-3">
-        {claims.map((c, i) => {
-          const status = c.baselineVerdict?.status
-          return (
-            <tr
-              key={c.key}
-              id={claimAnchor(c.key)}
-              tabIndex={-1}
-              style={{ '--d': `${Math.min(i, 8) * 50}ms` } as CSSProperties}
-              className={cn(
-                'm-rise scroll-mt-24 transition-colors focus:outline-none md:hover:bg-surface-2/60 [&>td]:border-b',
-                'max-md:flex max-md:flex-col max-md:rounded-xl max-md:border max-md:p-3 max-md:[&>td]:border-b-0',
-                status && BLOCKED.has(status) && 'bg-danger/[0.03] max-md:border-danger/30',
-              )}
-            >
-              <td data-label={ts('technology')} className={cell}>
-                <div className="flex min-w-0 flex-col gap-1">
-                  <span className="flex flex-wrap items-baseline gap-2">
-                    <span className="font-mono text-[11px] font-bold text-muted">{c.key}</span>
-                    <span className="text-[15px] font-black text-foreground">{techName(c)}</span>
-                  </span>
-                  <span className="leading-relaxed text-foreground">{c.statement}</span>
-                  <details className="text-muted">
-                    <summary className="cursor-pointer text-xs font-bold hover:text-foreground">
-                      {ts('more')}
-                    </summary>
-                    <p className="mt-1 text-sm leading-relaxed whitespace-pre-line">{c.rationale}</p>
-                  </details>
-                </div>
-              </td>
-              <td data-label={ts('stance')} className={cell}>
-                {c.stance ? (
-                  <span
-                    className={cn(
-                      'rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap',
-                      STANCE_TONE[c.stance],
-                    )}
-                  >
-                    {tc(`stance.${c.stance}`)}
-                  </span>
-                ) : null}
-              </td>
-              <td data-label={ts('verdict')} className={cell}>
-                <div className="flex flex-col items-start gap-1.5">
-                  <VerdictChip verdict={c.baselineVerdict} />
-                  {c.conflict ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-danger">
-                      <ShieldAlert aria-hidden className="size-3" />
-                      {tc('conflict')}
+    <div className="@container">
+      <table className="my-3 w-full border-separate border-spacing-0 text-sm @max-3xl:block">
+        <thead className="@max-3xl:hidden">
+          <tr className="text-left text-xs font-bold text-muted">
+            <th scope="col" className="border-b px-3 py-2 pl-4">
+              {ts('technology')}
+            </th>
+            <th scope="col" className="border-b px-3 py-2">
+              {ts('stance')}
+            </th>
+            <th scope="col" className="border-b px-3 py-2">
+              {ts('verdict')}
+            </th>
+            <th scope="col" className="border-b px-3 py-2">
+              {ts('citations')}
+            </th>
+          </tr>
+        </thead>
+        <tbody className="@max-3xl:flex @max-3xl:flex-col @max-3xl:gap-3">
+          {claims.map((c, i) => {
+            const status = c.baselineVerdict?.status
+            return (
+              <tr
+                key={c.key}
+                id={claimAnchor(c.key)}
+                tabIndex={-1}
+                style={{ '--d': `${Math.min(i, 8) * 50}ms` } as CSSProperties}
+                className={cn(
+                  'm-rise scroll-mt-24 transition-colors focus:outline-none @3xl:hover:bg-surface-2/60 [&>td]:border-b',
+                  '@max-3xl:flex @max-3xl:flex-col @max-3xl:rounded-xl @max-3xl:border @max-3xl:p-3 @max-3xl:[&>td]:border-b-0',
+                  status && BLOCKED.has(status) && 'bg-danger/[0.03] @max-3xl:border-danger/30',
+                )}
+              >
+                <td data-label={ts('technology')} className={cell}>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <span className="flex flex-wrap items-baseline gap-2">
+                      <span className="font-mono text-[11px] font-bold text-muted">{c.key}</span>
+                      <span className="text-[15px] font-black text-foreground">{techName(c)}</span>
+                    </span>
+                    <span className="leading-relaxed text-foreground">{c.statement}</span>
+                    <details className="text-muted">
+                      <summary className="cursor-pointer text-xs font-bold hover:text-foreground">
+                        {ts('more')}
+                      </summary>
+                      <p className="mt-1 text-sm leading-relaxed whitespace-pre-line">{c.rationale}</p>
+                    </details>
+                  </div>
+                </td>
+                <td data-label={ts('stance')} className={cell}>
+                  {c.stance ? (
+                    <span
+                      className={cn(
+                        'rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap',
+                        STANCE_TONE[c.stance],
+                      )}
+                    >
+                      {tc(`stance.${c.stance}`)}
                     </span>
                   ) : null}
-                </div>
-              </td>
-              <td data-label={ts('citations')} className={cell}>
-                <div className="flex flex-col items-start gap-1.5">
-                  <GroundBadge claim={c} />
-                  <ClaimSupportTag claim={c} />
-                  <CitationChips claim={c} attachmentName={attachmentName} />
-                  {c.grounded && c.citations.length === 0 && c.sourceRefs.length === 0 ? (
-                    <span className="text-xs text-muted">{ts('noCitation')}</span>
-                  ) : null}
-                </div>
-              </td>
-            </tr>
-          )
-        })}
-      </tbody>
-    </table>
+                </td>
+                <td data-label={ts('verdict')} className={cell}>
+                  <div className="flex flex-col items-start gap-1.5">
+                    <VerdictChip verdict={c.baselineVerdict} />
+                    {c.conflict ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-danger">
+                        <ShieldAlert aria-hidden className="size-3" />
+                        {tc('conflict')}
+                      </span>
+                    ) : null}
+                  </div>
+                </td>
+                <td data-label={ts('citations')} className={cell}>
+                  <div className="flex flex-col items-start gap-1.5">
+                    <GroundBadge claim={c} />
+                    <ClaimSupportTag claim={c} />
+                    <CitationChips claim={c} attachmentName={attachmentName} />
+                    {c.grounded && c.citations.length === 0 && c.sourceRefs.length === 0 ? (
+                      <span className="text-xs text-muted">{ts('noCitation')}</span>
+                    ) : null}
+                  </div>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

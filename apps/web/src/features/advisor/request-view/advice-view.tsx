@@ -24,6 +24,7 @@ import { ViewBar } from './view-bar'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { cn } from '@/shared/lib/cn'
 import { STAGE_META } from '../stage-badge'
+import { SectionPager } from '../section-pager'
 
 type AiRequest = Schemas['AiRequestDto']
 
@@ -129,6 +130,7 @@ export function AdviceView({
       gaps={advice.sections.gaps}
       onPick={pick}
       onDraft={can('open_adr_draft') ? (keys) => setAdr({ open: true, keys }) : undefined}
+      map={<ConcernMap concerns={advice.concerns} onPick={pick} defaultOpen />}
     />
   )
   const assumptions = <AssumptionChecks checks={advice.assumptionChecks} basedOn={request.basedOn} />
@@ -182,13 +184,13 @@ export function AdviceView({
         {showSurface ? (
           <article key="surface" className="flex min-w-0 flex-col gap-6">
             {experience}
-            <ConcernMap concerns={advice.concerns} onPick={pick} />
             {noteList}
             {assumptions}
             <SurfaceRenderer
               surface={surface}
               stage={request.stage}
               requestId={request.id}
+              paged
               onAction={onAction}
               attachmentName={attachmentName}
             />
@@ -204,38 +206,43 @@ export function AdviceView({
               </p>
               <p className="text-xl leading-relaxed font-bold text-foreground">{advice.summary}</p>
               {noteList}
-              <div className="pt-2">
-                <ConcernMap concerns={advice.concerns} onPick={pick} />
-              </div>
             </header>
             {assumptions}
             {sections.length === 0 ? <EmptyState compact title={ts('empty')} /> : null}
-            {sections.map((s, index) => {
-              const claims = advice.sections[s]
-              return (
-                <section key={s} aria-labelledby={`section-${s}`} className="flex flex-col">
-                  <h2
-                    id={`section-${s}`}
-                    className="flex items-baseline gap-3 border-b pb-3 text-lg font-black text-brand"
-                  >
-                    <span className={cn('font-mono text-sm', STAGE_META[request.stage].text)}>
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    {t(`sections.${s}`)}
-                    <span className="font-mono text-sm font-bold text-muted tabular-nums">
-                      {claims.length}
-                    </span>
-                  </h2>
-                  <SectionBody
-                    section={s}
-                    claims={claims}
-                    stage={request.stage}
-                    requestId={request.id}
-                    attachmentName={attachmentName}
-                  />
-                </section>
-              )
-            })}
+            <SectionPager
+              tone={STAGE_META[request.stage].text}
+              pages={sections.map((s, index) => {
+                const claims = advice.sections[s]
+                return {
+                  id: s,
+                  title: t(`sections.${s}`),
+                  count: claims.length,
+                  content: (
+                    <section aria-labelledby={`section-${s}`} className="flex flex-col">
+                      <h2
+                        id={`section-${s}`}
+                        className="flex items-baseline gap-3 border-b pb-3 text-lg font-black text-brand"
+                      >
+                        <span className={cn('font-mono text-sm', STAGE_META[request.stage].text)}>
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        {t(`sections.${s}`)}
+                        <span className="font-mono text-sm font-bold text-muted tabular-nums">
+                          {claims.length}
+                        </span>
+                      </h2>
+                      <SectionBody
+                        section={s}
+                        claims={claims}
+                        stage={request.stage}
+                        requestId={request.id}
+                        attachmentName={attachmentName}
+                      />
+                    </section>
+                  ),
+                }
+              })}
+            />
           </article>
         )}
         <aside

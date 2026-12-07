@@ -58,11 +58,19 @@ export function TierTag({ tier, className }: { tier: GroundTier; className?: str
 }
 
 /** 등급 점(범례·관심사 지도) */
-export function TierDot({ tier, className }: { tier: GroundTier; className?: string }) {
+export function TierDot({
+  tier,
+  className,
+  style,
+}: {
+  tier: GroundTier
+  className?: string
+  style?: CSSProperties
+}) {
   return (
     <span
       aria-hidden
-      style={tier === 'general' ? GENERAL_HATCH : undefined}
+      style={{ ...(tier === 'general' ? GENERAL_HATCH : {}), ...style }}
       className={cn('inline-block size-2.5 shrink-0 rounded-full', TIER_META[tier].fill, className)}
     />
   )
