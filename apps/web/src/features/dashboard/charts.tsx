@@ -36,7 +36,6 @@ export function Sparkline({
       <path d={`${line} L${w} ${h} L0 ${h} Z`} className="fill-current opacity-10" />
       <path
         d={line}
-        pathLength={1}
         fill="none"
         stroke="currentColor"
         strokeWidth={1.6}

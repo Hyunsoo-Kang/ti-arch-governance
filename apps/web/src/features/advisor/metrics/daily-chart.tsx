@@ -131,7 +131,6 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
               <path
                 key={d}
                 d={d}
-                pathLength={1}
                 fill="none"
                 stroke="var(--st-waiver)"
                 strokeWidth={2}
