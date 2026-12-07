@@ -24,6 +24,9 @@ import { JudgeGate } from './application/judge-gate.js'
 import { ScopeJudge } from './application/scope-judge.js'
 import { CompliancePrejudgment } from './application/compliance-prejudgment.js'
 import { DraftScoring } from './application/draft-scoring.js'
+import { SampleWriter } from './application/sample-writer.js'
+import { SampleStore } from './infrastructure/sample.store.js'
+import { AdvisorSamplesController } from './presentation/samples.controller.js'
 import { AdvisorJudgmentsController } from './presentation/judgments.controller.js'
 import { DraftCheck } from './application/draft-check.js'
 import { LayoutRunner } from './application/layout-runner.js'
@@ -83,6 +86,7 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     AdvisorController,
     AdvisorDraftsController,
     AdvisorJudgmentsController,
+    AdvisorSamplesController,
     AttachmentsController,
     ChatController,
     DevStorageController,
@@ -125,6 +129,8 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     RequestNotifier,
     RequestQueries,
     RequestService,
+    SampleStore,
+    SampleWriter,
     TechnologyReview,
     TransferPolicy,
     ScriptedModel,
@@ -162,6 +168,6 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
       useFactory: (inline: InlineRunner) => (process.env['VERCEL'] ? new VercelRunner() : inline),
     },
   ],
-  exports: [JudgeGate],
+  exports: [JudgeGate, SampleWriter],
 })
 export class AdvisorModule {}

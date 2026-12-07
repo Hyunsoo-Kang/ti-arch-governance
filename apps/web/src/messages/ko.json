@@ -4035,7 +4035,8 @@
       "usageOf": "하루 {limit}회 중",
       "extraSystems": "추가 시스템(선택)",
       "projectSystems": "프로젝트 시스템",
-      "projectSystemsHint": "프로젝트에 묶인 시스템은 따로 고르지 않아도 서버 구성을 함께 봅니다."
+      "projectSystemsHint": "프로젝트에 묶인 시스템은 따로 고르지 않아도 서버 구성을 함께 봅니다.",
+      "samplePlaceholder": "예) {text}"
     },
     "request": {
       "title": {

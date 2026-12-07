@@ -20,6 +20,8 @@ import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
 import { SystemCombobox, type SystemRef } from '@/shared/ui/system-combobox'
 import type { AdviceStage } from './advice-sections'
+import { pickRandom, seeded } from '@/shared/lib/ai-samples/pick'
+import { useAiSamples, useSampleSeed } from '@/shared/lib/ai-samples/use-ai-samples'
 import { StagePicker } from './stage-picker'
 import { AttachmentPicker, needsConsent, type PickedAttachment } from './attachment-picker'
 import { CURRENT_SYSTEMS_MAX, REQUIREMENT_MAX } from './advisor-constants'
@@ -56,6 +58,16 @@ export function RequestForm({
   const router = useRouter()
   const startProject = presales ? presales.project : initialProject
   const [stage, setStage] = useState<AdviceStage>('rfp')
+  const samples = useAiSamples()
+  const seed = useSampleSeed()
+  // 047: AI가 매일 만든 요구사항 예시에서 하나(단계마다). 비었으면 고정 예시
+  const sample = samples
+    ? pickRandom(
+        stage === 'presales' ? samples.presalesRequirement : samples.rfpRequirement,
+        1,
+        seeded(seed),
+      )[0]
+    : undefined
   const [basedOn, setBasedOn] = useState<PresalesSource | null>(presales)
   const [requirement, setRequirement] = useState('')
   const [division, setDivision] = useState<Schemas['DivisionCode'] | typeof AUTO>(
@@ -162,7 +174,7 @@ export function RequestForm({
               value={requirement}
               maxLength={REQUIREMENT_MAX}
               onChange={(event) => setRequirement(event.target.value)}
-              placeholder={t(`copy.${stage}.placeholder`)}
+              placeholder={sample ? t('samplePlaceholder', { text: sample }) : t(`copy.${stage}.placeholder`)}
               className="block w-full resize-y rounded-t-lg bg-transparent px-4 py-3 text-sm leading-7 focus:outline-none"
             />
             <div className="flex items-center justify-end border-t border-dashed px-3 py-2">

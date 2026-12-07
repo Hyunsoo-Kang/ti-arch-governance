@@ -306,6 +306,25 @@ function badLayout(input: AgentRunInput): Script {
   return { steps: [{ tool: 'submit_layout', input: { components } }] }
 }
 
+/** 예시 문장(047): 칸마다 두어 개 */
+const samples = (): Script => ({
+  steps: [
+    {
+      tool: 'submit_samples',
+      input: {
+        chatGeneral: ['각본: 금융 부문에서 PostgreSQL 15 써도 돼?', '각본: Java 8 서버는 언제까지 써도 돼?'],
+        chatArtifact: ['각본: 이 결정과 충돌하는 기준선이 있어?'],
+        chatProject: ['각본: 이 프로젝트에서 먼저 정할 기술은?'],
+        chatSystem: ['각본: 이 시스템에서 지원이 끝난 구성 요소는?'],
+        chatAdvice: ['각본: 질문 2번은 고객에게 어떻게 물어?'],
+        chatPlaceholder: ['각본: 예: Redis 7 써도 돼?'],
+        presalesRequirement: ['각본: A 보험사 미팅. 상담 이력으로 AI 요약을 하고 싶어 함.'],
+        rfpRequirement: ['각본: B 은행 RFP 발췌. 계정계 연계 배치 재구축, 가용성 99.9%.'],
+      },
+    },
+  ],
+})
+
 const byPhase = (input: AgentRunInput): Script =>
   input.submitTool === 'propose_scope'
     ? scoping()
@@ -313,7 +332,9 @@ const byPhase = (input: AgentRunInput): Script =>
       ? draftCheck()
       : input.submitTool === 'submit_layout'
         ? layout(input)
-        : research(input)
+        : input.submitTool === 'submit_samples'
+          ? samples()
+          : research(input)
 
 export const SCENARIOS: Record<string, (input: AgentRunInput) => Script> = {
   default: byPhase,

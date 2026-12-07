@@ -1,7 +1,9 @@
 'use client'
 
 import { ArrowLeft, ArrowUp, History, Plus, Sparkles, Square, X } from 'lucide-react'
-import { type RefObject, useRef, useState } from 'react'
+import { type RefObject, useMemo, useRef, useState } from 'react'
+import { chatExamples, pickRandom, seeded } from '@/shared/lib/ai-samples/pick'
+import { useAiSamples, useSampleSeed } from '@/shared/lib/ai-samples/use-ai-samples'
 import { ApiError } from '@/shared/lib/api/problem'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
@@ -15,6 +17,9 @@ import { useFollowBottom } from './use-follow-bottom'
 import type { ChatStream, ContextChip } from './use-chat-stream'
 
 /** 채팅 창(FR-002): 넓은 화면은 오른쪽에 겹치는 창, 좁은 화면은 전체 시트 */
+/** 빈 채팅에 보이는 예시 질문 수 */
+const EXAMPLE_COUNT = 3
+
 export function ChatPanel({
   chat,
   chips,
@@ -39,6 +44,19 @@ export function ChatPanel({
   const problem = useProblemMessage()
   const invalidateConversations = useInvalidateConversations()
   const [view, setView] = useState<'chat' | 'list'>('chat')
+  const samples = useAiSamples()
+  const seed = useSampleSeed()
+  const contextKind = chips[0]?.kind
+  // 047: AI가 매일 만든 예시에서 열 때마다 골라 쓴다. 비었으면 고정 예시
+  const { examples, placeholder } = useMemo(() => {
+    const random = seeded(seed)
+    const picked = samples ? chatExamples(samples, contextKind, EXAMPLE_COUNT, random) : []
+    return {
+      examples: picked.length > 0 ? picked : (t.raw('panel.examples') as string[]),
+      placeholder:
+        (samples ? pickRandom(samples.chatPlaceholder, 1, random)[0] : undefined) ?? t('panel.placeholder'),
+    }
+  }, [samples, seed, contextKind, t])
   const [question, setQuestion] = useState('')
   const [error, setError] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -156,7 +174,7 @@ export function ChatPanel({
                     <p className="text-xs leading-relaxed text-muted">{t('panel.emptyLead')}</p>
                   </div>
                   <ul className="flex flex-col gap-2">
-                    {(t.raw('panel.examples') as string[]).map((example, i) => (
+                    {examples.map((example, i) => (
                       <li key={example} className="m-rise" style={{ ['--d' as string]: `${i * 60}ms` }}>
                         <button
                           type="button"
@@ -200,7 +218,7 @@ export function ChatPanel({
                 rows={1}
                 maxLength={QUESTION_MAX}
                 value={question}
-                placeholder={t('panel.placeholder')}
+                placeholder={placeholder}
                 onChange={(event) => setQuestion(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {

@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
+import { SampleWriter } from '../../advisor/index.js'
 import { SunsetCheck } from '../../baselines/index.js'
 import { ComplianceDeadlines } from '../../compliance/index.js'
 import { AdrImportCleanup } from '../../decisions/index.js'
@@ -26,6 +27,7 @@ export class DailyBatch {
     @Inject(FindingDeadlines) private readonly findings: FindingDeadlines,
     @Inject(ComplianceDeadlines) private readonly compliance: ComplianceDeadlines,
     @Inject(TechIntelSync) private readonly techIntel: TechIntelSync,
+    @Inject(SampleWriter) private readonly samples: SampleWriter,
   ) {}
 
   async run(now = new Date()): Promise<DailyBatchResult> {
@@ -35,6 +37,7 @@ export class DailyBatch {
       ['finding-deadlines', () => this.findings.run(now)],
       ['compliance-deadlines', () => this.compliance.run(now)],
       ['tech-intel', () => this.techIntel.run(now)],
+      ['ai-samples', () => this.samples.refresh(now)],
     ]
     const jobs: Record<string, JobOutcome> = {}
     for (const [name, step] of steps) {

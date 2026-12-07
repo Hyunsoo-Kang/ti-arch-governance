@@ -442,6 +442,24 @@ describe('모든 화면의 AI 채팅 (008)', () => {
     })
   })
 
+  describe('047 AI 예시 문장', () => {
+    it('처음엔 비어 있고 뒤에서 한 번 만들어 둔 뒤 같은 묶음을 준다. 로그인 필요', async () => {
+      await ownerDb().aiSamplePool.deleteMany()
+      await t.http().get('/api/v1/advisor/samples').expect(401)
+      const first = (await call('get', '/advisor/samples', finTA).expect(200)).body as Record<string, unknown>
+      expect(first).toMatchObject({ chatGeneral: [], generatedAt: null })
+      await runner.settle()
+      const next = (await call('get', '/advisor/samples', sales).expect(200)).body as {
+        chatGeneral: string[]
+        rfpRequirement: string[]
+        generatedAt: string | null
+      }
+      expect(next.chatGeneral.length).toBeGreaterThan(0)
+      expect(next.rfpRequirement.length).toBeGreaterThan(0)
+      expect(next.generatedAt).not.toBeNull()
+    })
+  })
+
   describe('US4 대화 이어 보기', () => {
     it('8번째 질문에는 최근 6개와 앞선 요약이 들어가고, 목록·보관·다시 열기', async () => {
       const user = await createUser({

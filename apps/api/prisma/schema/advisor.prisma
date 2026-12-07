@@ -406,3 +406,14 @@ model AiRequestSystem {
   @@index([systemId], map: "ai_request_system_system_idx")
   @@map("ai_request_system")
 }
+
+/// 047 AI가 만든 예시 문장 묶음(한 행). 하루 한 번 새로 만들고, 화면은 볼 때마다 여기서 무작위로 고른다
+model AiSamplePool {
+  id          Int         @id @default(1)
+  samples     Json        @default("{}")
+  provider    AiProvider?
+  model       String?     @db.VarChar(80)
+  generatedAt DateTime?   @map("generated_at") @db.Timestamptz
+
+  @@map("ai_sample_pool")
+}
