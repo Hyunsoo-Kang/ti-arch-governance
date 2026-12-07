@@ -19,6 +19,7 @@ import {
 } from '@/shared/ui/category-picker'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
 import { QueryError } from '@/shared/ui/query-error'
+import { LISTBOX_STYLE } from '@/shared/ui/motion/spring-dropdown'
 
 interface TechnologyPick {
   id: string
@@ -130,7 +131,8 @@ export function TechnologyCombobox({
           id={`${id}-list`}
           role="listbox"
           onPointerDown={(event) => event.preventDefault()}
-          className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-xl border bg-background p-1 shadow-card"
+          style={LISTBOX_STYLE}
+          className="absolute inset-x-0 top-full z-30 mt-1 overflow-y-auto overscroll-contain rounded-xl border bg-background p-1 shadow-card"
         >
           {items.map((tech) => (
             <li key={tech.id} role="option" aria-selected={tech.id === value?.id}>

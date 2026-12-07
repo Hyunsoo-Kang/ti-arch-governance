@@ -22,6 +22,10 @@ interface DropdownOption<V extends string> {
 }
 
 const ROWS = { md: 48, sm: 36 } as const
+/** 선택 목록에 한 번에 보이는 줄 수. 넘치면 스크롤 — 모든 선택 칸이 같은 높이로 열리게 */
+export const VISIBLE_ROWS = 5
+/** 검색 칸 아래 목록(시스템·기술·태그 등)도 같은 줄 수만 보이게. 한 줄은 py-2 + text-sm(36px), 위아래 여백 8px */
+export const LISTBOX_STYLE = { maxHeight: VISIBLE_ROWS * 36 + 8 } as const
 const PAD = 6
 const MIN_HIGHLIGHT = 16
 
@@ -36,7 +40,7 @@ export function SpringDropdown<V extends string>({
   onBlur,
   disabled = false,
   size = 'md',
-  maxRows,
+  maxRows = VISIBLE_ROWS,
   hideLabel = false,
 }: {
   label: string
@@ -49,7 +53,7 @@ export function SpringDropdown<V extends string>({
   onBlur?: () => void
   disabled?: boolean
   size?: 'md' | 'sm'
-  /** 이보다 많으면 메뉴 높이를 이만큼으로 두고 스크롤한다(사람 목록처럼 긴 선택지) */
+  /** 이보다 많으면 메뉴 높이를 이만큼으로 두고 스크롤한다. 기본 VISIBLE_ROWS */
   maxRows?: number
   /** 작은 크기(sm)에서 단추 안 라벨을 숨기고 화면 읽기에만 남긴다(표 안처럼 열 제목이 라벨을 대신할 때) */
   hideLabel?: boolean
@@ -70,7 +74,7 @@ export function SpringDropdown<V extends string>({
 
   const optionCount = options.length
   const fullHeight = PAD * 2 + ROW * optionCount
-  const limited = maxRows !== undefined && optionCount > maxRows
+  const limited = optionCount > maxRows
   const menuHeight = limited ? PAD * 2 + ROW * maxRows : fullHeight
   const selectedIndex = options.findIndex((o) => o.value === value)
   const selected = options[selectedIndex]

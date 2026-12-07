@@ -212,7 +212,6 @@ export function ActionFormDialog({
             <SpringDropdown
               label={t('assignee')}
               placeholder={options.isPending ? '…' : t('pickAssignee')}
-              maxRows={6}
               disabled={options.isPending}
               value={draft.assigneeId || undefined}
               error={fieldErrors['assigneeId']}

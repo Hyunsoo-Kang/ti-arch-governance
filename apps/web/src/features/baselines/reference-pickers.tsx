@@ -6,7 +6,7 @@ import { Search, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
+import { LISTBOX_STYLE, SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { QueryError } from '@/shared/ui/query-error'
 import { baselineQueries } from './queries'
@@ -97,7 +97,8 @@ export function GroundsPicker({
           ) : focused && options.length > 0 ? (
             <ul
               onPointerDown={(event) => event.preventDefault()}
-              className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-xl border bg-background p-1 shadow-card"
+              style={LISTBOX_STYLE}
+              className="absolute inset-x-0 top-full z-20 mt-1 overflow-y-auto overscroll-contain rounded-xl border bg-background p-1 shadow-card"
             >
               {options.map((c) => (
                 <li key={c.citation}>

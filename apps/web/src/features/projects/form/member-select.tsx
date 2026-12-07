@@ -39,7 +39,6 @@ export function MemberSelect({
         placeholder={division ? t('memberPlaceholder') : t('divisionFirst')}
         disabled={division === undefined}
         value={value?.id ?? NONE}
-        maxRows={6}
         options={[{ value: NONE, label: t('memberNone') }, ...options]}
         onChange={(id) => {
           if (id === NONE) {

@@ -214,7 +214,6 @@ export function FindingFormDialog({
             <SpringDropdown
               label={t('assignee')}
               placeholder={assignees.isPending ? '…' : t('pickAssignee')}
-              maxRows={6}
               disabled={assignees.isPending}
               value={draft.assigneeId || undefined}
               error={fieldErrors['assigneeId']}

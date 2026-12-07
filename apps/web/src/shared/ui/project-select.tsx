@@ -44,7 +44,6 @@ export function ProjectSelect({
         value={value ?? NONE}
         disabled={disabled}
         size={size}
-        maxRows={6}
         options={[
           { value: NONE, label: t('none') },
           ...options.map((o) => ({

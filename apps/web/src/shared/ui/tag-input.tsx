@@ -7,6 +7,7 @@ import { useEffect, useId, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from './motion/springy-input'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
+import { LISTBOX_STYLE } from '@/shared/ui/motion/spring-dropdown'
 
 const DEBOUNCE_MS = 150
 const MAX_TAGS = 30
@@ -113,7 +114,8 @@ export function TagInput({
             id={listId}
             role="listbox"
             aria-label={t('suggestions')}
-            className="m-menu-in absolute inset-x-0 top-11 z-20 grid gap-0.5 rounded-2xl border bg-background p-1.5 shadow-card"
+            style={LISTBOX_STYLE}
+            className="m-menu-in absolute inset-x-0 top-11 z-20 grid gap-0.5 overflow-y-auto overscroll-contain rounded-2xl border bg-background p-1.5 shadow-card"
           >
             {options.map((option, i) => (
               <li

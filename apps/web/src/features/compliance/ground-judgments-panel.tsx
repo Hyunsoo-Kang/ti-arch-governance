@@ -44,7 +44,6 @@ export function GroundJudgmentsPanel({
       {items.length > 0 ? (
         <SpringDropdown
           size="sm"
-          maxRows={8}
           label={t('item')}
           placeholder={t('allItems')}
           value={itemNo === null ? 'all' : String(itemNo)}

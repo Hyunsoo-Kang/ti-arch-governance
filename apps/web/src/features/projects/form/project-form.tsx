@@ -5,7 +5,7 @@ import { CalendarClock, FolderKanban, Network, Users } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { type ReactNode, type SyntheticEvent, useState } from 'react'
+import { type SyntheticEvent, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
 import { useSubmit } from '@/shared/lib/use-submit'
@@ -13,6 +13,7 @@ import { Button } from '@/shared/ui/button'
 import { DateRangePicker } from '@/shared/ui/date-picker/date-picker'
 import { formatDay } from '@/shared/ui/date-picker/day'
 import { Alert, Field, Input } from '@/shared/ui/field'
+import { FormPage, FormPreview, FormSection } from '@/shared/ui/form-page'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { SystemCombobox } from '@/shared/ui/system-combobox'
@@ -24,41 +25,6 @@ import { MemberSelect } from './member-select'
 import { draftErrors, draftFields, draftFrom, type ProjectDraft } from './project-draft'
 
 export type ProjectDivisionOption = { code: Schemas['DivisionCode']; name: string }
-
-/** 입력 묶음 하나(기본 정보·담당·일정·시스템) */
-function Section({
-  id,
-  icon,
-  title,
-  hint,
-  children,
-}: {
-  id: string
-  icon: ReactNode
-  title: string
-  hint?: string
-  children: ReactNode
-}) {
-  return (
-    <section aria-labelledby={id} className="rounded-2xl border bg-surface p-5 sm:p-6">
-      <header className="mb-5 flex items-start gap-3">
-        <span
-          aria-hidden
-          className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-brand"
-        >
-          {icon}
-        </span>
-        <div className="min-w-0 pt-0.5">
-          <h2 id={id} className="text-base font-black text-brand">
-            {title}
-          </h2>
-          {hint ? <p className="mt-0.5 text-xs leading-relaxed text-muted">{hint}</p> : null}
-        </div>
-      </header>
-      <div className="flex flex-col gap-5">{children}</div>
-    </section>
-  )
-}
 
 /** 프로젝트 등록·고치기 화면(007 FR-030, 038). 부문은 등록할 때만 고른다 */
 export function ProjectForm({
@@ -118,155 +84,12 @@ export function ProjectForm({
   )
 
   return (
-    <form
-      noValidate
+    <FormPage
       onSubmit={(event) => void submit(event)}
-      className="grid w-full items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"
-    >
-      <div className="flex min-w-0 flex-col gap-5">
-        <Section id="project-basics" icon={<FolderKanban className="size-4" />} title={t('basics')}>
-          {editing ? (
-            <div className="grid gap-1.5">
-              <span className="text-sm font-bold text-foreground">{t('division')}</span>
-              <p className="text-sm text-muted">
-                {divisionName} · {t('divisionFixed')}
-              </p>
-            </div>
-          ) : (
-            <SpringDropdown
-              label={t('division')}
-              placeholder={t('divisionPlaceholder')}
-              value={draft.division}
-              error={shown.division && t(shown.division)}
-              options={divisions.map((d) => ({ value: d.code, label: d.name }))}
-              onChange={(division) => set({ division, lead: null, pm: null })}
-            />
-          )}
-          <div className="grid items-start gap-5 sm:grid-cols-[11rem_minmax(0,1fr)]">
-            <Field label={t('code')} error={shown.code && t(shown.code)} hint={t('codeHint')}>
-              {(props) => (
-                <Input
-                  {...props}
-                  autoFocus={!editing}
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  maxLength={MAX_LENGTH.code}
-                  value={draft.code}
-                  onChange={(event) => set({ code: event.target.value.toUpperCase() })}
-                  className="font-mono uppercase"
-                />
-              )}
-            </Field>
-            <Field label={t('name')} error={shown.name && t(shown.name)}>
-              {(props) => (
-                <Input
-                  {...props}
-                  maxLength={MAX_LENGTH.name}
-                  value={draft.name}
-                  onChange={(event) => set({ name: event.target.value })}
-                />
-              )}
-            </Field>
-          </div>
-          <SpringDropdown
-            label={t('phase')}
-            placeholder={t('phase')}
-            value={draft.phase}
-            maxRows={PROJECT_PHASES.length}
-            options={PROJECT_PHASES.map((p, i) => ({
-              value: p,
-              label: tp(p),
-              adornment: (
-                <span className="ml-auto font-mono text-[11px] text-muted">
-                  {i + 1}/{PROJECT_PHASES.length}
-                </span>
-              ),
-            }))}
-            onChange={(phase) => set({ phase })}
-          />
-          <label className="flex flex-col gap-1.5 text-sm font-bold">
-            {t('description')}
-            <textarea
-              rows={4}
-              maxLength={MAX_LENGTH.description}
-              value={draft.description}
-              onChange={(event) => set({ description: event.target.value })}
-              className="w-full resize-y rounded-lg border bg-background px-4 py-3 text-[15px] leading-6 font-normal transition-colors hover:border-muted focus:border-primary focus:ring-3 focus:ring-primary/15 focus:outline-none"
-            />
-            <span className="self-end font-mono text-[11px] font-normal text-muted tabular-nums">
-              {draft.description.length}/{MAX_LENGTH.description}
-            </span>
-          </label>
-        </Section>
-
-        <Section
-          id="project-people"
-          icon={<Users className="size-4" />}
-          title={t('people')}
-          hint={t('peopleHint')}
-        >
-          <div className="grid gap-5 sm:grid-cols-2">
-            <MemberSelect
-              label={t('lead')}
-              role="lead"
-              division={draft.division}
-              value={draft.lead}
-              onChange={(lead) => set({ lead })}
-            />
-            <MemberSelect
-              label={t('pm')}
-              role="pm"
-              division={draft.division}
-              value={draft.pm}
-              onChange={(pm) => set({ pm })}
-            />
-          </div>
-        </Section>
-
-        <Section id="project-schedule" icon={<CalendarClock className="size-4" />} title={t('schedule')}>
-          <Field label={t('period')} error={shown.endsOn && t(shown.endsOn)} hint={t('periodHint')}>
-            {(props) => (
-              <DateRangePicker
-                {...props}
-                value={{ start: draft.startsOn, end: draft.endsOn }}
-                onChange={({ start, end }) => set({ startsOn: start, endsOn: end })}
-              />
-            )}
-          </Field>
-          <GatePlanFields
-            plan={draft.plan}
-            startsOn={draft.startsOn}
-            onChange={(gateId, dueOn) => setDraft((d) => ({ ...d, plan: { ...d.plan, [gateId]: dueOn } }))}
-          />
-        </Section>
-
-        <Section
-          id="project-systems"
-          icon={<Network className="size-4" />}
-          title={t('systems')}
-          hint={t('systemsHint')}
-        >
-          <SystemCombobox
-            value={draft.systems}
-            onChange={(systems) => set({ systems })}
-            divisions={divisions}
-            max={MAX_SYSTEMS}
-          />
-        </Section>
-
-        {submission.error ? <Alert tone="error">{submission.error}</Alert> : null}
-
-        {/* 좁은 화면: 저장 단추를 아래에 붙여 둔다. 오른쪽은 AI 메뉴 단추(떠 있는 원) 자리로 비운다 */}
-        <div className="sticky bottom-0 z-20 -mx-4 flex gap-2 border-t bg-surface/95 px-4 py-3 pr-20 backdrop-blur sm:-mx-6 sm:pl-6 lg:hidden">
-          {actions}
-        </div>
-      </div>
-
-      <aside className="hidden flex-col gap-4 lg:sticky lg:top-20 lg:flex">
-        <section aria-labelledby="project-summary" className="rounded-2xl border bg-surface p-5">
-          <h2 id="project-summary" className="text-sm font-black text-brand">
-            {t('summary')}
-          </h2>
+      actions={actions}
+      footer={submission.error ? <Alert tone="error">{submission.error}</Alert> : null}
+      aside={
+        <FormPreview id="project-summary" title={t('summary')}>
           <p className="mt-3 font-mono text-xs font-bold text-muted">
             {divisionName ?? t('divisionPlaceholder')} / {draft.code || 'CODE'}
           </p>
@@ -302,9 +125,137 @@ export function ProjectForm({
             <dt className="text-muted">{t('systems')}</dt>
             <dd className="font-bold">{t('systemCount', { n: draft.systems.length })}</dd>
           </dl>
-        </section>
-        <div className="flex items-center justify-end gap-2">{actions}</div>
-      </aside>
-    </form>
+        </FormPreview>
+      }
+    >
+      <FormSection id="project-basics" icon={<FolderKanban className="size-4" />} title={t('basics')}>
+        {editing ? (
+          <div className="grid gap-1.5">
+            <span className="text-sm font-bold text-foreground">{t('division')}</span>
+            <p className="text-sm text-muted">
+              {divisionName} · {t('divisionFixed')}
+            </p>
+          </div>
+        ) : (
+          <SpringDropdown
+            label={t('division')}
+            placeholder={t('divisionPlaceholder')}
+            value={draft.division}
+            error={shown.division && t(shown.division)}
+            options={divisions.map((d) => ({ value: d.code, label: d.name }))}
+            onChange={(division) => set({ division, lead: null, pm: null })}
+          />
+        )}
+        <div className="grid items-start gap-5 sm:grid-cols-[11rem_minmax(0,1fr)]">
+          <Field label={t('code')} error={shown.code && t(shown.code)} hint={t('codeHint')}>
+            {(props) => (
+              <Input
+                {...props}
+                autoFocus={!editing}
+                autoCapitalize="characters"
+                autoComplete="off"
+                maxLength={MAX_LENGTH.code}
+                value={draft.code}
+                onChange={(event) => set({ code: event.target.value.toUpperCase() })}
+                className="font-mono uppercase"
+              />
+            )}
+          </Field>
+          <Field label={t('name')} error={shown.name && t(shown.name)}>
+            {(props) => (
+              <Input
+                {...props}
+                maxLength={MAX_LENGTH.name}
+                value={draft.name}
+                onChange={(event) => set({ name: event.target.value })}
+              />
+            )}
+          </Field>
+        </div>
+        <SpringDropdown
+          label={t('phase')}
+          placeholder={t('phase')}
+          value={draft.phase}
+          options={PROJECT_PHASES.map((p, i) => ({
+            value: p,
+            label: tp(p),
+            adornment: (
+              <span className="ml-auto font-mono text-[11px] text-muted">
+                {i + 1}/{PROJECT_PHASES.length}
+              </span>
+            ),
+          }))}
+          onChange={(phase) => set({ phase })}
+        />
+        <label className="flex flex-col gap-1.5 text-sm font-bold">
+          {t('description')}
+          <textarea
+            rows={4}
+            maxLength={MAX_LENGTH.description}
+            value={draft.description}
+            onChange={(event) => set({ description: event.target.value })}
+            className="w-full resize-y rounded-lg border bg-background px-4 py-3 text-[15px] leading-6 font-normal transition-colors hover:border-muted focus:border-primary focus:ring-3 focus:ring-primary/15 focus:outline-none"
+          />
+          <span className="self-end font-mono text-[11px] font-normal text-muted tabular-nums">
+            {draft.description.length}/{MAX_LENGTH.description}
+          </span>
+        </label>
+      </FormSection>
+
+      <FormSection
+        id="project-people"
+        icon={<Users className="size-4" />}
+        title={t('people')}
+        hint={t('peopleHint')}
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
+          <MemberSelect
+            label={t('lead')}
+            role="lead"
+            division={draft.division}
+            value={draft.lead}
+            onChange={(lead) => set({ lead })}
+          />
+          <MemberSelect
+            label={t('pm')}
+            role="pm"
+            division={draft.division}
+            value={draft.pm}
+            onChange={(pm) => set({ pm })}
+          />
+        </div>
+      </FormSection>
+
+      <FormSection id="project-schedule" icon={<CalendarClock className="size-4" />} title={t('schedule')}>
+        <Field label={t('period')} error={shown.endsOn && t(shown.endsOn)} hint={t('periodHint')}>
+          {(props) => (
+            <DateRangePicker
+              {...props}
+              value={{ start: draft.startsOn, end: draft.endsOn }}
+              onChange={({ start, end }) => set({ startsOn: start, endsOn: end })}
+            />
+          )}
+        </Field>
+        <GatePlanFields
+          plan={draft.plan}
+          startsOn={draft.startsOn}
+          onChange={(gateId, dueOn) => setDraft((d) => ({ ...d, plan: { ...d.plan, [gateId]: dueOn } }))}
+        />
+      </FormSection>
+
+      <FormSection
+        id="project-systems"
+        icon={<Network className="size-4" />}
+        title={t('systems')}
+        hint={t('systemsHint')}
+      >
+        <SystemCombobox
+          value={draft.systems}
+          onChange={(systems) => set({ systems })}
+          divisions={divisions}
+          max={MAX_SYSTEMS}
+        />
+      </FormSection>
+    </FormPage>
   )
 }

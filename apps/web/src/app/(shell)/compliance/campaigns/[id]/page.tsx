@@ -30,13 +30,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
         lead={`${divisionNames} · ${t('dueOn', { date: campaign.dueOn.slice(0, 10) })}`}
       />
       <div className="px-4 pb-12 sm:px-6 lg:px-8">
-        <CampaignDetail
-          initial={campaign}
-          divisions={options.divisions}
-          manageable={options.manageable}
-          templates={options.templates}
-          isAdmin={options.isAdmin}
-        />
+        <CampaignDetail initial={campaign} divisions={options.divisions} isAdmin={options.isAdmin} />
       </div>
     </main>
   )

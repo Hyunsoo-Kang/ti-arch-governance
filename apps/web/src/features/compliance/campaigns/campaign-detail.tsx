@@ -17,11 +17,10 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { QueryError } from '@/shared/ui/query-error'
-import { CampaignForm } from './campaign-form'
 import { CampaignTargets } from './targets/campaign-targets'
 import { liveCounts, STAGE_TONE } from './campaign-filters'
 import { CampaignStatusBadge, DueLabel, ProgressStrip } from './campaign-parts'
-import type { DivisionOption, TemplateOption } from './template-options'
+import type { DivisionOption } from './template-options'
 import { complianceKeys, complianceQueries } from '../queries'
 import { routes } from '@/shared/lib/routes'
 import { EmptyState } from '@/shared/ui/empty-state'
@@ -31,14 +30,10 @@ type Campaign = Schemas['CampaignDto']
 export function CampaignDetail({
   initial,
   divisions,
-  manageable,
-  templates,
   isAdmin,
 }: {
   initial: Campaign
   divisions: DivisionOption[]
-  manageable: DivisionOption[]
-  templates: TemplateOption[]
   isAdmin: boolean
 }) {
   const t = useTranslations('compliance.campaigns.detail')
@@ -48,7 +43,6 @@ export function CampaignDetail({
   const queryClient = useQueryClient()
   const query = useQuery({ ...complianceQueries.campaign(initial.id), initialData: initial })
   const campaign = query.data
-  const [editing, setEditing] = useState(false)
   const divisionName = (code: string) => divisions.find((d) => d.code === code)?.name ?? code
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: complianceKeys.campaign(initial.id) })
@@ -59,19 +53,6 @@ export function CampaignDetail({
     ? tc('templateVersion', { name: campaign.template.name, n: campaign.template.versionNo })
     : campaign.template.name
   const { counts, total } = liveCounts(campaign.progress)
-  // 이미 고른 평가표가 사용 중지됐으면 고치기 선택지에 끼워 둔다
-  const templateChoices = templates.some((tpl) => tpl.id === campaign.template.id)
-    ? templates
-    : [
-        {
-          id: campaign.template.id,
-          name: campaign.template.name,
-          versionNo: campaign.template.versionNo ?? 0,
-          items: 0,
-          stages: 0,
-        },
-        ...templates,
-      ]
 
   const meta = [
     { key: 'template', icon: ClipboardList, value: templateLabel },
@@ -102,14 +83,11 @@ export function CampaignDetail({
         <div className="flex flex-wrap items-center gap-2">
           <CampaignStatusBadge status={campaign.status} className="h-8 px-3 text-[13px]" />
           {campaign.canManage && campaign.status !== 'closed' ? (
-            <Button
-              variant="outline"
-              size="toolbar"
-              className="rounded-full"
-              onClick={() => setEditing(true)}
-            >
-              <Pencil aria-hidden className="size-4" />
-              {t('edit')}
+            <Button asChild variant="outline" size="toolbar" className="rounded-full">
+              <Link href={routes.compliance.editCampaign(campaign.id)}>
+                <Pencil aria-hidden className="size-4" />
+                {t('edit')}
+              </Link>
             </Button>
           ) : null}
           {isAdmin && campaign.status === 'open' ? (
@@ -191,20 +169,6 @@ export function CampaignDetail({
         divisionName={divisionName}
         onChanged={refresh}
       />
-
-      {editing ? (
-        <CampaignForm
-          open={editing}
-          onOpenChange={setEditing}
-          campaign={campaign}
-          templates={templateChoices}
-          divisions={manageable}
-          onSaved={(saved) => {
-            queryClient.setQueryData(complianceQueries.campaign(initial.id).queryKey, saved)
-            refresh()
-          }}
-        />
-      ) : null}
     </div>
   )
 }
