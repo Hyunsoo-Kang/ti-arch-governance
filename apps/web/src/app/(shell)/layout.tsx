@@ -2,6 +2,7 @@ import { cookies } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { type ReactNode, Suspense } from 'react'
 import { ChatDock } from '@/features/chat/chat-dock'
+import { PageTransition } from '@/shared/ui/motion/page-transition'
 import { RouteProgress } from '@/shared/ui/route-progress'
 import { fitsFromCookies } from '@/shared/ui/fit-cookie'
 import { FitRowsProvider } from '@/shared/ui/use-fit-rows'
@@ -41,7 +42,9 @@ export default async function ShellLayout({ children }: { children: ReactNode })
             groups={groups}
             themeCookie={theme && THEMES.has(theme) ? (theme as Theme) : null}
           />
-          <FitRowsProvider value={fitsFromCookies(jar.getAll())}>{children}</FitRowsProvider>
+          <FitRowsProvider value={fitsFromCookies(jar.getAll())}>
+            <PageTransition>{children}</PageTransition>
+          </FitRowsProvider>
         </div>
       </div>
       {ai ? (

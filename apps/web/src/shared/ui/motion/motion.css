@@ -744,3 +744,27 @@
     animation: none;
   }
 }
+
+/* 화면 이동(PageTransition). 투명도 대신 가림막으로 드러낸다 — fade-up과 같은 이유(대비 검사).
+   끝나면 transform·clip-path가 남지 않아(backwards) 안쪽 fixed·sticky·펼침 목록이 영향을 받지 않는다 */
+@keyframes page-in {
+  from {
+    clip-path: inset(0 0 calc(100% - 2px) 0);
+    transform: translateY(14px);
+  }
+  60% {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: none;
+  }
+}
+.m-page-in {
+  animation: page-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-page-in {
+    animation: none;
+  }
+}
