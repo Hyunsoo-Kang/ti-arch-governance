@@ -1,4 +1,4 @@
-import { type INestApplication, ValidationPipe } from '@nestjs/common'
+import { type INestApplication, RequestMethod, ValidationPipe } from '@nestjs/common'
 import { apiReference } from '@scalar/nestjs-api-reference'
 import cookieParser from 'cookie-parser'
 import type { NextFunction, Request, Response } from 'express'
@@ -10,7 +10,8 @@ import { VALIDATION_OPTIONS } from './shared/http/valid-body.js'
 import { ProblemFilter } from './shared/problem/problem.filter.js'
 
 export function configureApp(app: INestApplication): void {
-  app.setGlobalPrefix(API_PREFIX)
+  // 루트(/)만 접두사 밖 — 배포 주소 자체를 열면 서비스 안내가 보이게(HealthController.root)
+  app.setGlobalPrefix(API_PREFIX, { exclude: [{ path: '/', method: RequestMethod.GET }] })
   app.use(cookieParser())
   app.useGlobalPipes(new ValidationPipe(VALIDATION_OPTIONS))
   app.useGlobalFilters(new ProblemFilter())

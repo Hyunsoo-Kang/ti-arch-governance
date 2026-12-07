@@ -18,6 +18,7 @@ import { EventsModule } from './shared/events/in-process-dispatcher.js'
 import { CryptoModule } from './shared/crypto/crypto.module.js'
 import { MailModule } from './shared/mail/mail.module.js'
 import { SmsModule } from './shared/sms/sms.module.js'
+import { HealthModule } from './shared/health/health.module.js'
 import { OriginMiddleware } from './shared/http/origin.middleware.js'
 import { PrismaModule } from './shared/prisma/prisma.module.js'
 import { TraceMiddleware } from './shared/request-context/trace.middleware.js'
@@ -44,6 +45,7 @@ import { TraceMiddleware } from './shared/request-context/trace.middleware.js'
     ComplianceModule,
     AdvisorModule,
     ProjectsModule,
+    HealthModule,
   ],
 })
 export class AppModule implements NestModule {
