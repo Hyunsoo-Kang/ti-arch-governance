@@ -760,11 +760,15 @@
     transform: none;
   }
 }
-.m-page-in {
+/* 머리 그림(data-page-hero)은 상단 막대 밑까지 깔려 있어 가리거나 옮기면 상단이 잠깐 비어 보인다 —
+   그림은 제 등장 효과(hero-in)만 두고 그 아래 본문만 움직인다 */
+.m-page-in > main > :not([data-page-hero]),
+.m-page-in > :not(main) {
   animation: page-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @media (prefers-reduced-motion: reduce) {
-  .m-page-in {
+  .m-page-in > main > :not([data-page-hero]),
+  .m-page-in > :not(main) {
     animation: none;
   }
 }
