@@ -157,6 +157,8 @@ export async function signup(
   await pick(page, '소속 팀', '금융DX1팀')
   await page.getByLabel('직무 (선택)').fill('수행 PM')
   await page.getByRole('button', { name: '가입하기' }).click()
+  // 가입 완료 표시 뒤 첫 화면(/)으로 옮겨 간다. 부하가 크면 이 이동이 기본 기대 시간(5초)을 넘으니 이동부터 기다린다
+  await page.waitForURL((url) => url.pathname === '/')
   await expect(page.getByRole('heading', { name: `${name}님, 환영합니다` })).toBeVisible()
   await releaseCodes()
 }
