@@ -14,10 +14,10 @@ import {
 
 type User = E2eUser
 
-function makeUser(name: string, grant?: { area: 'TA'; division: string }): User {
+async function makeUser(name: string, grant?: { area: 'TA'; division: string }): Promise<User> {
   const email = uniqueEmail('e2e-adr')
-  const phone = createUser(email, name)
-  if (grant) grantArchitect(email, grant.area, grant.division)
+  const phone = await createUser(email, name)
+  if (grant) await grantArchitect(email, grant.area, grant.division)
   return { email, phone }
 }
 
@@ -39,10 +39,10 @@ test.describe('ADR (004)', () => {
   }) => {
     const tag = Date.now().toString(36)
     const reviewerName = `결정검토${tag}`
-    const authorUser = makeUser(`결정작성${tag}`, { area: 'TA', division: 'FIN' })
-    const reviewerUser = makeUser(reviewerName, { area: 'TA', division: 'FIN' })
-    const salesUser = makeUser(`결정영업${tag}`)
-    grantRole(salesUser.email, 'sales', 'FIN')
+    const authorUser = await makeUser(`결정작성${tag}`, { area: 'TA', division: 'FIN' })
+    const reviewerUser = await makeUser(reviewerName, { area: 'TA', division: 'FIN' })
+    const salesUser = await makeUser(`결정영업${tag}`)
+    await grantRole(salesUser.email, 'sales', 'FIN')
     const author = await openAs(browser, authorUser)
     const reviewer = await openAs(browser, reviewerUser)
     const bsl = await prohibitingBaseline(reviewer, author, `결정작성${tag}`, 'CentOS', 'ADR')
@@ -98,10 +98,10 @@ test.describe('ADR (004)', () => {
     const tag = Date.now().toString(36)
     const architectName = `제안담당${tag}`
     const reviewerName = `대체검토${tag}`
-    const deliveryUser = makeUser(`제안작성${tag}`)
-    grantRole(deliveryUser.email, 'delivery', 'FIN')
-    const architectUser = makeUser(architectName, { area: 'TA', division: 'FIN' })
-    const reviewerUser = makeUser(reviewerName, { area: 'TA', division: 'FIN' })
+    const deliveryUser = await makeUser(`제안작성${tag}`)
+    await grantRole(deliveryUser.email, 'delivery', 'FIN')
+    const architectUser = await makeUser(architectName, { area: 'TA', division: 'FIN' })
+    const reviewerUser = await makeUser(reviewerName, { area: 'TA', division: 'FIN' })
     const delivery = await openAs(browser, deliveryUser)
     const architect = await openAs(browser, architectUser, 'dark')
     const reviewer = await openAs(browser, reviewerUser)

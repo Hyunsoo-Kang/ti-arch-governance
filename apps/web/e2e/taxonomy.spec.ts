@@ -3,8 +3,8 @@ import { createUser, expectNoA11yViolations, grantAdmin, login, uniqueEmail } fr
 
 test('관리자가 기술 카테고리를 추가·사용 중지·삭제한다 (US6)', async ({ page }) => {
   const email = uniqueEmail('e2e-taxonomy')
-  const phone = createUser(email, '분류관리자')
-  grantAdmin(email)
+  const phone = await createUser(email, '분류관리자')
+  await grantAdmin(email)
   await login(page, email, phone)
 
   await page.getByRole('link', { name: '분류 관리' }).click()

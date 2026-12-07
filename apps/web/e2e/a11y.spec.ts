@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { createUser, expectNoA11yViolations, grantAdmin, lastSmsCode, uniqueEmail } from './support'
+import { createUser, expectNoA11yViolations, grantAdmin, lastSmsCode, login, uniqueEmail } from './support'
 
 async function tabTo(page: Page, target: Locator, limit = 60): Promise<void> {
   for (let i = 0; i < limit; i++) {
@@ -46,8 +46,8 @@ test.describe('접근성', () => {
 
   test('관리자가 키보드만으로 로그인하고 관리 화면을 오간다', async ({ page }) => {
     const email = uniqueEmail('e2e-a11y-admin')
-    const phone = createUser(email, '키보드관리자')
-    grantAdmin(email)
+    const phone = await createUser(email, '키보드관리자')
+    await grantAdmin(email)
 
     await page.goto('/login')
     await tabTo(page, page.getByLabel('회사 이메일'))
@@ -55,7 +55,7 @@ test.describe('접근성', () => {
     await page.keyboard.press('Enter')
     const code = page.getByLabel('문자 인증 코드')
     await expect(code).toBeFocused()
-    await page.keyboard.type(lastSmsCode(phone))
+    await page.keyboard.type(await lastSmsCode(phone))
     await page.waitForURL((url) => url.pathname === '/')
 
     for (const name of ['사용자 관리', '감사 이력', '분류 관리']) {
@@ -77,14 +77,11 @@ test.describe('접근성', () => {
       const email = uniqueEmail(`e2e-a11y-${scheme}`)
       // 같은 DB에서 라이트·다크·재시도가 겹쳐도 링크 이름이 하나만 잡히도록 이름을 고유하게 한다
       const name = `접근성관리자${scheme}${Date.now().toString(36)}`
-      const phone = createUser(email, name)
-      grantAdmin(email)
+      const phone = await createUser(email, name)
+      await grantAdmin(email)
       await page.emulateMedia({ colorScheme: scheme })
-      await page.goto('/login')
-      await page.getByLabel('회사 이메일').fill(email)
-      await page.getByRole('button', { name: '인증 코드 받기' }).click()
-      await page.getByLabel('문자 인증 코드').fill(lastSmsCode(phone))
-      await page.waitForURL((url) => url.pathname === '/')
+      // 로그인 화면은 위의 키보드 로그인·axe 시험이 본다. 여기서는 셸 화면만 보므로 API로 로그인한다
+      await login(page, email, phone)
 
       for (const { path, heading } of SHELL) {
         await page.goto(path)

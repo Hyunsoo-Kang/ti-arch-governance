@@ -8,8 +8,8 @@ test.describe('프로젝트 (007 FR-030~FR-031)', () => {
     browser,
   }) => {
     const email = uniqueEmail('e2e-prj')
-    const phone = createUser(email, '프로젝트아키')
-    grantArchitect(email, 'TA', 'FIN')
+    const phone = await createUser(email, '프로젝트아키')
+    await grantArchitect(email, 'TA', 'FIN')
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
     const code = `E2E${Date.now().toString(36).toUpperCase().slice(-6)}`
@@ -49,8 +49,8 @@ test.describe('프로젝트 (007 FR-030~FR-031)', () => {
     browser,
   }) => {
     const email = uniqueEmail('e2e-prj-close')
-    const phone = createUser(email, '종료아키')
-    grantArchitect(email, 'TA', 'FIN')
+    const phone = await createUser(email, '종료아키')
+    await grantArchitect(email, 'TA', 'FIN')
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
     const code = `E2C${Date.now().toString(36).toUpperCase().slice(-6)}`

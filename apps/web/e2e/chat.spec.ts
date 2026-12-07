@@ -38,10 +38,10 @@ test.describe('모든 화면의 AI 채팅 (008, 헌장 IV)', () => {
   test.beforeAll(async ({ browser }) => {
     const tag = Date.now().toString(36)
     const reviewerName = `채팅검토${tag}`
-    const architect = (name: string) => {
+    const architect = async (name: string) => {
       const email = uniqueEmail('e2e-chat-adr')
-      const phone = createUser(email, name)
-      grantArchitect(email, 'TA', 'FIN')
+      const phone = await createUser(email, name)
+      await grantArchitect(email, 'TA', 'FIN')
       return openAs(browser, { email, phone })
     }
     const author = await architect(`채팅작성${tag}`)
@@ -52,8 +52,8 @@ test.describe('모든 화면의 AI 채팅 (008, 헌장 IV)', () => {
 
   test('아무 화면에서 묻고, 인용을 열어도 창과 답이 이어진다', async ({ browser }) => {
     const email = uniqueEmail('e2e-chat')
-    const phone = createUser(email, '채팅아키')
-    grantArchitect(email, 'TA', 'FIN')
+    const phone = await createUser(email, '채팅아키')
+    await grantArchitect(email, 'TA', 'FIN')
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
 
@@ -73,8 +73,8 @@ test.describe('모든 화면의 AI 채팅 (008, 헌장 IV)', () => {
 
   test('ADR 상세에서 열면 그 ADR이 맥락으로 붙고, 뺄 수 있다', async ({ browser }) => {
     const email = uniqueEmail('e2e-chat-ctx')
-    const phone = createUser(email, '맥락아키')
-    grantArchitect(email, 'TA', 'FIN')
+    const phone = await createUser(email, '맥락아키')
+    await grantArchitect(email, 'TA', 'FIN')
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
 
@@ -93,8 +93,8 @@ test.describe('모든 화면의 AI 채팅 (008, 헌장 IV)', () => {
 
   test('지난 대화를 다시 열어 이어 묻고, 보관한다', async ({ browser }) => {
     const email = uniqueEmail('e2e-chat-hist')
-    const phone = createUser(email, '이력아키')
-    grantArchitect(email, 'AA', 'FIN')
+    const phone = await createUser(email, '이력아키')
+    await grantArchitect(email, 'AA', 'FIN')
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
 
@@ -116,8 +116,8 @@ test.describe('모든 화면의 AI 채팅 (008, 헌장 IV)', () => {
 
   test('관리자가 채팅 한도를 1로 줄이면 두 번째 질문은 거절된다', async ({ browser }) => {
     const email = uniqueEmail('e2e-chat-admin')
-    const phone = createUser(email, '채팅관리')
-    grantAdmin(email)
+    const phone = await createUser(email, '채팅관리')
+    await grantAdmin(email)
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
     const setLimit = async (n: number) => {

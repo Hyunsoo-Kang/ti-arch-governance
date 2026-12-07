@@ -4,10 +4,10 @@ import { createUser, expectNoA11yViolations, grantAdmin, login, uniqueEmail } fr
 test.describe('사용자 관리 (US2)', () => {
   test('관리자가 역할 미지정 사용자에게 역할을 주면 그 사용자의 화면이 바뀐다', async ({ browser }) => {
     const adminEmail = uniqueEmail('e2e-admin')
-    const adminPhone = createUser(adminEmail, '관리자')
-    grantAdmin(adminEmail)
+    const adminPhone = await createUser(adminEmail, '관리자')
+    await grantAdmin(adminEmail)
     const memberEmail = uniqueEmail('e2e-member')
-    const memberPhone = createUser(memberEmail, '박신입')
+    const memberPhone = await createUser(memberEmail, '박신입')
 
     const member = await (await browser.newContext()).newPage()
     await login(member, memberEmail, memberPhone)
@@ -53,7 +53,7 @@ test.describe('사용자 관리 (US2)', () => {
 
   test('관리자가 아니면 사용자 관리 화면을 볼 수 없다', async ({ page }) => {
     const email = uniqueEmail('e2e-nonadmin')
-    await login(page, email, createUser(email, '최일반'))
+    await login(page, email, await createUser(email, '최일반'))
     await page.goto('/admin/users')
     await expect(page.getByRole('main').getByRole('alert')).toContainText('플랫폼 관리자만')
   })

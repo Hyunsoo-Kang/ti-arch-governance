@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createUser, expectNoA11yViolations, lastSmsCode, pick, signup, uniqueEmail } from './support'
+import { createUser, expectNoA11yViolations, lastSmsCode, login, pick, signup, uniqueEmail } from './support'
 
 test.describe('가입·로그인 (US1)', () => {
   test('회사 도메인이 아닌 이메일은 안내하고 코드를 보내지 않는다', async ({ page }) => {
@@ -31,7 +31,7 @@ test.describe('가입·로그인 (US1)', () => {
 
   test('틀린 코드는 거부하고 맞는 코드로 로그인한다', async ({ page }) => {
     const email = uniqueEmail('e2e-login')
-    const phone = createUser(email, '김수행')
+    const phone = await createUser(email, '김수행')
     await page.goto('/login')
     await expectNoA11yViolations(page)
     await page.getByLabel('회사 이메일').fill(email)
@@ -39,7 +39,7 @@ test.describe('가입·로그인 (US1)', () => {
     const codeInput = page.getByLabel('문자 인증 코드')
     await codeInput.waitFor()
     await expect(page.getByText(/010-\*\*\*\*-\d{4}로 보낸 6자리/)).toBeVisible()
-    const code = lastSmsCode(phone)
+    const code = await lastSmsCode(phone)
     await codeInput.fill(code === '000000' ? '111111' : '000000')
     await expect(page.getByRole('main').getByRole('alert')).toContainText('인증 코드가 일치하지 않습니다')
     await expectNoA11yViolations(page)
@@ -92,7 +92,9 @@ test.describe('가입·로그인 (US1)', () => {
   })
 
   test('로그아웃하면 다시 들어갈 수 없다', async ({ page }) => {
-    await signup(page, uniqueEmail('e2e-logout'))
+    // 가입 화면은 위 '가입하면…' 시험이 본다. 여기서는 로그아웃만 보므로 사용자를 만들어 API로 로그인한다
+    const email = uniqueEmail('e2e-logout')
+    await login(page, email, await createUser(email, '김수행'))
     await page.getByRole('button', { name: '사용자 메뉴' }).click()
     await page.getByRole('menuitem', { name: '로그아웃' }).click()
     await expect(page).toHaveURL(/\/login$/)

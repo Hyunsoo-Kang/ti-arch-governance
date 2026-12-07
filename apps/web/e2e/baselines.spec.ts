@@ -1,10 +1,13 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
 import { createUser, expectNoA11yViolations, grantArchitect, grantRole, login, uniqueEmail } from './support'
 
-function makeUser(name: string, grant?: { area: 'TA'; division: string }): { email: string; phone: string } {
+async function makeUser(
+  name: string,
+  grant?: { area: 'TA'; division: string },
+): Promise<{ email: string; phone: string }> {
   const email = uniqueEmail('e2e-bsl')
-  const phone = createUser(email, name)
-  if (grant) grantArchitect(email, grant.area, grant.division)
+  const phone = await createUser(email, name)
+  if (grant) await grantArchitect(email, grant.area, grant.division)
   return { email, phone }
 }
 
@@ -142,10 +145,10 @@ test.describe('기준선 (003)', () => {
   }) => {
     const tag = Date.now().toString(36)
     const reviewerName = `기준선검토${tag}`
-    const authorUser = makeUser(`기준선작성${tag}`, { area: 'TA', division: 'FIN' })
-    const reviewerUser = makeUser(reviewerName, { area: 'TA', division: 'FIN' })
-    const salesUser = makeUser(`기준선영업${tag}`)
-    grantRole(salesUser.email, 'sales', 'FIN')
+    const authorUser = await makeUser(`기준선작성${tag}`, { area: 'TA', division: 'FIN' })
+    const reviewerUser = await makeUser(reviewerName, { area: 'TA', division: 'FIN' })
+    const salesUser = await makeUser(`기준선영업${tag}`)
+    await grantRole(salesUser.email, 'sales', 'FIN')
     const author = await as(browser, authorUser)
     const reviewer = await as(browser, reviewerUser)
     const prn = await approvedPrinciple(reviewer, author, `기준선작성${tag}`)
@@ -199,12 +202,12 @@ test.describe('기준선 (003)', () => {
     const tag = Date.now().toString(36)
     const commonName = `공통검토${tag}`
     const finName = `금융검토${tag}`
-    const commonA = makeUser(`공통작성${tag}`, { area: 'TA', division: 'COMMON' })
-    const commonB = makeUser(commonName, { area: 'TA', division: 'COMMON' })
-    const finA = makeUser(`금융작성${tag}`, { area: 'TA', division: 'FIN' })
-    const finB = makeUser(finName, { area: 'TA', division: 'FIN' })
-    const salesUser = makeUser(`기준표영업${tag}`)
-    grantRole(salesUser.email, 'sales', 'FIN')
+    const commonA = await makeUser(`공통작성${tag}`, { area: 'TA', division: 'COMMON' })
+    const commonB = await makeUser(commonName, { area: 'TA', division: 'COMMON' })
+    const finA = await makeUser(`금융작성${tag}`, { area: 'TA', division: 'FIN' })
+    const finB = await makeUser(finName, { area: 'TA', division: 'FIN' })
+    const salesUser = await makeUser(`기준표영업${tag}`)
+    await grantRole(salesUser.email, 'sales', 'FIN')
     const [ca, cb, fa, fb] = await Promise.all([
       as(browser, commonA),
       as(browser, commonB),
@@ -273,7 +276,7 @@ test.describe('기준선 (003)', () => {
 
   test('세부 분류의 스펙을 적고, 동작 기반 기술 제안과 관계 경고를 본다 (US7)', async ({ browser }) => {
     const tag = Date.now().toString(36)
-    const author = await as(browser, makeUser(`스펙작성${tag}`, { area: 'TA', division: 'FIN' }))
+    const author = await as(browser, await makeUser(`스펙작성${tag}`, { area: 'TA', division: 'FIN' }))
     const created = await author.request.post('/api/v1/baselines', {
       data: { area: 'TA', name: `스펙 기준선 ${tag}`, scope: { kind: 'divisions', codes: ['FIN'] } },
     })
