@@ -19,8 +19,8 @@ export const STAGE_META: Record<
   },
   rfp: {
     Icon: FileText,
-    tag: 'bg-primary/10 text-primary',
-    text: 'text-primary',
+    tag: 'bg-primary/10 text-brand',
+    text: 'text-brand',
     fill: 'bg-primary',
     ring: 'ring-primary/40',
   },

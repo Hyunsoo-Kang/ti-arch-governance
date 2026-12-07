@@ -16,7 +16,7 @@ export const TIER_META: Record<GroundTier, { icon: LucideIcon; tag: string; text
   },
   standard: {
     icon: ShieldCheck,
-    tag: 'bg-primary/10 text-primary',
+    tag: 'bg-primary/10 text-brand',
     text: 'text-primary',
     fill: 'bg-primary',
   },

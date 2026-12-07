@@ -33,7 +33,7 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
     await expect(page.getByRole('heading', { name: '새 아키텍처 권고' })).toBeVisible()
     await expectNoA11yViolations(page)
     await page
-      .getByLabel('요구사항')
+      .getByRole('textbox', { name: '요구사항' })
       .fill('정산 배치를 CentOS 서버에서 돌리고 Oracle DB를 쓴다. 담당 010-1234-5678')
     await page.getByRole('button', { name: '권고 받기' }).click()
     await page.waitForURL(/\/advisor\/[0-9a-f-]{36}$/)
@@ -90,7 +90,7 @@ test.describe('AI 아키텍처 권고 (007, 헌장 IV)', () => {
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
     await page.goto('/advisor/new')
-    await page.getByLabel('요구사항').fill('정산 배치 서버 OS와 DB를 정한다')
+    await page.getByRole('textbox', { name: '요구사항' }).fill('정산 배치 서버 OS와 DB를 정한다')
     await page.getByRole('combobox', { name: /^사업부문/ }).click()
     await page.getByRole('option', { name: '금융' }).click()
     await page.getByRole('button', { name: '권고 받기' }).click()

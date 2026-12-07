@@ -62,10 +62,11 @@ export function CoverageMeter({ coverage }: { coverage: Coverage }) {
             <li
               key={tier}
               style={{ '--d': `${300 + i * 60}ms` } as CSSProperties}
-              className={cn('m-rise flex items-center gap-1.5 text-[11px]', n === 0 && 'opacity-45')}
+              className="m-rise flex items-center gap-1.5 text-[11px]"
             >
-              <TierDot tier={tier} />
-              <span className="truncate font-bold text-foreground">{t(`name.${tier}`)}</span>
+              {/* 0개인 등급은 흐리게 — 글자 투명도 대신 색으로(명도 대비 유지) */}
+              <TierDot tier={tier} className={n === 0 ? 'opacity-40' : undefined} />
+              <span className={cn('truncate font-bold', n === 0 ? 'text-muted' : 'text-foreground')}>{t(`name.${tier}`)}</span>
               <span className="ml-auto font-mono text-muted tabular-nums">{n}</span>
             </li>
           )

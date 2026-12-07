@@ -126,7 +126,7 @@ export function SectionPager({ pages, tone }: { pages: readonly PagerPage[]; ton
                   selected ? 'text-brand' : 'text-muted hover:text-foreground',
                 )}
               >
-                <span className={cn('font-mono text-[11px] font-black', selected ? tone : 'text-muted/70')}>
+                <span className={cn('font-mono text-[11px] font-black', selected ? tone : 'text-muted')}>
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span className="min-w-0 flex-1 leading-snug">{page.title}</span>
