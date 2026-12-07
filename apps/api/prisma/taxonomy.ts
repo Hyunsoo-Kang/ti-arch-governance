@@ -183,6 +183,11 @@ export const TECH_CATEGORIES: readonly Top[] = [
         label: 'WAS·런타임',
         spec: [min('heap_gb', '힙 메모리', 'GB'), yes('clustered', '클러스터링')],
       },
+      {
+        code: 'backend-web',
+        label: '웹 서버',
+        spec: [yes('tls_termination', 'TLS 종단'), yes('clustered', '이중화')],
+      },
       { code: 'backend-batch', label: '배치·스케줄링', spec: [yes('restartable', '재시작 지원')] },
     ],
   },

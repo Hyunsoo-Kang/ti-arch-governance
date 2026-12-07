@@ -29,6 +29,7 @@ export const HERO = {
   complianceCampaigns: '/images/hero/hangar.jpg',
   complianceTemplates: '/images/hero/soft-light.jpg',
   systemCompliance: '/images/kv-data.jpg',
+  systemStack: '/images/hero/hangar.jpg',
   projects: '/images/hero/together.jpg',
   projectDetail: '/images/hero/fiber-light.jpg',
   advisor: '/images/hero/deep-blue.jpg',

@@ -20,7 +20,8 @@ import { AREAS } from '@/shared/lib/areas'
 import { routes } from '@/shared/lib/routes'
 import { baselineQueries } from './queries'
 import { type RadarFilters, radarQueryString } from './radar-filters'
-import { IntelBadges, IntelSection } from './tech-intel'
+import { IntelBadges } from '@/shared/ui/tech-intel-badges'
+import { IntelSection } from './tech-intel'
 import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 
 type Entry = Schemas['RadarEntryDto']

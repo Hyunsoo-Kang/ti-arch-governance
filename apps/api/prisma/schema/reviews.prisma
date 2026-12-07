@@ -61,7 +61,7 @@ model ArtifactReviewer {
   request ArtifactReviewRequest @relation(fields: [requestId], references: [id])
 
   @@id([requestId, userId])
-  @@index([userId, decision], map: "artifact_reviewer_user_idx")
   @@unique([requestId, stage], map: "artifact_reviewer_one_per_stage", where: raw("removed_at IS NULL AND stage IS NOT NULL"))
+  @@index([userId, decision], map: "artifact_reviewer_user_idx")
   @@map("artifact_reviewer")
 }

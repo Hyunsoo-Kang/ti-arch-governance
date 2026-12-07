@@ -101,6 +101,7 @@ export const routes = {
   systems: {
     reviews: (id: string, query?: Query) => withQuery(`/systems/${id}/reviews`, query),
     compliance: (id: string, query?: Query) => withQuery(`/systems/${id}/compliance`, query),
+    stack: (id: string, query?: Query) => withQuery(`/systems/${id}/stack`, query),
   },
 
   advisor: {

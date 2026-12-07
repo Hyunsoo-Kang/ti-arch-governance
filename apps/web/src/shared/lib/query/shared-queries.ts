@@ -46,6 +46,12 @@ export const sharedQueries = {
         unwrap(api.GET('/api/v1/systems', { params: { query: { q: term, limit: SEARCH_LIMIT } } })),
     }),
   /** 검색어 없이 펼친 전체 시스템 목록(이름 순, 쪽 단위로 이어 받기) */
+  /** 045 시스템 서버 구성과 버전별 지원 종료·취약점 */
+  systemStack: (id: string) =>
+    queryOptions({
+      queryKey: [...sharedKeys.systems(), 'stack', id],
+      queryFn: () => unwrap(api.GET('/api/v1/systems/{id}/stack', { params: { path: { id } } })),
+    }),
   systemBrowse: () =>
     infiniteQueryOptions({
       queryKey: [...sharedKeys.systems(), 'browse'],

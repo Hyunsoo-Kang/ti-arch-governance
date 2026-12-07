@@ -134,11 +134,11 @@ model AiRequest {
   findings      AiDraftFinding[]
   applications  AiApplication[]
 
+  @@unique([requesterId, inputHash], map: "ai_request_running_input_key", where: raw("finished_at IS NULL AND regenerate_of IS NULL"))
   @@index([requesterId, createdAt(sort: Desc)], map: "ai_request_requester_idx")
   @@index([targetVersionId, createdAt(sort: Desc)], map: "ai_request_target_idx")
   @@index([inputHash, finishedAt], map: "ai_request_input_hash_idx")
   @@index([status], map: "ai_request_active_idx", where: raw("finished_at IS NULL"))
-  @@unique([requesterId, inputHash], map: "ai_request_running_input_key", where: raw("finished_at IS NULL AND regenerate_of IS NULL"))
   @@map("ai_request")
 }
 
