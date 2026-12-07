@@ -12,7 +12,8 @@ import {
   useState,
 } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { spring, useSpringLoop } from './spring'
+import { DropdownMotion } from './dropdown-motion'
+import { useSpringLoop } from './spring'
 
 interface DropdownOption<V extends string> {
   value: V
@@ -74,19 +75,8 @@ export function SpringDropdown<V extends string>({
   const selectedIndex = options.findIndex((o) => o.value === value)
   const selected = options[selectedIndex]
 
-  const s = useMemo(
-    () => ({
-      height: spring(0, 300, 23),
-      chevron: spring(0, 300, 18),
-      press: spring(1, 500, 18),
-      top: spring(PAD, 620, 36),
-      bottom: spring(PAD + ROWS[size], 620, 36),
-      glow: spring(0, 400, 32),
-      rows: Array.from({ length: optionCount }, () => spring(0, 300, 24)),
-    }),
-    [optionCount, size],
-  )
-  const all = useMemo(() => [s.height, s.chevron, s.press, s.top, s.bottom, s.glow, ...s.rows], [s])
+  // 선택지 수가 바뀌어도 같은 묶음을 이어 쓴다 — 불러오는 중에 연 메뉴가 선택지 도착 뒤 접혀 사라지지 않게(033)
+  const s = useMemo(() => new DropdownMotion(PAD, ROWS[size]), [size])
 
   const render = useCallback(() => {
     const menu = menuRef.current
@@ -114,7 +104,12 @@ export function SpringDropdown<V extends string>({
       hl.style.opacity = Math.min(Math.max(s.glow.x, 0), 1).toFixed(3)
     }
   }, [menuHeight, s])
-  const kick = useSpringLoop(all, render)
+  const kick = useSpringLoop(() => s.all, render)
+
+  useEffect(() => {
+    s.fit(optionCount, menuHeight)
+    kick()
+  }, [kick, menuHeight, optionCount, s])
 
   const highlight = useCallback(
     (index: number, snap = false) => {
@@ -141,8 +136,7 @@ export function SpringDropdown<V extends string>({
   const setMenu = useCallback(
     (next: boolean) => {
       setOpen(next)
-      s.height.to(next ? menuHeight : 0)
-      s.chevron.to(next ? 1 : 0)
+      s.toggle(next, menuHeight)
       const count = s.rows.length
       s.rows.forEach((row, i) => {
         window.setTimeout(

@@ -1,5 +1,10 @@
+import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { createUser, expectNoA11yViolations, grantArchitect, login, uniqueEmail } from './support'
+
+// 프로젝트 코드는 부문 안에서 유일하다. 같은 ms에 도는 반복(--repeat-each·병렬 워커)끼리 시각으로 만든 코드가 겹쳐 409가 나지 않게 무작위로 만든다
+const uniqueCode = (prefix: string) =>
+  `${prefix}${randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase()}`
 
 test.describe('프로젝트 (007 FR-030~FR-031)', () => {
   test.describe.configure({ timeout: 120_000 })
@@ -12,7 +17,7 @@ test.describe('프로젝트 (007 FR-030~FR-031)', () => {
     await grantArchitect(email, 'TA', 'FIN')
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
-    const code = `E2E${Date.now().toString(36).toUpperCase().slice(-6)}`
+    const code = uniqueCode('E2E')
 
     await page.goto('/projects')
     await expect(page.getByRole('heading', { name: '프로젝트' }).first()).toBeVisible()
@@ -53,7 +58,7 @@ test.describe('프로젝트 (007 FR-030~FR-031)', () => {
     await grantArchitect(email, 'TA', 'FIN')
     const page = await (await browser.newContext()).newPage()
     await login(page, email, phone)
-    const code = `E2C${Date.now().toString(36).toUpperCase().slice(-6)}`
+    const code = uniqueCode('E2C')
     const name = `E2E 종료 ${code}`
 
     await page.goto('/projects')

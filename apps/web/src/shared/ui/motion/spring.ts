@@ -56,28 +56,36 @@ export function spring(x: number, k = 400, c = 30): Spring {
 const SUBSTEPS = 4
 const MAX_DT = 1 / 30
 
-export function useSpringLoop(springs: readonly Spring[], render: () => void): () => void {
+/**
+ * 스프링을 rAF로 굴린다. `springs`는 배열이나 그때그때 묶음을 돌려주는 함수 — 돌고 있는 루프도 늘 최신 묶음을 굴린다
+ * (도는 중에 스프링이 바뀌면 옛 묶음만 굴리고 새 묶음은 멈춘 채 남던 것, 033)
+ */
+export function useSpringLoop(
+  springs: readonly Spring[] | (() => readonly Spring[]),
+  render: () => void,
+): () => void {
   const frame = useRef<number | null>(null)
   const last = useRef(0)
   const renderRef = useRef(render)
   renderRef.current = render
+  const springsRef = useRef(springs)
+  springsRef.current = springs
 
-  const tick = useCallback(
-    (now: number) => {
-      const dt = Math.min((now - last.current) / 1000, MAX_DT)
-      last.current = now
-      for (let i = 0; i < SUBSTEPS; i += 1) for (const s of springs) s.step(dt / SUBSTEPS)
+  const tick = useCallback((now: number) => {
+    const dt = Math.min((now - last.current) / 1000, MAX_DT)
+    last.current = now
+    const current = springsRef.current
+    const springs = typeof current === 'function' ? current() : current
+    for (let i = 0; i < SUBSTEPS; i += 1) for (const s of springs) s.step(dt / SUBSTEPS)
+    renderRef.current()
+    if (springs.every((s) => s.resting)) {
+      for (const s of springs) s.snap(s.t)
       renderRef.current()
-      if (springs.every((s) => s.resting)) {
-        for (const s of springs) s.snap(s.t)
-        renderRef.current()
-        frame.current = null
-        return
-      }
-      frame.current = requestAnimationFrame(tick)
-    },
-    [springs],
-  )
+      frame.current = null
+      return
+    }
+    frame.current = requestAnimationFrame(tick)
+  }, [])
 
   useEffect(
     () => () => {
