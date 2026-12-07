@@ -9,7 +9,7 @@ import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { QueryError } from '@/shared/ui/query-error'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { LEVEL_TONE } from './level-tone'
+import { LEVEL_TONE } from '@/shared/lib/level-tone'
 import { adrQueries } from './queries'
 
 type Path = { code: string; versionNo: number }

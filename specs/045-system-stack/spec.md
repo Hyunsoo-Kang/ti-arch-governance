@@ -16,6 +16,8 @@
 - **배치(043 확장)**: 점검 대상에 사용 중인 시스템의 구성 요소 버전을 더한다. 웹훅 카드의 취약점·지원 종료 줄에 그 버전을 쓰는 시스템 이름을 붙인다.
 - **카탈로그**: 소분류 '웹 서버'를 추가하고 WebToB, Apache HTTP Server, Microsoft IIS를 넣었다. JEUS는 이미 'WAS·런타임'에 있었다.
 
+- **기준선 판정**: 구성 요소마다 시스템 부문에서 그 설치 버전을 덮는 유효 기준선 항목(부문 항목이 공통 항목보다 앞섬, 재정의된 공통 항목은 빠짐)을 붙인다. 금지·퇴출 예정이면 '기준선 금지/퇴출 예정' 배지와 인용(예: `BSL-TA-0001@v1 #4 · 12 이하 금지`)·설명을 보여 주고 경고 수에 센다. 버전 비교는 설치 버전의 앞쪽 숫자 4단계로 한다(`11.2.0.4`는 `12 이하`에 든다).
+
 ## API
 
 - `GET /api/v1/systems/{id}/stack` — 서버 구성 + 구성 요소별 `intel`(TechIntelDto) + `canEdit` + `version`
@@ -32,4 +34,4 @@
 
 ## 시연 데이터
 
-`seed:projects demo`가 정산 시스템(WebToB 5·JEUS 8.5·RHEL 7.9·Oracle 19c), 고객 포털(NGINX·Tomcat 9·Spring Boot 2.7), 창고 관리(Tomcat 10·Spring Boot 3.2·MySQL 8), 충전 관제(Node.js 18·NestJS 10·Redis 7) 구성을 넣는다.
+`seed:projects demo`가 포인트 정산(Oracle 11.2.0.4·Java 8 — 기준선 금지 시연), 정산 시스템(WebToB 5·JEUS 8.5·RHEL 7.9·Oracle 19c), 고객 포털(NGINX·Tomcat 9·Spring Boot 2.7), 창고 관리(Tomcat 10·Spring Boot 3.2·MySQL 8), 충전 관제(Node.js 18·NestJS 10·Redis 7) 구성을 넣는다.

@@ -6,7 +6,7 @@ import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { SectionHead, stagger } from '@/shared/ui/record'
-import { LEVEL_TONE } from '../level-tone'
+import { LEVEL_TONE } from '@/shared/lib/level-tone'
 
 export function ExceptionSection({
   exception,

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
 import { SectionHead, stagger } from '@/shared/ui/record'
-import { LEVEL_TONE } from '../level-tone'
+import { LEVEL_TONE } from '@/shared/lib/level-tone'
 
 export function GroundChips({ grounds }: { grounds: Schemas['AdrGroundDto'][] }) {
   const t = useTranslations('adrs.detail')

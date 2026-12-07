@@ -687,214 +687,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/principles/catalog": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Catalog_read"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/principles/catalog/moves": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Catalog_move"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/principles/exports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Catalog_export"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/principles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Principles_list"];
-        put?: never;
-        post: operations["Principles_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/principles/{code}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Principles_detail"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/principles/{code}/versions/{versionNo}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Principles_version"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["Principles_saveDraft"];
-        trace?: never;
-    };
-    "/api/v1/principles/{code}/versions/{versionNo}/reviewer-candidates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Principles_candidates"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/principles/{code}/versions/{versionNo}/review-request": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Principles_requestReview"];
-        delete: operations["Principles_withdraw"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/principles/{code}/versions/{versionNo}/review-request/reviewers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Principles_addReviewers"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/principles/{code}/versions/{versionNo}/review-request/reviewers/{userId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["Principles_removeReviewer"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/principles/{code}/versions/{versionNo}/decisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Principles_decide"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/principles/{code}/revisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Principles_revise"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/principles/{code}/deprecation-request": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Principles_deprecate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/baselines/radar": {
         parameters: {
             query?: never;
@@ -1130,6 +922,214 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["Baselines_clearNeedsReview"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Catalog_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/catalog/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Catalog_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Catalog_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Principles_list"];
+        put?: never;
+        post: operations["Principles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Principles_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/{code}/versions/{versionNo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Principles_version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Principles_saveDraft"];
+        trace?: never;
+    };
+    "/api/v1/principles/{code}/versions/{versionNo}/reviewer-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Principles_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/{code}/versions/{versionNo}/review-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Principles_requestReview"];
+        delete: operations["Principles_withdraw"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/{code}/versions/{versionNo}/review-request/reviewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Principles_addReviewers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/{code}/versions/{versionNo}/review-request/reviewers/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["Principles_removeReviewer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/{code}/versions/{versionNo}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Principles_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/{code}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Principles_revise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/principles/{code}/deprecation-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Principles_deprecate"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3787,6 +3787,21 @@ export interface components {
             /** @description 최소 버전의 알려진 취약점 */
             vulnerabilities: components["schemas"]["TechVulnerabilitiesDto"];
         };
+        /** @enum {string} */
+        BaselineLevel: "standard" | "allowed" | "assess" | "sunset" | "prohibited";
+        StackBaselineDto: {
+            level: components["schemas"]["BaselineLevel"];
+            /** @example BSL-TA-0001@v1 #4 */
+            citation: string;
+            /** @example 클라우드·데이터 공통 기준선 */
+            baseline: string;
+            /** @example 12 이하 */
+            versionLabel: string;
+            /** @example 2027-06-30 */
+            sunsetOn: string | null;
+            sunsetPassed: boolean;
+            description: string;
+        };
         StackComponentDto: {
             /** Format: uuid */
             id: string;
@@ -3796,6 +3811,8 @@ export interface components {
             note: string | null;
             /** @description 이 버전의 지원 종료·취약점(출처가 없으면 null) */
             intel: components["schemas"]["TechIntelDto"] | null;
+            /** @description 시스템 부문에서 이 설치 버전을 덮는 기준선 항목(없으면 null) */
+            baseline: components["schemas"]["StackBaselineDto"] | null;
         };
         StackServerDto: {
             /** Format: uuid */
@@ -3844,294 +3861,6 @@ export interface components {
             version: number;
             servers: components["schemas"]["StackServerInputDto"][];
         };
-        PrincipleScopeViewDto: {
-            /** @enum {string} */
-            kind: "common" | "divisions";
-            codes?: string[];
-        };
-        PrincipleExceptionsDto: {
-            /** @description 예외가 허용되는 조건 */
-            conditions: string;
-            /** @description 승인 절차(예: ADR로 승인) */
-            process: string;
-        };
-        PrincipleImpactsDto: {
-            organization: string;
-            technology: string;
-            cost: string;
-        };
-        PrincipleActionableDto: {
-            /** @description 원칙 한두 문장 */
-            statement: string;
-            /** @description 해결하는 문제 */
-            problem: string;
-            /** @description 항목마다 300자 이하 */
-            benefits: string[];
-            /** @description 항목마다 300자 이하 */
-            dos: string[];
-            /** @description 항목마다 300자 이하 */
-            donts: string[];
-            /** @description 항목마다 300자 이하 */
-            checks: string[];
-            exceptions: components["schemas"]["PrincipleExceptionsDto"];
-            impacts: components["schemas"]["PrincipleImpactsDto"];
-        };
-        CatalogEntryDto: {
-            code: string;
-            citation: string;
-            name: string;
-            scope: components["schemas"]["PrincipleScopeViewDto"];
-            /** @enum {string} */
-            bodySchema: "principle@1" | "principle@2";
-            statement: string;
-            rationale: string;
-            implications: string;
-            actionable: components["schemas"]["PrincipleActionableDto"] | null;
-            /** Format: date-time */
-            approvedAt: string;
-            needsReview: boolean;
-        };
-        CatalogAreaDto: {
-            area: components["schemas"]["ArchitectArea"];
-            principles: components["schemas"]["CatalogEntryDto"][];
-        };
-        CatalogMoveDto: {
-            /** @example PRN-TA-0003 */
-            code: string;
-            /** @description null이면 영역 맨 앞 */
-            after: string | null;
-        };
-        ExportRequestDto: {
-            /** @description 원칙 하나만 반출. 없으면 카탈로그 */
-            code?: string;
-            /** @enum {string} */
-            division?: "FIN" | "AIR" | "LOG" | "MOB";
-        };
-        ExportResultDto: {
-            exportId: string;
-            /** Format: date-time */
-            exportedAt: string;
-            exporter: components["schemas"]["UserRefDto"];
-            entries: components["schemas"]["CatalogEntryDto"][];
-        };
-        PrincipleSummaryDto: {
-            code: string;
-            area: components["schemas"]["ArchitectArea"];
-            name: string;
-            status: components["schemas"]["VersionStatus"];
-            versionNo: number;
-            hasOpenDraft: boolean;
-            scope: components["schemas"]["PrincipleScopeViewDto"];
-            needsReview: boolean;
-            terms: components["schemas"]["TaxonomyTermDto"][];
-            tags: components["schemas"]["TagDto"][];
-            /** Format: date-time */
-            updatedAt: string;
-        };
-        PrinciplePageDto: {
-            items: components["schemas"]["PrincipleSummaryDto"][];
-            total: number;
-            page: number;
-            limit: number;
-        };
-        ReviewerDto: {
-            user: components["schemas"]["UserRefDto"];
-            /** @enum {string} */
-            decision: "pending" | "approved" | "rejected";
-            comment: string | null;
-            /** Format: date-time */
-            decidedAt: string | null;
-            removed: boolean;
-            /** @description 이 검토자가 덮는 부문 */
-            divisionCodes: string[];
-        };
-        ReviewRequestDto: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: "approve" | "deprecate";
-            /** @enum {string} */
-            status: "open" | "approved" | "rejected" | "withdrawn";
-            reason: string | null;
-            replacementCode: string | null;
-            requestedBy: components["schemas"]["UserRefDto"];
-            /** Format: date-time */
-            requestedAt: string;
-            reviewers: components["schemas"]["ReviewerDto"][];
-        };
-        PrinciplePermissionsDto: {
-            edit: boolean;
-            requestReview: boolean;
-            /** @description 검토자 추가·빼기·철회 */
-            manageReview: boolean;
-            decide: boolean;
-            revise: boolean;
-            deprecate: boolean;
-            comment: boolean;
-            /** @description 태그·기술 카테고리 변경 */
-            metadata: boolean;
-            export: boolean;
-        };
-        PrincipleVersionDto: {
-            /** @example PRN-TA-0003 */
-            code: string;
-            area: components["schemas"]["ArchitectArea"];
-            versionNo: number;
-            /** @example PRN-TA-0003@v2 */
-            citation: string;
-            name: string;
-            /**
-             * @description 본문 판(010). @1은 이전 형식
-             * @enum {string}
-             */
-            bodySchema: "principle@1" | "principle@2";
-            /** @description @1 서술 또는 @2 원칙 문장 */
-            statement: string;
-            /** @description @1만(@2는 빈 글) */
-            rationale: string;
-            /** @description @1만(@2는 빈 글) */
-            implications: string;
-            /** @description @2 실행형 본문 */
-            actionable: components["schemas"]["PrincipleActionableDto"] | null;
-            scope: components["schemas"]["PrincipleScopeViewDto"];
-            status: components["schemas"]["VersionStatus"];
-            needsReview: boolean;
-            latestApprovedVersionNo: number | null;
-            author: components["schemas"]["UserRefDto"];
-            editors: components["schemas"]["UserRefDto"][];
-            /** Format: date-time */
-            approvedAt: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            related: components["schemas"]["LinkDto"][];
-            reviewRequest: components["schemas"]["ReviewRequestDto"] | null;
-            unresolvedComments: number;
-            etag: string;
-            permissions: components["schemas"]["PrinciplePermissionsDto"];
-        };
-        PrincipleHistoryDto: {
-            versionNo: number;
-            status: components["schemas"]["VersionStatus"];
-            author: components["schemas"]["UserRefDto"];
-            approvedBy: components["schemas"]["UserRefDto"][];
-            /** Format: date-time */
-            approvedAt: string | null;
-            rejectionReasons: string[];
-            /** Format: date-time */
-            createdAt: string;
-        };
-        PrincipleDetailDto: {
-            code: string;
-            area: components["schemas"]["ArchitectArea"];
-            owner: components["schemas"]["UserRefDto"];
-            /** @enum {string} */
-            lifecycle: "active" | "deprecated";
-            replacedBy: string | null;
-            current: components["schemas"]["PrincipleVersionDto"];
-            openDraftVersionNo: number | null;
-            versions: components["schemas"]["PrincipleHistoryDto"][];
-            referencedBy: components["schemas"]["LinkDto"][];
-            terms: components["schemas"]["TaxonomyTermDto"][];
-            tags: components["schemas"]["TagDto"][];
-            catalogRank: number | null;
-            /** @description 메타데이터 락(PATCH /artifacts/{code}/metadata) */
-            etag: string;
-        };
-        PrincipleScopeDto: {
-            /** @enum {string} */
-            kind: "common" | "divisions";
-            /** @description kind=divisions일 때 1개 이상 */
-            codes?: ("FIN" | "AIR" | "LOG" | "MOB")[];
-        };
-        CreatePrincipleDto: {
-            problem?: string;
-            /** @description 항목마다 300자 이하 */
-            benefits?: string[];
-            /** @description 항목마다 300자 이하 */
-            dos?: string[];
-            /** @description 항목마다 300자 이하 */
-            donts?: string[];
-            /** @description 항목마다 300자 이하 */
-            checks?: string[];
-            exceptions?: components["schemas"]["PrincipleExceptionsDto"];
-            impacts?: components["schemas"]["PrincipleImpactsDto"];
-            /** @description 마크다운 */
-            statement?: string;
-            rationale?: string;
-            implications?: string;
-            /**
-             * @example [
-             *       "PRN-AA-0001@v1"
-             *     ]
-             */
-            relatedCitations?: string[];
-            area: components["schemas"]["ArchitectArea"];
-            name: string;
-            scope: components["schemas"]["PrincipleScopeDto"];
-            termIds?: string[];
-            tags?: string[];
-        };
-        CreatedPrincipleDto: {
-            /** @example PRN-TA-0003 */
-            code: string;
-        };
-        EditPrincipleDraftDto: {
-            problem?: string;
-            /** @description 항목마다 300자 이하 */
-            benefits?: string[];
-            /** @description 항목마다 300자 이하 */
-            dos?: string[];
-            /** @description 항목마다 300자 이하 */
-            donts?: string[];
-            /** @description 항목마다 300자 이하 */
-            checks?: string[];
-            exceptions?: components["schemas"]["PrincipleExceptionsDto"];
-            impacts?: components["schemas"]["PrincipleImpactsDto"];
-            /** @description 마크다운 */
-            statement?: string;
-            rationale?: string;
-            implications?: string;
-            /**
-             * @example [
-             *       "PRN-AA-0001@v1"
-             *     ]
-             */
-            relatedCitations?: string[];
-            name?: string;
-            scope?: components["schemas"]["PrincipleScopeDto"];
-        };
-        CandidateDto: {
-            /** Format: uuid */
-            userId: string;
-            name: string;
-            divisionCodes: string[];
-            /** @description 이 후보가 채우는 검토자 요건 키(ADR 기준선 예외: 기준선 코드) */
-            meets: string[];
-        };
-        RequestReviewDto: {
-            reviewerIds: string[];
-        };
-        AddReviewersDto: {
-            userIds: string[];
-        };
-        DecideDto: {
-            /** @enum {string} */
-            decision: "approve" | "reject";
-            /** @description reject면 10자 이상 필수 */
-            comment?: string;
-            /** @description 해결 안 된 댓글이 있어도 승인 */
-            acknowledgeUnresolved?: boolean;
-        };
-        DeprecationRequestDto: {
-            reason: string;
-            /**
-             * @description 대체 원칙(승인된 PRN)
-             * @example PRN-TA-0004
-             */
-            replacementCode?: string;
-            /** @description 승인본이 있으면 필수 */
-            reviewerIds?: string[];
-        };
         CategoryParentDto: {
             /** Format: uuid */
             id: string;
@@ -4155,8 +3884,6 @@ export interface components {
             /** @description 기술 간 관계(FR-034) */
             relations: components["schemas"]["TechnologyRelationDto"][];
         };
-        /** @enum {string} */
-        BaselineLevel: "standard" | "allowed" | "assess" | "sunset" | "prohibited";
         SpecDto: {
             /** @description 틀 칸 키. null = 자유 칸 */
             key: string | null;
@@ -4299,6 +4026,31 @@ export interface components {
             /** @description false면 경고 */
             blocking: boolean;
         };
+        ReviewerDto: {
+            user: components["schemas"]["UserRefDto"];
+            /** @enum {string} */
+            decision: "pending" | "approved" | "rejected";
+            comment: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            removed: boolean;
+            /** @description 이 검토자가 덮는 부문 */
+            divisionCodes: string[];
+        };
+        ReviewRequestDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "approve" | "deprecate";
+            /** @enum {string} */
+            status: "open" | "approved" | "rejected" | "withdrawn";
+            reason: string | null;
+            replacementCode: string | null;
+            requestedBy: components["schemas"]["UserRefDto"];
+            /** Format: date-time */
+            requestedAt: string;
+            reviewers: components["schemas"]["ReviewerDto"][];
+        };
         BaselinePermissionsDto: {
             edit: boolean;
             requestReview: boolean;
@@ -4438,6 +4190,28 @@ export interface components {
             citation: string;
             scope: components["schemas"]["ScopeViewDto"];
         };
+        CandidateDto: {
+            /** Format: uuid */
+            userId: string;
+            name: string;
+            divisionCodes: string[];
+            /** @description 이 후보가 채우는 검토자 요건 키(ADR 기준선 예외: 기준선 코드) */
+            meets: string[];
+        };
+        RequestReviewDto: {
+            reviewerIds: string[];
+        };
+        AddReviewersDto: {
+            userIds: string[];
+        };
+        DecideDto: {
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            /** @description reject면 10자 이상 필수 */
+            comment?: string;
+            /** @description 해결 안 된 댓글이 있어도 승인 */
+            acknowledgeUnresolved?: boolean;
+        };
         BaselineDeprecationDto: {
             reason: string;
             /**
@@ -4450,6 +4224,247 @@ export interface components {
         };
         ClearNeedsReviewDto: {
             reason: string;
+        };
+        PrincipleScopeViewDto: {
+            /** @enum {string} */
+            kind: "common" | "divisions";
+            codes?: string[];
+        };
+        PrincipleExceptionsDto: {
+            /** @description 예외가 허용되는 조건 */
+            conditions: string;
+            /** @description 승인 절차(예: ADR로 승인) */
+            process: string;
+        };
+        PrincipleImpactsDto: {
+            organization: string;
+            technology: string;
+            cost: string;
+        };
+        PrincipleActionableDto: {
+            /** @description 원칙 한두 문장 */
+            statement: string;
+            /** @description 해결하는 문제 */
+            problem: string;
+            /** @description 항목마다 300자 이하 */
+            benefits: string[];
+            /** @description 항목마다 300자 이하 */
+            dos: string[];
+            /** @description 항목마다 300자 이하 */
+            donts: string[];
+            /** @description 항목마다 300자 이하 */
+            checks: string[];
+            exceptions: components["schemas"]["PrincipleExceptionsDto"];
+            impacts: components["schemas"]["PrincipleImpactsDto"];
+        };
+        CatalogEntryDto: {
+            code: string;
+            citation: string;
+            name: string;
+            scope: components["schemas"]["PrincipleScopeViewDto"];
+            /** @enum {string} */
+            bodySchema: "principle@1" | "principle@2";
+            statement: string;
+            rationale: string;
+            implications: string;
+            actionable: components["schemas"]["PrincipleActionableDto"] | null;
+            /** Format: date-time */
+            approvedAt: string;
+            needsReview: boolean;
+        };
+        CatalogAreaDto: {
+            area: components["schemas"]["ArchitectArea"];
+            principles: components["schemas"]["CatalogEntryDto"][];
+        };
+        CatalogMoveDto: {
+            /** @example PRN-TA-0003 */
+            code: string;
+            /** @description null이면 영역 맨 앞 */
+            after: string | null;
+        };
+        ExportRequestDto: {
+            /** @description 원칙 하나만 반출. 없으면 카탈로그 */
+            code?: string;
+            /** @enum {string} */
+            division?: "FIN" | "AIR" | "LOG" | "MOB";
+        };
+        ExportResultDto: {
+            exportId: string;
+            /** Format: date-time */
+            exportedAt: string;
+            exporter: components["schemas"]["UserRefDto"];
+            entries: components["schemas"]["CatalogEntryDto"][];
+        };
+        PrincipleSummaryDto: {
+            code: string;
+            area: components["schemas"]["ArchitectArea"];
+            name: string;
+            status: components["schemas"]["VersionStatus"];
+            versionNo: number;
+            hasOpenDraft: boolean;
+            scope: components["schemas"]["PrincipleScopeViewDto"];
+            needsReview: boolean;
+            terms: components["schemas"]["TaxonomyTermDto"][];
+            tags: components["schemas"]["TagDto"][];
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PrinciplePageDto: {
+            items: components["schemas"]["PrincipleSummaryDto"][];
+            total: number;
+            page: number;
+            limit: number;
+        };
+        PrinciplePermissionsDto: {
+            edit: boolean;
+            requestReview: boolean;
+            /** @description 검토자 추가·빼기·철회 */
+            manageReview: boolean;
+            decide: boolean;
+            revise: boolean;
+            deprecate: boolean;
+            comment: boolean;
+            /** @description 태그·기술 카테고리 변경 */
+            metadata: boolean;
+            export: boolean;
+        };
+        PrincipleVersionDto: {
+            /** @example PRN-TA-0003 */
+            code: string;
+            area: components["schemas"]["ArchitectArea"];
+            versionNo: number;
+            /** @example PRN-TA-0003@v2 */
+            citation: string;
+            name: string;
+            /**
+             * @description 본문 판(010). @1은 이전 형식
+             * @enum {string}
+             */
+            bodySchema: "principle@1" | "principle@2";
+            /** @description @1 서술 또는 @2 원칙 문장 */
+            statement: string;
+            /** @description @1만(@2는 빈 글) */
+            rationale: string;
+            /** @description @1만(@2는 빈 글) */
+            implications: string;
+            /** @description @2 실행형 본문 */
+            actionable: components["schemas"]["PrincipleActionableDto"] | null;
+            scope: components["schemas"]["PrincipleScopeViewDto"];
+            status: components["schemas"]["VersionStatus"];
+            needsReview: boolean;
+            latestApprovedVersionNo: number | null;
+            author: components["schemas"]["UserRefDto"];
+            editors: components["schemas"]["UserRefDto"][];
+            /** Format: date-time */
+            approvedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            related: components["schemas"]["LinkDto"][];
+            reviewRequest: components["schemas"]["ReviewRequestDto"] | null;
+            unresolvedComments: number;
+            etag: string;
+            permissions: components["schemas"]["PrinciplePermissionsDto"];
+        };
+        PrincipleHistoryDto: {
+            versionNo: number;
+            status: components["schemas"]["VersionStatus"];
+            author: components["schemas"]["UserRefDto"];
+            approvedBy: components["schemas"]["UserRefDto"][];
+            /** Format: date-time */
+            approvedAt: string | null;
+            rejectionReasons: string[];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PrincipleDetailDto: {
+            code: string;
+            area: components["schemas"]["ArchitectArea"];
+            owner: components["schemas"]["UserRefDto"];
+            /** @enum {string} */
+            lifecycle: "active" | "deprecated";
+            replacedBy: string | null;
+            current: components["schemas"]["PrincipleVersionDto"];
+            openDraftVersionNo: number | null;
+            versions: components["schemas"]["PrincipleHistoryDto"][];
+            referencedBy: components["schemas"]["LinkDto"][];
+            terms: components["schemas"]["TaxonomyTermDto"][];
+            tags: components["schemas"]["TagDto"][];
+            catalogRank: number | null;
+            /** @description 메타데이터 락(PATCH /artifacts/{code}/metadata) */
+            etag: string;
+        };
+        PrincipleScopeDto: {
+            /** @enum {string} */
+            kind: "common" | "divisions";
+            /** @description kind=divisions일 때 1개 이상 */
+            codes?: ("FIN" | "AIR" | "LOG" | "MOB")[];
+        };
+        CreatePrincipleDto: {
+            problem?: string;
+            /** @description 항목마다 300자 이하 */
+            benefits?: string[];
+            /** @description 항목마다 300자 이하 */
+            dos?: string[];
+            /** @description 항목마다 300자 이하 */
+            donts?: string[];
+            /** @description 항목마다 300자 이하 */
+            checks?: string[];
+            exceptions?: components["schemas"]["PrincipleExceptionsDto"];
+            impacts?: components["schemas"]["PrincipleImpactsDto"];
+            /** @description 마크다운 */
+            statement?: string;
+            rationale?: string;
+            implications?: string;
+            /**
+             * @example [
+             *       "PRN-AA-0001@v1"
+             *     ]
+             */
+            relatedCitations?: string[];
+            area: components["schemas"]["ArchitectArea"];
+            name: string;
+            scope: components["schemas"]["PrincipleScopeDto"];
+            termIds?: string[];
+            tags?: string[];
+        };
+        CreatedPrincipleDto: {
+            /** @example PRN-TA-0003 */
+            code: string;
+        };
+        EditPrincipleDraftDto: {
+            problem?: string;
+            /** @description 항목마다 300자 이하 */
+            benefits?: string[];
+            /** @description 항목마다 300자 이하 */
+            dos?: string[];
+            /** @description 항목마다 300자 이하 */
+            donts?: string[];
+            /** @description 항목마다 300자 이하 */
+            checks?: string[];
+            exceptions?: components["schemas"]["PrincipleExceptionsDto"];
+            impacts?: components["schemas"]["PrincipleImpactsDto"];
+            /** @description 마크다운 */
+            statement?: string;
+            rationale?: string;
+            implications?: string;
+            /**
+             * @example [
+             *       "PRN-AA-0001@v1"
+             *     ]
+             */
+            relatedCitations?: string[];
+            name?: string;
+            scope?: components["schemas"]["PrincipleScopeDto"];
+        };
+        DeprecationRequestDto: {
+            reason: string;
+            /**
+             * @description 대체 원칙(승인된 PRN)
+             * @example PRN-TA-0004
+             */
+            replacementCode?: string;
+            /** @description 승인본이 있으면 필수 */
+            reviewerIds?: string[];
         };
         AdrScopeViewDto: {
             /** @enum {string} */
@@ -10133,933 +10148,6 @@ export interface operations {
             };
         };
     };
-    Catalog_read: {
-        parameters: {
-            query?: {
-                /** @description 이 부문과 전사 공통 원칙만 */
-                division?: "FIN" | "AIR" | "LOG" | "MOB";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 볼 수 있는 최신 승인본, 영역별 카탈로그 순서 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogAreaDto"][];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Catalog_move: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CatalogMoveDto"];
-            };
-        };
-        responses: {
-            /** @description 옮김 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Catalog_export: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExportRequestDto"];
-            };
-        };
-        responses: {
-            /** @description 반출 기록 후 워터마크 값과 내용 */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExportResultDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Principles_list: {
-        parameters: {
-            query?: {
-                area?: components["schemas"]["ArchitectArea"];
-                status?: components["schemas"]["VersionStatus"];
-                /** @description 이 부문이 범위에 든 원칙과 전사 공통 */
-                division?: "FIN" | "AIR" | "LOG" | "MOB";
-                termId?: string[];
-                tag?: string[];
-                q?: string;
-                includeDeprecated?: boolean;
-                page?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrinciplePageDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Principles_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreatePrincipleDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreatedPrincipleDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Principles_detail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrincipleDetailDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Principles_version: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-                versionNo: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrincipleVersionDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Principles_saveDraft: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description 버전 ETag */
-                "If-Match": string;
-            };
-            path: {
-                code: string;
-                versionNo: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EditPrincipleDraftDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrincipleVersionDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Principles_candidates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-                versionNo: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 작성자·편집자 제외, 범위 부문의 같은 영역 아키텍트 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CandidateDto"][];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Principles_requestReview: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description 버전 ETag */
-                "If-Match"?: string;
-            };
-            path: {
-                code: string;
-                versionNo: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequestReviewDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrincipleVersionDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Principles_withdraw: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-                versionNo: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 작성 중으로 돌아감 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Principles_addReviewers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-                versionNo: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AddReviewersDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrincipleVersionDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Principles_removeReviewer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-                versionNo: number;
-                userId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrincipleVersionDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Principles_decide: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-                versionNo: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DecideDto"];
-            };
-        };
-        responses: {
-            /** @description 전원 승인이면 status=approved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrincipleVersionDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Principles_revise: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 이미 있는 개정 초안 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrincipleVersionDto"];
-                };
-            };
-            /** @description 새 개정 초안 */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrincipleVersionDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    Principles_deprecate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeprecationRequestDto"];
-            };
-        };
-        responses: {
-            /** @description 폐기 검토 요청 */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description 승인된 적 없는 초안을 바로 폐기 */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description RFC 9457 Problem Details */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description RFC 9457 Problem Details */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
     Radar_get: {
         parameters: {
             query?: {
@@ -12073,6 +11161,933 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Catalog_read: {
+        parameters: {
+            query?: {
+                /** @description 이 부문과 전사 공통 원칙만 */
+                division?: "FIN" | "AIR" | "LOG" | "MOB";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 볼 수 있는 최신 승인본, 영역별 카탈로그 순서 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogAreaDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Catalog_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogMoveDto"];
+            };
+        };
+        responses: {
+            /** @description 옮김 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Catalog_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequestDto"];
+            };
+        };
+        responses: {
+            /** @description 반출 기록 후 워터마크 값과 내용 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportResultDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_list: {
+        parameters: {
+            query?: {
+                area?: components["schemas"]["ArchitectArea"];
+                status?: components["schemas"]["VersionStatus"];
+                /** @description 이 부문이 범위에 든 원칙과 전사 공통 */
+                division?: "FIN" | "AIR" | "LOG" | "MOB";
+                termId?: string[];
+                tag?: string[];
+                q?: string;
+                includeDeprecated?: boolean;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrinciplePageDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePrincipleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedPrincipleDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrincipleDetailDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrincipleVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_saveDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 버전 ETag */
+                "If-Match": string;
+            };
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditPrincipleDraftDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrincipleVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_candidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 작성자·편집자 제외, 범위 부문의 같은 영역 아키텍트 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_requestReview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 버전 ETag */
+                "If-Match"?: string;
+            };
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestReviewDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrincipleVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 작성 중으로 돌아감 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_addReviewers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddReviewersDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrincipleVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_removeReviewer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrincipleVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideDto"];
+            };
+        };
+        responses: {
+            /** @description 전원 승인이면 status=approved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrincipleVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_revise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 이미 있는 개정 초안 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrincipleVersionDto"];
+                };
+            };
+            /** @description 새 개정 초안 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrincipleVersionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_deprecate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeprecationRequestDto"];
+            };
+        };
+        responses: {
+            /** @description 폐기 검토 요청 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 승인된 적 없는 초안을 바로 폐기 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

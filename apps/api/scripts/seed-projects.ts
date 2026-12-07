@@ -252,6 +252,32 @@ const STACKS: Record<string, StackSeed[]> = {
       ],
     },
   ],
+  // 기준선 금지 버전 시연: Oracle 11g(12c 이하 금지)·Java 8(8 이하 금지)이 남은 레거시
+  '포인트 정산': [
+    {
+      role: 'was',
+      name: 'AP',
+      count: 2,
+      cpu: 8,
+      mem: 16,
+      parts: [
+        ['Red Hat Enterprise Linux', '7.9'],
+        ['Oracle WebLogic', '12.2.1.4'],
+        ['Java', '8.0.202'],
+      ],
+    },
+    {
+      role: 'db',
+      name: 'DB',
+      count: 1,
+      cpu: 16,
+      mem: 64,
+      parts: [
+        ['Red Hat Enterprise Linux', '7.9'],
+        ['Oracle Database', '11.2.0.4', '19c 전환 예정'],
+      ],
+    },
+  ],
   '고객 포털': [
     {
       role: 'web',

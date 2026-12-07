@@ -64,6 +64,18 @@ export function overlaps(a: VersionRange, b: VersionRange): boolean {
   return hiMin === null || compare(loMax, hiMin) <= 0
 }
 
+/**
+ * 설치 버전(예: "19.21", "8.0.392", "5.0.0.6-fix1")이 범위 안인지. 앞쪽 숫자 4단계까지만 본다. 숫자로 시작하지 않으면 false.
+ */
+export function containsVersion(range: VersionRange, version: string): boolean {
+  const head = /^\d{1,6}(\.\d{1,6}){0,3}/.exec(version.trim())?.[0]
+  if (!head) return false
+  const key = minKey(head) ?? [0, 0, 0, 0]
+  const lo = minKey(range.min)
+  const hi = maxKey(range.max)
+  return (lo === null || compare(lo, key) <= 0) && (hi === null || compare(key, hi) <= 0)
+}
+
 export function rangeLabel(range: VersionRange): string {
   if (range.min && range.max) return range.min === range.max ? range.max : `${range.min} ~ ${range.max}`
   if (range.min) return `${range.min} 이상`

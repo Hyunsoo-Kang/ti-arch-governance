@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { DomainError } from '../../../shared/errors/domain-error.js'
-import { checkRange, checkVersion, maxKey, minKey, overlaps, rangeLabel } from './version-range.js'
+import {
+  checkRange,
+  checkVersion,
+  containsVersion,
+  maxKey,
+  minKey,
+  overlaps,
+  rangeLabel,
+} from './version-range.js'
 
 const codeOf = (fn: () => unknown) => {
   try {
@@ -45,5 +53,16 @@ describe('버전 범위 (data-model Item.minVersion·Item.maxVersion, B5)', () =
     expect(rangeLabel({ min: null, max: '8' })).toBe('8 이하')
     expect(rangeLabel({ min: '3.2', max: '3.9' })).toBe('3.2 ~ 3.9')
     expect(rangeLabel({ min: null, max: null })).toBe('모든 버전')
+  })
+
+  it('설치 버전이 범위 안인지 앞쪽 숫자 4단계로 본다(045)', () => {
+    expect(containsVersion({ min: null, max: '12' }, '11.2.0.4')).toBe(true)
+    expect(containsVersion({ min: null, max: '12' }, '12.2.0.1')).toBe(true)
+    expect(containsVersion({ min: null, max: '12' }, '19.21')).toBe(false)
+    expect(containsVersion({ min: '19', max: null }, '19.21')).toBe(true)
+    expect(containsVersion({ min: '18', max: '18' }, '18.14')).toBe(true)
+    expect(containsVersion({ min: '18', max: '18' }, '19.3')).toBe(false)
+    expect(containsVersion({ min: '17', max: null }, '17.0.9+9')).toBe(true)
+    expect(containsVersion({ min: null, max: null }, 'latest')).toBe(false)
   })
 })
