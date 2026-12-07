@@ -1809,14 +1809,21 @@
   "systems": {
     "picker": {
       "label": "대상 시스템",
-      "placeholder": "시스템 검색",
+      "placeholder": "시스템 검색 — 비우면 전체 목록",
       "selected": "고른 시스템",
       "remove": "{name} 빼기",
       "none": "맞는 시스템이 없습니다",
       "create": "새 시스템으로 등록: {name}",
       "division": "소속 부문",
       "submit": "등록",
-      "exists": "이미 있는 시스템 \"{name}\"을 골랐습니다"
+      "exists": "이미 있는 시스템 \"{name}\"을 골랐습니다",
+      "openList": "전체 시스템 목록 열기",
+      "closeList": "목록 닫기",
+      "allTitle": "전체 시스템",
+      "allCount": "{n}개",
+      "allNone": "고를 시스템이 없습니다",
+      "loading": "불러오는 중…",
+      "more": "더 보기"
     }
   },
   "adrs": {

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Popover } from 'radix-ui'
 import { type ReactNode, useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { inputShellClass } from '@/shared/ui/field'
 import { kstToday } from '@/shared/lib/datetime'
 import { Calendar } from './calendar'
 import { endAfterMonths, formatDay, type IsoDay, spanDays, toDate, toIso } from './day'
@@ -50,9 +51,9 @@ function Trigger({
         type="button"
         {...field}
         className={cn(
-          'group flex h-12 w-full min-w-0 items-center gap-2.5 rounded-lg border bg-background px-3 text-left transition-all',
-          'hover:border-muted focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15 focus-visible:outline-none',
-          'disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-danger',
+          inputShellClass,
+          'group min-w-0 text-left focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15 focus-visible:outline-none',
+          'disabled:cursor-not-allowed disabled:opacity-50',
           open && 'border-primary ring-3 ring-primary/15',
         )}
       >
