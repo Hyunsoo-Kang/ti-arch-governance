@@ -86,7 +86,7 @@ import { AdrImportCronController } from './presentation/adr-import-cron.controll
     },
     { provide: ADR_REPOSITORY, useClass: PrismaAdrRepository },
   ],
-  exports: [AdrExceptions, AdrDrafts, AdrViews, AdrFacts],
+  exports: [AdrExceptions, AdrDrafts, AdrViews, AdrFacts, AdrImportCleanup],
 })
 export class DecisionsModule implements OnModuleInit {
   constructor(

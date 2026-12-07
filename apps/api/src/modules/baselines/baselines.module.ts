@@ -56,7 +56,7 @@ import { stripMarkdown } from '../../shared/text/markdown.js'
     SunsetCheck,
     { provide: BASELINE_REPOSITORY, useClass: PrismaBaselineRepository },
   ],
-  exports: [BaselineConformance],
+  exports: [BaselineConformance, SunsetCheck],
 })
 export class BaselinesModule implements OnModuleInit {
   constructor(

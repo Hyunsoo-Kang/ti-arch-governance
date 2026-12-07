@@ -10,7 +10,7 @@
 - **OSV.dev** (`POST /v1/query`, purl + 버전): 그 버전에 해당하는 취약점(CVE, 심각도).
 - 둘 다 공개 API, 키 없음. 동시 4건, 요청당 15초 제한.
 
-## 배치 (`GET /api/v1/internal/cron/tech-intel`, 매일 07:00 KST)
+## 배치 (`GET /api/v1/internal/cron/tech-intel`, 매일 07:00 KST — 매일 배치 묶음 `internal/cron/daily`의 마지막 일)
 
 1. 대상: 승인·활성 기준선에 올라 있는 기술과 그 최소 허용 버전들.
 2. 출처 자동 연결: 출처가 비어 있고 관리자가 정하지 않은 기술은 이름·별칭이 endoflife.date 제품(이름·표시 이름·별칭)과 똑같으면(공백·점·하이픈 무시, 하나만 맞을 때) 잇는다. OSV 패키지는 그 제품의 purl 중 OSV가 아는 생태계(maven·npm·pypi·nuget 등) 첫 것.

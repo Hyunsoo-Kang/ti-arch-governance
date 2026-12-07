@@ -6,3 +6,4 @@ export {
   type VersionLevel,
 } from './application/baseline-conformance.js'
 export { LEVELS } from './domain/baseline-body.js'
+export { SunsetCheck } from './application/sunset-check.js'

@@ -299,13 +299,16 @@ sequenceDiagram
 
 ## 8. Cron 작업
 
-`apps/api/vercel.json`의 `crons`. 시각은 UTC 기준 cron 식이다.
+`apps/api/vercel.json`의 `crons`에는 **하나만** 둔다(Vercel Hobby 제약): `/api/v1/internal/cron/daily`, `0 22 * * *`(매일 07:00 KST).
+`DailyBatch`가 아래 일을 순서대로 돌리고, 한 일이 실패해도 다음 일은 돈다(결과에 일마다 성공·실패를 남김). 각 일의 개별 경로는 손으로 다시 돌릴 때 쓴다.
 
-| 경로 | 일정(UTC) | KST | 처리 |
-| --- | --- | --- | --- |
-| `/api/v1/internal/cron/baseline-sunsets` | `10 15 * * *` | 매일 00:10 | 퇴출 기한 지난 기준선 항목 → 해당 승인본 재검토 필요 + 할 일(항목당 한 번, `baseline_sunset_notice`) |
-| `/api/v1/internal/cron/finding-deadlines` | `0 23 * * *` | 매일 08:00 | 기한 다가온·지난 리뷰 지적 알림 |
-| `/api/v1/internal/cron/compliance-deadlines` | `20 23 * * *` | 매일 08:20 | 평가 마감·시정 조치·예외 만료 알림 |
+| 순서 | 개별 경로 | 처리 |
+| --- | --- | --- |
+| 1 | `/api/v1/internal/cron/adr-import-cleanup` | 오래된 ADR 가져오기 초안·업로드 정리 |
+| 2 | `/api/v1/internal/cron/baseline-sunsets` | 퇴출 기한 지난 기준선 항목 → 해당 승인본 재검토 필요 + 할 일(항목당 한 번, `baseline_sunset_notice`) |
+| 3 | `/api/v1/internal/cron/finding-deadlines` | 기한 다가온·지난 리뷰 지적 알림 |
+| 4 | `/api/v1/internal/cron/compliance-deadlines` | 평가 마감·시정 조치·예외 만료 알림 |
+| 5 | `/api/v1/internal/cron/tech-intel` | 기술 동향(043): 릴리스·지원 종료·취약점 + 시스템 구성의 기준선 위반(045) → 웹훅 카드 한 장 |
 
 ```mermaid
 sequenceDiagram

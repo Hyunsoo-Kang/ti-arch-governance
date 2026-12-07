@@ -66,7 +66,7 @@ import { ReviewsController } from './presentation/reviews.controller.js'
     { provide: REVIEW_STORE, useClass: PrismaReviewStore },
     { provide: FINDING_STORE, useClass: PrismaFindingStore },
   ],
-  exports: [ReviewEvidence, ReviewDigests],
+  exports: [ReviewEvidence, ReviewDigests, FindingDeadlines],
 })
 export class GateReviewsModule implements OnModuleInit {
   constructor(

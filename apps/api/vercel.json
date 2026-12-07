@@ -3,11 +3,5 @@
   "framework": "nestjs",
   "regions": ["hnd1"],
   "redirects": [{ "source": "/", "destination": "/api/v1/health", "permanent": false }],
-  "crons": [
-    { "path": "/api/v1/internal/cron/baseline-sunsets", "schedule": "10 15 * * *" },
-    { "path": "/api/v1/internal/cron/finding-deadlines", "schedule": "0 23 * * *" },
-    { "path": "/api/v1/internal/cron/compliance-deadlines", "schedule": "20 23 * * *" },
-    { "path": "/api/v1/internal/cron/adr-import-cleanup", "schedule": "20 15 * * *" },
-    { "path": "/api/v1/internal/cron/tech-intel", "schedule": "0 22 * * *" }
-  ]
+  "crons": [{ "path": "/api/v1/internal/cron/daily", "schedule": "0 22 * * *" }]
 }

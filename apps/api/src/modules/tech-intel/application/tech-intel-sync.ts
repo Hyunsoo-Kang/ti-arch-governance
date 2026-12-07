@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common'
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import type { Prisma } from '../../../generated/prisma/client.js'
 import { APP_CONFIG } from '../../../shared/config/config.module.js'
 import { defaultFetcher } from '../../../shared/http/fetcher.js'
@@ -7,6 +7,7 @@ import { Database } from '../../../shared/prisma/transaction.js'
 import { kstToday } from '../../../shared/time/date.js'
 import { digestCard, type Finding, findingKey } from '../domain/digest.js'
 import { cycleOf, eolState, latestRelease, matchEolProduct, pickOsvPackage } from '../domain/intel.js'
+import { BaselineViolationSource } from './baseline-violations.port.js'
 import { IntelSources } from './sources.js'
 
 /** 한 번에 외부에 보내는 요청 수 — 공개 API에 예의를 지키면서 Vercel 함수 시간(300초) 안에 끝나게 */
@@ -30,6 +31,8 @@ export interface TechIntelRunResult {
   linked: number
   failed: number
   findings: number
+  /** 그중 기준선 위반(045) */
+  violations: number
   notified: number
 }
 
@@ -59,6 +62,9 @@ export class TechIntelSync {
     @Inject(Database) private readonly db: Database,
     @Inject(IntelSources) private readonly sources: IntelSources,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Optional()
+    @Inject(BaselineViolationSource)
+    private readonly violations: BaselineViolationSource | null = null,
   ) {}
 
   async run(now = new Date()): Promise<TechIntelRunResult> {
@@ -78,8 +84,18 @@ export class TechIntelSync {
         this.logger.warn(`${target.name}: ${errorText(cause)}`)
       }
     })
+    let violations = 0
+    if (this.violations)
+      try {
+        const found = await this.violations.findings()
+        violations = found.length
+        findings.push(...found)
+      } catch (cause) {
+        failed++
+        this.logger.warn(`기준선 위반 점검 실패: ${errorText(cause)}`)
+      }
     const notified = await this.notify(findings, today)
-    return { technologies: targets.length, linked, failed, findings: findings.length, notified }
+    return { technologies: targets.length, linked, failed, findings: findings.length, violations, notified }
   }
 
   /** 승인·활성 기준선에 올라 있는 기술과 그 최소 버전들, 그리고 사용 중인 시스템에 깔린 기술과 그 버전들(045) */

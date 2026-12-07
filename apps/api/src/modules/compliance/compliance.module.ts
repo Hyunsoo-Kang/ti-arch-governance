@@ -117,7 +117,7 @@ function stringsIn(value: unknown): string[] {
     ActionRepository,
     AssessmentDigests,
   ],
-  exports: [AssessmentDigests, AssessmentViews],
+  exports: [AssessmentDigests, AssessmentViews, ComplianceDeadlines],
 })
 export class ComplianceModule implements OnModuleInit {
   constructor(

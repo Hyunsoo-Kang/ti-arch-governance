@@ -1,3 +1,5 @@
 export { TechIntelModule } from './tech-intel.module.js'
+export { type BaselineFinding, BaselineViolationSource } from './application/baseline-violations.port.js'
+export { type TechIntelRunResult, TechIntelSync } from './application/tech-intel-sync.js'
 export { intelKey, TechIntelReader, type TechIntelView } from './application/tech-intel-reader.js'
 export { TechIntelDto } from './presentation/dto/tech-intel.dto.js'
