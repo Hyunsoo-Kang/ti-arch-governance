@@ -1,23 +1,58 @@
 import { type ComponentProps, useId } from 'react'
 import { cn } from '@/shared/lib/cn'
 
-/** 입력 칸 한 줄의 모양(높이·테두리·글자 크기). 칸을 새로 만들 때는 이 값을 쓴다 — 칸마다 크기가 달라지지 않게 */
-const controlBox =
-  'h-12 w-full rounded-lg border bg-background text-[15px] text-foreground transition-colors hover:border-muted aria-[invalid=true]:border-danger'
+export type ControlSize = 'md' | 'sm'
 
-const control = cn(
-  controlBox,
-  'px-4 placeholder:text-muted focus:border-primary focus:ring-3 focus:ring-primary/15 focus:outline-none',
-)
+/** 입력 칸 테두리·포커스·오류·잠금 모양. 칸 종류(한 줄·여러 줄·상자)가 모두 이걸 써서 화면마다 달라지지 않게 */
+const controlSurface =
+  'w-full rounded-lg border bg-background text-foreground transition-colors hover:border-muted aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-60'
+const focusRing = 'focus:border-primary focus:ring-3 focus:ring-primary/15 focus:outline-none'
+
+/** md = 화면 폼(48px), sm = 표 줄·도구막대·좁은 편집기(36px, SpringDropdown sm과 같은 높이) */
+const lineSize: Record<ControlSize, string> = {
+  md: 'h-12 px-4 text-[15px]',
+  sm: 'h-9 px-3 text-[13px]',
+}
+const areaSize: Record<ControlSize, string> = {
+  md: 'px-4 py-3 text-[15px] leading-6',
+  sm: 'px-3 py-2 text-[13px] leading-6',
+}
+
+export function inputClass(uiSize: ControlSize = 'md'): string {
+  return cn(controlSurface, lineSize[uiSize], 'placeholder:text-muted', focusRing)
+}
+
+export function textareaClass(uiSize: ControlSize = 'md'): string {
+  return cn(controlSurface, areaSize[uiSize], 'resize-y placeholder:text-muted', focusRing)
+}
 
 /** 아이콘·단추를 품은 칸(검색·달력 등)의 바깥 상자. 안쪽 input은 InputShellInput으로 */
-export const inputShellClass = cn(
-  controlBox,
-  'flex items-center gap-2.5 px-3 focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/15',
-)
+export function inputShellClassOf(uiSize: ControlSize = 'md'): string {
+  return cn(
+    controlSurface,
+    lineSize[uiSize],
+    uiSize === 'sm' ? 'gap-2 px-2.5' : 'gap-2.5 px-3',
+    'flex items-center focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/15',
+  )
+}
+export const inputShellClass = inputShellClassOf('md')
+export const inputShellSmClass = inputShellClassOf('sm')
 
-export function Input({ className, ...props }: ComponentProps<'input'>) {
-  return <input className={cn(control, className)} {...props} />
+/** uiSize — 네이티브 size 속성과 겹치지 않게 이름을 달리 둔다 */
+export function Input({
+  className,
+  uiSize = 'md',
+  ...props
+}: ComponentProps<'input'> & { uiSize?: ControlSize }) {
+  return <input className={cn(inputClass(uiSize), className)} {...props} />
+}
+
+export function Textarea({
+  className,
+  uiSize = 'md',
+  ...props
+}: ComponentProps<'textarea'> & { uiSize?: ControlSize }) {
+  return <textarea className={cn(textareaClass(uiSize), className)} {...props} />
 }
 
 export function InputShellInput({ className, ...props }: ComponentProps<'input'>) {

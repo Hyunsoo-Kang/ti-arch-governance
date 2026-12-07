@@ -47,7 +47,6 @@ export function PersonSelect({
     <SpringDropdown
       size="sm"
       hideLabel
-      maxRows={8}
       label={label}
       placeholder={placeholder ?? ''}
       options={items}

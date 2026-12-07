@@ -10,15 +10,13 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Input } from '@/shared/ui/field'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 
 type Field = Schemas['SpecFieldDto']
 type SpecType = Field['type']
 const TYPES: readonly SpecType[] = ['text', 'number', 'select', 'boolean', 'date']
 const MAX = 12
-const input =
-  'h-9 w-full rounded-lg border bg-background px-2.5 text-[13px] focus:border-primary focus:outline-none'
 
 interface Row {
   id: string
@@ -141,8 +139,8 @@ export function SpecTemplateEditor({
               <li key={row.id} className="flex flex-wrap items-end gap-2 rounded-xl border bg-background p-3">
                 <label className="flex w-44 flex-col gap-1 text-xs text-muted">
                   {t('label')}
-                  <input
-                    className={input}
+                  <Input
+                    uiSize="sm"
                     maxLength={40}
                     value={row.label}
                     onChange={(e) => set(index, { label: e.target.value })}
@@ -171,8 +169,8 @@ export function SpecTemplateEditor({
                     />
                     <label className="flex w-20 flex-col gap-1 text-xs text-muted">
                       {t('unit')}
-                      <input
-                        className={input}
+                      <Input
+                        uiSize="sm"
                         maxLength={10}
                         value={row.unit}
                         onChange={(e) => set(index, { unit: e.target.value })}
@@ -183,8 +181,8 @@ export function SpecTemplateEditor({
                 {row.type === 'select' ? (
                   <label className="flex min-w-48 flex-1 flex-col gap-1 text-xs text-muted">
                     {t('options')}
-                    <input
-                      className={input}
+                    <Input
+                      uiSize="sm"
                       value={row.options}
                       onChange={(e) => set(index, { options: e.target.value })}
                     />

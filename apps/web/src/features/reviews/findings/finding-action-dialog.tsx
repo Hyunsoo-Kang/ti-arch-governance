@@ -11,7 +11,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Textarea } from '@/shared/ui/field'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { cleanLinks, type LinkItem, LinkListEditor } from '../link-list-editor'
 import type { FindingAction } from './finding-rules'
@@ -90,12 +90,12 @@ export function FindingActionDialog({
           </div>
           <label className="flex flex-col gap-1.5 text-sm font-bold">
             {t(`note.${action}`)}
-            <textarea
+            <Textarea
               rows={4}
               maxLength={NOTE_MAX}
               value={note}
               onChange={(event) => setNote(event.target.value)}
-              className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm leading-6 font-normal focus:border-primary focus:outline-none"
+              className="font-normal"
             />
             {!optional ? (
               <span className="text-xs font-medium text-muted tabular-nums">

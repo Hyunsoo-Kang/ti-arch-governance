@@ -10,7 +10,7 @@ import { useId, useState } from 'react'
 import { useSubmit } from '@/shared/lib/use-submit'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Textarea } from '@/shared/ui/field'
 import { type CategoryOption, TechnologyCombobox } from '@/shared/ui/technology-combobox'
 
 type Technology = Schemas['AssessmentTechnologyDto']
@@ -199,7 +199,7 @@ function RemoveDialog({
           >
             <label htmlFor={id} className="flex flex-col gap-1.5 text-sm font-bold">
               {t('reason')}
-              <textarea
+              <Textarea
                 id={id}
                 rows={3}
                 required
@@ -208,7 +208,7 @@ function RemoveDialog({
                 value={reason}
                 aria-describedby={`${id}-hint`}
                 onChange={(event) => setReason(event.target.value)}
-                className="w-full resize-y rounded-lg border bg-background px-3 py-2 text-[13px] font-normal outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
+                className="font-normal"
               />
             </label>
             <p

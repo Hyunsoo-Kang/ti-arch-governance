@@ -23,11 +23,7 @@ export default async function CampaignsPage({
         image={HERO.complianceCampaigns}
         title={t('title')}
         lead={t('lead')}
-        action={
-          options.canManage && options.manageable.length > 0 ? (
-            <NewCampaignButton templates={options.templates} divisions={options.manageable} />
-          ) : null
-        }
+        action={options.canManage && options.manageable.length > 0 ? <NewCampaignButton /> : null}
       />
       <div className="flex min-h-0 flex-1 flex-col px-4 pb-6 sm:px-6 lg:px-8">
         <CampaignList initial={campaignFiltersFrom(query)} divisions={options.divisions} />

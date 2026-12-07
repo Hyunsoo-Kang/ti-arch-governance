@@ -4,7 +4,10 @@ import { BASELINE_ITEM_DESCRIPTION_MAX } from '@tig/rules'
 import { useSortable } from '@dnd-kit/sortable'
 import { ChevronDown, GripVertical, Link2, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useId } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { DatePicker } from '@/shared/ui/date-picker/date-picker'
+import { Input, Textarea } from '@/shared/ui/field'
 import { type CategoryOption, CategoryPicker, templateOf } from '@/shared/ui/category-picker'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { TechnologyCombobox } from '@/shared/ui/technology-combobox'
@@ -17,9 +20,6 @@ import {
   replacementCandidates,
   type Suggestion,
 } from './draft-item'
-
-const input =
-  'h-9 w-full rounded-lg border bg-background px-3 text-[13px] focus:border-primary focus:outline-none disabled:opacity-60'
 
 export function ItemRow({
   item,
@@ -48,6 +48,7 @@ export function ItemRow({
 }) {
   const t = useTranslations('baselines.editor.items')
   const tl = useTranslations('baselines.levels')
+  const sunsetId = useId()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.key,
     disabled,
@@ -131,8 +132,8 @@ export function ItemRow({
       <div className="flex flex-wrap items-end gap-2 pl-[5.5rem]">
         <label className="flex w-28 flex-col gap-1 text-xs text-muted">
           {t('minVersion')}
-          <input
-            className={input}
+          <Input
+            uiSize="sm"
             value={item.minVersion}
             disabled={disabled}
             inputMode="decimal"
@@ -143,8 +144,8 @@ export function ItemRow({
         </label>
         <label className="flex w-28 flex-col gap-1 text-xs text-muted">
           {t('maxVersion')}
-          <input
-            className={input}
+          <Input
+            uiSize="sm"
             value={item.maxVersion}
             disabled={disabled}
             inputMode="decimal"
@@ -153,16 +154,18 @@ export function ItemRow({
           />
         </label>
         {item.level === 'sunset' ? (
-          <label className="flex w-40 flex-col gap-1 text-xs text-muted">
-            {t('sunsetOn')}
-            <input
-              type="date"
-              className={input}
+          <div className="flex w-40 flex-col gap-1">
+            <label htmlFor={sunsetId} className="text-xs text-muted">
+              {t('sunsetOn')}
+            </label>
+            <DatePicker
+              uiSize="sm"
+              id={sunsetId}
               value={item.sunsetOn}
               disabled={disabled}
-              onChange={(event) => set('sunsetOn', event.target.value)}
+              onChange={(value) => set('sunsetOn', value)}
             />
-          </label>
+          </div>
         ) : null}
         {retiring ? (
           <SpringDropdown
@@ -237,13 +240,13 @@ export function ItemRow({
       {item.open ? (
         <label className="flex flex-col gap-1 pl-[5.5rem] text-xs text-muted">
           {t('description')}
-          <textarea
+          <Textarea
+            uiSize="sm"
             rows={3}
             maxLength={BASELINE_ITEM_DESCRIPTION_MAX}
             disabled={disabled}
             value={item.description}
             onChange={(event) => set('description', event.target.value)}
-            className="w-full resize-y rounded-lg border bg-background px-3 py-2 text-[13px] leading-6 text-foreground focus:border-primary focus:outline-none"
           />
         </label>
       ) : null}

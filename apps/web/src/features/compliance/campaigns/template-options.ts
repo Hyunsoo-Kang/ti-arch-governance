@@ -25,3 +25,15 @@ export function templateOptionsOf(templates: readonly Schemas['TemplateDto'][]):
       stages: tpl.approvalLine.stages.length,
     }))
 }
+
+/** 고치기 선택지: 이미 고른 평가표가 사용 중지됐으면 맨 앞에 끼워 둔다 */
+export function templateChoicesFor(
+  templates: TemplateOption[],
+  current: { id: string; name: string; versionNo?: number | null | undefined },
+): TemplateOption[] {
+  if (templates.some((tpl) => tpl.id === current.id)) return templates
+  return [
+    { id: current.id, name: current.name, versionNo: current.versionNo ?? 0, items: 0, stages: 0 },
+    ...templates,
+  ]
+}

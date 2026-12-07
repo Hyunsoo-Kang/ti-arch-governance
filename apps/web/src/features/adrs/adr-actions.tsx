@@ -9,9 +9,8 @@ import { Dialog } from 'radix-ui'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Textarea } from '@/shared/ui/field'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { routes } from '@/shared/lib/routes'
 import { useSubmit } from '@/shared/lib/use-submit'
@@ -102,14 +101,12 @@ export function ReturnProposalDialog({ code }: { code: string }) {
           </div>
           <label className="flex flex-col gap-1 text-xs font-bold">
             {t('reason')}
-            <textarea
+            <Textarea
               rows={3}
               maxLength={REASON_MAX}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              className={cn(
-                'w-full resize-y rounded-lg border bg-background px-3 py-2 text-sm font-normal focus:border-primary focus:outline-none',
-              )}
+              className="font-normal"
             />
           </label>
           {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}

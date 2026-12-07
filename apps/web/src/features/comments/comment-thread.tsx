@@ -13,7 +13,7 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { formatRelative } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Textarea } from '@/shared/ui/field'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { UserRef } from '@/shared/ui/user-ref'
@@ -48,7 +48,7 @@ function Composer({
         void onSubmit(body).then(() => setBody(''))
       }}
     >
-      <textarea
+      <Textarea
         aria-label={label}
         placeholder={placeholder}
         value={body}
@@ -60,7 +60,7 @@ function Composer({
           if ((event.metaKey || event.ctrlKey) && event.key === 'Enter')
             event.currentTarget.form?.requestSubmit()
         }}
-        className="min-h-20 w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm leading-6 transition-colors placeholder:text-muted focus:border-primary focus:outline-none"
+        className="min-h-20"
       />
       <div className="flex items-center justify-between gap-2 text-xs text-muted">
         <span>{t('hint')}</span>

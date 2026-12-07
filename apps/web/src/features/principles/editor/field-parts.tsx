@@ -4,10 +4,8 @@ import { Check, CircleDashed } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useId } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { Textarea } from '@/shared/ui/field'
 import type { SectionId } from './actionable-draft'
-
-const inputBox =
-  'w-full rounded-xl border bg-background px-3.5 py-2.5 text-[15px] leading-7 transition-colors placeholder:text-muted/70 focus:border-primary focus:outline-none disabled:opacity-60 aria-invalid:border-danger'
 
 export function Count({ id, used, max }: { id: string; used: number; max: number }) {
   const t = useTranslations('principles.editor')
@@ -128,7 +126,7 @@ export function TextBox({
           </span>
         ) : null}
       </label>
-      <textarea
+      <Textarea
         id={id}
         value={value}
         rows={rows}
@@ -140,8 +138,7 @@ export function TextBox({
         aria-describedby={`${id}-count`}
         onChange={(event) => onChange(event.target.value)}
         className={cn(
-          inputBox,
-          'resize-y [field-sizing:content]',
+          '[field-sizing:content]',
           large && 'text-lg leading-8 font-semibold tracking-[-0.01em]',
         )}
       />

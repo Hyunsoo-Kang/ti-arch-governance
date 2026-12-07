@@ -11,7 +11,7 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Textarea } from '@/shared/ui/field'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 
 export function ReturnDialog({
@@ -88,7 +88,7 @@ export function ReturnDialog({
           >
             <label htmlFor={id} className="flex flex-col gap-1.5 text-sm font-bold">
               {t('reason')}
-              <textarea
+              <Textarea
                 id={id}
                 rows={4}
                 required
@@ -97,7 +97,7 @@ export function ReturnDialog({
                 aria-describedby={`${id}-hint`}
                 aria-invalid={(length > 0 && !valid) || undefined}
                 onChange={(event) => setReason(event.target.value)}
-                className="w-full resize-y rounded-lg border bg-background px-3 py-2 text-[13px] font-normal leading-relaxed outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
+                className="font-normal"
               />
             </label>
             <p

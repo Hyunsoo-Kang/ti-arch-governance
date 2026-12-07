@@ -12,7 +12,7 @@ import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
 import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Textarea } from '@/shared/ui/field'
 import { HoldButton } from '@/shared/ui/motion/hold-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { reviewApi, reviewQueries, type ReviewArea, type ReviewableVersion } from './review-area'
@@ -139,12 +139,12 @@ export function DeprecateDialog({ area, version }: { area: ReviewArea; version: 
           </div>
           <label className="flex flex-col gap-1.5 text-sm font-bold">
             {t('reason')}
-            <textarea
+            <Textarea
               rows={3}
               maxLength={REASON_MAX}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm font-normal leading-6 focus:border-primary focus:outline-none"
+              className="font-normal"
             />
             <span className="text-xs font-normal text-muted">{t('reasonHint', { min: REASON_MIN })}</span>
           </label>

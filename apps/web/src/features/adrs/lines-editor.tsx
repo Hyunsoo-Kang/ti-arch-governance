@@ -5,6 +5,7 @@ import { ADR_LINES_MAX as LINES_MAX, ADR_LINE_MAX as LINE_MAX } from '@tig/rules
 import { Plus, X } from 'lucide-react'
 import { useId } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { Input } from '@/shared/ui/field'
 
 /** 빈 줄은 저장할 때 빠진다 */
 export function LinesEditor({
@@ -52,7 +53,8 @@ export function LinesEditor({
                 aria-hidden
                 className={cn('size-1.5 shrink-0 rounded-full', tone ? dot[tone] : 'bg-muted/60')}
               />
-              <input
+              <Input
+                uiSize="sm"
                 id={`${id}-${index}`}
                 value={line}
                 maxLength={LINE_MAX}
@@ -71,7 +73,7 @@ export function LinesEditor({
                     if (index > 0) focus(index - 1)
                   }
                 }}
-                className="h-9 min-w-0 flex-1 rounded-lg border bg-background px-3 text-[13px] focus:border-primary focus:outline-none disabled:bg-surface"
+                className="min-w-0 flex-1"
               />
               {disabled ? null : (
                 <button

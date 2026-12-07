@@ -14,7 +14,7 @@ import type { DivisionCode } from '@/shared/lib/divisions'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
 import { Button } from '@/shared/ui/button'
 import { inputShellClass, InputShellInput } from '@/shared/ui/field'
-import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
+import { LISTBOX_STYLE, SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { QueryError } from '@/shared/ui/query-error'
 
 export interface SystemRef {
@@ -179,7 +179,8 @@ export function SystemCombobox({
                   <ul
                     id={`${id}-list`}
                     role="listbox"
-                    className="max-h-72 overflow-y-auto overscroll-contain p-1"
+                    style={LISTBOX_STYLE}
+                    className="overflow-y-auto overscroll-contain p-1"
                   >
                     {browseItems.map((system) => (
                       <SystemOption key={system.id} system={system} onPick={() => add(system)} />
@@ -211,7 +212,8 @@ export function SystemCombobox({
                 <ul
                   id={`${id}-list`}
                   role="listbox"
-                  className="max-h-72 overflow-y-auto overscroll-contain p-1"
+                  style={LISTBOX_STYLE}
+                  className="overflow-y-auto overscroll-contain p-1"
                 >
                   {items.map((system) => (
                     <SystemOption key={system.id} system={system} onPick={() => add(system)} />
