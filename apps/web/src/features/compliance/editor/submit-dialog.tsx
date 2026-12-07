@@ -1,5 +1,6 @@
 'use client'
 
+import type { Schemas } from '@tig/api-client'
 import { Send, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
@@ -12,11 +13,7 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 
-interface NotReadyProblem {
-  code: string
-  message: string
-  itemKeys?: string[]
-}
+type NotReadyProblem = Schemas['CmpReadinessItemDto']
 
 export function SubmitDialog({
   code,

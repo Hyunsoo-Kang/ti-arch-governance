@@ -34,7 +34,7 @@ export interface AgentRunInput {
 export interface AgentRunResult {
   /** 제출 도구 입력(스키마 검증 전 원본). 끝내 제출하지 않았으면 null */
   submitted: unknown
-  provider: string
+  provider: Provider
   model: string
   fallbackUsed: boolean
   limitReached: boolean

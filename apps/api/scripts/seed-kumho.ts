@@ -1966,14 +1966,21 @@ async function seedContent(): Promise<void> {
   }
 }
 
+function requireLocal(url: string): void {
+  const host = new URL(url).hostname
+  if (!LOCAL_HOSTS.has(host)) throw new Error(`로컬 DB가 아니어서 거부합니다(${host})`)
+}
+
 async function main(): Promise<void> {
   if (process.env['NODE_ENV'] === 'production') throw new Error('production에서는 쓸 수 없다')
   if (!process.argv.includes('--yes'))
     throw new Error('로컬 DB의 업무 데이터를 모두 지웁니다. 계속하려면 --yes 를 붙이세요')
-  const url = process.env['MIGRATION_DATABASE_URL'] ?? process.env['DATABASE_URL']
-  if (!url) throw new Error('DATABASE_URL이 필요하다')
-  const host = new URL(url).hostname
-  if (!LOCAL_HOSTS.has(host)) throw new Error(`로컬 DB가 아니어서 거부합니다(${host})`)
+  const appUrl = process.env['DATABASE_URL']
+  if (!appUrl) throw new Error('DATABASE_URL이 필요하다')
+  const url = process.env['MIGRATION_DATABASE_URL'] ?? appUrl
+  // 초기화는 MIGRATION_DATABASE_URL로, 내용 채우기(seedContent)는 앱 모듈이 DATABASE_URL로 쓰므로 둘 다 로컬이어야 한다
+  requireLocal(url)
+  requireLocal(appUrl)
 
   const db = createPrismaClient(url)
   try {

@@ -149,7 +149,7 @@ description: "AI 아키텍처 추천·검증 구현 작업 목록"
   - 범위를 주면 범위 확인 없이 `researching`
   - `requirement` 빈 값·3만 자 초과 422(`AiRequest.requirement_text`), 종료된 프로젝트 422
   - 같은 입력 10분 안 → 200 `reused`, 다시 생성 → 새 요청 `regenerate_of`
-  - 21번째 요청 429 `ai-quota-exceeded`(data.resetAt)
+  - 21번째 요청 429 `ai-quota-exceeded`(data.resetsAt)
   - `running`인데 `AiRequest.last_progress_at` 5분 경과 → 조회 시 `failed(timeout)`
   - 대상 프로젝트를 주면 도구 검색 결과가 같은 프로젝트 → 같은 부문 순, 결과 주장에 `scope`
   - 기준선 금지 기술 "권장" 각본 → `conflict=true`(SC-005)

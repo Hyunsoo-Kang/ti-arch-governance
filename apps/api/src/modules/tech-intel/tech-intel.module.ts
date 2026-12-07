@@ -11,6 +11,6 @@ import { TechIntelController } from './presentation/tech-intel.controller.js'
   imports: [AuditModule],
   controllers: [TechIntelController],
   providers: [IntelSources, TechIntelSync, TechIntelReader, TechIntelSourcesAdmin],
-  exports: [TechIntelReader],
+  exports: [TechIntelReader, TechIntelSync],
 })
 export class TechIntelModule {}

@@ -24,6 +24,21 @@ export type Finding =
       systems: string[]
     }
   | {
+      /** 045: 시스템에 깔린 버전이 그 부문 기준선에서 금지·퇴출 예정 */
+      kind: 'baseline'
+      technologyId: string
+      technology: string
+      version: string
+      level: 'prohibited' | 'sunset'
+      /** 예: BSL-TA-0001@v1 #4 */
+      citation: string
+      /** 예: 12 이하 */
+      versionLabel: string
+      sunsetOn: string | null
+      systemId: string
+      system: string
+    }
+  | {
       kind: 'release'
       technologyId: string
       technology: string
@@ -41,6 +56,8 @@ export function findingKey(f: Finding): string {
       return `${f.cycle}:${f.state}`
     case 'release':
       return f.latest
+    case 'baseline':
+      return `${f.systemId}:${f.version}:${f.level}`
   }
 }
 
@@ -86,8 +103,27 @@ export function digestCard(findings: readonly Finding[], input: { origin: string
     .sort((a, b) => severityRank(a.severity) - severityRank(b.severity))
   const eols = findings.filter((f): f is Extract<Finding, { kind: 'eol' }> => f.kind === 'eol')
   const releases = findings.filter((f): f is Extract<Finding, { kind: 'release' }> => f.kind === 'release')
+  const violations = findings
+    .filter((f): f is Extract<Finding, { kind: 'baseline' }> => f.kind === 'baseline')
+    .sort((a, b) => (a.level === b.level ? 0 : a.level === 'prohibited' ? -1 : 1))
 
   const sections = []
+  if (violations.length)
+    sections.push(
+      section(
+        `🚫 기준선 위반 ${violations.length}건`,
+        violations.map((v) =>
+          row(
+            'TICKET',
+            `${v.system} · ${v.technology} ${v.version}`,
+            (v.level === 'prohibited'
+              ? `<font color="#d93025"><b>금지</b></font>`
+              : `<font color="#e37400"><b>퇴출 예정</b></font>${v.sunsetOn ? ` · 기한 ${v.sunsetOn}` : ''}`) +
+              ` · ${esc(v.versionLabel)} · ${esc(v.citation)}`,
+          ),
+        ),
+      ),
+    )
   if (vulns.length)
     sections.push(
       section(
@@ -146,6 +182,7 @@ export function digestCard(findings: readonly Finding[], input: { origin: string
   })
 
   const summary = [
+    violations.length ? `기준선 위반 ${violations.length}` : '',
     vulns.length ? `취약점 ${vulns.length}` : '',
     eols.length ? `지원 종료 ${eols.length}` : '',
     releases.length ? `릴리스 ${releases.length}` : '',

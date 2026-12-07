@@ -71,8 +71,11 @@ export class ScopingStep {
       ...(judgment && request.areas.length === 0 ? { areas: judgedAreas(judgment) } : {}),
     }
     if (judgment?.autoConfirmed && (await this.autoConfirm(run, proposal, project, judgment, changes))) return
-    if (await this.store.move(request.id, 'awaiting_scope', changes))
-      await this.notifier.scopeNeeded(request.id, request.requesterId)
+    // 전이와 알림을 한 트랜잭션에: 전이만 커밋되면 전이가 다시 성공하지 않아 알림을 보낼 길이 없다
+    await this.db.transaction(async () => {
+      if (await this.store.move(request.id, 'awaiting_scope', changes))
+        await this.notifier.scopeNeeded(request.id, request.requesterId)
+    })
   }
 
   private async propose({ request, actor, settings, gate }: RunContext): Promise<AgentRunResult> {

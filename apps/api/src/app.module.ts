@@ -13,6 +13,7 @@ import { ProjectsModule } from './modules/projects/index.js'
 import { SearchModule } from './modules/search/index.js'
 import { TaxonomyModule } from './modules/taxonomy/index.js'
 import { SystemStackModule } from './modules/system-stack/index.js'
+import { DailyBatchModule } from './modules/daily-batch/index.js'
 import { TechIntelModule } from './modules/tech-intel/index.js'
 import { UsersModule } from './modules/users/index.js'
 import { ConfigModule } from './shared/config/config.module.js'
@@ -42,6 +43,7 @@ import { TraceMiddleware } from './shared/request-context/trace.middleware.js'
     TaxonomyModule,
     TechIntelModule,
     SystemStackModule,
+    DailyBatchModule,
     PrinciplesModule,
     BaselinesModule,
     DecisionsModule,

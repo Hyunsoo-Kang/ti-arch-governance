@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { checkAction, checkActionLinks, isOpenAction, moveAction, remediated } from './action.js'
+import {
+  checkAction,
+  checkActionLinks,
+  isOpenAction,
+  isOverdueAction,
+  moveAction,
+  remediated,
+} from './action.js'
 
 const assignee = { isAssignee: true, isOverseer: false }
 const overseer = { isAssignee: false, isOverseer: true }
@@ -59,5 +66,17 @@ describe('시정 조치 (data-model ComplianceAction.status·itemKeys, Complianc
 describe('isOpenAction', () => {
   it('종결되기 전(해결 표시 포함)은 열린 조치', () => {
     expect((['open', 'resolved', 'closed'] as const).filter(isOpenAction)).toEqual(['open', 'resolved'])
+  })
+})
+
+describe('isOverdueAction', () => {
+  it('열린 조치의 기한(KST 날짜)이 오늘보다 앞서면 초과', () => {
+    expect(isOverdueAction('open', '2026-03-01', '2026-03-02')).toBe(true)
+    expect(isOverdueAction('resolved', '2026-03-01', '2026-03-02')).toBe(true)
+    expect(isOverdueAction('open', '2026-03-02', '2026-03-02')).toBe(false)
+  })
+
+  it('종결된 조치는 기한이 지나도 초과가 아니다', () => {
+    expect(isOverdueAction('closed', '2026-03-01', '2026-03-02')).toBe(false)
   })
 })

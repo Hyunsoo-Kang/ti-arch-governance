@@ -3,6 +3,7 @@
  * 서버가 요청 시각 기준으로 한 번 계산해 클라이언트 대기열에 넘긴다(시계 차이로 화면이 어긋나지 않게).
  */
 
+import type { Schemas } from '@tig/api-client'
 import { kstDay } from '@/shared/lib/datetime'
 
 export const BUCKETS = ['overdue', 'soon', 'turn', 'watch'] as const
@@ -21,15 +22,7 @@ type Sla =
 /** 칩 색: late(넘김) · warn(곧/오래 기다림) · calm(여유 있는 기한) · quiet(참고) */
 export type SlaTone = 'late' | 'warn' | 'calm' | 'quiet'
 
-export interface WorkItemLike {
-  id: string
-  kind: string
-  reason: string
-  source: string | null
-  link: string | null
-  dueAt: string | null
-  createdAt: string
-}
+export type WorkItemLike = Omit<Schemas['WorkItemDto'], 'doneAt'>
 
 export interface QueueRow {
   id: string

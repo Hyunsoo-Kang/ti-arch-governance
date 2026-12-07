@@ -5,7 +5,8 @@ import { AlertTriangle, CalendarClock, ChevronDown, Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { formatKstDate, formatRelative } from '@/shared/lib/datetime'
+import { formatKstDate } from '@/shared/lib/datetime'
+import { TimelineItem } from '@/shared/ui/timeline-item'
 import { Button } from '@/shared/ui/button'
 import { Citation } from '@/shared/ui/citation'
 import { Markdown } from '@/shared/ui/markdown/markdown'
@@ -143,7 +144,7 @@ export function FindingRow({
                   actor={e.actor.name}
                   at={e.at}
                   note={e.note}
-                  evidence={e.evidence}
+                  links={e.evidence}
                 />
               ))}
             </ol>
@@ -185,52 +186,6 @@ export function FindingRow({
             </Button>
           ) : null}
         </div>
-      ) : null}
-    </li>
-  )
-}
-
-function TimelineItem({
-  dot,
-  label,
-  actor,
-  at,
-  note,
-  evidence = [],
-}: {
-  dot: string
-  label: string
-  actor: string
-  at: string
-  note: string | null
-  evidence?: { name: string; url: string }[]
-}) {
-  return (
-    <li className="relative text-xs">
-      <span aria-hidden className={cn('absolute top-1 -left-4 size-[7px] rounded-full', dot)} />
-      <span className="font-bold">{label}</span>
-      <span className="text-muted">
-        {' · '}
-        {actor} ·{' '}
-        <time dateTime={at} title={formatKstDate(at)}>
-          {formatRelative(at)}
-        </time>
-      </span>
-      {note ? <p className="mt-0.5 whitespace-pre-wrap text-foreground/80">{note}</p> : null}
-      {evidence.length > 0 ? (
-        <span className="mt-0.5 flex flex-wrap gap-2">
-          {evidence.map((l) => (
-            <a
-              key={l.url}
-              href={l.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-link underline-offset-2 hover:underline"
-            >
-              {l.name || l.url}
-            </a>
-          ))}
-        </span>
       ) : null}
     </li>
   )

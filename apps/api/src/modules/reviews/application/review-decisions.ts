@@ -6,7 +6,7 @@ import { ArtifactKernel, ArtifactReader, CommentsService, formatCitation } from 
 import { InboxService } from '../../inbox/index.js'
 import { checkDecider, checkReason, outcomeOf } from '../domain/review.js'
 import { checkTurn, isFinalStage } from '../domain/stages.js'
-import { activeReviewerIds, isStaged, stagedStateOf, stateOf } from './request-state.js'
+import { activeReviewerIds, isPendingReviewer, isStaged, stagedStateOf, stateOf } from './request-state.js'
 import { REVIEW_REPOSITORY, type ReviewRepository, type ReviewRequestRow } from './review.repository.js'
 import type { ReviewProfile } from './review-profile.js'
 import {
@@ -111,7 +111,7 @@ export class ReviewDecisions {
   ): Promise<void> {
     const profile = this.support.profileOf(type)
     await this.support.inArea(type, async () => {
-      const { artifact, version } = await this.support.load(profile, actor, code, versionNo, true)
+      const { artifact, version } = await this.support.loadUnchecked(profile, code, versionNo)
       const request = await this.reviews.openRequest(version.id)
       if (!request) return
       const outcome = outcomeOf(stateOf(request))
@@ -169,8 +169,7 @@ export class ReviewDecisions {
   }
 
   private checkAssigned(actor: Subject, request: ReviewRequestRow): null {
-    const me = request.reviewers.find((r) => r.userId === actor.userId && !r.removedAt)
-    if (!me || me.decision !== 'pending') throw new DomainError('forbidden', '지정 검토자가 아님')
+    if (!isPendingReviewer(request, actor.userId)) throw new DomainError('forbidden', '지정 검토자가 아님')
     return null
   }
 

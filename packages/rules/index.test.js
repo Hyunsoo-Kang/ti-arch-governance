@@ -30,3 +30,19 @@ test('isEvidenceUrl: http(s) 주소만, 공백 없이', () => {
   assert.equal(isEvidenceUrl('ftp://x'), false)
   assert.equal(isEvidenceUrl('https://a b'), false)
 })
+
+test('addMonths는 월말을 그 달 마지막 날로 맞춘다', async () => {
+  const { addMonths } = await import('./index.js')
+  assert.equal(addMonths('2027-01-31', 1), '2027-02-28')
+  assert.equal(addMonths('2028-01-31', 1), '2028-02-29')
+  assert.equal(addMonths('2026-11-15', 12), '2027-11-15')
+})
+
+test('judgmentDiffers: 자가 점검과 기대 판정이 다를 때만', async () => {
+  const { judgmentDiffers } = await import('./index.js')
+  assert.equal(judgmentDiffers('met', 'compliant'), false)
+  assert.equal(judgmentDiffers('unmet', 'exception'), false)
+  assert.equal(judgmentDiffers('met', 'noncompliant'), true)
+  assert.equal(judgmentDiffers('na', 'compliant'), true)
+  assert.equal(judgmentDiffers(null, 'na'), false)
+})

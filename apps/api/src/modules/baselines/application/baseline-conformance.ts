@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, DivisionCode } from '../../../shared/authz/index.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { kstToday } from '../../../shared/time/date.js'
 import { ArtifactReader } from '../../artifacts/index.js'
@@ -8,9 +9,24 @@ import { type Level, parseBody, scopeDivisions } from '../domain/baseline-body.j
 import { type Conflict, type ConformanceSource, conformanceConflicts } from '../domain/conformance.js'
 import { buildRadar } from '../domain/radar.js'
 import { effectiveItems } from '../domain/effective-items.js'
-import { rangeLabel } from '../domain/version-range.js'
+import { containsVersion, rangeLabel } from '../domain/version-range.js'
 
 export type { Conflict } from '../domain/conformance.js'
+
+/** 설치 버전에 걸리는 기준선 항목(045) */
+export interface VersionLevel {
+  level: Level
+  citation: string
+  /** 기준선 이름 */
+  baseline: string
+  versionLabel: string
+  sunsetOn: string | null
+  sunsetPassed: boolean
+  description: string
+}
+
+/** levelsAt 결과의 열쇠 */
+export const levelKey = (technologyId: string, version: string): string => `${technologyId}@${version}`
 
 /** 근거로 고를 수 있는 기준선 항목(상속 항목은 실제로 그 항목을 가진 기준선 버전으로 인용) */
 export interface CitableItem {
@@ -103,6 +119,56 @@ export class BaselineConformance {
   }
 
   /**
+   * 부문에서 (기술, 설치 버전)마다 그 버전을 덮는 유효 기준선 항목(045). 부문 기준선이 재정의한 공통 항목은 빠지고, 부문 항목이
+   * 공통 항목보다 앞선다. 어느 항목도 그 버전을 덮지 않으면 빠진다. 열쇠는 levelKey.
+   */
+  async levelsAt(input: {
+    divisionCode: DivisionCode
+    pairs: readonly { technologyId: string; version: string }[]
+  }): Promise<Map<string, VersionLevel>> {
+    const result = new Map<string, VersionLevel>()
+    if (input.pairs.length === 0) return result
+    const sources = await this.sources()
+    const techs = await this.technologies.resolve([
+      ...input.pairs.map((p) => p.technologyId),
+      ...sources.flatMap((s) => s.items.map((i) => i.technologyId)),
+    ])
+    const resolve = (id: string) => techs.get(id)?.id ?? id
+    const radar = buildRadar(
+      input.divisionCode === 'COMMON' ? sources.filter((s) => s.scope.includes('COMMON')) : sources,
+      { division: input.divisionCode === 'COMMON' ? null : input.divisionCode, resolve, today: kstToday() },
+    )
+    const ranked = [
+      ...radar.filter((e) => !e.source.scope.includes('COMMON')),
+      ...radar.filter((e) => e.source.scope.includes('COMMON')),
+    ]
+    const descriptions = new Map<string, string>(
+      sources.flatMap((s) =>
+        s.items.map((i) => [`${s.code}@v${s.versionNo} #${i.no}`, i.description] as const),
+      ),
+    )
+    for (const pair of input.pairs) {
+      const entry = ranked.find(
+        (e) =>
+          e.technologyId === resolve(pair.technologyId) &&
+          containsVersion({ min: e.minVersion, max: e.maxVersion }, pair.version),
+      )
+      if (!entry) continue
+      const citation = `${entry.source.code}@v${entry.source.versionNo} #${entry.source.itemNo}`
+      result.set(levelKey(pair.technologyId, pair.version), {
+        level: entry.level,
+        citation,
+        baseline: entry.source.name,
+        versionLabel: entry.versionLabel,
+        sunsetOn: entry.sunsetOn,
+        sunsetPassed: entry.sunsetPassed,
+        description: descriptions.get(citation) ?? '',
+      })
+    }
+    return result
+  }
+
+  /**
    * 기준선 버전의 유효 항목을 인용 가능한 형태로 돌려준다. 상속 항목은 기반 기준선 버전의 항목으로 인용한다.
    * 승인본이 아니면 빈 목록.
    */
@@ -143,11 +209,9 @@ export class BaselineConformance {
 
   /** 그 기준선 버전이 그 번호의 자기 항목을 가졌는지(근거 인용 검증) */
   async hasOwnItem(code: string, versionNo: number, itemNo: number): Promise<boolean> {
-    const { artifact, versions } = await this.reader
-      .unchecked(code)
-      .catch(() => ({ artifact: null, versions: [] }))
-    const version = versions.find((v) => v.versionNo === versionNo)
-    if (!artifact || artifact.snapshot.type !== 'BSL' || !version) return false
+    const loaded = await orNullIfMissing(this.reader.unchecked(code))
+    const version = loaded?.versions.find((v) => v.versionNo === versionNo)
+    if (!loaded || loaded.artifact.snapshot.type !== 'BSL' || !version) return false
     return parseBody(version.body).items.some((i) => i.no === itemNo)
   }
 

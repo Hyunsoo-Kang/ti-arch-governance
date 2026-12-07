@@ -1,6 +1,4 @@
-import type { Database } from '../../../shared/prisma/transaction.js'
-import type { ActionStatus } from '../domain/action.js'
-import type { Grade } from '../domain/score.js'
+import type { Prisma } from '../../../generated/prisma/client.js'
 
 export const sourceSelect = {
   id: true,
@@ -46,38 +44,7 @@ export const sourceSelect = {
       exceptions: { select: { versionId: true } },
     },
   },
-} as const
+} as const satisfies Prisma.ArtifactSelect
 
-type Prisma = Database['client']
-export type AssessmentSource = NonNullable<Awaited<ReturnType<Prisma['artifact']['findFirst']>>> & {
-  code: string
-  divisions: { division: { code: string } }[]
-  versions: {
-    id: string
-    versionNo: number
-    status: string
-    title: string
-    approvedAt: Date | null
-    needsReviewSince: Date | null
-    updatedAt: Date
-    participants: { userId: string }[]
-    complianceVersion: {
-      selfSubmittedAt: Date | null
-      rate: number | null
-      grade: Grade | null
-      lineVersionId: string
-      approvedAt: Date | null
-    } | null
-  }[]
-  complianceAssessment: {
-    artifactId: string
-    systemId: string
-    discardedAt: Date | null
-    assessorId: string
-    selfCheckerId: string | null
-    system: { id: string; name: string; mergedInto: { id: string; name: string } | null }
-    campaign: { id: string; name: string; dueOn: Date } | null
-    actions: { status: ActionStatus; dueOn: Date }[]
-    exceptions: { versionId: string }[]
-  } | null
-}
+/** 평가 목록·현황·대시보드가 함께 읽는 평가 원본 한 건. 모양은 sourceSelect가 정한다 */
+export type AssessmentSource = Prisma.ArtifactGetPayload<{ select: typeof sourceSelect }>

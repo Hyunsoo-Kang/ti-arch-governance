@@ -35,13 +35,13 @@ export function TechnologyCombobox({
   value,
   onChange,
   categories,
-  disabled,
+  disabled = false,
   label,
 }: {
   value: { id: string; name: string } | null
   onChange: (pick: TechnologyPick) => void
   categories: CategoryOption[]
-  disabled: boolean
+  disabled?: boolean
   label: string
 }) {
   const t = useTranslations('baselines.technology')

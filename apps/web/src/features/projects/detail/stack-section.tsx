@@ -13,15 +13,12 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { QueryError } from '@/shared/ui/query-error'
 import { SectionHead, stagger } from '@/shared/ui/record'
 import { ServerRoleIcon } from '@/shared/ui/server-role-icon'
+import { LEVEL_META } from '@/shared/ui/level-badge'
 import { IntelBadges, VulnLinks } from '@/shared/ui/tech-intel-badges'
 import { EMPTY_BOX } from './detail-styles'
 
 type Stack = Schemas['SystemStackDto']
 type Component = Schemas['StackComponentDto']
-
-const flagged = (c: Component) =>
-  c.intel !== null &&
-  (c.intel.cycle?.state === 'eol' || c.intel.cycle?.state === 'soon' || c.intel.vulnerabilities.total > 0)
 
 /** 045 운영 구성: 프로젝트에 연결된 시스템마다 실제 서버와 구성 요소 버전, 그 버전의 지원 종료·취약점 */
 export function StackSection({ project }: { project: Schemas['ProjectDto'] }) {
@@ -45,7 +42,7 @@ export function StackSection({ project }: { project: Schemas['ProjectDto'] }) {
             ? t('meta', {
                 servers,
                 components: components.length,
-                flagged: components.filter(flagged).length,
+                flagged: components.filter((c) => c.flagged).length,
               })
             : undefined
         }
@@ -157,12 +154,30 @@ function SystemStack({ stack, projectId }: { stack: Stack; projectId: string }) 
 
 function ComponentRow({ component: c }: { component: Component }) {
   const t = useTranslations('systems.stack')
+  const tl = useTranslations('baselines.levels')
   const vulns = c.intel?.vulnerabilities
+  const rule = c.baseline
   return (
-    <li className={cn('rounded-lg px-2 py-1', flagged(c) && 'bg-st-rejected/5')}>
+    <li className={cn('rounded-lg px-2 py-1', c.flagged && 'bg-st-rejected/5')}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <span className="font-bold">{c.technology.name}</span>
         <span className="font-mono">{c.version}</span>
+        {rule ? (
+          <span
+            title={`${rule.baseline} ${rule.citation}${rule.description ? ` — ${rule.description}` : ''}`}
+            className={cn(
+              'rounded px-1.5 text-[11px] font-bold',
+              LEVEL_META[rule.level].tone,
+              c.violation
+                ? rule.level === 'prohibited'
+                  ? 'bg-st-rejected/10'
+                  : 'bg-st-needs/10'
+                : 'bg-surface-2',
+            )}
+          >
+            {t('baselineLevel', { level: tl(rule.level) })}
+          </span>
+        ) : null}
         <IntelBadges intel={c.intel} />
         {c.intel?.latestVersion && c.intel.latestVersion !== c.version ? (
           <span className="text-[11px] text-muted">{t('latest', { version: c.intel.latestVersion })}</span>
@@ -170,6 +185,15 @@ function ComponentRow({ component: c }: { component: Component }) {
         {c.intel === null ? <span className="text-[11px] text-muted/70">{t('noSource')}</span> : null}
         {c.note ? <span className="text-[11px] text-muted">· {c.note}</span> : null}
       </div>
+      {rule && c.violation ? (
+        <p className="mt-0.5 text-[11px] text-muted">
+          <span className="font-mono">
+            {t('baselineRule', { citation: rule.citation, range: rule.versionLabel, level: tl(rule.level) })}
+          </span>
+          {rule.sunsetOn ? ` · ${t('baselineDue', { date: rule.sunsetOn })}` : null}
+          {rule.description ? ` — ${rule.description}` : null}
+        </p>
+      ) : null}
       {vulns && vulns.total > 0 ? (
         <details className="group mt-1">
           <summary className="cursor-pointer list-none text-[11px] font-bold text-link hover:underline">

@@ -1,4 +1,4 @@
-import { REASON_MIN as OWN_REASON_MIN, REASON_MAX as OWN_REASON_MAX } from '@tig/rules'
+import { EXCEPTION_MAX_MONTHS, REASON_MIN as OWN_REASON_MIN, REASON_MAX as OWN_REASON_MAX } from '@tig/rules'
 import type { Schemas } from '@tig/api-client'
 import { kstToday } from '@/shared/lib/datetime'
 import {
@@ -13,7 +13,7 @@ import {
 
 export type ExceptionDraft = { kind: 'adr'; adr: string } | { kind: 'own'; reason: string; expiresOn: string }
 
-export const EXCEPTION_MAX_MONTHS = 12
+export { EXCEPTION_MAX_MONTHS }
 
 /** 서버 judgmentIssues·expiryProblem과 같은 규칙. 문제 없으면 null */
 export function exceptionProblem(

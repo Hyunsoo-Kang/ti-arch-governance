@@ -54,13 +54,6 @@ export const AWAITING_SCOPE_MS = 7 * 24 * 3_600_000
 export const isAbandoned = (status: RequestStatus, lastProgressAt: Date, now: Date): boolean =>
   status === 'awaiting_scope' && now.getTime() - lastProgressAt.getTime() > AWAITING_SCOPE_MS
 
-export const canMove = (from: RequestStatus, to: RequestStatus): boolean => NEXT[from].includes(to)
-
-export function move(from: RequestStatus, to: RequestStatus): RequestStatus {
-  if (!canMove(from, to)) throw new Error(`요청 상태를 ${from}에서 ${to}로 바꿀 수 없다`)
-  return to
-}
-
 export const isRunning = (status: RequestStatus): boolean =>
   (RUNNING_STATUSES as readonly RequestStatus[]).includes(status)
 

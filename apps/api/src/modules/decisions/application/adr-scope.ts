@@ -6,16 +6,8 @@ import {
   forbiddenScopeChanges,
   type Subject,
 } from '../../../shared/authz/index.js'
-import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
-import { type AdrScope, scopeSchema } from '../domain/adr-body.js'
+import { DomainError } from '../../../shared/errors/domain-error.js'
 import { isAdrArchitect, isProposer } from './adr-access.js'
-
-export function checkScope(scope: AdrScope): AdrScope {
-  const parsed = scopeSchema.safeParse(scope)
-  if (!parsed.success) throw invalidField('scope', '적용 범위는 전사 공통 또는 사업부문 1개 이상입니다')
-  const value = parsed.data
-  return value.kind === 'divisions' ? { kind: 'divisions', codes: [...new Set(value.codes)].sort() } : value
-}
 
 /** 아키텍트는 자기 영역·범위로, 공통개발·수행팀은 자기 부문에 제안으로 만든다(FR-001, ADR-0021). 아키텍트면 true. */
 export function checkCreator(

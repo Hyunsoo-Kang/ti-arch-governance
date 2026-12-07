@@ -17,8 +17,6 @@ import { JUDGMENT_TONE } from './answer-tones'
 import type { PrejudgeOrder } from './prejudge-order'
 import { complianceQueries } from '../queries'
 
-export type Suggestion = Schemas['ComplianceSuggestionDto'] & { choice: JudgmentValue }
-
 /** 서버 기준표 점수와 같은 문턱 */
 const LOW_CONFIDENCE = 0.5
 const EVIDENCE_NO = 0.3
@@ -36,9 +34,7 @@ export function usePrejudgment(code: string, versionNo: number, enabled: boolean
       ),
     onSuccess: (data) => client.setQueryData(complianceQueries.prejudgment(code, versionNo).queryKey, data),
   })
-  const suggestions = new Map(
-    (latest.data?.suggestions ?? []).map((s) => [s.itemKey, s as Suggestion] as const),
-  )
+  const suggestions = new Map((latest.data?.suggestions ?? []).map((s) => [s.itemKey, s] as const))
   return { latest: latest.data, latestQuery: latest, suggestions, run }
 }
 
@@ -117,7 +113,7 @@ export function SuggestionChip({
   disabled,
   onApply,
 }: {
-  suggestion: Suggestion
+  suggestion: Schemas['ComplianceSuggestionDto']
   current: JudgmentValue | null
   disabled: boolean
   onApply: (value: JudgmentValue) => void

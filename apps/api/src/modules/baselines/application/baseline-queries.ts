@@ -8,11 +8,15 @@ import {
   GetLinksQuery,
   type LinkView,
   ListArtifactsQuery,
-  userRef,
   type UserRefView,
   type VersionStatus,
 } from '../../artifacts/index.js'
-import { REVIEW_REPOSITORY, type ReviewRepository, type ReviewRequestRow } from '../../reviews/index.js'
+import {
+  REVIEW_REPOSITORY,
+  type ReviewRepository,
+  versionHistoryOf,
+  type VersionHistoryView,
+} from '../../reviews/index.js'
 import { normalizeTechName } from '../../taxonomy/index.js'
 import { type BaselineScope } from '../domain/baseline-body.js'
 import { BASELINE_REPOSITORY, type BaselineRepository } from './baseline.repository.js'
@@ -50,15 +54,7 @@ export interface BaselineSummaryView {
   updatedAt: string
 }
 
-export interface BaselineHistoryView {
-  versionNo: number
-  status: VersionStatus
-  author: UserRefView
-  approvedBy: UserRefView[]
-  approvedAt: string | null
-  rejectionReasons: string[]
-  createdAt: string
-}
+export type BaselineHistoryView = VersionHistoryView
 
 export interface BaselineDetailView {
   code: string
@@ -76,7 +72,6 @@ export interface BaselineDetailView {
 }
 
 type ListItem = Awaited<ReturnType<ListArtifactsQuery['execute']>>['items'][number]
-type Version = Awaited<ReturnType<ArtifactReader['visible']>>['versions'][number]
 
 function summaryOf(item: ListItem, counts: ReadonlyMap<string, number>): BaselineSummaryView {
   return {
@@ -92,31 +87,6 @@ function summaryOf(item: ListItem, counts: ReadonlyMap<string, number>): Baselin
     terms: item.terms,
     tags: item.tags,
     updatedAt: item.updatedAt,
-  }
-}
-
-type HistoryVersion = Pick<Version, 'id' | 'versionNo' | 'status' | 'createdBy' | 'approvedAt' | 'createdAt'>
-type Users = Parameters<typeof userRef>[0]
-
-function historyOf(
-  version: HistoryVersion,
-  requests: readonly ReviewRequestRow[],
-  users: Users,
-): BaselineHistoryView {
-  const mine = requests.filter((r) => r.versionId === version.id && r.kind === 'approve')
-  const approvedRequest = mine.find((r) => r.status === 'approved')
-  return {
-    versionNo: version.versionNo,
-    status: version.status,
-    author: userRef(users, version.createdBy),
-    approvedBy: (approvedRequest?.reviewers ?? [])
-      .filter((r) => r.decision === 'approved')
-      .map((r) => userRef(users, r.userId)),
-    approvedAt: version.approvedAt?.toISOString() ?? null,
-    rejectionReasons: mine.flatMap((r) =>
-      r.reviewers.flatMap((x) => (x.decision === 'rejected' && x.comment ? [x.comment] : [])),
-    ),
-    createdAt: version.createdAt.toISOString(),
   }
 }
 
@@ -193,7 +163,7 @@ export class BaselineQueries {
       replacedBy: row?.replacedByArtifactId ? await this.reader.codeOf(row.replacedByArtifactId) : null,
       current: view,
       openDraftVersionNo: approvedVisible && openDraft ? openDraft.versionNo : null,
-      versions: versions.map((v) => historyOf(v, requests, users)),
+      versions: versions.map((v) => versionHistoryOf(v, requests, users)),
       referencedBy: links.downstream,
       terms: meta.terms,
       tags: meta.tags,

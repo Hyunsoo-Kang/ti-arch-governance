@@ -1,21 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { inputHash, type HashInput } from './input-hash.js'
-import { canMove, displayId, isAbandoned, isStalled, move, sourcesOf } from './request.js'
+import { RUNNING_STATUSES, displayId, isAbandoned, isStalled, sourcesOf } from './request.js'
 
 describe('요청 상태 (data-model AiRequest.status·AiRequest.failure)', () => {
-  it('허용된 전이만 한다', () => {
-    expect(canMove('queued', 'scoping')).toBe(true)
-    expect(canMove('queued', 'researching')).toBe(true)
-    expect(canMove('scoping', 'awaiting_scope')).toBe(true)
-    expect(canMove('awaiting_scope', 'researching')).toBe(true)
-    expect(canMove('awaiting_scope', 'canceled')).toBe(true)
-    expect(canMove('verifying', 'completed')).toBe(true)
-    expect(canMove('completed', 'failed')).toBe(false)
-    expect(canMove('awaiting_scope', 'failed')).toBe(false)
-    expect(canMove('researching', 'awaiting_scope')).toBe(false)
-    expect(() => move('failed', 'queued')).toThrow()
-  })
-
   it('사람 확인 대기는 시간 초과 대상이 아니다', () => {
     const last = new Date('2027-01-01T00:00:00Z')
     const later = new Date('2027-01-01T00:06:00Z')
@@ -76,6 +63,12 @@ describe('sourcesOf', () => {
     expect(sourcesOf('canceled')).toEqual(['awaiting_scope'])
     expect(sourcesOf('completed')).toEqual(['verifying'])
     expect(sourcesOf('queued')).toEqual([])
+    expect(sourcesOf('awaiting_scope')).toEqual(['scoping'])
+    expect(sourcesOf('verifying')).toEqual(['researching'])
+  })
+
+  it('실패는 도는 상태에서만 온다(사람 확인 대기·끝난 상태는 실패하지 않는다)', () => {
+    expect(sourcesOf('failed')).toEqual([...RUNNING_STATUSES])
   })
 })
 

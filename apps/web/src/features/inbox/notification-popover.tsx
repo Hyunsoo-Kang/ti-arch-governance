@@ -325,6 +325,7 @@ function NoteCard({
   onOpen: () => void
 }) {
   const t = useTranslations('inbox')
+  const tTime = useTranslations('common.time')
   const { icon: Icon, tone } = KINDS[note.kind] ?? { icon: Bell, tone: 'bg-primary/12 text-link' }
   const y = focused ? tuck + 12 : index * (CARD + GAP)
   return (
@@ -361,7 +362,7 @@ function NoteCard({
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1 self-start pt-3">
-          <span className="text-[11px] text-muted">{formatRelative(note.createdAt)}</span>
+          <span className="text-[11px] text-muted">{formatRelative(note.createdAt, tTime)}</span>
           {note.readAt ? null : <span aria-hidden className="size-2 rounded-full bg-primary" />}
         </span>
       </button>

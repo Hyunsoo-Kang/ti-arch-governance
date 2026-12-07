@@ -1,12 +1,16 @@
 import {
   BASELINE_ITEM_DESCRIPTION_MAX,
+  type BaselineLevel,
   DOCUMENT_TEXT_MAX as OVERVIEW_MAX,
+  REPLACEMENT_LEVELS,
+  RETIRING_LEVELS,
+  SUMMARY_MAX,
   TITLE_MAX as NAME_MAX,
 } from '@tig/rules'
 import { z } from 'zod'
 import type { DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError, type FieldError } from '../../../shared/errors/domain-error.js'
-import { type DocumentScope, scopeSchema } from '../../../shared/scope/document-scope.js'
+import { type DocumentScope, normalizeScope, scopeSchema } from '../../../shared/scope/document-scope.js'
 import { SPECS_MAX, type SpecInput, specValueSchema } from '../../../shared/spec/spec-field.js'
 import { stripMarkdown } from '../../../shared/text/markdown.js'
 import { checkRange, type VersionRange } from './version-range.js'
@@ -16,14 +20,17 @@ export { scopeDivisions, scopeSchema } from '../../../shared/scope/document-scop
 
 export const BASELINE_SCHEMA = 'baseline@1'
 export const ITEMS_MAX = 200
-const SUMMARY_MAX = 1000
 
-export const LEVELS = ['standard', 'allowed', 'assess', 'sunset', 'prohibited'] as const
+export const LEVELS = [
+  'standard',
+  'allowed',
+  'assess',
+  'sunset',
+  'prohibited',
+] as const satisfies readonly BaselineLevel[]
 export type Level = (typeof LEVELS)[number]
-/** 대체 항목이 될 수 있는 수준(data-model Item.replacementNo) */
-export const REPLACEMENT_LEVELS: readonly Level[] = ['standard', 'allowed', 'assess']
-/** 대체 항목이 없으면 경고하는 수준 */
-export const RETIRING_LEVELS: readonly Level[] = ['sunset', 'prohibited']
+// 대체 가능·퇴출 중 수준은 웹 편집기도 같은 규칙으로 후보를 거르므로 @tig/rules 한곳에 둔다(data-model Item.replacementNo)
+export { REPLACEMENT_LEVELS, RETIRING_LEVELS }
 
 const itemSchema = z
   .object({
@@ -71,13 +78,7 @@ export function parseBody(raw: unknown): BaselineBody {
     throw new DomainError('validation', '기준선 본문 오류', {
       errors: [{ field: 'body', message: '기준선 본문 형식이 올바르지 않습니다' }],
     })
-  return normalizeScope(result.data)
-}
-
-function normalizeScope(body: BaselineBody): BaselineBody {
-  return body.scope.kind === 'divisions'
-    ? { ...body, scope: { kind: 'divisions', codes: [...new Set(body.scope.codes)].sort() } }
-    : body
+  return { ...result.data, scope: normalizeScope(result.data.scope) }
 }
 
 export function checkName(name: string): string {

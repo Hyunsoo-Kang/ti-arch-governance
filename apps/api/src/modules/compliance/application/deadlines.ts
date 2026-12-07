@@ -10,6 +10,7 @@ import {
   CAMPAIGN_NOTICE_DAYS,
   EXCEPTION_NOTICE_DAYS,
 } from '../domain/exception.js'
+import { CLOSED_ACTION } from '../domain/action.js'
 import {
   assessmentLink,
   CMP_ACTION_DUE,
@@ -105,7 +106,7 @@ export class ComplianceDeadlines {
   private async actionDue(today: string, now: Date): Promise<number> {
     const rows = await this.db.client.complianceAction.findMany({
       where: {
-        status: { not: 'closed' },
+        status: { not: CLOSED_ACTION },
         remindedAt: null,
         dueOn: { lte: dateOf(addDays(today, ACTION_NOTICE_DAYS)), gte: dateOf(today) },
       },
@@ -131,7 +132,7 @@ export class ComplianceDeadlines {
   /** 시정 조치 기한 지남: 담당자 할 일 1회 */
   private async actionOverdue(today: string, now: Date): Promise<number> {
     const rows = await this.db.client.complianceAction.findMany({
-      where: { status: { not: 'closed' }, overdueAt: null, dueOn: { lt: dateOf(today) } },
+      where: { status: { not: CLOSED_ACTION }, overdueAt: null, dueOn: { lt: dateOf(today) } },
       include: { assessment: { select: { artifactId: true, artifact: { select: { code: true } } } } },
     })
     return this.eachOnce(rows, async (row) => {

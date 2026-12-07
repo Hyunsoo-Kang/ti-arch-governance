@@ -6,9 +6,9 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 
 type Intel = Schemas['TechIntelDto']
-type Severity = 'CRITICAL' | 'HIGH' | 'MODERATE' | 'LOW'
+type Severity = NonNullable<Schemas['TechVulnerabilityDto']['severity']>
 
-export const SEVERITY_TONE: Record<Severity, string> = {
+const SEVERITY_TONE: Record<Severity, string> = {
   CRITICAL: 'bg-st-rejected text-white',
   HIGH: 'bg-st-rejected/15 text-st-rejected',
   MODERATE: 'bg-st-needs/15 text-st-needs',

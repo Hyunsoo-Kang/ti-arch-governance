@@ -14,6 +14,7 @@ import {
   type ActionMove,
   checkAction,
   checkActionLinks,
+  isOverdueAction,
   moveAction,
   remediated,
 } from '../domain/action.js'
@@ -312,7 +313,7 @@ export class ActionsService {
       status: r.status,
       assignee: userRef(users, r.assigneeId),
       dueOn: isoDay(r.dueOn),
-      overdue: r.status !== 'closed' && isoDay(r.dueOn) < today,
+      overdue: isOverdueAction(r.status, isoDay(r.dueOn), today),
       createdBy: userRef(users, r.createdBy),
       createdAt: r.createdAt.toISOString(),
       events: events

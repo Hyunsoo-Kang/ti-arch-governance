@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 
 /** 스켈레톤 막대. 화면 읽기 프로그램에는 숨기고, 감싸는 쪽이 상태 문구를 낸다 */
@@ -6,10 +7,11 @@ export function Skeleton({ className }: { className?: string }) {
 }
 
 /** 화면 읽기 프로그램용 "불러오는 중" 알림(보이지 않음) */
-export function LoadingStatus({ label = '불러오는 중' }: { label?: string }) {
+export function LoadingStatus({ label }: { label?: string }) {
+  const t = useTranslations('common')
   return (
     <span role="status" className="sr-only">
-      {label}
+      {label ?? t('loading')}
     </span>
   )
 }

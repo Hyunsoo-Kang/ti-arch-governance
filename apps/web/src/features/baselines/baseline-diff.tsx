@@ -2,7 +2,7 @@ import type { Schemas } from '@tig/api-client'
 import { useTranslations } from 'next-intl'
 import { WordDiff } from '@/shared/review/version-diff'
 import { cn } from '@/shared/lib/cn'
-import { LevelBadge } from './level-badge'
+import { LevelBadge } from '@/shared/ui/level-badge'
 
 type Item = Schemas['ItemDto']
 

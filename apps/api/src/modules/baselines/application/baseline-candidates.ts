@@ -3,13 +3,9 @@ import type { ArchitectArea, Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { ArtifactReader, formatCitation } from '../../artifacts/index.js'
-import {
-  type BaselineScope,
-  coversScope,
-  parseBody,
-  scopeDivisions,
-  scopeSchema,
-} from '../domain/baseline-body.js'
+import { type BaselineScope, parseBody, scopeDivisions } from '../domain/baseline-body.js'
+import { principleScopeOf } from '../../principles/index.js'
+import { principleCovers } from './principle-coverage.js'
 
 const CANDIDATES = 20
 const APPROVED_SEARCH_MAX = 200
@@ -36,9 +32,9 @@ export class BaselineCandidates {
     const approved = await this.approvedOf(actor, 'PRN', q)
     return approved
       .flatMap(({ artifact, approved: version }) => {
-        const parsed = scopeSchema.safeParse((version.body as { scope?: unknown }).scope)
-        return parsed.success && coversScope(scopeDivisions(parsed.data), scope)
-          ? [this.candidate(artifact.snapshot.code, version.versionNo, version.title, parsed.data)]
+        const principleScope = principleScopeOf(version.body)
+        return principleScope && principleCovers(version.body, scope)
+          ? [this.candidate(artifact.snapshot.code, version.versionNo, version.title, principleScope)]
           : []
       })
       .slice(0, CANDIDATES)

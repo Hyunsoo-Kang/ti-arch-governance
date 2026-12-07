@@ -31,6 +31,7 @@ export function BaselineList({
   divisions: { code: ScopeCode; name: string }[]
 }) {
   const t = useTranslations('baselines.list')
+  const tTime = useTranslations('common.time')
   const te = useTranslations('emptyState')
   const ts = useTranslations('status')
   const [filters, setFilters] = useState(initial)
@@ -215,7 +216,7 @@ export function BaselineList({
                   </span>
                 </td>
                 <td className="hidden px-4 py-3 text-right text-xs text-muted tabular-nums lg:table-cell">
-                  {formatRelative(item.updatedAt)}
+                  {formatRelative(item.updatedAt, tTime)}
                 </td>
               </tr>
             ))}

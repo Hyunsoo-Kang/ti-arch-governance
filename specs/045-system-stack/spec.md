@@ -16,9 +16,14 @@
 - **배치(043 확장)**: 점검 대상에 사용 중인 시스템의 구성 요소 버전을 더한다. 웹훅 카드의 취약점·지원 종료 줄에 그 버전을 쓰는 시스템 이름을 붙인다.
 - **카탈로그**: 소분류 '웹 서버'를 추가하고 WebToB, Apache HTTP Server, Microsoft IIS를 넣었다. JEUS는 이미 'WAS·런타임'에 있었다.
 
+- **기준선 판정**: 구성 요소마다 시스템 부문에서 그 설치 버전을 덮는 유효 기준선 항목(부문 항목이 공통 항목보다 앞섬, 재정의된 공통 항목은 빠짐)을 붙인다. 금지·퇴출 예정이면 '기준선 금지/퇴출 예정' 배지와 인용(예: `BSL-TA-0001@v1 #4 · 12 이하 금지`)·설명을 보여 주고 경고 수에 센다. 버전 비교는 설치 버전의 앞쪽 숫자 4단계로 한다(`11.2.0.4`는 `12 이하`에 든다).
+
+- **기준선 위반 알림**: 기술 동향 배치가 시스템마다 깔린 버전을 그 부문 기준선에 비춰 금지·퇴출 예정인 것을 웹훅 카드 맨 위 '🚫 기준선 위반' 묶음에 싣는다(금지 먼저). 같은 (시스템, 버전, 수준)은 한 번만 알린다 — 퇴출 예정이 금지로 바뀌면 다시 알린다. 기준선·시스템 구성 모듈이 `BaselineViolationSource`를 전역으로 채운다(기술 동향 → 기준선 순환 방지).
+- **매일 배치 하나로**: Vercel Hobby 크론 제약 때문에 `vercel.json` 크론을 `internal/cron/daily`(07:00 KST) 하나로 합쳤다. ADR 가져오기 정리 → 기준선 퇴출 기한 → 리뷰 지적 기한 → 컴플라이언스 기한 → 기술 동향 순서로 돌고, 한 일이 실패해도 다음 일은 돈다. 지적·컴플라이언스 기한 알림은 08:00·08:20에서 07:00으로, 퇴출 기한 점검은 00:10에서 07:00으로 옮겨진다.
+
 ## API
 
-- `GET /api/v1/systems/{id}/stack` — 서버 구성 + 구성 요소별 `intel`(TechIntelDto) + `canEdit` + `version`
+- `GET /api/v1/systems/{id}/stack` — 서버 구성 + 구성 요소별 `intel`(TechIntelDto)·`baseline`·`violation`(기준선 금지·퇴출 예정)·`flagged`(위반·지원 종료/임박·취약점 있음, API가 계산) + `canEdit` + `version`
 - `PUT /api/v1/systems/{id}/stack` — `{ version, servers[] }` 전체 저장. 감사 `system.stack_set`(전후 요약)
 
 ## 데이터
@@ -29,7 +34,8 @@
 
 - 점검 출처(endoflife.date·OSV)에 없는 제품은 '점검 출처 없음'으로 보인다. JEUS·WebToB 같은 국산 제품, Oracle Database의 취약점은 공개 출처가 없어 수동 확인이 필요하다.
 - 알림 중복 방지 열쇠는 (기술, 버전, 취약점)이다. 이미 알린 취약점 버전을 다른 시스템이 새로 쓰기 시작하면 다시 알리지 않는다(화면에는 바로 보인다).
+- 시스템 병합 시 병합되는 시스템의 서버 구성은 남는 시스템으로 옮긴다(남는 시스템의 구성 버전이 오르고 감사 `system.merged`에 옮긴 서버 수가 남는다). 두 시스템 모두 서버 구성이 있으면 어느 쪽을 남길지 자동으로 정할 수 없어 병합을 409로 막는다 — 남길 시스템에 서버 구성을 먼저 합치고 병합할 시스템의 구성을 비운 뒤 병합한다.
 
 ## 시연 데이터
 
-`seed:projects demo`가 정산 시스템(WebToB 5·JEUS 8.5·RHEL 7.9·Oracle 19c), 고객 포털(NGINX·Tomcat 9·Spring Boot 2.7), 창고 관리(Tomcat 10·Spring Boot 3.2·MySQL 8), 충전 관제(Node.js 18·NestJS 10·Redis 7) 구성을 넣는다.
+`seed:projects demo`가 포인트 정산(Oracle 11.2.0.4·Java 8 — 기준선 금지 시연), 정산 시스템(WebToB 5·JEUS 8.5·RHEL 7.9·Oracle 19c), 고객 포털(NGINX·Tomcat 9·Spring Boot 2.7), 창고 관리(Tomcat 10·Spring Boot 3.2·MySQL 8), 충전 관제(Node.js 18·NestJS 10·Redis 7) 구성을 넣는다.

@@ -1,15 +1,16 @@
+import { LINK_NAME_MAX, LINK_URL_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsInt, IsOptional, IsString, Matches, MaxLength, Min } from 'class-validator'
 
 export class ReviewLinkDto {
-  @ApiProperty({ maxLength: 80 })
+  @ApiProperty({ maxLength: LINK_NAME_MAX })
   @IsString()
-  @MaxLength(80)
+  @MaxLength(LINK_NAME_MAX)
   name: string
 
-  @ApiProperty({ maxLength: 500, pattern: '^https?://' })
+  @ApiProperty({ maxLength: LINK_URL_MAX, pattern: '^https?://' })
   @IsString()
-  @MaxLength(500)
+  @MaxLength(LINK_URL_MAX)
   @Matches(/^https?:\/\//)
   url: string
 }

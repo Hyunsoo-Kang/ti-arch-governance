@@ -10,18 +10,18 @@ import {
   TECHNOLOGIES_MAX,
   REASON_MIN,
   REASON_MAX,
+  SUMMARY_MAX,
 } from '@tig/rules'
 import { z } from 'zod'
 import { DIVISION_CODES, type DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError, type FieldError } from '../../../shared/errors/domain-error.js'
-import { type DocumentScope, scopeSchema } from '../../../shared/scope/document-scope.js'
+import { type DocumentScope, normalizeScope, scopeSchema } from '../../../shared/scope/document-scope.js'
 import { stripMarkdown } from '../../../shared/text/markdown.js'
 
 export { scopeDivisions, scopeSchema } from '../../../shared/scope/document-scope.js'
 
 export const ADR_SCHEMA = 'adr@1'
 export const SYSTEMS_MAX = 10
-const SUMMARY_MAX = 1000
 
 const line = z.string().min(1).max(LINE_MAX)
 const lines = z.array(line).max(LINES_MAX)
@@ -109,9 +109,7 @@ export function parseBody(raw: unknown): AdrBody {
       errors: [{ field: 'body', message: 'ADR 본문 형식이 올바르지 않습니다' }],
     })
   const body = result.data
-  return body.scope.kind === 'divisions'
-    ? { ...body, scope: { kind: 'divisions', codes: [...new Set(body.scope.codes)].sort() } }
-    : body
+  return { ...body, scope: normalizeScope(body.scope) }
 }
 
 /**

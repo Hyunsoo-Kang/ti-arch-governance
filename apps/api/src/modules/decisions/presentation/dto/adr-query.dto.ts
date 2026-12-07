@@ -15,6 +15,7 @@ import {
 import { PROJECT_FILTER } from '../../../../shared/http/project-key.js'
 import { ARCHITECT_AREAS } from '../../../../shared/authz/index.js'
 import { PageLimit, PageNumber } from '../../../../shared/http/pagination.js'
+import { TECHNOLOGY_COUNT_MAX } from '../../application/adr-queries.js'
 import { LIST_STATUSES, SCOPE_DIVISIONS } from './adr-enums.js'
 import { toBool } from '../../../../shared/http/query-transforms.js'
 
@@ -94,7 +95,7 @@ export class ListAdrsQueryDto {
 
 /** 여러 기술의 결정 건수 조회(쉼표로 구분한 기술 ID, 최대 100개) */
 export class TechnologyDecisionCountsQueryDto {
-  @ApiProperty({ type: String, description: '쉼표로 구분한 기술 ID(최대 100개)' })
+  @ApiProperty({ type: String, description: `쉼표로 구분한 기술 ID(최대 ${TECHNOLOGY_COUNT_MAX}개)` })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string'
       ? value
@@ -105,7 +106,7 @@ export class TechnologyDecisionCountsQueryDto {
   )
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(100)
+  @ArrayMaxSize(TECHNOLOGY_COUNT_MAX)
   @IsUUID('all', { each: true })
   ids: string[]
 }

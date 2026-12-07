@@ -65,7 +65,6 @@ export function TechnologiesField({
             key={value.length}
             value={null}
             categories={categories}
-            disabled={false}
             label={t('technologies.add')}
             onChange={(pick) =>
               value.some((x) => x.id === pick.id)

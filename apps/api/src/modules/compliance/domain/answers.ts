@@ -1,4 +1,4 @@
-import { REASON_MIN as JUDGMENT_NOTE_MIN } from '@tig/rules'
+import { REASON_MIN as JUDGMENT_NOTE_MIN, judgmentDiffers } from '@tig/rules'
 import type { TemplateItem } from './templates.js'
 import { type ItemRow, type Judgment, type SelfAnswer, isBaselineKey, keyNo } from './cmp-body.js'
 import { expiryProblem } from './exception.js'
@@ -114,15 +114,9 @@ export function normalizeExceptions(items: readonly ItemRow[]): ItemRow[] {
   return items.map((i) => (i.judgment.value === 'exception' || !i.exception ? i : { ...i, exception: null }))
 }
 
-const EXPECTED: Record<SelfAnswer, readonly Judgment[]> = {
-  met: ['compliant'],
-  unmet: ['noncompliant', 'exception'],
-  na: ['na'],
-}
-
-/** 자가 점검과 판정이 다른지(FR-015): 둘 다 있고 기대 판정과 다를 때 */
+/** 자가 점검과 판정이 다른지(FR-015): 둘 다 있고 기대 판정과 다를 때. 규칙은 웹과 함께 @tig/rules 한 곳 */
 export function differs(answer: SelfAnswer | null, value: Judgment | null): boolean {
-  return answer !== null && value !== null && !EXPECTED[answer].includes(value)
+  return judgmentDiffers(answer, value)
 }
 
 export function differingKeys(items: readonly ItemRow[]): string[] {

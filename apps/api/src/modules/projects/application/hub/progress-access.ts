@@ -6,7 +6,6 @@ import {
 } from '../../../../shared/authz/index.js'
 
 export type ProgressType = 'REV' | 'CMP'
-export type Access = 'full' | 'progress'
 
 interface VersionAccessRow {
   versionNo: number
@@ -24,7 +23,6 @@ export interface AccessSource<V extends VersionAccessRow> {
 }
 
 export interface Shown<V> {
-  access: Access
   version: V
   progressOnly: boolean
 }
@@ -60,7 +58,7 @@ export function shownVersion<V extends VersionAccessRow>(
   source: AccessSource<V>,
 ): Shown<V> | null {
   const readable = source.versions.filter((v) => readsVersion(actor, type, source, v)).at(-1)
-  if (readable) return { access: 'full', version: readable, progressOnly: false }
+  if (readable) return { version: readable, progressOnly: false }
   const progress = progressVersionOf(actor, [source.division], source)
-  return progress ? { access: 'progress', version: progress, progressOnly: true } : null
+  return progress ? { version: progress, progressOnly: true } : null
 }

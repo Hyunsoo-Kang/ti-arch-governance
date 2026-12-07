@@ -1,4 +1,4 @@
-import { TITLE_MAX } from '@tig/rules'
+import { SUMMARY_MAX, TITLE_MAX } from '@tig/rules'
 import { uuid7 } from '../../../shared/ids/uuid7.js'
 import type { ArchitectArea, ArtifactType, DivisionCode } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -10,8 +10,6 @@ import {
   SYSTEM_STATUSES,
   type VersionStatus,
 } from './version-status.js'
-
-const SUMMARY_MAX = 1000
 
 export interface VersionState {
   id: string
@@ -286,14 +284,6 @@ export class Artifact {
       versionNo: version.versionNo,
       previousVersionNo: previous?.versionNo ?? null,
     })
-  }
-
-  markNeedsReview(versionNo: number, now: Date): boolean {
-    const version = this.mutable(versionNo)
-    if (version.needsReviewSince) return false
-    version.needsReviewSince = now
-    this.touch(versionNo)
-    return true
   }
 
   clearNeedsReview(versionNo: number): boolean {

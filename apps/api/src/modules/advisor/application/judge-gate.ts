@@ -9,6 +9,7 @@ import { JUDGE_FEATURE_FLAGS, type JudgeFeature } from './judge-features.js'
 import { JUDGE, type Judge, type JudgeInput, type JudgeResult } from './judge.js'
 import { TransferPolicy } from './transfer-policy.js'
 import { optional } from '../../../shared/errors/missing.js'
+import { Database } from '../../../shared/prisma/transaction.js'
 
 export interface GateInput extends JudgeInput {
   /** 판정 상태에 담긴 내용의 부문. 하나라도 외부 전송이 막혀 있으면 판정하지 않는다(FR-002) */
@@ -32,6 +33,7 @@ export class JudgeGate {
     @Inject(JudgmentStore) private readonly judgments: JudgmentStore,
     @Inject(TransferPolicy) private readonly transfer: TransferPolicy,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(Database) private readonly db: Database,
   ) {}
 
   /** 키가 있어 판정을 부를 수 있는가(설정 화면 표시) */
@@ -57,6 +59,7 @@ export class JudgeGate {
         this.logger,
         `${feature} 판정`,
       )
+      // 판정은 이미 끝났다: 기록 실패로 판정 결과까지 버려 본 흐름(기존 동작)을 바꾸지 않는다
       await this.record(actor, feature, input, result, result?.latencyMs ?? Date.now() - started, {
         redactions: totalRedactions(state.redactions) + totalRedactions(questions.redactions),
         divisions: codes,
@@ -88,24 +91,26 @@ export class JudgeGate {
       latencyMs: Math.round(latencyMs),
       inputTokens: result?.inputTokens ?? 0,
     }
-    await this.judgments.record(row)
-    // 판정 상태(원문)는 감사에 넣지 않는다: 용도·크기·결과 여부만
-    await this.audit.record({
-      action: 'advisor.judged',
-      targetType: row.targetType ?? 'ai_judgment',
-      targetId: row.targetId,
-      actorId: actor.userId,
-      after: {
-        feature,
-        purpose: row.purpose,
-        ok: row.ok,
-        model: row.model,
-        questions: row.questions,
-        latencyMs: row.latencyMs,
-        inputTokens: row.inputTokens,
-        redactions: extra.redactions,
-        divisions: extra.divisions,
-      },
+    await this.db.transaction(async () => {
+      await this.judgments.record(row)
+      // 판정 상태(원문)는 감사에 넣지 않는다: 용도·크기·결과 여부만
+      await this.audit.record({
+        action: 'advisor.judged',
+        targetType: row.targetType ?? 'ai_judgment',
+        targetId: row.targetId,
+        actorId: actor.userId,
+        after: {
+          feature,
+          purpose: row.purpose,
+          ok: row.ok,
+          model: row.model,
+          questions: row.questions,
+          latencyMs: row.latencyMs,
+          inputTokens: row.inputTokens,
+          redactions: extra.redactions,
+          divisions: extra.divisions,
+        },
+      })
     })
   }
 }

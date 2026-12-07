@@ -8,8 +8,8 @@ import { useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { stagger } from '@/shared/ui/record'
-import { useTechnologyDecisionCounts } from '@/shared/ui/technology-decisions'
-import { LEVEL_META, LEVELS, type Level, LevelBadge } from './level-badge'
+import { useTechnologyDecisionCounts } from './technology-decisions'
+import { LEVEL_META, LEVELS, type BaselineLevel, LevelBadge } from '@/shared/ui/level-badge'
 import { SpecChips, visibleRelations } from './relation-list'
 import { daysFromKstToday } from '@/shared/lib/datetime'
 import { routes } from '@/shared/lib/routes'
@@ -56,8 +56,8 @@ function AdoptionMix({
   onPick,
 }: {
   items: Item[]
-  active: Level | null
-  onPick: (level: Level | null) => void
+  active: BaselineLevel | null
+  onPick: (level: BaselineLevel | null) => void
 }) {
   const t = useTranslations('baselines.detail')
   const tl = useTranslations('baselines.levels')
@@ -71,7 +71,7 @@ function AdoptionMix({
         className="grid grid-cols-5 overflow-hidden rounded-xl bg-surface"
       >
         {counts.map(({ level, count }) => {
-          const { icon: Icon, tone, tile } = LEVEL_META[level]
+          const { icon: Icon, tone, tint } = LEVEL_META[level]
           const on = active === level
           const empty = count === 0
           return (
@@ -85,7 +85,7 @@ function AdoptionMix({
                 'group flex min-w-0 flex-col items-start gap-0.5 px-2 py-2 text-left transition-colors sm:px-3',
                 'not-first:shadow-[-1px_0_0_0_var(--border)]',
                 empty ? 'cursor-default' : 'hover:bg-surface-2',
-                on && tile,
+                on && tint,
               )}
             >
               <span className="flex items-center gap-1.5">
@@ -180,7 +180,7 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
   const ta = useTranslations('adrs.detail')
   const [focus, setFocus] = useState<number | null>(null)
   const [ownOnly, setOwnOnly] = useState(false)
-  const [level, setLevel] = useState<Level | null>(null)
+  const [level, setLevel] = useState<BaselineLevel | null>(null)
   const decisionCounts = useTechnologyDecisionCounts(items.map((i) => i.technology.id))
 
   useEffect(() => {
@@ -308,7 +308,7 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
                     className={cn(
                       ROW,
                       'm-fade-up scroll-mt-24 px-4 py-3 transition-colors hover:bg-surface-2/50 md:items-start',
-                      (item.level === 'prohibited' || item.level === 'sunset') && own && meta.tile,
+                      (item.level === 'prohibited' || item.level === 'sunset') && own && meta.tint,
                       own && focus === item.no && 'bg-sky hover:bg-sky',
                     )}
                     style={stagger(Math.min(row++, 10) + 3)}
@@ -353,7 +353,7 @@ export function EffectiveItemsTable({ items }: { items: Item[] }) {
                       <span className="flex flex-col items-start gap-1">
                         <LevelBadge
                           level={item.level}
-                          className={cn('border-transparent font-bold', meta.tile, !own && 'opacity-75')}
+                          className={cn('border-transparent font-bold', meta.tint, !own && 'opacity-75')}
                         />
                         {item.level === 'sunset' && item.sunsetOn ? (
                           <span

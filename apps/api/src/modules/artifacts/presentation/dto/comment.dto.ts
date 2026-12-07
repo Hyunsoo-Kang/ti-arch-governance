@@ -1,3 +1,4 @@
+import { COMMENT_BODY_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator'
 import { UserRefDto } from './artifact.dto.js'
@@ -15,10 +16,10 @@ export class CommentDto {
 }
 
 export class AddCommentDto {
-  @ApiProperty({ minLength: 1, maxLength: 4000 })
+  @ApiProperty({ minLength: 1, maxLength: COMMENT_BODY_MAX })
   @IsString()
   @MinLength(1)
-  @MaxLength(4000)
+  @MaxLength(COMMENT_BODY_MAX)
   body: string
 
   @ApiPropertyOptional({ format: 'uuid' })

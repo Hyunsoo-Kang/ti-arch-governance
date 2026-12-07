@@ -1,5 +1,6 @@
 'use client'
 
+import type { Schemas } from '@tig/api-client'
 import { CircleDashed, Lock, PlayCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
@@ -8,7 +9,7 @@ import { daysFromKstToday } from '@/shared/lib/datetime'
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
 import { liveCounts, STAGE_TONE } from './campaign-filters'
 
-type CampaignStatus = 'draft' | 'open' | 'closed'
+type CampaignStatus = Schemas['CampaignDto']['status']
 
 const STATUS_STYLE: Record<CampaignStatus, BadgeTone> = {
   draft: { icon: CircleDashed, tone: 'text-st-draft' },

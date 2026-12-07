@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Prisma } from '../../../generated/prisma/client.js'
+import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { DivisionDirectory } from '../../users/index.js'
 import type { Provider } from '../domain/provider.js'
@@ -58,11 +59,17 @@ export class AiSettingsStore {
     }
   }
 
-  async update(data: Omit<Prisma.AiSettingsUpdateInput, 'version'>, actorId: string): Promise<void> {
-    await this.db.client.aiSettings.update({
-      where: { id: SETTINGS_ROW },
+  /** 읽은 뒤 다른 사람이 먼저 바꿨으면(version 불일치) 409 */
+  async update(
+    data: Omit<Prisma.AiSettingsUpdateManyMutationInput, 'version'>,
+    actorId: string,
+    expectedVersion: number,
+  ): Promise<void> {
+    const updated = await this.db.client.aiSettings.updateMany({
+      where: { id: SETTINGS_ROW, version: expectedVersion },
       data: { ...data, version: { increment: 1 }, updatedBy: actorId },
     })
+    if (updated.count === 0) throw new DomainError('conflict', '다른 사용자가 먼저 변경함')
   }
 
   /** 정책 행이 없는 부문은 외부 전송 허용 */

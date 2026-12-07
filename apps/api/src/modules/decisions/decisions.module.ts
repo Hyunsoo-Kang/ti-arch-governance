@@ -11,6 +11,7 @@ import {
 import { BaselinesModule } from '../baselines/index.js'
 import { InboxModule } from '../inbox/index.js'
 import {
+  commentRecipients,
   checkReviewedTransition,
   isInsideArea,
   REVIEW_REPOSITORY,
@@ -86,7 +87,7 @@ import { AdrImportCronController } from './presentation/adr-import-cron.controll
     },
     { provide: ADR_REPOSITORY, useClass: PrismaAdrRepository },
   ],
-  exports: [AdrExceptions, AdrDrafts, AdrViews, AdrFacts],
+  exports: [AdrExceptions, AdrDrafts, AdrViews, AdrFacts, AdrImportCleanup],
 })
 export class DecisionsModule implements OnModuleInit {
   constructor(
@@ -121,12 +122,7 @@ export class DecisionsModule implements OnModuleInit {
         const area = row?.artifact.adr?.architectArea
         return Boolean(area && canEditAreaDocument(subject, area, resource.divisionCodes))
       },
-      recipients: async ({ versionId }) => {
-        const editors = (await this.reviews.editors([versionId])).get(versionId) ?? []
-        const request = await this.reviews.openRequest(versionId)
-        const reviewers = request?.reviewers.filter((r) => !r.removedAt).map((r) => r.userId) ?? []
-        return [...editors, ...reviewers]
-      },
+      recipients: ({ versionId }) => commentRecipients(this.reviews, versionId),
     })
   }
 }

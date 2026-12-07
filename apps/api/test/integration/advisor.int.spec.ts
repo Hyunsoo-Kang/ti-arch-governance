@@ -203,7 +203,7 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
       const over = await call('post', '/advisor/requests', finTA2)
         .send({ kind: 'advice', requirement: '세 번째', divisionCode: 'FIN' })
         .expect(429)
-      expect((over.body as { resetAt: string }).resetAt).toMatch(/T15:00:00/)
+      expect((over.body as { resetsAt: string }).resetsAt).toMatch(/T15:00:00/)
     })
 
     it('멈춘 실행은 읽을 때 시간 초과로 끝난다', async () => {

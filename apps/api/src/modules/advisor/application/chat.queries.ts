@@ -14,6 +14,7 @@ import { ChatStore } from '../infrastructure/chat.store.js'
 import type { TurnRecord } from './turn-record.js'
 import { ArtifactDigests, cachedDigests } from './artifact-digest.js'
 import type { ContextChip } from './chat-context.js'
+import type { RemovedReason, StoredCitation } from '../domain/advice.js'
 import type { StoredChatAnswer, StoredChatBlock, TechnologyFact } from './chat-verifier.js'
 import { supportSummary, supportView } from './claim-support.js'
 import { citationBase } from './tools/tool-kit.js'
@@ -50,8 +51,14 @@ export interface ChatTurnView {
   finishedAt: string | null
 }
 
+/** 지운 인용은 ref를 싣지 않는다(존재 비노출, 007 R5) */
+type CitationView = StoredCitation | { verdict: 'removed'; removedReason?: RemovedReason }
+
 export type ChatAnswerView = Omit<StoredChatAnswer, 'blocks'> & {
-  blocks: (Omit<StoredChatBlock, 'support'> & { support?: NonNullable<ReturnType<typeof supportView>> })[]
+  blocks: (Omit<StoredChatBlock, 'support' | 'citations'> & {
+    citations: CitationView[]
+    support?: NonNullable<ReturnType<typeof supportView>>
+  })[]
   support?: NonNullable<ReturnType<typeof supportSummary>>
 }
 
@@ -185,15 +192,12 @@ export class ChatQueries {
       answer.blocks.map(async (b) => ({
         ...b,
         citations: await Promise.all(
-          b.citations.map(async (c) => {
+          b.citations.map(async (c): Promise<CitationView> => {
             if (c.verdict === 'removed')
-              return {
-                verdict: c.verdict,
-                ...(c.removedReason ? { removedReason: c.removedReason } : {}),
-              } as typeof c
+              return { verdict: 'removed', ...(c.removedReason ? { removedReason: c.removedReason } : {}) }
             return (await readable(c.ref))
               ? c
-              : ({ verdict: 'removed', removedReason: 'not_found_or_forbidden' } as unknown as typeof c)
+              : { verdict: 'removed', removedReason: 'not_found_or_forbidden' }
           }),
         ),
       })),

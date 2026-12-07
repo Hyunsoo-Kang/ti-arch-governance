@@ -17,6 +17,7 @@ import { ARCHITECT_AREAS, DIVISION_CODES } from '../../../../shared/authz/index.
 import { LinkDto, UserRefDto, VERSION_STATUSES } from '../../../artifacts/index.js'
 import { ReviewRequestDto } from '../../../reviews/index.js'
 import { TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
+import { V2_LIMITS } from '../../domain/principle-body.js'
 
 export {
   AddReviewersDto,
@@ -46,30 +47,34 @@ export class PrincipleScopeDto {
 
 /** 실행형 원칙(principle@2, 010) 예외 */
 export class PrincipleExceptionsDto {
-  @ApiProperty({ maxLength: 1000, description: '예외가 허용되는 조건' })
+  @ApiProperty({ maxLength: V2_LIMITS.conditions, description: '예외가 허용되는 조건' })
   @IsString()
-  @MaxLength(1000)
+  @MaxLength(V2_LIMITS.conditions)
   conditions: string
 
-  @ApiProperty({ maxLength: 500, description: '승인 절차(예: ADR로 승인)' })
+  @ApiProperty({ maxLength: V2_LIMITS.process, description: '승인 절차(예: ADR로 승인)' })
   @IsString()
-  @MaxLength(500)
+  @MaxLength(V2_LIMITS.process)
   process: string
 }
 
 /** 실행형 원칙 영향 */
 export class PrincipleImpactsDto {
-  @ApiProperty({ maxLength: 600 }) @IsString() @MaxLength(600) organization: string
-  @ApiProperty({ maxLength: 600 }) @IsString() @MaxLength(600) technology: string
-  @ApiProperty({ maxLength: 600 }) @IsString() @MaxLength(600) cost: string
+  @ApiProperty({ maxLength: V2_LIMITS.impact }) @IsString() @MaxLength(V2_LIMITS.impact) organization: string
+  @ApiProperty({ maxLength: V2_LIMITS.impact }) @IsString() @MaxLength(V2_LIMITS.impact) technology: string
+  @ApiProperty({ maxLength: V2_LIMITS.impact }) @IsString() @MaxLength(V2_LIMITS.impact) cost: string
 }
 
-const ITEMS: ApiPropertyOptions = { type: [String], maxItems: 12, description: '항목마다 300자 이하' }
+const ITEMS: ApiPropertyOptions = {
+  type: [String],
+  maxItems: V2_LIMITS.items,
+  description: `항목마다 ${V2_LIMITS.item}자 이하`,
+}
 
 /** 실행형 원칙 본문(010 data-model PrincipleBodyV2, 적용 범위 제외) */
 export class PrincipleActionableDto {
-  @ApiProperty({ maxLength: 300, description: '원칙 한두 문장' }) statement: string
-  @ApiProperty({ maxLength: 1000, description: '해결하는 문제' }) problem: string
+  @ApiProperty({ maxLength: V2_LIMITS.statement, description: '원칙 한두 문장' }) statement: string
+  @ApiProperty({ maxLength: V2_LIMITS.problem, description: '해결하는 문제' }) problem: string
   @ApiProperty(ITEMS) benefits: string[]
   @ApiProperty(ITEMS) dos: string[]
   @ApiProperty(ITEMS) donts: string[]
@@ -80,38 +85,42 @@ export class PrincipleActionableDto {
 
 class PrincipleFieldsDto {
   // principle@2(010): 새 원칙·새 버전 초안은 이 칸들을 쓴다
-  @ApiPropertyOptional({ maxLength: 1000 }) @IsOptional() @IsString() @MaxLength(1000) problem?: string
+  @ApiPropertyOptional({ maxLength: V2_LIMITS.problem })
+  @IsOptional()
+  @IsString()
+  @MaxLength(V2_LIMITS.problem)
+  problem?: string
 
   @ApiPropertyOptional(ITEMS)
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(12)
+  @ArrayMaxSize(V2_LIMITS.items)
   @IsString({ each: true })
-  @MaxLength(300, { each: true })
+  @MaxLength(V2_LIMITS.item, { each: true })
   benefits?: string[]
 
   @ApiPropertyOptional(ITEMS)
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(12)
+  @ArrayMaxSize(V2_LIMITS.items)
   @IsString({ each: true })
-  @MaxLength(300, { each: true })
+  @MaxLength(V2_LIMITS.item, { each: true })
   dos?: string[]
 
   @ApiPropertyOptional(ITEMS)
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(12)
+  @ArrayMaxSize(V2_LIMITS.items)
   @IsString({ each: true })
-  @MaxLength(300, { each: true })
+  @MaxLength(V2_LIMITS.item, { each: true })
   donts?: string[]
 
   @ApiPropertyOptional(ITEMS)
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(12)
+  @ArrayMaxSize(V2_LIMITS.items)
   @IsString({ each: true })
-  @MaxLength(300, { each: true })
+  @MaxLength(V2_LIMITS.item, { each: true })
   checks?: string[]
 
   @ApiPropertyOptional({ type: PrincipleExceptionsDto })

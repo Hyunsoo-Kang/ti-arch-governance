@@ -8,7 +8,7 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { formatKstDateTime } from '@/shared/lib/datetime'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { PrintSheet, PrintStatus, usePrintLoad } from '@/shared/ui/print-sheet'
-import { LEVELS } from './level-badge'
+import { LEVELS } from '@/shared/ui/level-badge'
 import type { Area } from '@/shared/lib/areas'
 import type { ScopeCode } from '@/shared/lib/divisions'
 

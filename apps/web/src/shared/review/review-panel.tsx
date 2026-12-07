@@ -38,6 +38,7 @@ function ReviewerRow({
   onRemove: () => void
 }) {
   const t = useTranslations('principles.review')
+  const tTime = useTranslations('common.time')
   const meta = DECISION[reviewer.decision]
   const Icon = reviewer.removed ? Circle : meta.icon
   return (
@@ -59,7 +60,7 @@ function ReviewerRow({
           </span>
           {reviewer.decidedAt ? (
             <time className="text-xs text-muted" dateTime={reviewer.decidedAt}>
-              {formatRelative(reviewer.decidedAt)}
+              {formatRelative(reviewer.decidedAt, tTime)}
             </time>
           ) : null}
         </div>
@@ -90,6 +91,7 @@ export function ReviewPanel({
   divisionNames: Record<string, string>
 }) {
   const t = useTranslations(`${area}.review`)
+  const tTime = useTranslations('common.time')
   const problem = useProblemMessage()
   const router = useRouter()
   const [comment, setComment] = useState('')
@@ -143,7 +145,10 @@ export function ReviewPanel({
       {request ? (
         <>
           <p className="text-xs text-muted">
-            {t('requestedBy', { name: request.requestedBy.name, when: formatRelative(request.requestedAt) })}
+            {t('requestedBy', {
+              name: request.requestedBy.name,
+              when: formatRelative(request.requestedAt, tTime),
+            })}
             {request.status !== 'open' ? ` · ${t(`status.${request.status}`)}` : ''}
           </p>
           <ul className="divide-y">

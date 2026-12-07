@@ -58,4 +58,35 @@ describe('기술 동향 카드', () => {
     const text = JSON.stringify(card.cardsV2[0]?.card.sections[0])
     expect(text).toContain('사용 중: 계정계, 정산 &lt;x&gt;, 포털 외 1')
   })
+
+  it('기준선 위반은 맨 위 묶음, 금지가 퇴출 예정보다 먼저, 시스템마다 한 번 알린다', () => {
+    const violation = (system: string, level: 'prohibited' | 'sunset'): Finding => ({
+      kind: 'baseline',
+      technologyId: 't-oracle',
+      technology: 'Oracle Database',
+      version: level === 'prohibited' ? '11.2.0.4' : '18.14',
+      level,
+      citation: 'BSL-TA-0001@v1 #4',
+      versionLabel: level === 'prohibited' ? '12 이하' : '18',
+      sunsetOn: level === 'sunset' ? '2027-06-30' : null,
+      systemId: `s-${system}`,
+      system,
+    })
+    const card = digestCard(
+      [vuln('A', 'LOW'), violation('정산', 'sunset'), violation('포인트 정산', 'prohibited')],
+      {
+        origin: 'https://web',
+        today: '2026-12-07',
+      },
+    )
+    const body = card.cardsV2[0]?.card
+    expect(body?.header.subtitle).toContain('기준선 위반 2')
+    const first = JSON.stringify(body?.sections[0])
+    expect(first).toContain('기준선 위반 2건')
+    expect(first.indexOf('포인트 정산 · Oracle Database 11.2.0.4')).toBeLessThan(
+      first.indexOf('정산 · Oracle Database 18.14'),
+    )
+    expect(first).toContain('기한 2027-06-30')
+    expect(findingKey(violation('포인트 정산', 'prohibited'))).toBe('s-포인트 정산:11.2.0.4:prohibited')
+  })
 })

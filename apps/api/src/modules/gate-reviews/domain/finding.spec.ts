@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkFinding, isOpenStatus, transition } from './finding.js'
+import { checkFinding, checkFindingEvidence, isOpenStatus, transition } from './finding.js'
 
 const who = (over: Partial<{ isAssignee: boolean; isCreator: boolean; isReviewer: boolean }> = {}) => ({
   isAssignee: false,
@@ -56,5 +56,38 @@ describe('isOpenStatus', () => {
       'open',
       'resolved',
     ])
+  })
+})
+
+describe('지적사항 조치 증빙 링크', () => {
+  const link = { name: '설계서', url: 'https://wiki.example.com/design' }
+
+  it('조치함일 때만 증빙을 받고 5개까지 허용한다', () => {
+    expect(checkFindingEvidence('resolve', [link])).toEqual([link])
+    expect(checkFindingEvidence('close', [link])).toEqual([])
+    expect(checkFindingEvidence('resolve', undefined)).toEqual([])
+  })
+
+  it('6개 이상이면 입력 오류다', () => {
+    expect(() =>
+      checkFindingEvidence(
+        'resolve',
+        Array.from({ length: 6 }, () => link),
+      ),
+    ).toThrow(
+      expect.objectContaining({
+        code: 'validation',
+        details: { errors: [expect.objectContaining({ field: 'evidence' })] },
+      }),
+    )
+  })
+
+  it('주소가 http(s)가 아니면 그 링크 위치의 입력 오류다', () => {
+    expect(() => checkFindingEvidence('resolve', [link, { name: '메모', url: 'ftp://x' }])).toThrow(
+      expect.objectContaining({
+        code: 'validation',
+        details: { errors: [expect.objectContaining({ field: 'evidence.1' })] },
+      }),
+    )
   })
 })

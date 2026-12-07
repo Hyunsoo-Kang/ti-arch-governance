@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { formatRate } from '@/shared/lib/format-rate'
-import { GRADE_FILL, GRADES, type Grade, STAGES, type Stage } from './grade-marks'
+import { ASSESSMENT_STAGES, type AssessmentStage } from '../stages'
+import { GRADE_FILL, GRADES, type Grade } from './grade-marks'
 import { type AssessmentFilters, listHref } from './list-filters'
 import { RateGauge } from './rate-gauge'
 import { routes } from '@/shared/lib/routes'
@@ -15,7 +16,7 @@ import { EmptyState } from '@/shared/ui/empty-state'
 type Dashboard = Schemas['DashboardDto']
 type Grades = Schemas['GradeCountsDto']
 
-const STAGE_DOT: Record<Stage, string> = {
+const STAGE_DOT: Record<AssessmentStage, string> = {
   draft: 'bg-white/40',
   self_submitted: 'bg-st-needs',
   in_review: 'bg-cyan',
@@ -42,7 +43,7 @@ export function DashboardView({
   const ts = useTranslations('compliance.views.stage')
   const href = (patch: Partial<AssessmentFilters>) => listHref({ ...scope, ...patch })
   const approved = GRADES.reduce((n, g) => n + data.grades[g], 0)
-  const stages = STAGES.filter((s) => (data.progress[s] ?? 0) > 0)
+  const stages = ASSESSMENT_STAGES.filter((s) => (data.progress[s] ?? 0) > 0)
 
   if (data.total === 0) return <EmptyState className="rounded-2xl border border-dashed" title={t('empty')} />
 

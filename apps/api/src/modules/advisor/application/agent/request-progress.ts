@@ -77,6 +77,23 @@ export class RequestProgress {
     })
   }
 
+  /** 오래 둔 범위 확인 대기의 만료(취소). 사람이 아니라 시간이 바꾼 것이라 행위자는 비운다 */
+  expireAbandoned(
+    where: { id?: string; requesterId?: string; inputHash?: string },
+    now: Date,
+  ): Promise<void> {
+    return this.db.transaction(async () => {
+      for (const expired of await this.store.expireAbandoned(where, now))
+        await this.audit.record({
+          action: 'advisor.expired',
+          targetType: 'ai_request',
+          targetId: expired.id,
+          actorId: null,
+          after: { requesterId: expired.requesterId },
+        })
+    })
+  }
+
   /** 도구 호출을 순서대로 기록한다(동시 호출도 seq가 겹치지 않게 한 줄로 잇는다) */
   recorder(requestId: string, phase: ToolPhase): (call: ToolCallRecord) => Promise<void> {
     let next: number | null = null

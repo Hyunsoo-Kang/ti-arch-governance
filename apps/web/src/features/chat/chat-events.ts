@@ -42,3 +42,36 @@ export function parseChatEvent(frame: Frame): ChatStreamEvent | null {
   const body = JSON.parse(frame.data) as Record<string, unknown>
   return { ...body, type } as ChatStreamEvent
 }
+
+/** 흐름이 어떻게 끝났는지: 답·오류로 끝남, 질문 번호를 받은 뒤 끊김(폴링으로 이어 본다), 번호도 못 받고 끊김 */
+export type ChatStreamEnd = { kind: 'finished' } | { kind: 'cut'; turnId: string } | { kind: 'lost' }
+
+/** SSE 흐름을 끝까지 읽어 이벤트마다 알리고, 어떻게 끝났는지 돌려준다(끊겨도 던지지 않는다) */
+export async function readChatStream(
+  body: ReadableStream<string>,
+  onEvent: (event: ChatStreamEvent) => void,
+): Promise<ChatStreamEnd> {
+  const reader = body.getReader()
+  let buffer = ''
+  let turnId: string | null = null
+  let finished = false
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      const { frames, rest } = takeFrames(buffer + value)
+      buffer = rest
+      for (const frame of frames) {
+        const event = parseChatEvent(frame)
+        if (!event) continue
+        if (event.type === 'turn') turnId = event.turnId
+        if (event.type === 'answer' || event.type === 'error') finished = true
+        onEvent(event)
+      }
+    }
+  } catch {
+    // 흐름이 끊겼다: 어디까지 받았는지로 끝을 가린다
+  }
+  if (finished) return { kind: 'finished' }
+  return turnId ? { kind: 'cut', turnId } : { kind: 'lost' }
+}

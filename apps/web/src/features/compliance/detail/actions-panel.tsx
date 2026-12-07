@@ -7,7 +7,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { formatKstDate, formatRelative } from '@/shared/lib/datetime'
+import { formatKstDate } from '@/shared/lib/datetime'
+import { TimelineItem } from '@/shared/ui/timeline-item'
 import { Button } from '@/shared/ui/button'
 import { QueryError } from '@/shared/ui/query-error'
 import { Markdown } from '@/shared/ui/markdown/markdown'
@@ -387,52 +388,6 @@ function ActionRow({
             </Button>
           ) : null}
         </div>
-      ) : null}
-    </li>
-  )
-}
-
-function TimelineItem({
-  dot,
-  label,
-  actor,
-  at,
-  note,
-  links = [],
-}: {
-  dot: string
-  label: string
-  actor: string
-  at: string
-  note: string | null
-  links?: { name: string; url: string }[]
-}) {
-  return (
-    <li className="relative text-xs">
-      <span aria-hidden className={cn('absolute top-1 -left-4 size-[7px] rounded-full', dot)} />
-      <span className="font-bold">{label}</span>
-      <span className="text-muted">
-        {' · '}
-        {actor} ·{' '}
-        <time dateTime={at} title={formatKstDate(at)}>
-          {formatRelative(at)}
-        </time>
-      </span>
-      {note ? <p className="mt-0.5 whitespace-pre-wrap text-foreground/80">{note}</p> : null}
-      {links.length > 0 ? (
-        <span className="mt-0.5 flex flex-wrap gap-2">
-          {links.map((l) => (
-            <a
-              key={l.url}
-              href={l.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-link underline-offset-2 hover:underline"
-            >
-              {l.name || l.url}
-            </a>
-          ))}
-        </span>
       ) : null}
     </li>
   )

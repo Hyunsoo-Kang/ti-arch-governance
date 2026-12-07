@@ -14,6 +14,7 @@ import { AiSettingsStore } from '../infrastructure/ai-settings.store.js'
 import { DivisionDirectory } from '../infrastructure/division-directory.js'
 import { RequestStore } from '../infrastructure/request.store.js'
 import { AgentRunner } from './agent-runner.js'
+import { RequestProgress } from './agent/request-progress.js'
 import { DraftCheck } from './draft-check.js'
 import { type AttachmentUse, AttachmentsService } from './attachments.service.js'
 import {
@@ -68,6 +69,7 @@ export class RequestService {
     @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
     @Inject(DraftCheck) private readonly drafts: DraftCheck,
     @Inject(Database) private readonly db: Database,
+    @Inject(RequestProgress) private readonly progress: RequestProgress,
   ) {}
 
   async requireAvailable(): Promise<void> {
@@ -103,7 +105,7 @@ export class RequestService {
     }
     // 같은 입력이 아직 진행 중이면(두 번 누름·재시도) 새로 만들지 않고 그 요청을 돌려준다
     if (!options.regenerateOf) {
-      await this.store.expireAbandoned({ requesterId: actor.userId, inputHash: hash }, now)
+      await this.progress.expireAbandoned({ requesterId: actor.userId, inputHash: hash }, now)
       const running = await this.store.running(actor.userId, hash)
       if (running) return { id: running, reused: true }
     }
@@ -231,19 +233,37 @@ export class RequestService {
     await this.requireAvailable()
     const scope = await this.resolveScope(actor, input)
     if (!scope.divisionId) throw invalidField('divisionCode', '부문을 골라 주세요')
-    // 범위와 전이는 한 갱신 — 동시에 취소가 이기면 범위도 쓰지 않는다
-    const moved = await this.store.move(id, 'researching', {
-      divisionId: scope.divisionId,
-      projectId: scope.projectId,
-      systemId: scope.systemId,
+    const { divisionId } = scope
+    await this.db.transaction(async () => {
+      // 범위와 전이는 한 갱신 — 동시에 취소가 이기면 범위도 쓰지 않는다
+      const moved = await this.store.move(id, 'researching', {
+        divisionId,
+        projectId: scope.projectId,
+        systemId: scope.systemId,
+      })
+      if (!moved) throw scopeRequired()
+      await this.audit.record({
+        action: 'advisor.scope_confirmed',
+        targetType: 'ai_request',
+        targetId: id,
+        before: { proposedScope: request.proposedScope },
+        after: { division: scope.divisionCode, project: scope.projectKey, systemId: scope.systemId },
+      })
     })
-    if (!moved) throw scopeRequired()
     this.start(id)
   }
 
   async cancel(actor: Subject, id: string): Promise<void> {
-    await this.access.owned(actor, id)
-    if (!(await this.store.move(id, 'canceled'))) throw scopeRequired()
+    const request = await this.access.owned(actor, id)
+    await this.db.transaction(async () => {
+      if (!(await this.store.move(id, 'canceled'))) throw scopeRequired()
+      await this.audit.record({
+        action: 'advisor.canceled',
+        targetType: 'ai_request',
+        targetId: id,
+        before: { status: request.status },
+      })
+    })
   }
 
   /** 다시 생성(FR-004): 같은 입력으로 새 요청. 한도에 포함 */
@@ -273,7 +293,7 @@ export class RequestService {
     ])
     if (quotaExceeded(used, settings.dailyLimit))
       throw new DomainError('ai-quota-exceeded', '하루 한도 초과', {
-        data: { resetAt: quotaResetAt(now).toISOString(), dailyLimit: settings.dailyLimit },
+        data: { resetsAt: quotaResetAt(now).toISOString(), dailyLimit: settings.dailyLimit },
       })
   }
 

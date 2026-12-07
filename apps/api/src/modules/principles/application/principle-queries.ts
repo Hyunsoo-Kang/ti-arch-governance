@@ -7,11 +7,15 @@ import {
   type LinkView,
   ListArtifactsQuery,
   type UserRefView,
-  userRef,
   type VersionStatus,
 } from '../../artifacts/index.js'
 import { scopeFrom, type PrincipleScope } from '../domain/principle-body.js'
-import { REVIEW_REPOSITORY, type ReviewRepository } from '../../reviews/index.js'
+import {
+  REVIEW_REPOSITORY,
+  type ReviewRepository,
+  versionHistoryOf,
+  type VersionHistoryView,
+} from '../../reviews/index.js'
 import { PRINCIPLE_REPOSITORY, type PrincipleRepository } from './principle.repository.js'
 import { PrincipleViews, type PrincipleVersionView } from './principle-views.js'
 
@@ -44,15 +48,7 @@ export interface PrincipleSummaryView {
   updatedAt: string
 }
 
-export interface PrincipleHistoryView {
-  versionNo: number
-  status: VersionStatus
-  author: UserRefView
-  approvedBy: UserRefView[]
-  approvedAt: string | null
-  rejectionReasons: string[]
-  createdAt: string
-}
+export type PrincipleHistoryView = VersionHistoryView
 
 export interface PrincipleDetailView {
   code: string
@@ -154,23 +150,7 @@ export class PrincipleQueries {
         : null,
       current: view,
       openDraftVersionNo: approvedVisible && openDraft ? openDraft.versionNo : null,
-      versions: versions.map((v) => {
-        const mine = requests.filter((r) => r.versionId === v.id && r.kind === 'approve')
-        const approvedRequest = mine.find((r) => r.status === 'approved')
-        return {
-          versionNo: v.versionNo,
-          status: v.status,
-          author: userRef(users, v.createdBy),
-          approvedBy: (approvedRequest?.reviewers ?? [])
-            .filter((r) => r.decision === 'approved')
-            .map((r) => userRef(users, r.userId)),
-          approvedAt: v.approvedAt?.toISOString() ?? null,
-          rejectionReasons: mine.flatMap((r) =>
-            r.reviewers.flatMap((x) => (x.decision === 'rejected' && x.comment ? [x.comment] : [])),
-          ),
-          createdAt: v.createdAt.toISOString(),
-        }
-      }),
+      versions: versions.map((v) => versionHistoryOf(v, requests, users)),
       referencedBy: links.downstream,
       terms: meta.terms,
       tags: meta.tags,

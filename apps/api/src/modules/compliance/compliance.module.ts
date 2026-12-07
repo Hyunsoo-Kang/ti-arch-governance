@@ -7,12 +7,14 @@ import {
   type PlainTextExtractors,
   TRANSITION_RULES,
   type TransitionRules,
+  stringsIn,
 } from '../artifacts/index.js'
 import { BaselinesModule } from '../baselines/index.js'
 import { DecisionsModule } from '../decisions/index.js'
 import { GateReviewsModule } from '../gate-reviews/index.js'
 import { InboxModule } from '../inbox/index.js'
 import {
+  commentRecipients,
   checkReviewedTransition,
   isInsideArea,
   REVIEW_REPOSITORY,
@@ -58,13 +60,6 @@ import { ComplianceCampaignsController } from './presentation/campaigns.controll
 import { ComplianceCronController } from './presentation/cron.controller.js'
 import { ComplianceDashboardController } from './presentation/dashboard.controller.js'
 import { ComplianceTemplatesController } from './presentation/templates.controller.js'
-
-function stringsIn(value: unknown): string[] {
-  if (typeof value === 'string') return [value]
-  if (Array.isArray(value)) return value.flatMap(stringsIn)
-  if (value && typeof value === 'object') return Object.values(value).flatMap(stringsIn)
-  return []
-}
 
 /** 아키텍처 컴플라이언스 평가(006): 평가표·회차·평가·자가 점검·판정·기준선 대조·증빙·단계 결재·시정 조치·현황 */
 @Module({
@@ -117,7 +112,7 @@ function stringsIn(value: unknown): string[] {
     ActionRepository,
     AssessmentDigests,
   ],
-  exports: [AssessmentDigests, AssessmentViews],
+  exports: [AssessmentDigests, AssessmentViews, ComplianceDeadlines],
 })
 export class ComplianceModule implements OnModuleInit {
   constructor(
@@ -149,12 +144,7 @@ export class ComplianceModule implements OnModuleInit {
             resource.ownerId === subject.userId ||
             resource.divisionCodes.some((d) => isDivisionArchitect(subject, d)),
         ),
-      recipients: async ({ versionId }) => {
-        const editors = (await this.reviews.editors([versionId])).get(versionId) ?? []
-        const request = await this.reviews.openRequest(versionId)
-        const reviewers = request?.reviewers.filter((r) => !r.removedAt).map((r) => r.userId) ?? []
-        return [...editors, ...reviewers]
-      },
+      recipients: ({ versionId }) => commentRecipients(this.reviews, versionId),
     })
   }
 }

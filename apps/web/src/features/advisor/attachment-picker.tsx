@@ -1,6 +1,7 @@
 'use client'
 
 import type { Schemas } from '@tig/api-client'
+import { ATTACHMENT_MAX_BYTES as MAX_BYTES, ATTACHMENT_PER_REQUEST as MAX_FILES } from '@tig/rules'
 import { FileText, Image as ImageIcon, Loader2, Presentation, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { api } from '@/shared/lib/api/client'
@@ -12,7 +13,7 @@ import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
 import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 
 type Attachment = Schemas['AttachmentDto']
-type Media = 'pdf' | 'docx' | 'pptx' | 'png' | 'jpeg'
+type Media = Schemas['AttachmentMediaType']
 
 export interface PickedAttachment {
   key: string
@@ -24,9 +25,7 @@ export interface PickedAttachment {
   confirmed: boolean
 }
 
-const MAX_FILES = 5
 const SEND_MODES = ['original', 'masked_text'] as const
-const MAX_BYTES = 20 * 1024 * 1024
 const ACCEPT = '.pdf,.docx,.pptx,.png,.jpg,.jpeg'
 
 function mediaOf(name: string): Media | null {

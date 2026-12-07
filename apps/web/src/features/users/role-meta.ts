@@ -1,3 +1,4 @@
+import type { Schemas } from '@tig/api-client'
 import {
   Briefcase,
   Code2,
@@ -8,7 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 
-export type RoleKey = 'admin' | 'architect' | 'common_dev' | 'delivery' | 'sales' | 'auditor'
+export type RoleKey = Schemas['Role']
 
 export const ROLE_ORDER: readonly RoleKey[] = [
   'architect',

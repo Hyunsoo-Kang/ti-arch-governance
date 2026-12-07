@@ -1,7 +1,7 @@
 import { AREAS as AREA_CODES } from '@/shared/lib/areas'
 import { routes, withQuery } from '@/shared/lib/routes'
 import { paramReader, type SearchParams } from '@/shared/lib/search-params'
-import type { ScopeCode } from '@/shared/review/scope-picker'
+import { isScopeCode, type ScopeCode } from '@/shared/lib/divisions'
 
 export const AREAS = ['all', ...AREA_CODES] as const
 export const STATUSES = ['all', 'approved', 'in_review', 'draft', 'rejected'] as const
@@ -21,12 +21,13 @@ export interface BaselineFilters {
 
 export function filtersFrom(search: SearchParams): BaselineFilters {
   const one = paramReader(search)
+  const division = one('division')
   const area = one('area')
   const status = one('status')
   return {
     area: AREAS.find((a) => a === area) ?? 'all',
     status: STATUSES.find((s) => s === status) ?? 'all',
-    division: (one('division') as ScopeCode | undefined) ?? 'all',
+    division: isScopeCode(division) ? division : 'all',
     termId: one('termId') ?? null,
     q: one('q') ?? '',
     includeDeprecated: one('includeDeprecated') === 'true',

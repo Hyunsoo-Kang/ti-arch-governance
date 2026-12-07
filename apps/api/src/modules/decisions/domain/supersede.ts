@@ -37,12 +37,30 @@ export function checkSupersedes(
 ): void {
   if (targets.length > SUPERSEDES_MAX) throw invalid(`대체할 ADR은 ${SUPERSEDES_MAX}개까지입니다`)
   for (const target of targets) {
-    if (target.code === own) throw invalid('자기 자신은 대체할 수 없습니다')
-    if (!target.approved) throw invalid(`${target.code}는 승인된 ADR이 아닙니다`)
-    if (target.superseded) throw invalid(`${target.code}는 이미 다른 ADR로 대체되었습니다`)
-    if (reaches(target.code, own, supersededBy))
-      throw invalid(`${target.code}를 대체하면 대체 관계가 순환합니다`)
+    const problem = supersedeProblem(own, target, supersededBy)
+    if (problem) throw invalid(problem)
   }
+}
+
+/** 후보 목록처럼 오류 대신 가부만 필요할 때: checkSupersedes와 같은 대상별 규칙이다 */
+export function canSupersede(
+  own: string,
+  target: SupersedeTarget,
+  supersededBy: (code: string) => readonly string[],
+): boolean {
+  return supersedeProblem(own, target, supersededBy) === null
+}
+
+function supersedeProblem(
+  own: string,
+  target: SupersedeTarget,
+  supersededBy: (code: string) => readonly string[],
+): string | null {
+  if (target.code === own) return '자기 자신은 대체할 수 없습니다'
+  if (!target.approved) return `${target.code}는 승인된 ADR이 아닙니다`
+  if (target.superseded) return `${target.code}는 이미 다른 ADR로 대체되었습니다`
+  if (reaches(target.code, own, supersededBy)) return `${target.code}를 대체하면 대체 관계가 순환합니다`
+  return null
 }
 
 /** from이 대체했던 ADR을 따라가 target에 닿는가 */

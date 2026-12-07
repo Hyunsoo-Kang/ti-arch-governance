@@ -2,11 +2,10 @@ import type { Schemas } from '@tig/api-client'
 import { FileText, ShieldAlert } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
 import { Markdown } from '@/shared/ui/markdown/markdown'
 import { SectionHead, stagger } from '@/shared/ui/record'
-import { LEVEL_TONE } from '../level-tone'
+import { LevelText } from '@/shared/ui/level-badge'
 
 export function ExceptionSection({
   exception,
@@ -14,7 +13,6 @@ export function ExceptionSection({
   exception: NonNullable<Schemas['AdrVersionDto']['exception']>
 }) {
   const t = useTranslations('adrs.detail')
-  const tl = useTranslations('baselines.levels')
   return (
     <section
       aria-labelledby="exception-title"
@@ -34,9 +32,7 @@ export function ExceptionSection({
             className="inline-flex flex-wrap items-center gap-x-2 rounded-lg bg-background px-2.5 py-1.5"
           >
             <span className="font-bold">{c.technology}</span>
-            <span className={cn('font-bold', LEVEL_TONE[c.level])}>
-              {c.level in LEVEL_TONE ? tl(c.level) : c.level}
-            </span>
+            <LevelText level={c.level} />
             <Link
               href={routes.baselines.detail(c.citation.split('@')[0] ?? c.citation)}
               className="font-mono text-muted hover:text-primary"

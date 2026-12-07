@@ -1,9 +1,11 @@
+import { CHAT_LONG_CONVERSATION_TURNS } from '@tig/rules'
+
 /** 이어 묻기 입력(research R5): 최근 문답 6개 + 그 앞의 결정적 요약. 요약에 모델을 쓰지 않는다 */
 
 export const RECENT_TURNS = 6
 export const DIGEST_QUESTION_CHARS = 120
-/** 이 수를 넘으면 새 대화를 권한다(막지는 않음, FR-018) */
-export const LONG_CONVERSATION = 30
+/** 이 수를 넘으면 새 대화를 권한다(막지는 않음, FR-018). 웹이 흐르는 중에도 같은 수로 알리도록 @tig/rules 한 곳 */
+export const LONG_CONVERSATION = CHAT_LONG_CONVERSATION_TURNS
 
 export interface PastTurn {
   question: string

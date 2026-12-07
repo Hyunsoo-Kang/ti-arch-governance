@@ -15,13 +15,16 @@ import { cn } from '@/shared/lib/cn'
 import { formatRate } from '@/shared/lib/format-rate'
 import { StageDots as Dots } from '@/shared/review/approval-rail'
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
-import { ASSESSMENT_STAGES, type AssessmentStage } from '../stages'
+import type { AssessmentStage } from '../stages'
 
-export const GRADES = ['compliant', 'partial', 'noncompliant', 'none'] as const
+/** 등급 칸(none = 승인된 결과 없음). 서버 등급 집계(GradeCountsDto)와 같은 칸 */
+export const GRADES = [
+  'compliant',
+  'partial',
+  'noncompliant',
+  'none',
+] as const satisfies readonly (keyof Schemas['GradeCountsDto'])[]
 export type Grade = (typeof GRADES)[number]
-
-export const STAGES = ASSESSMENT_STAGES
-export type Stage = AssessmentStage
 
 export const GRADE_FILL: Record<Grade, string> = {
   compliant: 'bg-st-accepted',
@@ -44,7 +47,7 @@ const GRADE: Record<Grade, BadgeTone> = {
   none: { icon: CircleMinus, tone: 'bg-surface-2 text-muted' },
 }
 
-const STAGE: Record<Stage, BadgeTone> = {
+const STAGE: Record<AssessmentStage, BadgeTone> = {
   draft: { icon: CircleDashed, tone: 'bg-surface-2 text-muted' },
   self_submitted: { icon: Clock, tone: 'bg-st-needs/14 text-st-needs' },
   in_review: { icon: Stamp, tone: 'bg-st-review/12 text-st-review' },
@@ -65,7 +68,7 @@ export function GradeBadge({ grade, className }: { grade: Grade | null; classNam
   )
 }
 
-export function StageBadge({ stage, className }: { stage: Stage; className?: string }) {
+export function StageBadge({ stage, className }: { stage: AssessmentStage; className?: string }) {
   const t = useTranslations('compliance.views.stage')
   return (
     <Badge {...STAGE[stage]} variant="soft" className={className}>

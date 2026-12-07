@@ -1,7 +1,9 @@
 import {
+  addMonths,
   EVIDENCE_CITATIONS_MAX as CITATIONS_MAX,
   EVIDENCE_LINKS_MAX as LINKS_MAX,
   isEvidenceUrl,
+  judgmentDiffers as differs,
   REASON_MAX as NOTE_MAX,
   REASON_MIN as JUDGMENT_NOTE_MIN,
 } from '@tig/rules'
@@ -33,28 +35,10 @@ export function parseVersionCitation(text: string): CitationRef | null {
   return { code: parsed.code, versionNo: parsed.versionNo, target: 'version' }
 }
 
-/** 서버 answers.differs와 같은 규칙 */
-const EXPECTED: Record<SelfAnswer, readonly JudgmentValue[]> = {
-  met: ['compliant'],
-  unmet: ['noncompliant', 'exception'],
-  na: ['na'],
-}
-export function differs(answer: SelfAnswer | null, value: JudgmentValue | null): boolean {
-  return answer !== null && value !== null && !EXPECTED[answer].includes(value)
-}
-
-/** 월말 보정, 서버 exception.addMonths와 같다 */
-export function addMonths(date: string, months: number): string {
-  const [y = 1970, m = 1, d = 1] = date.split('-').map(Number)
-  const target = new Date(Date.UTC(y, m - 1 + months, 1))
-  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate()
-  target.setUTCDate(Math.min(d, last))
-  return target.toISOString().slice(0, 10)
-}
-
 export const cleanLinks = (links: LinkItem[]) =>
   links
     .filter((l) => isUrl(l.url))
     .map((l) => ({ name: l.name.trim() || l.url.trim().slice(0, 80), url: l.url.trim() }))
 
-export { NOTE_MAX, JUDGMENT_NOTE_MIN, LINKS_MAX, CITATIONS_MAX }
+/** 자가 점검·판정 차이(differs)와 월말 보정(addMonths)은 서버와 함께 @tig/rules 한 곳 */
+export { addMonths, differs, NOTE_MAX, JUDGMENT_NOTE_MIN, LINKS_MAX, CITATIONS_MAX }

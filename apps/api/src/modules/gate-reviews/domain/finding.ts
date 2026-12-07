@@ -3,9 +3,11 @@ import {
   ITEM_BODY_MAX as FINDING_BODY_MAX,
   REASON_MIN as NOTE_MIN,
   REASON_MAX as NOTE_MAX,
+  EVIDENCE_LINKS_MAX,
 } from '@tig/rules'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import type { Severity } from './result.js'
+import { type Link, linkSchema } from './rev-body.js'
 import { ISO_DAY } from '../../../shared/time/date.js'
 
 export const FINDING_STATUSES = ['open', 'resolved', 'closed', 'accepted'] as const
@@ -91,6 +93,22 @@ export function checkFinding(input: FindingInput): {
     dueOn = new Date(`${input.dueOn}T00:00:00.000Z`)
   }
   return { title, body, severity: input.severity, dueOn }
+}
+
+/** 조치 증빙 링크(FR-023): 조치함으로 올릴 때만 받고 5개까지. 다른 전이에 딸려 온 링크는 버린다 */
+export function checkFindingEvidence(
+  action: FindingAction,
+  evidence: readonly unknown[] | undefined,
+): Link[] {
+  if (action !== 'resolve') return []
+  const list = evidence ?? []
+  if (list.length > EVIDENCE_LINKS_MAX)
+    throw invalidField('evidence', `증빙 링크는 ${EVIDENCE_LINKS_MAX}개까지입니다`)
+  return list.map((l, i) => {
+    const parsed = linkSchema.safeParse(l)
+    if (!parsed.success) throw invalidField(`evidence.${i}`, '링크 이름과 http(s) 주소를 확인해 주세요')
+    return parsed.data
+  })
 }
 
 export { FINDING_TITLE_MAX, FINDING_BODY_MAX }

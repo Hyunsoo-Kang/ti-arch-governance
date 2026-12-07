@@ -31,7 +31,11 @@ export function ScopeConfirm({ request, divisions }: { request: AiRequest; divis
   const proposedProject = proposed?.projectCode
     ? projectRefOf({ division: proposed.divisionCode, code: proposed.projectCode })
     : null
-  const [division, setDivision] = useState<string>(proposed?.divisionCode ?? divisions[0]?.code ?? 'COMMON')
+  // 제안 부문은 서버가 문자열로 주므로 고를 수 있는 부문 목록에서 찾아 부문 코드로 좁힌다
+  const proposedDivision = divisions.find((d) => d.code === proposed?.divisionCode)?.code
+  const [division, setDivision] = useState<Schemas['DivisionCode']>(
+    proposedDivision ?? divisions[0]?.code ?? 'COMMON',
+  )
   const [project, setProject] = useState<string | null>(proposedProject)
   const [state, setState] = useState<LoadingState>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -65,7 +69,7 @@ export function ScopeConfirm({ request, divisions }: { request: AiRequest; divis
         api.POST('/api/v1/advisor/requests/{id}/scope', {
           params: { path: { id: request.id } },
           body: {
-            divisionCode: division as Schemas['DivisionCode'],
+            divisionCode: division,
             ...(project ? { projectCode: project } : {}),
           },
         }),
@@ -153,7 +157,7 @@ export function ScopeConfirm({ request, divisions }: { request: AiRequest; divis
                 size="sm"
                 className="h-7 rounded-full px-2.5 text-xs"
                 onClick={() => {
-                  setDivision(proposed.divisionCode)
+                  if (proposedDivision) setDivision(proposedDivision)
                   setProject(proposedProject)
                 }}
               >

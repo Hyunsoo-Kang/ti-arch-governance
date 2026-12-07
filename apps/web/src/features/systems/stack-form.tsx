@@ -237,7 +237,6 @@ export function StackForm({
                       <TechnologyCombobox
                         value={component.technology}
                         categories={categories}
-                        disabled={false}
                         label={t('technology')}
                         onChange={(pick) =>
                           updateComponent(server, component.key, {

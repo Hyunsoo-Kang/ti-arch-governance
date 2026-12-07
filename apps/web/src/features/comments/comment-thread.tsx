@@ -86,13 +86,14 @@ function CommentItem({
   onResolve: (id: string, resolved: boolean) => void
 }) {
   const t = useTranslations('comments')
+  const tTime = useTranslations('common.time')
   const [replying, setReplying] = useState(false)
   const resolved = comment.resolvedAt !== null
   return (
     <li className={cn('rounded-2xl border bg-surface p-4 transition-opacity', resolved && 'opacity-70')}>
       <div className="flex items-center gap-2 text-xs text-muted">
         <UserRef user={comment.author} className="text-sm" />
-        <time dateTime={comment.createdAt}>{formatRelative(comment.createdAt)}</time>
+        <time dateTime={comment.createdAt}>{formatRelative(comment.createdAt, tTime)}</time>
         {anchorLabel ? (
           <span className="rounded-full bg-surface-2 px-2 py-0.5 font-medium text-foreground/80">
             {anchorLabel}
@@ -112,7 +113,7 @@ function CommentItem({
             <li key={reply.id}>
               <div className="flex items-center gap-2 text-xs text-muted">
                 <UserRef user={reply.author} className="text-sm" />
-                <time dateTime={reply.createdAt}>{formatRelative(reply.createdAt)}</time>
+                <time dateTime={reply.createdAt}>{formatRelative(reply.createdAt, tTime)}</time>
               </div>
               <Markdown source={reply.body} className="mt-1 text-sm" />
             </li>

@@ -71,7 +71,8 @@ export class SettingsService {
     requireAdmin(actor, 'ai.manage')
     if (!ifMatch) throw validation('If-Match', 'If-Match 헤더가 필요합니다', '필요합니다')
     return this.db.transaction(async () => {
-      const before = await this.read()
+      const current = await this.store.read()
+      const before = await this.viewOf(current)
       if (ifMatch !== before.etag) throw new DomainError('conflict', '다른 사용자가 먼저 변경함')
       const models = this.checkedModels(before, input)
       await this.store.update(
@@ -87,6 +88,7 @@ export class SettingsService {
           ...models,
         },
         actor.userId,
+        current.version,
       )
       for (const d of input.divisions ?? [])
         await this.store.setDivisionPolicy(d.code, d.externalTransfer, actor.userId)
@@ -131,7 +133,10 @@ export class SettingsService {
   }
 
   private async read() {
-    const settings = await this.store.read()
+    return this.viewOf(await this.store.read())
+  }
+
+  private async viewOf(settings: Settings) {
     const divisions = await this.store.divisionPolicies()
     return {
       enabled: settings.enabled,

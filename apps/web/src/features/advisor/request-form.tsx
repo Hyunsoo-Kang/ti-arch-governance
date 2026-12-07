@@ -11,7 +11,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { divisionOfProjectRef } from '@/shared/lib/project-ref'
-import { Alert } from '@/shared/ui/field'
+import { Alert, inputShellClass } from '@/shared/ui/field'
 import { LetterLimit } from '@/shared/ui/motion/letter-limit'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
@@ -106,7 +106,8 @@ export function RequestForm({
             title={t('requirement')}
             hint={t('requirementHint')}
           />
-          <div className="group rounded-xl border bg-background transition-[border-color,box-shadow] duration-300 focus-within:border-primary focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_14%,transparent)]">
+          {/* 공통 입력 상자 모양(테두리·포커스 링)에 글자 수 바닥줄을 함께 품는다 */}
+          <div className={cn(inputShellClass, 'h-auto flex-col items-stretch gap-0 px-0')}>
             <textarea
               id="advisor-requirement"
               rows={12}
@@ -114,7 +115,7 @@ export function RequestForm({
               maxLength={REQUIREMENT_MAX}
               onChange={(event) => setRequirement(event.target.value)}
               placeholder={t('placeholder')}
-              className="block w-full resize-y rounded-t-xl bg-transparent px-4 py-3 text-sm leading-7 focus:outline-none"
+              className="block w-full resize-y rounded-t-lg bg-transparent px-4 py-3 text-sm leading-7 focus:outline-none"
             />
             <div className="flex items-center justify-end border-t border-dashed px-3 py-2">
               <LetterLimit

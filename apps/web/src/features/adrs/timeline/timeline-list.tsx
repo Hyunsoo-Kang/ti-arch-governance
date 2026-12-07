@@ -8,6 +8,7 @@ import { eventKey, KIND_TONE, type TimelineEvent } from './timeline-model'
 
 export function TimelineList({ byDate }: { byDate: Map<string, TimelineEvent[]> }) {
   const t = useTranslations('adrs.timeline')
+  const tTime = useTranslations('common.time')
   return (
     <ol>
       {[...byDate].map(([day, items]) => {
@@ -22,7 +23,7 @@ export function TimelineList({ byDate }: { byDate: Map<string, TimelineEvent[]> 
               <p className="mt-1.5 font-mono text-xs font-bold text-muted">
                 {year}.{month}
               </p>
-              <p className="mt-1 text-[11px] text-muted">{formatRelative(items[0]?.at ?? day)}</p>
+              <p className="mt-1 text-[11px] text-muted">{formatRelative(items[0]?.at ?? day, tTime)}</p>
             </div>
             <ol className="-my-2 flex flex-col">
               {items.map((event) => (

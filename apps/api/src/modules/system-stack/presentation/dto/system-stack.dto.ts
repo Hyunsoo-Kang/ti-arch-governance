@@ -16,11 +16,22 @@ import {
 } from 'class-validator'
 import { TechIntelDto } from '../../../tech-intel/index.js'
 import { SERVER_ENVIRONMENTS, SERVER_ROLES, STACK_LIMITS } from '../../domain/stack.js'
+import { LEVELS } from '../../../baselines/index.js'
 
 export class StackTechnologyDto {
   @ApiProperty({ format: 'uuid' }) id: string
   @ApiProperty({ example: 'JEUS' }) name: string
   @ApiProperty({ example: 'WAS·런타임', description: '기본 소분류 이름' }) category: string
+}
+
+export class StackBaselineDto {
+  @ApiProperty({ enum: LEVELS, enumName: 'BaselineLevel' }) level: string
+  @ApiProperty({ example: 'BSL-TA-0001@v1 #4' }) citation: string
+  @ApiProperty({ example: '클라우드·데이터 공통 기준선' }) baseline: string
+  @ApiProperty({ example: '12 이하' }) versionLabel: string
+  @ApiProperty({ type: String, nullable: true, example: '2027-06-30' }) sunsetOn: string | null
+  @ApiProperty() sunsetPassed: boolean
+  @ApiProperty() description: string
 }
 
 export class StackComponentDto {
@@ -34,6 +45,18 @@ export class StackComponentDto {
     description: '이 버전의 지원 종료·취약점(출처가 없으면 null)',
   })
   intel: TechIntelDto | null
+  @ApiProperty({
+    type: StackBaselineDto,
+    nullable: true,
+    description: '시스템 부문에서 이 설치 버전을 덮는 기준선 항목(없으면 null)',
+  })
+  baseline: StackBaselineDto | null
+  @ApiProperty({ description: '시스템 부문 기준선이 이 설치 버전을 금지·퇴출 예정으로 둠' })
+  violation: boolean
+  @ApiProperty({
+    description: '기준선 위반이거나 지원 종료·종료 임박이거나 알려진 취약점이 있음(경고 표시 대상)',
+  })
+  flagged: boolean
 }
 
 export class StackServerDto {

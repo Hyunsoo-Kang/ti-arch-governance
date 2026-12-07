@@ -1,7 +1,7 @@
 import { AREAS as AREA_CODES } from '@/shared/lib/areas'
 import { routes } from '@/shared/lib/routes'
 import { paramReader, type SearchParams } from '@/shared/lib/search-params'
-import type { ScopeCode } from '@/shared/review/scope-picker'
+import { isScopeCode, type ScopeCode } from '@/shared/lib/divisions'
 
 export const STATUSES = ['all', 'approved', 'in_review', 'draft', 'proposal', 'rejected'] as const
 export const AREAS = ['all', ...AREA_CODES] as const
@@ -24,6 +24,7 @@ export interface AdrFilters {
 
 export function filtersFrom(search: SearchParams): AdrFilters {
   const one = paramReader(search)
+  const division = one('division')
   const status = one('status')
   const area = one('area')
   const technologyId = one('technologyId')
@@ -31,7 +32,7 @@ export function filtersFrom(search: SearchParams): AdrFilters {
   return {
     status: STATUSES.find((s) => s === status) ?? 'all',
     area: AREAS.find((a) => a === area) ?? 'all',
-    division: (one('division') as ScopeCode | undefined) ?? 'all',
+    division: isScopeCode(division) ? division : 'all',
     technology: technologyId ? { id: technologyId, name: one('technologyName') ?? '' } : null,
     system: systemId ? { id: systemId, name: one('systemName') ?? '' } : null,
     q: one('q') ?? '',

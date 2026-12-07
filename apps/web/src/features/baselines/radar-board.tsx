@@ -10,9 +10,9 @@ import { cn } from '@/shared/lib/cn'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import type { ScopeCode } from '@/shared/review/scope-picker'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
-import { LEVEL_META, LEVELS, type Level, LevelBadge } from './level-badge'
+import { LEVEL_META, LEVELS, type BaselineLevel, LevelBadge } from '@/shared/ui/level-badge'
 import { RelationList, SpecChips } from './relation-list'
-import { TechnologyDecisionsLink, useTechnologyDecisionCounts } from '@/shared/ui/technology-decisions'
+import { TechnologyDecisionsLink, useTechnologyDecisionCounts } from './technology-decisions'
 import { QueryError } from '@/shared/ui/query-error'
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 import { daysFromKstToday } from '@/shared/lib/datetime'
@@ -39,14 +39,14 @@ function matches(entry: Entry, needle: string): boolean {
 
 interface Group {
   key: string
-  level: Level
+  level: BaselineLevel
   technology: Entry['technology']
   versionLabel: string
   entries: Entry[]
 }
 
 /** 한 칸 안에서 같은 기술·버전 범위를 하나로 묶는다(여러 기준선이 같은 기준을 둘 때 카드가 반복되지 않게). */
-function groupCell(level: Level, entries: Entry[]): Group[] {
+function groupCell(level: BaselineLevel, entries: Entry[]): Group[] {
   const groups = new Map<string, Group>()
   for (const entry of entries) {
     const key = `${level}:${entry.technology.id}:${entry.versionLabel}`
@@ -158,8 +158,9 @@ function Panel({
   const tr = useTranslations('baselines.radar')
   const tl = useTranslations('baselines.levels')
   const decisionCounts = useTechnologyDecisionCounts([group.technology.id])
+  const tb = useTranslations('baselines.list')
   const scopeOf = (entry: Entry) =>
-    entry.source.scope.map((d) => (d === 'COMMON' ? '전사 공통' : (divisionNames[d] ?? d))).join(' · ')
+    entry.source.scope.map((d) => (d === 'COMMON' ? tb('common') : (divisionNames[d] ?? d))).join(' · ')
   return (
     <aside
       aria-labelledby="radar-panel-title"
@@ -292,7 +293,7 @@ export function RadarBoard({
       level,
       categories.reduce((sum, c) => sum + groupCell(level, c.cells[level].filter(visible)).length, 0),
     ]),
-  ) as Record<Level, number>
+  ) as Record<BaselineLevel, number>
 
   const allGroups = categories.flatMap((c) =>
     LEVELS.flatMap((l) =>
@@ -369,7 +370,7 @@ export function RadarBoard({
                         <span
                           className={cn(
                             'rounded-full px-2 py-0.5 text-foreground tabular-nums',
-                            LEVEL_META[level].tile,
+                            LEVEL_META[level].tint,
                           )}
                         >
                           {t('count', { count: counts[level] })}

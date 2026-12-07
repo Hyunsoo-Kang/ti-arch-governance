@@ -1,4 +1,5 @@
 import 'server-only'
+import { getTranslations } from 'next-intl/server'
 import { serverApi } from '@/shared/lib/api/server'
 import type { DivisionCode } from '@/shared/lib/divisions'
 import { principleOptions, type Writable } from '../principles/principle-options'
@@ -8,16 +9,11 @@ import { principleOptions, type Writable } from '../principles/principle-options
  * 시스템 등록에 쓰는 소속 부문은 두 범위를 합친 것이다.
  */
 export async function adrOptions() {
-  const [{ me, writable, divisions }, { data: terms }] = await Promise.all([
+  const [{ me, writable, divisions }, { data: terms }, t] = await Promise.all([
     principleOptions(),
     (await serverApi()).GET('/api/v1/taxonomy/terms', { params: { query: { scheme: 'tech_category' } } }),
+    getTranslations('adrs.list'),
   ])
-  const categories = (terms ?? []).map((term) => ({
-    id: term.id,
-    label: term.label,
-    parentId: term.parentId,
-    specTemplate: term.specTemplate,
-  }))
   const proposer: Writable = { common: false, divisions: [] }
   for (const role of me.roles) {
     if (!role.division) continue
@@ -37,10 +33,10 @@ export async function adrOptions() {
     writable,
     proposer: canPropose ? proposer : null,
     divisions,
-    categories,
+    categories: terms ?? [],
     systemDivisions: [...systemDivisions].map((code) => ({
       code,
-      name: code === 'COMMON' ? '전사 공통' : (names.get(code) ?? code),
+      name: code === 'COMMON' ? t('common') : (names.get(code) ?? code),
     })),
   }
 }

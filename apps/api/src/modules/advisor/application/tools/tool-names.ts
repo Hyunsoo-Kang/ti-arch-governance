@@ -5,6 +5,5 @@ export const SUBMIT_TOOLS = {
   findings: 'submit_findings',
   layout: 'submit_layout',
 } as const
-export type SubmitToolName = (typeof SUBMIT_TOOLS)[keyof typeof SUBMIT_TOOLS]
 
 export const CHECK_TECHNOLOGIES = 'check_technologies'

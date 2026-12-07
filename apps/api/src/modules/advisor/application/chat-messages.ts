@@ -74,7 +74,10 @@ export class ChatMessages {
   /** 승인 맥락은 조회 도구로 읽어 단계로 보이고 seen에 넣는다(FR-013). 초안은 도구로 읽을 수 없어 본문을 직접 */
   private async contextBody(actor: Subject, chip: ContextChip, tools: readonly AgentTool[]): Promise<string> {
     if (chip.transferBlocked) return ''
-    if (chip.draft) return this.contexts.draftText(actor, chip).catch(() => '')
+    if (chip.draft)
+      return (
+        (await optional(this.contexts.draftText(actor, chip), this.logger, `초안 맥락 ${chip.ref}`)) ?? ''
+      )
     if (!chip.tool) return ''
     const { name, input } = chip.tool
     const tool = tools.find((t) => t.name === name)

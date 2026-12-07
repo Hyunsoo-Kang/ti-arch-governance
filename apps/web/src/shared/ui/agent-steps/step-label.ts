@@ -13,16 +13,6 @@ export interface StepLabelText {
   more: (n: number) => string
 }
 
-export const STEP_LABEL_KO: StepLabelText = {
-  search: (query) => `산출물 검색: ‘${query}’`,
-  searchAll: '산출물 검색',
-  getArtifact: (citation) => `${citation} 읽기`,
-  getProject: (div, code) => `프로젝트 ${div}/${code} 보기`,
-  getSystem: (name) => `시스템 ${name} 보기`,
-  checkTechnologies: (names) => `기준선 판정: ${names}`,
-  more: (n) => ` 외 ${n}`,
-}
-
 const MAX_NAMES = 3
 
 /** 서버가 도구 인자를 읽어 정리한 입력(ToolInputDto). 모델 원본 args는 여기서 다루지 않는다 */

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
+import { readList } from '../../../shared/json/stored.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { isoDay, kstToday } from '../../../shared/time/date.js'
 import {
@@ -60,7 +61,7 @@ export class TechIntelReader {
     for (const { technologyId, minVersion } of pairs) {
       const tech = techs.find((t) => t.id === technologyId)
       if (!tech || (!tech.eolProduct && !tech.osvPackage && !tech.intel)) continue
-      const cycles = (Array.isArray(tech.intel?.cycles) ? tech.intel.cycles : []) as unknown as ReleaseCycle[]
+      const cycles = readList<ReleaseCycle>(tech.intel?.cycles, '릴리스 주기')
       const cycle = minVersion ? cycleOf(minVersion, cycles) : null
       const mine = vulns
         .filter((v) => v.technologyId === technologyId && v.version === minVersion)

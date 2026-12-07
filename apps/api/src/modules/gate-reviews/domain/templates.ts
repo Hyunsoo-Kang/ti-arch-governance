@@ -1,3 +1,4 @@
+import { TEMPLATE_ITEMS_MAX as ITEMS_MAX, TEMPLATE_STAGES_MAX as STAGES_MAX } from '@tig/rules'
 import { z } from 'zod'
 import { ARCHITECT_AREAS } from '../../../shared/authz/index.js'
 import { invalidField } from '../../../shared/errors/domain-error.js'
@@ -5,13 +6,9 @@ import { invalidField } from '../../../shared/errors/domain-error.js'
 /** data-model ReviewGate.name */
 export const GATE_NAME_MAX = 40
 export const GATE_DESCRIPTION_MAX = 500
-/** data-model ReviewChecklistVersion.items */
-export const ITEMS_MAX = 50
 const QUESTION_MAX = 500
 const GUIDE_MAX = 1000
 const ITEM_GROUNDS_MAX = 10
-/** data-model ReviewApprovalLineVersion.stages */
-export const STAGES_MAX = 5
 const STAGE_NAME_MAX = 40
 
 /** 산출물 버전 인용(원칙·기준선 항목·ADR). 만들 때 승인 버전으로 고정한다 */

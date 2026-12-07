@@ -32,7 +32,7 @@ export class RequestAccess {
     if (!request || !this.canView(actor, request)) throw notFound()
     const now = new Date()
     if (isAbandoned(request.status, request.lastProgressAt, now)) {
-      await this.store.expireAbandoned({ id }, now)
+      await this.progress.expireAbandoned({ id }, now)
       return (await this.store.get(id)) ?? request
     }
     if (!isStalled(request.status, request.lastProgressAt, now)) return request

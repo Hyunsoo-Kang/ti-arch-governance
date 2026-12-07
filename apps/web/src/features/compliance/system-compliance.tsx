@@ -68,6 +68,7 @@ export function SystemComplianceView({
   today: string
 }) {
   const t = useTranslations('compliance.views.system')
+  const tTime = useTranslations('common.time')
   return (
     <div className="flex flex-col gap-10">
       <section aria-labelledby="sys-trend-title" className="flex flex-col gap-4">
@@ -115,7 +116,9 @@ export function SystemComplianceView({
                   {a.overdue ? (
                     <span className="text-[11px] font-black text-st-rejected">{t('overdue')}</span>
                   ) : null}
-                  <span className="text-xs text-muted tabular-nums">{formatRelative(a.updatedAt)}</span>
+                  <span className="text-xs text-muted tabular-nums">
+                    {formatRelative(a.updatedAt, tTime)}
+                  </span>
                 </Link>
               </li>
             ))}

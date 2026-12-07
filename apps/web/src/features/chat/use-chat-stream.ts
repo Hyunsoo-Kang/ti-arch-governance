@@ -1,11 +1,12 @@
 'use client'
 
 import type { Schemas } from '@tig/api-client'
+import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { toApiError } from '@/shared/lib/api/problem'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { parseChatEvent, takeFrames } from './chat-events'
+import { readChatStream } from './chat-events'
 import { LONG_CONVERSATION_TURNS, POLL_MS } from './limits'
 
 export type ChatTurn = Schemas['ChatTurnDto']
@@ -54,6 +55,7 @@ function mergeStep(steps: ChatStep[], step: ChatStep): ChatStep[] {
  * 채팅 상태와 흐름 읽기(008 research R1). 질문 응답을 SSE로 읽고, 흐름이 끊기면 질문 상태를 1초마다 폴링해 이어 보인다.
  */
 export function useChatStream() {
+  const tPanel = useTranslations('chat.panel')
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [turns, setTurns] = useState<LiveTurn[]>([])
   const [usage, setUsage] = useState<Schemas['ChatUsageDto'] | null>(null)
@@ -139,59 +141,43 @@ export function useChatStream() {
         setTurns((list) => list.filter((t) => t.key !== key))
         throw toApiError(await response.json().catch(() => null), response)
       }
-      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
-      let buffer = ''
-      let turnId: string | null = null
-      let finished = false
-      try {
-        for (;;) {
-          const { value, done } = await reader.read()
-          if (done) break
-          const { frames, rest } = takeFrames(buffer + value)
-          buffer = rest
-          for (const frame of frames) {
-            const event = parseChatEvent(frame)
-            if (!event) continue
-            switch (event.type) {
-              case 'turn':
-                turnId = event.turnId
-                setConversationId(event.conversationId)
-                patch(key, (t) => ({
-                  ...t,
-                  id: event.turnId,
-                  context: event.context,
-                  redactions: event.redactions,
-                }))
-                break
-              case 'step':
-                patch(key, (t) => ({ ...t, steps: mergeStep(t.steps, event.step) }))
-                break
-              case 'delta':
-                patch(key, (t) => ({ ...t, text: t.text + event.text }))
-                break
-              case 'answer':
-                finished = true
-                // 흘려 받은 글은 남겨 둔다(단어가 다 드러난 뒤 검증된 답으로 바뀐다)
-                patch(key, (t) => ({ ...fromTurn(event.turn), key, text: t.text }))
-                break
-              case 'error':
-                finished = true
-                patch(key, (t) => ({ ...t, status: 'failed', error: event.message }))
-                break
-              default: {
-                const exhaustive: never = event
-                return exhaustive
-              }
-            }
+      const end = await readChatStream(response.body.pipeThrough(new TextDecoderStream()), (event) => {
+        switch (event.type) {
+          case 'turn':
+            setConversationId(event.conversationId)
+            patch(key, (t) => ({
+              ...t,
+              id: event.turnId,
+              context: event.context,
+              redactions: event.redactions,
+            }))
+            break
+          case 'step':
+            patch(key, (t) => ({ ...t, steps: mergeStep(t.steps, event.step) }))
+            break
+          case 'delta':
+            patch(key, (t) => ({ ...t, text: t.text + event.text }))
+            break
+          case 'answer':
+            // 흘려 받은 글은 남겨 둔다(단어가 다 드러난 뒤 검증된 답으로 바뀐다)
+            patch(key, (t) => ({ ...fromTurn(event.turn), key, text: t.text }))
+            break
+          case 'error':
+            patch(key, (t) => ({ ...t, status: 'failed', error: event.message }))
+            break
+          default: {
+            const exhaustive: never = event
+            return exhaustive
           }
         }
-      } catch {
-        // 흐름이 끊겼다: 아래에서 폴링으로 이어 본다
-      }
-      if (!finished && turnId) poll(key, turnId)
+      })
+      // 질문 번호를 받고 끊겼으면 폴링으로 이어 본다. 번호도 못 받았으면 이을 길이 없다 — 실패로 닫아 입력을 푼다
+      if (end.kind === 'cut') poll(key, end.turnId)
+      else if (end.kind === 'lost')
+        patch(key, (t) => ({ ...t, status: 'failed', error: tPanel('streamLost') }))
       void refreshUsage()
     },
-    [conversationId, patch, poll, refreshUsage],
+    [conversationId, patch, poll, refreshUsage, tPanel],
   )
 
   const stop = useCallback(async () => {

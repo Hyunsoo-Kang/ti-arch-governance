@@ -5,11 +5,10 @@ import { getTranslations } from 'next-intl/server'
 import { StackForm } from '@/features/systems/stack-form'
 import { serverApi } from '@/shared/lib/api/server'
 import { routes } from '@/shared/lib/routes'
+import { isUuid } from '@/shared/lib/uuid'
 import { Button, heroButtonClass } from '@/shared/ui/button'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminForbidden, AdminHeading } from '../../../admin/admin-heading'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** 045 시스템 서버 구성 고치기. ?project=<id>면 저장·취소 뒤 그 프로젝트로 돌아간다 */
 export default async function SystemStackPage({
@@ -30,18 +29,11 @@ export default async function SystemStackPage({
     api.GET('/api/v1/taxonomy/terms', { params: { query: { scheme: 'tech_category' } } }),
   ])
   if (!stack) notFound()
-  const project =
-    typeof query['project'] === 'string' && UUID.test(query['project']) ? query['project'] : null
+  const project = isUuid(query['project']) ? query['project'] : null
   const back = project
     ? routes.projects.detail(project)
     : routes.systems.reviews(id, { name: stack.system.name })
   if (!stack.canEdit) return <AdminForbidden message={t('noScope')} />
-  const categories = (terms ?? []).map((term) => ({
-    id: term.id,
-    label: term.label,
-    parentId: term.parentId,
-    specTemplate: term.specTemplate,
-  }))
   return (
     <main>
       <AdminHeading
@@ -61,7 +53,7 @@ export default async function SystemStackPage({
         }
       />
       <div className="px-4 pt-2 pb-10 sm:px-6 lg:px-8">
-        <StackForm stack={stack} categories={categories} back={back} />
+        <StackForm stack={stack} categories={terms ?? []} back={back} />
       </div>
     </main>
   )

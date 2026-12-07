@@ -1,6 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { Database } from '../../../shared/prisma/transaction.js'
-import type { Prisma } from '../../../generated/prisma/client.js'
 import type { Subject } from '../../../shared/authz/index.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
@@ -173,8 +172,8 @@ export class ChatRunner {
     const finished = await this.db.transaction(async () => {
       const moved = await this.store.finishTurn(turn.id, stopped ? 'stopped' : 'completed', {
         answerText: text,
-        answer: answer as unknown as Prisma.InputJsonObject,
-        technologyFacts: state.facts as unknown as Prisma.InputJsonArray,
+        answer,
+        technologyFacts: state.facts,
         ...modelMeta,
         verifiedRate: stats.total > 0 ? stats.verified / stats.total : null,
         removedCitations: stats.removed,

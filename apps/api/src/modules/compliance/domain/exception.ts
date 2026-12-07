@@ -1,9 +1,9 @@
+import { addMonths, EXCEPTION_MAX_MONTHS } from '@tig/rules'
+
 /**
  * 컴플라이언스 예외 기한(research C13·C19, FR-023·FR-026). 날짜는 모두 한국 시간 YYYY-MM-DD 문자열이다.
  */
 
-/** 자체 예외 최대 기간(개월) */
-export const EXCEPTION_MAX_MONTHS = 12
 /** 예외 만료 알림(만료일 N일 전) */
 export const EXCEPTION_NOTICE_DAYS = 30
 /** 회차 마감 알림(마감일 N일 전) */
@@ -11,19 +11,13 @@ export const CAMPAIGN_NOTICE_DAYS = 7
 /** 시정 조치 기한 알림(기한 N일 전) */
 export const ACTION_NOTICE_DAYS = 3
 
+/** 자체 예외 최대 기간(개월)·월말 보정 날짜 계산은 웹과 함께 @tig/rules 한 곳 */
+export { addMonths, EXCEPTION_MAX_MONTHS }
+
 export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() + days)
   return d.toISOString().slice(0, 10)
-}
-
-/** 날짜 + n개월. 월말을 넘으면 그 달 마지막 날로 맞춘다(1월 31일 + 1개월 = 2월 28·29일) */
-export function addMonths(date: string, months: number): string {
-  const [y, m, d] = date.split('-').map(Number) as [number, number, number]
-  const target = new Date(Date.UTC(y, m - 1 + months, 1))
-  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate()
-  target.setUTCDate(Math.min(d, last))
-  return target.toISOString().slice(0, 10)
 }
 
 /** 자체 예외 만료일 상한(승인일 + 12개월) */

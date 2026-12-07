@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { unionDivisions } from '../../../shared/scope/document-scope.js'
+import { lockOf } from '../../../shared/http/if-match.js'
 import { AuditRecorder } from '../../audit/index.js'
 import {
   ArtifactKernel,
@@ -10,8 +10,8 @@ import {
   etagOf,
   formatCitation,
   isEditableVersion,
-  isOpenVersion,
   parseCitation,
+  syncDivisions,
   UpdateMetadataHandler,
 } from '../../artifacts/index.js'
 import { areasOf, canEditPrinciple, forbiddenScopeChanges } from '../domain/principle-access.js'
@@ -196,11 +196,7 @@ export class PrincipleWriter {
     ifMatch: string | undefined,
     change: PrincipleDraftChange,
   ): Promise<void> {
-    const lock = Number(ifMatch?.replaceAll('"', ''))
-    if (!ifMatch || !Number.isInteger(lock))
-      throw new DomainError('validation', 'If-Match 헤더가 필요합니다', {
-        errors: [{ field: 'If-Match', message: '필요합니다' }],
-      })
+    const lock = lockOf(ifMatch)
     await insideArea('PRN', () =>
       this.db.transaction(async () => {
         const { artifact, versions } = await this.reader.visible(actor, code)
@@ -266,11 +262,8 @@ export class PrincipleWriter {
     )
   }
 
-  async syncDivisions(actor: Subject, code: string): Promise<void> {
-    const { artifact } = await this.reader.visible(actor, code)
-    const open = artifact.versions.filter(isOpenVersion)
-    const scopes = [artifact.approved, ...open].flatMap((v) => (v ? [parseScope(v.body)] : []))
-    await this.kernel.setDivisions(actor, code, unionDivisions(scopes))
+  syncDivisions(actor: Subject, code: string): Promise<void> {
+    return syncDivisions(this.reader, this.kernel, actor, code, parseScope)
   }
 
   /** 커널이 승인본(@1)을 그대로 복사한 새 버전을 내용을 옮긴 실행형 초안으로 바꾼다(010 FR-004) */

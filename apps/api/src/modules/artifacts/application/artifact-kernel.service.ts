@@ -404,14 +404,6 @@ export class ArtifactKernel {
     })
   }
 
-  findReferencing(code: string) {
-    return this.db.transaction(async () => {
-      const artifact = await this.artifacts.load(code)
-      if (!artifact) throw new DomainError('not-found', '산출물 없음')
-      return this.artifacts.downstream(artifact.snapshot.id)
-    })
-  }
-
   private async load(actor: Subject, code: string, versionNo?: number): Promise<Artifact> {
     const artifact = await this.artifacts.load(code)
     const version: Readonly<VersionState> | null =

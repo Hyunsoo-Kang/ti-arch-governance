@@ -2,14 +2,15 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { unionDivisions } from '../../../shared/scope/document-scope.js'
+import { lockOf } from '../../../shared/http/if-match.js'
+import { checkScope } from '../../../shared/scope/document-scope.js'
 import { AuditRecorder } from '../../audit/index.js'
 import {
   ArtifactKernel,
   ArtifactProjects,
   ArtifactReader,
   formatCitation,
-  isOpenVersion,
+  syncDivisions,
 } from '../../artifacts/index.js'
 import { insideArea, REVIEW_REPOSITORY, type ReviewRepository } from '../../reviews/index.js'
 import {
@@ -35,7 +36,7 @@ import { isAdrArchitect } from './adr-access.js'
 import { type AdrArtifact, AdrLoader, type AdrVersion } from './adr-loader.js'
 import { AdrProposals } from './adr-proposals.js'
 import { AdrReferences } from './adr-references.js'
-import { checkCreator, checkScope, checkScopeChange } from './adr-scope.js'
+import { checkCreator, checkScopeChange } from './adr-scope.js'
 import { AdrSelections } from './adr-selections.js'
 import { ADR_REPOSITORY, type AdrRepository } from './adr.repository.js'
 
@@ -66,15 +67,6 @@ export interface AdrDraftChange {
 interface ComposedBody {
   body: AdrBody
   nextOptionNo: { before: number; after: number }
-}
-
-function lockOf(ifMatch: string | undefined): number {
-  const lock = Number(ifMatch?.replaceAll('"', ''))
-  if (!ifMatch || !Number.isInteger(lock))
-    throw new DomainError('validation', 'If-Match 헤더가 필요합니다', {
-      errors: [{ field: 'If-Match', message: '필요합니다' }],
-    })
-  return lock
 }
 
 /** ADR 작성·저장·개정·대체 초안(US1·US4). 커널 공개 API만 쓰고 조회용 행은 같은 트랜잭션에서 맞춘다. */
@@ -213,11 +205,8 @@ export class AdrWriter {
     )
   }
 
-  async syncDivisions(actor: Subject, code: string): Promise<void> {
-    const { artifact } = await this.reader.visible(actor, code)
-    const open = artifact.versions.filter(isOpenVersion)
-    const scopes = [artifact.approved, ...open].flatMap((v) => (v ? [parseBody(v.body).scope] : []))
-    await this.kernel.setDivisions(actor, code, unionDivisions(scopes))
+  syncDivisions(actor: Subject, code: string): Promise<void> {
+    return syncDivisions(this.reader, this.kernel, actor, code, (body) => parseBody(body).scope)
   }
 
   /** 검토 요청 시 예외 사유와 그 시점 어긋남 스냅숏을 본문에 남긴다(FR-008, data-model adr@1.exception). */

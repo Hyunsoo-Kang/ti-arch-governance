@@ -9,7 +9,7 @@ import { cn } from '@/shared/lib/cn'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { QueryError } from '@/shared/ui/query-error'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { LEVEL_TONE } from './level-tone'
+import { LevelText } from '@/shared/ui/level-badge'
 import { adrQueries } from './queries'
 
 type Path = { code: string; versionNo: number }
@@ -145,7 +145,6 @@ export function AdrGroundsPicker({
   onChange: (citations: string[]) => void
 }) {
   const t = useTranslations('adrs.editor.grounds')
-  const tl = useTranslations('baselines.levels')
   const [q, setQ] = useState('')
   const [focused, setFocused] = useState(false)
   const term = q.trim()
@@ -177,11 +176,7 @@ export function AdrGroundsPicker({
             citation={citation}
             name={ref ? (ref.technology ?? ref.name) : null}
             warn={ref ? ref.state !== 'current' : false}
-            extra={
-              ref?.level ? (
-                <span className={cn('font-bold', LEVEL_TONE[ref.level])}>{tl(ref.level)}</span>
-              ) : null
-            }
+            extra={ref?.level ? <LevelText level={ref.level} /> : null}
             disabled={disabled}
             removeLabel={t('remove', { citation })}
             onRemove={() => onChange(value.filter((c) => c !== citation))}
@@ -231,9 +226,7 @@ export function AdrGroundsPicker({
                         >
                           <span className="font-mono text-xs text-muted">#{item.itemNo}</span>
                           <span className="truncate font-medium">{item.technology.name}</span>
-                          <span className={cn('ml-auto text-xs font-bold', LEVEL_TONE[item.level])}>
-                            {tl(item.level)}
-                          </span>
+                          <LevelText level={item.level} className="ml-auto text-xs" />
                         </button>
                       </li>
                     ))}

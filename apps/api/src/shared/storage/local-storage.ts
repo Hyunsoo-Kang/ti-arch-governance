@@ -47,7 +47,7 @@ export class LocalStorage implements ObjectStorage {
       }
       return Buffer.concat(chunks, size)
     } catch (error) {
-      if (maxBytes !== undefined && (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
       return null
     }
   }

@@ -2,13 +2,8 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { ArtifactKernel, ArtifactReader, formatCitation, parseCitation } from '../../artifacts/index.js'
-import {
-  type BaselineScope,
-  coversScope,
-  parseBody,
-  scopeDivisions,
-  scopeSchema,
-} from '../domain/baseline-body.js'
+import { type BaselineScope, parseBody, scopeDivisions } from '../domain/baseline-body.js'
+import { principleCovers } from './principle-coverage.js'
 import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
 const GROUNDS_MAX = 20
@@ -44,9 +39,7 @@ export class BaselineReferences {
       if (existing.has(citation)) continue
       const principle = await this.currentApproved(actor, parsed.code, parsed.versionNo)
       if (!principle) throw invalidField('grounds', `${citation}은 현재 승인된 원칙 버전이 아닙니다`)
-      if (
-        !coversScope(scopeDivisions(scopeSchema.parse((principle.body as { scope: unknown }).scope)), scope)
-      )
+      if (!principleCovers(principle.body, scope))
         throw new DomainError('grounds-scope', `${citation}의 적용 범위가 기준선 범위를 덮지 않습니다`)
     }
     await this.kernel.setReferences(actor, target, 'grounds', unique)

@@ -137,13 +137,10 @@ describe('산출물 Aggregate', () => {
     ).toBe('invalid-reference')
   })
 
-  it('재검토 표시는 상태를 바꾸지 않는다', () => {
+  it('재검토 표시가 없으면 해제해도 바뀌지 않는다', () => {
     const artifact = created()
     approve(artifact, 1)
-    expect(artifact.markNeedsReview(1, now)).toBe(true)
-    expect(artifact.markNeedsReview(1, now)).toBe(false)
-    expect(artifact.version(1)).toMatchObject({ status: 'approved', needsReviewSince: now })
-    expect(artifact.clearNeedsReview(1)).toBe(true)
+    expect(artifact.clearNeedsReview(1)).toBe(false)
     expect(artifact.version(1)).toMatchObject({ status: 'approved', needsReviewSince: null })
   })
 

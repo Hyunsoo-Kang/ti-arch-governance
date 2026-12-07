@@ -50,6 +50,13 @@ export class AdrImportUploads {
 
   async preview(actor: Subject, uploadId: string): Promise<Preview> {
     requireAdrImportAuthor(actor)
+    // 저장소 읽기는 느리고 실패할 수 있어 행 잠금·트랜잭션(10초 제한) 밖에서 한다(설계원칙 5).
+    // 그 사이 다른 요청이 미리보기를 끝냈을 수 있으므로, 잠근 뒤 상태를 다시 보고 결과가 있으면 그것을 돌려준다.
+    const before = await this.ownUpload(actor, uploadId)
+    checkFresh(before)
+    if (before.previewResult) return before.previewResult as unknown as Preview
+    const bytes = await this.storage.read(before.objectKey, ADR_IMPORT_FILE_LIMIT)
+    if (!bytes) throw new DomainError('conflict', '업로드한 파일이 없습니다. 파일을 다시 올려 주세요')
     return this.db.transaction(async () => {
       const [matched] = await this.db.client.$queryRaw<{ id: string }[]>`
         SELECT id FROM adr_import_upload
@@ -58,11 +65,8 @@ export class AdrImportUploads {
       `
       if (!matched) throw new DomainError('not-found', '업로드 요청을 찾을 수 없습니다')
       const upload = await this.db.client.adrImportUpload.findUniqueOrThrow({ where: { id: matched.id } })
-      if (upload.expiresAt.getTime() <= Date.now())
-        throw new DomainError('conflict', '업로드 요청이 만료되었습니다. 파일을 다시 올려 주세요')
+      checkFresh(upload)
       if (upload.previewResult) return upload.previewResult as unknown as Preview
-      const bytes = await this.storage.read(upload.objectKey, ADR_IMPORT_FILE_LIMIT)
-      if (!bytes) throw new DomainError('conflict', '업로드한 파일이 없습니다. 파일을 다시 올려 주세요')
       const result = await this.previews.preview(actor, bytes, upload.id)
       if ('importId' in result) {
         await this.db.client.adrImportUpload.update({
@@ -73,4 +77,17 @@ export class AdrImportUploads {
       return result
     })
   }
+
+  private async ownUpload(actor: Subject, uploadId: string) {
+    const upload = await this.db.client.adrImportUpload.findFirst({
+      where: { id: uploadId, createdBy: actor.userId },
+    })
+    if (!upload) throw new DomainError('not-found', '업로드 요청을 찾을 수 없습니다')
+    return upload
+  }
+}
+
+function checkFresh(upload: { expiresAt: Date }): void {
+  if (upload.expiresAt.getTime() <= Date.now())
+    throw new DomainError('conflict', '업로드 요청이 만료되었습니다. 파일을 다시 올려 주세요')
 }
