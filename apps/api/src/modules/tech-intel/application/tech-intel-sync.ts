@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import type { Prisma } from '../../../generated/prisma/client.js'
 import { APP_CONFIG } from '../../../shared/config/config.module.js'
+import { defaultFetcher } from '../../../shared/http/fetcher.js'
 import type { AppConfig } from '../../../shared/config/config.schema.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { kstToday } from '../../../shared/time/date.js'
@@ -254,13 +255,13 @@ export class TechIntelSync {
       )
       const fresh = findings.filter((f) => claimed.has(`${f.technologyId}|${f.kind}|${findingKey(f)}`))
       if (fresh.length === 0) return 0
-      const res = await fetch(webhook, {
+      const res = await defaultFetcher(webhook, {
         method: 'POST',
         headers: { 'content-type': 'application/json; charset=UTF-8' },
         body: JSON.stringify(digestCard(fresh, { origin, today })),
         signal: AbortSignal.timeout(15_000),
       })
-      if (!res.ok) throw new Error(`웹훅 ${res.status} ${(await res.text()).slice(0, 200)}`)
+      if (!res.ok) throw new Error(`웹훅 ${res.status}`)
       return fresh.length
     })
   }

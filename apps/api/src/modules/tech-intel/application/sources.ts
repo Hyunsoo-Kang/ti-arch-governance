@@ -1,15 +1,23 @@
 import { Injectable } from '@nestjs/common'
+import { defaultFetcher } from '../../../shared/http/fetcher.js'
 import { type EolProductRef, type ReleaseCycle, type Severity, severityOf } from '../domain/intel.js'
 
 const TIMEOUT_MS = 15_000
 const EOL_API = 'https://endoflife.date/api/v1'
 const OSV_API = 'https://api.osv.dev/v1'
 
-async function getJson(url: string, init?: RequestInit): Promise<unknown> {
-  const headers = new Headers(init?.headers)
-  headers.set('accept', 'application/json')
-  headers.set('user-agent', 'ti-arch-governance/tech-intel')
-  const res = await fetch(url, { ...init, headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
+async function getJson(url: string, init?: { method: string; body: string }): Promise<unknown> {
+  const headers: Record<string, string> = {
+    accept: 'application/json',
+    'user-agent': 'ti-arch-governance/tech-intel',
+    ...(init ? { 'content-type': 'application/json' } : {}),
+  }
+  const res = await defaultFetcher(url, {
+    method: init?.method ?? 'GET',
+    headers,
+    ...(init ? { body: init.body } : {}),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
   if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`)
   return res.json()
 }
@@ -79,7 +87,6 @@ export class IntelSources {
     const body = obj(
       await getJson(`${OSV_API}/query`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ package: { purl }, version }),
       }),
     )
