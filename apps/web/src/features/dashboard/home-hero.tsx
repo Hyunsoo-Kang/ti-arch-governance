@@ -48,7 +48,7 @@ export async function HomeHero({
         aria-hidden
         className="absolute inset-x-0 bottom-0 -z-10 h-16 bg-gradient-to-b from-transparent to-background"
       />
-      <div className="mx-auto flex w-full max-w-[1480px] flex-wrap items-end gap-x-6 gap-y-4 px-4 pt-24 pb-16 sm:px-6 lg:min-h-[260px] lg:px-8 lg:pb-20">
+      <div className="flex w-full flex-wrap items-end gap-x-6 gap-y-4 px-4 pt-24 pb-16 sm:px-6 lg:min-h-[260px] lg:px-8 lg:pb-20">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1">
           <p className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.12em] text-cyan sm:tracking-[0.25em]">
             <span aria-hidden className="relative flex size-2">
