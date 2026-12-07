@@ -2,8 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nestjs",
   "regions": ["hnd1"],
+  "redirects": [{ "source": "/", "destination": "/api/v1/health", "permanent": false }],
   "crons": [
-    { "path": "/api/v1/health", "schedule": "*/10 * * * *" },
     { "path": "/api/v1/internal/cron/baseline-sunsets", "schedule": "10 15 * * *" },
     { "path": "/api/v1/internal/cron/finding-deadlines", "schedule": "0 23 * * *" },
     { "path": "/api/v1/internal/cron/compliance-deadlines", "schedule": "20 23 * * *" },

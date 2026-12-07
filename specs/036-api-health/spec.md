@@ -13,7 +13,7 @@ API 배포 주소(`https://ti-arch-governance-api.vercel.app/`)를 열면 `Canno
 
 ## Vercel 헬스체크
 
-`apps/api/vercel.json` crons에 `/api/v1/health`를 10분마다 — DB까지 닿지 않으면 503과 오류 로그가 Vercel 로그·관측에 남는다(공개 경로라 CRON_SECRET 없음).
+`apps/api/vercel.json` `redirects`로 배포 루트(`/`)를 `/api/v1/health`로 보낸다(307). Vercel에서 배포를 열면 바로 헬스체크가 보인다. 무료(Hobby) 플랜이라 헬스체크용 크론은 두지 않는다.
 
 ## 시험
 
