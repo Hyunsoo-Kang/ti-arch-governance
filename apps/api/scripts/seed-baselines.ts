@@ -162,10 +162,19 @@ async function main(): Promise<void> {
       items: [
         item('Kubernetes', 'standard', { minVersion: '1.28' }),
         item('PostgreSQL', 'standard', { minVersion: '14' }),
-        item('Oracle Database', 'allowed', { minVersion: '19' }),
+        item('Oracle Database', 'allowed', {
+          minVersion: '19',
+          description:
+            '신규 도입은 ADR 필요(대안 PostgreSQL 비교). 보안 패치(RU)는 최신 기준 2분기 이내 적용',
+        }),
+        item('Oracle Database', 'prohibited', {
+          maxVersion: '12',
+          description: '11g·12c는 지원 종료 — 19c 이상으로 올린다',
+          replacementNo: 3,
+        }),
         item('Java', 'standard', { minVersion: '17' }),
-        item('Java', 'prohibited', { maxVersion: '8', replacementNo: 4 }),
-        item('CentOS', 'sunset', { sunsetOn: '2027-06-30', replacementNo: 7 }),
+        item('Java', 'prohibited', { maxVersion: '8', replacementNo: 5 }),
+        item('CentOS', 'sunset', { sunsetOn: '2027-06-30', replacementNo: 9 }),
         item('Rocky Linux', 'standard', { minVersion: '9' }),
         item('Apache Kafka', 'assess', { description: '이벤트 스트리밍 시범 적용 중' }),
         item('Prometheus', 'standard'),
@@ -175,10 +184,23 @@ async function main(): Promise<void> {
     const fin = await publish(fin1, fin2, {
       name: '금융 클라우드·데이터 기준선',
       scope: { kind: 'divisions', codes: ['FIN'] },
-      overview: '금융 부문은 규제 대응을 위해 상용 DB 신규 도입을 막고 이벤트 스트리밍을 표준으로 쓴다.',
+      overview:
+        '금융 부문은 계정계·정산·원장처럼 강한 일관성과 RAC 고가용이 필요한 업무에 **Oracle 19c 이상**을 표준으로 쓰고, 정보계·신규 MSA·부가 업무는 **PostgreSQL**을 쓴다. 지원 종료 버전(11g·12c)은 공통 기준선대로 금지한다.',
       base: `${common}@v1`,
       items: [
-        item('Oracle Database', 'prohibited'),
+        item('Oracle Database', 'standard', {
+          minVersion: '19',
+          description:
+            '계정계·정산·원장 등 핵심 업무. 신규 도입은 ADR 필요, 보안 패치(RU)는 최신 기준 2분기 이내 적용',
+        }),
+        item('Oracle Database', 'sunset', {
+          minVersion: '18',
+          maxVersion: '18',
+          sunsetOn: '2027-06-30',
+          description: '18c는 지원 종료 — 기한 안에 19c로 올린다',
+          replacementNo: 1,
+        }),
+        item('PostgreSQL', 'standard', { minVersion: '15', description: '정보계·신규 MSA·부가 업무' }),
         item('Apache Kafka', 'standard', { minVersion: '3.5' }),
         item('HashiCorp Vault', 'standard'),
       ],
