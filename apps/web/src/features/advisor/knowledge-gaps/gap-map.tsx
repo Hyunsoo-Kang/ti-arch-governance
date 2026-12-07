@@ -1,0 +1,342 @@
+'use client'
+
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { ChevronDown, FilePlus2, Landmark, Radar } from 'lucide-react'
+import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { type CSSProperties, useState } from 'react'
+import type { Schemas } from '@tig/api-client'
+import { cn } from '@/shared/lib/cn'
+import { formatKstDate } from '@/shared/lib/datetime'
+import { routes } from '@/shared/lib/routes'
+import { EmptyState } from '@/shared/ui/empty-state'
+import { FilterSelect } from '@/shared/ui/filter-select'
+import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
+import { QueryError } from '@/shared/ui/query-error'
+import { LoadingStatus } from '@/shared/ui/skeleton'
+import { GENERAL_HATCH, TIER_META, TierDot } from '../ground-tier'
+import { advisorQueries, type GapsQuery } from '../queries'
+import type { DivisionOption } from '../types'
+import { barSegments, BAR_ORDER, draftTitle } from './gap-bar'
+
+type ConcernGap = Schemas['ConcernGapDto']
+type Window = '30' | '90' | '180' | '365'
+type StageFilter = 'all' | 'presales' | 'rfp'
+
+const WINDOWS: readonly Window[] = ['30', '90', '180', '365']
+const ALL = 'all'
+/** 줄마다 늦게 차오르는 간격 */
+const STAGGER_MS = 45
+const SKELETON_WIDTHS = ['w-[70%]', 'w-[52%]', 'w-[40%]', 'w-[31%]', 'w-[22%]']
+
+/**
+ * 048 사내 지식 공백 지도: AI 권고에서 사내 기록 근거 없이 반복해서 나온 관심사를 순위로.
+ * 막대 길이 = 나온 권고 수, 칸 색 = 그때 받은 근거 등급. 펼치면 정해야 할 것과 초안 쓰기
+ */
+export function GapMap({
+  divisions,
+  canWritePrinciple,
+  canWriteAdr,
+}: {
+  divisions: DivisionOption[]
+  canWritePrinciple: boolean
+  canWriteAdr: boolean
+}) {
+  const t = useTranslations('advisor.gaps')
+  const tTier = useTranslations('advisor.tier')
+  const [days, setDays] = useState<Window>('90')
+  const [stage, setStage] = useState<StageFilter>(ALL)
+  const [division, setDivision] = useState<string>(ALL)
+  const query: GapsQuery = {
+    days: Number(days) as GapsQuery['days'],
+    ...(stage !== ALL ? { stage } : {}),
+    ...(division !== ALL ? { division: division as GapsQuery['division'] } : {}),
+  }
+  const gaps = useQuery({ ...advisorQueries.gaps(query), placeholderData: keepPreviousData })
+  const data = gaps.data
+  const nameOf = (code: string) =>
+    divisions.find((d) => d.code === code)?.name ?? (code === 'NONE' ? t('noDivision') : code)
+  const scoped = data?.scope ? divisions.filter((d) => data.scope?.includes(d.code)) : divisions
+  const max = Math.max(1, ...(data?.items.map((g) => g.requests) ?? []))
+
+  return (
+    <div className="flex flex-1 flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <SegmentedControl
+          label={t('window')}
+          value={days}
+          onChange={setDays}
+          size="sm"
+          options={WINDOWS.map((w) => ({ value: w, label: t('days', { n: Number(w) }) }))}
+        />
+        <SegmentedControl
+          label={t('stage')}
+          value={stage}
+          onChange={setStage}
+          size="sm"
+          tone="soft"
+          options={[
+            { value: ALL, label: t('stageAll') },
+            { value: 'presales', label: t('stagePresales') },
+            { value: 'rfp', label: t('stageRfp') },
+          ]}
+        />
+        {scoped.length > 1 ? (
+          <FilterSelect
+            label={t('division')}
+            value={division}
+            onChange={setDivision}
+            options={[
+              { value: ALL, label: t('divisionAll') },
+              ...scoped.map((d) => ({ value: d.code, label: d.name })),
+            ]}
+          />
+        ) : null}
+      </div>
+
+      {gaps.isError ? (
+        <QueryError query={gaps} />
+      ) : !data ? (
+        <>
+          <LoadingStatus />
+          <ul aria-hidden className="flex flex-col gap-2">
+            {SKELETON_WIDTHS.map((w) => (
+              <li key={w} className="flex items-center gap-3 px-3 py-2.5">
+                <span className="h-3 w-6 animate-pulse rounded bg-surface-2" />
+                <span className="h-3 w-40 animate-pulse rounded bg-surface-2" />
+                <span className={cn('h-3 animate-pulse rounded-full bg-surface-2', w)} />
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          <Summary requests={data.requests} concerns={data.concerns} uncovered={data.uncovered} />
+          <Legend label={(tier) => tTier(`name.${tier}`)} />
+          {data.items.length === 0 ? (
+            <EmptyState
+              className="rounded-2xl border border-dashed"
+              title={t('emptyTitle')}
+              hint={t('emptyHint')}
+            />
+          ) : (
+            <ol className={cn('flex flex-col gap-1.5 transition-opacity', gaps.isFetching && 'opacity-60')}>
+              {data.items.map((gap, i) => (
+                <GapRow
+                  key={`${days}-${stage}-${division}-${gap.name}`}
+                  gap={gap}
+                  rank={i + 1}
+                  max={max}
+                  nameOf={nameOf}
+                  canWritePrinciple={canWritePrinciple}
+                  canWriteAdr={canWriteAdr}
+                />
+              ))}
+            </ol>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function Summary({
+  requests,
+  concerns,
+  uncovered,
+}: {
+  requests: number
+  concerns: number
+  uncovered: number
+}) {
+  const t = useTranslations('advisor.gaps')
+  const share = concerns > 0 ? uncovered / concerns : 0
+  const r = 26
+  const c = 2 * Math.PI * r
+  return (
+    <div className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-2xl bg-surface px-5 py-4 shadow-card">
+      <div className="relative grid size-16 place-items-center">
+        <svg viewBox="0 0 64 64" className="absolute inset-0 -rotate-90" aria-hidden>
+          <circle cx="32" cy="32" r={r} className="fill-none stroke-surface-2" strokeWidth="7" />
+          <circle
+            cx="32"
+            cy="32"
+            r={r}
+            className="fill-none stroke-st-draft transition-[stroke-dashoffset] duration-700 ease-out"
+            strokeWidth="7"
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={c * (1 - share)}
+          />
+        </svg>
+        <Radar aria-hidden className="size-5 text-muted" />
+      </div>
+      <p className="min-w-0 flex-1 text-sm leading-relaxed">
+        <span className="text-2xl font-black text-brand tabular-nums">{uncovered}</span>
+        <span className="ml-1.5 font-bold">{t('uncovered', { total: concerns })}</span>
+        <span className="mt-0.5 block text-xs text-muted">{t('basis', { n: requests })}</span>
+      </p>
+    </div>
+  )
+}
+
+function Legend({ label }: { label: (tier: (typeof BAR_ORDER)[number]) => string }) {
+  return (
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+      {BAR_ORDER.map((tier) => (
+        <li key={tier} className="flex items-center gap-1.5">
+          <TierDot tier={tier} />
+          {label(tier)}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function GapRow({
+  gap,
+  rank,
+  max,
+  nameOf,
+  canWritePrinciple,
+  canWriteAdr,
+}: {
+  gap: ConcernGap
+  rank: number
+  max: number
+  nameOf: (code: string) => string
+  canWritePrinciple: boolean
+  canWriteAdr: boolean
+}) {
+  const t = useTranslations('advisor.gaps')
+  const tTier = useTranslations('advisor.tier')
+  const segments = barSegments(gap.tiers, gap.requests, max)
+  const delay = { '--d': `${rank * STAGGER_MS}ms` } as CSSProperties
+  const covered = gap.tiers.internal > 0
+  return (
+    <li className="m-rise" style={delay}>
+      <details className="group/gap rounded-xl transition-colors open:bg-surface hover:bg-surface/70">
+        <summary className="grid cursor-pointer list-none grid-cols-[2rem_minmax(0,14rem)_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 [&::-webkit-details-marker]:hidden">
+          <span className="font-mono text-xs font-black text-muted tabular-nums">
+            {String(rank).padStart(2, '0')}
+          </span>
+          <span className="truncate text-sm font-bold" title={gap.name}>
+            {gap.name}
+          </span>
+          <span className="relative h-3 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+            <span className="m-wipe-right absolute inset-y-0 left-0 flex" style={{ ...delay, width: '100%' }}>
+              {segments.map((s) => (
+                <span
+                  key={s.tier}
+                  className={cn('h-full first:rounded-l-full last:rounded-r-full', TIER_META[s.tier].fill)}
+                  style={{ width: `${s.width}%`, ...(s.tier === 'general' ? GENERAL_HATCH : {}) }}
+                />
+              ))}
+            </span>
+          </span>
+          <span className="flex items-center gap-2 text-xs whitespace-nowrap">
+            <span className={cn('font-bold tabular-nums', covered ? 'text-muted' : 'text-foreground')}>
+              {t('gapOf', { gap: gap.gapRequests, total: gap.requests })}
+            </span>
+            {gap.openRequests > 0 ? (
+              <span className="rounded-full bg-st-needs/12 px-2 py-0.5 font-bold text-st-needs">
+                {t('open', { n: gap.openRequests })}
+              </span>
+            ) : null}
+            <ChevronDown
+              aria-hidden
+              className="size-4 text-muted transition-transform group-open/gap:rotate-180"
+            />
+          </span>
+        </summary>
+        <span className="sr-only">
+          {Object.entries(gap.tiers)
+            .filter(([, n]) => n > 0)
+            .map(([tier, n]) => `${tTier(`name.${tier}`)} ${n}`)
+            .join(', ')}
+        </span>
+        <div className="m-row-expand grid gap-5 px-3 pt-1 pb-4 pl-14 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="text-xs font-black text-muted">{t('openItems')}</p>
+            {gap.openItems.length > 0 ? (
+              <ul className="flex flex-col gap-1.5 text-sm leading-relaxed">
+                {gap.openItems.map((item) => (
+                  <li key={item} className="flex gap-2">
+                    <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-st-needs" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted">{t('noOpenItems')}</p>
+            )}
+            {canWritePrinciple || canWriteAdr ? (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {canWritePrinciple ? (
+                  <Link
+                    href={routes.principles.create(draftTitle(gap.name, 'principle'))}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground hover:opacity-90"
+                  >
+                    <Landmark aria-hidden className="size-3.5" />
+                    {t('writePrinciple')}
+                  </Link>
+                ) : null}
+                {canWriteAdr ? (
+                  <Link
+                    href={routes.adrs.create({ title: draftTitle(gap.name, 'adr') })}
+                    className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold hover:border-primary/50 hover:text-brand"
+                  >
+                    <FilePlus2 aria-hidden className="size-3.5" />
+                    {t('writeAdr')}
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+          <dl className="flex flex-col gap-3 text-xs">
+            <div className="flex flex-col gap-1">
+              <dt className="font-black text-muted">{t('where')}</dt>
+              <dd className="flex flex-wrap gap-1.5">
+                {gap.divisions.map((d) => (
+                  <span key={d.code} className="rounded-full bg-surface-2 px-2 py-0.5">
+                    {nameOf(d.code)} {d.count}
+                  </span>
+                ))}
+                {gap.stages.presales > 0 ? (
+                  <span className="rounded-full bg-st-needs/12 px-2 py-0.5 text-st-needs">
+                    {t('stagePresales')} {gap.stages.presales}
+                  </span>
+                ) : null}
+                {gap.stages.rfp > 0 ? (
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-brand">
+                    {t('stageRfp')} {gap.stages.rfp}
+                  </span>
+                ) : null}
+              </dd>
+            </div>
+            <div className="flex flex-col gap-1">
+              <dt className="font-black text-muted">{t('lastSeen')}</dt>
+              <dd>{formatKstDate(gap.lastSeenAt)}</dd>
+            </div>
+            {gap.links.length > 0 ? (
+              <div className="flex flex-col gap-1">
+                <dt className="font-black text-muted">{t('links')}</dt>
+                <dd className="flex flex-wrap gap-1.5">
+                  {gap.links.map((l) => (
+                    <Link
+                      key={l.id}
+                      href={routes.advisor.detail(l.id)}
+                      className="rounded-full border px-2 py-0.5 font-mono hover:border-primary/50 hover:text-brand"
+                    >
+                      {l.displayId}
+                    </Link>
+                  ))}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </div>
+      </details>
+    </li>
+  )
+}

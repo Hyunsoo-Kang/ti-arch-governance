@@ -1071,6 +1071,52 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
 
   /* ---------- 기준 데이터 ---------- */
 
+  describe('048 사내 지식 공백 지도', () => {
+    type Gaps = {
+      scope: string[] | null
+      requests: number
+      items: {
+        name: string
+        requests: number
+        gapRequests: number
+        openItems: string[]
+        links: { id: string }[]
+      }[]
+    }
+    const gaps = async (user: TestUser, query = '', status = 200) =>
+      (await call('get', `/advisor/knowledge-gaps${query}`, user).expect(status)).body as Gaps
+
+    it('아키텍트는 자기 부문, 감사자는 전체 — 요청 링크는 요청자·감사자에게만, 원문은 내지 않는다', async () => {
+      const { id } = await ask(finTA, {
+        stage: 'presales',
+        requirement: '공백 지도 미팅 원문',
+        divisionCode: 'FIN',
+      })
+      expect((await read(finTA, id)).status).toBe('completed')
+
+      const mine = await gaps(finTA)
+      expect(mine.scope).toEqual(['FIN'])
+      const auth = mine.items.find((g) => g.name === '인증')
+      expect(auth).toMatchObject({ gapRequests: expect.any(Number) as number })
+      expect(auth?.openItems).toContain('인증 방식(SSO 연계 여부)을 정해야 합니다.')
+      expect(auth?.links.map((l) => l.id)).toContain(id)
+      expect(JSON.stringify(mine)).not.toContain('공백 지도 미팅 원문')
+
+      const other = await gaps(finTA2)
+      expect(other.items.find((g) => g.name === '인증')?.links.map((l) => l.id) ?? []).not.toContain(id)
+      expect((await gaps(auditor)).items.find((g) => g.name === '인증')?.links.map((l) => l.id)).toContain(id)
+      expect((await gaps(auditor)).scope).toBeNull()
+
+      await gaps(finTA, '?division=AIR', 403)
+      await gaps(finTA, '?days=7', 400)
+      await gaps(delivery, '', 403)
+      await gaps(sales, '', 403)
+      expect(
+        (await gaps(finTA, '?stage=rfp')).items.find((g) => g.name === '인증')?.links.map((l) => l.id) ?? [],
+      ).not.toContain(id)
+    })
+  })
+
   describe('047 근거 등급·빈칸·사전영업', () => {
     type Advice = {
       coverage: {

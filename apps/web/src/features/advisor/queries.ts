@@ -9,6 +9,7 @@ import { isRunning } from './request-status'
 
 export type RequestListQuery = NonNullable<paths['/api/v1/advisor/requests']['get']['parameters']['query']>
 export type MetricsQuery = { from: string; to: string }
+export type GapsQuery = NonNullable<paths['/api/v1/advisor/knowledge-gaps']['get']['parameters']['query']>
 
 export const advisorKeys = {
   request: (id: string | null) => ['advisor-request', id] as const,
@@ -20,6 +21,7 @@ export const advisorKeys = {
   lastCheck: (target: string) => ['advisor-last-check', target] as const,
   scores: (id: string) => ['advisor-request-scores', id] as const,
   provenance: (code: string, versionNo: number) => ['advisor-provenance', code, versionNo] as const,
+  gaps: (query: GapsQuery) => ['advisor-gaps', query] as const,
 }
 
 const fetchRequest = (id: string) =>
@@ -66,6 +68,11 @@ export const advisorQueries = {
         ),
     })
   },
+  gaps: (query: GapsQuery) =>
+    queryOptions({
+      queryKey: advisorKeys.gaps(query),
+      queryFn: () => unwrap(api.GET('/api/v1/advisor/knowledge-gaps', { params: { query } })),
+    }),
   scores: (id: string) =>
     queryOptions({
       queryKey: advisorKeys.scores(id),

@@ -24,9 +24,11 @@ import { JudgeGate } from './application/judge-gate.js'
 import { ScopeJudge } from './application/scope-judge.js'
 import { CompliancePrejudgment } from './application/compliance-prejudgment.js'
 import { DraftScoring } from './application/draft-scoring.js'
+import { KnowledgeGapsQuery } from './application/knowledge-gaps.query.js'
 import { SampleWriter } from './application/sample-writer.js'
+import { GapStore } from './infrastructure/gap.store.js'
 import { SampleStore } from './infrastructure/sample.store.js'
-import { AdvisorSamplesController } from './presentation/samples.controller.js'
+import { AdvisorInsightsController } from './presentation/insights.controller.js'
 import { AdvisorJudgmentsController } from './presentation/judgments.controller.js'
 import { DraftCheck } from './application/draft-check.js'
 import { LayoutRunner } from './application/layout-runner.js'
@@ -86,7 +88,7 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     AdvisorController,
     AdvisorDraftsController,
     AdvisorJudgmentsController,
-    AdvisorSamplesController,
+    AdvisorInsightsController,
     AttachmentsController,
     ChatController,
     DevStorageController,
@@ -131,6 +133,8 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     RequestService,
     SampleStore,
     SampleWriter,
+    GapStore,
+    KnowledgeGapsQuery,
     TechnologyReview,
     TransferPolicy,
     ScriptedModel,

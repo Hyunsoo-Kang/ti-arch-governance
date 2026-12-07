@@ -25,9 +25,12 @@ const defaultScope = (allowed: Writable | undefined): Scope => {
 export function NewPrincipleForm({
   writable,
   divisions,
+  initialTitle = '',
 }: {
   writable: Partial<Record<Area, Writable>>
   divisions: DivisionOption[]
+  /** 048 지식 공백 지도에서 왔을 때 제안 제목 */
+  initialTitle?: string
 }) {
   const t = useTranslations('principles.new')
   const ts = useTranslations('principles.editor.scope')
@@ -36,7 +39,7 @@ export function NewPrincipleForm({
   const [area, setArea] = useState<Area>(areas[0] ?? 'TA')
   const allowed = writable[area] ?? { common: false, divisions: [] }
   const [scope, setScope] = useState<Scope>(() => defaultScope(allowed))
-  const [name, setName] = useState('')
+  const [name, setName] = useState(initialTitle)
   const submission = useSubmit()
   const codes = scope.kind === 'divisions' ? scope.codes : []
   const ready = name.trim().length > 0 && (scope.kind === 'common' || codes.length > 0)

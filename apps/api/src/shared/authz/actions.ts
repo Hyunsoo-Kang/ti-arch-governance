@@ -21,6 +21,7 @@ export const ADMIN_ACTIONS = [
   'compliance.template.edit',
   'project.manage',
   'ai.manage',
+  'advisor.gaps.read',
 ] as const
 export type AdminAction = (typeof ADMIN_ACTIONS)[number]
 

@@ -41,6 +41,7 @@ describe('고정 코드 계정 (ADR-0017)', () => {
         'compliance.template.edit',
         'project.manage',
         'ai.manage',
+        'advisor.gaps.read',
       ],
     })
 

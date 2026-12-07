@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { parseProjectRef } from '@/shared/lib/project-ref'
+import { titleParam } from '@/shared/lib/search-params'
 import { NewDocumentShell } from '@/shared/ui/new-document-shell'
 import { NewAdrForm } from '@/features/adrs/new-adr-form'
 import { AdminForbidden, AdminHeading } from '../../admin/admin-heading'
@@ -17,6 +18,7 @@ export default async function NewAdrPage({
     searchParams,
   ])
   const project = parseProjectRef(query['project'])
+  const title = titleParam(query['title'])
   const canCreate =
     writable.size > 0 || (proposer !== null && (proposer.common || proposer.divisions.length > 0))
   if (!canCreate) return <AdminForbidden message={t('noScope')} />
@@ -30,6 +32,7 @@ export default async function NewAdrPage({
             proposer={proposer}
             divisions={divisions}
             initialProject={project}
+            initialTitle={title}
           />
         </NewDocumentShell>
       </div>

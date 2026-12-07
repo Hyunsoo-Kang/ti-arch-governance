@@ -351,7 +351,8 @@
     "advisorNew": "새 권고",
     "advisorHistory": "권고 이력",
     "projects": "프로젝트",
-    "aiSettings": "AI 설정"
+    "aiSettings": "AI 설정",
+    "knowledgeGaps": "지식 공백"
   },
   "area": {
     "AA": "애플리케이션(AA)",
@@ -4809,6 +4810,34 @@
       "paged": "한 쪽씩 보기",
       "position": "{n} / {total}",
       "next": "다음: {title}"
+    },
+    "gaps": {
+      "eyebrow": "KNOWLEDGE GAPS",
+      "title": "사내 지식 공백",
+      "lead": "AI 권고에서 사내 결정 기록 없이 반복해서 나온 관심사입니다. 위에서부터 원칙·ADR로 채워 두면 다음 권고가 그만큼 단단해집니다.",
+      "forbidden": "아키텍트·관리자·감사자만 볼 수 있습니다.",
+      "window": "기간",
+      "days": "{n}일",
+      "stage": "단계",
+      "stageAll": "전체",
+      "stagePresales": "사전영업",
+      "stageRfp": "RFP",
+      "division": "부문",
+      "divisionAll": "모든 부문",
+      "noDivision": "부문 없음",
+      "uncovered": "개 관심사가 사내 기록 없이 나왔습니다 (전체 {total}개)",
+      "basis": "끝난 AI 권고 {n}건 기준 · 요청 원문과 요청자는 보이지 않습니다",
+      "gapOf": "{total}건 중 {gap}건 기록 없음",
+      "open": "정할 것 {n}",
+      "openItems": "정해야 할 것으로 남은 것",
+      "noOpenItems": "정해야 할 것으로 남은 문장은 없습니다.",
+      "writePrinciple": "원칙 초안 쓰기",
+      "writeAdr": "ADR 초안 쓰기",
+      "where": "나온 곳",
+      "lastSeen": "마지막으로 나온 날",
+      "links": "열어 볼 수 있는 권고",
+      "emptyTitle": "이 기간에 모을 권고가 없습니다",
+      "emptyHint": "기간을 늘리거나 부문·단계를 바꿔 보세요."
     }
   },
   "projects": {

@@ -26,12 +26,15 @@ export function NewAdrForm({
   proposer,
   divisions,
   initialProject = null,
+  initialTitle = '',
 }: {
   writable: Partial<Record<Area, { common: boolean; divisions: ScopeCode[] }>>
   proposer: { common: boolean; divisions: ScopeCode[] } | null
   divisions: DivisionOption[]
   /** 프로젝트 허브에서 왔을 때 미리 고른 프로젝트(`{부문}/{코드}`) */
   initialProject?: string | null
+  /** 048 지식 공백 지도에서 왔을 때 제안 제목 */
+  initialTitle?: string
 }) {
   const t = useTranslations('adrs.new')
   const ts = useTranslations('adrs.editor.scope')
@@ -53,7 +56,7 @@ export function NewAdrForm({
         ? { kind: 'divisions', codes: [allowed.divisions[0] as ScopeCode] }
         : { kind: 'common' }
   const [scope, setScope] = useState<Scope>(initialScope)
-  const [name, setName] = useState('')
+  const [name, setName] = useState(initialTitle)
   const [projectCode, setProjectCode] = useState<string | null>(preset ? (initialProject ?? null) : null)
   const submission = useSubmit()
   const codes = scope.kind === 'divisions' ? scope.codes : []
