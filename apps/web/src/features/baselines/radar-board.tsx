@@ -20,6 +20,7 @@ import { AREAS } from '@/shared/lib/areas'
 import { routes } from '@/shared/lib/routes'
 import { baselineQueries } from './queries'
 import { type RadarFilters, radarQueryString } from './radar-filters'
+import { IntelBadges, IntelSection } from './tech-intel'
 import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 
 type Entry = Schemas['RadarEntryDto']
@@ -133,6 +134,7 @@ function Chip({
         {first && first.specs.length > 0 ? (
           <SpecChips specs={first.specs} limit={2} className="mt-0.5" />
         ) : null}
+        <IntelBadges intel={first?.intel ?? null} />
       </button>
     </li>
   )
@@ -141,11 +143,13 @@ function Chip({
 function Panel({
   group,
   divisionNames,
+  canManageIntel,
   onClose,
   onSelectTechnology,
 }: {
   group: Group
   divisionNames: Record<string, string>
+  canManageIntel: boolean
   onClose: () => void
   onSelectTechnology: (technologyId: string) => void
 }) {
@@ -192,6 +196,12 @@ function Panel({
           <X aria-hidden className="size-4" />
         </button>
       </div>
+      <IntelSection
+        intel={group.entries[0]?.intel ?? null}
+        technologyId={group.technology.id}
+        minVersionLabel={group.versionLabel}
+        canManage={canManageIntel}
+      />
       <div className="flex flex-col gap-2 border-t pt-3">
         <span className="text-xs text-muted">{t('sources', { count: group.entries.length })}</span>
         <ul className="flex flex-col gap-2">
@@ -248,9 +258,12 @@ function Panel({
 export function RadarBoard({
   initial,
   divisions,
+  canManageIntel = false,
 }: {
   initial: RadarFilters
   divisions: { code: ScopeCode; name: string }[]
+  /** 043 동향 출처를 고칠 수 있음(관리자) */
+  canManageIntel?: boolean
 }) {
   const t = useTranslations('baselines.radar')
   const tl = useTranslations('baselines.levels')
@@ -461,6 +474,7 @@ export function RadarBoard({
           <Panel
             group={selectedGroup}
             divisionNames={divisionNames}
+            canManageIntel={canManageIntel}
             onClose={() => setSelected(null)}
             onSelectTechnology={(technologyId) => {
               const next = allGroups.find((x) => x.g.technology.id === technologyId)

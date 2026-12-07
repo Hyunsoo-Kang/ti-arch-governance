@@ -12,6 +12,7 @@ import { PrinciplesModule } from './modules/principles/index.js'
 import { ProjectsModule } from './modules/projects/index.js'
 import { SearchModule } from './modules/search/index.js'
 import { TaxonomyModule } from './modules/taxonomy/index.js'
+import { TechIntelModule } from './modules/tech-intel/index.js'
 import { UsersModule } from './modules/users/index.js'
 import { ConfigModule } from './shared/config/config.module.js'
 import { EventsModule } from './shared/events/in-process-dispatcher.js'
@@ -38,6 +39,7 @@ import { TraceMiddleware } from './shared/request-context/trace.middleware.js'
     ArtifactsModule,
     SearchModule,
     TaxonomyModule,
+    TechIntelModule,
     PrinciplesModule,
     BaselinesModule,
     DecisionsModule,

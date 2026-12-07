@@ -2,6 +2,7 @@ import { List, Printer } from 'lucide-react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { RadarBoard } from '@/features/baselines/radar-board'
+import { RunIntelButton } from '@/features/baselines/tech-intel'
 import { radarFiltersFrom, radarQueryString } from '@/features/baselines/radar-filters'
 import { Button, heroButtonClass } from '@/shared/ui/button'
 import { AdminHeading } from '../../admin/admin-heading'
@@ -24,6 +25,7 @@ export default async function RadarPage({
     query,
     divisions.map((d) => d.code),
   )
+  const canManageIntel = me.permissions.includes('taxonomy.manage')
   const canExport = me.permissions.includes('baseline.create') || me.permissions.includes('users.manage')
   return (
     <main>
@@ -33,7 +35,8 @@ export default async function RadarPage({
         title={t('title')}
         lead={t('lead')}
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {canManageIntel ? <RunIntelButton /> : null}
             <Button asChild variant="outline" className={heroButtonClass}>
               <Link href={routes.baselines.list()}>
                 <List aria-hidden strokeWidth={1.75} className="size-4" />
@@ -52,7 +55,7 @@ export default async function RadarPage({
         }
       />
       <div className="px-4 pb-10 sm:px-6 lg:px-8">
-        <RadarBoard initial={initial} divisions={divisions} />
+        <RadarBoard initial={initial} divisions={divisions} canManageIntel={canManageIntel} />
       </div>
     </main>
   )

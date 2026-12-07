@@ -1,0 +1,47 @@
+/// 043 기술 동향: 공식 릴리스·지원 종료(endoflife.date)와 알려진 취약점(OSV.dev). 매일 배치가 채운다
+model TechnologyIntel {
+  technologyId     String    @id @map("technology_id") @db.Uuid
+  /// 가장 최근 릴리스 버전(예 4.2.0)과 그 날짜
+  latestVersion    String?   @map("latest_version") @db.VarChar(40)
+  latestReleasedOn DateTime? @map("latest_released_on") @db.Date
+  /// 릴리스 주기 목록 [{ name, releaseDate, eolFrom, isEol, isLts, latest }] — 최신이 앞
+  cycles           Json      @default("[]")
+  checkedAt        DateTime  @map("checked_at") @db.Timestamptz
+  /// 마지막 확인이 실패했으면 그 이유(이전 값은 그대로 둔다)
+  error            String?   @db.VarChar(300)
+
+  technology Technology @relation(fields: [technologyId], references: [id], onDelete: Cascade)
+
+  @@map("technology_intel")
+}
+
+/// 기준선이 허용하는 최소 버전에서 알려진 취약점. 같은 (기술, 버전, 취약점)은 한 줄 — 처음 본 시각으로 새 것을 가린다
+model TechnologyVulnerability {
+  technologyId String    @map("technology_id") @db.Uuid
+  version      String    @db.VarChar(40)
+  osvId        String    @map("osv_id") @db.VarChar(60)
+  cve          String?   @db.VarChar(40)
+  /// CRITICAL·HIGH·MODERATE·LOW 또는 null(등급 없음)
+  severity     String?   @db.VarChar(20)
+  summary      String    @db.VarChar(300)
+  publishedAt  DateTime? @map("published_at") @db.Timestamptz
+  firstSeenAt  DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz
+  /// 다음 확인에서 더는 안 나오면(철회·버전 범위 수정) 지운다
+  lastSeenAt   DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz
+
+  technology Technology @relation(fields: [technologyId], references: [id], onDelete: Cascade)
+
+  @@id([technologyId, version, osvId])
+  @@map("technology_vulnerability")
+}
+
+/// 웹훅으로 이미 알린 것 — 같은 소식을 두 번 보내지 않는다. kind: release(새 버전) · eol(지원 종료) · vuln(취약점)
+model TechnologyIntelNotice {
+  technologyId String   @map("technology_id") @db.Uuid
+  kind         String   @db.VarChar(10)
+  key          String   @db.VarChar(120)
+  notifiedAt   DateTime @default(now()) @map("notified_at") @db.Timestamptz
+
+  @@id([technologyId, kind, key])
+  @@map("technology_intel_notice")
+}

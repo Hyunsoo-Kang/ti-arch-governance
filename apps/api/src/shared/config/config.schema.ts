@@ -51,6 +51,8 @@ export const configSchema = z
     SUPABASE_URL: z.url().optional(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
     LOCAL_STORAGE_DIR: z.string().default('.local-storage'),
+    /** 043 기술 동향 알림을 보낼 Google Chat 웹훅. 비우면 수집만 하고 알리지 않는다 */
+    TECH_INTEL_WEBHOOK_URL: z.url().optional(),
   })
   .superRefine((config, ctx) => {
     if (config.FIXED_CODE_EMAILS.length > 0 && !config.FIXED_CODE) {
