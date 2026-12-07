@@ -5119,7 +5119,13 @@ export interface components {
             concerns: number;
             /** @description 사내 기록 근거가 한 번도 없던 관심사 수 */
             uncovered: number;
-            /** @description 공백 큰 순서(최대 40) */
+            /** @description 관심사 전체 수(쪽 나누기 전) */
+            total: number;
+            /** @description 전체 관심사 중 가장 많이 나온 권고 수(막대 눈금) */
+            maxRequests: number;
+            page: number;
+            limit: number;
+            /** @description 공백 큰 순서, 이 쪽의 관심사 */
             items: components["schemas"]["ConcernGapDto"][];
         };
         IssueAttachmentDto: {
@@ -12497,6 +12503,8 @@ export interface operations {
                 days?: 30 | 90 | 180 | 365;
                 division?: components["schemas"]["DivisionCode"];
                 stage?: components["schemas"]["AdviceStage"];
+                page?: number;
+                limit?: number;
             };
             header?: never;
             path?: never;

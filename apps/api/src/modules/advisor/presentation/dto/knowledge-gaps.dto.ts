@@ -24,6 +24,14 @@ export class KnowledgeGapsQueryDto {
   @IsOptional()
   @IsIn(STAGES)
   stage?: Stage
+  @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number
+  @ApiPropertyOptional({ default: 10 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number
 }
 
 export class GapDivisionCountDto {
@@ -66,5 +74,9 @@ export class KnowledgeGapsDto {
   @ApiProperty({ description: '모은 권고 수' }) requests: number
   @ApiProperty({ description: '관심사 수' }) concerns: number
   @ApiProperty({ description: '사내 기록 근거가 한 번도 없던 관심사 수' }) uncovered: number
-  @ApiProperty({ type: [ConcernGapDto], description: '공백 큰 순서(최대 40)' }) items: ConcernGapDto[]
+  @ApiProperty({ description: '관심사 전체 수(쪽 나누기 전)' }) total: number
+  @ApiProperty({ description: '전체 관심사 중 가장 많이 나온 권고 수(막대 눈금)' }) maxRequests: number
+  @ApiProperty() page: number
+  @ApiProperty() limit: number
+  @ApiProperty({ type: [ConcernGapDto], description: '공백 큰 순서, 이 쪽의 관심사' }) items: ConcernGapDto[]
 }

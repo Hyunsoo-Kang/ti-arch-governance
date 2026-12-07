@@ -11,6 +11,7 @@ import { formatKstDate } from '@/shared/lib/datetime'
 import { routes } from '@/shared/lib/routes'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { FilterSelect } from '@/shared/ui/filter-select'
+import { ListFooter } from '@/shared/ui/list-footer'
 import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
 import { QueryError } from '@/shared/ui/query-error'
 import { LoadingStatus } from '@/shared/ui/skeleton'
@@ -27,6 +28,8 @@ const WINDOWS: readonly Window[] = ['30', '90', '180', '365']
 const ALL = 'all'
 /** 줄마다 늦게 차오르는 간격 */
 const STAGGER_MS = 45
+/** 한 쪽에 보이는 관심사 수 */
+const PAGE_SIZE = 10
 const SKELETON_WIDTHS = ['w-[70%]', 'w-[52%]', 'w-[40%]', 'w-[31%]', 'w-[22%]']
 
 /**
@@ -47,8 +50,18 @@ export function GapMap({
   const [days, setDays] = useState<Window>('90')
   const [stage, setStage] = useState<StageFilter>(ALL)
   const [division, setDivision] = useState<string>(ALL)
+  const [page, setPage] = useState(1)
+  // 거르는 조건이 바뀌면 첫 쪽부터
+  const filter =
+    <T,>(set: (v: T) => void) =>
+    (v: T) => {
+      set(v)
+      setPage(1)
+    }
   const query: GapsQuery = {
     days: Number(days) as GapsQuery['days'],
+    page,
+    limit: PAGE_SIZE,
     ...(stage !== ALL ? { stage } : {}),
     ...(division !== ALL ? { division: division as GapsQuery['division'] } : {}),
   }
@@ -57,7 +70,7 @@ export function GapMap({
   const nameOf = (code: string) =>
     divisions.find((d) => d.code === code)?.name ?? (code === 'NONE' ? t('noDivision') : code)
   const scoped = data?.scope ? divisions.filter((d) => data.scope?.includes(d.code)) : divisions
-  const max = Math.max(1, ...(data?.items.map((g) => g.requests) ?? []))
+  const max = Math.max(1, data?.maxRequests ?? 0)
 
   return (
     <div className="flex flex-1 flex-col gap-5">
@@ -65,14 +78,14 @@ export function GapMap({
         <SegmentedControl
           label={t('window')}
           value={days}
-          onChange={setDays}
+          onChange={filter(setDays)}
           size="sm"
           options={WINDOWS.map((w) => ({ value: w, label: t('days', { n: Number(w) }) }))}
         />
         <SegmentedControl
           label={t('stage')}
           value={stage}
-          onChange={setStage}
+          onChange={filter(setStage)}
           size="sm"
           tone="soft"
           options={[
@@ -85,7 +98,7 @@ export function GapMap({
           <FilterSelect
             label={t('division')}
             value={division}
-            onChange={setDivision}
+            onChange={filter(setDivision)}
             options={[
               { value: ALL, label: t('divisionAll') },
               ...scoped.map((d) => ({ value: d.code, label: d.name })),
@@ -123,9 +136,10 @@ export function GapMap({
             <ol className={cn('flex flex-col gap-1.5 transition-opacity', gaps.isFetching && 'opacity-60')}>
               {data.items.map((gap, i) => (
                 <GapRow
-                  key={`${days}-${stage}-${division}-${gap.name}`}
+                  key={`${days}-${stage}-${division}-${page}-${gap.name}`}
                   gap={gap}
-                  rank={i + 1}
+                  rank={(data.page - 1) * data.limit + i + 1}
+                  delayIndex={i + 1}
                   max={max}
                   nameOf={nameOf}
                   canWritePrinciple={canWritePrinciple}
@@ -134,6 +148,19 @@ export function GapMap({
               ))}
             </ol>
           )}
+          {data.total > 0 ? (
+            <ListFooter
+              total={data.total}
+              totalLabel={t('total', { total: data.total })}
+              rangeLabel={t('range', {
+                from: (data.page - 1) * data.limit + 1,
+                to: Math.min(data.page * data.limit, data.total),
+              })}
+              page={data.page}
+              pageCount={Math.max(1, Math.ceil(data.total / data.limit))}
+              onChange={setPage}
+            />
+          ) : null}
         </>
       )}
     </div>
@@ -181,8 +208,10 @@ function Summary({
 }
 
 function Legend({ label }: { label: (tier: (typeof BAR_ORDER)[number]) => string }) {
+  const t = useTranslations('advisor.gaps')
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+      <li className="font-bold">{t('barHint')}</li>
       {BAR_ORDER.map((tier) => (
         <li key={tier} className="flex items-center gap-1.5">
           <TierDot tier={tier} />
@@ -196,6 +225,7 @@ function Legend({ label }: { label: (tier: (typeof BAR_ORDER)[number]) => string
 function GapRow({
   gap,
   rank,
+  delayIndex,
   max,
   nameOf,
   canWritePrinciple,
@@ -203,6 +233,7 @@ function GapRow({
 }: {
   gap: ConcernGap
   rank: number
+  delayIndex: number
   max: number
   nameOf: (code: string) => string
   canWritePrinciple: boolean
@@ -211,7 +242,7 @@ function GapRow({
   const t = useTranslations('advisor.gaps')
   const tTier = useTranslations('advisor.tier')
   const segments = barSegments(gap.tiers, gap.requests, max)
-  const delay = { '--d': `${rank * STAGGER_MS}ms` } as CSSProperties
+  const delay = { '--d': `${delayIndex * STAGGER_MS}ms` } as CSSProperties
   const covered = gap.tiers.internal > 0
   return (
     <li className="m-rise" style={delay}>
@@ -223,7 +254,8 @@ function GapRow({
           <span className="truncate text-sm font-bold" title={gap.name}>
             {gap.name}
           </span>
-          <span className="relative h-3 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+          {/* 바탕 막대를 두지 않는다 — 빈 칸이 뜻이 있는 색처럼 보인다. 길이가 곧 나온 권고 수 */}
+          <span className="relative h-3" aria-hidden>
             <span className="m-wipe-right absolute inset-y-0 left-0 flex" style={{ ...delay, width: '100%' }}>
               {segments.map((s) => (
                 <span

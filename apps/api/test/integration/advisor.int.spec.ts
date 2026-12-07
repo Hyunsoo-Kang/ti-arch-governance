@@ -1109,6 +1109,14 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
 
       await gaps(finTA, '?division=AIR', 403)
       await gaps(finTA, '?days=7', 400)
+      const paged = (await call('get', '/advisor/knowledge-gaps?limit=2&page=2', auditor).expect(200))
+        .body as Gaps & {
+        total: number
+        page: number
+      }
+      expect(paged.items.length).toBeLessThanOrEqual(2)
+      expect(paged).toMatchObject({ page: 2 })
+      expect(paged.total).toBeGreaterThanOrEqual(paged.items.length)
       await gaps(delivery, '', 403)
       await gaps(sales, '', 403)
       expect(

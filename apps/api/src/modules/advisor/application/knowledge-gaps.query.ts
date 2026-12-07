@@ -7,8 +7,6 @@ import { displayId } from '../domain/request.js'
 import { GapStore } from '../infrastructure/gap.store.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-/** 화면에 내는 관심사 수 — 맨 위 공백이 중요하고 긴 꼬리는 잡음이다 */
-const MAX_ITEMS = 40
 /** 관심사마다 열어 볼 수 있는 요청 링크 수 */
 const MAX_LINKS = 5
 
@@ -16,6 +14,8 @@ export interface GapQuery {
   days: number
   division?: string
   stage?: Stage
+  page: number
+  limit: number
 }
 
 /**
@@ -49,7 +49,14 @@ export class KnowledgeGapsQuery {
       concerns: gaps.length,
       /** 사내 기록 근거가 한 번도 없던 관심사 수 */
       uncovered: gaps.filter((g) => g.tiers.internal === 0).length,
-      items: gaps.slice(0, MAX_ITEMS).map((g) => view(g, actor.userId, auditor)),
+      total: gaps.length,
+      // 쪽이 바뀌어도 막대 눈금이 같게 — 전체에서 가장 많이 나온 관심사 기준
+      maxRequests: Math.max(0, ...gaps.map((g) => g.requests)),
+      page: query.page,
+      limit: query.limit,
+      items: gaps
+        .slice((query.page - 1) * query.limit, query.page * query.limit)
+        .map((g) => view(g, actor.userId, auditor)),
     }
   }
 

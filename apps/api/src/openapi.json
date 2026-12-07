@@ -6527,6 +6527,24 @@
             "schema": {
               "$ref": "#/components/schemas/AdviceStage"
             }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -25343,8 +25361,22 @@
             "type": "number",
             "description": "사내 기록 근거가 한 번도 없던 관심사 수"
           },
+          "total": {
+            "type": "number",
+            "description": "관심사 전체 수(쪽 나누기 전)"
+          },
+          "maxRequests": {
+            "type": "number",
+            "description": "전체 관심사 중 가장 많이 나온 권고 수(막대 눈금)"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
           "items": {
-            "description": "공백 큰 순서(최대 40)",
+            "description": "공백 큰 순서, 이 쪽의 관심사",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ConcernGapDto"
@@ -25359,6 +25391,10 @@
           "requests",
           "concerns",
           "uncovered",
+          "total",
+          "maxRequests",
+          "page",
+          "limit",
           "items"
         ]
       },

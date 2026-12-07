@@ -41,6 +41,8 @@ export class AdvisorInsightsController {
   ): Promise<KnowledgeGapsDto> {
     return this.gaps.execute(subject, {
       days: query.days ?? 90,
+      page: query.page ?? 1,
+      limit: query.limit ?? 10,
       ...(query.division ? { division: query.division } : {}),
       ...(query.stage ? { stage: query.stage } : {}),
     })

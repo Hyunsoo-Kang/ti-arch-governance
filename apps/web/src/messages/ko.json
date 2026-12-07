@@ -4837,7 +4837,10 @@
       "lastSeen": "마지막으로 나온 날",
       "links": "열어 볼 수 있는 권고",
       "emptyTitle": "이 기간에 모을 권고가 없습니다",
-      "emptyHint": "기간을 늘리거나 부문·단계를 바꿔 보세요."
+      "emptyHint": "기간을 늘리거나 부문·단계를 바꿔 보세요.",
+      "total": "관심사 {total}개",
+      "range": "{from}–{to}",
+      "barHint": "막대 길이 = 나온 권고 수 · 색 = 받은 근거"
     }
   },
   "projects": {
