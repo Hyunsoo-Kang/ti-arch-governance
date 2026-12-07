@@ -1,5 +1,5 @@
 import { type Section, type Stage, STAGE_SECTIONS } from '../advice.js'
-import { type ComponentName, SECTION_TITLES } from './catalog.js'
+import { type ComponentName, SECTION_TITLES, SUMMARY_TITLES } from './catalog.js'
 import type { Component, SurfaceDataIndex } from './component.js'
 import { claimFits } from './sanitize.js'
 
@@ -27,7 +27,7 @@ export function defaultLayout(data: SurfaceDataIndex, stage: Stage = 'rfp'): Com
     {
       id: 's_summary',
       component: 'Section',
-      title: SECTION_TITLES.summary,
+      title: SUMMARY_TITLES[stage],
       emphasis: 'primary',
       child: 'summary_col',
     },

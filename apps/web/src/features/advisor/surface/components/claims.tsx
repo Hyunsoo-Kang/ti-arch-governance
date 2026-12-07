@@ -15,6 +15,7 @@ import {
 import { claimAnchor, claimsOf, type SurfaceClaim, type SurfaceNode } from '../a2ui'
 import { useOutline, useSurface } from '../context'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { AssumptionList, DirectionsCompare, QuestionChecklist } from '../../stage-lists'
 
 /** 항목이 하나씩 떠오르는 지연(최대 8개까지만 늘린다) */
 const stagger = (i: number) => ({ '--d': `${Math.min(i, 8) * 40}ms` }) as CSSProperties
@@ -79,9 +80,24 @@ function CompactItems({ claims }: { claims: SurfaceClaim[] }) {
 }
 
 export function ClaimListView({ node }: { node: SurfaceNode }) {
-  const { data, attachmentName } = useSurface()
+  const { data, attachmentName, stage, requestId } = useSurface()
   const claims = claimsOf(data, node.component.claims)
   if (claims.length === 0) return <Empty />
+  // 사전영업 브리프는 AI가 어떤 모양을 골랐든 질문은 체크리스트, 방향은 나란히 비교, 가정은 "확인 전"으로 그린다(047)
+  const only = (section: SurfaceClaim['section']) => claims.every((c) => c.section === section)
+  if (only('directions'))
+    return <DirectionsCompare claims={claims} anchor={claimAnchor} attachmentName={attachmentName} />
+  if (stage === 'presales' && only('questions'))
+    return (
+      <QuestionChecklist
+        claims={claims}
+        requestId={requestId}
+        anchor={claimAnchor}
+        attachmentName={attachmentName}
+      />
+    )
+  if (stage === 'presales' && only('assumptions'))
+    return <AssumptionList claims={claims} anchor={claimAnchor} />
   const variant = node.component.variant
   if (variant === 'compact') return <CompactItems claims={claims} />
   if (variant === 'cards') {

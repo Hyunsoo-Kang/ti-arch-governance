@@ -10,6 +10,8 @@ export interface SurfaceEnv {
   data: SurfaceData
   /** 결과의 단계(047) — 요약 표지 글자·색 */
   stage: AdviceStage
+  /** 미팅 체크리스트를 요청마다 따로 남기려고 */
+  requestId: string
   onAction: SurfaceActionHandler
   attachmentName?: (id: string) => string
   /** 자식 그리기(컴포넌트 파일끼리 서로 import하지 않게 렌더러가 넣는다) */

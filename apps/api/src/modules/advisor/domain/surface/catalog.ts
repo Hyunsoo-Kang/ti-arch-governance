@@ -101,4 +101,7 @@ export const SECTION_TITLES: Readonly<Record<Section | 'summary' | 'remaining', 
   remaining: '나머지 항목',
 }
 
+/** 요약 구획 제목 — 사전영업은 미팅 브리프, RFP는 권고서의 결론(047) */
+export const SUMMARY_TITLES = { presales: '브리프 요약', rfp: '결론' } as const
+
 export const COMPONENT_ID = /^[A-Za-z_][A-Za-z0-9_]{0,40}$/

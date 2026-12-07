@@ -249,11 +249,11 @@ describe('AI가 구성하는 권고 결과 화면 (009)', () => {
     expect(request.surface).toMatchObject({ fallback: true, fallbackReason: 'provider_error' })
     const surface = request.surface
     if (!surface) throw new Error('surface 없음')
-    // 기본 배치: 요약 → 원칙 → 기술 판정 … (007 순서)
+    // 기본 배치(RFP 권고서): 결론 → 기술 판정 → 원칙 … (047 순서)
     expect(sections(surface).map((s) => s?.title)).toEqual(
-      expect.arrayContaining(['요약', '적용할 원칙', '기술 판정']),
+      expect.arrayContaining(['결론', '적용할 원칙', '기술 판정']),
     )
-    expect(sections(surface)[0]?.title).toBe('요약')
+    expect(sections(surface)[0]?.title).toBe('결론')
     expectEachClaimOnce(surface)
     expect(await ownerDb().aiAdviceSurface.findUniqueOrThrow({ where: { requestId: id } })).toMatchObject({
       fallback: true,

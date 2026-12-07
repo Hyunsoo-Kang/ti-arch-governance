@@ -13,9 +13,10 @@ describe('visibleSections', () => {
     expect(visibleSections(sections, 'rfp')).toEqual(['current', 'risks', 'gaps'])
   })
 
-  it('사전영업은 제안 방향·질문을 앞에 둔다', () => {
+  it('사전영업은 물어볼 질문·제안 방향을 앞에, RFP는 기술 판정을 앞에 둔다', () => {
     const sections = { ...empty(), technologies: [1], directions: [1], questions: [1] }
-    expect(visibleSections(sections, 'presales')).toEqual(['directions', 'questions', 'technologies'])
+    expect(visibleSections(sections, 'presales')).toEqual(['questions', 'directions', 'technologies'])
+    expect(visibleSections(sections, 'rfp')).toEqual(['technologies', 'questions'])
   })
 
   it('모든 단계 구역이 ALL_SECTIONS 안에 있다', () => {

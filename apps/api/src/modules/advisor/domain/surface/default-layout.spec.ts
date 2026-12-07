@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SECTION_TITLES } from './catalog.js'
+import { SECTION_TITLES, SUMMARY_TITLES } from './catalog.js'
 import type { SurfaceDataIndex } from './component.js'
 import { defaultLayout } from './default-layout.js'
 import { placedKeys, preorder, sanitizeLayout } from './sanitize.js'
@@ -28,20 +28,20 @@ const data = (scopeNote: string | null, risks: string[] = ['R-1']): SurfaceDataI
 })
 
 describe('defaultLayout (007 다섯 구역 순서)', () => {
-  it('요약·확인률 → 원칙 → 기술 판정(+대체 비교) → 결정 → 리스크, 빈 구역은 없다', () => {
+  it('RFP 권고서: 결론 → 기술 판정(+대체 비교) → 원칙 → 결정 → 리스크, 빈 구역은 없다', () => {
     const layout = defaultLayout(data('근거 부족'))
     const sections = preorder(layout).filter((c) => c.component === 'Section')
     expect(sections.map((s) => s.title)).toEqual([
-      SECTION_TITLES.summary,
-      SECTION_TITLES.principles,
+      SUMMARY_TITLES.rfp,
       SECTION_TITLES.technologies,
+      SECTION_TITLES.principles,
       SECTION_TITLES.decisions,
       SECTION_TITLES.risks,
     ])
     expect(layout.find((c) => c.component === 'AlternativesCompare')?.claims).toEqual(['T-1'])
     expect(layout.find((c) => c.component === 'RiskTable')?.showQuestions).toBe(true)
     expect(layout.some((c) => c.component === 'ScopeNote')).toBe(true)
-    expect(placedKeys(layout)).toEqual(['P-1', 'T-1', 'T-2', 'D-1', 'R-1'])
+    expect(placedKeys(layout)).toEqual(['T-1', 'T-2', 'P-1', 'D-1', 'R-1'])
   })
 
   it('스스로 검사기를 버린 것 없이 통과한다', () => {
@@ -82,7 +82,7 @@ describe('defaultLayout (007 다섯 구역 순서)', () => {
 })
 
 describe('defaultLayout 단계별 순서 (047)', () => {
-  it('사전영업은 현행 위험 → 제안 방향(카드) → 질문 → 가정 → 리스크 순', () => {
+  it('사전영업 브리프: 브리프 요약 → 물어볼 질문 → 제안 방향 → 현행 위험 → 리스크 → 가정 순', () => {
     const presales: SurfaceDataIndex = {
       scopeNote: null,
       claims: {
@@ -108,12 +108,13 @@ describe('defaultLayout 단계별 순서 (047)', () => {
     const out = defaultLayout(presales, 'presales')
     expect(out.find((c) => c.id === 'root')?.children).toEqual([
       's_summary',
-      's_current',
-      's_directions',
       's_questions',
-      's_assumptions',
+      's_directions',
+      's_current',
       's_risks',
+      's_assumptions',
     ])
+    expect(out.find((c) => c.id === 's_summary')?.title).toBe(SUMMARY_TITLES.presales)
     expect(out.find((c) => c.id === 'l_directions')).toMatchObject({
       component: 'ClaimList',
       variant: 'cards',

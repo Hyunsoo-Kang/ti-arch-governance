@@ -64,11 +64,13 @@ function outerSections(tree: SurfaceNode | null): Map<string, number> {
 export function SurfaceRenderer({
   surface,
   stage = 'rfp',
+  requestId = '',
   onAction,
   attachmentName,
 }: {
   surface: SurfaceState
   stage?: AdviceStage
+  requestId?: string
   onAction: SurfaceActionHandler
   attachmentName?: (id: string) => string
 }) {
@@ -76,12 +78,13 @@ export function SurfaceRenderer({
     () => ({
       data: surface.data,
       stage,
+      requestId,
       onAction,
       attachmentName,
       render: (node) => <NodeView key={node.id} node={node} />,
       sectionIndex: outerSections(surface.tree),
     }),
-    [surface, stage, onAction, attachmentName],
+    [surface, stage, requestId, onAction, attachmentName],
   )
   if (!surface.tree) return null
   return (

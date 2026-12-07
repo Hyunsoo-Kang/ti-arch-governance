@@ -38,8 +38,10 @@ export type Stage = (typeof STAGES)[number]
 
 /** 단계마다 보여 주는 구역과 순서. 비어 있는 구역은 화면에서 뺀다 */
 export const STAGE_SECTIONS: Record<Stage, readonly Section[]> = {
-  rfp: ['current', 'principles', 'technologies', 'decisions', 'similar', 'risks', 'gaps', 'questions'],
-  presales: ['current', 'directions', 'questions', 'assumptions', 'risks', 'technologies', 'gaps'],
+  // 권고서: 결론 뒤에 기술 판정·근거 결정·사례, 질문은 맨 뒤
+  rfp: ['technologies', 'principles', 'decisions', 'similar', 'current', 'risks', 'gaps', 'questions'],
+  // 미팅 브리프: 물어볼 것과 제안 방향이 먼저
+  presales: ['questions', 'directions', 'current', 'risks', 'assumptions', 'technologies', 'gaps'],
 }
 
 /** 사실 주장이 아니라 충족도에 세지 않는 구역(질문·가정·빈칸은 본래 근거가 없다) */

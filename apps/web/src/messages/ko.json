@@ -4745,6 +4745,14 @@
       "unknownTitle": "처음인 관심사:",
       "similar": "비슷한 사례 {n}건",
       "noSimilar": "사내에 비슷한 사례 없음"
+    },
+    "brief": {
+      "asked": "물어본 질문 {done}/{total} — 체크는 이 브라우저에만 남습니다",
+      "why": "왜 묻나:",
+      "pros": "장점",
+      "cons": "단점",
+      "rationale": "판단 근거 보기",
+      "unverified": "확인 전"
     }
   },
   "projects": {

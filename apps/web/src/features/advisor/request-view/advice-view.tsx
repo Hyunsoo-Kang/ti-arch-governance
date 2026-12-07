@@ -7,7 +7,8 @@ import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { prefersReducedMotion } from '@/shared/ui/motion/spring'
 import { AdrDraftDialog } from '../adr-draft-dialog'
-import { visibleSections } from '../advice-sections'
+import { type AdviceSection, type AdviceStage, visibleSections } from '../advice-sections'
+import { AssumptionList, DirectionsCompare, QuestionChecklist } from '../stage-lists'
 import { ClaimItem } from '../claim-item'
 import { Feedback } from '../feedback'
 import { type ActionContext, type ActionName, buildSurface, claimAnchor, contains } from '../surface/a2ui'
@@ -187,6 +188,7 @@ export function AdviceView({
             <SurfaceRenderer
               surface={surface}
               stage={request.stage}
+              requestId={request.id}
               onAction={onAction}
               attachmentName={attachmentName}
             />
@@ -224,16 +226,13 @@ export function AdviceView({
                       {claims.length}
                     </span>
                   </h2>
-                  <ol className="divide-y">
-                    {claims.map((c) => (
-                      <ClaimItem
-                        key={c.key}
-                        id={claimAnchor(c.key)}
-                        claim={c}
-                        attachmentName={attachmentName}
-                      />
-                    ))}
-                  </ol>
+                  <SectionBody
+                    section={s}
+                    claims={claims}
+                    stage={request.stage}
+                    requestId={request.id}
+                    attachmentName={attachmentName}
+                  />
                 </section>
               )
             })}
@@ -298,6 +297,42 @@ export function AdviceView({
         <RegenerateConfirm id={request.id} open={regenerate} onOpenChange={setRegenerate} />
       ) : null}
     </div>
+  )
+}
+
+/** 기본 보기의 구역 본문 — 사전영업 브리프는 질문·방향·가정을 브리프 모양으로(AI 배치와 같게) */
+function SectionBody({
+  section,
+  claims,
+  stage,
+  requestId,
+  attachmentName,
+}: {
+  section: AdviceSection
+  claims: Schemas['ClaimDto'][]
+  stage: AdviceStage
+  requestId: string
+  attachmentName: (id: string) => string
+}) {
+  if (section === 'directions')
+    return <DirectionsCompare claims={claims} anchor={claimAnchor} attachmentName={attachmentName} />
+  if (stage === 'presales' && section === 'questions')
+    return (
+      <QuestionChecklist
+        claims={claims}
+        requestId={requestId}
+        anchor={claimAnchor}
+        attachmentName={attachmentName}
+      />
+    )
+  if (stage === 'presales' && section === 'assumptions')
+    return <AssumptionList claims={claims} anchor={claimAnchor} />
+  return (
+    <ol className="divide-y">
+      {claims.map((c) => (
+        <ClaimItem key={c.key} id={claimAnchor(c.key)} claim={c} attachmentName={attachmentName} />
+      ))}
+    </ol>
   )
 }
 

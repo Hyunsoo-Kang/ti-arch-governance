@@ -7,8 +7,8 @@ type TierCounts = Schemas['TierCountsDto']
 
 /** 단계별 구역 순서(047). API 기본 배치(STAGE_SECTIONS)와 같은 순서여야 두 보기가 어긋나지 않는다 */
 export const STAGE_SECTIONS: Record<AdviceStage, readonly AdviceSection[]> = {
-  rfp: ['current', 'principles', 'technologies', 'decisions', 'similar', 'risks', 'gaps', 'questions'],
-  presales: ['current', 'directions', 'questions', 'assumptions', 'risks', 'technologies', 'gaps'],
+  rfp: ['technologies', 'principles', 'decisions', 'similar', 'current', 'risks', 'gaps', 'questions'],
+  presales: ['questions', 'directions', 'current', 'risks', 'assumptions', 'technologies', 'gaps'],
 }
 
 /** 단계와 무관하게 모든 구역(AI 배치의 나머지 묶음·ADR 초안 고르기용) */
