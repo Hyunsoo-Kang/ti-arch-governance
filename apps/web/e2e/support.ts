@@ -101,14 +101,24 @@ export async function lastSmsCode(phone: string): Promise<string> {
 }
 
 export async function expectNoA11yViolations(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    Promise.all(
+  // 진입 애니메이션(흐리게 시작하는 fade-in)이 끝난 화면을 검사한다. 부르는 순간 돌던 애니메이션만 기다리면, 그 뒤에
+  // 그려진 구역(늦게 온 데이터)이 흐린 채로 잡혀 대비 위반이 된다 — 두 프레임 동안 새 애니메이션이 없을 때까지 기다린다
+  await page.evaluate(async () => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    const running = () =>
       document
         .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
-  )
+        .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity)
+    for (let round = 0; round < 20; round++) {
+      if (running().length === 0) {
+        await frame()
+        await frame()
+        if (running().length === 0) return
+        continue
+      }
+      await Promise.all(running().map((a) => a.finished.catch(() => undefined)))
+    }
+  })
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze()
