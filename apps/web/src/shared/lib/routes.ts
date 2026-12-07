@@ -112,6 +112,8 @@ export const routes = {
   projects: {
     list: (q?: string) => withQuery('/projects', { q }),
     detail: (id: string) => `/projects/${id}`,
+    create: () => '/projects/new',
+    edit: (id: string) => `/projects/${id}/edit`,
   },
 
   admin: {
