@@ -680,12 +680,14 @@
     transform: none;
   }
 }
+/* 선을 왼쪽부터 드러낸다. stroke-dasharray+pathLength는 vector-effect: non-scaling-stroke와 함께 쓰면
+   Chrome이 대시 길이를 화면 픽셀로 잡아 선이 중간에서 끊긴다 — 그래서 자르기(clip-path)로 그린다 */
 @keyframes draw-line {
   from {
-    stroke-dashoffset: 1;
+    clip-path: inset(-50% 100% -50% -50%);
   }
   to {
-    stroke-dashoffset: 0;
+    clip-path: inset(-50% -50% -50% -50%);
   }
 }
 @keyframes dot-pop {
@@ -721,7 +723,6 @@
   animation-delay: var(--d, 0ms);
 }
 .m-draw {
-  stroke-dasharray: 1;
   animation: draw-line 1.1s cubic-bezier(0.65, 0, 0.35, 1) backwards;
   animation-delay: var(--d, 0ms);
 }
