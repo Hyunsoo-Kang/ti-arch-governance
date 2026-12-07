@@ -10,7 +10,6 @@ import type { DivisionView } from './user-view.js'
 export class DivisionDirectory {
   constructor(@Inject(Database) private readonly db: Database) {}
 
-  /** 부문 코드 → id. 없으면 null */
   async idOf(code: string): Promise<string | null> {
     const row = await this.db.client.division.findUnique({ where: { code }, select: { id: true } })
     return row?.id ?? null
@@ -25,7 +24,6 @@ export class DivisionDirectory {
     })
   }
 
-  /** 부문 id들의 코드 */
   async codesOf(ids: readonly string[]): Promise<string[]> {
     if (ids.length === 0) return []
     const rows = await this.db.client.division.findMany({
