@@ -72,3 +72,21 @@ export function parseProjectKey(key: string): { divisionCode: string; code: stri
   if (!divisionCode || !code || rest.length > 0) return null
   return { divisionCode, code }
 }
+
+/** 자동 코드의 앞부분: 부문-연도-. 예 FIN-2026- */
+export const autoCodePrefix = (divisionCode: string, year: string): string => `${divisionCode}-${year}-`
+
+/**
+ * 그 부문·연도에서 다음 일련번호 코드. 같은 앞부분을 쓴 코드 중 가장 큰 번호 + 1(3자리, 넘치면 그대로 늘어남).
+ * 손으로 붙인 다른 모양의 코드는 무시한다
+ */
+export function nextProjectCode(divisionCode: string, year: string, existing: readonly string[]): string {
+  const prefix = autoCodePrefix(divisionCode, year)
+  const used = existing
+    .filter((code) => code.startsWith(prefix))
+    .map((code) => code.slice(prefix.length))
+    .filter((rest) => /^\d+$/.test(rest))
+    .map(Number)
+  const next = (used.length ? Math.max(...used) : 0) + 1
+  return `${prefix}${String(next).padStart(3, '0')}`
+}

@@ -41,6 +41,14 @@ export function useMemberCandidates(division: DivisionCode | undefined, role: Me
   })
 }
 
+/** 새 프로젝트에 붙일 다음 코드(부문-연도-일련번호). 매번 새로 받는다 — 그새 다른 사람이 번호를 썼을 수 있으니 */
+export const nextProjectCodeQuery = (division: DivisionCode) => ({
+  queryKey: ['project-next-code', division] as const,
+  staleTime: 0,
+  queryFn: () =>
+    unwrap(api.GET('/api/v1/projects/next-code', { params: { query: { division } } })).then((r) => r.code),
+})
+
 export function useReviewGates() {
   return useQuery({
     queryKey: projectKeys.reviewGates(),

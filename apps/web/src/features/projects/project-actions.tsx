@@ -2,7 +2,7 @@ import { Pencil, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { routes } from '@/shared/lib/routes'
-import { Button } from '@/shared/ui/button'
+import { Button, heroButtonClass } from '@/shared/ui/button'
 
 export function NewProjectButton() {
   const t = useTranslations('projects')
@@ -19,7 +19,7 @@ export function NewProjectButton() {
 export function EditProjectButton({ id }: { id: string }) {
   const t = useTranslations('projects')
   return (
-    <Button asChild variant="outline" className="shrink-0 rounded-full whitespace-nowrap">
+    <Button asChild variant="outline" className={`shrink-0 whitespace-nowrap ${heroButtonClass}`}>
       <Link href={routes.projects.edit(id)}>
         <Pencil aria-hidden className="size-4" />
         {t('edit')}

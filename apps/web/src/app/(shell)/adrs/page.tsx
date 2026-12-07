@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { AdrList } from '@/features/adrs/adr-list'
 import { filtersFrom } from '@/features/adrs/adr-filters'
-import { Button } from '@/shared/ui/button'
+import { Button, heroButtonClass } from '@/shared/ui/button'
 import { AdminHeading } from '../admin/admin-heading'
 import { adrOptions } from './adr-options'
 import { HERO } from '@/shared/ui/hero-images'
@@ -30,7 +30,7 @@ export default async function AdrsPage({
         action={
           <div className="flex flex-wrap gap-2">
             {canCreate ? (
-              <Button asChild variant="outline" className="rounded-full text-foreground">
+              <Button asChild variant="outline" className={heroButtonClass}>
                 <Link href="/adrs/import">
                   <FileSpreadsheet aria-hidden className="size-4" />
                   {t('import')}
