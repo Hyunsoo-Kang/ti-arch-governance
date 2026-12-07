@@ -188,7 +188,7 @@ export class AdrWriter {
    * 근거는 아직 현재 승인 버전인 것만 옮긴다.
    */
   supersedeDraft(actor: Subject, code: string): Promise<{ code: string }> {
-    // 새 ADR 생성과 초안 채우기는 한 트랜잭션 — 근거·대체 검사가 실패하면 빈 ADR이 남고 번호만 소모되던 것
+    // 새 ADR 생성과 초안 채우기는 한 트랜잭션 — 근거·대체 검사가 실패해도 빈 ADR이 남아 번호만 소모되지 않게
     return insideArea('ADR', () =>
       this.db.transaction(async () => {
         const { artifact } = await this.reader.visible(actor, code)

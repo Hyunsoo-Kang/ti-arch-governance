@@ -120,7 +120,6 @@ function historyOf(
   }
 }
 
-/** 기준선 조회(목록·상세). */
 @Injectable()
 export class BaselineQueries {
   constructor(

@@ -3,8 +3,6 @@ import type { TemplateItem } from './templates.js'
 import { type ItemRow, type Judgment, type SelfAnswer, isBaselineKey, keyNo } from './cmp-body.js'
 import { expiryProblem } from './exception.js'
 
-/** 판정 의견 최소 길이(미준수·예외·해당 없음, FR-013) */
-
 export interface ItemRule {
   required: boolean
   evidenceRequired: boolean

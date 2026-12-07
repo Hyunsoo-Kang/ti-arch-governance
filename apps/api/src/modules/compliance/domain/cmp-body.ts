@@ -18,7 +18,6 @@ import { ISO_DAY } from '../../../shared/time/date.js'
 
 /** 평가 버전 본문(data-model cmp@1, research C2) */
 export const CMP_SCHEMA = 'cmp@1'
-/** 커널 title(data-model "제목 ≤120") */
 /** data-model cmp@1.technologies */
 export const TECHNOLOGIES_MAX = 60
 

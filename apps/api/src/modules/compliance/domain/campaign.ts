@@ -24,7 +24,6 @@ export function checkDueOn(value: string): string {
   return value
 }
 
-/** 사용자가 아키텍트로 배정된 부문 */
 export function architectDivisions(actor: Subject): DivisionCode[] {
   return [
     ...new Set(

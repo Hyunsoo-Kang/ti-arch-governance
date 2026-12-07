@@ -203,7 +203,6 @@ export class CompliancePrejudgment {
     return { runId, model, createdAt: createdAt.toISOString(), suggestions }
   }
 
-  /** 이 버전의 마지막 사전 판정 */
   async latest(actor: Subject, code: string, versionNo: number): Promise<PrejudgmentView> {
     await this.fullVersion(actor, code, versionNo)
     const versionId = await this.versionId(code, versionNo)

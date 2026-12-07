@@ -70,10 +70,10 @@ export const STALL_MS = 5 * 60_000
 export const isStalled = (status: RequestStatus, lastProgressAt: Date, now: Date): boolean =>
   isRunning(status) && now.getTime() - lastProgressAt.getTime() > STALL_MS
 
-/** 요구사항 한도(data-model AiRequest.requirement_text) */
 /** 같은 입력을 이 안에 다시 요청하면 직전 결과를 돌려준다(research R11) */
 export const REUSE_WINDOW_MS = 10 * 60_000
 
 export const displayId = (id: string): string => `AI-${id.replaceAll('-', '').slice(-8)}`
 
+/** 요구사항 한도(data-model AiRequest.requirement_text) */
 export { REQUIREMENT_MAX }

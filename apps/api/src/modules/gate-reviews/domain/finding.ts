@@ -8,8 +8,6 @@ import { DomainError, invalidField } from '../../../shared/errors/domain-error.j
 import type { Severity } from './result.js'
 import { ISO_DAY } from '../../../shared/time/date.js'
 
-/** data-model ReviewFinding.title·body */
-
 export const FINDING_STATUSES = ['open', 'resolved', 'closed', 'accepted'] as const
 export type FindingStatus = (typeof FINDING_STATUSES)[number]
 export const FINDING_ACTIONS = ['resolve', 'close', 'reopen', 'accept'] as const
