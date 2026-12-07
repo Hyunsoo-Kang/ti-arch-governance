@@ -7,7 +7,7 @@ export interface FetchResponse {
 export interface FetchInit {
   method: string
   headers: Record<string, string>
-  body: string | URLSearchParams
+  body?: string | URLSearchParams
   signal?: AbortSignal
 }
 
