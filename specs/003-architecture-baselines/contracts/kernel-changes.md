@@ -41,7 +41,8 @@
 
 - 영역 표지 `insideArea(type, fn)`: 002 `insidePrinciples`를 일반화한다. 각 영역의 `TransitionRule`은 표지가 없는 직접
   커널 전이·폐기를 거부한다.
-- 자격 상실(`user.role_revoked`·`user.deactivated`) 구독은 이 모듈이 한 번만 한다.
+- 자격 상실(`user.role_revoked`·`user.deactivated`) 구독은 이 모듈이 한 번만 한다. 035(2026-12-07)부터는 계정 변경이 커밋된
+  뒤 내는 `user.access_reduced` 하나를 구독한다.
 - 002 원칙 API·응답 모양·할 일 종류 문자열은 바뀌지 않는다. 002 통합·E2E 테스트가 그대로 통과해야 한다.
 
 ## 권한 정책 추가

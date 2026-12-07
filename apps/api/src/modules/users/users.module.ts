@@ -19,6 +19,7 @@ import { DivisionsController } from './presentation/divisions.controller.js'
 import { MeController } from './presentation/me.controller.js'
 import { UsersController } from './presentation/users.controller.js'
 
+import { AdminDirectory } from './application/admin-directory.js'
 import { ArchitectDirectory } from './application/architect-directory.js'
 import { DivisionDirectory } from './application/division-directory.js'
 
@@ -26,6 +27,7 @@ import { DivisionDirectory } from './application/division-directory.js'
   imports: [InboxModule],
   controllers: [MeController, DivisionsController, UsersController],
   providers: [
+    AdminDirectory,
     ArchitectDirectory,
     DivisionDirectory,
     GetMeQuery,
@@ -41,6 +43,6 @@ import { DivisionDirectory } from './application/division-directory.js'
     { provide: USER_ACCOUNTS_REPOSITORY, useClass: PrismaUserAccountsRepository },
     { provide: USER_ADMIN_REPOSITORY, useClass: PrismaUserRepository },
   ],
-  exports: [SUBJECT_READER, UserAccounts, GetMeQuery, ArchitectDirectory, DivisionDirectory],
+  exports: [SUBJECT_READER, UserAccounts, GetMeQuery, AdminDirectory, ArchitectDirectory, DivisionDirectory],
 })
 export class UsersModule {}

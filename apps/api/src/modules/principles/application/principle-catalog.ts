@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import {
   type ArchitectArea,
-  authorize,
+  canExport,
   type DivisionCode,
   type Subject,
 } from '../../../shared/authz/index.js'
@@ -41,10 +41,7 @@ export class PrincipleCatalog {
   ) {}
 
   async catalog(actor: Subject, division?: DivisionCode): Promise<CatalogAreaView[]> {
-    return (await this.entries(actor, division)).map(({ area, principles }) => ({
-      area,
-      principles: principles.map((p) => p.view),
-    }))
+    return this.entries(actor, division)
   }
 
   async move(actor: Subject, code: string, after: string | null): Promise<void> {
@@ -97,13 +94,13 @@ export class PrincipleCatalog {
     actor: Subject,
     input: { code?: string | undefined; division?: DivisionCode | undefined },
   ): Promise<{ exportId: string; exportedAt: string; exporter: UserRefView; entries: CatalogEntryView[] }> {
+    // 반출 권한(모든 영역 공통): 관리자·아키텍트가 읽을 수 있는 원칙만 반출한다. entries는 읽을 수 있는 것만 모은다
+    if (!canExport(actor)) throw new DomainError('forbidden', '반출 권한 없음')
     const areas = await this.entries(actor, input.division, input.code)
-    const all = areas.flatMap((a) => a.principles)
-    if (all.length === 0) throw new DomainError('not-found', '반출할 원칙이 없음')
-    if (!all.every((p) => p.exportable)) throw new DomainError('forbidden', '반출 권한 없음')
+    const entries = areas.flatMap((a) => a.principles)
+    if (entries.length === 0) throw new DomainError('not-found', '반출할 원칙이 없음')
     const exportId = randomUUID()
     const exportedAt = new Date()
-    const entries = all.map((p) => p.view)
     await this.audit.record({
       action: 'principle.exported',
       targetType: 'export',
@@ -118,7 +115,7 @@ export class PrincipleCatalog {
     return { exportId, exportedAt: exportedAt.toISOString(), exporter: userRef(users, actor.userId), entries }
   }
 
-  private async entries(actor: Subject, division?: DivisionCode, code?: string) {
+  private async entries(actor: Subject, division?: DivisionCode, code?: string): Promise<CatalogAreaView[]> {
     const ranked = (await this.principles.ranked()).filter((r) => !code || r.code === code)
     const visible = new Map(
       (
@@ -138,26 +135,14 @@ export class PrincipleCatalog {
           const body = bodyView(hit.approved.bodySchema, hit.approved.body)
           const scope = scopeDivisions(body.scope)
           if (division && !scope.includes(division) && !scope.includes('COMMON')) return []
-          const resource = {
-            type: hit.artifact.snapshot.type,
-            architectArea: hit.artifact.snapshot.architectArea,
-            divisionCodes: hit.artifact.snapshot.divisionCodes,
-            authorId: hit.artifact.snapshot.authorId,
-            ownerId: hit.artifact.snapshot.ownerId,
-            participantIds: [],
-            approved: true,
-          }
           return [
             {
-              exportable: authorize(actor, 'artifact.export', resource),
-              view: {
-                code: r.code,
-                citation: formatCitation(r.code, hit.approved.versionNo),
-                name: hit.approved.title,
-                ...body,
-                approvedAt: (hit.approved.approvedAt ?? new Date()).toISOString(),
-                needsReview: hit.approved.needsReviewSince !== null,
-              },
+              code: r.code,
+              citation: formatCitation(r.code, hit.approved.versionNo),
+              name: hit.approved.title,
+              ...body,
+              approvedAt: (hit.approved.approvedAt ?? new Date()).toISOString(),
+              needsReview: hit.approved.needsReviewSince !== null,
             },
           ]
         }),

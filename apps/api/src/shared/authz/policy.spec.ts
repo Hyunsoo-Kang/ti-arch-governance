@@ -3,6 +3,7 @@ import {
   authorize,
   authorizeAdmin,
   type ArtifactResource,
+  canExport,
   canManageProject,
   isDivisionArchitect,
   readScope,
@@ -240,6 +241,43 @@ describe('권한 정책 (contracts/kernel.md)', () => {
       expect(authorize(airArchitect, 'artifact.metadata', finAir())).toBe(true)
       expect(authorize(airArchitect, 'artifact.export', finAir())).toBe(true)
       expect(authorize(subject([as('architect', 'LOG', 'TA')]), 'artifact.export', finAir())).toBe(false)
+    })
+  })
+
+  describe('반출: 읽을 수 있으면 반출 (2026-12-07 결정, 모든 영역 공통)', () => {
+    const principle = (overrides: Partial<ArtifactResource> = {}) =>
+      approved({ type: 'PRN', architectArea: null, ...overrides })
+
+    it('다른 부문 아키텍트도 읽을 수 있는 원칙은 반출한다', () => {
+      const finArchitect = subject([as('architect', 'FIN', 'TA')])
+      expect(authorize(finArchitect, 'artifact.export', principle({ divisionCodes: ['COMMON'] }))).toBe(true)
+      expect(
+        authorize(
+          finArchitect,
+          'artifact.export',
+          principle({ participantIds: ['me'], divisionCodes: ['AIR'] }),
+        ),
+      ).toBe(true)
+    })
+
+    it('아키텍트·관리자가 아니면 읽을 수 있어도 반출하지 못한다', () => {
+      const delivery = subject([as('delivery', 'FIN')])
+      expect(authorize(delivery, 'artifact.read', principle())).toBe(true)
+      expect(authorize(delivery, 'artifact.export', principle())).toBe(false)
+      expect(canExport(delivery)).toBe(false)
+    })
+
+    it('읽을 수 없는 것은 아키텍트도 반출하지 못한다', () => {
+      const finArchitect = subject([as('architect', 'FIN', 'TA')])
+      expect(authorize(finArchitect, 'artifact.read', principle({ divisionCodes: ['AIR'] }))).toBe(false)
+      expect(authorize(finArchitect, 'artifact.export', principle({ divisionCodes: ['AIR'] }))).toBe(false)
+    })
+
+    it('역할 조건은 관리자 또는 어느 부문이든 아키텍트, 비활성은 불가', () => {
+      expect(canExport(subject([as('admin')]))).toBe(true)
+      expect(canExport(subject([as('architect', 'LOG', 'AA')]))).toBe(true)
+      expect(canExport(subject([as('architect', 'LOG', 'AA')], { active: false }))).toBe(false)
+      expect(canExport(subject([as('auditor')]))).toBe(false)
     })
   })
 

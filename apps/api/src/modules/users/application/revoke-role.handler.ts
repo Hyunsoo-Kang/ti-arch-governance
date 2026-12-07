@@ -8,12 +8,6 @@ import { ensureAdminRemains } from '../domain/last-admin.js'
 import { describeGrant } from '../domain/role-assignment.js'
 import { USER_ADMIN_REPOSITORY, type UserAdminRepository } from './user-admin.repository.js'
 
-declare module '../../../shared/events/in-process-dispatcher.js' {
-  interface DomainEventMap {
-    'user.role_revoked': { userId: string }
-  }
-}
-
 @Injectable()
 export class RevokeRoleHandler {
   constructor(
@@ -23,6 +17,7 @@ export class RevokeRoleHandler {
     @Inject(Database) private readonly db: Database,
   ) {}
 
+  /** 역할 회수도 비활성화처럼 회수·감사만 커밋하고, 검토 요청 정리는 커밋 뒤에 한다(정리 실패가 회수를 되돌리지 않게) */
   async execute(actor: Subject, userId: string, assignmentId: string): Promise<void> {
     requireAdmin(actor, 'users.manage')
     await this.db.transaction(async () => {
@@ -40,7 +35,9 @@ export class RevokeRoleHandler {
         before: { roles: active.map(describeGrant) },
         after: { roles: active.filter((a) => a.id !== assignmentId).map(describeGrant) },
       })
-      await this.events.emit('user.role_revoked', { userId })
+      await this.db.afterCommit(() =>
+        this.events.emit('user.access_reduced', { userId, cause: 'role_revoked' }),
+      )
     })
   }
 }

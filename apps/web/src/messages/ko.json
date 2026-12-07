@@ -654,6 +654,7 @@
     "kinds": {
       "needs_review": "재검토 필요",
       "role_request": "역할 부여 요청",
+      "reviewer_cleanup_failed": "검토자 정리 실패",
       "principle_review": "원칙 검토 요청",
       "principle_deprecation_review": "원칙 폐기 검토",
       "principle_rejected": "원칙 반려됨",

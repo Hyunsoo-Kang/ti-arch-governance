@@ -36,7 +36,7 @@
 | 조회(승인 전) | 001 FR-015a 대상이거나, 부문 중 하나의 아키텍트 |
 | 작성 | 부문 중 하나에서 그 유형의 작성 역할 |
 | 검토 | 부문 중 하나에서 같은 `architectArea`의 아키텍트 |
-| 반출 | `admin`, 또는 부문 중 하나의 아키텍트 |
+| 반출 | `admin` 또는 아키텍트(부문 무관)가 조회할 수 있으면 반출(2026-12-07 결정, 035 — 다른 영역과 같은 규칙) |
 
 `readScope`의 SQL 조건은 `divisions.some(code ∈ approvedIn)` 형태로 바뀐다. 기존 통합 테스트(isolation, search,
 division-transfer)는 한 부문 산출물로 그대로 통과해야 한다.
@@ -46,4 +46,4 @@ division-transfer)는 한 부문 산출물로 그대로 통과해야 한다.
 | 이벤트 | 변경 |
 | --- | --- |
 | `artifact.deprecated` | 페이로드에 `replacementCode?` 추가. 기본 처리에 하위 재검토 표시 추가 |
-| `user.role_revoked` / `user.deactivated` | 원칙 모듈이 구독(검토자 자격 상실). 없으면 users 모듈에 추가 |
+| `user.role_revoked` / `user.deactivated` | 원칙 모듈이 구독(검토자 자격 상실). 없으면 users 모듈에 추가. 035(2026-12-07)부터 검토자 정리는 커밋 뒤 `user.access_reduced`로 옮김(`user.deactivated`는 세션 폐기만, `user.role_revoked`는 없앰) |
