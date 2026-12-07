@@ -16,7 +16,8 @@ import { CitationVerifier } from '../citation-verifier.js'
 import { type CurrentState, CurrentStateReader } from '../current-state.js'
 import { ClaimSupportJudge } from '../claim-support.js'
 import { LayoutRunner } from '../layout-runner.js'
-import { ADVISOR_MODEL, type AdvisorModel, ModelFailure, modelChoices } from '../ports.js'
+import { ADVISOR_MODEL, type AdvisorModel, modelChoices } from '../ports.js'
+import { readSubmission } from './read-submission.js'
 import { ADVICE_INSTRUCTIONS, PRESALES_INSTRUCTIONS } from '../prompts.js'
 import { AGENT_LIMITS } from '../run-limits.js'
 import { TechnologyReview } from '../technology-review.js'
@@ -80,12 +81,15 @@ export class ResearchStep {
       timeoutMs: AGENT_LIMITS.timeoutMs,
       ...modelChoices(settings, this.model),
     })
-    const parsed = adviceSubmission.safeParse(result.submitted)
-    if (!parsed.success)
-      throw new ModelFailure('invalid_output', '권고 형식이 맞지 않음', result.fallbackUsed)
+    const submitted = readSubmission(adviceSubmission, result.submitted, {
+      logger: this.logger,
+      requestId: request.id,
+      what: '권고',
+      fallbackUsed: result.fallbackUsed,
+    })
     const meta = runMeta(result)
     if (!(await this.store.move(request.id, 'verifying', meta))) return
-    const advice = skeletonOf(parsed.data)
+    const advice = skeletonOf(submitted)
     const seen = await this.store.seen(request.id)
     addCurrentState(advice, current, seen)
     keepKnownAssumptions(advice, presales)
