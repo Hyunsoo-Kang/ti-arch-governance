@@ -15,8 +15,6 @@ export type SelfAnswer = NonNullable<Schemas['SelfCheckViewDto']['answer']>
 export type JudgmentValue = NonNullable<Schemas['JudgmentViewDto']['value']>
 export type LinkItem = Schemas['CmpLinkDto']
 
-/** 미준수·예외 승인·해당 없음 판정 의견 최소 길이 */
-
 /** 증빙 주소 모양은 @tig/rules 한 곳(서버 검증과 같음) */
 export const isUrl = (url: string) => isEvidenceUrl(url.trim())
 

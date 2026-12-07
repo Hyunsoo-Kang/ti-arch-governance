@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  # 세 작업을 나란히 돈다(전에는 한 작업에 이어 붙여 약 9분). 셋 다 초록이어야 ci 성공
+  # 세 작업을 나란히 돈다. 셋 다 초록이어야 ci 성공
   rules:
     name: 형식·규칙·타입·단위
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository

@@ -118,7 +118,6 @@ export function buildTree(components: ReadonlyMap<string, SurfaceComponent>): Su
   return visit('root', 0)
 }
 
-/** 판 문자열의 큰 번호 */
 function major(version: string): string {
   return version.split('.')[0] ?? ''
 }
