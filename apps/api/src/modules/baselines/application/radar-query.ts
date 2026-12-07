@@ -12,13 +12,19 @@ import { kstToday } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactReader, formatCitation, userRef, type UserRefView } from '../../artifacts/index.js'
 import { type RelationView, TechnologyService } from '../../taxonomy/index.js'
+import { intelKey, TechIntelReader, type TechIntelView } from '../../tech-intel/index.js'
 import { LEVELS, type Level, parseBody, scopeDivisions } from '../domain/baseline-body.js'
 import { buildRadar, type RadarEntry, type RadarSource } from '../domain/radar.js'
 import { CategoryCatalog, type CategoryRef, type SpecView, specViews } from './category-catalog.js'
 
-export interface RadarEntryView extends Omit<RadarEntry, 'technologyId' | 'categoryId' | 'specs'> {
+export interface RadarEntryView extends Omit<
+  RadarEntry,
+  'technologyId' | 'categoryId' | 'specs' | 'minVersion'
+> {
   technology: { id: string; name: string; aliases: string[]; relations: RelationView[] }
   specs: SpecView[]
+  /** 043 공식 동향(최신 릴리스·최소 버전의 지원 종료·취약점). 출처를 모르는 기술은 null */
+  intel: TechIntelView | null
 }
 
 export interface RadarView {
@@ -43,6 +49,7 @@ export class RadarQuery {
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
     @Inject(CategoryCatalog) private readonly catalog: CategoryCatalog,
+    @Inject(TechIntelReader) private readonly intel: TechIntelReader,
   ) {}
 
   async radar(actor: Subject, filter: RadarFilter): Promise<RadarView> {
@@ -53,12 +60,13 @@ export class RadarQuery {
       sources.map((s) => s.source),
       { division: filter.division ?? null, resolve: (id) => techs.get(id)?.id ?? id, today: kstToday() },
     )
-    const [catalog, relations] = await Promise.all([
+    const [catalog, relations, intel] = await Promise.all([
       this.catalog.load(),
       this.technologies.relationsOf([...new Set(entries.map((e) => e.technologyId))]),
+      this.intel.summaries(entries),
     ])
     const rows = new Map<string, { category: CategoryRef; cells: Record<Level, RadarEntryView[]> }>()
-    for (const { technologyId, categoryId, specs, ...entry } of entries) {
+    for (const { technologyId, categoryId, specs, minVersion, ...entry } of entries) {
       const tech = techs.get(technologyId)
       const category = catalog.resolve(categoryId, tech?.defaultCategoryId)
       const row = rows.get(category.id) ?? {
@@ -71,6 +79,7 @@ export class RadarQuery {
       row.cells[entry.level].push({
         ...entry,
         specs: specViews(specs),
+        intel: intel.get(intelKey(technologyId, minVersion)) ?? null,
         technology: {
           id: technologyId,
           name: tech?.name ?? '',

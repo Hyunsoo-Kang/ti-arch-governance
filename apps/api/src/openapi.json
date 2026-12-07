@@ -3357,6 +3357,127 @@
         ]
       }
     },
+    "/api/v1/tech-intel/run": {
+      "post": {
+        "operationId": "TechIntel_run",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "기술 동향을 지금 확인(관리자). 새 소식은 웹훅으로 알린다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechIntelRunDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tech-intel"
+        ]
+      }
+    },
+    "/api/v1/technologies/{id}/intel-source": {
+      "put": {
+        "operationId": "TechIntel_setSource",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TechIntelSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "기술의 동향 출처를 정한다(관리자). 둘 다 null이면 자동 연결로 돌아간다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechIntelSourceViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tech-intel"
+        ]
+      }
+    },
     "/api/v1/principles/catalog": {
       "get": {
         "operationId": "Catalog_read",
@@ -19198,6 +19319,84 @@
           "href"
         ]
       },
+      "TechIntelRunDto": {
+        "type": "object",
+        "properties": {
+          "technologies": {
+            "type": "number",
+            "description": "확인한 기술 수"
+          },
+          "linked": {
+            "type": "number",
+            "description": "이번에 자동으로 출처를 이은 기술 수"
+          },
+          "failed": {
+            "type": "number",
+            "description": "확인에 실패한 기술 수"
+          },
+          "findings": {
+            "type": "number",
+            "description": "찾은 소식 수(이미 알린 것 포함)"
+          },
+          "notified": {
+            "type": "number",
+            "description": "웹훅으로 새로 알린 수"
+          }
+        },
+        "required": [
+          "technologies",
+          "linked",
+          "failed",
+          "findings",
+          "notified"
+        ]
+      },
+      "TechIntelSourceDto": {
+        "type": "object",
+        "properties": {
+          "eolProduct": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "spring-boot",
+            "description": "null이면 연결 끊음"
+          },
+          "osvPackage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "pkg:maven/org.springframework/spring-webmvc",
+            "description": "버전 없는 purl. null이면 연결 끊음"
+          }
+        }
+      },
+      "TechIntelSourceViewDto": {
+        "type": "object",
+        "properties": {
+          "eolProduct": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "osvPackage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pinned": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "eolProduct",
+          "osvPackage",
+          "pinned"
+        ]
+      },
       "PrincipleScopeViewDto": {
         "type": "object",
         "properties": {
@@ -20546,6 +20745,209 @@
           "citation"
         ]
       },
+      "EolState": {
+        "type": "string",
+        "enum": [
+          "eol",
+          "soon",
+          "supported",
+          "unknown"
+        ]
+      },
+      "TechIntelCycleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "3.2"
+          },
+          "eolFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EolState"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "eolFrom",
+          "state"
+        ]
+      },
+      "TechVulnerabilityCountsDto": {
+        "type": "object",
+        "properties": {
+          "CRITICAL": {
+            "type": "number"
+          },
+          "HIGH": {
+            "type": "number"
+          },
+          "MODERATE": {
+            "type": "number"
+          },
+          "LOW": {
+            "type": "number"
+          },
+          "UNKNOWN": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "CRITICAL",
+          "HIGH",
+          "MODERATE",
+          "LOW",
+          "UNKNOWN"
+        ]
+      },
+      "TechVulnerabilityDto": {
+        "type": "object",
+        "properties": {
+          "osvId": {
+            "type": "string"
+          },
+          "cve": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "severity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "CRITICAL",
+              "HIGH",
+              "MODERATE",
+              "LOW",
+              null
+            ]
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "osvId",
+          "cve",
+          "severity",
+          "summary"
+        ]
+      },
+      "TechVulnerabilitiesDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "bySeverity": {
+            "$ref": "#/components/schemas/TechVulnerabilityCountsDto"
+          },
+          "top": {
+            "description": "심각한 순 5건",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TechVulnerabilityDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "bySeverity",
+          "top"
+        ]
+      },
+      "TechIntelDto": {
+        "type": "object",
+        "properties": {
+          "eolProduct": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "endoflife.date 제품 이름"
+          },
+          "osvPackage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "OSV 조회 purl"
+          },
+          "pinned": {
+            "type": "boolean",
+            "description": "출처를 관리자가 정했음(자동 연결이 덮어쓰지 않음)"
+          },
+          "latestVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latestReleasedOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "checkedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "마지막 확인 실패 이유"
+          },
+          "cycle": {
+            "description": "최소 버전이 속한 주기",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TechIntelCycleDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vulnerabilities": {
+            "description": "최소 버전의 알려진 취약점",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TechVulnerabilitiesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "eolProduct",
+          "osvPackage",
+          "pinned",
+          "latestVersion",
+          "latestReleasedOn",
+          "checkedAt",
+          "error",
+          "cycle",
+          "vulnerabilities"
+        ]
+      },
       "RadarEntryDto": {
         "type": "object",
         "properties": {
@@ -20601,6 +21003,17 @@
             "items": {
               "type": "string"
             }
+          },
+          "intel": {
+            "description": "043 공식 동향. 출처를 모르는 기술은 null",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TechIntelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -20613,7 +21026,8 @@
           "source",
           "overrides",
           "conflict",
-          "conflictWith"
+          "conflictWith",
+          "intel"
         ]
       },
       "RadarCellsDto": {

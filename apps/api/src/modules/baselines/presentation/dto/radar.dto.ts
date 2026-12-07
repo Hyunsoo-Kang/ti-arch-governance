@@ -1,3 +1,4 @@
+import { TechIntelDto } from '../../../tech-intel/index.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsIn, IsOptional } from 'class-validator'
 import { ARCHITECT_AREAS } from '../../../../shared/authz/index.js'
@@ -43,6 +44,12 @@ export class RadarEntryDto {
   overrides: RadarOverrideDto | null
   @ApiProperty({ description: '상속 관계 없는 기준선끼리 다른 수준' }) conflict: boolean
   @ApiProperty({ type: [String] }) conflictWith: string[]
+  @ApiProperty({
+    type: TechIntelDto,
+    nullable: true,
+    description: '043 공식 동향. 출처를 모르는 기술은 null',
+  })
+  intel: TechIntelDto | null
 }
 
 export class RadarCellsDto {

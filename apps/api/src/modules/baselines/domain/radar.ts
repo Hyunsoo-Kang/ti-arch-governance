@@ -18,6 +18,8 @@ export interface RadarEntry {
   categoryId: string
   level: Level
   versionLabel: string
+  /** 허용 최소 버전(043 동향 요약을 잇는 데 쓴다) */
+  minVersion: string | null
   sunsetOn: string | null
   sunsetPassed: boolean
   specs: BaselineItem['specs']
@@ -82,6 +84,7 @@ export function buildRadar(
         categoryId: item.categoryId,
         level: item.level,
         versionLabel: rangeLabel({ min: item.minVersion, max: item.maxVersion }),
+        minVersion: item.minVersion,
         sunsetOn: item.sunsetOn,
         sunsetPassed: item.level === 'sunset' && item.sunsetOn !== null && item.sunsetOn < today,
         specs: item.specs,

@@ -639,6 +639,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tech-intel/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TechIntel_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/technologies/{id}/intel-source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["TechIntel_setSource"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/principles/catalog": {
         parameters: {
             query?: never;
@@ -3621,6 +3653,35 @@ export interface components {
             /** @example /artifacts/PRN-AA-0007 */
             href: string;
         };
+        TechIntelRunDto: {
+            /** @description 확인한 기술 수 */
+            technologies: number;
+            /** @description 이번에 자동으로 출처를 이은 기술 수 */
+            linked: number;
+            /** @description 확인에 실패한 기술 수 */
+            failed: number;
+            /** @description 찾은 소식 수(이미 알린 것 포함) */
+            findings: number;
+            /** @description 웹훅으로 새로 알린 수 */
+            notified: number;
+        };
+        TechIntelSourceDto: {
+            /**
+             * @description null이면 연결 끊음
+             * @example spring-boot
+             */
+            eolProduct?: string | null;
+            /**
+             * @description 버전 없는 purl. null이면 연결 끊음
+             * @example pkg:maven/org.springframework/spring-webmvc
+             */
+            osvPackage?: string | null;
+        };
+        TechIntelSourceViewDto: {
+            eolProduct: string | null;
+            osvPackage: string | null;
+            pinned: boolean;
+        };
         PrincipleScopeViewDto: {
             /** @enum {string} */
             kind: "common" | "divisions";
@@ -3957,6 +4018,54 @@ export interface components {
             level: components["schemas"]["BaselineLevel"];
             citation: string;
         };
+        /** @enum {string} */
+        EolState: "eol" | "soon" | "supported" | "unknown";
+        TechIntelCycleDto: {
+            /** @example 3.2 */
+            name: string;
+            /** Format: date */
+            eolFrom: string | null;
+            state: components["schemas"]["EolState"];
+        };
+        TechVulnerabilityCountsDto: {
+            CRITICAL: number;
+            HIGH: number;
+            MODERATE: number;
+            LOW: number;
+            UNKNOWN: number;
+        };
+        TechVulnerabilityDto: {
+            osvId: string;
+            cve: string | null;
+            /** @enum {string|null} */
+            severity: "CRITICAL" | "HIGH" | "MODERATE" | "LOW" | null;
+            summary: string;
+        };
+        TechVulnerabilitiesDto: {
+            total: number;
+            bySeverity: components["schemas"]["TechVulnerabilityCountsDto"];
+            /** @description 심각한 순 5건 */
+            top: components["schemas"]["TechVulnerabilityDto"][];
+        };
+        TechIntelDto: {
+            /** @description endoflife.date 제품 이름 */
+            eolProduct: string | null;
+            /** @description OSV 조회 purl */
+            osvPackage: string | null;
+            /** @description 출처를 관리자가 정했음(자동 연결이 덮어쓰지 않음) */
+            pinned: boolean;
+            latestVersion: string | null;
+            /** Format: date */
+            latestReleasedOn: string | null;
+            /** Format: date-time */
+            checkedAt: string | null;
+            /** @description 마지막 확인 실패 이유 */
+            error: string | null;
+            /** @description 최소 버전이 속한 주기 */
+            cycle: components["schemas"]["TechIntelCycleDto"] | null;
+            /** @description 최소 버전의 알려진 취약점 */
+            vulnerabilities: components["schemas"]["TechVulnerabilitiesDto"];
+        };
         RadarEntryDto: {
             technology: components["schemas"]["TechnologyBriefDto"];
             level: components["schemas"]["BaselineLevel"];
@@ -3971,6 +4080,8 @@ export interface components {
             /** @description 상속 관계 없는 기준선끼리 다른 수준 */
             conflict: boolean;
             conflictWith: string[];
+            /** @description 043 공식 동향. 출처를 모르는 기술은 null */
+            intel: components["schemas"]["TechIntelDto"] | null;
         };
         RadarCellsDto: {
             standard: components["schemas"]["RadarEntryDto"][];
@@ -9681,6 +9792,106 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TechIntel_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 기술 동향을 지금 확인(관리자). 새 소식은 웹훅으로 알린다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechIntelRunDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    TechIntel_setSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TechIntelSourceDto"];
+            };
+        };
+        responses: {
+            /** @description 기술의 동향 출처를 정한다(관리자). 둘 다 null이면 자동 연결로 돌아간다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechIntelSourceViewDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

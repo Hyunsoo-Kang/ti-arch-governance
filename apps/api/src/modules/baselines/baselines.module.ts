@@ -18,6 +18,7 @@ import {
   ReviewsModule,
 } from '../reviews/index.js'
 import { TaxonomyModule } from '../taxonomy/index.js'
+import { TechIntelModule } from '../tech-intel/index.js'
 import { UsersModule } from '../users/index.js'
 import { BASELINE_REPOSITORY } from './application/baseline.repository.js'
 import { BaselineConformance } from './application/baseline-conformance.js'
@@ -39,7 +40,7 @@ import { RadarController } from './presentation/radar.controller.js'
 import { stripMarkdown } from '../../shared/text/markdown.js'
 
 @Module({
-  imports: [ArtifactsModule, UsersModule, InboxModule, ReviewsModule, TaxonomyModule],
+  imports: [ArtifactsModule, UsersModule, InboxModule, ReviewsModule, TaxonomyModule, TechIntelModule],
   controllers: [RadarController, CronController, BaselinesController],
   providers: [
     BaselineCandidates,

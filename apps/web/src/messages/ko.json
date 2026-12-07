@@ -1803,6 +1803,39 @@
       "implements": "구현",
       "succeeds": "대신하는 기술",
       "succeededBy": "후속 기술"
+    },
+    "intel": {
+      "title": "공식 동향",
+      "eol": "지원 종료",
+      "eolSoon": "종료 임박",
+      "vulnCount": "취약점 {n}",
+      "latest": "최신 릴리스",
+      "minCycle": "{version} 지원",
+      "state": {
+        "eol": "{cycle} 주기 지원 종료 · {date}",
+        "soon": "{cycle} 주기 곧 종료 · {date}",
+        "supported": "{cycle} 주기 지원 중 {date}",
+        "unknown": "{cycle} 주기 · 지원 정보 없음"
+      },
+      "noCycle": "최소 버전이 없거나 주기를 모름",
+      "vulnTitle": "최소 버전의 알려진 취약점 {n}건",
+      "vulnUnlinked": "취약점 조회 패키지가 연결되지 않았어요",
+      "unlinked": "공식 출처가 아직 연결되지 않았어요",
+      "checkedAt": "{at} 확인",
+      "pinned": "관리자 지정",
+      "failed": "마지막 확인 실패: {error}",
+      "editSource": "출처 고치기",
+      "eolProduct": "endoflife.date 제품 이름",
+      "osvPackage": "OSV 패키지(purl)",
+      "sourceHint": "둘 다 비우면 이름으로 자동 연결합니다. 다음 확인 때 반영돼요.",
+      "cancel": "취소",
+      "save": "저장",
+      "run": "동향 지금 확인",
+      "running": "확인하는 중…",
+      "ran": "기술 {n}개 확인 · 새 알림 {notified}건",
+      "eolPlaceholder": "spring-boot",
+      "osvPlaceholder": "pkg:maven/org.springframework/spring-webmvc",
+      "eolLink": "endoflife.date/{product}"
     }
   },
   "categoryPicker": {

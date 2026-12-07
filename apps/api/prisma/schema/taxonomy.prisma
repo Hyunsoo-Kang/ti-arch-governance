@@ -73,6 +73,12 @@ model Technology {
   defaultCategoryId String   @map("default_category_id") @db.Uuid
   active            Boolean  @default(true)
   mergedIntoId      String?  @map("merged_into_id") @db.Uuid
+  /// 043 endoflife.date 제품 이름(slug). null이면 아직 못 찾음
+  eolProduct        String?  @map("eol_product") @db.VarChar(80)
+  /// 043 OSV 조회용 패키지 purl(버전 없이, 예 pkg:maven/org.springframework/spring-webmvc)
+  osvPackage        String?  @map("osv_package") @db.VarChar(200)
+  /// 043 출처 연결을 사람이 정했으면 true — 자동 연결이 덮어쓰지 않는다
+  intelPinned       Boolean  @default(false) @map("intel_pinned")
   createdBy         String   @map("created_by") @db.Uuid
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
@@ -84,6 +90,8 @@ model Technology {
   relationsFrom   TechnologyRelation[] @relation("technology_relation_from")
   relationsTo     TechnologyRelation[] @relation("technology_relation_to")
   adrTechnologies AdrTechnology[]
+  intel           TechnologyIntel?
+  vulnerabilities TechnologyVulnerability[]
 
   @@index([normalizedAliases], type: Gin, map: "technology_normalized_aliases_idx")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "technology_name_trgm")
