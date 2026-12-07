@@ -1,6 +1,6 @@
 'use client'
 
-import { queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
@@ -44,6 +44,16 @@ export const sharedQueries = {
       queryKey: [...sharedKeys.systems(), term],
       queryFn: () =>
         unwrap(api.GET('/api/v1/systems', { params: { query: { q: term, limit: SEARCH_LIMIT } } })),
+    }),
+  /** 검색어 없이 펼친 전체 시스템 목록(이름 순, 쪽 단위로 이어 받기) */
+  systemBrowse: () =>
+    infiniteQueryOptions({
+      queryKey: [...sharedKeys.systems(), 'browse'],
+      initialPageParam: 1,
+      queryFn: ({ pageParam }) =>
+        unwrap(api.GET('/api/v1/systems', { params: { query: { page: pageParam, limit: OPTIONS_LIMIT } } })),
+      getNextPageParam: (last) => (last.page * last.limit < last.total ? last.page + 1 : undefined),
+      staleTime: OPTIONS_STALE_MS,
     }),
   activeProjects: () =>
     queryOptions({
