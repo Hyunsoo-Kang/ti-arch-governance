@@ -401,7 +401,11 @@ export class ProjectService {
       where: { divisionId, code: { startsWith: autoCodePrefix(divisionCode, year) } },
       select: { code: true },
     })
-    return nextProjectCode(divisionCode, year, rows.map((r) => r.code))
+    return nextProjectCode(
+      divisionCode,
+      year,
+      rows.map((r) => r.code),
+    )
   }
 
   private async requireUniqueCode(divisionId: string, code: string): Promise<void> {

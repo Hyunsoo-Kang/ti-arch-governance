@@ -60,7 +60,9 @@ describe('다음 프로젝트 코드', () => {
     expect(nextProjectCode('FIN', '2026', [])).toBe('FIN-2026-001')
   })
   it('같은 부문·연도의 가장 큰 번호 다음', () => {
-    expect(nextProjectCode('FIN', '2026', ['FIN-2026-001', 'FIN-2026-007', 'FIN-2026-003'])).toBe('FIN-2026-008')
+    expect(nextProjectCode('FIN', '2026', ['FIN-2026-001', 'FIN-2026-007', 'FIN-2026-003'])).toBe(
+      'FIN-2026-008',
+    )
   })
   it('다른 연도·손으로 붙인 코드는 세지 않는다', () => {
     expect(nextProjectCode('FIN', '2026', ['FIN-2025-040', 'FIN-2026-X1', 'PAY-GW'])).toBe('FIN-2026-001')

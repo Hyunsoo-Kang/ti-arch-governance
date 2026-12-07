@@ -67,7 +67,8 @@ export class ProjectController {
   @Get('next-code')
   @ApiOkResponse({
     type: NextProjectCodeDto,
-    description: '새 프로젝트에 붙일 다음 코드(부문-연도-일련번호) — 그 부문 프로젝트를 관리할 수 있는 사람만',
+    description:
+      '새 프로젝트에 붙일 다음 코드(부문-연도-일련번호) — 그 부문 프로젝트를 관리할 수 있는 사람만',
   })
   @ApiProblems(400, 401, 403)
   async nextCode(
