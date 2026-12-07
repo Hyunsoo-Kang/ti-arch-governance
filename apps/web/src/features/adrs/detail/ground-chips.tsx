@@ -5,11 +5,10 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
 import { SectionHead, stagger } from '@/shared/ui/record'
-import { LEVEL_TONE } from '@/shared/lib/level-tone'
+import { LevelText } from '@/shared/ui/level-badge'
 
 export function GroundChips({ grounds }: { grounds: Schemas['AdrGroundDto'][] }) {
   const t = useTranslations('adrs.detail')
-  const tl = useTranslations('baselines.levels')
   return (
     <section aria-labelledby="grounds-title" className="m-fade-up flex flex-col gap-3" style={stagger(6)}>
       <SectionHead
@@ -42,11 +41,7 @@ export function GroundChips({ grounds }: { grounds: Schemas['AdrGroundDto'][] })
                   {g.citation}
                 </span>
                 <span className="min-w-0 truncate font-medium">{g.technology ?? g.name}</span>
-                {g.level ? (
-                  <span className={cn('text-xs font-bold', LEVEL_TONE[g.level])}>
-                    {g.level in LEVEL_TONE ? tl(g.level) : g.level}
-                  </span>
-                ) : null}
+                {g.level ? <LevelText level={g.level} className="text-xs" /> : null}
                 {g.state !== 'current' ? (
                   <span className="text-xs font-medium text-st-needs">{t(`refState.${g.state}`)}</span>
                 ) : null}

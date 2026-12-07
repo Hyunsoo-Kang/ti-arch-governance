@@ -12,8 +12,8 @@ import { AdminHeading } from '../admin/admin-heading'
 import { kstToday } from '@/shared/lib/datetime'
 import { paramReader } from '@/shared/lib/search-params'
 import { routes } from '@/shared/lib/routes'
+import { isUuid } from '@/shared/lib/uuid'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 export default async function ComplianceDashboardPage({
@@ -30,7 +30,7 @@ export default async function ComplianceDashboardPage({
   ])
   const one = paramReader(query)
   const rawCampaign = one('campaignId')
-  const campaignId = rawCampaign === 'adhoc' || (rawCampaign && UUID.test(rawCampaign)) ? rawCampaign : 'all'
+  const campaignId = rawCampaign === 'adhoc' || isUuid(rawCampaign) ? rawCampaign : 'all'
   const from = campaignId === 'adhoc' && DAY.test(one('from') ?? '') ? (one('from') ?? '') : ''
   const to = campaignId === 'adhoc' && DAY.test(one('to') ?? '') ? (one('to') ?? '') : ''
   const division = (divisions ?? []).some((d) => d.code === one('division'))

@@ -44,6 +44,7 @@ export function AssessmentList({
   systemName: string | null
 }) {
   const t = useTranslations('compliance.views.list')
+  const tTime = useTranslations('common.time')
   const te = useTranslations('emptyState')
   const tg = useTranslations('compliance.views.grade')
   const ts = useTranslations('compliance.views.stage')
@@ -320,7 +321,7 @@ export function AssessmentList({
                   )}
                 </td>
                 <td className="hidden px-4 py-3 text-right text-xs text-muted tabular-nums lg:table-cell">
-                  {formatRelative(item.updatedAt)}
+                  {formatRelative(item.updatedAt, tTime)}
                 </td>
               </tr>
             ))}

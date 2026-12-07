@@ -22,8 +22,9 @@ const KIND = {
 
 export async function DecisionFeed({ scope }: { scope: DashboardScope }) {
   const { now } = scope
-  const [t, log] = await Promise.all([
+  const [t, tTime, log] = await Promise.all([
     getTranslations('home.dashboard.decisions'),
+    getTranslations('common.time'),
     loadDecisionLog(scope.division),
   ])
   if (!log) return <WidgetError message={t('error')} />
@@ -78,7 +79,9 @@ export async function DecisionFeed({ scope }: { scope: DashboardScope }) {
                   <span className="flex items-center gap-2 text-[11px]">
                     <span className={cn('font-black', tone)}>{t(`kinds.${e.kind}`)}</span>
                     <span className="font-mono font-bold text-muted">{e.code}</span>
-                    <span className="ml-auto shrink-0 text-muted">{formatRelative(e.at, nowDate)}</span>
+                    <span className="ml-auto shrink-0 text-muted">
+                      {formatRelative(e.at, tTime, nowDate)}
+                    </span>
                   </span>
                   <span className="mt-0.5 block truncate text-sm font-bold group-hover:text-link">
                     {e.title}

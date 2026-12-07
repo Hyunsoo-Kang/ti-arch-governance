@@ -15,6 +15,15 @@
     "deprecated": "폐기",
     "needs_review": "재검토 필요"
   },
+  "common": {
+    "loading": "불러오는 중",
+    "time": {
+      "justNow": "방금",
+      "minutesAgo": "{n}분 전",
+      "hoursAgo": "{n}시간 전",
+      "daysAgo": "{n}일 전"
+    }
+  },
   "problem": {
     "validation": "입력값을 확인해 주세요",
     "invalid-code": "인증 코드가 일치하지 않습니다. 다시 확인해 주세요",
@@ -892,11 +901,8 @@
       "eyebrow": "PRINCIPLES",
       "catalog": "카탈로그",
       "search": "이름·ID·본문 검색",
-      "searchSubmit": "검색",
       "area": "아키텍처 영역",
-      "allAreas": "전체 영역",
       "status": "상태",
-      "allStatuses": "전체 상태",
       "division": "사업부문",
       "allDivisions": "전체 부문",
       "includeDeprecated": "폐기 포함",
@@ -1004,8 +1010,7 @@
       "field": {
         "statement": {
           "label": "원칙 서술",
-          "hint": "무엇을 해야 하는지 한두 문장으로 씁니다",
-          "label_principle_2": "원칙"
+          "hint": "무엇을 해야 하는지 한두 문장으로 씁니다"
         },
         "rationale": {
           "label": "근거",
@@ -1877,7 +1882,6 @@
       "noSource": "점검 출처 없음",
       "latest": "최신 {version}",
       "vulnShow": "취약점 {n}건 보기",
-      "loadFailed": "서버 구성을 불러오지 못했습니다",
       "role": {
         "web": "WEB",
         "was": "WAS",
@@ -1896,7 +1900,6 @@
         "title": "{name} 서버 구성",
         "lead": "서버 묶음마다 역할·대수·스펙과 그 위에 깔린 OS·WAS·웹 서버·프레임워크·DB의 정확한 버전을 넣습니다.",
         "back": "돌아가기",
-        "servers": "서버",
         "addServer": "서버 추가",
         "removeServer": "{name} 서버 빼기",
         "serverName": "서버 이름",
@@ -4919,6 +4922,7 @@
       ],
       "ai": "AI",
       "failed": "답을 만들지 못했습니다",
+      "streamLost": "연결이 끊겨 답을 받지 못했습니다. 다시 물어 주세요.",
       "retry": "다시 묻기",
       "noConversations": "아직 대화가 없습니다",
       "archive": "보관",

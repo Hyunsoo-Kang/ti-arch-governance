@@ -11,7 +11,7 @@ import { Input, Textarea } from '@/shared/ui/field'
 import { type CategoryOption, CategoryPicker, templateOf } from '@/shared/ui/category-picker'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { TechnologyCombobox } from '@/shared/ui/technology-combobox'
-import { LEVEL_META, LEVELS, LevelBadge } from '../level-badge'
+import { LEVEL_META, LEVELS, LevelBadge } from '@/shared/ui/level-badge'
 import { SpecFields } from '../spec-fields'
 import {
   type DraftItem,

@@ -1,10 +1,12 @@
-import { GRADES, STAGES } from './grade-marks'
+import { ASSESSMENT_STAGES } from '../stages'
+import { GRADES } from './grade-marks'
 import { paramReader, type SearchParams } from '@/shared/lib/search-params'
 import { artifactTypeOf } from '@/shared/lib/artifact-code'
 import { routes } from '@/shared/lib/routes'
+import { isUuid } from '@/shared/lib/uuid'
 
 /** 서버 페이지와 클라이언트 목록이 함께 쓰므로 'use client'가 아닌 파일에 둔다 */
-export const LIST_STAGES = ['all', ...STAGES] as const
+export const LIST_STAGES = ['all', ...ASSESSMENT_STAGES] as const
 export const LIST_GRADES = ['all', ...GRADES] as const
 
 export interface AssessmentFilters {
@@ -48,7 +50,6 @@ const EMPTY_FILTERS: AssessmentFilters = {
 const pick = <T extends readonly string[]>(values: T, raw: unknown, fallback: T[number]): T[number] =>
   typeof raw === 'string' && (values as readonly string[]).includes(raw) ? raw : fallback
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const isGroundCode = (code: string) => ['PRN', 'BSL'].includes(artifactTypeOf(code) ?? '')
 
@@ -60,9 +61,9 @@ export function filtersFrom(query: SearchParams): AssessmentFilters {
   const ground = one('groundCode')
   const itemNo = Number(one('groundItemNo'))
   return {
-    campaignId: campaign === 'adhoc' || (campaign && UUID.test(campaign)) ? campaign : 'all',
+    campaignId: campaign === 'adhoc' || (campaign && isUuid(campaign)) ? campaign : 'all',
     division: one('division') || 'all',
-    systemId: system && UUID.test(system) ? system : null,
+    systemId: system && isUuid(system) ? system : null,
     stage: pick(LIST_STAGES, one('stage'), 'all'),
     grade: pick(LIST_GRADES, one('grade'), 'all'),
     needsReview: one('needsReview') === 'true',

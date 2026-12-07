@@ -14,6 +14,7 @@ type ChatCitationView = Schemas['ChatCitationDto']
 type ChatBlockView = Schemas['ChatBlockDto']
 type ChatAnswerView = Schemas['ChatAnswerDto']
 type TechnologyFactView = Schemas['ChatTechnologyFactDto']
+type Verdict = TechnologyFactView['verdict']
 
 type ChatAnswerStatus = 'completed' | 'stopped' | 'failed' | 'streaming'
 
@@ -21,7 +22,7 @@ export interface ChatAnswerLabels {
   ungrounded: string
   opinion: string
   superseded: (n: number) => string
-  verdict: (verdict: string) => string
+  verdict: (verdict: Verdict) => string
   baselineFacts: string
   successors: (names: string) => string
   removed: (n: number) => string
@@ -32,7 +33,7 @@ export interface ChatAnswerLabels {
 }
 
 // 금지·기한 넘긴 퇴출은 위험, 퇴출·검토는 주의 — 색과 함께 판정 글자도 늘 보인다
-function verdictTone(verdict: string): string {
+function verdictTone(verdict: Verdict): string {
   if (verdict === 'forbidden' || verdict === 'sunset_overdue') return 'bg-danger/10 text-danger'
   if (verdict === 'sunset' || verdict === 'assess') return 'bg-st-waiver/12 text-st-waiver'
   if (verdict === 'standard' || verdict === 'allowed') return 'bg-st-accepted/12 text-st-accepted'
@@ -49,7 +50,7 @@ function TechChip({
   labels,
 }: {
   name: string
-  verdict: string
+  verdict: Verdict
   item?: string | null
   labels: ChatAnswerLabels
 }) {

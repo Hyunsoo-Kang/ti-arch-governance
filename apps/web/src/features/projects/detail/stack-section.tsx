@@ -7,26 +7,18 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
-import { LEVEL_TONE } from '@/shared/lib/level-tone'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
 import { routes } from '@/shared/lib/routes'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { QueryError } from '@/shared/ui/query-error'
 import { SectionHead, stagger } from '@/shared/ui/record'
 import { ServerRoleIcon } from '@/shared/ui/server-role-icon'
+import { LEVEL_META } from '@/shared/ui/level-badge'
 import { IntelBadges, VulnLinks } from '@/shared/ui/tech-intel-badges'
 import { EMPTY_BOX } from './detail-styles'
 
 type Stack = Schemas['SystemStackDto']
 type Component = Schemas['StackComponentDto']
-
-/** 기준선이 막는 버전: 금지, 또는 퇴출 예정 */
-const violates = (c: Component) => c.baseline?.level === 'prohibited' || c.baseline?.level === 'sunset'
-
-const flagged = (c: Component) =>
-  violates(c) ||
-  (c.intel !== null &&
-    (c.intel.cycle?.state === 'eol' || c.intel.cycle?.state === 'soon' || c.intel.vulnerabilities.total > 0))
 
 /** 045 운영 구성: 프로젝트에 연결된 시스템마다 실제 서버와 구성 요소 버전, 그 버전의 지원 종료·취약점 */
 export function StackSection({ project }: { project: Schemas['ProjectDto'] }) {
@@ -50,7 +42,7 @@ export function StackSection({ project }: { project: Schemas['ProjectDto'] }) {
             ? t('meta', {
                 servers,
                 components: components.length,
-                flagged: components.filter(flagged).length,
+                flagged: components.filter((c) => c.flagged).length,
               })
             : undefined
         }
@@ -166,7 +158,7 @@ function ComponentRow({ component: c }: { component: Component }) {
   const vulns = c.intel?.vulnerabilities
   const rule = c.baseline
   return (
-    <li className={cn('rounded-lg px-2 py-1', flagged(c) && 'bg-st-rejected/5')}>
+    <li className={cn('rounded-lg px-2 py-1', c.flagged && 'bg-st-rejected/5')}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <span className="font-bold">{c.technology.name}</span>
         <span className="font-mono">{c.version}</span>
@@ -175,8 +167,8 @@ function ComponentRow({ component: c }: { component: Component }) {
             title={`${rule.baseline} ${rule.citation}${rule.description ? ` — ${rule.description}` : ''}`}
             className={cn(
               'rounded px-1.5 text-[11px] font-bold',
-              LEVEL_TONE[rule.level],
-              violates(c)
+              LEVEL_META[rule.level].tone,
+              c.violation
                 ? rule.level === 'prohibited'
                   ? 'bg-st-rejected/10'
                   : 'bg-st-needs/10'
@@ -193,7 +185,7 @@ function ComponentRow({ component: c }: { component: Component }) {
         {c.intel === null ? <span className="text-[11px] text-muted/70">{t('noSource')}</span> : null}
         {c.note ? <span className="text-[11px] text-muted">· {c.note}</span> : null}
       </div>
-      {rule && violates(c) ? (
+      {rule && c.violation ? (
         <p className="mt-0.5 text-[11px] text-muted">
           <span className="font-mono">
             {t('baselineRule', { citation: rule.citation, range: rule.versionLabel, level: tl(rule.level) })}

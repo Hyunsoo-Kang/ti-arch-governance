@@ -131,7 +131,6 @@ export function TargetPicker({
             <TechnologyCombobox
               value={null}
               categories={categories}
-              disabled={false}
               label={t('pickTechnology')}
               onChange={(pick) => onPick({ kind: 'technology', id: pick.id, name: pick.name })}
             />

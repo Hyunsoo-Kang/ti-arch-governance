@@ -4,9 +4,9 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
+import { LEVEL_META } from '@/shared/ui/level-badge'
 import { SectionHead, stagger } from '@/shared/ui/record'
 import { baselineCodeOf } from '../project-routes'
-import { TECH_LEVEL_META } from '../project-tones'
 import { EMPTY_BOX } from './detail-styles'
 import { EmptyState } from '@/shared/ui/empty-state'
 
@@ -46,13 +46,14 @@ export function TechSection({ technologies, divisionName }: { technologies: Tech
 function TechRow({ tech: x }: { tech: Tech }) {
   const t = useTranslations('projects.detail')
   const tl = useTranslations('baselines.levels')
-  const meta = x.level ? TECH_LEVEL_META[x.level] : undefined
+  const meta = x.level ? LEVEL_META[x.level] : undefined
+  const flagged = x.level === 'prohibited' || x.level === 'sunset'
   const Icon = meta?.icon ?? CircleDot
   return (
     <li
       className={cn(
         'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2 sm:grid-cols-[minmax(0,1.2fr)_8rem_minmax(0,1fr)]',
-        meta?.tint,
+        flagged && meta?.tint,
       )}
     >
       <span className="truncate text-sm font-bold">{x.name}</span>

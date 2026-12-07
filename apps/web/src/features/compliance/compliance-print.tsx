@@ -8,7 +8,8 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { formatKstDate, formatKstDateTime } from '@/shared/lib/datetime'
 import { formatRate } from '@/shared/lib/format-rate'
 import { PRINT_MUTED, PrintSection, PrintSheet, PrintStatus, usePrintLoad } from '@/shared/ui/print-sheet'
-import { GRADES, STAGES } from './dashboard/grade-marks'
+import { GRADES } from './dashboard/grade-marks'
+import { ASSESSMENT_STAGES } from './stages'
 
 type Detail = Schemas['AssessmentDetailDto']
 type Version = Schemas['AssessmentVersionDto']
@@ -285,7 +286,7 @@ export function CampaignSummaryPrint({ id }: { id: string }) {
 
       <PrintSection title={t('print.byStage')}>
         <p>
-          {STAGES.filter((s) => (campaign.progress[s] ?? 0) > 0)
+          {ASSESSMENT_STAGES.filter((s) => (campaign.progress[s] ?? 0) > 0)
             .map((s) => `${t(`stage.${s}`)} ${campaign.progress[s]}`)
             .join(' · ') || t('print.none')}
         </p>

@@ -6,12 +6,10 @@ import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 
 export type SpecField = Schemas['SpecFieldDto']
 
-export interface CategoryOption {
-  id: string
-  label: string
-  parentId: string | null
-  specTemplate: SpecField[]
-}
+export type CategoryOption = Pick<
+  Schemas['TaxonomyTermDetailDto'],
+  'id' | 'label' | 'parentId' | 'specTemplate'
+>
 
 export const subcategoriesOf = (categories: readonly CategoryOption[], parentId: string) =>
   categories.filter((c) => c.parentId === parentId)

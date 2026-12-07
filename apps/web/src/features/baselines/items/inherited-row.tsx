@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Button } from '@/shared/ui/button'
-import { LevelBadge } from '../level-badge'
+import { LevelBadge } from '@/shared/ui/level-badge'
 import type { ItemView } from './draft-item'
 
 /** 상속 항목은 고칠 수 없고 "재정의"로 같은 기술 항목을 미리 채워 더한다 */

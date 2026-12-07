@@ -1,10 +1,11 @@
 import type { Schemas } from '@tig/api-client'
+import { REPLACEMENT_LEVELS, RETIRING_LEVELS } from '@tig/rules'
 import { type CategoryOption, templateOf } from '@/shared/ui/category-picker'
-import type { Level } from '../level-badge'
 import type { CustomSpec } from '../spec-fields'
 
 export type ItemView = Schemas['ItemDto']
 type Relation = Schemas['TechnologyRelationDto']
+type Level = Schemas['BaselineLevel']
 
 /** 동작 기반·제공 대상이 유효 항목에 없을 때 함께 정할 기술 제안 */
 export interface Suggestion {
@@ -80,7 +81,7 @@ export function blankItem(overrides: Partial<DraftItem> = {}): DraftItem {
   }
 }
 
-export const isRetiring = (level: Level) => level === 'sunset' || level === 'prohibited'
+export const isRetiring = (level: Level) => RETIRING_LEVELS.includes(level)
 
 /** 유효 항목(present)에 없는 동작 기반·제공 대상 기술을 제안한다 */
 export function suggestionsFor(item: DraftItem, present: ReadonlySet<string>): Suggestion[] {
@@ -90,8 +91,6 @@ export function suggestionsFor(item: DraftItem, present: ReadonlySet<string>): S
     .filter((r) => !present.has(r.technology.id))
     .map((r) => ({ id: r.technology.id, name: r.technology.name, kind: r.kind, versionNote: r.versionNote }))
 }
-
-const REPLACEMENT_LEVELS: readonly Level[] = ['standard', 'allowed', 'assess']
 
 /** 후속 관계(다른 기술 → 이 기술 succeeds)가 있는 항목을 대체 후보 맨 앞에 둔다 */
 export function replacementCandidates(item: DraftItem, items: DraftItem[]) {

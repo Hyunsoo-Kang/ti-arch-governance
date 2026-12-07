@@ -13,7 +13,7 @@ import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
 import { DateRangePicker } from '@/shared/ui/date-picker/date-picker'
 import { formatDay } from '@/shared/ui/date-picker/day'
-import { Alert, Field, Input, inputShellClass, InputShellInput } from '@/shared/ui/field'
+import { Alert, Field, Input, inputShellClass, InputShellInput, Textarea } from '@/shared/ui/field'
 import { FormPage, FormPreview, FormSection } from '@/shared/ui/form-page'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
@@ -239,19 +239,22 @@ export function ProjectForm({
           }))}
           onChange={(phase) => set({ phase })}
         />
-        <label className="flex flex-col gap-1.5 text-sm font-bold">
-          {t('description')}
-          <textarea
-            rows={4}
-            maxLength={MAX_LENGTH.description}
-            value={draft.description}
-            onChange={(event) => set({ description: event.target.value })}
-            className="w-full resize-y rounded-lg border bg-background px-4 py-3 text-[15px] leading-6 font-normal transition-colors hover:border-muted focus:border-primary focus:ring-3 focus:ring-primary/15 focus:outline-none"
-          />
-          <span className="self-end font-mono text-[11px] font-normal text-muted tabular-nums">
-            {draft.description.length}/{MAX_LENGTH.description}
-          </span>
-        </label>
+        <Field label={t('description')}>
+          {(props) => (
+            <>
+              <Textarea
+                {...props}
+                rows={4}
+                maxLength={MAX_LENGTH.description}
+                value={draft.description}
+                onChange={(event) => set({ description: event.target.value })}
+              />
+              <span className="justify-self-end font-mono text-[11px] text-muted tabular-nums">
+                {draft.description.length}/{MAX_LENGTH.description}
+              </span>
+            </>
+          )}
+        </Field>
       </FormSection>
 
       <FormSection

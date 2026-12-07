@@ -32,6 +32,7 @@ export function AdrList({
   divisions: { code: ScopeCode; name: string }[]
 }) {
   const t = useTranslations('adrs.list')
+  const tTime = useTranslations('common.time')
   const te = useTranslations('emptyState')
   const tst = useTranslations('adrs.status')
   const [filters, setFilters] = useState(initial)
@@ -229,7 +230,7 @@ export function AdrList({
                   </span>
                 </td>
                 <td className="hidden px-4 py-3 text-right text-xs text-muted tabular-nums lg:table-cell">
-                  {formatRelative(item.updatedAt)}
+                  {formatRelative(item.updatedAt, tTime)}
                 </td>
               </tr>
             ))}

@@ -35,12 +35,18 @@ export function formatKstDate(iso: string | Date): string {
   return `${p['year']}-${p['month']}-${p['day']}`
 }
 
-export function formatRelative(iso: string | Date, now: Date = new Date()): string {
+/** `common.time` 번역기. 화면은 useTranslations('common.time')·getTranslations('common.time')을 넘긴다 */
+export type RelativeTimeText = (
+  key: 'justNow' | 'minutesAgo' | 'hoursAgo' | 'daysAgo',
+  values: { n: number },
+) => string
+
+export function formatRelative(iso: string | Date, text: RelativeTimeText, now: Date = new Date()): string {
   const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000)
-  if (minutes < 1) return '방금'
-  if (minutes < 60) return `${minutes}분 전`
-  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}시간 전`
-  if (minutes < 7 * 24 * 60) return `${Math.floor(minutes / (24 * 60))}일 전`
+  if (minutes < 1) return text('justNow', { n: 0 })
+  if (minutes < 60) return text('minutesAgo', { n: minutes })
+  if (minutes < 24 * 60) return text('hoursAgo', { n: Math.floor(minutes / 60) })
+  if (minutes < 7 * 24 * 60) return text('daysAgo', { n: Math.floor(minutes / (24 * 60)) })
   return formatKstDate(iso)
 }
 

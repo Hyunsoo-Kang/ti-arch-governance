@@ -13,6 +13,7 @@ import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-but
 import { type RoleGrant, usersApi } from '../api'
 import { GLOBAL_ROLES, ROLE_META, ROLE_ORDER, type RoleKey } from '../role-meta'
 import { AREAS } from '@/shared/lib/areas'
+import { formatKstDate } from '@/shared/lib/datetime'
 
 import { UserCard } from './user-card'
 
@@ -20,10 +21,6 @@ type Area = NonNullable<RoleGrant['architectArea']>
 type DivisionCode = NonNullable<RoleGrant['divisionCode']>
 
 const SUCCESS_HOLD = 900
-
-function grantedOn(iso: string): string {
-  return new Date(iso).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })
-}
 
 function Step({ index, label, children }: { index: number; label: string; children: ReactNode }) {
   return (
@@ -197,7 +194,7 @@ export function RoleEditor({
                   <p className="truncate text-sm font-black text-foreground">{label}</p>
                   <p className="mt-0.5 truncate text-xs text-muted">
                     {assignment.division ? null : `${tu('globalScope')} · `}
-                    {tu('grantedAt', { date: grantedOn(assignment.grantedAt) })}
+                    {tu('grantedAt', { date: formatKstDate(assignment.grantedAt) })}
                   </p>
                 </div>
                 {asking ? (

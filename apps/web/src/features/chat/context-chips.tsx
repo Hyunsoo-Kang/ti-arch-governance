@@ -4,6 +4,7 @@ import { FileText, FolderKanban, Plus, Server, X } from 'lucide-react'
 import { useState } from 'react'
 import { toApiError } from '@/shared/lib/api/problem'
 import { cn } from '@/shared/lib/cn'
+import { Input } from '@/shared/ui/field'
 import type { ChatLabels } from './chat-labels'
 import { MAX_CONTEXT_CHIPS } from './limits'
 import { fetchContextChip } from './queries'
@@ -113,7 +114,8 @@ export function ContextChips({
             void add()
           }}
         >
-          <input
+          <Input
+            uiSize="sm"
             autoFocus
             aria-label={t('context.add')}
             value={code}
@@ -122,9 +124,9 @@ export function ContextChips({
               if (event.key === 'Escape') setAdding(false)
             }}
             placeholder={t('context.addPlaceholder')}
-            className="h-8 min-w-0 flex-1 rounded-lg border bg-background px-2.5 font-mono text-xs focus:border-primary focus:outline-none"
+            className="min-w-0 flex-1 font-mono"
           />
-          <button type="submit" className="h-8 rounded-lg bg-surface-2 px-3 text-xs font-bold">
+          <button type="submit" className="h-9 shrink-0 rounded-lg bg-surface-2 px-3 text-xs font-bold">
             {t('context.addSubmit')}
           </button>
         </form>

@@ -8,7 +8,7 @@ import { sharedKeys } from '@/shared/lib/query/shared-queries'
 import { OPTIONS_STALE_MS } from './project-limits'
 
 export type ProjectListQuery = NonNullable<paths['/api/v1/projects']['get']['parameters']['query']>
-export type MemberRole = 'lead' | 'pm'
+export type MemberRole = paths['/api/v1/projects/member-candidates']['get']['parameters']['query']['role']
 type DivisionCode = Schemas['DivisionCode']
 
 export const projectKeys = {

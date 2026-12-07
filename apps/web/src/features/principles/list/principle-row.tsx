@@ -36,6 +36,7 @@ export function PrincipleRow({
   rowStyle: CSSProperties | undefined
 }) {
   const t = useTranslations('principles.list')
+  const tTime = useTranslations('common.time')
   const tc = useTranslations('citation')
   const compact = density === 'compact'
   const citation = `${item.code}@v${item.versionNo}`
@@ -82,7 +83,7 @@ export function PrincipleRow({
       </td>
       <td className="hidden px-3 py-2 text-right align-middle text-xs text-muted tabular-nums md:table-cell">
         <time dateTime={item.updatedAt} title={formatKstDateTime(item.updatedAt)}>
-          {formatRelative(item.updatedAt)}
+          {formatRelative(item.updatedAt, tTime)}
         </time>
       </td>
       <td className="hidden py-2 pr-3 pl-1 align-middle sm:table-cell">

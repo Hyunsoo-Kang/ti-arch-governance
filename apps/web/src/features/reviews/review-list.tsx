@@ -33,6 +33,7 @@ export function ReviewList({
   gates: { id: string; name: string }[]
 }) {
   const t = useTranslations('reviews.list')
+  const tTime = useTranslations('common.time')
   const te = useTranslations('emptyState')
   const tst = useTranslations('reviews.status')
   const tr = useTranslations('reviews.result')
@@ -228,7 +229,7 @@ export function ReviewList({
                     )}
                   </td>
                   <td className="hidden px-4 py-3 text-right text-xs text-muted tabular-nums lg:table-cell">
-                    {formatRelative(item.updatedAt)}
+                    {formatRelative(item.updatedAt, tTime)}
                   </td>
                 </tr>
               )

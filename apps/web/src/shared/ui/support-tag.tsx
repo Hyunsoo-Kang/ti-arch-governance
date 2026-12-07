@@ -1,11 +1,12 @@
 'use client'
 
+import type { Schemas } from '@tig/api-client'
 import { CircleHelp, ShieldQuestion } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 import { cn } from '@/shared/lib/cn'
 
-export type SupportLevel = 'supported' | 'check' | 'weak'
+export type SupportLevel = Schemas['SupportLevel']
 
 /** 뒷받침 확률이 낮으면 "근거 약함", 애매하면 "확인 필요". 뒷받침되면 아무것도 그리지 않는다 */
 export function SupportTag({
