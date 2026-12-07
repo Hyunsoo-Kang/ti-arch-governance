@@ -791,6 +791,30 @@ describe('원칙 (002)', () => {
         { actorId: admin.id, after: { scope: { principleCode: code } } },
       ])
     })
+
+    it('읽을 수 있으면 반출: 다른 부문 아키텍트도 읽는 원칙은 반출하고, 못 읽는 원칙은 반출하지 못한다(2026-12-07)', async () => {
+      const ta1 = await architectOf('TA')
+      const ta2 = await architectOf('TA')
+      const commonTa1 = await architectOf('TA', 'COMMON')
+      const commonTa2 = await architectOf('TA', 'COMMON')
+      const airArchitect = await architectOf('AA', 'AIR')
+      const airDelivery = await createUser({ grants: [{ role: 'delivery', division: 'AIR' }] })
+      const finOnly = await approvedIn(ta1, ta2, 'TA', 'FIN 원칙')
+      const common = await approvedIn(commonTa1, commonTa2, 'TA', '공통 원칙', { kind: 'common' })
+
+      expect((await version(airArchitect, common)).permissions.export).toBe(true)
+      const one = (await call('post', '/principles/exports', airArchitect).send({ code: common }).expect(201))
+        .body as { entries: { citation: string }[] }
+      expect(one.entries.map((e) => e.citation)).toEqual([`${common}@v1`])
+      const all = (await call('post', '/principles/exports', airArchitect).send({}).expect(201)).body as {
+        entries: { citation: string }[]
+      }
+      expect(all.entries.map((e) => e.citation)).toEqual([`${common}@v1`])
+
+      await call('post', '/principles/exports', airArchitect).send({ code: finOnly }).expect(404)
+      expect((await version(airDelivery, common)).permissions.export).toBe(false)
+      await call('post', '/principles/exports', airDelivery).send({ code: common }).expect(403)
+    })
   })
 
   describe('할 일·알림 (US6)', () => {
