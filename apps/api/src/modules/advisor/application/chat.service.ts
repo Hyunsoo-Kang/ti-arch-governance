@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
-import type { Prisma } from '../../../generated/prisma/client.js'
 import { isUniqueViolation } from '../../../shared/prisma/errors.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { CHAT_INPUT_LIMITS, STREAMING_PER_USER } from '../domain/chat-turn.js'
@@ -71,7 +70,7 @@ export class ChatService {
         title: titleOf(masked.text),
         questionText: question,
         redactions: masked.redactions,
-        context: context as unknown as Prisma.InputJsonValue,
+        context,
         promptVersion: CHAT_PROMPT_VERSION,
       })
     } catch (error) {

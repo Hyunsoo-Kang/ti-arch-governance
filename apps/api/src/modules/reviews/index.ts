@@ -12,6 +12,8 @@ export {
 } from './application/review.repository.js'
 export { insideArea, isInsideArea } from './application/area-context.js'
 export { isFinalTurn, isPendingReviewer } from './application/request-state.js'
+export { commentRecipients } from './application/comment-recipients.js'
+export { versionHistoryOf, type VersionHistoryView } from './application/version-history.js'
 export { checkReviewedTransition } from './domain/reviewed-transition.js'
 export { checkReason } from './domain/review.js'
 export {

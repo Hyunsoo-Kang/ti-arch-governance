@@ -213,15 +213,39 @@ export class SystemService {
         data: { mergedIntoId: intoId, active: false },
       })
       await this.projects.moveSystem(fromId, intoId)
+      const movedServers = await this.moveStack(actor, fromId, intoId)
       await this.audit.record({
         action: 'system.merged',
         targetType: 'system',
         targetId: fromId,
         before: { name: from.name },
-        after: { intoId, intoName: into.name },
+        after: { intoId, intoName: into.name, movedServers },
       })
       return view(await this.db.client.system.findUniqueOrThrow({ where: { id: intoId }, select }))
     })
+  }
+
+  /**
+   * 병합된 시스템은 어디서도 보이지 않으므로 서버 구성(045)을 남는 시스템으로 옮긴다. 둘 다 구성이 있으면 어느 쪽을 남길지
+   * 사람이 정해야 해서 병합을 막는다. 옮긴 서버 수를 돌려준다
+   */
+  private async moveStack(actor: Subject, fromId: string, intoId: string): Promise<number> {
+    const [fromServers, intoServers] = await Promise.all([
+      this.db.client.systemServer.count({ where: { systemId: fromId } }),
+      this.db.client.systemServer.count({ where: { systemId: intoId } }),
+    ])
+    if (fromServers === 0) return 0
+    if (intoServers > 0)
+      throw new DomainError(
+        'conflict',
+        '두 시스템 모두 서버 구성이 있어 병합할 수 없습니다. 남길 시스템의 서버 구성을 먼저 합치고 병합할 시스템의 서버 구성을 비운 뒤 다시 병합하세요',
+      )
+    await this.db.client.systemServer.updateMany({ where: { systemId: fromId }, data: { systemId: intoId } })
+    await this.db.client.system.update({
+      where: { id: intoId },
+      data: { stackVersion: { increment: 1 }, stackUpdatedAt: new Date(), stackUpdatedBy: actor.userId },
+    })
+    return fromServers
   }
 
   /** 시스템 id들을 최종(병합 해석) 시스템으로 바꾼다. 모르는 id는 빠진다. */

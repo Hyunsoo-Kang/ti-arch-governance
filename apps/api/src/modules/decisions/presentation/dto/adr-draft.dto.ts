@@ -1,4 +1,13 @@
-import { DOCUMENT_TEXT_MAX, ITEM_BODY_MAX, TITLE_MAX } from '@tig/rules'
+import {
+  ADR_LINE_MAX,
+  ADR_LINES_MAX,
+  ADR_OPTIONS_MAX,
+  DOCUMENT_TEXT_MAX,
+  GROUNDS_MAX,
+  ITEM_BODY_MAX,
+  TECHNOLOGIES_MAX,
+  TITLE_MAX,
+} from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
@@ -17,6 +26,8 @@ import {
 } from 'class-validator'
 import { PROJECT_KEY } from '../../../../shared/http/project-key.js'
 import { ARCHITECT_AREAS } from '../../../../shared/authz/index.js'
+import { SYSTEMS_MAX } from '../../domain/adr-body.js'
+import { SUPERSEDES_MAX } from '../../domain/supersede.js'
 import { SCOPE_DIVISIONS } from './adr-enums.js'
 
 export class AdrScopeDto {
@@ -75,20 +86,20 @@ export class OptionInputDto {
   @MaxLength(ITEM_BODY_MAX)
   description?: string
 
-  @ApiPropertyOptional({ type: [String], maxItems: 20 })
+  @ApiPropertyOptional({ type: [String], maxItems: ADR_LINES_MAX })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(20)
+  @ArrayMaxSize(ADR_LINES_MAX)
   @IsString({ each: true })
-  @MaxLength(500, { each: true })
+  @MaxLength(ADR_LINE_MAX, { each: true })
   pros?: string[]
 
-  @ApiPropertyOptional({ type: [String], maxItems: 20 })
+  @ApiPropertyOptional({ type: [String], maxItems: ADR_LINES_MAX })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(20)
+  @ArrayMaxSize(ADR_LINES_MAX)
   @IsString({ each: true })
-  @MaxLength(500, { each: true })
+  @MaxLength(ADR_LINE_MAX, { each: true })
   cons?: string[]
 }
 
@@ -104,25 +115,25 @@ export class DecisionInputDto {
 }
 
 export class ConsequencesDto {
-  @ApiProperty({ type: [String], maxItems: 20 })
+  @ApiProperty({ type: [String], maxItems: ADR_LINES_MAX })
   @IsArray()
-  @ArrayMaxSize(20)
+  @ArrayMaxSize(ADR_LINES_MAX)
   @IsString({ each: true })
-  @MaxLength(500, { each: true })
+  @MaxLength(ADR_LINE_MAX, { each: true })
   positive: string[]
 
-  @ApiProperty({ type: [String], maxItems: 20 })
+  @ApiProperty({ type: [String], maxItems: ADR_LINES_MAX })
   @IsArray()
-  @ArrayMaxSize(20)
+  @ArrayMaxSize(ADR_LINES_MAX)
   @IsString({ each: true })
-  @MaxLength(500, { each: true })
+  @MaxLength(ADR_LINE_MAX, { each: true })
   negative: string[]
 
-  @ApiProperty({ type: [String], maxItems: 20 })
+  @ApiProperty({ type: [String], maxItems: ADR_LINES_MAX })
   @IsArray()
-  @ArrayMaxSize(20)
+  @ArrayMaxSize(ADR_LINES_MAX)
   @IsString({ each: true })
-  @MaxLength(500, { each: true })
+  @MaxLength(ADR_LINE_MAX, { each: true })
   risks: string[]
 }
 
@@ -142,16 +153,16 @@ export class EditAdrDraftDto {
   @MaxLength(DOCUMENT_TEXT_MAX)
   context: string
 
-  @ApiProperty({ type: [String], maxItems: 20 })
+  @ApiProperty({ type: [String], maxItems: ADR_LINES_MAX })
   @IsArray()
-  @ArrayMaxSize(20)
+  @ArrayMaxSize(ADR_LINES_MAX)
   @IsString({ each: true })
-  @MaxLength(500, { each: true })
+  @MaxLength(ADR_LINE_MAX, { each: true })
   drivers: string[]
 
-  @ApiProperty({ type: [OptionInputDto], maxItems: 10 })
+  @ApiProperty({ type: [OptionInputDto], maxItems: ADR_OPTIONS_MAX })
   @IsArray()
-  @ArrayMaxSize(10)
+  @ArrayMaxSize(ADR_OPTIONS_MAX)
   @ValidateNested({ each: true })
   @Type(() => OptionInputDto)
   options: OptionInputDto[]
@@ -167,28 +178,32 @@ export class EditAdrDraftDto {
   @Type(() => ConsequencesDto)
   consequences: ConsequencesDto
 
-  @ApiProperty({ type: [String], maxItems: 30 })
+  @ApiProperty({ type: [String], maxItems: TECHNOLOGIES_MAX })
   @IsArray()
-  @ArrayMaxSize(30)
+  @ArrayMaxSize(TECHNOLOGIES_MAX)
   @IsUUID('all', { each: true })
   technologyIds: string[]
 
-  @ApiProperty({ type: [String], maxItems: 10 })
+  @ApiProperty({ type: [String], maxItems: SYSTEMS_MAX })
   @IsArray()
-  @ArrayMaxSize(10)
+  @ArrayMaxSize(SYSTEMS_MAX)
   @IsUUID('all', { each: true })
   systemIds: string[]
 
-  @ApiProperty({ type: [String], maxItems: 30, description: '"PRN-TA-0002@v1" 또는 "BSL-TA-0003@v2 #7"' })
+  @ApiProperty({
+    type: [String],
+    maxItems: GROUNDS_MAX,
+    description: '"PRN-TA-0002@v1" 또는 "BSL-TA-0003@v2 #7"',
+  })
   @IsArray()
-  @ArrayMaxSize(30)
+  @ArrayMaxSize(GROUNDS_MAX)
   @IsString({ each: true })
   @MaxLength(60, { each: true })
   grounds: string[]
 
-  @ApiProperty({ type: [String], maxItems: 5, description: '대체할 ADR 코드' })
+  @ApiProperty({ type: [String], maxItems: SUPERSEDES_MAX, description: '대체할 ADR 코드' })
   @IsArray()
-  @ArrayMaxSize(5)
+  @ArrayMaxSize(SUPERSEDES_MAX)
   @Matches(/^ADR-\d{4,}$/, { each: true })
   supersedes: string[]
 }

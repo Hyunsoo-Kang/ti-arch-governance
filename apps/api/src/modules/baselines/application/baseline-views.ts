@@ -4,7 +4,6 @@ import {
   type ArchitectArea,
   authorize,
   canEditAreaDocument,
-  type DivisionCode,
   type Subject,
 } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -27,15 +26,9 @@ import {
   isPendingReviewer,
 } from '../../reviews/index.js'
 import { type RelationView, type ResolvedTechnology, TechnologyService } from '../../taxonomy/index.js'
-import {
-  type BaselineBody,
-  type BaselineItem,
-  coversScope,
-  parseBody,
-  scopeDivisions,
-  scopeSchema,
-} from '../domain/baseline-body.js'
+import { type BaselineBody, type BaselineItem, parseBody, scopeDivisions } from '../domain/baseline-body.js'
 import { effectiveItems } from '../domain/effective-items.js'
+import { principleCovers } from './principle-coverage.js'
 import { type DependencyEdge, readiness, type ReadinessProblem } from '../domain/readiness.js'
 import { rangeLabel } from '../domain/version-range.js'
 import type {
@@ -339,7 +332,7 @@ function readinessOf(ctx: ReadinessContext): ReadinessProblem[] {
     body: ctx.body,
     grounds: ctx.grounds.map((g) => ({
       citation: formatCitation(g.code, g.versionNo),
-      covers: covers(g.body, scope),
+      covers: principleCovers(g.body, scope),
     })),
     baseItems: ctx.baseItems,
     today: ctx.today,
@@ -347,11 +340,6 @@ function readinessOf(ctx: ReadinessContext): ReadinessProblem[] {
     relations: dependencyEdges(ctx.relations),
     nameOf: (id) => techs.get(id)?.name ?? id,
   })
-}
-
-function covers(body: unknown, baselineScope: readonly DivisionCode[]): boolean {
-  const parsed = scopeSchema.safeParse((body as { scope?: unknown } | null)?.scope)
-  return parsed.success && coversScope(scopeDivisions(parsed.data), baselineScope)
 }
 
 /** 재검토 필요 원인(B15): 표시된 근거·기반 참조 + 기한 경과 알림 */

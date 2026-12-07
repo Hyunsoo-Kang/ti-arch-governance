@@ -4,6 +4,7 @@ import { RequestStore } from '../../infrastructure/request.store.js'
 import { AdvisorTools } from '../advisor-tools.js'
 import { ArtifactDigests, cachedDigests } from '../artifact-digest.js'
 import { DraftCheck } from '../draft-check.js'
+import { DraftScoring } from '../draft-scoring.js'
 import { ADVISOR_MODEL, type AdvisorModel, ModelFailure, modelChoices } from '../ports.js'
 import { DRAFT_CHECK_INSTRUCTIONS } from '../prompts.js'
 import { AGENT_LIMITS } from '../run-limits.js'
@@ -23,6 +24,7 @@ export class DraftCheckStep {
     @Inject(AdvisorTools) private readonly tools: AdvisorTools,
     @Inject(DraftCheck) private readonly drafts: DraftCheck,
     @Inject(ArtifactDigests) private readonly digests: ArtifactDigests,
+    @Inject(DraftScoring) private readonly scoring: DraftScoring,
   ) {}
 
   async run({ request, actor, settings, gate, started }: RunContext): Promise<void> {
@@ -54,14 +56,11 @@ export class DraftCheckStep {
     const meta = runMeta(result)
     if (!(await this.store.move(request.id, 'verifying', meta))) return
     const seen = await this.store.seen(request.id)
-    const count = await this.drafts.save(
-      request.id,
-      target.type,
-      facts,
-      parsed.data,
-      seen,
-      cachedDigests(this.digests, actor),
-    )
+    // ADR이면 기준표 점수(011 US3)를 지적 저장과 나란히 매긴다. 점수는 실패해도 지적 저장을 막지 않는다
+    const [count] = await Promise.all([
+      this.drafts.save(request.id, target.type, facts, parsed.data, seen, cachedDigests(this.digests, actor)),
+      target.type === 'ADR' ? this.scoring.score(request.id) : Promise.resolve(false),
+    ])
     await this.progress.complete(request, started, { ...meta, kind: 'draft_check', findings: count })
   }
 }

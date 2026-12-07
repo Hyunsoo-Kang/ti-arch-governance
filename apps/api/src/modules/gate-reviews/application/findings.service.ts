@@ -11,6 +11,7 @@ import { REVIEW_REPOSITORY, type ReviewRepository } from '../../reviews/index.js
 import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import {
   checkFinding,
+  checkFindingEvidence,
   type FindingAction,
   type FindingEventKind,
   type FindingInput,
@@ -18,7 +19,7 @@ import {
   transition,
 } from '../domain/finding.js'
 import { resultAfterFindings } from '../domain/result.js'
-import { type Link, linkSchema, parseBody } from '../domain/rev-body.js'
+import { type Link, parseBody } from '../domain/rev-body.js'
 import type { GroundRef } from '../domain/templates.js'
 import { stageApproverIds } from './approvers.js'
 import { Citations } from './citations.js'
@@ -191,10 +192,7 @@ export class FindingsService {
         },
         input.note,
       )
-      const evidence = linkSchema
-        .array()
-        .max(5)
-        .parse(input.action === 'resolve' ? (input.evidence ?? []) : [])
+      const evidence = checkFindingEvidence(input.action, input.evidence)
       const finding = await this.findings.update(before.id, { status: next.status })
       await this.findings.addEvent({
         findingId: finding.id,
@@ -270,17 +268,10 @@ export class FindingsService {
 
   private async views(rows: readonly FindingRow[]) {
     const events = await this.findings.events(rows.map((r) => r.id))
-    const userIds = [
-      ...new Set([...rows.flatMap((r) => [r.assigneeId, r.createdBy]), ...events.map((e) => e.actorId)]),
-    ]
-    const users = new Map(
-      (
-        await this.db.client.user.findMany({
-          where: { id: { in: userIds } },
-          select: { id: true, name: true, status: true },
-        })
-      ).map((u) => [u.id, { id: u.id, name: u.name, active: u.status === 'active' }]),
-    )
+    const users = await this.reader.users([
+      ...rows.flatMap((r) => [r.assigneeId, r.createdBy]),
+      ...events.map((e) => e.actorId),
+    ])
     // 기한은 KST 날짜다(00~09시 KST에 UTC 날짜를 쓰면 하루 늦게 초과로 바뀐다)
     const today = new Date(`${kstToday()}T00:00:00.000Z`)
     return Promise.all(

@@ -3,7 +3,7 @@ import { type DivisionCode, seesDivision, type Subject } from '../../../shared/a
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
-import { BaselineConformance, type VersionLevel } from '../../baselines/index.js'
+import { BaselineConformance, levelKey, type VersionLevel } from '../../baselines/index.js'
 import { intelKey, TechIntelReader, type TechIntelView } from '../../tech-intel/index.js'
 import {
   canEditStack,
@@ -12,6 +12,7 @@ import {
   type ServerInput,
   type ServerRole,
 } from '../domain/stack.js'
+import { componentFlags } from '../domain/flags.js'
 
 export interface StackComponentView {
   id: string
@@ -21,6 +22,8 @@ export interface StackComponentView {
   intel: TechIntelView | null
   /** 시스템 부문에서 이 설치 버전을 덮는 기준선 항목 */
   baseline: VersionLevel | null
+  violation: boolean
+  flagged: boolean
 }
 
 export interface StackServerView {
@@ -99,18 +102,24 @@ export class SystemStackService {
         count: s.count,
         cpuCores: s.cpuCores,
         memoryGb: s.memoryGb,
-        components: s.components.map((c) => ({
-          id: c.id,
-          technology: {
-            id: c.technology.id,
-            name: c.technology.name,
-            category: c.technology.defaultCategory.label,
-          },
-          version: c.version,
-          note: c.note,
-          intel: intel.get(intelKey(c.technology.id, c.version)) ?? null,
-          baseline: levels.get(`${c.technology.id}@${c.version}`) ?? null,
-        })),
+        components: s.components.map((c) => {
+          const signals = {
+            intel: intel.get(intelKey(c.technology.id, c.version)) ?? null,
+            baseline: levels.get(levelKey(c.technology.id, c.version)) ?? null,
+          }
+          return {
+            id: c.id,
+            technology: {
+              id: c.technology.id,
+              name: c.technology.name,
+              category: c.technology.defaultCategory.label,
+            },
+            version: c.version,
+            note: c.note,
+            ...signals,
+            ...componentFlags(signals),
+          }
+        }),
       })),
     }
   }

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
+import { isUUID } from 'class-validator'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { GetArtifactQuery, GetVersionQuery, parseCitation } from '../../artifacts/index.js'
@@ -131,11 +132,9 @@ export class ChatContexts {
 
   /** 시스템은 전사가 읽을 수 있는 기준 데이터다. 관련 산출물의 권한·전송 정책은 get_system 도구가 거른다 */
   private async system(ref: string): Promise<ContextChip> {
-    const found = (
-      await this.systems
-        .resolve([ref])
-        .catch(() => new Map<string, { id: string; name: string; active: boolean }>())
-    ).get(ref)
+    // id 열이 uuid라 형식이 틀린 값은 DB에 묻지 않고 없음으로 답한다(DB 장애는 그대로 던진다)
+    if (!isUUID(ref)) throw notFound()
+    const found = (await this.systems.resolve([ref])).get(ref)
     if (!found) throw notFound()
     return {
       kind: 'system',

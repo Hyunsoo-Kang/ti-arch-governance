@@ -1,7 +1,7 @@
-import { TITLE_MAX as NAME_MAX, DOCUMENT_TEXT_MAX as FIELD_MAX } from '@tig/rules'
+import { TITLE_MAX as NAME_MAX, DOCUMENT_TEXT_MAX as FIELD_MAX, SUMMARY_MAX } from '@tig/rules'
 import { z } from 'zod'
 import { DomainError } from '../../../shared/errors/domain-error.js'
-import { type DocumentScope, scopeSchema } from '../../../shared/scope/document-scope.js'
+import { type DocumentScope, normalizeScope, scopeSchema } from '../../../shared/scope/document-scope.js'
 import { stripMarkdown } from '../../../shared/text/markdown.js'
 
 export { stripMarkdown }
@@ -12,7 +12,6 @@ export const PRINCIPLE_SCHEMA_V1 = 'principle@1'
 /** 실행형 원칙(010 data-model PrincipleBodyV2) */
 export const PRINCIPLE_SCHEMA = 'principle@2'
 export type PrincipleSchema = typeof PRINCIPLE_SCHEMA_V1 | typeof PRINCIPLE_SCHEMA
-const SUMMARY_MAX = 1000
 export const PRINCIPLE_FIELDS = ['statement', 'rationale', 'implications'] as const
 
 const bodySchema = z
@@ -42,9 +41,7 @@ export function parseBody(raw: unknown): PrincipleBody {
     })
   }
   const body = result.data
-  return body.scope.kind === 'divisions'
-    ? { ...body, scope: { kind: 'divisions', codes: [...new Set(body.scope.codes)].sort() } }
-    : body
+  return { ...body, scope: normalizeScope(body.scope) }
 }
 
 function messageOf(field: string): string {
@@ -147,9 +144,7 @@ export function parseBodyV2(raw: unknown): PrincipleBodyV2 {
     })
   }
   const body = result.data
-  return body.scope.kind === 'divisions'
-    ? { ...body, scope: { kind: 'divisions', codes: [...new Set(body.scope.codes)].sort() } }
-    : body
+  return { ...body, scope: normalizeScope(body.scope) }
 }
 
 function messageOfV2(field: string): string {
@@ -240,6 +235,12 @@ export function parseScope(raw: unknown): PrincipleScope {
       errors: [{ field: 'scope', message: messageOf('scope') }],
     })
   return result.data.scope
+}
+
+/** 다른 모듈이 원칙 범위를 판정할 때 쓴다. 읽을 수 없는 본문은 범위가 없는 것으로 본다(덮지 않음) */
+export function scopeOrNull(raw: unknown): PrincipleScope | null {
+  const result = scopeOnly.safeParse(raw)
+  return result.success ? result.data.scope : null
 }
 
 export { NAME_MAX }

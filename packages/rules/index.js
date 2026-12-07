@@ -61,6 +61,11 @@ export const AI_REQUIREMENT_MAX = 30000
 /** 점검 템플릿 항목 수와 결재 단계 수 */
 export const TEMPLATE_ITEMS_MAX = 50
 export const TEMPLATE_STAGES_MAX = 5
+/** 산출물 요약(목록·검색에 보이는 한 줄) */
+export const SUMMARY_MAX = 1000
+/** 기준선 항목 수준 중 대체 항목이 될 수 있는 것과, 대체 항목이 없으면 경고하는 것(퇴출 중) */
+export const REPLACEMENT_LEVELS = ['standard', 'allowed', 'assess']
+export const RETIRING_LEVELS = ['sunset', 'prohibited']
 
 const DAY_MS = 86_400_000
 
@@ -90,4 +95,37 @@ export const webLinks = {
   user: (userId) => `/admin/users/${userId}`,
   complianceTemplate: (templateId) => `/admin/compliance-templates?template=${templateId}`,
   reviewGate: (gateId) => `/admin/review-gates?gate=${gateId}`,
+}
+
+/** AI 권고 첨부: 파일 하나 최대 크기(바이트)와 요청당 파일 수 */
+export const ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024
+export const ATTACHMENT_PER_REQUEST = 5
+/** 기술 대화: 질문 길이와 질문에 붙이는 맥락 칩 수 */
+export const CHAT_QUESTION_MAX = 4000
+export const CHAT_CONTEXT_CHIPS_MAX = 3
+/** 대화 질문이 이 수를 넘으면 새 대화를 권한다(막지는 않음) */
+export const CHAT_LONG_CONVERSATION_TURNS = 30
+
+/** 컴플라이언스 자체 예외 최대 기간(개월) */
+export const EXCEPTION_MAX_MONTHS = 12
+
+/** 날짜(YYYY-MM-DD) + n개월. 월말을 넘으면 그 달 마지막 날로 맞춘다(1월 31일 + 1개월 = 2월 28·29일) */
+export function addMonths(date, months) {
+  const [y = 1970, m = 1, d = 1] = date.split('-').map(Number)
+  const target = new Date(Date.UTC(y, m - 1 + months, 1))
+  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate()
+  target.setUTCDate(Math.min(d, last))
+  return target.toISOString().slice(0, 10)
+}
+
+/** 자가 점검 응답별로 기대하는 판정 */
+const EXPECTED_JUDGMENTS = {
+  met: ['compliant'],
+  unmet: ['noncompliant', 'exception'],
+  na: ['na'],
+}
+
+/** 자가 점검과 판정이 다른지: 둘 다 있고 기대 판정과 다를 때 */
+export function judgmentDiffers(answer, value) {
+  return answer !== null && value !== null && !EXPECTED_JUDGMENTS[answer].includes(value)
 }

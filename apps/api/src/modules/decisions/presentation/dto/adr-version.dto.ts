@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { ARCHITECT_AREAS, DIVISION_CODES } from '../../../../shared/authz/index.js'
 import { UserRefDto } from '../../../artifacts/index.js'
+import { LEVELS } from '../../../baselines/index.js'
 import { ReviewRequestDto } from '../../../reviews/index.js'
 import { DISPLAY_STATUSES, PROBLEM_TYPES, STATUSES } from './adr-enums.js'
 
@@ -42,7 +43,7 @@ export class AdrGroundDto {
   @ApiProperty({ type: Number, nullable: true }) itemNo: number | null
   @ApiProperty() name: string
   @ApiProperty({ type: String, nullable: true }) technology: string | null
-  @ApiProperty({ type: String, nullable: true }) level: string | null
+  @ApiProperty({ enum: LEVELS, enumName: 'BaselineLevel', nullable: true }) level: string | null
   @ApiProperty({ enum: ['current', 'superseded', 'deprecated'] }) state: string
   @ApiProperty({ type: Number, nullable: true }) latestVersionNo: number | null
 }
@@ -62,7 +63,7 @@ export class AdrCodeTitleDto {
 export class AdrExceptionConflictDto {
   @ApiProperty() citation: string
   @ApiProperty() technology: string
-  @ApiProperty() level: string
+  @ApiProperty({ enum: LEVELS, enumName: 'BaselineLevel' }) level: string
   @ApiProperty() division: string
 }
 

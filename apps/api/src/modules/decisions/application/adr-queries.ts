@@ -9,11 +9,15 @@ import {
   GetLinksQuery,
   type LinkView,
   type ProjectRefView,
-  userRef,
   type UserRefView,
   type VersionStatus,
 } from '../../artifacts/index.js'
-import { REVIEW_REPOSITORY, type ReviewRepository, type ReviewRequestRow } from '../../reviews/index.js'
+import {
+  REVIEW_REPOSITORY,
+  type ReviewRepository,
+  versionHistoryOf,
+  type VersionHistoryView,
+} from '../../reviews/index.js'
 import { SystemService, TechnologyService } from '../../taxonomy/index.js'
 import { type AdrScope, parseBody } from '../domain/adr-body.js'
 import { AdrCatalog, type ListItem, type RowOf } from './adr-catalog.js'
@@ -58,15 +62,7 @@ export interface AdrSummaryView {
   updatedAt: string
 }
 
-export interface AdrHistoryView {
-  versionNo: number
-  status: VersionStatus
-  author: UserRefView
-  approvedBy: UserRefView[]
-  approvedAt: string | null
-  rejectionReasons: string[]
-  createdAt: string
-}
+export type AdrHistoryView = VersionHistoryView
 
 export interface AdrDetailView {
   code: string
@@ -83,38 +79,6 @@ export interface AdrDetailView {
   terms: { id: string; scheme: string; code: string; label: string; active: boolean }[]
   tags: { id: string; name: string }[]
   etag: string
-}
-
-type HistoryVersion = {
-  id: string
-  versionNo: number
-  status: VersionStatus
-  createdBy: string
-  approvedAt: Date | null
-  createdAt: Date
-}
-type Users = Parameters<typeof userRef>[0]
-
-function historyOf(
-  version: HistoryVersion,
-  requests: readonly ReviewRequestRow[],
-  users: Users,
-): AdrHistoryView {
-  const mine = requests.filter((r) => r.versionId === version.id && r.kind === 'approve')
-  const approvedRequest = mine.find((r) => r.status === 'approved')
-  return {
-    versionNo: version.versionNo,
-    status: version.status,
-    author: userRef(users, version.createdBy),
-    approvedBy: (approvedRequest?.reviewers ?? [])
-      .filter((r) => r.decision === 'approved')
-      .map((r) => userRef(users, r.userId)),
-    approvedAt: version.approvedAt?.toISOString() ?? null,
-    rejectionReasons: mine.flatMap((r) =>
-      r.reviewers.flatMap((x) => (x.decision === 'rejected' && x.comment ? [x.comment] : [])),
-    ),
-    createdAt: version.createdAt.toISOString(),
-  }
 }
 
 function paginate<T>(all: readonly T[], page: number, limit: number) {
@@ -184,7 +148,7 @@ export class AdrQueries {
       supersededByOthers: await this.supersededByThis(s.id),
       current: view,
       openDraftVersionNo: approvedVisible && openDraft ? openDraft.versionNo : null,
-      versions: versions.map((v) => historyOf(v, requests, users)),
+      versions: versions.map((v) => versionHistoryOf(v, requests, users)),
       referencedBy: links.downstream,
       terms: meta.terms,
       tags: meta.tags,

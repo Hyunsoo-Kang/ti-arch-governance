@@ -11,6 +11,7 @@ import {
 } from '../artifacts/index.js'
 import { InboxModule } from '../inbox/index.js'
 import {
+  commentRecipients,
   checkReviewedTransition,
   isInsideArea,
   REVIEW_REPOSITORY,
@@ -84,12 +85,7 @@ export class BaselinesModule implements OnModuleInit {
         resource.participantIds.includes(subject.userId) ||
         (resource.architectArea !== null &&
           canEditAreaDocument(subject, resource.architectArea, resource.divisionCodes)),
-      recipients: async ({ versionId }) => {
-        const editors = (await this.reviews.editors([versionId])).get(versionId) ?? []
-        const request = await this.reviews.openRequest(versionId)
-        const reviewers = request?.reviewers.filter((r) => !r.removedAt).map((r) => r.userId) ?? []
-        return [...editors, ...reviewers]
-      },
+      recipients: ({ versionId }) => commentRecipients(this.reviews, versionId),
     })
   }
 }

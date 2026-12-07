@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
-import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
+import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ArtifactKernel } from '../../artifacts/index.js'
 import { type CmpBody, checkBody, summaryOf } from '../domain/cmp-body.js'
 import type { SystemRow } from '../infrastructure/prisma-assessment.repository.js'
@@ -9,12 +9,6 @@ import type { AssessmentVersionState, EditableAssessment } from './assessment-lo
 import { AssessmentGrounds } from './assessment-grounds.js'
 import { EvidenceCitations } from './citations.js'
 import { type TechnologyChange, Technologies } from './technologies.js'
-
-export function lockOf(ifMatch: string | undefined): number {
-  const lock = Number(ifMatch?.replaceAll('"', ''))
-  if (!ifMatch || !Number.isInteger(lock)) throw invalidField('If-Match', 'If-Match 헤더가 필요합니다')
-  return lock
-}
 
 export function checkLock(version: AssessmentVersionState, lock: number): void {
   if (version.lock !== lock)

@@ -1,8 +1,15 @@
 import { GROUNDS_MAX, TITLE_MAX, isAdrGroundShape } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
-import { areasOf, type ArchitectArea, type Subject } from '../../../shared/authz/index.js'
+import {
+  areasOf,
+  DIVISION_CODES,
+  type ArchitectArea,
+  type DivisionCode,
+  type Subject,
+} from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { scopeFrom } from '../../../shared/scope/document-scope.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactReader, GetArtifactQuery, parseCitation, parseItemCitation } from '../../artifacts/index.js'
 import { AdrDrafts, canStartAdr } from '../../decisions/index.js'
@@ -15,7 +22,7 @@ import { RequestAccess } from './request-access.js'
 export interface AdrDraftPreview {
   title: string
   area: ArchitectArea
-  divisionCodes: string[]
+  divisionCodes: DivisionCode[]
   projectCode: string | null
   systemIds: string[]
   context: string
@@ -67,12 +74,12 @@ export class ApplicationsService {
         }),
       ),
     ].slice(0, GROUNDS_MAX)
-    const division = request.division?.code
+    const division = DIVISION_CODES.find((c) => c !== 'COMMON' && c === request.division?.code)
     const area = areasOf(actor)[0] ?? request.areas[0] ?? 'TA'
     return {
       title: (recommended?.statement ?? advice.summary).slice(0, TITLE_MAX),
       area,
-      divisionCodes: division && division !== 'COMMON' ? [division] : [],
+      divisionCodes: division ? [division] : [],
       projectCode: request.project ? `${request.project.division.code}/${request.project.code}` : null,
       systemIds: request.systemId ? [request.systemId] : [],
       context: [
@@ -106,10 +113,7 @@ export class ApplicationsService {
       const created = await this.adrs.createFromProposal(actor, {
         area: input.area,
         title: input.title,
-        scope:
-          input.divisionCodes.length > 0
-            ? { kind: 'divisions', codes: input.divisionCodes as ('FIN' | 'AIR' | 'LOG' | 'MOB')[] }
-            : { kind: 'common' },
+        scope: scopeFrom(input.divisionCodes),
         ...(input.projectCode ? { projectCode: input.projectCode } : {}),
         context: `${input.context}${decisionNote}`.slice(0, 5000),
         options: input.options.slice(0, 10),

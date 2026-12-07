@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import type { Prisma } from '../../../generated/prisma/client.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { canExport, readScope, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -14,6 +15,7 @@ import { addDays } from '../domain/exception.js'
 import type { AssessmentSource } from './assessment-source.js'
 import { scoreView } from './assessment-score.js'
 import { AssessmentViews } from './assessment-views.js'
+import { CLOSED_ACTION } from '../domain/action.js'
 import { stageOf } from '../domain/stage.js'
 
 export interface ListFilter {
@@ -64,7 +66,7 @@ export class AssessmentQueries {
       ? await this.groundCondition(filter.groundCode, filter.groundItemNo)
       : null
     if (ground === undefined) return []
-    const where: Record<string, unknown>[] = [
+    const where: Prisma.ArtifactWhereInput[] = [
       { complianceAssessment: { isNot: null } },
       ...(scope.kind === 'scoped' ? [scopedCondition(scope)] : []),
       ...(filter.systemId ? [await this.systemCondition(filter.systemId)] : []),
@@ -200,7 +202,7 @@ export class AssessmentQueries {
     return new Map(rows.map((t) => [t.id, t.name]))
   }
 
-  private async systemCondition(systemId: string): Promise<Record<string, unknown>> {
+  private async systemCondition(systemId: string): Promise<Prisma.ArtifactWhereInput> {
     const family = await this.store.systemFamily(systemId)
     return { complianceAssessment: { systemId: { in: family } } }
   }
@@ -209,7 +211,7 @@ export class AssessmentQueries {
   private async groundCondition(
     groundCode: string,
     groundItemNo: number | undefined,
-  ): Promise<Record<string, unknown> | undefined> {
+  ): Promise<Prisma.ArtifactWhereInput | undefined> {
     const ground = await this.db.client.artifact.findUnique({
       where: { code: groundCode },
       select: { id: true },
@@ -238,7 +240,7 @@ function scopedCondition(scope: {
   userId: string
   approvedIn: readonly string[]
   unapprovedIn: readonly string[]
-}) {
+}): Prisma.ArtifactWhereInput {
   return {
     OR: [
       { authorId: scope.userId },
@@ -249,8 +251,8 @@ function scopedCondition(scope: {
   }
 }
 
-function plainConditions(filter: ListFilter): Record<string, unknown>[] {
-  const where: Record<string, unknown>[] = []
+function plainConditions(filter: ListFilter): Prisma.ArtifactWhereInput[] {
+  const where: Prisma.ArtifactWhereInput[] = []
   if (filter.campaignId === 'adhoc') where.push({ complianceAssessment: { campaignId: null } })
   else if (filter.campaignId) where.push({ complianceAssessment: { campaignId: filter.campaignId } })
   if (filter.division) where.push({ divisions: { some: { division: { code: filter.division } } } })
@@ -260,12 +262,12 @@ function plainConditions(filter: ListFilter): Record<string, unknown>[] {
     where.push({
       complianceAssessment: {
         actions: {
-          some: { status: { not: 'closed' }, dueOn: { lt: new Date(`${kstToday()}T00:00:00.000Z`) } },
+          some: { status: { not: CLOSED_ACTION }, dueOn: { lt: new Date(`${kstToday()}T00:00:00.000Z`) } },
         },
       },
     })
   if (filter.openActions)
-    where.push({ complianceAssessment: { actions: { some: { status: { not: 'closed' } } } } })
+    where.push({ complianceAssessment: { actions: { some: { status: { not: CLOSED_ACTION } } } } })
   if (filter.from || filter.to)
     where.push({
       createdAt: {

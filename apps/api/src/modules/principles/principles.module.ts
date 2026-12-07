@@ -10,7 +10,13 @@ import {
   type TransitionRules,
 } from '../artifacts/index.js'
 import { InboxModule } from '../inbox/index.js'
-import { isInsideArea, REVIEW_REPOSITORY, type ReviewRepository, ReviewsModule } from '../reviews/index.js'
+import {
+  commentRecipients,
+  isInsideArea,
+  REVIEW_REPOSITORY,
+  type ReviewRepository,
+  ReviewsModule,
+} from '../reviews/index.js'
 import { UsersModule } from '../users/index.js'
 import { PRINCIPLE_REPOSITORY } from './application/principle.repository.js'
 import { PrincipleCatalog } from './application/principle-catalog.js'
@@ -59,12 +65,7 @@ export class PrinciplesModule implements OnModuleInit {
       canWrite: (subject, { resource }) =>
         resource.participantIds.includes(subject.userId) ||
         canEditPrinciple(subject, resource.architectArea as ArchitectArea, resource.divisionCodes),
-      recipients: async ({ versionId }) => {
-        const editors = (await this.reviews.editors([versionId])).get(versionId) ?? []
-        const request = await this.reviews.openRequest(versionId)
-        const reviewers = request?.reviewers.filter((r) => !r.removedAt).map((r) => r.userId) ?? []
-        return [...editors, ...reviewers]
-      },
+      recipients: ({ versionId }) => commentRecipients(this.reviews, versionId),
     })
   }
 }

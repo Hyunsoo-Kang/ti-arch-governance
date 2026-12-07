@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
+import { LEVELS } from '../../../baselines/index.js'
 import { AdrRefDto } from './adr-version.dto.js'
 
 export class CitableItemDto {
@@ -7,7 +8,7 @@ export class CitableItemDto {
   @ApiProperty() versionNo: number
   @ApiProperty() itemNo: number
   @ApiProperty({ type: AdrRefDto }) technology: AdrRefDto
-  @ApiProperty() level: string
+  @ApiProperty({ enum: LEVELS, enumName: 'BaselineLevel' }) level: string
   @ApiProperty() versionLabel: string
 }
 

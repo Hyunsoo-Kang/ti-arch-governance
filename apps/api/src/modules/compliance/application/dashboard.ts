@@ -11,6 +11,7 @@ import { AssessmentQueries, type ListFilter } from './assessment-queries.js'
 import type { AssessmentSource } from './assessment-source.js'
 import { AssessmentViews } from './assessment-views.js'
 import { CampaignsService } from './campaigns.service.js'
+import { CLOSED_ACTION, isOverdueAction } from '../domain/action.js'
 import { isCompletedStage, stageOf } from '../domain/stage.js'
 
 type Grades = { compliant: number; partial: number; noncompliant: number; none: number }
@@ -274,7 +275,7 @@ export class ComplianceDashboard {
     const rows = await this.db.client.complianceAction.findMany({
       where: {
         assessmentId: { in: [...codeOf.keys()] },
-        status: { not: 'closed' },
+        status: { not: CLOSED_ACTION },
         ...(options.overdueOnly ? { dueOn: { lt: new Date(`${today}T00:00:00.000Z`) } } : {}),
       },
       orderBy: { dueOn: 'asc' },
@@ -289,7 +290,7 @@ export class ComplianceDashboard {
       status: r.status,
       assignee: options.withTitle ? userRef(users, r.assigneeId) : null,
       dueOn: isoDay(r.dueOn),
-      overdue: isoDay(r.dueOn) < today,
+      overdue: isOverdueAction(r.status, isoDay(r.dueOn), today),
     }))
   }
 }

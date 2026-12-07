@@ -86,7 +86,7 @@ paths:
           content: { application/json: { schema: { $ref: '#/components/schemas/AiRequest' } } }
         '403': { description: 초안 편집 권한 없음, $ref: '#/components/responses/Problem' }
         '422': { description: validation(빈 요구사항·3만 자 초과·첨부 5개 초과·확인 안 된 그림 첨부), $ref: '#/components/responses/Problem' }
-        '429': { description: ai-quota-exceeded(data.resetAt), $ref: '#/components/responses/Problem' }
+        '429': { description: ai-quota-exceeded(data.resetsAt), $ref: '#/components/responses/Problem' }
         '503': { description: ai-disabled | ai-unavailable, $ref: '#/components/responses/Problem' }
     get:
       tags: [advisor]

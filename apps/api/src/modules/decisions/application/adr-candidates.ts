@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { formatCitation } from '../../artifacts/index.js'
 import { BaselineConformance, type CitableItem } from '../../baselines/index.js'
-import { checkSupersedes, isSuperseded } from '../domain/supersede.js'
+import { canSupersede, isSuperseded } from '../domain/supersede.js'
 import { AdrCatalog } from './adr-catalog.js'
 import { AdrReferences } from './adr-references.js'
 
@@ -63,18 +63,12 @@ export class AdrCandidates {
     const approved = await this.catalog.approvedOf(actor, 'ADR', q)
     const rowOf = await this.catalog.rowLookup(approved.map((a) => a.artifact.snapshot.code))
     const chain = await this.references.supersedeChain()
-    const allowed = (target: string) => {
-      try {
-        checkSupersedes(
-          code,
-          [{ code: target, approved: true, superseded: isSuperseded(rowOf(target)) }],
-          (c) => chain.get(c) ?? [],
-        )
-        return true
-      } catch {
-        return false
-      }
-    }
+    const allowed = (target: string) =>
+      canSupersede(
+        code,
+        { code: target, approved: true, superseded: isSuperseded(rowOf(target)) },
+        (c) => chain.get(c) ?? [],
+      )
     return approved
       .filter(({ artifact }) => allowed(artifact.snapshot.code))
       .slice(0, CANDIDATES)

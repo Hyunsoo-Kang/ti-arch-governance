@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, Logger } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { ArtifactReader, formatCitation } from '../../artifacts/index.js'
@@ -84,6 +84,8 @@ export const evidenceLabel = (r: EvidenceRef): string =>
  */
 @Injectable()
 export class ReviewEvidence {
+  private readonly logger = new Logger('review-evidence')
+
   constructor(
     @Inject(ArtifactReader) private readonly reader: ArtifactReader,
     @Inject(GATE_REPOSITORY) private readonly gates: GateRepository,
@@ -131,7 +133,11 @@ export class ReviewEvidence {
     let body
     try {
       body = parseBody(approved.body)
-    } catch {
+    } catch (error) {
+      // 근거 목록은 여러 리뷰를 모아 보여 준다. 본문을 못 읽는 리뷰 하나(모듈 이전 본문 등) 때문에 목록 전체를 막지 않고 빼되, 찾을 수 있게 남긴다
+      this.logger.warn(
+        `리뷰 근거에서 제외(본문 해석 실패): ${code} v${approved.versionNo} — ${String(error)}`,
+      )
       return null
     }
     const checklist = await this.gates.checklist(body.templates.checklistVersionId)

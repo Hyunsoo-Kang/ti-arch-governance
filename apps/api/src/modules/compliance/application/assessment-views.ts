@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
+import type { Prisma } from '../../../generated/prisma/client.js'
 import { authorize, type DivisionCode, isRequestedStatus, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
@@ -39,11 +40,8 @@ export class AssessmentViews {
     @Inject(Database) private readonly db: Database,
   ) {}
 
-  async sources(where: Record<string, unknown>): Promise<AssessmentSource[]> {
-    return (await this.db.client.artifact.findMany({
-      where: { type: 'CMP', ...where },
-      select: sourceSelect,
-    })) as unknown as AssessmentSource[]
+  async sources(where: Prisma.ArtifactWhereInput): Promise<AssessmentSource[]> {
+    return this.db.client.artifact.findMany({ where: { type: 'CMP', ...where }, select: sourceSelect })
   }
 
   /** 'full' = 전체, 'progress' = 영업 진행 모양, null = 볼 수 없음 */

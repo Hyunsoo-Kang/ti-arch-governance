@@ -17,7 +17,7 @@ export {
   type CommentContext,
   type CommentPolicy,
 } from './domain/comment-policy.js'
-export { PLAIN_TEXT, PlainTextExtractors } from './domain/plain-text.js'
+export { PLAIN_TEXT, PlainTextExtractors, stringsIn } from './domain/plain-text.js'
 export type { DivisionRefView, UserRefView } from './application/artifact-views.js'
 export { LinkDto, UserRefDto } from './presentation/dto/artifact.dto.js'
 export { GetVersionQuery } from './application/get-version.query.js'
@@ -57,5 +57,6 @@ export {
   summarizeArtifact,
 } from './application/artifact-summary.js'
 export { ArtifactProjects } from './application/artifact-projects.js'
+export { syncDivisions } from './application/sync-divisions.js'
 export { projectRefOf, type ProjectRefView } from './application/artifact-views.js'
 export { projectAllowed } from './domain/artifact-project.js'

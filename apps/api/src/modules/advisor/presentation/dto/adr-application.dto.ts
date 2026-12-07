@@ -16,8 +16,15 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator'
-import { ARCHITECT_AREAS, type ArchitectArea } from '../../../../shared/authz/index.js'
+import {
+  ARCHITECT_AREAS,
+  DIVISION_CODES,
+  type ArchitectArea,
+  type DivisionCode,
+} from '../../../../shared/authz/index.js'
 import { PROJECT_KEY } from '../../../../shared/http/project-key.js'
+
+const SCOPE_DIVISIONS = DIVISION_CODES.filter((c) => c !== 'COMMON')
 
 export class AdrPreviewOptionDto {
   @ApiProperty({ maxLength: TITLE_MAX }) @IsString() @Length(1, 120) name: string
@@ -31,8 +38,8 @@ export class AdrDraftPreviewDto {
   @ApiProperty({ type: [String] })
   @IsArray()
   @ArrayMaxSize(4)
-  @IsIn(['FIN', 'AIR', 'LOG', 'MOB'], { each: true })
-  divisionCodes: string[]
+  @IsIn(SCOPE_DIVISIONS, { each: true })
+  divisionCodes: DivisionCode[]
   @ApiProperty({ type: String, nullable: true })
   @IsOptional()
   @ValidateIf((_, v) => v !== null)

@@ -1,7 +1,7 @@
 import { isoDay } from '../../../shared/time/date.js'
 import { userRef, type UserRefView } from '../../artifacts/index.js'
 import type { ReviewRequestRow } from '../../reviews/index.js'
-import { remediated } from '../domain/action.js'
+import { isOpenAction, remediated } from '../domain/action.js'
 import { isCompletedStage, stageOf } from '../domain/stage.js'
 import type { LineVersionRow } from '../infrastructure/prisma-template.repository.js'
 import type { AssessmentSource } from './assessment-source.js'
@@ -85,7 +85,7 @@ export function progressRow(s: AssessmentSource, ctx: ProgressContext) {
     needsReview: s.versions.some((v) => v.needsReviewSince !== null && v.approvedAt !== null),
     overdue: !done && a.campaign !== null && isoDay(a.campaign.dueOn) < ctx.today,
     actionCounts: {
-      open: a.actions.filter((x) => x.status !== 'closed').length,
+      open: a.actions.filter((x) => isOpenAction(x.status)).length,
       total: a.actions.length,
     },
     actionsDone: remediated(a.actions.map((x) => x.status)),

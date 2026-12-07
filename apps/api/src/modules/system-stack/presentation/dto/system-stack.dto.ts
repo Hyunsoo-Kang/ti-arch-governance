@@ -51,6 +51,12 @@ export class StackComponentDto {
     description: '시스템 부문에서 이 설치 버전을 덮는 기준선 항목(없으면 null)',
   })
   baseline: StackBaselineDto | null
+  @ApiProperty({ description: '시스템 부문 기준선이 이 설치 버전을 금지·퇴출 예정으로 둠' })
+  violation: boolean
+  @ApiProperty({
+    description: '기준선 위반이거나 지원 종료·종료 임박이거나 알려진 취약점이 있음(경고 표시 대상)',
+  })
+  flagged: boolean
 }
 
 export class StackServerDto {

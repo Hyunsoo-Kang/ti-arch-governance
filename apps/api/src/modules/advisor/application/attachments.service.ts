@@ -13,7 +13,7 @@ import {
 import { ATTACHMENT_LIMITS, type MediaType, type SendMode } from '../domain/attachment.js'
 import { detect, MIME } from '../infrastructure/extractors/detect.js'
 import { readDocx, readPptx } from '../infrastructure/extractors/office.js'
-import { readPdf } from '../infrastructure/extractors/pdf.js'
+import { EncryptedFileError, readPdf } from '../infrastructure/extractors/pdf.js'
 import { OBJECT_STORAGE, type AgentPart, type ObjectStorage } from './ports.js'
 import { optional } from '../../../shared/errors/missing.js'
 
@@ -105,7 +105,7 @@ export class AttachmentsService {
     try {
       extracted = await this.extract(actual, bytes)
     } catch (error) {
-      const encrypted = error instanceof Error && error.message === 'encrypted'
+      const encrypted = error instanceof EncryptedFileError
       throw await fail(
         encrypted ? 'encrypted' : 'corrupt',
         encrypted ? '암호가 걸린 파일은 올릴 수 없습니다' : '파일을 읽을 수 없습니다',

@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { DivisionCode } from '../../../shared/authz/index.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { BaselineConformance } from '../../baselines/index.js'
+import { BaselineConformance, levelKey } from '../../baselines/index.js'
 import { type BaselineFinding, BaselineViolationSource } from '../../tech-intel/index.js'
+import { isViolationLevel } from '../domain/flags.js'
 
 /** 시스템마다 깔린 버전을 그 부문 기준선에 비춰 금지·퇴출 예정인 것(045). 기술 동향 배치가 웹훅 카드에 함께 싣는다 */
 @Injectable()
@@ -38,8 +39,8 @@ export class StackViolations extends BaselineViolationSource {
         pairs: list.map((r) => ({ technologyId: r.technology.id, version: r.version })),
       })
       for (const r of list) {
-        const rule = levels.get(`${r.technology.id}@${r.version}`)
-        if (!rule || (rule.level !== 'prohibited' && rule.level !== 'sunset')) continue
+        const rule = levels.get(levelKey(r.technology.id, r.version))
+        if (!rule || !isViolationLevel(rule.level)) continue
         const system = r.server.system
         const key = `${system.id}|${r.technology.id}|${r.version}`
         if (seen.has(key)) continue

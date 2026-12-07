@@ -23,7 +23,7 @@
 
 ## API
 
-- `GET /api/v1/systems/{id}/stack` — 서버 구성 + 구성 요소별 `intel`(TechIntelDto) + `canEdit` + `version`
+- `GET /api/v1/systems/{id}/stack` — 서버 구성 + 구성 요소별 `intel`(TechIntelDto)·`baseline`·`violation`(기준선 금지·퇴출 예정)·`flagged`(위반·지원 종료/임박·취약점 있음, API가 계산) + `canEdit` + `version`
 - `PUT /api/v1/systems/{id}/stack` — `{ version, servers[] }` 전체 저장. 감사 `system.stack_set`(전후 요약)
 
 ## 데이터
@@ -34,6 +34,7 @@
 
 - 점검 출처(endoflife.date·OSV)에 없는 제품은 '점검 출처 없음'으로 보인다. JEUS·WebToB 같은 국산 제품, Oracle Database의 취약점은 공개 출처가 없어 수동 확인이 필요하다.
 - 알림 중복 방지 열쇠는 (기술, 버전, 취약점)이다. 이미 알린 취약점 버전을 다른 시스템이 새로 쓰기 시작하면 다시 알리지 않는다(화면에는 바로 보인다).
+- 시스템 병합 시 병합되는 시스템의 서버 구성은 남는 시스템으로 옮긴다(남는 시스템의 구성 버전이 오르고 감사 `system.merged`에 옮긴 서버 수가 남는다). 두 시스템 모두 서버 구성이 있으면 어느 쪽을 남길지 자동으로 정할 수 없어 병합을 409로 막는다 — 남길 시스템에 서버 구성을 먼저 합치고 병합할 시스템의 구성을 비운 뒤 병합한다.
 
 ## 시연 데이터
 

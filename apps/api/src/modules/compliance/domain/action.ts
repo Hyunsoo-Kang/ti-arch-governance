@@ -11,8 +11,13 @@ import { ISO_DAY } from '../../../shared/time/date.js'
 
 export const ACTION_STATUSES = ['open', 'resolved', 'closed'] as const
 export type ActionStatus = (typeof ACTION_STATUSES)[number]
-/** 아직 종결되지 않은 시정 조치(해결 표시 뒤 종결을 기다리는 것 포함). 점검 화면·기한 알림·프로젝트 허브가 같은 규칙을 쓴다 */
-export const isOpenAction = (status: ActionStatus): boolean => status !== 'closed'
+/** 종결 상태. DB 조회에서 열린 조치를 거를 때(`status: { not: CLOSED_ACTION }`)도 이 값을 쓴다 */
+export const CLOSED_ACTION = 'closed' satisfies ActionStatus
+/** 아직 종결되지 않은 시정 조치(해결 표시 뒤 종결을 기다리는 것 포함) */
+export const isOpenAction = (status: ActionStatus): boolean => status !== CLOSED_ACTION
+/** 기한은 KST 날짜라 KST 오늘(YYYY-MM-DD)과 문자열로 비교한다. 종결된 조치는 기한이 지나도 초과가 아니다 */
+export const isOverdueAction = (status: ActionStatus, dueOn: string, today: string): boolean =>
+  isOpenAction(status) && dueOn < today
 export const ACTION_MOVES = ['resolve', 'close', 'reopen'] as const
 export type ActionMove = (typeof ACTION_MOVES)[number]
 export type ActionEventKind = 'resolved' | 'closed' | 'reopened'
@@ -101,7 +106,7 @@ export function checkActionLinks(links: readonly unknown[] | undefined): Link[] 
 
 /** 시정 완료(FR-036): 조치가 1건 이상이고 모두 종결이면 true. 저장하지 않고 조회할 때 계산한다 */
 export function remediated(statuses: readonly ActionStatus[]): boolean {
-  return statuses.length > 0 && statuses.every((s) => s === 'closed')
+  return statuses.length > 0 && !statuses.some(isOpenAction)
 }
 
 export { ACTION_TITLE_MAX, ACTION_BODY_MAX }

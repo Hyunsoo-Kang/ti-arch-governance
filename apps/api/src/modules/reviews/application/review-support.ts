@@ -73,10 +73,16 @@ export class ReviewSupport {
     return insideArea(type, () => this.db.transaction(() => command(profile)))
   }
 
-  async load(profile: ReviewProfile, actor: Subject, code: string, versionNo: number, system = false) {
-    const { artifact, versions } = system
-      ? await this.reader.unchecked(code)
-      : await this.reader.visible(actor, code)
+  async load(profile: ReviewProfile, actor: Subject, code: string, versionNo: number) {
+    return this.versionOf(profile, await this.reader.visible(actor, code), versionNo)
+  }
+
+  /** 읽기 권한을 보지 않는다. 검토자 이탈 처리처럼 대신 결정을 마무리하는 행위자는 그 산출물을 못 볼 수 있다 */
+  async loadUnchecked(profile: ReviewProfile, code: string, versionNo: number) {
+    return this.versionOf(profile, await this.reader.unchecked(code), versionNo)
+  }
+
+  private versionOf(profile: ReviewProfile, { artifact, versions }: Loaded, versionNo: number) {
     if (artifact.snapshot.type !== profile.type) throw new DomainError('not-found', `${profile.noun} 없음`)
     const version = versions.find((v) => v.versionNo === versionNo)
     if (!version) throw new DomainError('not-found', '버전 없음')

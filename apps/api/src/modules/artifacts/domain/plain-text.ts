@@ -12,7 +12,8 @@ export type PlainTextExtractor = (body: unknown, bodySchema?: string) => string
 
 export const PLAIN_TEXT = Symbol('PLAIN_TEXT')
 
-function stringsIn(value: unknown): string[] {
+/** 본문 구조를 모를 때 검색 글자로 쓰는 모든 문자열 */
+export function stringsIn(value: unknown): string[] {
   if (typeof value === 'string') return [value]
   if (Array.isArray(value)) return value.flatMap(stringsIn)
   if (value && typeof value === 'object') return Object.values(value).flatMap(stringsIn)

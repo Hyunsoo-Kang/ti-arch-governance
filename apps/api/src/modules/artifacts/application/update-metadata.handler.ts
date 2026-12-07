@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
+import { requireIfMatch } from '../../../shared/http/if-match.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { TaxonomyService } from '../../taxonomy/index.js'
@@ -32,10 +33,7 @@ export class UpdateMetadataHandler {
     ifMatch: string | undefined,
     change: MetadataChange,
   ): Promise<void> {
-    if (!ifMatch)
-      throw new DomainError('validation', 'If-Match 헤더가 필요합니다', {
-        errors: [{ field: 'If-Match', message: '필요합니다' }],
-      })
+    requireIfMatch(ifMatch)
     if (change.termIds === undefined && change.tags === undefined && change.projectCode === undefined)
       throw new DomainError('validation', '변경할 값이 없습니다', {
         errors: [{ field: 'termIds', message: '변경할 값이 없습니다' }],

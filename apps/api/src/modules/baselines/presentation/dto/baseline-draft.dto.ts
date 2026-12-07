@@ -1,4 +1,4 @@
-import { DOCUMENT_TEXT_MAX, TITLE_MAX } from '@tig/rules'
+import { BASELINE_ITEM_DESCRIPTION_MAX, DOCUMENT_TEXT_MAX, TITLE_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
@@ -114,10 +114,10 @@ export class ItemInputDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   sunsetOn?: string | null
 
-  @ApiPropertyOptional({ maxLength: 2000, description: '마크다운' })
+  @ApiPropertyOptional({ maxLength: BASELINE_ITEM_DESCRIPTION_MAX, description: '마크다운' })
   @IsOptional()
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(BASELINE_ITEM_DESCRIPTION_MAX)
   description?: string
 
   @ApiPropertyOptional({ type: Number, nullable: true, minimum: 1 })

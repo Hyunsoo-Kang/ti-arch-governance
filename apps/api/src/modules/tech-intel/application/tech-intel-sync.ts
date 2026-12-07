@@ -70,9 +70,15 @@ export class TechIntelSync {
   async run(now = new Date()): Promise<TechIntelRunResult> {
     const today = kstToday(now)
     const targets = await this.targets()
-    const linked = await this.autoLink(targets)
     const findings: Finding[] = []
     let failed = 0
+    let linked = 0
+    try {
+      linked = await this.autoLink(targets)
+    } catch (cause) {
+      failed++
+      this.logger.warn(`endoflife.date 제품 자동 연결 실패: ${errorText(cause)}`)
+    }
     await pool(targets, CONCURRENCY, async (target) => {
       try {
         if (target.eolProduct) findings.push(...(await this.refreshReleases(target, today, now)))
@@ -141,13 +147,7 @@ export class TechIntelSync {
   private async autoLink(targets: Target[]): Promise<number> {
     const unlinked = targets.filter((t) => !t.pinned && !t.eolProduct)
     if (unlinked.length === 0) return 0
-    let products
-    try {
-      products = await this.sources.eolProducts()
-    } catch (cause) {
-      this.logger.warn(`제품 목록을 못 받음: ${errorText(cause)}`)
-      return 0
-    }
+    const products = await this.sources.eolProducts()
     let linked = 0
     for (const target of unlinked) {
       const slug = matchEolProduct(target, products)
@@ -265,27 +265,27 @@ export class TechIntelSync {
   }
 
   /**
-   * 아직 알리지 않은 소식만 골라(알림 기록 선점) 한 장으로 보낸다. 보내기가 실패하면 기록도 되돌려 다음 실행에 다시 보낸다.
+   * 아직 알리지 않은 소식만 골라(알림 기록 선점) 한 장으로 보낸다. 선점은 INSERT 한 문장으로 먼저 커밋하고 웹훅은 커밋 뒤
+   * 트랜잭션 밖에서 보낸다 — 트랜잭션 안에서 보내면 느린 웹훅이 트랜잭션 제한 시간을 넘겨 카드는 갔는데 선점만 되돌아가
+   * 다음 실행에 같은 카드가 또 간다. 보내기가 실패하면 이번에 선점한 기록만 지워 다음 실행에 다시 보내고 실패를 알린다.
    * 웹훅이 없으면 기록하지 않는다 — 나중에 웹훅을 달면 그때 쌓인 소식이 간다
    */
   private async notify(findings: readonly Finding[], today: string): Promise<number> {
     const webhook = this.config.TECH_INTEL_WEBHOOK_URL
     if (!webhook || findings.length === 0) return 0
     const origin = this.config.ALLOWED_ORIGINS[0] ?? ''
-    return this.db.transaction(async () => {
-      const claimed = new Set(
-        (
-          await this.db.client.$queryRaw<{ technology_id: string; kind: string; key: string }[]>`
-            INSERT INTO technology_intel_notice (technology_id, kind, key)
-            SELECT * FROM unnest(
-              ${findings.map((f) => f.technologyId)}::uuid[],
-              ${findings.map((f) => f.kind)}::text[],
-              ${findings.map(findingKey)}::text[])
-            ON CONFLICT DO NOTHING RETURNING technology_id, kind, key`
-        ).map((r) => `${r.technology_id}|${r.kind}|${r.key}`),
-      )
-      const fresh = findings.filter((f) => claimed.has(`${f.technologyId}|${f.kind}|${findingKey(f)}`))
-      if (fresh.length === 0) return 0
+    const claimed = await this.db.client.$queryRaw<{ technology_id: string; kind: string; key: string }[]>`
+      INSERT INTO technology_intel_notice (technology_id, kind, key)
+      SELECT * FROM unnest(
+        ${findings.map((f) => f.technologyId)}::uuid[],
+        ${findings.map((f) => f.kind)}::text[],
+        ${findings.map(findingKey)}::text[])
+      ON CONFLICT DO NOTHING RETURNING technology_id, kind, key`
+    const claimedKeys = new Set(claimed.map((r) => `${r.technology_id}|${r.kind}|${r.key}`))
+    // 한 번 돌 때 같은 소식이 두 번 나올 수 있다(같은 버전이 기준선 최소 버전이자 설치 버전) — 카드에는 한 번만
+    const fresh = findings.filter((f) => claimedKeys.delete(`${f.technologyId}|${f.kind}|${findingKey(f)}`))
+    if (fresh.length === 0) return 0
+    try {
       const res = await defaultFetcher(webhook, {
         method: 'POST',
         headers: { 'content-type': 'application/json; charset=UTF-8' },
@@ -293,7 +293,16 @@ export class TechIntelSync {
         signal: AbortSignal.timeout(15_000),
       })
       if (!res.ok) throw new Error(`웹훅 ${res.status}`)
-      return fresh.length
-    })
+    } catch (cause) {
+      await this.db.client.$executeRaw`
+        DELETE FROM technology_intel_notice
+        WHERE (technology_id, kind, key) IN (
+          SELECT * FROM unnest(
+            ${claimed.map((r) => r.technology_id)}::uuid[],
+            ${claimed.map((r) => r.kind)}::text[],
+            ${claimed.map((r) => r.key)}::text[]))`
+      throw cause
+    }
+    return fresh.length
   }
 }

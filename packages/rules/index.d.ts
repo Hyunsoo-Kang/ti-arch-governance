@@ -27,6 +27,10 @@ export declare const COMMENT_BODY_MAX: 4000
 export declare const AI_REQUIREMENT_MAX: 30000
 export declare const TEMPLATE_ITEMS_MAX: 50
 export declare const TEMPLATE_STAGES_MAX: 5
+export declare const SUMMARY_MAX: 1000
+export type BaselineLevel = 'standard' | 'allowed' | 'assess' | 'sunset' | 'prohibited'
+export declare const REPLACEMENT_LEVELS: readonly BaselineLevel[]
+export declare const RETIRING_LEVELS: readonly BaselineLevel[]
 /** 두 달력 날짜(YYYY-MM-DD) 사이 일수: to − from */
 export declare function daysBetween(from: string, to: string): number
 
@@ -41,3 +45,16 @@ export declare const webLinks: {
   readonly complianceTemplate: (templateId: string) => string
   readonly reviewGate: (gateId: string) => string
 }
+
+export declare const ATTACHMENT_MAX_BYTES: 20971520
+export declare const ATTACHMENT_PER_REQUEST: 5
+export declare const CHAT_QUESTION_MAX: 4000
+export declare const CHAT_CONTEXT_CHIPS_MAX: 3
+export declare const CHAT_LONG_CONVERSATION_TURNS: 30
+export declare const EXCEPTION_MAX_MONTHS: 12
+/** 날짜(YYYY-MM-DD) + n개월, 월말 보정 */
+export declare function addMonths(date: string, months: number): string
+export type SelfCheckAnswer = 'met' | 'unmet' | 'na'
+export type JudgmentValue = 'compliant' | 'noncompliant' | 'exception' | 'na'
+/** 자가 점검과 판정이 다른지: 둘 다 있고 기대 판정과 다를 때 */
+export declare function judgmentDiffers(answer: SelfCheckAnswer | null, value: JudgmentValue | null): boolean

@@ -2,7 +2,8 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Prisma } from '../../../generated/prisma/client.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import type { EndedChatTurnStatus } from '../domain/chat-turn.js'
-import type { FeedbackRating } from '../domain/request.js'
+import type { Provider } from '../domain/provider.js'
+import type { FeedbackRating, RequestFailure } from '../domain/request.js'
 import type { Redactions } from '../domain/redaction.js'
 import type { ToolCallRecord } from '../application/tools/tool-kit.js'
 import type { ToolCallEntry } from '../domain/request-record.js'
@@ -57,8 +58,22 @@ export interface NewTurn {
   title: string
   questionText: string
   redactions: Redactions
-  context: Prisma.InputJsonValue
+  context: ContextChip[]
   promptVersion: string
+}
+
+/** 질문을 끝내며 함께 쓰는 값(답·판정 사실·실행 메타 또는 실패) */
+export interface TurnEnding {
+  failure?: RequestFailure
+  answerText?: string
+  answer?: StoredChatAnswer
+  technologyFacts?: TechnologyFact[]
+  provider?: Provider
+  model?: string
+  fallbackUsed?: boolean
+  limitReached?: boolean
+  verifiedRate?: number | null
+  removedCitations?: number
 }
 
 /** 채팅 대화·질문과 그 조사 기록(data-model AiConversation·AiChatTurn) */
@@ -106,7 +121,7 @@ export class ChatStore {
           seq: conversation.turnCount,
           questionText: data.questionText,
           redactions: data.redactions,
-          context: data.context,
+          context: data.context as unknown as Prisma.InputJsonArray,
           promptVersion: data.promptVersion,
         },
         select: turnSelect,
@@ -160,14 +175,19 @@ export class ChatStore {
   }
 
   /** streaming에서만 끝낸다(이미 끝났으면 false) */
-  async finishTurn(
-    id: string,
-    status: EndedChatTurnStatus,
-    data: Omit<Prisma.AiChatTurnUpdateManyMutationInput, 'status'>,
-  ): Promise<boolean> {
+  async finishTurn(id: string, status: EndedChatTurnStatus, ending: TurnEnding): Promise<boolean> {
+    const { answer, technologyFacts, ...rest } = ending
     const moved = await this.db.client.aiChatTurn.updateMany({
       where: { id, status: 'streaming' },
-      data: { ...data, status, finishedAt: new Date() },
+      data: {
+        ...rest,
+        ...(answer === undefined ? {} : { answer: answer as unknown as Prisma.InputJsonObject }),
+        ...(technologyFacts === undefined
+          ? {}
+          : { technologyFacts: technologyFacts as unknown as Prisma.InputJsonArray }),
+        status,
+        finishedAt: new Date(),
+      },
     })
     return moved.count === 1
   }

@@ -13,7 +13,6 @@ import {
   type RequestKind,
   type RequestStatus,
   AWAITING_SCOPE_MS,
-  RUNNING_STATUSES,
   sourcesOf,
 } from '../domain/request.js'
 import type { ToolCallRecord } from '../application/tools/tool-kit.js'
@@ -215,15 +214,19 @@ export class RequestStore {
     return result.count === 1
   }
 
-  /** 오래 확인하지 않은 범위 확인 대기를 만료(취소)한다(awaiting_scope → canceled, 전이표의 만료) */
-  async expireAbandoned(where: { id?: string; requesterId?: string; inputHash?: string }, now: Date) {
-    await this.db.client.aiRequest.updateMany({
+  /** 오래 확인하지 않은 범위 확인 대기를 만료(취소)하고, 만료한 요청을 돌려준다(전이표의 만료) */
+  async expireAbandoned(
+    where: { id?: string; requesterId?: string; inputHash?: string },
+    now: Date,
+  ): Promise<{ id: string; requesterId: string }[]> {
+    return this.db.client.aiRequest.updateManyAndReturn({
       where: {
         ...where,
         status: 'awaiting_scope',
         lastProgressAt: { lt: new Date(now.getTime() - AWAITING_SCOPE_MS) },
       },
       data: { status: 'canceled', finishedAt: now, lastProgressAt: now },
+      select: { id: true, requesterId: true },
     })
   }
 
@@ -235,7 +238,7 @@ export class RequestStore {
   async fail(id: string, failure: RequestFailure, extra: { fallbackUsed?: boolean } = {}): Promise<boolean> {
     const now = new Date()
     const result = await this.db.client.aiRequest.updateMany({
-      where: { id, status: { in: [...RUNNING_STATUSES] } },
+      where: { id, status: { in: sourcesOf('failed') } },
       data: { status: 'failed', failure, finishedAt: now, lastProgressAt: now, ...extra },
     })
     return result.count === 1

@@ -16,14 +16,13 @@ import { TechnologyService } from '../../taxonomy/index.js'
 import type { FindingsSubmission } from '../domain/findings.js'
 import type { ArtifactDigest } from './artifact-digest.js'
 import { CitationVerifier } from './citation-verifier.js'
-import { DraftScoring } from './draft-scoring.js'
 
 export interface DraftTarget {
   code: string
   versionNo: number
   type: 'ADR' | 'REV'
   versionId: string
-  divisionCodes: string[]
+  divisionCodes: DivisionCode[]
 }
 
 export interface DraftFact {
@@ -48,7 +47,6 @@ export class DraftCheck {
     @Inject(TechnologyService) private readonly technologies: TechnologyService,
     @Inject(CitationVerifier) private readonly verifier: CitationVerifier,
     @Inject(Database) private readonly db: Database,
-    @Inject(DraftScoring) private readonly scoring: DraftScoring,
     @Inject(ArtifactReader) private readonly reader: ArtifactReader,
   ) {}
 
@@ -84,7 +82,7 @@ export class DraftCheck {
     const body = version.body as { technologyIds?: string[] }
     const ids = body.technologyIds ?? []
     const conflicts = await this.baselines.check({
-      divisionCodes: target.divisionCodes as DivisionCode[],
+      divisionCodes: target.divisionCodes,
       technologyIds: ids,
     })
     const names = await this.technologies.resolve(conflicts.map((c) => c.technologyId))
@@ -103,7 +101,7 @@ export class DraftCheck {
     return { draft: draft.slice(0, 40_000), facts }
   }
 
-  /** 시스템 지적 + 검증한 AI 지적을 저장한다. ADR이면 기준표 점수(011 US3)도 함께 매긴다(실패해도 지적은 저장) */
+  /** 시스템 지적 + 검증한 AI 지적을 저장한다 */
   async save(
     requestId: string,
     targetType: 'ADR' | 'REV',
@@ -112,7 +110,6 @@ export class DraftCheck {
     seen: ReadonlySet<string>,
     load: (base: string) => Promise<ArtifactDigest | null>,
   ): Promise<number> {
-    const scored = targetType === 'ADR' ? this.scoring.score(requestId) : Promise.resolve(false)
     const rows: {
       category: 'baseline_conflict' | FindingsSubmission['findings'][number]['category']
       source: 'system' | 'ai'
@@ -155,7 +152,6 @@ export class DraftCheck {
     await this.db.client.aiDraftFinding.createMany({
       data: rows.map((r, i) => ({ requestId, seq: i + 1, ...r, citations: r.citations as object })),
     })
-    await scored
     return rows.length
   }
 }

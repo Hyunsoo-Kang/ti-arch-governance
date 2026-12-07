@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, DivisionCode } from '../../../shared/authz/index.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { kstToday } from '../../../shared/time/date.js'
 import { ArtifactReader } from '../../artifacts/index.js'
@@ -23,6 +24,9 @@ export interface VersionLevel {
   sunsetPassed: boolean
   description: string
 }
+
+/** levelsAt 결과의 열쇠 */
+export const levelKey = (technologyId: string, version: string): string => `${technologyId}@${version}`
 
 /** 근거로 고를 수 있는 기준선 항목(상속 항목은 실제로 그 항목을 가진 기준선 버전으로 인용) */
 export interface CitableItem {
@@ -116,7 +120,7 @@ export class BaselineConformance {
 
   /**
    * 부문에서 (기술, 설치 버전)마다 그 버전을 덮는 유효 기준선 항목(045). 부문 기준선이 재정의한 공통 항목은 빠지고, 부문 항목이
-   * 공통 항목보다 앞선다. 어느 항목도 그 버전을 덮지 않으면 빠진다. 열쇠는 `${technologyId}@${version}`.
+   * 공통 항목보다 앞선다. 어느 항목도 그 버전을 덮지 않으면 빠진다. 열쇠는 levelKey.
    */
   async levelsAt(input: {
     divisionCode: DivisionCode
@@ -151,7 +155,7 @@ export class BaselineConformance {
       )
       if (!entry) continue
       const citation = `${entry.source.code}@v${entry.source.versionNo} #${entry.source.itemNo}`
-      result.set(`${pair.technologyId}@${pair.version}`, {
+      result.set(levelKey(pair.technologyId, pair.version), {
         level: entry.level,
         citation,
         baseline: entry.source.name,
@@ -205,11 +209,9 @@ export class BaselineConformance {
 
   /** 그 기준선 버전이 그 번호의 자기 항목을 가졌는지(근거 인용 검증) */
   async hasOwnItem(code: string, versionNo: number, itemNo: number): Promise<boolean> {
-    const { artifact, versions } = await this.reader
-      .unchecked(code)
-      .catch(() => ({ artifact: null, versions: [] }))
-    const version = versions.find((v) => v.versionNo === versionNo)
-    if (!artifact || artifact.snapshot.type !== 'BSL' || !version) return false
+    const loaded = await orNullIfMissing(this.reader.unchecked(code))
+    const version = loaded?.versions.find((v) => v.versionNo === versionNo)
+    if (!loaded || loaded.artifact.snapshot.type !== 'BSL' || !version) return false
     return parseBody(version.body).items.some((i) => i.no === itemNo)
   }
 

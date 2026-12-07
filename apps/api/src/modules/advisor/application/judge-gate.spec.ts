@@ -62,6 +62,7 @@ function setup(
     judgments as never,
     transfer as never,
     audit as never,
+    { transaction: <T>(fn: () => Promise<T>) => fn() } as never,
   )
   return { gate, sent, judgments, audit }
 }

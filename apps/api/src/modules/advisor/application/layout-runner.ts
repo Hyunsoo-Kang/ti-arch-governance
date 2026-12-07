@@ -1,8 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { z } from 'zod'
+import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { type StoredAdvice } from '../domain/advice.js'
-import { isProvider, type Provider } from '../domain/provider.js'
+import type { Provider } from '../domain/provider.js'
 import { CATALOG_ID, CATALOG_VERSION, LIMITS } from '../domain/surface/catalog.js'
 import { type Dropped, sanitizeLayout } from '../domain/surface/sanitize.js'
 import { surfaceData } from '../domain/surface/view.js'
@@ -65,6 +66,7 @@ export class LayoutRunner {
     @Inject(AdviceStore) private readonly store: AdviceStore,
     @Inject(ADVISOR_MODEL) private readonly model: AdvisorModel,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(Database) private readonly db: Database,
   ) {}
 
   async run(
@@ -79,6 +81,7 @@ export class LayoutRunner {
     try {
       await this.save(request, { ...outcome, components }, Date.now() - started)
     } catch (error) {
+      // 권고는 이미 완료됐다: 배치 저장 실패는 화면이 기본 배치로 보일 뿐이라 권고 실패로 올리지 않는다
       this.logger.warn(`AI 배치 ${request.id} 저장 실패: ${String(error)}`)
     }
   }
@@ -94,7 +97,7 @@ export class LayoutRunner {
     try {
       const result = await this.call(request, advice, choice)
       const meta = {
-        provider: isProvider(result.provider) ? result.provider : null,
+        provider: result.provider,
         model: result.model.slice(0, 80),
       }
       const parsed = submitLayoutInput.safeParse(result.submitted)
@@ -113,33 +116,35 @@ export class LayoutRunner {
     }
   }
 
-  private async save(request: RequestRecord, outcome: LayoutOutcome, ms: number): Promise<void> {
-    await this.store.saveSurface({
-      requestId: request.id,
-      catalogId: CATALOG_ID,
-      catalogVersion: CATALOG_VERSION,
-      components: outcome.components,
-      fallbackReason: outcome.reason,
-      dropped: outcome.dropped,
-      layoutMs: ms,
-      provider: outcome.provider,
-      model: outcome.model,
-      promptVersion: LAYOUT_PROMPT_VERSION,
-    })
-    // 화면 글은 감사에 넣지 않는다(FR-018)
-    await this.audit.record({
-      action: 'advisor.layout',
-      targetType: 'ai_request',
-      targetId: request.id,
-      actorId: request.requesterId,
-      after: {
+  private save(request: RequestRecord, outcome: LayoutOutcome, ms: number): Promise<void> {
+    return this.db.transaction(async () => {
+      await this.store.saveSurface({
+        requestId: request.id,
+        catalogId: CATALOG_ID,
         catalogVersion: CATALOG_VERSION,
-        componentCount: outcome.components.length,
-        dropped: outcome.dropped,
-        fallback: outcome.reason !== null,
+        components: outcome.components,
         fallbackReason: outcome.reason,
-        ms,
-      },
+        dropped: outcome.dropped,
+        layoutMs: ms,
+        provider: outcome.provider,
+        model: outcome.model,
+        promptVersion: LAYOUT_PROMPT_VERSION,
+      })
+      // 화면 글은 감사에 넣지 않는다(FR-018)
+      await this.audit.record({
+        action: 'advisor.layout',
+        targetType: 'ai_request',
+        targetId: request.id,
+        actorId: request.requesterId,
+        after: {
+          catalogVersion: CATALOG_VERSION,
+          componentCount: outcome.components.length,
+          dropped: outcome.dropped,
+          fallback: outcome.reason !== null,
+          fallbackReason: outcome.reason,
+          ms,
+        },
+      })
     })
   }
 

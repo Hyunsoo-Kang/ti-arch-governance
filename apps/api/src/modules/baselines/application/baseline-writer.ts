@@ -8,14 +8,15 @@ import {
 } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { unionDivisions } from '../../../shared/scope/document-scope.js'
+import { lockOf } from '../../../shared/http/if-match.js'
+import { checkScope } from '../../../shared/scope/document-scope.js'
 import { AuditRecorder } from '../../audit/index.js'
 import {
   ArtifactKernel,
   ArtifactReader,
   formatCitation,
   isEditableVersion,
-  isOpenVersion,
+  syncDivisions,
 } from '../../artifacts/index.js'
 import { insideArea, REVIEW_REPOSITORY, type ReviewRepository } from '../../reviews/index.js'
 import {
@@ -30,7 +31,6 @@ import {
   ITEMS_MAX,
   parseBody,
   scopeDivisions,
-  scopeSchema,
   summaryOf,
 } from '../domain/baseline-body.js'
 import { assignNumbers } from '../domain/item-numbering.js'
@@ -63,22 +63,6 @@ type Version = Loaded['versions'][number]
 interface ComposedBody {
   body: BaselineBody
   nextItemNo: { before: number; after: number }
-}
-
-function lockOf(ifMatch: string | undefined): number {
-  const lock = Number(ifMatch?.replaceAll('"', ''))
-  if (!ifMatch || !Number.isInteger(lock))
-    throw new DomainError('validation', 'If-Match 헤더가 필요합니다', {
-      errors: [{ field: 'If-Match', message: '필요합니다' }],
-    })
-  return lock
-}
-
-function checkScope(scope: BaselineScope): BaselineScope {
-  const parsed = scopeSchema.safeParse(scope)
-  if (!parsed.success) throw invalidField('scope', '적용 범위는 전사 공통 또는 사업부문 1개 이상입니다')
-  const value = parsed.data
-  return value.kind === 'divisions' ? { kind: 'divisions', codes: [...new Set(value.codes)].sort() } : value
 }
 
 /** 기준선 작성·저장·개정(US1·US5). 커널 공개 API만 쓰고 항목 행은 같은 트랜잭션에서 맞춘다. */
@@ -188,11 +172,8 @@ export class BaselineWriter {
     )
   }
 
-  async syncDivisions(actor: Subject, code: string): Promise<void> {
-    const { artifact } = await this.reader.visible(actor, code)
-    const open = artifact.versions.filter(isOpenVersion)
-    const scopes = [artifact.approved, ...open].flatMap((v) => (v ? [parseBody(v.body).scope] : []))
-    await this.kernel.setDivisions(actor, code, unionDivisions(scopes))
+  syncDivisions(actor: Subject, code: string): Promise<void> {
+    return syncDivisions(this.reader, this.kernel, actor, code, (body) => parseBody(body).scope)
   }
 
   private async compose(

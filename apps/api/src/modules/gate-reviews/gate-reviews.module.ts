@@ -8,10 +8,12 @@ import {
   type PlainTextExtractors,
   TRANSITION_RULES,
   type TransitionRules,
+  stringsIn,
 } from '../artifacts/index.js'
 import { BaselinesModule } from '../baselines/index.js'
 import { InboxModule } from '../inbox/index.js'
 import {
+  commentRecipients,
   checkReviewedTransition,
   isInsideArea,
   REVIEW_REPOSITORY,
@@ -77,11 +79,12 @@ export class GateReviewsModule implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
+    // rev@1이 아닌 본문(모듈 이전 커널 산출물)은 기본 추출처럼 문자열을 모은다
     this.text.register('REV', (body) => {
       try {
         return plainTextOf(parseBody(body))
       } catch {
-        return ''
+        return stringsIn(body).join(' ')
       }
     })
     // 리뷰 모듈이 만든 리뷰(rev@1)만 결재 흐름(검토 공통)을 거치게 한다
@@ -97,12 +100,7 @@ export class GateReviewsModule implements OnModuleInit {
             resource.ownerId === subject.userId ||
             resource.divisionCodes.some((d) => isDivisionArchitect(subject, d)),
         ),
-      recipients: async ({ versionId }) => {
-        const editors = (await this.reviews.editors([versionId])).get(versionId) ?? []
-        const request = await this.reviews.openRequest(versionId)
-        const reviewers = request?.reviewers.filter((r) => !r.removedAt).map((r) => r.userId) ?? []
-        return [...editors, ...reviewers]
-      },
+      recipients: ({ versionId }) => commentRecipients(this.reviews, versionId),
     })
   }
 }

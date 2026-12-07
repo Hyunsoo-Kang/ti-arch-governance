@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
+import { lockOf } from '../../../shared/http/if-match.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import {
@@ -54,12 +55,6 @@ export interface ReviewDraftChange {
 
 type Loaded = Awaited<ReturnType<ArtifactReader['visible']>>
 export type ReviewArtifact = Loaded['artifact']
-
-function lockOf(ifMatch: string | undefined): number {
-  const lock = Number(ifMatch?.replaceAll('"', ''))
-  if (!ifMatch || !Number.isInteger(lock)) throw invalidField('If-Match', 'If-Match 헤더가 필요합니다')
-  return lock
-}
 
 /** 리뷰 작성·저장·재리뷰·폐기(US1·US6). 커널 공개 API만 쓰고 리뷰 행·근거 항목은 같은 트랜잭션에서 맞춘다 */
 @Injectable()
