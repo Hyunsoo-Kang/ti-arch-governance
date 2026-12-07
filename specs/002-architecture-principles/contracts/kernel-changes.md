@@ -46,4 +46,4 @@ division-transfer)는 한 부문 산출물로 그대로 통과해야 한다.
 | 이벤트 | 변경 |
 | --- | --- |
 | `artifact.deprecated` | 페이로드에 `replacementCode?` 추가. 기본 처리에 하위 재검토 표시 추가 |
-| `user.role_revoked` / `user.deactivated` | 원칙 모듈이 구독(검토자 자격 상실). 없으면 users 모듈에 추가 |
+| `user.role_revoked` / `user.deactivated` | 원칙 모듈이 구독(검토자 자격 상실). 없으면 users 모듈에 추가. 035(2026-12-07)부터 검토자 정리는 커밋 뒤 `user.access_reduced`로 옮김(`user.deactivated`는 세션 폐기만, `user.role_revoked`는 없앰) |

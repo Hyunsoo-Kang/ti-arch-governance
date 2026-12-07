@@ -1,6 +1,8 @@
 export { UsersModule } from './users.module.js'
 export { SUBJECT_READER, type SubjectReader } from './application/subject.reader.js'
+export { AdminDirectory } from './application/admin-directory.js'
 export { ArchitectDirectory, type ArchitectEntry } from './application/architect-directory.js'
+export type { AccessReduction } from './application/access-events.js'
 export { DivisionDirectory } from './application/division-directory.js'
 export type { DivisionView } from './application/user-view.js'
 export { UserAccounts } from './application/user-accounts.service.js'

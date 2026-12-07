@@ -53,6 +53,7 @@ const SHOWN = 5
 
 const KINDS: Record<string, { icon: typeof Bell; tone: string }> = {
   role_request: { icon: UserPlus, tone: 'bg-violet-500/14 text-violet-500' },
+  reviewer_cleanup_failed: { icon: ShieldAlert, tone: 'bg-st-rejected/14 text-st-rejected' },
   needs_review: { icon: RefreshCcw, tone: 'bg-amber-500/14 text-amber-500' },
   upstream_deprecated: { icon: Archive, tone: 'bg-slate-500/14 text-slate-500' },
   principle_review: { icon: ClipboardCheck, tone: 'bg-st-review/14 text-st-review' },

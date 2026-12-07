@@ -7,12 +7,6 @@ import { AuditRecorder } from '../../audit/index.js'
 import { ensureAdminRemains } from '../domain/last-admin.js'
 import { USER_ADMIN_REPOSITORY, type UserAdminRepository } from './user-admin.repository.js'
 
-declare module '../../../shared/events/in-process-dispatcher.js' {
-  interface DomainEventMap {
-    'user.deactivated': { userId: string }
-  }
-}
-
 @Injectable()
 export class SetUserStatusHandler {
   constructor(
@@ -22,6 +16,10 @@ export class SetUserStatusHandler {
     @Inject(Database) private readonly db: Database,
   ) {}
 
+  /**
+   * 비활성화는 항상 성공해야 한다(2026-12-07 결정). 상태·감사·세션 폐기는 한 트랜잭션으로 커밋하고, 검토 요청 정리는
+   * 커밋 뒤에 한다 — 정리가 실패해도 비활성화는 남고, 실패한 요청은 정리 쪽이 관리자 할 일로 넘긴다.
+   */
   async execute(actor: Subject, userId: string, status: 'active' | 'inactive'): Promise<void> {
     requireAdmin(actor, 'users.manage')
     await this.db.transaction(async () => {
@@ -39,7 +37,13 @@ export class SetUserStatusHandler {
         before: { status: user.status },
         after: { status },
       })
-      if (status === 'inactive') await this.events.emit('user.deactivated', { userId })
+      if (status !== 'inactive') return
+      // 세션 폐기는 비활성화와 같은 트랜잭션: 폐기하지 못하면 비활성화도 하지 않는다(끊기지 않은 세션이 남지 않게)
+      await this.events.emit('user.deactivated', { userId })
+      // 검토 요청 정리는 커밋 뒤(바깥 트랜잭션이 있으면 그것까지 커밋된 뒤)
+      await this.db.afterCommit(() =>
+        this.events.emit('user.access_reduced', { userId, cause: 'deactivated' }),
+      )
     })
   }
 }

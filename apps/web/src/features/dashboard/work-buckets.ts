@@ -52,6 +52,7 @@ const SOON_DAYS = 7
 const TURN_SUFFIX = /(_review|_stage_turn|_reviewer_needed|_rejected|_assigned|_reopened|_resolved)$/
 const TURN_KINDS = new Set([
   'role_request',
+  'reviewer_cleanup_failed',
   'needs_review',
   'adr_proposal_waiting',
   'cmp_self_submitted',
