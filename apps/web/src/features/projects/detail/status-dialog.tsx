@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Dialog } from 'radix-ui'
 import { useState } from 'react'
 import { useSubmit } from '@/shared/lib/use-submit'
-import { Button } from '@/shared/ui/button'
+import { Button, heroButtonClass } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SAVED_FLASH_MS } from '../project-limits'
@@ -48,7 +48,7 @@ export function ProjectStatusButton({ project }: { project: Schemas['ProjectDto'
       }}
     >
       <Dialog.Trigger asChild>
-        <Button variant="outline" className="shrink-0 rounded-full whitespace-nowrap">
+        <Button variant="outline" className={`shrink-0 whitespace-nowrap ${heroButtonClass}`}>
           <Icon aria-hidden className="size-4" />
           {t(`${mode}.action`)}
         </Button>
