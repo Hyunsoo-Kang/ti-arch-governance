@@ -12,7 +12,6 @@ import { routes } from '@/shared/lib/routes'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { ListFooter } from '@/shared/ui/list-footer'
-import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
 import { QueryError } from '@/shared/ui/query-error'
 import { LoadingStatus } from '@/shared/ui/skeleton'
 import { GENERAL_HATCH, TIER_META, TierDot } from '../ground-tier'
@@ -73,21 +72,18 @@ export function GapMap({
   const max = Math.max(1, data?.maxRequests ?? 0)
 
   return (
-    <div className="flex flex-1 flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <SegmentedControl
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterSelect
           label={t('window')}
           value={days}
           onChange={filter(setDays)}
-          size="sm"
           options={WINDOWS.map((w) => ({ value: w, label: t('days', { n: Number(w) }) }))}
         />
-        <SegmentedControl
+        <FilterSelect<StageFilter>
           label={t('stage')}
           value={stage}
           onChange={filter(setStage)}
-          size="sm"
-          tone="soft"
           options={[
             { value: ALL, label: t('stageAll') },
             { value: 'presales', label: t('stagePresales') },
@@ -125,29 +121,28 @@ export function GapMap({
       ) : (
         <>
           <Summary requests={data.requests} concerns={data.concerns} uncovered={data.uncovered} />
-          <Legend label={(tier) => tTier(`name.${tier}`)} />
-          {data.items.length === 0 ? (
-            <EmptyState
-              className="rounded-2xl border border-dashed"
-              title={t('emptyTitle')}
-              hint={t('emptyHint')}
-            />
-          ) : (
-            <ol className={cn('flex flex-col gap-1.5 transition-opacity', gaps.isFetching && 'opacity-60')}>
-              {data.items.map((gap, i) => (
-                <GapRow
-                  key={`${days}-${stage}-${division}-${page}-${gap.name}`}
-                  gap={gap}
-                  rank={(data.page - 1) * data.limit + i + 1}
-                  delayIndex={i + 1}
-                  max={max}
-                  nameOf={nameOf}
-                  canWritePrinciple={canWritePrinciple}
-                  canWriteAdr={canWriteAdr}
-                />
-              ))}
-            </ol>
-          )}
+          {/* 다른 목록 화면처럼 테두리 상자 하나에 — 머리 줄이 범례 */}
+          <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border bg-background">
+            <Legend label={(tier) => tTier(`name.${tier}`)} />
+            {data.items.length === 0 ? (
+              <EmptyState title={t('emptyTitle')} hint={t('emptyHint')} />
+            ) : (
+              <ol className={cn('divide-y transition-opacity', gaps.isFetching && 'opacity-60')}>
+                {data.items.map((gap, i) => (
+                  <GapRow
+                    key={`${days}-${stage}-${division}-${page}-${gap.name}`}
+                    gap={gap}
+                    rank={(data.page - 1) * data.limit + i + 1}
+                    delayIndex={i + 1}
+                    max={max}
+                    nameOf={nameOf}
+                    canWritePrinciple={canWritePrinciple}
+                    canWriteAdr={canWriteAdr}
+                  />
+                ))}
+              </ol>
+            )}
+          </div>
           {data.total > 0 ? (
             <ListFooter
               total={data.total}
@@ -181,8 +176,8 @@ function Summary({
   const r = 26
   const c = 2 * Math.PI * r
   return (
-    <div className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-2xl bg-surface px-5 py-4 shadow-card">
-      <div className="relative grid size-16 place-items-center">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-surface px-4 py-3 sm:px-5">
+      <div className="relative grid size-11 place-items-center">
         <svg viewBox="0 0 64 64" className="absolute inset-0 -rotate-90" aria-hidden>
           <circle cx="32" cy="32" r={r} className="fill-none stroke-surface-2" strokeWidth="7" />
           <circle
@@ -196,10 +191,10 @@ function Summary({
             strokeDashoffset={c * (1 - share)}
           />
         </svg>
-        <Radar aria-hidden className="size-5 text-muted" />
+        <Radar aria-hidden className="size-4 text-muted" />
       </div>
       <p className="min-w-0 flex-1 text-sm leading-relaxed">
-        <span className="text-2xl font-black text-brand tabular-nums">{uncovered}</span>
+        <span className="text-xl font-black text-brand tabular-nums">{uncovered}</span>
         <span className="ml-1.5 font-bold">{t('uncovered', { total: concerns })}</span>
         <span className="mt-0.5 block text-xs text-muted">{t('basis', { n: requests })}</span>
       </p>
@@ -210,8 +205,8 @@ function Summary({
 function Legend({ label }: { label: (tier: (typeof BAR_ORDER)[number]) => string }) {
   const t = useTranslations('advisor.gaps')
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
-      <li className="font-bold">{t('barHint')}</li>
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b bg-surface/70 px-4 py-2.5 text-xs text-muted">
+      <li className="font-medium">{t('barHint')}</li>
       {BAR_ORDER.map((tier) => (
         <li key={tier} className="flex items-center gap-1.5">
           <TierDot tier={tier} />
@@ -246,8 +241,8 @@ function GapRow({
   const covered = gap.tiers.internal > 0
   return (
     <li className="m-rise" style={delay}>
-      <details className="group/gap rounded-xl transition-colors open:bg-surface hover:bg-surface/70">
-        <summary className="grid cursor-pointer list-none grid-cols-[2rem_minmax(0,14rem)_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 [&::-webkit-details-marker]:hidden">
+      <details className="group/gap transition-colors open:bg-surface hover:bg-surface/60">
+        <summary className="grid cursor-pointer list-none grid-cols-[2rem_minmax(0,14rem)_1fr_auto] items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
           <span className="font-mono text-xs font-black text-muted tabular-nums">
             {String(rank).padStart(2, '0')}
           </span>
@@ -287,7 +282,7 @@ function GapRow({
             .map(([tier, n]) => `${tTier(`name.${tier}`)} ${n}`)
             .join(', ')}
         </span>
-        <div className="m-row-expand grid gap-5 px-3 pt-1 pb-4 pl-14 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
+        <div className="m-row-expand grid gap-5 px-3 pt-1 pb-4 pl-[3.75rem] md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
           <div className="flex min-w-0 flex-col gap-2">
             <p className="text-xs font-black text-muted">{t('openItems')}</p>
             {gap.openItems.length > 0 ? (

@@ -13,7 +13,7 @@ export default async function KnowledgeGapsPage() {
   return (
     <main className="flex flex-col lg:min-h-[calc(100%-4rem)]">
       <AdminHeading eyebrow={t('eyebrow')} image={HERO.advisorGaps} title={t('title')} lead={t('lead')} />
-      <div className="flex flex-1 flex-col px-4 pb-10 sm:px-6 lg:px-8">
+      <div className="flex min-h-0 flex-1 flex-col px-4 pb-6 sm:px-6 lg:px-8">
         <GapMap
           divisions={divisions}
           canWritePrinciple={me.permissions.includes('principle.create')}
