@@ -48,7 +48,6 @@ export function LoginForm({ next }: { next: string }) {
       () => setFieldError((current) => (current === failure ? undefined : current)),
     )
     if (failure) setFieldError(failure)
-    else app.prepare()
   }
 
   const sent = login.sentTo !== null && login.sendState !== 'success'
