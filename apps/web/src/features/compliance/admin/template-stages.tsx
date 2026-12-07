@@ -6,6 +6,7 @@ import type { Schemas } from '@tig/api-client'
 import { Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
+import { Input } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { type Area, AreaRadio, newKey } from './template-items'
 
@@ -74,17 +75,15 @@ export function StagesEditor({
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-black text-brand">
               {index + 1}
             </span>
-            <input
+            <Input
+              uiSize="sm"
               aria-label={`${index + 1}. ${t('stageName')}`}
               placeholder={t('stageName')}
               maxLength={40}
               disabled={disabled}
               value={stage.name}
               onChange={(event) => update(stage.key, { name: event.target.value })}
-              className={cn(
-                'h-9 min-w-40 flex-1 rounded-lg border bg-surface px-3 text-[13px] font-bold outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60',
-                !stage.name.trim() && 'border-st-needs/60',
-              )}
+              className={cn('w-auto min-w-40 flex-1 font-bold', !stage.name.trim() && 'border-st-needs/60')}
             />
             <AreaRadio
               label={`${index + 1}. ${t('stageArea')}`}

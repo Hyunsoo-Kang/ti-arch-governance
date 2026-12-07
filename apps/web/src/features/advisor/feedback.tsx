@@ -9,7 +9,7 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { useSubmit } from '@/shared/lib/use-submit'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Textarea } from '@/shared/ui/field'
 
 type Rating = NonNullable<Schemas['AiRequestDto']['feedback']>
 const RATINGS = [
@@ -78,7 +78,8 @@ export function Feedback({
       {value ? (
         <label className="flex flex-col gap-1.5 text-xs font-bold text-muted">
           {t('comment')}
-          <textarea
+          <Textarea
+            uiSize="sm"
             rows={2}
             maxLength={500}
             value={note}
@@ -86,7 +87,7 @@ export function Feedback({
               setNote(event.target.value)
               setSaved(false)
             }}
-            className="w-full resize-y rounded-xl border bg-background px-3 py-2 text-sm font-normal text-foreground focus:border-primary focus:outline-none"
+            className="font-normal"
           />
           <Button
             type="button"

@@ -4,6 +4,8 @@ import { Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { DatePicker } from '@/shared/ui/date-picker/date-picker'
+import { Input } from '@/shared/ui/field'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import type { SpecField } from '@/shared/ui/category-picker'
 
@@ -14,8 +16,6 @@ export interface CustomSpec {
 }
 
 const SPEC_MAX = 20
-const input =
-  'h-9 w-full rounded-lg border bg-background px-3 text-[13px] focus:border-primary focus:outline-none disabled:opacity-60'
 
 /** 숫자 칸 이름 옆 표시(이상·이하) */
 function boundMark(field: SpecField): string {
@@ -64,19 +64,25 @@ function Field({
     )
   }
   return (
-    <label htmlFor={id} className="flex w-40 flex-col gap-1 text-xs text-muted">
-      <span className="truncate">{caption}</span>
-      <input
-        id={id}
-        type={field.type === 'date' ? 'date' : 'text'}
-        inputMode={field.type === 'number' ? 'decimal' : undefined}
-        maxLength={200}
-        className={cn(input, field.type === 'number' && 'tabular-nums')}
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
+    <div className="flex w-40 flex-col gap-1 text-xs text-muted">
+      <label htmlFor={id} className="truncate">
+        {caption}
+      </label>
+      {field.type === 'date' ? (
+        <DatePicker uiSize="sm" id={id} value={value} disabled={disabled} onChange={onChange} />
+      ) : (
+        <Input
+          uiSize="sm"
+          id={id}
+          inputMode={field.type === 'number' ? 'decimal' : undefined}
+          maxLength={200}
+          className={cn(field.type === 'number' && 'tabular-nums')}
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+    </div>
   )
 }
 
@@ -117,11 +123,12 @@ export function SpecFields({
       ) : null}
       {custom.map((spec, index) => (
         <div key={spec.id} className="flex flex-wrap items-center gap-2">
-          <input
+          <Input
+            uiSize="sm"
             aria-label={t('customLabel')}
             placeholder={t('customLabel')}
             maxLength={40}
-            className={cn(input, 'w-40')}
+            className="w-40"
             value={spec.label}
             disabled={disabled}
             onChange={(event) =>
@@ -131,11 +138,12 @@ export function SpecFields({
               )
             }
           />
-          <input
+          <Input
+            uiSize="sm"
             aria-label={t('customValue', { label: spec.label || t('customLabel') })}
             placeholder={t('customValuePlaceholder')}
             maxLength={200}
-            className={cn(input, 'w-56')}
+            className="w-56"
             value={spec.value}
             disabled={disabled}
             onChange={(event) =>

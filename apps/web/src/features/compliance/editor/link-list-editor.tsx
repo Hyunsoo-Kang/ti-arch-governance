@@ -3,7 +3,7 @@
 import { LINK_NAME_MAX, LINK_URL_MAX } from '@tig/rules'
 import { Link2, Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { cn } from '@/shared/lib/cn'
+import { Input } from '@/shared/ui/field'
 import { isUrl, type LinkItem } from './answer-rules'
 
 const URL_HINT = 'https://'
@@ -25,8 +25,6 @@ export function LinkListEditor({
   const t = useTranslations('compliance.editor.links')
   const update = (index: number, patch: Partial<LinkItem>) =>
     onChange(value.map((l, i) => (i === index ? { ...l, ...patch } : l)))
-  const input =
-    'h-9 min-w-0 rounded-lg border bg-background px-3 text-[13px] outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60'
   return (
     <div className="flex flex-col gap-2">
       {value.length > 0 ? (
@@ -36,21 +34,23 @@ export function LinkListEditor({
             return (
               <li key={index} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                 <Link2 aria-hidden className="size-4 shrink-0 text-muted" />
-                <input
+                <Input
+                  uiSize="sm"
                   aria-label={t('name', { n: index + 1 })}
                   placeholder={t('namePlaceholder')}
-                  className={cn(input, 'w-32')}
+                  className="w-32 min-w-0"
                   value={link.name}
                   maxLength={LINK_NAME_MAX}
                   disabled={disabled}
                   onChange={(event) => update(index, { name: event.target.value })}
                 />
-                <input
+                <Input
+                  uiSize="sm"
                   aria-label={t('url', { n: index + 1 })}
                   aria-invalid={bad || undefined}
                   placeholder={URL_HINT}
                   type="url"
-                  className={cn(input, 'flex-1 font-mono', bad && 'border-danger')}
+                  className="min-w-0 flex-1 font-mono"
                   value={link.url}
                   maxLength={LINK_URL_MAX}
                   disabled={disabled}

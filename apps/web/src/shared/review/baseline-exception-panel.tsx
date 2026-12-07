@@ -4,6 +4,7 @@ import { REASON_MAX } from '@tig/rules'
 import { Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
+import { Textarea } from '@/shared/ui/field'
 import type { ReviewArea } from './review-area'
 
 /** 기준선과 어긋난 항목 하나. requirementKey는 후보의 meets와 같은 값(서버가 정한다) */
@@ -86,12 +87,12 @@ export function BaselineExceptionPanel({
       </ul>
       <label className="flex flex-col gap-1 text-xs text-muted">
         {t('reason')}
-        <textarea
+        <Textarea
+          uiSize="sm"
           rows={3}
           maxLength={REASON_MAX}
           value={reason}
           onChange={(event) => onReason(event.target.value)}
-          className="w-full resize-y rounded-lg border bg-background px-3 py-2 text-[13px] leading-6 text-foreground focus:border-primary focus:outline-none"
         />
       </label>
     </div>

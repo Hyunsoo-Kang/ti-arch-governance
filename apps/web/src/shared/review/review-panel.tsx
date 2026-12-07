@@ -12,7 +12,7 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { formatRelative } from '@/shared/lib/datetime'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Textarea } from '@/shared/ui/field'
 import { UserRef } from '@/shared/ui/user-ref'
 import { ReviewerPicker } from './request-review-dialog'
 import { reviewApi, type ReviewArea, type ReviewableVersion } from './review-area'
@@ -169,14 +169,13 @@ export function ReviewPanel({
           <label className="text-sm font-bold" htmlFor="review-comment">
             {t('commentLabel')}
           </label>
-          <textarea
+          <Textarea
             id="review-comment"
             rows={3}
             maxLength={REASON_MAX}
             value={comment}
             onChange={(event) => setComment(event.target.value)}
             placeholder={t('commentPlaceholder')}
-            className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm leading-6 focus:border-primary focus:outline-none"
           />
           {unresolved !== null ? (
             <div

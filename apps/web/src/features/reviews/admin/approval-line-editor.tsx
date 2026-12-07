@@ -8,7 +8,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useSubmit } from '@/shared/lib/use-submit'
 import { cn } from '@/shared/lib/cn'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Input } from '@/shared/ui/field'
 import { PublishBar } from './checklist-editor'
 import { AREAS as AREA_CODES, type Area as AreaCode } from '@/shared/lib/areas'
 
@@ -106,17 +106,15 @@ export function ApprovalLineEditor({
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-black text-brand">
               {index + 1}
             </span>
-            <input
+            <Input
+              uiSize="sm"
               aria-label={`${index + 1}. ${t('stageName')}`}
               placeholder={t('stageName')}
               maxLength={40}
               disabled={!canEdit}
               value={stage.name}
               onChange={(event) => update(stage.key, { name: event.target.value })}
-              className={cn(
-                'h-9 min-w-40 flex-1 rounded-lg border bg-surface px-3 text-[13px] font-bold outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60',
-                !stage.name.trim() && 'border-st-needs/60',
-              )}
+              className={cn('w-auto min-w-40 flex-1 font-bold', !stage.name.trim() && 'border-st-needs/60')}
             />
             <div
               role="radiogroup"

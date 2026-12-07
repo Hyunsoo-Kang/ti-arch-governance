@@ -13,7 +13,7 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
-import { Alert, Field, Input } from '@/shared/ui/field'
+import { Alert, Field, Input, Textarea } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 import { routes } from '@/shared/lib/routes'
@@ -169,12 +169,12 @@ export function AdrDraftDialog({
               </Field>
               <label className="flex flex-col gap-1.5 text-sm font-bold">
                 {t('context')}
-                <textarea
+                <Textarea
                   rows={6}
                   maxLength={4000}
                   value={preview.context}
                   onChange={(event) => setPreview({ ...preview, context: event.target.value })}
-                  className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm leading-6 font-normal focus:border-primary focus:outline-none"
+                  className="font-normal"
                 />
               </label>
               <div className="flex flex-col gap-1.5">

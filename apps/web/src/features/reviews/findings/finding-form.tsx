@@ -15,7 +15,8 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { MarkdownField } from '@/shared/review/markdown-field'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { DatePicker } from '@/shared/ui/date-picker/date-picker'
+import { Alert, Field } from '@/shared/ui/field'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
@@ -224,15 +225,11 @@ export function FindingFormDialog({
               onChange={(value) => set('assigneeId', value)}
             />
             {assignees.isError ? <QueryError query={assignees} compact className="sm:col-span-2" /> : null}
-            <label className="flex flex-col gap-1.5 text-sm font-black text-brand">
-              {t('dueOn')}
-              <input
-                type="date"
-                value={draft.dueOn}
-                onChange={(event) => set('dueOn', event.target.value)}
-                className="h-10 rounded-xl border bg-background px-3 text-sm font-normal text-foreground focus:border-primary focus:outline-none"
-              />
-            </label>
+            <Field label={t('dueOn')} error={fieldErrors['dueOn']}>
+              {(props) => (
+                <DatePicker {...props} value={draft.dueOn} onChange={(value) => set('dueOn', value)} />
+              )}
+            </Field>
           </div>
 
           <ReviewGroundsPicker

@@ -34,6 +34,7 @@ import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { GroundPicker, type GroundPick } from './ground-picker'
+import { Input, Textarea } from '@/shared/ui/field'
 import { Toggle } from '@/shared/ui/toggle'
 import { AREAS as AREA_CODES, type Area as AreaCode } from '@/shared/lib/areas'
 
@@ -120,9 +121,6 @@ export function itemsInput(items: DraftItem[]): Schemas['TemplateItemInputDto'][
     })),
   }))
 }
-
-const input =
-  'w-full rounded-lg border bg-background px-3 text-[13px] outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60'
 
 /** 지운 번호는 다시 쓰지 않는다(서버 규칙) */
 export function ItemsEditor({
@@ -298,7 +296,8 @@ function ItemRow({
           {item.no ? `K-${item.no}` : <Sparkles aria-label={t('new')} className="size-3" />}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <input
+          <Input
+            uiSize="sm"
             aria-label={`${n}. ${t('question')}`}
             placeholder={t('question')}
             maxLength={500}
@@ -306,7 +305,7 @@ function ItemRow({
             value={item.question}
             onFocus={() => onToggle(true)}
             onChange={(event) => onChange({ question: event.target.value })}
-            className={cn(input, 'h-9 font-bold', !item.question.trim() && 'border-st-needs/60')}
+            className={cn('font-bold', !item.question.trim() && 'border-st-needs/60')}
           />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
             <label className="inline-flex items-center gap-1.5">
@@ -352,7 +351,8 @@ function ItemRow({
           </div>
           {expanded ? (
             <div className="flex flex-col gap-3 border-t pt-3 animate-in fade-in slide-in-from-top-1">
-              <textarea
+              <Textarea
+                uiSize="sm"
                 rows={2}
                 aria-label={`${n}. ${t('guide')}`}
                 placeholder={t('guide')}
@@ -360,7 +360,6 @@ function ItemRow({
                 disabled={disabled}
                 value={item.guide}
                 onChange={(event) => onChange({ guide: event.target.value })}
-                className={cn(input, 'resize-y py-2 leading-relaxed')}
               />
               <GroundPicker
                 headingId={`cmp-item-grounds-${item.key}`}

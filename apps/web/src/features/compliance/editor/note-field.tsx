@@ -2,6 +2,7 @@
 
 import { useId } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { Textarea } from '@/shared/ui/field'
 import { NOTE_MAX } from './answer-rules'
 
 export function NoteField({
@@ -25,7 +26,8 @@ export function NoteField({
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <textarea
+      <Textarea
+        uiSize="sm"
         id={id}
         rows={2}
         maxLength={NOTE_MAX}
@@ -35,10 +37,7 @@ export function NoteField({
         aria-describedby={error ? `${id}-error` : undefined}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={cn(
-          'w-full resize-y rounded-lg border bg-surface px-3 py-2 text-[13px] leading-relaxed outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60',
-          error && 'border-st-needs',
-        )}
+        className={cn(error && 'border-st-needs')}
       />
       {error ? (
         <p id={`${id}-error`} className="text-xs font-bold text-st-needs">

@@ -2,8 +2,9 @@
 
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { DateRangePicker, type DayRange } from '@/shared/ui/date-picker/date-picker'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { routes } from '@/shared/lib/routes'
 
@@ -26,9 +27,6 @@ function dashboardHref(scope: DashboardScope): string {
   const query = params.toString()
   return query ? `${routes.compliance.dashboard()}?${query}` : routes.compliance.dashboard()
 }
-
-const dateInput =
-  'h-9 rounded-full border bg-background px-3.5 text-[13px] tabular-nums focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
 
 export function DashboardToolbar({
   scope,
@@ -61,31 +59,12 @@ export function DashboardToolbar({
         onChange={(campaignId) => go({ campaignId, from: '', to: '' })}
       />
       {scope.campaignId === 'adhoc' ? (
-        <span className="inline-flex items-center gap-1.5 text-[13px] text-muted">
-          <label className="sr-only" htmlFor="cmp-dash-from">
-            {t('from')}
-          </label>
-          <input
-            id="cmp-dash-from"
-            type="date"
-            className={dateInput}
-            value={scope.from}
-            max={scope.to || undefined}
-            onChange={(event) => go({ from: event.target.value })}
-          />
-          <span aria-hidden>–</span>
-          <label className="sr-only" htmlFor="cmp-dash-to">
-            {t('to')}
-          </label>
-          <input
-            id="cmp-dash-to"
-            type="date"
-            className={dateInput}
-            value={scope.to}
-            min={scope.from || undefined}
-            onChange={(event) => go({ to: event.target.value })}
-          />
-        </span>
+        <AdhocRange
+          label={`${t('from')} – ${t('to')}`}
+          from={scope.from}
+          to={scope.to}
+          onChange={(range) => go({ from: range.start, to: range.end })}
+        />
       ) : null}
       <FilterSelect
         label={t('division')}
@@ -95,6 +74,34 @@ export function DashboardToolbar({
           ...divisions.map((d) => ({ value: d.code, label: d.name })),
         ]}
         onChange={(division) => go({ division })}
+      />
+    </div>
+  )
+}
+
+/** 수시 평가 기간. 주소(scope)는 이동이 끝나야 바뀌므로 고르는 동안의 값은 여기 쥐고 있는다 — 안 그러면 두 번째 클릭이 옛 값을 보고 시작일을 다시 잡는다 */
+function AdhocRange({
+  label,
+  from,
+  to,
+  onChange,
+}: {
+  label: string
+  from: string
+  to: string
+  onChange: (range: DayRange) => void
+}) {
+  const [range, setRange] = useState<DayRange>({ start: from, end: to })
+  return (
+    <div className="w-64 max-w-full">
+      <DateRangePicker
+        uiSize="sm"
+        aria-label={label}
+        value={range}
+        onChange={(next) => {
+          setRange(next)
+          onChange(next)
+        }}
       />
     </div>
   )

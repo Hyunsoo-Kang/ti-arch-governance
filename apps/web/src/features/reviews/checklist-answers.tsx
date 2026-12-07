@@ -6,6 +6,7 @@ import { Check, Info, Minus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type KeyboardEvent, useRef } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { Textarea } from '@/shared/ui/field'
 import { type LinkItem, LinkListEditor } from './link-list-editor'
 
 type Item = Schemas['ChecklistItemDto']
@@ -230,7 +231,8 @@ export function ChecklistAnswers({
                     <span className="sr-only">
                       {item.no}. {t('note')}
                     </span>
-                    <textarea
+                    <Textarea
+                      uiSize="sm"
                       rows={2}
                       maxLength={REASON_MAX}
                       disabled={disabled}
@@ -238,10 +240,7 @@ export function ChecklistAnswers({
                       aria-invalid={needNote || undefined}
                       value={a.note}
                       onChange={(event) => update(item.no, { note: event.target.value })}
-                      className={cn(
-                        'w-full resize-y rounded-lg border bg-surface px-3 py-2 text-[13px] leading-relaxed outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60',
-                        needNote && 'border-st-needs',
-                      )}
+                      className={cn(needNote && 'border-st-needs')}
                     />
                   </label>
                   {needNote ? <p className="text-xs font-bold text-st-needs">{t('needNote')}</p> : null}

@@ -12,7 +12,7 @@ import { ApiError } from '@/shared/lib/api/problem'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Textarea } from '@/shared/ui/field'
 import { ApprovalRail } from './approval-rail'
 import { StageReassignDialog, WithdrawRequestButton } from './request-dialog'
 import { withdrawReturnStage } from './withdraw-target'
@@ -184,13 +184,13 @@ function DecisionPanel({
 
       <label className="flex flex-col gap-1.5 text-sm font-bold" htmlFor="cmp-decision-comment">
         {t('comment')}
-        <textarea
+        <Textarea
           id="cmp-decision-comment"
           rows={3}
           maxLength={REASON_MAX}
           value={comment}
           onChange={(event) => setComment(event.target.value)}
-          className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm leading-6 font-normal focus:border-primary focus:outline-none"
+          className="font-normal"
         />
       </label>
 

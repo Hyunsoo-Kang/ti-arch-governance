@@ -11,7 +11,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Textarea } from '@/shared/ui/field'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { routes } from '@/shared/lib/routes'
 
@@ -109,12 +109,12 @@ export function DiscardReviewDialog({ code, className }: { code: string; classNa
           </div>
           <label className="flex flex-col gap-1.5 text-sm font-bold">
             {t('reason')}
-            <textarea
+            <Textarea
               rows={3}
               maxLength={REASON_MAX}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm leading-6 font-normal focus:border-primary focus:outline-none"
+              className="font-normal"
             />
             <span className="text-xs font-medium text-muted tabular-nums">
               {t('reasonCount', { n: length, min: REASON_MIN })}

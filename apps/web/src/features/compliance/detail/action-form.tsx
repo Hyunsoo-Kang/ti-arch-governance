@@ -15,7 +15,8 @@ import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { MarkdownField } from '@/shared/review/markdown-field'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { DatePicker } from '@/shared/ui/date-picker/date-picker'
+import { Alert, Field } from '@/shared/ui/field'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
@@ -230,21 +231,16 @@ export function ActionFormDialog({
               ]}
               onChange={(value) => set('assigneeId', value)}
             />
-            <label className="flex flex-col gap-1.5 text-sm font-black text-brand">
-              {t('dueOn')}
-              <input
-                type="date"
-                required
-                min={action ? undefined : kstToday()}
-                value={draft.dueOn}
-                aria-invalid={fieldErrors['dueOn'] ? true : undefined}
-                onChange={(event) => set('dueOn', event.target.value)}
-                className="h-10 rounded-xl border bg-background px-3 text-sm font-normal text-foreground focus:border-primary focus:outline-none"
-              />
-              {fieldErrors['dueOn'] ? (
-                <span className="text-xs font-bold text-danger">{fieldErrors['dueOn']}</span>
-              ) : null}
-            </label>
+            <Field label={t('dueOn')} error={fieldErrors['dueOn']}>
+              {(props) => (
+                <DatePicker
+                  {...props}
+                  min={action ? undefined : kstToday()}
+                  value={draft.dueOn}
+                  onChange={(value) => set('dueOn', value)}
+                />
+              )}
+            </Field>
           </div>
 
           {error ? <Alert tone="error">{error}</Alert> : null}

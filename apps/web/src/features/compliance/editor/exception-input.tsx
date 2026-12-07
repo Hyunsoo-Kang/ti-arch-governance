@@ -4,6 +4,8 @@ import { CalendarClock, FileCheck2, PenLine } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { DatePicker } from '@/shared/ui/date-picker/date-picker'
+import { Textarea } from '@/shared/ui/field'
 import { QueryError } from '@/shared/ui/query-error'
 import { useEvidenceCandidates } from './evidence-drawer'
 import { addMonths, type Item } from './answer-rules'
@@ -124,7 +126,8 @@ export function ExceptionInput({
         <div className="flex flex-col gap-3">
           <label htmlFor={`${id}-reason`} className="flex flex-col gap-1 text-xs font-bold">
             {t('reason')}
-            <textarea
+            <Textarea
+              uiSize="sm"
               id={`${id}-reason`}
               rows={2}
               maxLength={OWN_REASON_MAX}
@@ -132,36 +135,30 @@ export function ExceptionInput({
               value={own.reason}
               aria-invalid={(showErrors && problem === 'reasonShort') || undefined}
               onChange={(event) => onChange({ ...own, reason: event.target.value })}
-              className={cn(
-                'w-full resize-y rounded-lg border bg-background px-3 py-2 text-[13px] font-normal leading-relaxed outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60',
-                showErrors && problem === 'reasonShort' && 'border-st-needs',
-              )}
+              className={cn('font-normal', showErrors && problem === 'reasonShort' && 'border-st-needs')}
             />
             <span className="font-normal text-muted tabular-nums">
               {t('reasonHint', { count: own.reason.trim().length, min: OWN_REASON_MIN })}
             </span>
           </label>
           <div className="flex flex-wrap items-end gap-4">
-            <label htmlFor={`${id}-expires`} className="flex flex-col gap-1 text-xs font-bold">
-              <span className="inline-flex items-center gap-1">
+            <div className="flex w-48 flex-col gap-1">
+              <label htmlFor={`${id}-expires`} className="inline-flex items-center gap-1 text-xs font-bold">
                 <CalendarClock aria-hidden className="size-3.5" />
                 {t('expiresOn')}
-              </span>
-              <input
+              </label>
+              <DatePicker
+                uiSize="sm"
                 id={`${id}-expires`}
-                type="date"
                 min={today}
                 max={max}
                 disabled={disabled}
                 value={own.expiresOn}
                 aria-describedby={`${id}-expires-hint`}
-                aria-invalid={
-                  (showErrors && (problem === 'needExpiry' || problem === 'expiryRange')) || undefined
-                }
-                onChange={(event) => onChange({ ...own, expiresOn: event.target.value })}
-                className="h-9 rounded-lg border bg-background px-3 font-mono text-[13px] font-normal outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60"
+                aria-invalid={showErrors && (problem === 'needExpiry' || problem === 'expiryRange')}
+                onChange={(expiresOn) => onChange({ ...own, expiresOn })}
               />
-            </label>
+            </div>
             <ExpiryTimeline today={today} max={max} value={own.expiresOn} />
           </div>
           <p id={`${id}-expires-hint`} className="-mt-1 text-xs text-muted">

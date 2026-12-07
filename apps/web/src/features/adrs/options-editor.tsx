@@ -9,6 +9,7 @@ import {
 import { ArrowDown, ArrowUp, CheckCircle2, Circle, Lock, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
+import { Input, Textarea } from '@/shared/ui/field'
 import { LinesEditor } from './lines-editor'
 
 /** 화면에서 다루는 대안. `key`는 화면 전용, `no`는 서버가 매긴 안정 번호(저장 후 생김) */
@@ -82,14 +83,15 @@ export function OptionsEditor({
                 <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-black text-muted tabular-nums">
                   {option.no ?? index + 1}
                 </span>
-                <input
+                <Input
+                  uiSize="sm"
                   value={option.name}
                   maxLength={OPTION_NAME_MAX}
                   disabled={disabled}
                   placeholder={t('name')}
                   aria-label={`${t('name')} ${index + 1}`}
                   onChange={(event) => update(option.key, { name: event.target.value })}
-                  className="h-9 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm font-bold focus:border-primary focus:outline-none disabled:bg-surface"
+                  className="min-w-0 flex-1 font-bold"
                 />
                 <button
                   type="button"
@@ -142,7 +144,8 @@ export function OptionsEditor({
                   </span>
                 )}
               </div>
-              <textarea
+              <Textarea
+                uiSize="sm"
                 value={option.description}
                 maxLength={OPTION_DESCRIPTION_MAX}
                 disabled={disabled}
@@ -150,7 +153,6 @@ export function OptionsEditor({
                 placeholder={t('description')}
                 aria-label={`${t('description')} ${index + 1}`}
                 onChange={(event) => update(option.key, { description: event.target.value })}
-                className="w-full resize-y rounded-lg border bg-background px-3 py-2 text-[13px] leading-6 focus:border-primary focus:outline-none disabled:bg-surface"
               />
               <div className="grid gap-4 md:grid-cols-2">
                 <LinesEditor

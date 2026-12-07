@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Textarea } from '@/shared/ui/field'
 import { type NeedsReviewArea, reviewApi } from './review-area'
 
 export function NeedsReviewPanel({
@@ -46,12 +46,13 @@ export function NeedsReviewPanel({
         <div className="flex flex-col gap-2">
           <label className="flex flex-col gap-1 text-xs font-bold">
             {t('reason')}
-            <textarea
+            <Textarea
+              uiSize="sm"
               rows={2}
               maxLength={REASON_MAX}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              className="w-full resize-y rounded-lg border bg-background px-3 py-2 text-sm font-normal focus:border-primary focus:outline-none"
+              className="font-normal"
             />
             <span className="font-normal text-muted">{t('reasonHint')}</span>
           </label>

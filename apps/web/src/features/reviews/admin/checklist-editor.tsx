@@ -19,7 +19,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useSubmit } from '@/shared/lib/use-submit'
 import { cn } from '@/shared/lib/cn'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Input, Textarea } from '@/shared/ui/field'
 import { LoadingButton, type LoadingState } from '@/shared/ui/motion/loading-button'
 import { type GroundPick, ReviewGroundsPicker } from '../review-grounds-picker'
 import { Toggle } from '@/shared/ui/toggle'
@@ -71,9 +71,6 @@ const signature = (items: DraftItem[]) =>
       grounds: grounds.map((g) => g.label),
     })),
   )
-
-const input =
-  'w-full rounded-lg border bg-background px-3 text-[13px] outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60'
 
 /** 고치면 새 버전으로 발행한다. 지운 번호는 다시 쓰지 않는다 */
 export function ChecklistEditor({
@@ -210,7 +207,8 @@ export function ChecklistEditor({
                   {item.no ?? <Sparkles aria-hidden className="size-3" />}
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <input
+                  <Input
+                    uiSize="sm"
                     aria-label={`${index + 1}. ${t('question')}`}
                     placeholder={t('question')}
                     maxLength={500}
@@ -218,7 +216,7 @@ export function ChecklistEditor({
                     value={item.question}
                     onFocus={() => setOpen(item.key)}
                     onChange={(event) => update(item.key, { question: event.target.value })}
-                    className={cn(input, 'h-9 font-bold', !item.question.trim() && 'border-st-needs/60')}
+                    className={cn('font-bold', !item.question.trim() && 'border-st-needs/60')}
                   />
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
                     <label className="inline-flex items-center gap-1.5">
@@ -256,7 +254,8 @@ export function ChecklistEditor({
                   </div>
                   {expanded ? (
                     <div className="flex flex-col gap-3 border-t pt-3 animate-in fade-in slide-in-from-top-1">
-                      <textarea
+                      <Textarea
+                        uiSize="sm"
                         rows={2}
                         aria-label={`${index + 1}. ${t('guide')}`}
                         placeholder={t('guide')}
@@ -264,7 +263,6 @@ export function ChecklistEditor({
                         disabled={!canEdit}
                         value={item.guide}
                         onChange={(event) => update(item.key, { guide: event.target.value })}
-                        className={cn(input, 'resize-y py-2 leading-relaxed')}
                       />
                       <ReviewGroundsPicker
                         headingId={`item-grounds-${item.key}`}

@@ -18,6 +18,7 @@ import {
   topCategories,
 } from '@/shared/ui/category-picker'
 import { sharedQueries } from '@/shared/lib/query/shared-queries'
+import { inputShellSmClass, InputShellInput } from '@/shared/ui/field'
 import { QueryError } from '@/shared/ui/query-error'
 import { LISTBOX_STYLE } from '@/shared/ui/motion/spring-dropdown'
 
@@ -101,14 +102,9 @@ export function TechnologyCombobox({
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <div
-        className={cn(
-          'flex h-9 items-center gap-2 rounded-lg border bg-background px-3 text-[13px] focus-within:border-primary',
-          disabled && 'opacity-60',
-        )}
-      >
+      <div className={cn(inputShellSmClass, disabled && 'cursor-not-allowed bg-surface opacity-60')}>
         <Search aria-hidden strokeWidth={1.75} className="size-3.5 shrink-0 text-muted" />
-        <input
+        <InputShellInput
           id={id}
           role="combobox"
           aria-expanded={open && term.length > 0}
@@ -123,7 +119,7 @@ export function TechnologyCombobox({
             setQ(event.target.value)
             setOpen(true)
           }}
-          className="min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-muted"
+          className="font-medium placeholder:font-normal"
         />
       </div>
       {open && term.length > 0 ? (

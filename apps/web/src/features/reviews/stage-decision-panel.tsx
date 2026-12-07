@@ -13,7 +13,7 @@ import { unwrap } from '@/shared/lib/api/unwrap'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Textarea } from '@/shared/ui/field'
 
 type Stage = Schemas['StageProgressDto']
 type Result = 'pass' | 'conditional'
@@ -138,13 +138,13 @@ export function StageDecisionPanel({
 
       <label className="flex flex-col gap-1.5 text-sm font-bold" htmlFor="stage-decision-comment">
         {t('comment')}
-        <textarea
+        <Textarea
           id="stage-decision-comment"
           rows={3}
           maxLength={REASON_MAX}
           value={comment}
           onChange={(event) => setComment(event.target.value)}
-          className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm leading-6 font-normal focus:border-primary focus:outline-none"
+          className="font-normal"
         />
       </label>
 

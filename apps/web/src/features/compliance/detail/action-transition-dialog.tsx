@@ -16,10 +16,9 @@ import { Dialog } from 'radix-ui'
 import { type ReactNode, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
-import { cn } from '@/shared/lib/cn'
 import { useSubmit } from '@/shared/lib/use-submit'
 import { Button } from '@/shared/ui/button'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Input, Textarea } from '@/shared/ui/field'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 
 type Action = Schemas['ActionDto']
@@ -80,8 +79,6 @@ export function ActionTransitionDialog({
 
   const update = (index: number, patch: Partial<LinkItem>) =>
     setLinks((prev) => prev.map((l, i) => (i === index ? { ...l, ...patch } : l)))
-  const input =
-    'h-9 min-w-0 rounded-lg border bg-background px-3 text-[13px] outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20'
 
   return (
     <Dialog.Root
@@ -110,13 +107,13 @@ export function ActionTransitionDialog({
           </div>
           <label className="flex flex-col gap-1.5 text-sm font-bold">
             {t(`note.${move}`)}
-            <textarea
+            <Textarea
               rows={4}
               maxLength={NOTE_MAX}
               value={note}
               aria-invalid={!optional && length > 0 && length < NOTE_MIN ? true : undefined}
               onChange={(event) => setNote(event.target.value)}
-              className="w-full resize-y rounded-xl border bg-background px-3.5 py-2.5 text-sm leading-6 font-normal focus:border-primary focus:outline-none"
+              className="font-normal"
             />
             <span className="text-xs font-medium text-muted tabular-nums">
               {optional ? t('optional') : t('noteCount', { n: length, min: NOTE_MIN })}
@@ -133,20 +130,22 @@ export function ActionTransitionDialog({
                     return (
                       <li key={index} className="flex items-center gap-2">
                         <Link2 aria-hidden className="size-4 shrink-0 text-muted" />
-                        <input
+                        <Input
+                          uiSize="sm"
                           aria-label={t('linkName', { n: index + 1 })}
                           placeholder={t('linkNamePlaceholder')}
-                          className={cn(input, 'w-28')}
+                          className="w-28 min-w-0"
                           value={link.name}
                           maxLength={LINK_NAME_MAX}
                           onChange={(event) => update(index, { name: event.target.value })}
                         />
-                        <input
+                        <Input
+                          uiSize="sm"
                           aria-label={t('linkUrl', { n: index + 1 })}
                           aria-invalid={bad || undefined}
                           placeholder={URL_HINT}
                           type="url"
-                          className={cn(input, 'flex-1 font-mono', bad && 'border-danger')}
+                          className="min-w-0 flex-1 font-mono"
                           value={link.url}
                           maxLength={LINK_URL_MAX}
                           onChange={(event) => update(index, { url: event.target.value })}

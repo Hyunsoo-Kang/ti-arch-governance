@@ -8,7 +8,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { useSubmit } from '@/shared/lib/use-submit'
-import { Alert } from '@/shared/ui/field'
+import { Alert, Input } from '@/shared/ui/field'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { panelClass } from './panel-styles'
 import { blankItem, ItemsEditor, itemsInput, itemsValid, newKey, ThresholdGauge } from './template-items'
@@ -70,22 +70,22 @@ export function NewTemplatePanel({
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-sm font-bold">
           {t('name')}
-          <input
+          <Input
             autoFocus
             maxLength={60}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className="h-11 rounded-lg border bg-background px-3 text-[15px] font-normal outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15"
+            className="font-normal"
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-bold">
           {t('description')}
-          <input
+          <Input
             maxLength={500}
             placeholder={t('descriptionPlaceholder')}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            className="h-11 rounded-lg border bg-background px-3 text-[15px] font-normal outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15"
+            className="font-normal"
           />
         </label>
       </div>
