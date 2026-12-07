@@ -10,7 +10,8 @@ import { AREAS } from '@/shared/lib/areas'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
-import { divisionOfProjectRef } from '@/shared/lib/project-ref'
+import { divisionOfProjectRef, projectRefOf } from '@/shared/lib/project-ref'
+import { sharedQueries } from '@/shared/lib/query/shared-queries'
 import { Alert, inputShellClass } from '@/shared/ui/field'
 import { LetterLimit } from '@/shared/ui/motion/letter-limit'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
@@ -66,6 +67,10 @@ export function RequestForm({
   const [systems, setSystems] = useState<SystemRef[]>(presales?.systems ?? [])
   const [areas, setAreas] = useState<(typeof AREAS)[number][]>([])
   const [files, setFiles] = useState<PickedAttachment[]>([])
+  // RFP는 프로젝트 단위 — 프로젝트를 고르면 그 시스템은 서버가 함께 읽는다(여기서는 보여 주기만)
+  const projectList = useQuery({ ...sharedQueries.activeProjects(), enabled: project !== null })
+  const projectSystems =
+    (project ? projectList.data?.items.find((p) => projectRefOf(p) === project)?.systems : undefined) ?? []
   const submission = useSubmit()
   const usage = useQuery(advisorQueries.usage())
   const left = REQUIREMENT_MAX - requirement.length
@@ -76,6 +81,8 @@ export function RequestForm({
     !files.some((f) => f.state === 'uploading') &&
     !files.some((f) => needsConsent(f) && !f.confirmed)
 
+  const extraSystems = systems.filter((s) => !projectSystems.some((p) => p.id === s.id))
+
   async function submit() {
     await submission.run(async () => {
       const created = await unwrap(
@@ -83,7 +90,7 @@ export function RequestForm({
           body: {
             kind: 'advice',
             stage,
-            ...(systems.length > 0 ? { systemIds: systems.map((s) => s.id) } : {}),
+            ...(extraSystems.length > 0 ? { systemIds: extraSystems.map((s) => s.id) } : {}),
             ...(basedOn && stage === 'rfp' ? { basedOnId: basedOn.id } : {}),
             ...(requirement.trim() ? { requirement: requirement.trim() } : {}),
             ...(division !== AUTO ? { divisionCode: division } : {}),
@@ -122,13 +129,7 @@ export function RequestForm({
         if (ready) void submit()
       }}
     >
-      {/* 단계 색이 카드 위쪽에 옅게 번진다 — 두 갈래가 한눈에 다르게 보이도록 */}
-      <div
-        className="flex flex-col gap-8 rounded-2xl border bg-surface bg-no-repeat p-6 shadow-card sm:p-8"
-        style={{
-          backgroundImage: `radial-gradient(120% 60% at 0% 0%, color-mix(in oklab, var(${stage === 'presales' ? '--color-st-needs' : '--color-primary'}) 9%, transparent), transparent 70%)`,
-        }}
-      >
+      <div className="flex flex-col gap-8 rounded-2xl border bg-surface p-6 shadow-card sm:p-8">
         <div className="flex flex-col gap-3">
           <StagePicker value={stage} onChange={setStage} lockPresales={basedOn !== null} />
           {basedOn ? (
@@ -196,16 +197,35 @@ export function RequestForm({
               setProject(null)
             }}
           />
-          {division !== AUTO ? (
-            <ProjectSelect divisions={[division]} value={project} onChange={setProject} />
-          ) : (
+          {/* 프로젝트부터 골라도 된다 — 고르면 부문이 따라온다 */}
+          <ProjectSelect
+            {...(division !== AUTO ? { divisions: [division] } : {})}
+            value={project}
+            onChange={(value) => {
+              setProject(value)
+              const owner = divisions.find((d) => d.code === divisionOfProjectRef(value))?.code
+              if (value && owner) setDivision(owner)
+            }}
+          />
+          {division === AUTO && !project ? (
             <p className="m-rise flex gap-2 rounded-xl bg-primary/5 px-3.5 py-3 text-xs leading-relaxed text-brand">
               <Sparkles aria-hidden className="mt-0.5 size-3.5 shrink-0" />
               {t('autoHint')}
             </p>
-          )}
+          ) : null}
+          {projectSystems.length > 0 ? (
+            <div className="flex flex-col gap-1.5">
+              <p className="text-sm font-bold text-foreground">{t('projectSystems')}</p>
+              <p className="text-sm leading-relaxed text-foreground">
+                {projectSystems.map((s) => s.name).join(', ')}
+              </p>
+              <span className="text-xs leading-relaxed text-muted">{t('projectSystemsHint')}</span>
+            </div>
+          ) : null}
           <div className="flex flex-col gap-1.5">
-            <p className="text-sm font-bold text-foreground">{t('systems')}</p>
+            <p className="text-sm font-bold text-foreground">
+              {t(projectSystems.length > 0 ? 'extraSystems' : 'systems')}
+            </p>
             <SystemCombobox value={systems} onChange={setSystems} divisions={[]} max={CURRENT_SYSTEMS_MAX} />
             <span className="text-xs leading-relaxed text-muted">
               {t('systemsHint', { max: CURRENT_SYSTEMS_MAX })}

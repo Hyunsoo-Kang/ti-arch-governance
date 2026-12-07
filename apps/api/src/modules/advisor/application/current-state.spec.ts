@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import type { StackComponentView, SystemStackService, SystemStackView } from '../../system-stack/index.js'
+import type { ProjectService } from '../../taxonomy/index.js'
 import { CurrentStateReader } from './current-state.js'
 
 const component = (
@@ -81,10 +82,15 @@ const stack: SystemStackView = {
 }
 
 const reader = (stacks: Record<string, SystemStackView>) =>
-  new CurrentStateReader({
-    get: (_: Subject, id: string) =>
-      stacks[id] ? Promise.resolve(stacks[id]) : Promise.reject(new DomainError('not-found', '없음')),
-  } as unknown as SystemStackService)
+  new CurrentStateReader(
+    {
+      get: (_: Subject, id: string) =>
+        stacks[id] ? Promise.resolve(stacks[id]) : Promise.reject(new DomainError('not-found', '없음')),
+    } as unknown as SystemStackService,
+    {
+      systemIdsOf: (projectId: string) => Promise.resolve(projectId === 'p1' ? ['s1'] : []),
+    } as unknown as ProjectService,
+  )
 
 const actor = {} as Subject
 
@@ -99,6 +105,11 @@ describe('CurrentStateReader (047 현행 위험)', () => {
     expect(out.claims[1]?.facts).toEqual(['7 지원 종료 2024-06-30 (endoflife.date)', '최신 버전 10.3'])
     expect(out.seen).toEqual(['BSL-TA-0001@v1'])
     expect(out.part?.type === 'text' ? out.part.text : '').toContain('db/prod DB ×1: RHEL 7.9')
+  })
+
+  it('프로젝트를 고르면 그 프로젝트의 시스템을 따로 고르지 않아도 읽는다', async () => {
+    const out = await reader({ s1: stack }).read(actor, [], 'p1')
+    expect(out.claims).toHaveLength(2)
   })
 
   it('고른 시스템이 없거나 그사이 볼 수 없게 되면 블록도 주장도 없다', async () => {

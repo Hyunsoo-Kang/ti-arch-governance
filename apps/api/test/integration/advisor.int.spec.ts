@@ -1145,6 +1145,18 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
       expect(audit.after).toMatchObject({ stage: 'presales', systemIds: [systemId] })
     })
 
+    it('RFP는 프로젝트 단위 — 프로젝트만 골라도 그 프로젝트 시스템의 현행 위험이 나온다', async () => {
+      // 앞 테스트가 정산 시스템(NGB에 묶임)에 CentOS 7.9 구성을 넣었다
+      const { id } = await ask(finTA2, {
+        divisionCode: 'FIN',
+        projectCode: 'FIN/NGB',
+        requirement: '차세대 정산 2단계 RFP: 정산 배치 재구축',
+      })
+      const done = await detail(finTA2, id)
+      expect(done.systems).toEqual([])
+      expect(done.advice?.sections.current[0]?.statement).toContain('CentOS 7.9')
+    })
+
     it('RFP로 이어가면 사전영업 가정을 대조하고, 사전영업 쪽에 이어간 요청이 보인다', async () => {
       const presales = await ask(sales, {
         stage: 'presales',

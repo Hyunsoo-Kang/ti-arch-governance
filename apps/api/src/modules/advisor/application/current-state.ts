@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { orNullIfMissing } from '../../../shared/errors/missing.js'
+import { ProjectService } from '../../taxonomy/index.js'
 import {
   type StackComponentView,
   SystemStackService,
@@ -12,6 +13,8 @@ import { citationBase } from './tools/tool-kit.js'
 
 /** 현행 위험으로 시스템이 직접 내는 주장 수(가장 급한 것부터) */
 const MAX_SYSTEM_CLAIMS = 10
+/** 프로젝트 시스템까지 합쳐 읽는 시스템 수 — 큰 프로젝트도 입력이 끝없이 늘지 않게 */
+const MAX_SCOPE_SYSTEMS = 10
 
 export interface CurrentState {
   /** AI에게 주는 <current_systems> 블록(고른 시스템이 없으면 null) */
@@ -31,11 +34,24 @@ type Finding = { severity: number; system: string; component: StackComponentView
  */
 @Injectable()
 export class CurrentStateReader {
-  constructor(@Inject(SystemStackService) private readonly stacks: SystemStackService) {}
+  constructor(
+    @Inject(SystemStackService) private readonly stacks: SystemStackService,
+    @Inject(ProjectService) private readonly projects: ProjectService,
+  ) {}
 
-  async read(actor: Subject, systemIds: readonly string[]): Promise<CurrentState> {
+  /**
+   * RFP는 프로젝트 단위라 프로젝트에 묶인 시스템을 먼저 읽고, 따로 고른 시스템을 더한다(047).
+   * 프로젝트가 없으면(사전영업 등) 고른 시스템만
+   */
+  async read(
+    actor: Subject,
+    systemIds: readonly string[],
+    projectId: string | null = null,
+  ): Promise<CurrentState> {
+    const fromProject = projectId ? await this.projects.systemIdsOf(projectId) : []
+    const ids = [...new Set([...fromProject, ...systemIds])].slice(0, MAX_SCOPE_SYSTEMS)
     const stacks: SystemStackView[] = []
-    for (const id of systemIds) {
+    for (const id of ids) {
       const stack = await orNullIfMissing(this.stacks.get(actor, id))
       if (stack) stacks.push(stack)
     }

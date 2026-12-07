@@ -57,6 +57,7 @@ export class ResearchStep {
     const current = await this.current.read(
       actor,
       request.systems.map((s) => s.id),
+      request.project?.id ?? null,
     )
     const presales = request.basedOn?.advice ?? null
     const result = await this.model.run({
