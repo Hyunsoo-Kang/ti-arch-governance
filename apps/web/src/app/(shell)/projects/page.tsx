@@ -23,7 +23,7 @@ export default async function ProjectsPage({
   const all = (divisions ?? []).map((d) => ({ code: d.code, name: d.name }))
   const manageable = manageableDivisions(me, all)
   return (
-    <main className="flex flex-col">
+    <main className="flex flex-col lg:min-h-[calc(100%-4rem)]">
       <AdminHeading
         eyebrow={t('eyebrow')}
         image={HERO.projects}
@@ -31,7 +31,7 @@ export default async function ProjectsPage({
         lead={t('lead')}
         action={manageable.length > 0 ? <NewProjectButton /> : null}
       />
-      <div className="flex flex-col px-4 pb-10 sm:px-6 lg:px-8">
+      <div className="flex flex-1 flex-col px-4 pb-10 sm:px-6 lg:px-8">
         <ProjectList initial={projectFiltersFrom(query)} divisions={all} />
       </div>
     </main>

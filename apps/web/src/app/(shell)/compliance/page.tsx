@@ -40,7 +40,7 @@ export default async function ComplianceDashboardPage({
   const visibleCampaigns = (campaigns ?? []).filter((c) => c.status !== 'draft')
 
   return (
-    <main className="pb-16">
+    <main className="flex flex-col pb-16 lg:min-h-[calc(100%-4rem)]">
       <AdminHeading
         eyebrow={t('eyebrow')}
         image={HERO.compliance}
@@ -55,7 +55,7 @@ export default async function ComplianceDashboardPage({
           </Button>
         }
       />
-      <div className="flex flex-col gap-6 px-4 sm:px-6 lg:px-8">
+      <div className="flex flex-1 flex-col gap-6 px-4 sm:px-6 lg:px-8">
         <DashboardToolbar
           scope={scope}
           campaigns={visibleCampaigns.map((c) => ({ id: c.id, name: c.name }))}

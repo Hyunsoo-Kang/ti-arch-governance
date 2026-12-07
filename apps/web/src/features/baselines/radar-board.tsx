@@ -304,7 +304,7 @@ export function RadarBoard({
   const relatedIds = new Set(selectedGroup?.technology.relations.map((r) => r.technology.id) ?? [])
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="w-full sm:w-64">
           <SpringyInput
@@ -347,8 +347,9 @@ export function RadarBoard({
         </label>
       </div>
 
-      <div className={cn('grid gap-4', selectedGroup && 'lg:grid-cols-[minmax(0,1fr)_340px]')}>
-        <div className="overflow-x-auto rounded-xl border bg-background">
+      {/* 비어도 화면 아래까지 — 다른 목록 화면처럼 상자가 남은 높이를 채운다 */}
+      <div className={cn('grid flex-1 gap-4', selectedGroup && 'lg:grid-cols-[minmax(0,1fr)_340px]')}>
+        <div className="flex flex-col overflow-x-auto rounded-xl border bg-background">
           <table className="w-full min-w-[960px] table-fixed border-collapse text-left">
             <caption className="sr-only">{t('title')}</caption>
             <thead className="border-b bg-surface text-xs text-muted">

@@ -28,7 +28,7 @@ export default async function RadarPage({
   const canManageIntel = me.permissions.includes('taxonomy.manage')
   const canExport = me.permissions.includes('baseline.create') || me.permissions.includes('users.manage')
   return (
-    <main>
+    <main className="flex flex-col lg:min-h-[calc(100%-4rem)]">
       <AdminHeading
         eyebrow={t('eyebrow')}
         image={HERO.radar}
@@ -54,7 +54,7 @@ export default async function RadarPage({
           </div>
         }
       />
-      <div className="px-4 pb-10 sm:px-6 lg:px-8">
+      <div className="flex flex-1 flex-col px-4 pb-10 sm:px-6 lg:px-8">
         <RadarBoard initial={initial} divisions={divisions} canManageIntel={canManageIntel} />
       </div>
     </main>
