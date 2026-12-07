@@ -6504,11 +6504,17 @@ export interface components {
         ClaimTechnologyDto: {
             id: string | null;
             name: string;
+            /** @description 권하거나 피하는 버전 */
+            version?: string | null;
         };
         BaselineVerdictDto: {
             /** @enum {string} */
             status: "standard" | "allowed" | "assess" | "sunset" | "sunset_overdue" | "forbidden";
             item: string | null;
+            /** @description 판정한 기준선 항목이 덮는 버전(예: "8 이하") */
+            versions?: string;
+            /** @description 버전 없이 판정했는데 버전마다 판정이 다르다 */
+            versionUnclear?: boolean;
         };
         ClaimScopeDto: {
             divisionCode: string;
@@ -6613,6 +6619,21 @@ export interface components {
             /** @description 빈칸이 있는 관심사 */
             gap: boolean;
         };
+        /**
+         * @description familiar 해 본 유형 · partial 일부만 · new 처음(사내 기록이 있는 관심사 없음)
+         * @enum {string}
+         */
+        ExperienceLevel: "familiar" | "partial" | "new";
+        ExperienceDto: {
+            /** @description familiar 해 본 유형 · partial 일부만 · new 처음(사내 기록이 있는 관심사 없음) */
+            level: components["schemas"]["ExperienceLevel"];
+            /** @description 사내 기록이 있는 관심사(현행 시스템 제외) */
+            known: string[];
+            /** @description 사내 기록이 없는 관심사 */
+            unknown: string[];
+            /** @description 사내 기록으로 뒷받침된 비슷한 사례 수 */
+            similar: number;
+        };
         /** @enum {string} */
         AssumptionStatus: "confirmed" | "changed" | "unknown";
         AssumptionCheckDto: {
@@ -6635,6 +6656,8 @@ export interface components {
             sections: components["schemas"]["AdviceSectionsDto"];
             coverage: components["schemas"]["CoverageDto"];
             concerns: components["schemas"]["ConcernDto"][];
+            /** @description 047 해 본 유형인가 */
+            experience: components["schemas"]["ExperienceDto"];
             /** @description 047 이어간 사전영업 가정 대조 */
             assumptionChecks: components["schemas"]["AssumptionCheckDto"][];
         };

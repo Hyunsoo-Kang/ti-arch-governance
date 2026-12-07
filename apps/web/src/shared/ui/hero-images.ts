@@ -35,6 +35,7 @@ export const HERO = {
   advisor: '/images/hero/deep-blue.jpg',
   advisorNew: '/images/hero/cloud-net.jpg',
   advisorDetail: '/images/kv-tech.jpg',
+  advisorPresales: '/images/hero/together.jpg',
   adminAi: '/images/hero/soft-light.jpg',
   users: '/images/hero/station.jpg',
   userDetail: '/images/hero/station.jpg',

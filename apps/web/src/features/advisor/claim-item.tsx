@@ -68,6 +68,8 @@ export function ClaimItem({
               {claim.basis === 'baseline' ? <ShieldCheck aria-hidden className="size-3" /> : null}
               {t(`basis.${claim.basis}`)}
               {claim.baselineVerdict ? ` · ${t(`verdict.${claim.baselineVerdict.status}`)}` : ''}
+              {claim.baselineVerdict?.versions ? ` (${claim.baselineVerdict.versions})` : ''}
+              {claim.baselineVerdict?.versionUnclear ? ` · ${t('versionUnclear')}` : ''}
             </span>
           ) : null}
           {claim.conflict ? (

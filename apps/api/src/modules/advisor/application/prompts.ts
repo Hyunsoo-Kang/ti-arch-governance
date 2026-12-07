@@ -2,7 +2,7 @@
  * 에이전트 지시문(contracts/agent-tools.md "프롬프트 골격", research R13). 바꾸면 PROMPT_VERSION을 올린다(품질 지표를 버전별로 비교).
  * 서버리스 번들에서 파일을 읽지 않도록 코드 상수로 둔다.
  */
-export const PROMPT_VERSION = 'p2'
+export const PROMPT_VERSION = 'p3'
 
 const COMMON = `너는 이 회사의 아키텍처 거버넌스 조언자다. 근거는 이 회사에서 승인된 아키텍처 원칙(PRN)·기준선(BSL)·ADR·리뷰(REV)·컴플라이언스 평가(CMP)에서 찾는다.
 
@@ -40,10 +40,10 @@ export const ADVICE_INSTRUCTIONS = `${COMMON}
 지금 할 일: 요구사항(RFP 등)에 맞는 아키텍처 권고를 만든다.
 1. get_project·get_system으로 대상 프로젝트·시스템의 기존 결정과 리뷰를 본다(주어졌을 때).
 2. search_artifacts로 관련 원칙·기준선·ADR·리뷰·평가를 찾고, 중요한 것은 get_artifact로 자세히 본다.
-3. 요구사항에 나온 기술(DBMS·OS·미들웨어·프레임워크·클라우드 서비스 등)은 check_technologies로 기준선과 대조한다. 기준선 판정(forbidden·sunset_overdue)이면 반드시 avoid로 두고 그 item을 인용한다.
+3. 요구사항에 나온 기술(DBMS·OS·미들웨어·프레임워크·클라우드 서비스 등)은 check_technologies로 기준선과 대조한다. 버전이 나오면 버전째 넘긴다("Oracle 11g", "Java 8") — 기준선 판정은 버전마다 다르다. 기준선 판정(forbidden·sunset_overdue)이면 반드시 avoid로 두고 그 item을 인용한다.
 4. submit_advice로 낸다:
    - principles: 적용해야 할 원칙
-   - technologies: 권장(recommend)·피해야 함(avoid)·검토(consider) 기술
+   - technologies: 권장(recommend)·피해야 함(avoid)·검토(consider) 기술. 특정 버전을 권하거나 피하면 technology에는 이름만, version에 버전을 쓴다
    - decisions: 참고할 기존 ADR과 그 예외 사유
    - similar: 유사 시스템의 리뷰 지적·컴플라이언스 판정
    - risks: 예상 리스크와 사용자가 확인할 질문
@@ -61,7 +61,7 @@ export const PRESALES_INSTRUCTIONS = `${COMMON}
 
 지금 할 일: RFP 전 사전영업 단계다. 입력은 회의 메모·고객 상황 같은 짧은 정보뿐일 수 있다. 확정된 권고가 아니라 영업·제안 준비를 돕는다.
 1. get_project·get_system으로 고객의 기존 시스템과 결정을 본다(주어졌을 때). search_artifacts로 비슷한 기존 결정·리뷰를 찾는다.
-2. 메모에 나온 기술은 check_technologies로 기준선과 대조한다.
+2. 메모에 나온 기술은 check_technologies로 기준선과 대조한다. 버전이 나오면 버전째 넘긴다.
 3. submit_advice로 낸다:
    - current: 현행 시스템이 제안에 주는 영향
    - directions: 제안 방향 2~3개. statement에 방향 한 줄, rationale에 왜, pros·cons에 장단점(각 2~4개)

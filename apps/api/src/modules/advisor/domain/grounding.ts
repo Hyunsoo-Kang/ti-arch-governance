@@ -1,6 +1,8 @@
 import {
   type ConcernSummary,
   type Coverage,
+  CURRENT_SYSTEM_CONCERN,
+  type Experience,
   OPEN_SECTIONS,
   SECTIONS,
   type Section,
@@ -68,6 +70,32 @@ export function concernsOf(advice: StoredAdvice): ConcernSummary[] {
     }
   }
   return [...byName.values()]
+}
+
+/** 사내 기록이 있는 관심사가 이만큼 이상이면 해 본 유형 */
+const FAMILIAR_SHARE = 0.6
+
+/**
+ * 해 본 유형인가(047): RFP든 사전영업이든 사내에 기록이 없는 관심사가 많으면 처음 해 보는 일이다.
+ * 관심사가 하나도 없으면(옛 권고 등) 사내 기록이 있는지로만 본다.
+ */
+export function experienceOf(advice: StoredAdvice): Experience {
+  const concerns = (advice.concerns ?? concernsOf(advice)).filter((c) => c.name !== CURRENT_SYSTEM_CONCERN)
+  const known = concerns.filter((c) => c.tier === 'internal').map((c) => c.name)
+  const similar = advice.sections.similar.filter((c) => (c.tier ?? tierOf(c)) === 'internal').length
+  const unknown = concerns.filter((c) => c.tier !== 'internal').map((c) => c.name)
+  const grounded = (advice.coverage ?? coverageOf(advice)).level === 'grounded'
+  const level =
+    concerns.length === 0
+      ? grounded
+        ? 'partial'
+        : 'new'
+      : known.length === 0
+        ? 'new'
+        : known.length / concerns.length >= FAMILIAR_SHARE
+          ? 'familiar'
+          : 'partial'
+  return { level, known, unknown, similar }
 }
 
 /** 검증·판정이 끝난 권고에 등급·충족도·관심사 지도를 채운다(저장 전에 한 번) */

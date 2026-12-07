@@ -3978,7 +3978,7 @@
     "new": {
       "eyebrow": "AI ADVISOR",
       "title": "새 아키텍처 권고",
-      "lead": "RFP·요구사항을 넣으면 AI가 승인된 원칙·기준선·ADR·리뷰·평가를 찾아 근거가 붙은 권고를 만듭니다. 공식 기록 반영은 사람이 합니다.",
+      "lead": "RFP나 고객 미팅 메모를 넣으면 AI가 승인된 원칙·기준선·ADR·리뷰·평가를 찾아 근거가 붙은 권고나 사전영업 브리프를 만듭니다. 공식 기록 반영은 사람이 합니다.",
       "stage": {
         "label": "권고 단계",
         "presales": "사전영업 (RFP 전)",
@@ -3986,6 +3986,20 @@
         "caption": {
           "presales": "회의 메모·고객 현행으로 물어볼 질문, 현행 위험, 제안 방향을 정리합니다.",
           "rfp": "RFP·요구사항에 맞춰 원칙·기준선·결정을 근거로 권고합니다."
+        },
+        "input": {
+          "presales": "회의 메모·고객 현행 시스템을 넣으면",
+          "rfp": "RFP·요구사항 문서를 넣으면"
+        },
+        "output": {
+          "current": "현행 위험",
+          "directions": "제안 방향",
+          "questions": "물어볼 질문",
+          "assumptions": "가정",
+          "principles": "원칙·기준",
+          "technologies": "기술 판정",
+          "decisions": "결정·사례",
+          "gaps": "정해야 할 것"
         }
       },
       "copy": {
@@ -4008,7 +4022,10 @@
       "autoHint": "부문·프로젝트를 비워 두면 AI가 요구사항을 읽고 제안합니다. 확인한 뒤 조사를 시작합니다.",
       "areas": "관심 영역(선택)",
       "usage": "오늘 {used}/{limit}회 사용",
-      "submit": "권고 받기",
+      "submit": {
+        "rfp": "권고 받기",
+        "presales": "브리프 받기"
+      },
       "sent": "요청했습니다",
       "files": "자료 파일(선택)",
       "scope": "조사 범위",
@@ -4032,7 +4049,10 @@
       "usageOf": "하루 {limit}회 중"
     },
     "request": {
-      "title": "아키텍처 권고",
+      "title": {
+        "rfp": "아키텍처 권고",
+        "presales": "사전영업 브리프"
+      },
       "noScope": "범위 확인 전",
       "runningLead": "승인된 거버넌스 데이터에서 근거를 찾고 있습니다. 다른 화면으로 가도 끝나면 알림이 옵니다.",
       "progress": "도구 {calls}회 · 살펴본 산출물 {examined}건",
@@ -4071,7 +4091,10 @@
         "get_system": "시스템 읽기",
         "check_technologies": "기준선 대조"
       },
-      "lead": "요구사항에 맞춰 승인된 거버넌스 데이터를 근거로 정리한 권고입니다. 공식 기록 반영은 사람이 확인해서 합니다.",
+      "lead": {
+        "rfp": "요구사항에 맞춰 승인된 거버넌스 데이터를 근거로 정리한 권고입니다. 공식 기록 반영은 사람이 확인해서 합니다.",
+        "presales": "고객 미팅 전에 확인할 질문·현행 시스템 위험·제안 방향을 정리한 대화 준비 자료입니다. 확정 권고가 아니며, RFP를 받으면 이어서 권고를 만듭니다."
+      },
       "pages": "{n}쪽",
       "files": "보낸 자료",
       "header": {
@@ -4165,7 +4188,10 @@
       }
     },
     "result": {
-      "eyebrow": "RECOMMENDATION",
+      "eyebrow": {
+        "rfp": "RECOMMENDATION",
+        "presales": "MEETING BRIEF"
+      },
       "dial": "근거 확인률",
       "dialNote": "AI가 낸 인용 {total}개 중 {verified}개를 확인했습니다. 확인되지 않은 {removed}개는 링크로 보이지 않습니다.",
       "limitReached": "조사 한도에 닿아 일부만 살펴봤습니다.",
@@ -4226,7 +4252,8 @@
       "concern": "관심사",
       "facts": "시스템이 붙인 공개 정보",
       "pros": "장점",
-      "cons": "단점"
+      "cons": "단점",
+      "versionUnclear": "버전마다 판정이 다름"
     },
     "trace": {
       "returned": "인용 {n}개",
@@ -4597,7 +4624,10 @@
         "legacy": "이 기능 전에 만든 권고라 기본 배치로 보입니다."
       },
       "unsupported": "이 화면 판을 그릴 수 없어 기본 보기로 보입니다.",
-      "eyebrow": "RECOMMENDATION",
+      "eyebrow": {
+        "rfp": "RECOMMENDATION",
+        "presales": "MEETING BRIEF"
+      },
       "sections": {
         "summary": "요약",
         "principles": "적용할 원칙",
@@ -4651,7 +4681,22 @@
     },
     "stage": {
       "presales": "사전영업",
-      "continue": "RFP 받음 → 이어서 권고"
+      "continue": "RFP 받음 → 이어서 권고",
+      "rfp": "RFP",
+      "journey": {
+        "label": "권고 단계",
+        "now": "지금",
+        "skipped": "사전영업 없이 시작",
+        "next": "RFP를 받으면 이어서",
+        "presales": {
+          "title": "사전영업 브리프",
+          "hint": "회의 메모 → 질문·위험·방향"
+        },
+        "rfp": {
+          "title": "RFP 권고",
+          "hint": "요구사항 → 원칙·기술·결정"
+        }
+      }
     },
     "tier": {
       "tag": {
@@ -4683,14 +4728,6 @@
       "noClaims": "셀 주장 없음"
     },
     "grounding": {
-      "title": {
-        "none": "사내에 이 영역의 기록이 없습니다",
-        "thin": "사내에서 내린 결정이 아직 없습니다"
-      },
-      "body": {
-        "none": "아래 권고는 AI의 일반 지식과 회사 기준선으로 만든 것입니다. ‘일반 지식’ 표시는 회사 사실이 아니니 그대로 믿지 말고, 오른쪽 빈칸을 먼저 결정해 기록으로 남기세요.",
-        "thin": "기준·원칙과 기술 동향으로 만든 권고입니다. 비슷한 결정·리뷰가 사내에 없어, 빈칸을 정해 기록하면 다음 권고부터 근거가 됩니다."
-      },
       "gapsTitle": "먼저 정할 것",
       "draft": "빈칸 → ADR 초안",
       "mapLabel": "관심사 지도",
@@ -4706,6 +4743,26 @@
         "changed": "바뀜",
         "unknown": "모름"
       }
+    },
+    "experience": {
+      "eyebrow": "이 회사가 해 본 일인가",
+      "title": {
+        "familiar": "해 본 적 있는 유형",
+        "partial": "일부만 해 본 유형",
+        "new": "우리가 안 해 본 유형"
+      },
+      "body": {
+        "familiar": "관심사 {total}개 중 {known}개에 사내 결정·리뷰·평가가 있습니다.",
+        "partial": "관심사 {total}개 중 {known}개만 사내 기록이 있습니다. 나머지는 이 회사에서 처음 다루는 부분이라, 일반 지식·기준으로 만든 권고를 더 꼼꼼히 확인하세요.",
+        "new": "관심사 {total}개 모두 사내 기록이 없습니다. 기준·원칙과 일반 지식으로 만든 답이니, 먼저 정할 빈칸부터 결정해 기록으로 남기세요.",
+        "unsplit": "관심사를 나눌 만큼 정보가 없어 해 본 유형인지 판단하기 어렵습니다. 아래 질문에 답을 더해 다시 요청하세요."
+      },
+      "ratio": "사내 기록 있는 관심사",
+      "trackLabel": "관심사 {total}개 중 {known}개에 사내 기록",
+      "unknownTitle": "처음인 관심사",
+      "unknownInline": "처음인 관심사: {names}",
+      "similar": "비슷한 사례 {n}건",
+      "noSimilar": "사내에 비슷한 사례 없음"
     }
   },
   "projects": {

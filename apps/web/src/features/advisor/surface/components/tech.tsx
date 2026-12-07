@@ -27,23 +27,33 @@ const BLOCKED = new Set<Verdict>(['forbidden', 'sunset', 'sunset_overdue'])
 /** 기준선 판정 칩: 색과 함께 글자·아이콘으로도 읽힌다(FR-015) */
 function VerdictChip({ verdict }: { verdict: SurfaceClaim['baselineVerdict'] }) {
   const t = useTranslations('advisor.claim.verdict')
+  const tc = useTranslations('advisor.claim')
   const ts = useTranslations('advisor.surface.table')
   if (!verdict) return <span className="text-xs text-muted">{ts('noVerdict')}</span>
   const { tone, Icon } = VERDICT[verdict.status]
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap',
-        tone,
-      )}
-    >
-      <Icon aria-hidden className="size-3" />
-      {t(verdict.status)}
+    <span className="inline-flex flex-col items-start gap-0.5">
+      <span
+        className={cn(
+          'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap',
+          tone,
+        )}
+      >
+        <Icon aria-hidden className="size-3" />
+        {t(verdict.status)}
+        {verdict.versions ? (
+          <span className="font-mono font-medium opacity-80">· {verdict.versions}</span>
+        ) : null}
+      </span>
+      {verdict.versionUnclear ? (
+        <span className="text-[10px] font-bold text-st-needs">{tc('versionUnclear')}</span>
+      ) : null}
     </span>
   )
 }
 
-const techName = (c: SurfaceClaim) => c.technology?.name ?? c.key
+const techName = (c: SurfaceClaim) =>
+  c.technology ? [c.technology.name, c.technology.version].filter(Boolean).join(' ') : c.key
 
 /** 판정 칸은 넓은 화면에서 표, 좁은 화면에서 이름표가 붙은 카드(같은 DOM, 읽기 순서 유지) */
 const cell =

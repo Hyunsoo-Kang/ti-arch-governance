@@ -1,12 +1,15 @@
 'use client'
 
 import { createContext, type ReactNode, useContext } from 'react'
+import type { AdviceStage } from '../advice-sections'
 import type { ActionContext, ActionName, SurfaceData, SurfaceNode } from './a2ui'
 
 export type SurfaceActionHandler = (name: ActionName, context: ActionContext) => void
 
 export interface SurfaceEnv {
   data: SurfaceData
+  /** 결과의 단계(047) — 요약 표지 글자·색 */
+  stage: AdviceStage
   onAction: SurfaceActionHandler
   attachmentName?: (id: string) => string
   /** 자식 그리기(컴포넌트 파일끼리 서로 import하지 않게 렌더러가 넣는다) */

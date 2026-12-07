@@ -92,7 +92,12 @@ const assumptionCheck = z.object({
 
 const technologyClaimInput = claimInput.extend({
   stance: z.enum(['recommend', 'avoid', 'consider']).describe('권장·피해야 함·검토'),
-  technology: z.string().min(1).max(80).describe('기술 이름'),
+  technology: z.string().min(1).max(80).describe('기술 이름(버전은 version에)'),
+  version: z
+    .string()
+    .max(40)
+    .optional()
+    .describe('특정 버전을 권하거나 피하면 그 버전(예: 8, 11g, 19c). 기준선 판정이 버전마다 다르다'),
 })
 
 export const adviceSubmission = z.object({
@@ -139,6 +144,10 @@ export interface ClaimSupport {
 export interface BaselineVerdict {
   status: 'standard' | 'allowed' | 'assess' | 'sunset' | 'sunset_overdue' | 'forbidden'
   item: string | null
+  /** 판정한 기준선 항목이 덮는 버전(예: "8 이하") */
+  versions?: string
+  /** 버전 없이 판정했는데 버전마다 판정이 다르다 */
+  versionUnclear?: boolean
 }
 
 /** 047 근거 등급(높은 순). 시스템이 인용·판정·사실·자료로 정한다 — AI가 스스로 매기지 않는다 */
@@ -151,7 +160,7 @@ export interface StoredClaim {
   rationale: string
   confidence: 'high' | 'medium' | 'low'
   stance?: 'recommend' | 'avoid' | 'consider'
-  technology?: { id: string | null; name: string }
+  technology?: { id: string | null; name: string; version?: string | null }
   basis?: 'baseline' | 'ai_opinion'
   baselineVerdict?: BaselineVerdict | null
   conflict: boolean
@@ -173,6 +182,23 @@ export type CoverageLevel = 'grounded' | 'thin' | 'none'
 export interface Coverage {
   counts: Record<Tier, number>
   level: CoverageLevel
+}
+
+export const EXPERIENCE_LEVELS = ['familiar', 'partial', 'new'] as const
+export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number]
+
+/** 시스템이 현행 위험에 다는 관심사 — 경험(해 본 일인지)을 셀 때는 빼야 한다 */
+export const CURRENT_SYSTEM_CONCERN = '현행 시스템'
+
+/** 이 회사가 해 본 유형인가(047): 관심사 가운데 사내 기록이 있는 것의 몫 */
+export interface Experience {
+  level: ExperienceLevel
+  /** 사내 기록이 있는 관심사(현행 시스템 제외, 나온 순서) */
+  known: string[]
+  /** 사내 기록이 없는 관심사 — 처음 해 보는 부분 */
+  unknown: string[]
+  /** 사내 기록으로 뒷받침된 비슷한 사례 수 */
+  similar: number
 }
 
 export interface ConcernSummary {
@@ -201,7 +227,7 @@ export interface StoredAdvice {
 }
 
 type ClaimInput = z.infer<typeof claimInput> &
-  Partial<Pick<z.infer<typeof technologyClaimInput>, 'stance' | 'technology'>> &
+  Partial<Pick<z.infer<typeof technologyClaimInput>, 'stance' | 'technology' | 'version'>> &
   Partial<Pick<z.infer<typeof directionInput>, 'pros' | 'cons'>>
 
 /** 제출을 저장 모양의 뼈대로 바꾼다(인용 판정·기술 판정 전, 모든 인용은 아직 미판정 → 검증기가 채움) */
@@ -212,7 +238,12 @@ export function skeletonOf(submission: AdviceSubmission): StoredAdvice {
       statement: c.statement,
       rationale: c.rationale,
       confidence: c.confidence,
-      ...(c.stance && c.technology ? { stance: c.stance, technology: { id: null, name: c.technology } } : {}),
+      ...(c.stance && c.technology
+        ? {
+            stance: c.stance,
+            technology: { id: null, name: c.technology, version: c.version?.trim() || null },
+          }
+        : {}),
       conflict: false,
       citations: [...new Set(c.citations.map((r) => r.trim()))].map((ref) => ({
         ref,

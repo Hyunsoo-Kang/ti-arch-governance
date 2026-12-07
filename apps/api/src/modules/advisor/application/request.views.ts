@@ -4,12 +4,14 @@ import {
   type AssumptionStatus,
   type ConcernSummary,
   type Coverage,
+  type Experience,
   noVerifiedGrounds,
   type Section,
   SECTIONS,
   type StoredAdvice,
   type StoredClaim,
 } from '../domain/advice.js'
+import { experienceOf } from '../domain/grounding.js'
 import { emptyRedactions, type Redactions } from '../domain/redaction.js'
 import { displayId } from '../domain/request.js'
 import type { DraftFindingRecord, RequestRecord, ToolCallEntry } from '../domain/request-record.js'
@@ -45,6 +47,7 @@ export interface AdviceView {
   /** 047 근거 충족도·관심사 지도·사전영업 가정 대조 */
   coverage: Coverage
   concerns: ConcernSummary[]
+  experience: Experience
   assumptionChecks: { key: string; statement: string; status: AssumptionStatus; note: string }[]
 }
 
@@ -134,6 +137,7 @@ export function adviceView(
       level: 'none',
     },
     concerns: advice.concerns ?? [],
+    experience: experienceOf(advice),
     assumptionChecks: (advice.assumptionChecks ?? []).map((c) => ({
       ...c,
       statement: assumptions.get(c.key) ?? '',

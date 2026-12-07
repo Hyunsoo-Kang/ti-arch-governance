@@ -16,11 +16,13 @@ import { useSurfaceView } from '../surface/use-surface-view'
 import { TraceView } from '../trace-view'
 import { SupportCounts, VerifiedDial } from '../verified-dial'
 import { CoverageMeter } from './coverage-meter'
-import { AssumptionChecks, ConcernMap, GroundingBanner } from './grounding-panels'
+import { AssumptionChecks, ConcernMap, ExperiencePanel } from './grounding-panels'
 import { Regenerate, RegenerateConfirm } from './regenerate'
-import { Continuations, ContinueToRfp } from './stage-links'
+import { Continuations, ContinueToRfp, StageJourney } from './stage-links'
 import { ViewBar } from './view-bar'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { cn } from '@/shared/lib/cn'
+import { STAGE_META } from '../stage-badge'
 
 type AiRequest = Schemas['AiRequestDto']
 
@@ -117,21 +119,16 @@ export function AdviceView({
       </ul>
     ) : null
   const sections = visibleSections(advice.sections, request.stage)
-  const coverageLevel = advice.coverage.level
   const pick = useCallback((key: string) => reveal(claimAnchor(key)), [])
-  // 사내 기록이 없거나 얇으면 무엇으로 만든 답인지 먼저 밝히고, 빈칸을 먼저 정할 결정으로 내민다(047)
-  const grounding = (
-    <>
-      {coverageLevel !== 'grounded' ? (
-        <GroundingBanner
-          level={coverageLevel}
-          gaps={advice.sections.gaps}
-          onPick={pick}
-          onDraft={can('open_adr_draft') ? (keys) => setAdr({ open: true, keys }) : undefined}
-        />
-      ) : null}
-      <ConcernMap concerns={advice.concerns} onPick={pick} />
-    </>
+  // 해 본 유형인지를 단계와 상관없이 맨 위에 — 처음인 관심사와 먼저 정할 빈칸을 내민다(047)
+  const experience = (
+    <ExperiencePanel
+      experience={advice.experience}
+      concerns={advice.concerns}
+      gaps={advice.sections.gaps}
+      onPick={pick}
+      onDraft={can('open_adr_draft') ? (keys) => setAdr({ open: true, keys }) : undefined}
+    />
   )
   const assumptions = <AssumptionChecks checks={advice.assumptionChecks} basedOn={request.basedOn} />
   const presales = request.stage === 'presales'
@@ -168,6 +165,7 @@ export function AdviceView({
           }
         />
       ) : null}
+      <StageJourney request={request} canContinue={can('regenerate')} />
       <p className="sr-only" aria-live="polite">
         {announce}
       </p>
@@ -182,23 +180,31 @@ export function AdviceView({
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
         {showSurface ? (
           <article key="surface" className="flex min-w-0 flex-col gap-6">
-            {grounding}
+            {experience}
+            <ConcernMap concerns={advice.concerns} onPick={pick} />
             {noteList}
             {assumptions}
-            <SurfaceRenderer surface={surface} onAction={onAction} attachmentName={attachmentName} />
+            <SurfaceRenderer
+              surface={surface}
+              stage={request.stage}
+              onAction={onAction}
+              attachmentName={attachmentName}
+            />
           </article>
         ) : (
           <article key="basic" className="m-rise flex min-w-0 flex-col gap-10">
-            {coverageLevel !== 'grounded' ? grounding : null}
+            {experience}
             <header className="flex flex-col gap-3">
-              <p className="font-mono text-xs font-bold tracking-[0.3em] text-link">{t('eyebrow')}</p>
+              <p
+                className={cn('font-mono text-xs font-bold tracking-[0.3em]', STAGE_META[request.stage].text)}
+              >
+                {t(`eyebrow.${request.stage}`)}
+              </p>
               <p className="text-xl leading-relaxed font-bold text-foreground">{advice.summary}</p>
               {noteList}
-              {coverageLevel === 'grounded' ? (
-                <div className="pt-2">
-                  <ConcernMap concerns={advice.concerns} onPick={pick} />
-                </div>
-              ) : null}
+              <div className="pt-2">
+                <ConcernMap concerns={advice.concerns} onPick={pick} />
+              </div>
             </header>
             {assumptions}
             {sections.length === 0 ? <EmptyState compact title={ts('empty')} /> : null}
@@ -210,7 +216,9 @@ export function AdviceView({
                     id={`section-${s}`}
                     className="flex items-baseline gap-3 border-b pb-3 text-lg font-black text-brand"
                   >
-                    <span className="font-mono text-sm text-link">{String(index + 1).padStart(2, '0')}</span>
+                    <span className={cn('font-mono text-sm', STAGE_META[request.stage].text)}>
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
                     {t(`sections.${s}`)}
                     <span className="font-mono text-sm font-bold text-muted tabular-nums">
                       {claims.length}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SECTIONS, type Section, type StoredAdvice, type StoredClaim } from './advice.js'
-import { applyGrounding, normalizeAdvice, tierOf } from './grounding.js'
+import { applyGrounding, experienceOf, normalizeAdvice, tierOf } from './grounding.js'
 
 const claim = (key: string, patch: Partial<StoredClaim> = {}): StoredClaim => ({
   key,
@@ -104,5 +104,46 @@ describe('normalizeAdvice (advice@1 읽기)', () => {
     expect(out.sections.principles[0]?.tier).toBe('standard')
     expect(out.coverage?.level).toBe('thin')
     expect(out.assumptionChecks).toEqual([])
+  })
+})
+
+describe('experienceOf (047 해 본 유형인가)', () => {
+  const adr = [cite('ADR-0001@v1')]
+  it('관심사 대부분에 사내 기록이 있으면 familiar — 현행 시스템 관심사는 세지 않는다', () => {
+    const out = experienceOf(
+      applyGrounding(
+        advice({
+          current: [claim('C-1', { concern: '현행 시스템', basis: 'baseline' })],
+          principles: [
+            claim('P-1', { concern: '배치', citations: adr }),
+            claim('P-2', { concern: '연계', citations: adr }),
+          ],
+          similar: [claim('S-1', { concern: '배치', citations: [cite('REV-0002@v1')] })],
+          gaps: [claim('G-1', { concern: '인증' })],
+        }),
+      ),
+    )
+    expect(out).toEqual({ level: 'familiar', known: ['배치', '연계'], unknown: ['인증'], similar: 1 })
+  })
+
+  it('사내 기록이 있는 관심사가 적으면 partial, 하나도 없으면 new', () => {
+    const partial = applyGrounding(
+      advice({
+        principles: [claim('P-1', { concern: '배치', citations: adr })],
+        risks: [claim('R-1', { concern: '비전 AI' }), claim('R-2', { concern: '오프라인' })],
+      }),
+    )
+    expect(experienceOf(partial).level).toBe('partial')
+    const fresh = applyGrounding(
+      advice({ principles: [claim('P-1', { concern: '비전 AI', citations: [cite('PRN-AA-0001@v1')] })] }),
+    )
+    expect(experienceOf(fresh)).toEqual({ level: 'new', known: [], unknown: ['비전 AI'], similar: 0 })
+  })
+
+  it('관심사가 없는 옛 권고는 사내 기록이 있는지로만 본다', () => {
+    expect(
+      experienceOf(applyGrounding(advice({ decisions: [claim('D-1', { citations: adr })] }))).level,
+    ).toBe('partial')
+    expect(experienceOf(applyGrounding(advice({}))).level).toBe('new')
   })
 })

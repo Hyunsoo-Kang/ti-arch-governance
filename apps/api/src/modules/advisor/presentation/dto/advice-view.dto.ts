@@ -2,6 +2,8 @@ import {
   ASSUMPTION_STATUSES,
   type AssumptionStatus,
   type CoverageLevel,
+  EXPERIENCE_LEVELS,
+  type ExperienceLevel,
   type Tier,
   TIERS,
 } from '../../domain/advice.js'
@@ -33,6 +35,9 @@ export class BaselineVerdictDto {
   @ApiProperty({ enum: ['standard', 'allowed', 'assess', 'sunset', 'sunset_overdue', 'forbidden'] })
   status: string
   @ApiProperty({ type: String, nullable: true }) item: string | null
+  @ApiPropertyOptional({ description: '판정한 기준선 항목이 덮는 버전(예: "8 이하")' }) versions?: string
+  @ApiPropertyOptional({ description: '버전 없이 판정했는데 버전마다 판정이 다르다' })
+  versionUnclear?: boolean
 }
 
 export class SourceRefDto {
@@ -48,6 +53,8 @@ export class ClaimScopeDto {
 export class ClaimTechnologyDto {
   @ApiProperty({ type: String, nullable: true }) id: string | null
   @ApiProperty() name: string
+  @ApiPropertyOptional({ type: String, nullable: true, description: '권하거나 피하는 버전' })
+  version?: string | null
 }
 
 export class ClaimDto {
@@ -118,6 +125,18 @@ export class ConcernDto {
   @ApiProperty({ description: '빈칸이 있는 관심사' }) gap: boolean
 }
 
+export class ExperienceDto {
+  @ApiProperty({
+    enum: EXPERIENCE_LEVELS,
+    enumName: 'ExperienceLevel',
+    description: 'familiar 해 본 유형 · partial 일부만 · new 처음(사내 기록이 있는 관심사 없음)',
+  })
+  level: ExperienceLevel
+  @ApiProperty({ type: [String], description: '사내 기록이 있는 관심사(현행 시스템 제외)' }) known: string[]
+  @ApiProperty({ type: [String], description: '사내 기록이 없는 관심사' }) unknown: string[]
+  @ApiProperty({ description: '사내 기록으로 뒷받침된 비슷한 사례 수' }) similar: number
+}
+
 export class AssumptionCheckDto {
   @ApiProperty({ example: 'A-1' }) key: string
   @ApiProperty({ description: '사전영업의 가정 문장' }) statement: string
@@ -141,6 +160,7 @@ export class AdviceViewDto {
   @ApiProperty({ type: AdviceSectionsDto }) sections: AdviceSectionsDto
   @ApiProperty({ type: CoverageDto }) coverage: CoverageDto
   @ApiProperty({ type: [ConcernDto] }) concerns: ConcernDto[]
+  @ApiProperty({ type: ExperienceDto, description: '047 해 본 유형인가' }) experience: ExperienceDto
   @ApiProperty({ type: [AssumptionCheckDto], description: '047 이어간 사전영업 가정 대조' })
   assumptionChecks: AssumptionCheckDto[]
 }

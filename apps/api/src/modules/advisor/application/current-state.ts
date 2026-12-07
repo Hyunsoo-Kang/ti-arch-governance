@@ -6,13 +6,12 @@ import {
   SystemStackService,
   type SystemStackView,
 } from '../../system-stack/index.js'
-import type { StoredClaim } from '../domain/advice.js'
+import { CURRENT_SYSTEM_CONCERN, type StoredClaim } from '../domain/advice.js'
 import type { AgentPart } from './ports.js'
 import { citationBase } from './tools/tool-kit.js'
 
 /** 현행 위험으로 시스템이 직접 내는 주장 수(가장 급한 것부터) */
 const MAX_SYSTEM_CLAIMS = 10
-const CONCERN = '현행 시스템'
 
 export interface CurrentState {
   /** AI에게 주는 <current_systems> 블록(고른 시스템이 없으면 null) */
@@ -121,7 +120,7 @@ function claimOf({ system, component: c }: Finding): Omit<StoredClaim, 'key'> {
     statement,
     rationale,
     confidence: 'high',
-    technology: { id: c.technology.id, name: c.technology.name },
+    technology: { id: c.technology.id, name: c.technology.name, version: c.version },
     stance: 'avoid',
     ...(rule
       ? {
@@ -134,6 +133,7 @@ function claimOf({ system, component: c }: Finding): Omit<StoredClaim, 'key'> {
                   ? ('sunset_overdue' as const)
                   : ('sunset' as const),
             item: rule.citation,
+            versions: rule.versionLabel,
           },
         }
       : {}),
@@ -141,7 +141,7 @@ function claimOf({ system, component: c }: Finding): Omit<StoredClaim, 'key'> {
     citations: rule ? [{ ref: rule.citation, verdict: 'removed' }] : [],
     sourceRefs: [],
     grounded: false,
-    concern: CONCERN,
+    concern: CURRENT_SYSTEM_CONCERN,
     facts: intelFacts(c),
   }
 }

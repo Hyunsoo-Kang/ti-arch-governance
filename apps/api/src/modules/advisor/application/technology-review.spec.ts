@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { techCandidates } from './technology-review.js'
-import { verdictOf } from './tools/research-tools.js'
+import { verdictOf } from './tech-verdict.js'
 
 describe('기술 판정 (FR-003)', () => {
   it('요구사항에서 낱말·두 낱말 묶음을 후보로 뽑는다', () => {

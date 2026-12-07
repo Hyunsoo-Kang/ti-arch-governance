@@ -15,11 +15,11 @@ import { Alert, inputShellClass } from '@/shared/ui/field'
 import { LetterLimit } from '@/shared/ui/motion/letter-limit'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
-import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { ProjectSelect } from '@/shared/ui/project-select'
 import { SystemCombobox, type SystemRef } from '@/shared/ui/system-combobox'
 import type { AdviceStage } from './advice-sections'
+import { StagePicker } from './stage-picker'
 import { AttachmentPicker, needsConsent, type PickedAttachment } from './attachment-picker'
 import { CURRENT_SYSTEMS_MAX, REQUIREMENT_MAX } from './advisor-constants'
 import { advisorQueries } from './queries'
@@ -29,7 +29,6 @@ import { routes } from '@/shared/lib/routes'
 import { useSubmit } from '@/shared/lib/use-submit'
 
 const AUTO = '__auto__'
-const STAGES = ['presales', 'rfp'] as const satisfies readonly AdviceStage[]
 
 /** 이어갈 사전영업 권고(047). 페이지가 내 완료된 사전영업일 때만 넘긴다 */
 export interface PresalesSource {
@@ -123,20 +122,15 @@ export function RequestForm({
         if (ready) void submit()
       }}
     >
-      <div className="flex flex-col gap-8 rounded-2xl border bg-surface p-6 shadow-card sm:p-8">
+      {/* 단계 색이 카드 위쪽에 옅게 번진다 — 두 갈래가 한눈에 다르게 보이도록 */}
+      <div
+        className="flex flex-col gap-8 rounded-2xl border bg-surface bg-no-repeat p-6 shadow-card sm:p-8"
+        style={{
+          backgroundImage: `radial-gradient(120% 60% at 0% 0%, color-mix(in oklab, var(${stage === 'presales' ? '--color-st-needs' : '--color-primary'}) 9%, transparent), transparent 70%)`,
+        }}
+      >
         <div className="flex flex-col gap-3">
-          <SegmentedControl
-            label={t('stage.label')}
-            value={stage}
-            options={STAGES.map((s) => ({
-              value: s,
-              label: t(`stage.${s}`),
-              caption: t(`stage.caption.${s}`),
-              // 이어가기는 RFP 단계에서만 된다
-              disabled: s === 'presales' && basedOn !== null,
-            }))}
-            onChange={setStage}
-          />
+          <StagePicker value={stage} onChange={setStage} lockPresales={basedOn !== null} />
           {basedOn ? (
             <p className="m-rise inline-flex items-center gap-2 self-start rounded-full bg-st-needs/12 py-1 pr-1 pl-3 text-xs font-bold text-st-needs">
               <Handshake aria-hidden className="size-3.5" />
@@ -282,7 +276,7 @@ export function RequestForm({
             disabled={!ready || submission.state !== 'idle'}
           >
             <Sparkles aria-hidden className="size-4" />
-            {t('submit')}
+            {t(`submit.${stage}`)}
           </LoadingButton>
         </section>
       </aside>

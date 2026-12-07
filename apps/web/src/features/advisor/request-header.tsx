@@ -130,11 +130,9 @@ export function RequestHeader({ request, divisions }: { request: AiRequest; divi
           </span>
           {t(`status.${request.status}`)}
         </li>
-        {request.stage === 'presales' ? (
-          <li>
-            <StageBadge stage={request.stage} className="h-7 px-2.5 text-xs" />
-          </li>
-        ) : null}
+        <li>
+          <StageBadge stage={request.stage} always className="h-7 px-2.5 text-xs" />
+        </li>
         {scope.length === 0 ? (
           request.status === 'awaiting_scope' ? null : (
             <Chip className="text-muted">{t('noScope')}</Chip>

@@ -31103,6 +31103,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "권하거나 피하는 버전"
           }
         },
         "required": [
@@ -31129,6 +31136,14 @@
               "string",
               "null"
             ]
+          },
+          "versions": {
+            "type": "string",
+            "description": "판정한 기준선 항목이 덮는 버전(예: \"8 이하\")"
+          },
+          "versionUnclear": {
+            "type": "boolean",
+            "description": "버전 없이 판정했는데 버전마다 판정이 다르다"
           }
         },
         "required": [
@@ -31567,6 +31582,52 @@
           "gap"
         ]
       },
+      "ExperienceLevel": {
+        "type": "string",
+        "enum": [
+          "familiar",
+          "partial",
+          "new"
+        ],
+        "description": "familiar 해 본 유형 · partial 일부만 · new 처음(사내 기록이 있는 관심사 없음)"
+      },
+      "ExperienceDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "description": "familiar 해 본 유형 · partial 일부만 · new 처음(사내 기록이 있는 관심사 없음)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExperienceLevel"
+              }
+            ]
+          },
+          "known": {
+            "description": "사내 기록이 있는 관심사(현행 시스템 제외)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unknown": {
+            "description": "사내 기록이 없는 관심사",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "similar": {
+            "type": "number",
+            "description": "사내 기록으로 뒷받침된 비슷한 사례 수"
+          }
+        },
+        "required": [
+          "level",
+          "known",
+          "unknown",
+          "similar"
+        ]
+      },
       "AssumptionStatus": {
         "type": "string",
         "enum": [
@@ -31651,6 +31712,14 @@
               "$ref": "#/components/schemas/ConcernDto"
             }
           },
+          "experience": {
+            "description": "047 해 본 유형인가",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExperienceDto"
+              }
+            ]
+          },
           "assumptionChecks": {
             "description": "047 이어간 사전영업 가정 대조",
             "type": "array",
@@ -31670,6 +31739,7 @@
           "sections",
           "coverage",
           "concerns",
+          "experience",
           "assumptionChecks"
         ]
       },

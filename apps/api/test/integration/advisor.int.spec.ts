@@ -116,10 +116,13 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
     const centos = await tech('CentOS')
     centosId = centos
     const rocky = await tech('Rocky Linux')
+    const jdk = await tech('JDK')
     prn = await approvedPrinciple()
     bsl = await approvedBaseline(prn, [
       [centos, 'prohibited'],
       [rocky, 'standard'],
+      [jdk, 'prohibited', { maxVersion: '8' }],
+      [jdk, 'standard', { minVersion: '17' }],
     ])
     systemId = (
       (await call('post', '/systems', admin).send({ name: '정산 시스템', divisionCode: 'FIN' }).expect(201))
@@ -1075,6 +1078,7 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
         level: string
       }
       concerns: { name: string; tier: string; gap: boolean }[]
+      experience: { level: string; known: string[]; unknown: string[]; similar: number }
       assumptionChecks: { key: string; statement: string; status: string }[]
       sections: Record<
         'current' | 'directions' | 'questions' | 'assumptions' | 'gaps',
@@ -1129,6 +1133,11 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
         gap: true,
       })
       expect(advice?.coverage.level).toBe('grounded')
+      // 현행 시스템 관심사는 "해 본 일인가"에 세지 않는다
+      expect(advice?.experience.unknown).toContain('인증')
+      expect([...(advice?.experience.known ?? []), ...(advice?.experience.unknown ?? [])]).not.toContain(
+        '현행 시스템',
+      )
 
       const audit = await ownerDb().auditEntry.findFirstOrThrow({
         where: { action: 'advisor.requested', targetId: id },
@@ -1170,6 +1179,53 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
       ])
     })
 
+    it('기술 판정은 버전을 덮는 기준선 항목으로 한다 — 버전 없이 범위 항목에 걸리면 불확실로 둔다', async () => {
+      const tech = (technology: string, stance: string, version?: string) => ({
+        statement: `${technology} ${version ?? ''}`,
+        rationale: '판단',
+        confidence: 'medium',
+        citations: [],
+        stance,
+        technology,
+        ...(version ? { version } : {}),
+      })
+      scripted.next({
+        steps: [
+          {
+            tool: 'submit_advice',
+            input: {
+              summary: '자바 버전',
+              technologies: [
+                tech('JDK', 'recommend', '8'),
+                tech('JDK 17', 'recommend'),
+                tech('JDK', 'avoid'),
+              ],
+            },
+          },
+        ],
+      })
+      const { id } = await ask(finTA2, { requirement: '정산 배치 JDK 버전 정리', divisionCode: 'FIN' })
+      type TechClaim = Claim & {
+        technology?: { name: string; version?: string | null }
+        baselineVerdict?: { status: string; versions?: string; versionUnclear?: boolean } | null
+      }
+      const techs = ((await detail(finTA2, id)).advice?.sections as unknown as { technologies: TechClaim[] })
+        .technologies
+      expect(techs[0]).toMatchObject({
+        technology: { name: 'JDK', version: '8' },
+        baselineVerdict: { status: 'forbidden', versions: '8 이하' },
+        conflict: true,
+      })
+      expect(techs[1]).toMatchObject({
+        technology: { name: 'JDK', version: '17' },
+        baselineVerdict: { status: 'standard', versions: '17 이상' },
+        conflict: false,
+      })
+      // 버전 없이 "피함" — 어느 버전 얘기인지 몰라 충돌로 보지 않는다
+      expect(techs[2]?.baselineVerdict).toMatchObject({ versionUnclear: true })
+      expect(techs[2]?.conflict).toBe(false)
+    })
+
     it('현행 시스템 검사: 6개 이상·없는 시스템은 400', async () => {
       const ids = Array.from({ length: 6 }, () => systemId)
       await ask(sales, { requirement: '많음', divisionCode: 'FIN', systemIds: ids }, 400)
@@ -1209,6 +1265,12 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
         counts: { internal: 0, standard: 0, reference: 0, material: 0, general: 1 },
         level: 'none',
       })
+      expect(advice?.experience).toEqual({
+        level: 'new',
+        known: [],
+        unknown: ['AI 데이터 보안', 'AI 추론 인프라', 'AI 품질'],
+        similar: 0,
+      })
       expect(advice?.sections.gaps.map((g) => [g.key, g.tier])).toEqual([
         ['G-1', 'general'],
         ['G-2', 'general'],
@@ -1244,7 +1306,10 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
     return `${code}@v1`
   }
 
-  async function approvedBaseline(ground: string, items: [string, string][]) {
+  async function approvedBaseline(
+    ground: string,
+    items: [string, string, { minVersion?: string; maxVersion?: string }?][],
+  ) {
     const scope = { kind: 'divisions', codes: ['FIN'] }
     const { code } = (
       await call('post', '/baselines', finTA).send({ area: 'TA', name: '금융 OS 기준선', scope }).expect(201)
@@ -1258,11 +1323,12 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
         overview: '',
         grounds: [ground],
         base: null,
-        items: items.map(([technologyId, level]) => ({
+        items: items.map(([technologyId, level, versions]) => ({
           technologyId,
           categoryId: leaf,
           level,
           replacementNo: null,
+          ...versions,
         })),
       })
       .expect(200)

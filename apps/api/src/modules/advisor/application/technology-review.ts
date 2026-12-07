@@ -4,8 +4,9 @@ import { BaselineConformance } from '../../baselines/index.js'
 import { TechnologyService } from '../../taxonomy/index.js'
 import { intelKey, TechIntelReader } from '../../tech-intel/index.js'
 import type { BaselineVerdict, StoredAdvice, StoredClaim } from '../domain/advice.js'
+import { isVersionToken } from '../domain/tech-name.js'
 import { intelFacts } from './current-state.js'
-import { verdictOf } from './tools/research-tools.js'
+import { judgeTechnologies, type TechJudgment, type TechVerdict } from './tech-verdict.js'
 import { citationBase } from './tools/tool-kit.js'
 
 const RETIRED = new Set(['forbidden', 'sunset_overdue'])
@@ -17,16 +18,10 @@ interface ReviewInput {
   seen: Set<string>
 }
 
-type MapValue<M> = M extends Map<string, infer V> ? V : never
-type MatchedTech = MapValue<Awaited<ReturnType<TechnologyService['matchNames']>>>
-type LevelEntry = MapValue<Awaited<ReturnType<BaselineConformance['levels']>>>
-type Judge = (name: string) => {
-  tech: MatchedTech | undefined
-  entry: LevelEntry | undefined
-  verdict: ReturnType<typeof verdictOf>
-}
-
-/** 요구사항에서 기술 이름 후보(낱말·두 낱말 묶음, 최대 300개) */
+/**
+ * 요구사항에서 기술 이름 후보(낱말·두 낱말 묶음, 최대 300개). 두 낱말 뒤에 버전이 오면 세 낱말도 —
+ * "Oracle DB 19c"를 버전째 판정하려고
+ */
 export function techCandidates(text: string): string[] {
   const tokens = text.match(/[A-Za-z0-9][A-Za-z0-9.+#-]*|[가-힣]+/g) ?? []
   const out = new Set<string>()
@@ -35,6 +30,8 @@ export function techCandidates(text: string): string[] {
     if (a.length >= 2) out.add(a)
     const b = tokens[i + 1]
     if (b) out.add(`${a} ${b}`)
+    const c = tokens[i + 2]
+    if (b && c && isVersionToken(c)) out.add(`${a} ${b} ${c}`)
   }
   return [...out]
 }
@@ -57,18 +54,37 @@ export class TechnologyReview {
   async apply(advice: StoredAdvice, input: ReviewInput): Promise<void> {
     const claims = advice.sections.technologies
     const candidates = techCandidates(input.requirement)
-    const judge = await this.judge(input.divisionCode, [
-      ...claims.flatMap((c) => (c.technology ? [c.technology.name] : [])),
-      ...candidates,
-    ])
+    const judged = await judgeTechnologies(
+      { technologies: this.technologies, baselines: this.baselines },
+      input.divisionCode as DivisionCode,
+      [
+        ...claims.map((c) => ({ name: c.technology?.name ?? '', version: c.technology?.version })),
+        ...candidates.map((name) => ({ name })),
+      ],
+    )
+    // 기술마다 이미 다룬 버전 — 같은 기술이라도 다른 버전이 금지면 따로 짚는다
     const covered = new Set<string>()
-    for (const claim of claims) this.judgeClaim(claim, judge, covered, input.seen)
-    for (const name of candidates) {
-      const { tech, entry, verdict } = judge(name)
-      if (!tech || !entry || covered.has(tech.id) || !RETIRED.has(verdict)) continue
-      covered.add(tech.id)
+    claims.forEach((claim, i) => {
+      const j = judged[i]
+      if (j) this.judgeClaim(claim, j, covered, input.seen)
+    })
+    for (const j of judged.slice(claims.length)) {
+      const { tech, entry, verdict, version } = j
+      // 버전 없이 버전 범위 항목에 걸린 판정은 그 버전 얘기가 아닐 수 있어 시스템 주장으로 세우지 않는다
+      if (!tech || !entry || j.versionUnclear || !RETIRED.has(verdict)) continue
+      const key = `${tech.id}@${version ?? ''}`
+      if (covered.has(key) || covered.has(`${tech.id}@`)) continue
+      covered.add(key)
       input.seen.add(citationBase(entry.citation))
-      claims.push(missedRetiredClaim(`T-${claims.length + 1}`, tech, entry.citation, verdict))
+      claims.push(
+        missedRetiredClaim(
+          `T-${claims.length + 1}`,
+          { tech, version },
+          entry.citation,
+          entry.versionLabel,
+          verdict,
+        ),
+      )
     }
     await this.attachFacts(claims)
   }
@@ -85,25 +101,12 @@ export class TechnologyReview {
     }
   }
 
-  private async judge(divisionCode: string, names: readonly string[]): Promise<Judge> {
-    const matched = await this.technologies.matchNames([...new Set(names)])
-    const levels = await this.baselines.levels({
-      divisionCode: divisionCode as DivisionCode,
-      technologyIds: [...new Set([...matched.values()].map((t) => t.id))],
-    })
-    return (name) => {
-      const tech = matched.get(name)
-      const entry = tech ? levels.get(tech.id) : undefined
-      return { tech, entry, verdict: verdictOf(entry) }
-    }
-  }
-
-  private judgeClaim(claim: StoredClaim, judge: Judge, covered: Set<string>, seen: Set<string>): void {
+  private judgeClaim(claim: StoredClaim, j: TechJudgment, covered: Set<string>, seen: Set<string>): void {
     if (!claim.technology) return
-    const { tech, entry, verdict } = judge(claim.technology.name)
+    const { tech, entry, verdict, version } = j
     if (tech) {
-      claim.technology = { id: tech.id, name: tech.name }
-      covered.add(tech.id)
+      claim.technology = { id: tech.id, name: tech.name, version }
+      covered.add(`${tech.id}@${version ?? ''}`)
     }
     if (!entry) {
       claim.basis = 'ai_opinion'
@@ -111,10 +114,17 @@ export class TechnologyReview {
       return
     }
     claim.basis = 'baseline'
-    claim.baselineVerdict = { status: verdict as BaselineVerdict['status'], item: entry.citation }
+    claim.baselineVerdict = {
+      status: verdict as BaselineVerdict['status'],
+      item: entry.citation,
+      versions: entry.versionLabel,
+      ...(j.versionUnclear ? { versionUnclear: true } : {}),
+    }
+    // 버전을 모르고 판정한 것이면 입장과 판정이 어긋나 보여도 다른 버전 얘기일 수 있다
     claim.conflict =
-      (claim.stance === 'recommend' && RETIRED.has(verdict)) ||
-      (claim.stance === 'avoid' && ACCEPTED.has(verdict))
+      !j.versionUnclear &&
+      ((claim.stance === 'recommend' && RETIRED.has(verdict)) ||
+        (claim.stance === 'avoid' && ACCEPTED.has(verdict)))
     if (!claim.citations.some((c) => c.ref === entry.citation))
       claim.citations.unshift({ ref: entry.citation, verdict: 'removed' })
     seen.add(citationBase(entry.citation))
@@ -123,19 +133,21 @@ export class TechnologyReview {
 
 function missedRetiredClaim(
   key: string,
-  tech: { id: string; name: string },
+  { tech, version }: { tech: { id: string; name: string }; version: string | null },
   citation: string,
-  verdict: ReturnType<typeof verdictOf>,
+  versions: string,
+  verdict: TechVerdict,
 ): StoredClaim {
+  const label = version ? `${tech.name} ${version}` : tech.name
   return {
     key,
-    statement: `${tech.name}은(는) 이 부문 기준선에서 ${verdict === 'forbidden' ? '금지' : '기한이 지난 퇴출 예정'} 기술입니다.`,
+    statement: `${label}은(는) 이 부문 기준선에서 ${verdict === 'forbidden' ? '금지' : '기한이 지난 퇴출 예정'}입니다.`,
     rationale: '요구사항에 나온 기술을 시스템이 기준선과 대조했습니다.',
     confidence: 'high',
     stance: 'avoid',
-    technology: { id: tech.id, name: tech.name },
+    technology: { id: tech.id, name: tech.name, version },
     basis: 'baseline',
-    baselineVerdict: { status: verdict as BaselineVerdict['status'], item: citation },
+    baselineVerdict: { status: verdict as BaselineVerdict['status'], item: citation, versions },
     conflict: false,
     citations: [{ ref: citation, verdict: 'removed' }],
     sourceRefs: [],

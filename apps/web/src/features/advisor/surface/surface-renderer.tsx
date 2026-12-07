@@ -15,6 +15,7 @@ import {
 } from './components/layout'
 import { RiskTableView } from './components/risk'
 import { AlternativesCompareView, TechVerdictTableView } from './components/tech'
+import type { AdviceStage } from '../advice-sections'
 import { type SurfaceActionHandler, type SurfaceEnv, SurfaceEnvContext } from './context'
 
 const VIEWS: Record<ComponentName, (props: { node: SurfaceNode }) => ReactNode> = {
@@ -62,22 +63,25 @@ function outerSections(tree: SurfaceNode | null): Map<string, number> {
  */
 export function SurfaceRenderer({
   surface,
+  stage = 'rfp',
   onAction,
   attachmentName,
 }: {
   surface: SurfaceState
+  stage?: AdviceStage
   onAction: SurfaceActionHandler
   attachmentName?: (id: string) => string
 }) {
   const env = useMemo<SurfaceEnv>(
     () => ({
       data: surface.data,
+      stage,
       onAction,
       attachmentName,
       render: (node) => <NodeView key={node.id} node={node} />,
       sectionIndex: outerSections(surface.tree),
     }),
-    [surface, onAction, attachmentName],
+    [surface, stage, onAction, attachmentName],
   )
   if (!surface.tree) return null
   return (
