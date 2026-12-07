@@ -4043,7 +4043,10 @@
         "presales": "사전영업 브리프"
       },
       "noScope": "범위 확인 전",
-      "runningLead": "승인된 거버넌스 데이터에서 근거를 찾고 있습니다. 다른 화면으로 가도 끝나면 알림이 옵니다.",
+      "runningLead": {
+        "presales": "고객에게 물어볼 것·현행 시스템 위험·제안 방향을 모으고 있습니다. 다른 화면으로 가도 끝나면 알림이 옵니다.",
+        "rfp": "승인된 결정·기준선·원칙에서 권고 근거를 찾고 있습니다. 다른 화면으로 가도 끝나면 알림이 옵니다."
+      },
       "progress": "도구 {calls}회 · 살펴본 산출물 {examined}건",
       "canceled": "취소한 요청입니다.",
       "failedTitle": "권고를 만들지 못했습니다",
@@ -4113,7 +4116,10 @@
         "todo": "대기"
       },
       "live": {
-        "eyebrow": "LIVE RESEARCH",
+        "eyebrow": {
+          "presales": "MEETING PREP",
+          "rfp": "LIVE RESEARCH"
+        },
         "elapsed": "경과 시간",
         "calls": "도구 호출",
         "examined": "살펴본 산출물",
@@ -4127,7 +4133,11 @@
         "noCitation": "↳ 돌려준 인용 없음",
         "waitingFirst": "첫 도구 호출을 기다리는 중입니다.",
         "recent": "최근 살펴본 산출물",
-        "findProjects": "프로젝트 찾기: ‘{q}’"
+        "findProjects": "프로젝트 찾기: ‘{q}’",
+        "title": {
+          "presales": "미팅 브리프 준비 중",
+          "rfp": "권고 근거 조사 중"
+        }
       },
       "aside": {
         "grounds": "근거",
@@ -4141,7 +4151,11 @@
       "canceledLead": "이 요청은 조사하지 않고 닫았습니다. 요구사항을 고쳐 새 권고를 요청할 수 있습니다.",
       "newRequest": "새 권고 요청",
       "backToList": "권고 이력",
-      "attachmentsLabel": "보낸 자료 목록"
+      "attachmentsLabel": "보낸 자료 목록",
+      "stepsDone": {
+        "presales": "브리프 완성",
+        "rfp": "권고 완성"
+      }
     },
     "scope": {
       "title": "부문·프로젝트를 확인해 주세요",
@@ -4753,6 +4767,36 @@
       "cons": "단점",
       "rationale": "판단 근거 보기",
       "unverified": "확인 전"
+    },
+    "preview": {
+      "eyebrow": {
+        "presales": "MEETING BRIEF",
+        "rfp": "RECOMMENDATION"
+      },
+      "title": {
+        "presales": "이런 브리프가 나옵니다",
+        "rfp": "이런 권고서가 나옵니다"
+      },
+      "lead": {
+        "presales": "미팅 전에 읽고 들어가는 대화 준비 자료입니다. 확정 권고가 아닙니다.",
+        "rfp": "결론부터 읽고, 기술 판정과 사내 근거로 확인하는 문서입니다."
+      },
+      "sections": {
+        "presales": {
+          "summary": "브리프 요약",
+          "questions": "미팅에서 물어볼 질문",
+          "directions": "제안 방향 비교",
+          "current": "현행 시스템 위험",
+          "assumptions": "가정 (확인 전)"
+        },
+        "rfp": {
+          "conclusion": "결론",
+          "technologies": "기술 판정",
+          "evidence": "근거 결정·비슷한 사례",
+          "risks": "리스크",
+          "gaps": "정해야 할 것"
+        }
+      }
     }
   },
   "projects": {

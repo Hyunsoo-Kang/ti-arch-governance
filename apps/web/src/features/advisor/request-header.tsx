@@ -221,7 +221,7 @@ export function RequestHeader({ request, divisions }: { request: AiRequest; divi
       <p className="line-clamp-3 text-lg leading-relaxed font-bold break-keep text-foreground sm:text-xl">
         <MaskedText text={excerpt} />
       </p>
-      <Stepper status={request.status} toolCalls={request.progress.toolCalls} />
+      <Stepper status={request.status} stage={request.stage} toolCalls={request.progress.toolCalls} />
     </section>
   )
 }
@@ -236,7 +236,15 @@ const NODE: Record<StepMode, string> = {
 }
 
 /** 범위 → 조사 → 인용 확인 → 완료. 끝난 단계는 체크, 지금 단계는 채움+맥박, 남은 단계는 흐리게 */
-function Stepper({ status, toolCalls }: { status: AiRequestStatus; toolCalls: number }) {
+function Stepper({
+  status,
+  stage,
+  toolCalls,
+}: {
+  status: AiRequestStatus
+  stage: AiRequest['stage']
+  toolCalls: number
+}) {
   const t = useTranslations('advisor.request')
   const { at, mode } = stepPosition(status, toolCalls)
   return (
@@ -307,7 +315,7 @@ function Stepper({ status, toolCalls }: { status: AiRequestStatus; toolCalls: nu
                   done || current ? 'text-foreground' : 'text-muted',
                 )}
               >
-                {t(`steps.${step}`)}
+                {step === 'completed' ? t(`stepsDone.${stage}`) : t(`steps.${step}`)}
               </p>
               <p className="truncate text-[11px] font-bold text-muted">{sub}</p>
             </div>

@@ -13,6 +13,7 @@ import { ScopeConfirm } from '../scope-confirm'
 import type { DivisionOption } from '../types'
 import { AdviceView } from './advice-view'
 import { Canceled, Failed } from './request-outcome'
+import { DocPreview } from './doc-preview'
 import { Requirement } from './requirement-panel'
 
 type AiRequest = Schemas['AiRequestDto']
@@ -23,6 +24,13 @@ export function RequestView({ initial, divisions }: { initial: AiRequest; divisi
   const request = useQuery({ ...advisorQueries.request(initial.id), initialData: initial })
   const r = request.data
   const side = <Requirement request={r} defaultOpen />
+  // 조사 중·범위 확인 중에는 만들어질 문서 뼈대를 먼저 보인다 — 사전영업 브리프와 RFP 권고서가 여기서부터 갈린다(047)
+  const pendingSide = (
+    <div className="flex flex-col gap-6">
+      <DocPreview stage={r.stage} active={isRunning(r.status)} />
+      <Requirement request={r} defaultOpen={false} />
+    </div>
+  )
   return (
     <div className="flex flex-col gap-6 px-4 pb-16 sm:px-6 lg:px-8">
       <RequestHeader request={r} divisions={divisions} />
@@ -31,9 +39,9 @@ export function RequestView({ initial, divisions }: { initial: AiRequest; divisi
       <p className="sr-only" aria-live="polite">
         {t(`status.${r.status}`)}
       </p>
-      {isRunning(r.status) ? <TwoColumn main={<ResearchLive request={r} />} side={side} /> : null}
+      {isRunning(r.status) ? <TwoColumn main={<ResearchLive request={r} />} side={pendingSide} /> : null}
       {r.status === 'awaiting_scope' ? (
-        <TwoColumn main={<ScopeConfirm request={r} divisions={divisions} />} side={side} />
+        <TwoColumn main={<ScopeConfirm request={r} divisions={divisions} />} side={pendingSide} />
       ) : null}
       {r.status === 'failed' ? <TwoColumn main={<Failed request={r} />} side={side} /> : null}
       {r.status === 'canceled' ? <TwoColumn main={<Canceled />} side={side} /> : null}
