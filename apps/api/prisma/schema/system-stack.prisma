@@ -1,0 +1,55 @@
+/// 045 서버 역할
+enum ServerRole {
+  web
+  was
+  app
+  db
+  batch
+  other
+}
+
+/// 045 서버 환경
+enum ServerEnvironment {
+  prod
+  stage
+  dev
+}
+
+/// 045 시스템이 실제로 돌고 있는 서버(같은 구성의 서버 묶음). 매일 기술 동향 배치가 구성 요소 버전을 점검한다
+model SystemServer {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  systemId    String            @map("system_id") @db.Uuid
+  role        ServerRole
+  environment ServerEnvironment @default(prod)
+  /// 서버 묶음 이름(예 'AP 서버', 'DB #1')
+  name        String            @db.VarChar(60)
+  /// 같은 구성의 대수
+  count       Int               @default(1)
+  cpuCores    Int?              @map("cpu_cores")
+  memoryGb    Int?              @map("memory_gb")
+  sortOrder   Int               @map("sort_order")
+
+  system     System            @relation(fields: [systemId], references: [id], onDelete: Cascade)
+  components SystemComponent[]
+
+  @@index([systemId], map: "system_server_system_idx")
+  @@map("system_server")
+}
+
+/// 045 서버에 깔린 구성 요소와 정확한 버전(OS·WAS·웹 서버·프레임워크·DB 등)
+model SystemComponent {
+  id           String  @id @default(uuid(7)) @db.Uuid
+  serverId     String  @map("server_id") @db.Uuid
+  technologyId String  @map("technology_id") @db.Uuid
+  /// 설치된 정확한 버전(예 8.5.4, 3.2.5, 19.21)
+  version      String  @db.VarChar(40)
+  note         String? @db.VarChar(100)
+  sortOrder    Int     @map("sort_order")
+
+  server     SystemServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  technology Technology   @relation(fields: [technologyId], references: [id], onDelete: Restrict)
+
+  @@index([serverId], map: "system_component_server_idx")
+  @@index([technologyId, version], map: "system_component_technology_version_idx")
+  @@map("system_component")
+}

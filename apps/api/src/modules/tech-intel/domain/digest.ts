@@ -10,6 +10,8 @@ export type Finding =
       cve: string | null
       severity: Severity | null
       summary: string
+      /** 이 버전을 실제로 쓰는 시스템(045). 기준선 최소 버전에서만 나왔으면 빈 배열 */
+      systems: string[]
     }
   | {
       kind: 'eol'
@@ -19,6 +21,7 @@ export type Finding =
       cycle: string
       eolFrom: string | null
       state: 'eol' | 'soon'
+      systems: string[]
     }
   | {
       kind: 'release'
@@ -43,6 +46,14 @@ export function findingKey(f: Finding): string {
 
 const SECTION_LIMIT = 8
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const SYSTEMS_SHOWN = 3
+/** 영향받는 시스템 한 줄(3개까지, 나머지는 수) */
+function affected(systems: readonly string[]): string {
+  if (systems.length === 0) return ''
+  const shown = systems.slice(0, SYSTEMS_SHOWN).map(esc).join(', ')
+  const rest = systems.length - SYSTEMS_SHOWN
+  return `<br><font color="#1a73e8">사용 중: ${shown}${rest > 0 ? ` 외 ${rest}` : ''}</font>`
+}
 const SEVERITY_COLOR: Record<Severity, string> = {
   CRITICAL: '#b3261e',
   HIGH: '#d93025',
@@ -89,7 +100,7 @@ export function digestCard(findings: readonly Finding[], input: { origin: string
           return row(
             'BOOKMARK',
             `${v.technology} ${v.version}`,
-            `${sev}<a href="https://osv.dev/vulnerability/${encodeURIComponent(v.osvId)}">${esc(id)}</a> ${esc(v.summary)}`,
+            `${sev}<a href="https://osv.dev/vulnerability/${encodeURIComponent(v.osvId)}">${esc(id)}</a> ${esc(v.summary)}${affected(v.systems)}`,
           )
         }),
       ),
@@ -102,9 +113,9 @@ export function digestCard(findings: readonly Finding[], input: { origin: string
           row(
             'CLOCK',
             `${e.technology} ${e.version} (${e.cycle} 주기)`,
-            e.state === 'eol'
+            (e.state === 'eol'
               ? `<font color="#d93025"><b>지원 종료됨</b></font>${e.eolFrom ? ` · ${e.eolFrom}` : ''}`
-              : `<font color="#e37400"><b>곧 종료</b></font> · ${e.eolFrom ?? ''}`,
+              : `<font color="#e37400"><b>곧 종료</b></font> · ${e.eolFrom ?? ''}`) + affected(e.systems),
           ),
         ),
       ),

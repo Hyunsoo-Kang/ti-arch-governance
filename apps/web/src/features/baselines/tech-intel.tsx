@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { ArrowUpRight, CalendarClock, Radar, RefreshCw, Rocket, ShieldAlert } from 'lucide-react'
+import { Radar, RefreshCw, Rocket } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
@@ -12,54 +12,9 @@ import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
 import { Button, heroButtonClass } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/field'
+import { VulnLinks } from '@/shared/ui/tech-intel-badges'
 
 type Intel = Schemas['TechIntelDto']
-type Severity = 'CRITICAL' | 'HIGH' | 'MODERATE' | 'LOW'
-
-const SEVERITY_TONE: Record<Severity, string> = {
-  CRITICAL: 'bg-st-rejected text-white',
-  HIGH: 'bg-st-rejected/15 text-st-rejected',
-  MODERATE: 'bg-st-needs/15 text-st-needs',
-  LOW: 'bg-surface-2 text-muted',
-}
-
-const serious = (intel: Intel) =>
-  intel.vulnerabilities.bySeverity.CRITICAL + intel.vulnerabilities.bySeverity.HIGH
-
-/** 기준표 카드 아래 한 줄: 최소 버전의 지원 종료·취약점. 아무 일 없으면 그리지 않는다 */
-export function IntelBadges({ intel }: { intel: Intel | null }) {
-  const t = useTranslations('baselines.intel')
-  if (!intel) return null
-  const state = intel.cycle?.state
-  const vulns = intel.vulnerabilities.total
-  if (state !== 'eol' && state !== 'soon' && vulns === 0) return null
-  return (
-    <span className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] font-semibold">
-      {state === 'eol' || state === 'soon' ? (
-        <span
-          className={cn(
-            'inline-flex items-center gap-0.5 rounded-full px-1.5 py-px',
-            state === 'eol' ? 'bg-st-rejected/15 text-st-rejected' : 'bg-st-needs/15 text-st-needs',
-          )}
-        >
-          <CalendarClock aria-hidden className="size-3" />
-          {state === 'eol' ? t('eol') : t('eolSoon')}
-        </span>
-      ) : null}
-      {vulns > 0 ? (
-        <span
-          className={cn(
-            'inline-flex items-center gap-0.5 rounded-full px-1.5 py-px',
-            serious(intel) > 0 ? 'bg-st-rejected/15 text-st-rejected' : 'bg-st-needs/15 text-st-needs',
-          )}
-        >
-          <ShieldAlert aria-hidden className="size-3" />
-          {t('vulnCount', { n: vulns })}
-        </span>
-      ) : null}
-    </span>
-  )
-}
 
 function SourceEditor({
   technologyId,
@@ -218,36 +173,7 @@ export function IntelSection({
             <span className="text-[11px] font-bold text-muted">
               {view.osvPackage ? t('vulnTitle', { n: view.vulnerabilities.total }) : t('vulnUnlinked')}
             </span>
-            {view.vulnerabilities.top.length > 0 ? (
-              <ul className="flex flex-col gap-1">
-                {view.vulnerabilities.top.map((v) => (
-                  <li key={v.osvId}>
-                    <a
-                      href={`https://osv.dev/vulnerability/${encodeURIComponent(v.osvId)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="group flex items-start gap-1.5 rounded-lg px-1.5 py-1 text-xs hover:bg-surface-2"
-                    >
-                      {v.severity ? (
-                        <span
-                          className={cn(
-                            'mt-px shrink-0 rounded px-1 text-[10px] font-black',
-                            SEVERITY_TONE[v.severity],
-                          )}
-                        >
-                          {v.severity}
-                        </span>
-                      ) : null}
-                      <span className="min-w-0">
-                        <span className="font-mono font-bold group-hover:underline">{v.cve ?? v.osvId}</span>{' '}
-                        <span className="text-muted">{v.summary}</span>
-                      </span>
-                      <ArrowUpRight aria-hidden className="mt-0.5 size-3 shrink-0 text-muted" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            <VulnLinks vulns={view.vulnerabilities.top} />
           </div>
 
           <p className="text-[11px] leading-relaxed text-muted">

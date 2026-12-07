@@ -203,6 +203,182 @@ async function ensureSystem(db: PrismaClient, name: string, divisionId: string, 
   return (await db.system.create({ data: { name, normalizedName, divisionId, createdBy } })).id
 }
 
+type StackSeed = {
+  role: 'web' | 'was' | 'app' | 'db' | 'batch' | 'other'
+  name: string
+  count: number
+  cpu: number
+  mem: number
+  parts: [string, string, string?][]
+}
+
+/** 045 시연 서버 구성 — 실제 현장에서 흔한 조합과 정확한 버전(일부는 지원 종료·취약점이 있는 버전) */
+const STACKS: Record<string, StackSeed[]> = {
+  '정산 시스템': [
+    {
+      role: 'web',
+      name: 'WEB',
+      count: 2,
+      cpu: 4,
+      mem: 8,
+      parts: [
+        ['Red Hat Enterprise Linux', '7.9'],
+        ['WebToB', '5.0.0.6'],
+      ],
+    },
+    {
+      role: 'was',
+      name: 'AP',
+      count: 2,
+      cpu: 8,
+      mem: 32,
+      parts: [
+        ['Red Hat Enterprise Linux', '7.9'],
+        ['JEUS', '8.5.4', '도메인 2개'],
+        ['Java', '8.0.392'],
+        ['Spring Framework', '5.3.27'],
+        ['MyBatis', '3.5.11'],
+      ],
+    },
+    {
+      role: 'db',
+      name: 'DB',
+      count: 2,
+      cpu: 16,
+      mem: 128,
+      parts: [
+        ['Red Hat Enterprise Linux', '7.9'],
+        ['Oracle Database', '19.21', 'RAC'],
+      ],
+    },
+  ],
+  '고객 포털': [
+    {
+      role: 'web',
+      name: 'WEB',
+      count: 2,
+      cpu: 2,
+      mem: 4,
+      parts: [
+        ['Rocky Linux', '9.3'],
+        ['NGINX', '1.24.0'],
+      ],
+    },
+    {
+      role: 'was',
+      name: 'AP',
+      count: 3,
+      cpu: 4,
+      mem: 16,
+      parts: [
+        ['Rocky Linux', '9.3'],
+        ['Apache Tomcat', '9.0.80'],
+        ['Java', '17.0.9'],
+        ['Spring Boot', '2.7.18'],
+      ],
+    },
+    {
+      role: 'db',
+      name: 'DB',
+      count: 2,
+      cpu: 8,
+      mem: 64,
+      parts: [
+        ['Rocky Linux', '9.3'],
+        ['PostgreSQL', '15.4'],
+      ],
+    },
+  ],
+  '창고 관리': [
+    {
+      role: 'was',
+      name: 'AP',
+      count: 2,
+      cpu: 8,
+      mem: 16,
+      parts: [
+        ['Ubuntu LTS', '22.04'],
+        ['Apache Tomcat', '10.1.20'],
+        ['Java', '21.0.2'],
+        ['Spring Boot', '3.2.5'],
+      ],
+    },
+    {
+      role: 'db',
+      name: 'DB',
+      count: 2,
+      cpu: 8,
+      mem: 64,
+      parts: [
+        ['Ubuntu LTS', '22.04'],
+        ['MySQL', '8.0.36'],
+      ],
+    },
+  ],
+  '충전 관제': [
+    {
+      role: 'app',
+      name: 'API',
+      count: 3,
+      cpu: 4,
+      mem: 8,
+      parts: [
+        ['Kubernetes', '1.28.9'],
+        ['Node.js', '18.19.0'],
+        ['NestJS', '10.3.0'],
+      ],
+    },
+    { role: 'db', name: '캐시', count: 3, cpu: 2, mem: 16, parts: [['Redis', '7.2.4']] },
+  ],
+}
+
+async function seedStacks(db: PrismaClient, actorId: string): Promise<string[]> {
+  const lines: string[] = []
+  for (const [systemName, servers] of Object.entries(STACKS)) {
+    const system = await db.system.findUnique({ where: { normalizedName: normalizeSystemName(systemName) } })
+    if (!system) continue
+    const techIds = new Map<string, string>()
+    for (const name of new Set(servers.flatMap((s) => s.parts.map(([tech]) => tech)))) {
+      const tech = await db.technology.findFirst({ where: { name, active: true, mergedIntoId: null } })
+      if (!tech) throw new Error(`카탈로그에 없는 기술: ${name} (prisma db seed 먼저)`)
+      techIds.set(name, tech.id)
+    }
+    await db.$transaction([
+      db.systemServer.deleteMany({ where: { systemId: system.id } }),
+      ...servers.map((s, i) =>
+        db.systemServer.create({
+          data: {
+            systemId: system.id,
+            role: s.role,
+            environment: 'prod',
+            name: s.name,
+            count: s.count,
+            cpuCores: s.cpu,
+            memoryGb: s.mem,
+            sortOrder: i,
+            components: {
+              create: s.parts.map(([tech, version, note], j) => ({
+                technologyId: techIds.get(tech) ?? '',
+                version,
+                note: note ?? null,
+                sortOrder: j,
+              })),
+            },
+          },
+        }),
+      ),
+      db.system.update({
+        where: { id: system.id },
+        data: { stackVersion: { increment: 1 }, stackUpdatedAt: new Date(), stackUpdatedBy: actorId },
+      }),
+    ])
+    lines.push(
+      `${systemName}: 서버 ${servers.length}묶음, 구성 요소 ${servers.reduce((n, s) => n + s.parts.length, 0)}개`,
+    )
+  }
+  return lines
+}
+
 async function main(): Promise<void> {
   const mode = process.argv[2]
   if (mode !== 'demo' && mode !== 'health-029') throw new Error(USAGE)
@@ -287,6 +463,7 @@ async function main(): Promise<void> {
         `${p.division}/${p.code} ${p.name}: ${p.phase}, 시스템 ${systemIds.length}개, 게이트 계획 ${Object.keys(p.plan).length}개, ADR·리뷰 ${linked}건 연결`,
       )
     }
+    if (mode === 'demo') lines.push(...(await seedStacks(db, admin.id)))
     console.log(lines.join('\n'))
   } finally {
     await db.$disconnect()

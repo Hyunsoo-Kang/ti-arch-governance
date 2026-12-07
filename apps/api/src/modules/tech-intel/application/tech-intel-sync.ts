@@ -19,8 +19,10 @@ interface Target {
   eolProduct: string | null
   osvPackage: string | null
   pinned: boolean
-  /** 승인된 기준선들이 허용하는 최소 버전들 */
+  /** 점검할 버전들: 승인된 기준선의 최소 버전과 시스템에 실제로 깔린 버전(045) */
   versions: string[]
+  /** 버전 → 그 버전을 쓰는 시스템 이름들 */
+  systems: Map<string, string[]>
 }
 
 export interface TechIntelRunResult {
@@ -80,7 +82,7 @@ export class TechIntelSync {
     return { technologies: targets.length, linked, failed, findings: findings.length, notified }
   }
 
-  /** 승인·활성 기준선에 올라 있는 기술과 그 최소 버전들 */
+  /** 승인·활성 기준선에 올라 있는 기술과 그 최소 버전들, 그리고 사용 중인 시스템에 깔린 기술과 그 버전들(045) */
   private async targets(): Promise<Target[]> {
     const rows = await this.db.client.$queryRaw<
       {
@@ -90,19 +92,30 @@ export class TechIntelSync {
         eolProduct: string | null
         osvPackage: string | null
         pinned: boolean
-        minVersion: string | null
+        version: string | null
+        system: string | null
       }[]
     >`
       SELECT DISTINCT t.id, t.name, t.aliases, t.eol_product AS "eolProduct", t.osv_package AS "osvPackage",
-        t.intel_pinned AS pinned, bi.min_version AS "minVersion"
+        t.intel_pinned AS pinned, bi.min_version AS version, NULL::text AS system
       FROM baseline_item bi
       JOIN artifact_version v ON v.id = bi.version_id
       JOIN artifact a ON a.id = v.artifact_id AND v.version_no = a.approved_version_no AND a.lifecycle = 'active'
-      JOIN technology t ON t.id = bi.technology_id AND t.active`
+      JOIN technology t ON t.id = bi.technology_id AND t.active
+      UNION
+      SELECT DISTINCT t.id, t.name, t.aliases, t.eol_product, t.osv_package, t.intel_pinned, c.version, s.name
+      FROM system_component c
+      JOIN system_server sv ON sv.id = c.server_id
+      JOIN system s ON s.id = sv.system_id AND s.active AND s.merged_into_id IS NULL
+      JOIN technology t ON t.id = c.technology_id AND t.active`
     const byId = new Map<string, Target>()
-    for (const { minVersion, ...row } of rows) {
-      const target = byId.get(row.id) ?? { ...row, versions: [] }
-      if (minVersion && !target.versions.includes(minVersion)) target.versions.push(minVersion)
+    for (const { version, system, ...row } of rows) {
+      const target = byId.get(row.id) ?? { ...row, versions: [], systems: new Map<string, string[]>() }
+      if (version && !target.versions.includes(version)) target.versions.push(version)
+      if (version && system) {
+        const users = target.systems.get(version) ?? []
+        if (!users.includes(system)) target.systems.set(version, [...users, system].sort())
+      }
       byId.set(row.id, target)
     }
     return [...byId.values()]
@@ -189,6 +202,7 @@ export class TechIntelSync {
           cycle: cycle.name,
           eolFrom: cycle.eolFrom,
           state,
+          systems: target.systems.get(version) ?? [],
         })
     }
     return findings
@@ -230,6 +244,7 @@ export class TechIntelSync {
       cve: v.cve,
       severity: v.severity,
       summary: v.summary,
+      systems: target.systems.get(version) ?? [],
     }))
   }
 

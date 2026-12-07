@@ -10,6 +10,7 @@ const vuln = (id: string, severity: 'CRITICAL' | 'LOW' | null): Finding => ({
   cve: `CVE-${id}`,
   severity,
   summary: 'summary <b>',
+  systems: [],
 })
 
 describe('기술 동향 카드', () => {
@@ -24,6 +25,7 @@ describe('기술 동향 카드', () => {
         cycle: '3.1',
         eolFrom: null,
         state: 'eol',
+        systems: [],
       }),
     ).toBe('3.1:eol')
   })
@@ -46,5 +48,14 @@ describe('기술 동향 카드', () => {
     const many = Array.from({ length: 11 }, (_, i) => vuln(`V${i}`, 'LOW'))
     const card = digestCard(many, { origin: 'https://web', today: '2026-12-07' })
     expect(JSON.stringify(card)).toContain('외 3건')
+  })
+
+  it('실제로 쓰는 시스템은 3개까지 이름, 나머지는 수', () => {
+    const card = digestCard(
+      [{ ...vuln('A', 'CRITICAL'), systems: ['계정계', '정산 <x>', '포털', '회원'] } as Finding],
+      { origin: 'https://web', today: '2026-12-07' },
+    )
+    const text = JSON.stringify(card.cardsV2[0]?.card.sections[0])
+    expect(text).toContain('사용 중: 계정계, 정산 &lt;x&gt;, 포털 외 1')
   })
 })

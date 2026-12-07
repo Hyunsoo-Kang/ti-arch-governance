@@ -671,6 +671,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/systems/{id}/stack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SystemStack_get"];
+        put: operations["SystemStack_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/principles/catalog": {
         parameters: {
             query?: never;
@@ -3698,6 +3714,136 @@ export interface components {
             osvPackage: string | null;
             pinned: boolean;
         };
+        StackSystemDivisionDto: {
+            code: string;
+            name: string;
+        };
+        StackSystemDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            division: components["schemas"]["StackSystemDivisionDto"];
+        };
+        /** @enum {string} */
+        ServerRole: "web" | "was" | "app" | "db" | "batch" | "other";
+        /** @enum {string} */
+        ServerEnvironment: "prod" | "stage" | "dev";
+        StackTechnologyDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example JEUS */
+            name: string;
+            /**
+             * @description 기본 소분류 이름
+             * @example WAS·런타임
+             */
+            category: string;
+        };
+        /** @enum {string} */
+        EolState: "eol" | "soon" | "supported" | "unknown";
+        TechIntelCycleDto: {
+            /** @example 3.2 */
+            name: string;
+            /** Format: date */
+            eolFrom: string | null;
+            state: components["schemas"]["EolState"];
+        };
+        TechVulnerabilityCountsDto: {
+            CRITICAL: number;
+            HIGH: number;
+            MODERATE: number;
+            LOW: number;
+            UNKNOWN: number;
+        };
+        TechVulnerabilityDto: {
+            osvId: string;
+            cve: string | null;
+            /** @enum {string|null} */
+            severity: "CRITICAL" | "HIGH" | "MODERATE" | "LOW" | null;
+            summary: string;
+        };
+        TechVulnerabilitiesDto: {
+            total: number;
+            bySeverity: components["schemas"]["TechVulnerabilityCountsDto"];
+            /** @description 심각한 순 5건 */
+            top: components["schemas"]["TechVulnerabilityDto"][];
+        };
+        TechIntelDto: {
+            /** @description endoflife.date 제품 이름 */
+            eolProduct: string | null;
+            /** @description OSV 조회 purl */
+            osvPackage: string | null;
+            /** @description 출처를 관리자가 정했음(자동 연결이 덮어쓰지 않음) */
+            pinned: boolean;
+            latestVersion: string | null;
+            /** Format: date */
+            latestReleasedOn: string | null;
+            /** Format: date-time */
+            checkedAt: string | null;
+            /** @description 마지막 확인 실패 이유 */
+            error: string | null;
+            /** @description 최소 버전이 속한 주기 */
+            cycle: components["schemas"]["TechIntelCycleDto"] | null;
+            /** @description 최소 버전의 알려진 취약점 */
+            vulnerabilities: components["schemas"]["TechVulnerabilitiesDto"];
+        };
+        StackComponentDto: {
+            /** Format: uuid */
+            id: string;
+            technology: components["schemas"]["StackTechnologyDto"];
+            /** @example 8.5.4 */
+            version: string;
+            note: string | null;
+            /** @description 이 버전의 지원 종료·취약점(출처가 없으면 null) */
+            intel: components["schemas"]["TechIntelDto"] | null;
+        };
+        StackServerDto: {
+            /** Format: uuid */
+            id: string;
+            role: components["schemas"]["ServerRole"];
+            environment: components["schemas"]["ServerEnvironment"];
+            /** @example AP 서버 */
+            name: string;
+            count: number;
+            cpuCores: number | null;
+            memoryGb: number | null;
+            components: components["schemas"]["StackComponentDto"][];
+        };
+        SystemStackDto: {
+            system: components["schemas"]["StackSystemDto"];
+            /** @description 고칠 때 그대로 돌려준다(동시 수정 막기) */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string | null;
+            /** @description 이 사용자가 고칠 수 있음 */
+            canEdit: boolean;
+            servers: components["schemas"]["StackServerDto"][];
+        };
+        StackComponentInputDto: {
+            /** Format: uuid */
+            technologyId: string;
+            /**
+             * @description 설치된 정확한 버전
+             * @example 8.5.4
+             */
+            version: string;
+            note?: string | null;
+        };
+        StackServerInputDto: {
+            role: components["schemas"]["ServerRole"];
+            environment: components["schemas"]["ServerEnvironment"];
+            /** @example AP 서버 */
+            name: string;
+            count: number;
+            cpuCores?: number | null;
+            memoryGb?: number | null;
+            components: components["schemas"]["StackComponentInputDto"][];
+        };
+        SaveSystemStackDto: {
+            /** @description 읽을 때 받은 version */
+            version: number;
+            servers: components["schemas"]["StackServerInputDto"][];
+        };
         PrincipleScopeViewDto: {
             /** @enum {string} */
             kind: "common" | "divisions";
@@ -4033,54 +4179,6 @@ export interface components {
         RadarOverrideDto: {
             level: components["schemas"]["BaselineLevel"];
             citation: string;
-        };
-        /** @enum {string} */
-        EolState: "eol" | "soon" | "supported" | "unknown";
-        TechIntelCycleDto: {
-            /** @example 3.2 */
-            name: string;
-            /** Format: date */
-            eolFrom: string | null;
-            state: components["schemas"]["EolState"];
-        };
-        TechVulnerabilityCountsDto: {
-            CRITICAL: number;
-            HIGH: number;
-            MODERATE: number;
-            LOW: number;
-            UNKNOWN: number;
-        };
-        TechVulnerabilityDto: {
-            osvId: string;
-            cve: string | null;
-            /** @enum {string|null} */
-            severity: "CRITICAL" | "HIGH" | "MODERATE" | "LOW" | null;
-            summary: string;
-        };
-        TechVulnerabilitiesDto: {
-            total: number;
-            bySeverity: components["schemas"]["TechVulnerabilityCountsDto"];
-            /** @description 심각한 순 5건 */
-            top: components["schemas"]["TechVulnerabilityDto"][];
-        };
-        TechIntelDto: {
-            /** @description endoflife.date 제품 이름 */
-            eolProduct: string | null;
-            /** @description OSV 조회 purl */
-            osvPackage: string | null;
-            /** @description 출처를 관리자가 정했음(자동 연결이 덮어쓰지 않음) */
-            pinned: boolean;
-            latestVersion: string | null;
-            /** Format: date */
-            latestReleasedOn: string | null;
-            /** Format: date-time */
-            checkedAt: string | null;
-            /** @description 마지막 확인 실패 이유 */
-            error: string | null;
-            /** @description 최소 버전이 속한 주기 */
-            cycle: components["schemas"]["TechIntelCycleDto"] | null;
-            /** @description 최소 버전의 알려진 취약점 */
-            vulnerabilities: components["schemas"]["TechVulnerabilitiesDto"];
         };
         RadarEntryDto: {
             technology: components["schemas"]["TechnologyBriefDto"];
@@ -9915,6 +10013,117 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    SystemStack_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 시스템 서버 구성(서버·구성 요소의 정확한 버전)과 버전별 지원 종료·취약점 (045) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemStackDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    SystemStack_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSystemStackDto"];
+            };
+        };
+        responses: {
+            /** @description 서버 구성 전체 저장 — 관리자, 그 부문 아키텍트·수행팀. version이 다르면 409 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemStackDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

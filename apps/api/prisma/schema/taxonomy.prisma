@@ -83,15 +83,16 @@ model Technology {
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  defaultCategory TaxonomyTerm         @relation("technology_default_category", fields: [defaultCategoryId], references: [id], onDelete: Restrict)
-  mergedInto      Technology?          @relation("technology_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
-  mergedFrom      Technology[]         @relation("technology_merge")
-  baselineItems   BaselineItem[]
-  relationsFrom   TechnologyRelation[] @relation("technology_relation_from")
-  relationsTo     TechnologyRelation[] @relation("technology_relation_to")
-  adrTechnologies AdrTechnology[]
-  intel           TechnologyIntel?
-  vulnerabilities TechnologyVulnerability[]
+  defaultCategory  TaxonomyTerm              @relation("technology_default_category", fields: [defaultCategoryId], references: [id], onDelete: Restrict)
+  mergedInto       Technology?               @relation("technology_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedFrom       Technology[]              @relation("technology_merge")
+  baselineItems    BaselineItem[]
+  relationsFrom    TechnologyRelation[]      @relation("technology_relation_from")
+  relationsTo      TechnologyRelation[]      @relation("technology_relation_to")
+  adrTechnologies  AdrTechnology[]
+  intel            TechnologyIntel?
+  vulnerabilities  TechnologyVulnerability[]
+  systemComponents SystemComponent[]
 
   @@index([normalizedAliases], type: Gin, map: "technology_normalized_aliases_idx")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "technology_name_trgm")
@@ -125,17 +126,21 @@ model TechnologyRelation {
 
 /// 대상 시스템 공유 목록(004, data-model System)
 model System {
-  id                String   @id @default(uuid(7)) @db.Uuid
-  name              String   @db.VarChar(80)
-  normalizedName    String   @unique(map: "system_normalized_name_key") @map("normalized_name") @db.VarChar(80)
-  aliases           String[] @default([])
-  normalizedAliases String[] @default([]) @map("normalized_aliases")
-  divisionId        String   @map("division_id") @db.Uuid
-  active            Boolean  @default(true)
-  mergedIntoId      String?  @map("merged_into_id") @db.Uuid
-  createdBy         String   @map("created_by") @db.Uuid
-  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  id                String    @id @default(uuid(7)) @db.Uuid
+  name              String    @db.VarChar(80)
+  normalizedName    String    @unique(map: "system_normalized_name_key") @map("normalized_name") @db.VarChar(80)
+  aliases           String[]  @default([])
+  normalizedAliases String[]  @default([]) @map("normalized_aliases")
+  divisionId        String    @map("division_id") @db.Uuid
+  active            Boolean   @default(true)
+  mergedIntoId      String?   @map("merged_into_id") @db.Uuid
+  /// 045 서버 구성 고친 횟수(동시 수정 막기)와 마지막 수정
+  stackVersion      Int       @default(0) @map("stack_version")
+  stackUpdatedAt    DateTime? @map("stack_updated_at") @db.Timestamptz
+  stackUpdatedBy    String?   @map("stack_updated_by") @db.Uuid
+  createdBy         String    @map("created_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   division              Division                   @relation(fields: [divisionId], references: [id], onDelete: Restrict)
   mergedInto            System?                    @relation("system_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
@@ -147,6 +152,7 @@ model System {
   complianceTargets     ComplianceCampaignTarget[]
   projects              ProjectSystem[]
   aiRequests            AiRequest[]
+  servers               SystemServer[]
 
   @@index([normalizedAliases], type: Gin, map: "system_normalized_aliases_idx")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "system_name_trgm")
