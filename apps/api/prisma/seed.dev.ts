@@ -88,19 +88,26 @@ async function main(): Promise<void> {
     const choi = await subject('choi-aa')
     const { code: prn } = await writer.create(choi, {
       area: 'AA',
-      name: '클라우드 관리형 서비스 우선',
+      name: '도메인 경계와 느슨한 결합',
       scope: { kind: 'common' },
-      statement: '새 시스템은 클라우드 관리형 서비스를 먼저 검토한다.',
-      problem: '시스템마다 미들웨어를 직접 설치·운영해 패치·백업·이중화 방식이 제각각이다.',
-      benefits: ['운영 부담 감소', '가용성·백업 수준 표준화'],
-      dos: ['관리형 DB·메시징을 기본으로 고른다', '비용 검토를 함께 한다'],
-      donts: ['관리형 대안이 있는데 VM에 미들웨어를 직접 설치하지 않는다'],
-      checks: ['직접 운영하는 미들웨어가 있다면 관리형 대안을 검토했는가?'],
-      exceptions: { conditions: '규제·기능 제약으로 관리형 서비스를 쓸 수 없을 때', process: 'ADR로 승인' },
+      statement:
+        '애플리케이션은 업무 도메인 경계로 나누고, 다른 도메인과는 공개된 API·이벤트로만 주고받는다.',
+      problem: '시스템끼리 서로의 DB·내부 코드를 직접 불러 한 곳을 바꾸면 여러 시스템이 함께 깨진다.',
+      benefits: ['변경 영향 범위 축소', '팀별 독립 배포'],
+      dos: [
+        '도메인마다 소유 팀과 공개 인터페이스를 정한다',
+        '도메인 간 호출은 버전이 있는 API·이벤트로 한다',
+      ],
+      donts: ['다른 도메인의 테이블을 직접 읽거나 쓰지 않는다'],
+      checks: ['다른 도메인의 내부(DB·코드)에 직접 의존하는 곳이 있는가?'],
+      exceptions: {
+        conditions: '레거시 전환 기간에 한시적으로 직접 연계가 불가피할 때',
+        process: 'ADR로 승인',
+      },
       impacts: {
-        organization: '',
-        technology: '관리형 서비스 표준 템플릿 정비',
-        cost: '단가는 오르나 운영 비용 감소',
+        organization: '도메인별 소유 팀 지정',
+        technology: 'API 게이트웨이·이벤트 브로커 표준 연계',
+        cost: '초기 인터페이스 설계 비용이 들지만 변경 비용 감소',
       },
     })
     await review.request(choi, prn, 1, undefined, [ids.get('yoon-aa') ?? ''])
