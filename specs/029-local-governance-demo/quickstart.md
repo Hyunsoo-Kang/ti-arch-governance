@@ -91,25 +91,25 @@ pnpm --filter web exec next dev --port 3029
 pnpm --filter api mail:last admin@example.com
 ```
 
-| 가상 계정 | 역할·부문 | 확인할 화면 |
-| --- | --- | --- |
-| `admin@example.com` | 시연 관리자 | 원칙·기술 기준표, 세 프로젝트의 건강 상태 필터 |
-| `seed-kim-ta@example.com` | 금융 TA | CARDX 상세, 작성 중 AA·TA·DA 결정 세 건 및 개별 ADR |
-| `seed-park-delivery@example.com` | 금융 수행팀 | CARDX 상세 접근 및 미참여 초안 비노출 |
-| `seed-park-ta@example.com` | 항공 TA | CKIN 상세 접근, 타 부문 CARDX와 개별 ADR 접근 제한 |
+| 가상 계정                        | 역할·부문   | 확인할 화면                                         |
+| -------------------------------- | ----------- | --------------------------------------------------- |
+| `admin@example.com`              | 시연 관리자 | 원칙·기술 기준표, 세 프로젝트의 건강 상태 필터      |
+| `seed-kim-ta@example.com`        | 금융 TA     | CARDX 상세, 작성 중 AA·TA·DA 결정 세 건 및 개별 ADR |
+| `seed-park-delivery@example.com` | 금융 수행팀 | CARDX 상세 접근 및 미참여 초안 비노출               |
+| `seed-park-ta@example.com`       | 항공 TA     | CKIN 상세 접근, 타 부문 CARDX와 개별 ADR 접근 제한  |
 
 ## 4. 화면 검증표
 
 프로젝트는 [프로젝트 목록](http://localhost:3029/projects)의 이름·코드 검색에서 `CARDX`, `MFGQ`, `CKIN`을 검색해 연다. 프로젝트 UUID와 ADR 번호는 DB마다 달라질 수 있다. CARDX의 ADR 링크는 상세의 **결정(ADR)** 영역에서 찾는다.
 
-| 화면 | 기대값 | 기존 실측 |
-| --- | --- | --- |
-| [AA 원칙 목록](http://localhost:3029/principles?area=AA) · [카탈로그](http://localhost:3029/principles/catalog) · 원칙 상세 | **클라우드 관리형 서비스 우선**이 AA·전사 공통·승인으로 일치한다. | T008에서 `PRN-AA-0001@v1`을 AA 필터와 카탈로그에서 찾고 상세 승인을 확인했다. 번호 검색의 원인은 미검증이다. |
-| [기준선 목록](http://localhost:3029/baselines) · [금융 기술 기준표](http://localhost:3029/baselines/radar?division=FIN) | Kafka와 Vault 표준, Oracle Database 금지, 공통 CentOS 퇴출 예정 | T008에서 금융 승인 기준선 `BSL-TA-0002@v1` 상세와 금융 필터의 유효 기술 11항목이 일치했다. |
-| [위험](http://localhost:3029/projects?health=risk) · CARDX 상세 | 착수 게이트 기한 초과로 위험 | T006·T009에서 목록과 상세의 착수 게이트 기한 초과 1건을 확인했다. |
-| [주의](http://localhost:3029/projects?health=watch) · MFGQ 상세 | 설계 게이트 14일 이내, 위험 신호 없음 | T006·T009에서 설계 임박 신호 한 건을 확인했다. |
-| [양호](http://localhost:3029/projects?health=ok) · CKIN 상세 | 위험·주의 신호 없음 | T006·T009에서 양호 필터와 상세 안내가 일치했다. |
-| CARDX 결정 및 개별 ADR | 금융 TA는 초안 3건 열람, 금융 수행팀은 프로젝트 열람과 초안 제한, 항공 TA는 CARDX 열람 제한 | T005·T009에서 금융 TA의 AA `ADR-0006`, TA `ADR-0007`, DA `ADR-0008` 직접 열람과 수행팀·항공 TA의 직접 ADR 404를 확인했다. |
-| [종료 상태](http://localhost:3029/projects?status=closed) | 종료 사례가 기본 진행 목록에서는 제외되고 종료 필터에서 표시된다. | T009에서 **법인 차량 관제**로 확인했다. 타 부문 프로젝트는 권한 범위 밖이라 목록에서 빠지고 직접 주소도 404가 표시됐다. |
+| 화면                                                                                                                        | 기대값                                                                                                                                       | 기존 실측                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [AA 원칙 목록](http://localhost:3029/principles?area=AA) · [카탈로그](http://localhost:3029/principles/catalog) · 원칙 상세 | **도메인 경계와 느슨한 결합**이 AA·전사 공통·승인으로 일치한다. 원칙 목록에는 AA(애플리케이션)·TA(인프라)·DA(데이터) 원칙이 영역별로 나뉜다. | T008에서 `PRN-AA-0001@v1`을 AA 필터와 카탈로그에서 찾고 상세 승인을 확인했다. 번호 검색의 원인은 미검증이다.              |
+| [기준선 목록](http://localhost:3029/baselines) · [금융 기술 기준표](http://localhost:3029/baselines/radar?division=FIN)     | Kafka와 Vault 표준, Oracle Database 금지, 공통 CentOS 퇴출 예정                                                                              | T008에서 금융 승인 기준선 `BSL-TA-0002@v1` 상세와 금융 필터의 유효 기술 11항목이 일치했다.                                |
+| [위험](http://localhost:3029/projects?health=risk) · CARDX 상세                                                             | 착수 게이트 기한 초과로 위험                                                                                                                 | T006·T009에서 목록과 상세의 착수 게이트 기한 초과 1건을 확인했다.                                                         |
+| [주의](http://localhost:3029/projects?health=watch) · MFGQ 상세                                                             | 설계 게이트 14일 이내, 위험 신호 없음                                                                                                        | T006·T009에서 설계 임박 신호 한 건을 확인했다.                                                                            |
+| [양호](http://localhost:3029/projects?health=ok) · CKIN 상세                                                                | 위험·주의 신호 없음                                                                                                                          | T006·T009에서 양호 필터와 상세 안내가 일치했다.                                                                           |
+| CARDX 결정 및 개별 ADR                                                                                                      | 금융 TA는 초안 3건 열람, 금융 수행팀은 프로젝트 열람과 초안 제한, 항공 TA는 CARDX 열람 제한                                                  | T005·T009에서 금융 TA의 AA `ADR-0006`, TA `ADR-0007`, DA `ADR-0008` 직접 열람과 수행팀·항공 TA의 직접 ADR 404를 확인했다. |
+| [종료 상태](http://localhost:3029/projects?status=closed)                                                                   | 종료 사례가 기본 진행 목록에서는 제외되고 종료 필터에서 표시된다.                                                                            | T009에서 **법인 차량 관제**로 확인했다. 타 부문 프로젝트는 권한 범위 밖이라 목록에서 빠지고 직접 주소도 404가 표시됐다.   |
 
 T010에서는 문서의 명령을 저장소의 스크립트·설정과 대조하고 T001~T009의 실측을 인용했다. 이 문서의 최초 설치·시드 명령 전체와 메일 캡처 로그인 절차를 그대로 따라 하는 새 환경의 종단 재현은 미검증이다. 기존 브라우저 검증은 이미 준비된 시연 환경에서 수행했다.

@@ -4,17 +4,20 @@ import { PrincipleReview } from '../src/modules/principles/application/principle
 import { PrincipleWriter } from '../src/modules/principles/application/principle-writer.js'
 import type { PrincipleBodyV2 } from '../src/modules/principles/domain/principle-body.js'
 import { SUBJECT_READER, type SubjectReader } from '../src/modules/users/index.js'
+import type { ArchitectArea } from '../src/shared/authz/index.js'
 import { Database } from '../src/shared/prisma/transaction.js'
+import { ensureSeedUser } from './seed-user.js'
 
-type Demo = { name: string } & Omit<PrincipleBodyV2, 'scope'>
+type Demo = { name: string; area: ArchitectArea } & Omit<PrincipleBodyV2, 'scope'>
 
 const ADR =
-  '수행팀이 대안·영향·보완 대책을 담은 ADR을 작성하고 TA 아키텍트 2인이 승인한다. 승인된 ADR은 다음 정기 리뷰에서 재검토한다.'
+  '수행팀이 대안·영향·보완 대책을 담은 ADR을 작성하고 해당 영역 아키텍트 2인이 승인한다. 승인된 ADR은 다음 정기 리뷰에서 재검토한다.'
 
-/** 시연 원칙 12개(010 FR-009). 그룹 IT(TI팀)가 금융·항공·물류 시스템 리뷰에서 실제로 쓰는 수준의 내용 */
+/** 시연 원칙 12개(010 FR-009). AA는 애플리케이션, TA는 인프라, DA는 데이터 영역. 그룹 IT(TI팀)가 금융·항공·물류 시스템 리뷰에서 실제로 쓰는 수준의 내용 */
 const DEMO: Demo[] = [
   {
     name: '클라우드 관리형 서비스 우선',
+    area: 'TA',
     statement:
       '새 시스템의 데이터베이스·메시징·캐시·검색은 클라우드 관리형 서비스를 먼저 쓰고, 직접 설치·운영은 예외로 둔다.',
     problem:
@@ -52,6 +55,7 @@ const DEMO: Demo[] = [
   },
   {
     name: 'API 우선 설계',
+    area: 'AA',
     statement:
       '시스템 간 연계는 화면이나 DB가 아니라 버전이 붙은 API 계약을 먼저 정의하고, 계약을 기준으로 개발한다.',
     problem:
@@ -90,6 +94,7 @@ const DEMO: Demo[] = [
   },
   {
     name: '데이터 소유권과 단일 출처',
+    area: 'DA',
     statement:
       '모든 핵심 데이터에는 하나의 원천 시스템과 데이터 오너가 있고, 다른 시스템은 원천에서 받아 쓴다.',
     problem:
@@ -126,6 +131,7 @@ const DEMO: Demo[] = [
   },
   {
     name: '보안 기본값: 최소 권한과 암호화',
+    area: 'TA',
     statement: '모든 시스템은 최소 권한으로 접근을 허용하고, 저장·전송 데이터를 기본으로 암호화한다.',
     problem:
       '운영 DB 계정을 여러 애플리케이션이 공유하고 관리자 권한을 상시 부여한 곳이 있다. 내부망이라는 이유로 평문 통신을 쓰는 연계가 남아 있어, 금융 감독 점검에서 반복 지적되고 사고 시 피해 범위를 가늠하기 어렵다.',
@@ -164,6 +170,7 @@ const DEMO: Demo[] = [
   },
   {
     name: '관측 가능성: 로그·지표·추적',
+    area: 'TA',
     statement:
       '운영 시스템은 구조화된 로그, 핵심 지표, 분산 추적을 기본으로 내보내 그룹 관측 플랫폼에서 볼 수 있어야 한다.',
     problem:
@@ -199,6 +206,7 @@ const DEMO: Demo[] = [
   },
   {
     name: '표준 기술 스택 준수',
+    area: 'TA',
     statement: '새 시스템은 기술 기준선의 표준·허용 기술로 만들고, 기준선 밖 기술은 승인을 받아 쓴다.',
     problem:
       '프로젝트마다 언어·프레임워크·DB를 자유롭게 고르면서 그룹 안에 같은 용도의 기술이 대여섯 개씩 운영된다. 담당자가 떠나면 유지보수할 사람이 없고, 보안 취약점이 나와도 영향받는 시스템을 빨리 찾지 못한다.',
@@ -234,6 +242,7 @@ const DEMO: Demo[] = [
   },
   {
     name: '장애 격리와 복원력',
+    area: 'AA',
     statement:
       '한 구성 요소의 장애가 전체 서비스 중단으로 번지지 않도록 타임아웃·재시도·격벽을 설계에 넣는다.',
     problem:
@@ -270,6 +279,7 @@ const DEMO: Demo[] = [
   },
   {
     name: '개인정보 최소 수집',
+    area: 'DA',
     statement: '업무 목적에 꼭 필요한 개인정보만 수집·보관하고, 목적이 끝나면 정해진 기간 안에 파기한다.',
     problem:
       '"나중에 쓸지 모른다"는 이유로 여권번호·생년월일 전체를 수집해 보관하는 시스템이 있고, 탈퇴 고객 정보가 분석용 사본에 수년째 남아 있었다. 유출 시 피해와 과징금이 보관량에 비례해 커진다.',
@@ -304,6 +314,7 @@ const DEMO: Demo[] = [
   },
   {
     name: '비용 가시성(FinOps)',
+    area: 'TA',
     statement:
       '클라우드 자원은 소유 팀·시스템·환경 태그를 달아 비용을 시스템 단위로 보고, 예산을 넘기 전에 알린다.',
     problem:
@@ -340,6 +351,7 @@ const DEMO: Demo[] = [
   },
   {
     name: '재사용 우선: 공통 플랫폼',
+    area: 'AA',
     statement: '인증·알림·결제·파일 같은 공통 기능은 그룹 공통 플랫폼을 먼저 쓰고, 새로 만들지 않는다.',
     problem:
       '부문마다 로그인·SMS 발송·파일 업로드를 따로 만들어 같은 기능이 열 개 넘게 운영된다. 보안 요건이 바뀔 때마다 모든 곳을 고쳐야 하고, 품질도 제각각이라 고객 경험이 일관되지 않다.',
@@ -375,6 +387,7 @@ const DEMO: Demo[] = [
   },
   {
     name: '이벤트 기반 연계',
+    area: 'AA',
     statement:
       '다른 시스템에 상태 변화를 알릴 때는 동기 호출 대신 이벤트를 발행하고, 소비 시스템이 구독한다.',
     problem:
@@ -411,6 +424,7 @@ const DEMO: Demo[] = [
   },
   {
     name: '자동화된 배포(CI/CD)',
+    area: 'TA',
     statement:
       '운영 배포는 사람이 서버에서 하지 않고, 검증 단계를 통과한 산출물을 파이프라인으로만 배포한다.',
     problem:
@@ -454,6 +468,7 @@ function filler(i: number): Demo {
   const word = WORDS[i % WORDS.length] ?? '원칙'
   return {
     name: `${word} 성능 원칙 ${i + 1}`,
+    area: 'TA',
     statement: `${word} 영역의 시험 원칙 ${i + 1}.`,
     problem: `${word} 문제 `.repeat(40).trim(),
     benefits: [`${word} 효과`],
@@ -474,26 +489,47 @@ async function main(): Promise<void> {
   try {
     const db = app.get(Database, { strict: false }).client
     const subjects = app.get<SubjectReader>(SUBJECT_READER, { strict: false })
-    const author = await db.user.findUnique({ where: { email: 'seed-kim-ta@example.com' } })
-    const reviewer = await db.user.findUnique({ where: { email: 'seed-seo-ta@example.com' } })
-    if (!author || !reviewer) throw new Error('먼저 pnpm --filter api seed:dev 를 실행하세요')
-    const [kim, seo] = await Promise.all([subjects.load(author.id), subjects.load(reviewer.id)])
-    if (!kim || !seo) throw new Error('시험 사용자를 읽지 못했다')
+    // 영역마다 금융 부문 아키텍트 두 명(작성·승인)
+    const pairs: Record<ArchitectArea, [string, string]> = {
+      TA: [
+        await ensureSeedUser(db, 'kim-ta', '김TA', { role: 'architect', area: 'TA' }, 'FIN', '0001'),
+        await ensureSeedUser(db, 'seo-ta', '서TA', { role: 'architect', area: 'TA' }, 'FIN', '0004'),
+      ],
+      AA: [
+        await ensureSeedUser(db, 'han-aa', '한AA', { role: 'architect', area: 'AA' }, 'FIN', '0201'),
+        await ensureSeedUser(db, 'jang-aa', '장AA', { role: 'architect', area: 'AA' }, 'FIN', '0301'),
+      ],
+      DA: [
+        await ensureSeedUser(db, 'kang-da', '강DA', { role: 'architect', area: 'DA' }, 'FIN', '0302'),
+        await ensureSeedUser(db, 'yoo-da', '유DA', { role: 'architect', area: 'DA' }, 'FIN', '0303'),
+      ],
+    }
+    const load = async (id: string) => {
+      const subject = await subjects.load(id)
+      if (!subject) throw new Error('시험 사용자를 읽지 못했다')
+      return subject
+    }
     const writer = app.get(PrincipleWriter, { strict: false })
     const review = app.get(PrincipleReview, { strict: false })
     const started = Date.now()
+    const tally: Record<ArchitectArea, number> = { AA: 0, TA: 0, DA: 0 }
     for (let i = 0; i < count; i++) {
-      const { name, ...body } = DEMO[i] ?? filler(i)
-      const { code } = await writer.create(kim, {
-        area: 'TA',
+      const { name, area, ...body } = DEMO[i] ?? filler(i)
+      const [authorId, reviewerId] = pairs[area]
+      const [author, reviewer] = await Promise.all([load(authorId), load(reviewerId)])
+      const { code } = await writer.create(author, {
+        area,
         name,
         scope: { kind: 'divisions', codes: ['FIN'] },
         ...body,
       })
-      await review.request(kim, code, 1, undefined, [seo.userId])
-      await review.decide(seo, code, 1, { decision: 'approve' })
+      await review.request(author, code, 1, undefined, [reviewer.userId])
+      await review.decide(reviewer, code, 1, { decision: 'approve' })
+      tally[area] += 1
     }
-    process.stdout.write(`승인된 TA 원칙 ${count}개 (${((Date.now() - started) / 1000).toFixed(1)}초)\n`)
+    process.stdout.write(
+      `승인된 원칙 ${count}개(AA ${tally.AA}·TA ${tally.TA}·DA ${tally.DA}) (${((Date.now() - started) / 1000).toFixed(1)}초)\n`,
+    )
   } finally {
     await app.close()
   }
