@@ -51,5 +51,10 @@ describe('contextFromPath (R4)', () => {
     expect(at('/compliance/assessments')).toBeNull()
     expect(at('/admin/compliance-templates')).toBeNull()
     expect(at('/advisor')).toBeNull()
+    expect(at('/advisor/new')).toBeNull()
+    expect(at('/advisor/01a25094-4e47-756c-9316-6e272cd35fa0')).toEqual({
+      kind: 'advice',
+      ref: '01a25094-4e47-756c-9316-6e272cd35fa0',
+    })
   })
 })

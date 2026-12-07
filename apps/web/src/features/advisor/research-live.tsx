@@ -40,6 +40,7 @@ function useStepText() {
       getProject: (div, code) => t('step.getProject', { div, code }),
       getSystem: (name) => t('step.getSystem', { name }),
       checkTechnologies: (names) => t('step.checkTechnologies', { names }),
+      getAdvice: t('step.getAdvice'),
       more: (n) => t('step.more', { n }),
     }
     return { steps, step }

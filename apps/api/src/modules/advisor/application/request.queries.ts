@@ -21,6 +21,7 @@ import {
   type AdviceView,
   adviceView,
   findingView,
+  type RequestSummary,
   requestSummary,
   storedAdvice,
   storedRedactions,
@@ -88,6 +89,16 @@ export class RequestQueries {
           : null,
       actions: ACTIONS.filter((a) => this.can(actor, request, a)),
     }
+  }
+
+  /**
+   * 채팅 맥락(047): 볼 수 있는 완료된 권고의 머리와 내용. 감사자라도 지운 인용은 싣지 않는다(모델 입력).
+   * 권고가 없으면(진행 중·실패) null
+   */
+  async forChat(actor: Subject, id: string): Promise<{ request: RequestSummary; advice: AdviceView } | null> {
+    const request = await this.access.visible(actor, id)
+    const advice = await this.adviceOf(request, false)
+    return advice ? { request: requestSummary(request), advice } : null
   }
 
   /** 이력(FR-020): 본인 것만. requesterId는 audit.read만 */

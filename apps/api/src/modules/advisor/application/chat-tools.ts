@@ -71,7 +71,7 @@ export class ChatTools {
       gate,
     }
     return this.tools
-      .research(ctx, () => Promise.resolve())
+      .chat(ctx, () => Promise.resolve())
       .map(({ name, description, input }) => ({
         name,
         description,
@@ -105,7 +105,7 @@ export class ChatTools {
     })
     const captured: { record: ToolCallRecord | null } = { record: null }
     const bound = this.tools
-      .research(ctx, (call) => {
+      .chat(ctx, (call) => {
         captured.record = call
         return Promise.resolve()
       })

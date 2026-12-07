@@ -9,6 +9,8 @@ export interface StepLabelText {
   getProject: (divisionCode: string, projectCode: string) => string
   getSystem: (name: string) => string
   checkTechnologies: (names: string) => string
+  /** 보고 있는 AI 권고 읽기(047) */
+  getAdvice: string
   /** 이름이 많을 때 뒤에 붙는 "외 n" */
   more: (n: number) => string
 }
@@ -30,6 +32,8 @@ export function stepLabel(tool: string, input: ToolInput, t: StepLabelText): str
         : tool
     case 'get_system':
       return input.system ? t.getSystem(input.system) : tool
+    case 'get_advice':
+      return t.getAdvice
     case 'check_technologies': {
       if (input.names.length === 0) return tool
       const shown = input.names.slice(0, MAX_NAMES).join(', ')

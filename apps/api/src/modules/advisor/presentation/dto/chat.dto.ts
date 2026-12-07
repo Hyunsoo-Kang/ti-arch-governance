@@ -22,7 +22,7 @@ import { ToolInputDto } from './ai-request.dto.js'
 
 /** 008 contracts/openapi.yaml(채팅) */
 
-const KINDS = ['artifact', 'project', 'system'] as const
+const KINDS = ['artifact', 'project', 'system', 'advice'] as const
 const VERDICTS = [
   'standard',
   'allowed',

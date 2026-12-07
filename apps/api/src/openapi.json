@@ -16603,7 +16603,8 @@
               "enum": [
                 "artifact",
                 "project",
-                "system"
+                "system",
+                "advice"
               ]
             }
           },
@@ -33174,7 +33175,8 @@
             "enum": [
               "artifact",
               "project",
-              "system"
+              "system",
+              "advice"
             ]
           },
           "ref": {
@@ -33764,7 +33766,8 @@
             "enum": [
               "artifact",
               "project",
-              "system"
+              "system",
+              "advice"
             ]
           },
           "ref": {

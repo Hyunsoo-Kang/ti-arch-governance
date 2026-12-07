@@ -7,8 +7,10 @@ import { ProjectService, SystemService } from '../../taxonomy/index.js'
 import { ArtifactDigests } from './artifact-digest.js'
 import type { TransferGate } from './transfer-policy.js'
 import { orNullIfMissing } from '../../../shared/errors/missing.js'
+import { RequestQueries } from './request.queries.js'
+import { GET_ADVICE } from './tools/advice-tool.js'
 
-export type ContextKind = 'artifact' | 'project' | 'system'
+export type ContextKind = 'artifact' | 'project' | 'system' | 'advice'
 
 export interface ContextInput {
   kind: ContextKind
@@ -18,7 +20,7 @@ export interface ContextInput {
 /** 맥락 칩(008 data-model ChatContextChip). 질문 행 `context`에도 이 모양으로 남는다(FR-014) */
 export interface ContextChip {
   kind: ContextKind
-  /** artifact는 CODE@vN, project는 {부문}/{코드}, system은 id */
+  /** artifact는 CODE@vN, project는 {부문}/{코드}, system·advice는 id */
   ref: string
   versionNo: number | null
   title: string
@@ -26,7 +28,10 @@ export interface ContextChip {
   draft: boolean
   transferBlocked: boolean
   /** 도구 입력(승인 산출물·프로젝트·시스템은 조회 도구로 읽어 seen에 넣는다) */
-  tool: { name: 'get_artifact' | 'get_project' | 'get_system'; input: Record<string, string> } | null
+  tool: {
+    name: 'get_artifact' | 'get_project' | 'get_system' | typeof GET_ADVICE
+    input: Record<string, string>
+  } | null
 }
 
 const DRAFT_TEXT_MAX = 6000
@@ -45,11 +50,13 @@ export class ChatContexts {
     @Inject(ProjectService) private readonly projects: ProjectService,
     @Inject(SystemService) private readonly systems: SystemService,
     @Inject(ArtifactDigests) private readonly digests: ArtifactDigests,
+    @Inject(RequestQueries) private readonly requests: RequestQueries,
   ) {}
 
   async chip(actor: Subject, input: ContextInput, gate: TransferGate): Promise<ContextChip> {
     if (input.kind === 'artifact') return this.artifact(actor, input.ref, gate)
     if (input.kind === 'project') return this.project(actor, input.ref, gate)
+    if (input.kind === 'advice') return this.advice(actor, input.ref, gate)
     return this.system(input.ref)
   }
 
@@ -127,6 +134,27 @@ export class ChatContexts {
       tool: blocked
         ? null
         : { name: 'get_project', input: { divisionCode: view.division, projectCode: view.code } },
+    }
+  }
+
+  /**
+   * 보고 있는 AI 권고(047). 끝난 권고만 — 진행 중이면 읽을 내용이 없다. 제목에 단계를 넣어 칩만 봐도 브리프인지 권고서인지 안다
+   */
+  private async advice(actor: Subject, ref: string, gate: TransferGate): Promise<ContextChip> {
+    if (!isUUID(ref)) throw notFound()
+    const found = await orNullIfMissing(this.requests.forChat(actor, ref))
+    if (!found) throw notFound()
+    const { request } = found
+    const blocked = request.division ? gate.blocked([request.division]) : false
+    return {
+      kind: 'advice',
+      ref: request.id,
+      versionNo: null,
+      title: `${request.displayId} · ${request.stage === 'presales' ? '사전영업 브리프' : 'RFP 권고'}`,
+      status: request.stage,
+      draft: false,
+      transferBlocked: blocked,
+      tool: blocked ? null : { name: GET_ADVICE, input: { requestId: request.id } },
     }
   }
 

@@ -61,6 +61,8 @@ export const storedRedactions = (request: RequestRecord): Redactions => ({
   ...request.redactions,
 })
 
+export type RequestSummary = ReturnType<typeof requestSummary>
+
 export function requestSummary(request: RequestRecord) {
   const total = request.advice?.citationTotal ?? 0
   return {

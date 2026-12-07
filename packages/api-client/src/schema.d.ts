@@ -6987,7 +6987,7 @@ export interface components {
         };
         ChatContextChipDto: {
             /** @enum {string} */
-            kind: "artifact" | "project" | "system";
+            kind: "artifact" | "project" | "system" | "advice";
             /** @description artifact는 CODE@vN, project는 {부문}/{코드}, system은 id */
             ref: string;
             versionNo: number | null;
@@ -7133,7 +7133,7 @@ export interface components {
         };
         ChatContextInputDto: {
             /** @enum {string} */
-            kind: "artifact" | "project" | "system";
+            kind: "artifact" | "project" | "system" | "advice";
             ref: string;
         };
         AskChatDto: {
@@ -19784,7 +19784,7 @@ export interface operations {
     Chat_context: {
         parameters: {
             query: {
-                kind: "artifact" | "project" | "system";
+                kind: "artifact" | "project" | "system" | "advice";
                 ref: string;
             };
             header?: never;

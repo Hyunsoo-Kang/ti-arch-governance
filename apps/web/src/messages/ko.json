@@ -4081,7 +4081,8 @@
         "get_artifact": "산출물 읽기",
         "get_project": "프로젝트 읽기",
         "get_system": "시스템 읽기",
-        "check_technologies": "기준선 대조"
+        "check_technologies": "기준선 대조",
+        "get_advice": "AI 권고 읽기"
       },
       "lead": {
         "rfp": "요구사항에 맞춰 승인된 거버넌스 데이터를 근거로 정리한 권고입니다. 공식 기록 반영은 사람이 확인해서 합니다.",
@@ -5153,7 +5154,8 @@
       "getProject": "프로젝트 {div}/{code} 보기",
       "getSystem": "시스템 {name} 보기",
       "checkTechnologies": "기준선 판정: {names}",
-      "more": " 외 {n}"
+      "more": " 외 {n}",
+      "getAdvice": "보고 있는 AI 권고 읽기"
     },
     "answer": {
       "ungrounded": "근거 없음",

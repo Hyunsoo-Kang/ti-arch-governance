@@ -8,6 +8,7 @@ const STEP_LABEL_KO: StepLabelText = {
   getProject: (div, code) => `프로젝트 ${div}/${code} 보기`,
   getSystem: (name) => `시스템 ${name} 보기`,
   checkTechnologies: (names) => `기준선 판정: ${names}`,
+  getAdvice: '보고 있는 AI 권고 읽기',
   more: (n) => ` 외 ${n}`,
 }
 

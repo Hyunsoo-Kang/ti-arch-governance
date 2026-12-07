@@ -1,6 +1,6 @@
 'use client'
 
-import { FileText, FolderKanban, Plus, Server, X } from 'lucide-react'
+import { FileText, FolderKanban, Plus, Server, Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
 import { toApiError } from '@/shared/lib/api/problem'
 import { cn } from '@/shared/lib/cn'
@@ -10,7 +10,7 @@ import { MAX_CONTEXT_CHIPS } from './limits'
 import { fetchContextChip } from './queries'
 import type { ContextChip } from './use-chat-stream'
 
-const ICON = { artifact: FileText, project: FolderKanban, system: Server } as const
+const ICON = { artifact: FileText, project: FolderKanban, system: Server, advice: Sparkles } as const
 
 /** 맥락 칩(FR-010~FR-012): 보고 있는 화면은 자동으로 붙고, 빼거나 산출물 코드로 더 붙인다 */
 export function ContextChips({
