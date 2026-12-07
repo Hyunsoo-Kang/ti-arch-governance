@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { AlertTriangle, ArrowUpRight, Search, X } from 'lucide-react'
+import { AlertTriangle, ArrowUpRight, type LucideIcon, Radar, Search, Table2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Fragment, useEffect, useState } from 'react'
@@ -19,12 +19,49 @@ import { daysFromKstToday } from '@/shared/lib/datetime'
 import { AREAS } from '@/shared/lib/areas'
 import { routes } from '@/shared/lib/routes'
 import { baselineQueries } from './queries'
-import { type RadarFilters, radarQueryString } from './radar-filters'
+import { RADAR_VIEWS, type RadarFilters, radarQueryString, type RadarView } from './radar-filters'
 import { IntelBadges } from '@/shared/ui/tech-intel-badges'
 import { IntelSection } from './tech-intel'
 import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
+import { RadarChart, type RadarItem, RadarLegend, usageAt } from './radar/radar-chart'
+import { UsageSection } from './radar/usage-section'
 
 type Entry = Schemas['RadarEntryDto']
+type Usage = Schemas['UsageTechnologyDto']
+
+const VIEW_ICON: Record<RadarView, LucideIcon> = { table: Table2, radar: Radar }
+
+function ViewToggle({ value, onChange }: { value: RadarView; onChange: (view: RadarView) => void }) {
+  const t = useTranslations('baselines.radar.view')
+  return (
+    <div
+      role="radiogroup"
+      aria-label={t('label')}
+      className="ml-auto flex shrink-0 rounded-full bg-surface p-0.5"
+    >
+      {RADAR_VIEWS.map((view) => {
+        const Icon = VIEW_ICON[view]
+        return (
+          <button
+            key={view}
+            type="button"
+            role="radio"
+            aria-checked={value === view}
+            aria-label={t(view)}
+            title={t(view)}
+            onClick={() => onChange(view)}
+            className={cn(
+              'grid size-8 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+              value === view ? 'bg-background text-primary shadow-sm' : 'text-muted hover:text-foreground',
+            )}
+          >
+            <Icon aria-hidden className="size-4" />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
 function matches(entry: Entry, needle: string): boolean {
   if (!needle) return true
@@ -68,9 +105,12 @@ function Chip({
   dim,
   selected,
   related,
+  usage,
   onSelect,
 }: {
   group: Group
+  /** 이 카드 수준에 해당하는 설치만 */
+  usage: { systems: number; flagged: boolean } | undefined
   dim: boolean
   selected: boolean
   /** 고른 기술과 관계로 이어진 카드(스택 보기) */
@@ -136,6 +176,11 @@ function Chip({
           <SpecChips specs={first.specs} limit={2} className="mt-0.5" />
         ) : null}
         <IntelBadges intel={first?.intel ?? null} />
+        {usage ? (
+          <span className={cn('text-[11px] font-bold', usage.flagged ? 'text-st-rejected' : 'text-muted')}>
+            {t('inUse', { n: usage.systems })}
+          </span>
+        ) : null}
       </button>
     </li>
   )
@@ -143,12 +188,14 @@ function Chip({
 
 function Panel({
   group,
+  usage,
   divisionNames,
   canManageIntel,
   onClose,
   onSelectTechnology,
 }: {
   group: Group
+  usage: Usage | undefined
   divisionNames: Record<string, string>
   canManageIntel: boolean
   onClose: () => void
@@ -204,6 +251,7 @@ function Panel({
         minVersionLabel={group.versionLabel}
         canManage={canManageIntel}
       />
+      <UsageSection usage={usage} />
       <div className="flex flex-col gap-2 border-t pt-3">
         <span className="text-xs text-muted">{t('sources', { count: group.entries.length })}</span>
         <ul className="flex flex-col gap-2">
@@ -259,10 +307,12 @@ function Panel({
 
 export function RadarBoard({
   initial,
+  initialView = 'table',
   divisions,
   canManageIntel = false,
 }: {
   initial: RadarFilters
+  initialView?: RadarView
   divisions: { code: ScopeCode; name: string }[]
   /** 043 동향 출처를 고칠 수 있음(관리자) */
   canManageIntel?: boolean
@@ -275,14 +325,20 @@ export function RadarBoard({
   const [conflictsOnly, setConflictsOnly] = useState(false)
   const filtered = filters.area !== 'all' || filters.division !== 'all' || conflictsOnly
   const [selected, setSelected] = useState<string | null>(null)
+  const [view, setView] = useState<RadarView>(initialView)
   const divisionNames = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
 
   useEffect(() => {
-    window.history.replaceState(null, '', routes.baselines.radar(radarQueryString(filters)))
     setSelected(null)
   }, [filters])
+  useEffect(() => {
+    window.history.replaceState(null, '', routes.baselines.radar(radarQueryString(filters, view)))
+  }, [filters, view])
 
   const radar = useQuery(baselineQueries.radar(filters))
+  // 049 시스템 서버 구성에 깔린 기술 — 표의 카드와 레이더 점 크기, 패널의 쓰는 시스템
+  const stackUsage = useQuery(baselineQueries.stackUsage(filters.division))
+  const usage = new Map((stackUsage.data?.technologies ?? []).map((u) => [u.technology.id, u]))
   const needle = q.trim()
   const visible = (entry: Entry) => !conflictsOnly || entry.conflict
   const categories = (radar.data?.categories ?? []).filter((c) =>
@@ -302,6 +358,22 @@ export function RadarBoard({
   )
   const selectedGroup = selected ? (allGroups.find((x) => x.id === selected)?.g ?? null) : null
   const relatedIds = new Set(selectedGroup?.technology.relations.map((r) => r.technology.id) ?? [])
+  const radarItems: RadarItem[] = categories.flatMap((c) =>
+    LEVELS.flatMap((l) =>
+      groupCell(l, c.cells[l].filter(visible)).map((g) => ({
+        id: `${c.category.id}:${g.key}`,
+        technologyId: g.technology.id,
+        name: g.technology.name,
+        versionLabel: g.versionLabel,
+        level: l,
+        sector: c.category.parent?.label ?? c.category.label,
+        conflict: g.entries.some((e) => e.conflict),
+      })),
+    ),
+  )
+  const onRadar = new Set(radarItems.map((i) => i.technologyId))
+  const offBaseline = [...usage.values()].filter((u) => !onRadar.has(u.technology.id))
+  const groupOf = new Map(allGroups.map((x) => [x.id, x.g]))
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -345,12 +417,31 @@ export function RadarBoard({
           />
           {t('conflictsOnly')}
         </label>
+        <ViewToggle value={view} onChange={setView} />
       </div>
 
       {/* 비어도 화면 아래까지 — 다른 목록 화면처럼 상자가 남은 높이를 채운다 */}
       <div className={cn('grid flex-1 gap-4', selectedGroup && 'lg:grid-cols-[minmax(0,1fr)_340px]')}>
         <div className="flex flex-col overflow-x-auto rounded-xl border bg-background">
-          <table className="w-full min-w-[960px] table-fixed border-collapse text-left">
+          {view === 'radar' && categories.length > 0 ? (
+            <div className="flex flex-col gap-4 p-4 sm:p-6">
+              <RadarLegend />
+              <RadarChart
+                items={radarItems}
+                usage={usage}
+                selected={selected}
+                dim={(item) => !(groupOf.get(item.id)?.entries ?? []).some((e) => matches(e, needle))}
+                onSelect={setSelected}
+              />
+              {offBaseline.length > 0 ? <OffBaseline list={offBaseline} /> : null}
+            </div>
+          ) : null}
+          <table
+            className={cn(
+              'w-full min-w-[960px] table-fixed border-collapse text-left',
+              view === 'radar' && categories.length > 0 && 'hidden',
+            )}
+          >
             <caption className="sr-only">{t('title')}</caption>
             <thead className="border-b bg-surface text-xs text-muted">
               <tr>
@@ -418,6 +509,7 @@ export function RadarBoard({
                                   dim={!group.entries.some((e) => matches(e, needle))}
                                   selected={selected === `${category.id}:${group.key}`}
                                   related={relatedIds.has(group.technology.id)}
+                                  usage={usageAt(usage.get(group.technology.id), group.level)}
                                   onSelect={() => setSelected(`${category.id}:${group.key}`)}
                                 />
                               ))}
@@ -476,6 +568,7 @@ export function RadarBoard({
         {selectedGroup ? (
           <Panel
             group={selectedGroup}
+            usage={usage.get(selectedGroup.technology.id)}
             divisionNames={divisionNames}
             canManageIntel={canManageIntel}
             onClose={() => setSelected(null)}
@@ -487,5 +580,32 @@ export function RadarBoard({
         ) : null}
       </div>
     </div>
+  )
+}
+
+/** 049 서버에 깔려 있지만 기준선에 없는 기술 — 기준을 정해야 할 후보 */
+function OffBaseline({ list }: { list: Usage[] }) {
+  const t = useTranslations('baselines.radar.chart')
+  return (
+    <section aria-labelledby="off-baseline" className="flex flex-col gap-2 border-t pt-4">
+      <h3 id="off-baseline" className="text-xs font-black text-muted">
+        {t('offBaseline', { n: list.length })}
+      </h3>
+      <ul className="flex flex-wrap gap-1.5">
+        {list.map((u) => (
+          <li
+            key={u.technology.id}
+            title={u.installs.map((i) => `${i.system.name} ${i.version}`).join(', ')}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-bold',
+              u.flagged && 'bg-st-rejected/10 text-st-rejected',
+            )}
+          >
+            {u.technology.name}
+            <span className="font-medium text-muted tabular-nums">{t('systems', { n: u.systems })}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

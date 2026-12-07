@@ -18,6 +18,7 @@ const SHELL = [
   { path: '/principles/catalog', heading: '원칙 카탈로그' },
   { path: '/baselines', heading: '아키텍처 기준선' },
   { path: '/baselines/radar', heading: '기술 기준표' },
+  { path: '/baselines/radar?view=radar', heading: '기술 기준표' },
   { path: '/adrs', heading: '아키텍처 결정(ADR)' },
   { path: '/adrs/timeline', heading: '결정 타임라인' },
   { path: '/reviews', heading: '아키텍처 리뷰' },
@@ -29,6 +30,7 @@ const SHELL = [
   { path: '/projects', heading: '프로젝트' },
   { path: '/advisor', heading: '권고 이력' },
   { path: '/advisor/new', heading: '새 아키텍처 권고' },
+  { path: '/advisor/gaps', heading: '사내 지식 공백' },
   { path: '/admin/ai', heading: 'AI 설정' },
 ]
 

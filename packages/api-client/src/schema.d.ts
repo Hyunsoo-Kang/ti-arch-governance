@@ -687,6 +687,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stack-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StackUsage_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/baselines/radar": {
         parameters: {
             query?: never;
@@ -3896,6 +3912,65 @@ export interface components {
             /** @description 읽을 때 받은 version */
             version: number;
             servers: components["schemas"]["StackServerInputDto"][];
+        };
+        UsageTechnologyRefDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        UsageDivisionDto: {
+            code: string;
+            name: string;
+        };
+        UsageSystemDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            division: components["schemas"]["UsageDivisionDto"];
+        };
+        UsageEolDto: {
+            /** @example 11 */
+            cycle: string;
+            /** Format: date */
+            eolFrom: string | null;
+            /** @enum {string} */
+            state: "supported" | "soon" | "eol" | "unknown";
+        };
+        UsageInstallDto: {
+            /** @example 19.21 */
+            version: string;
+            system: components["schemas"]["UsageSystemDto"];
+            /** @description 이 버전이 깔린 서버 대수 */
+            servers: number;
+            /**
+             * @example [
+             *       "prod",
+             *       "dev"
+             *     ]
+             */
+            environments: string[];
+            /** @description 시스템 부문 기준선에서 이 버전의 수준 */
+            baseline: components["schemas"]["StackBaselineDto"] | null;
+            eol: components["schemas"]["UsageEolDto"] | null;
+            /** @description 알려진 취약점 수 */
+            vulnerabilities: number;
+            /** @description 기준선 금지·퇴출 예정 */
+            violation: boolean;
+            /** @description 위반·지원 종료(임박)·취약점 중 하나 */
+            flagged: boolean;
+        };
+        UsageTechnologyDto: {
+            technology: components["schemas"]["UsageTechnologyRefDto"];
+            /** @description 쓰는 시스템 수 */
+            systems: number;
+            flagged: boolean;
+            installs: components["schemas"]["UsageInstallDto"][];
+        };
+        StackUsageDto: {
+            /** @description 읽은 시스템 수 */
+            systems: number;
+            /** @description 눈에 띄게 할 것 먼저, 쓰는 시스템 많은 순 */
+            technologies: components["schemas"]["UsageTechnologyDto"][];
         };
         CategoryParentDto: {
             /** Format: uuid */
@@ -10382,6 +10457,47 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StackUsage_usage: {
+        parameters: {
+            query?: {
+                /** @description 이 부문의 시스템만 */
+                division?: "FIN" | "AIR" | "LOG" | "MOB";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 기술별로 모은 시스템 설치 버전과 기준선 수준·지원 종료·취약점 (049 기술 레이더). 볼 수 있는 부문만 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StackUsageDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

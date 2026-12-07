@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { RadarBoard } from '@/features/baselines/radar-board'
 import { RunIntelButton } from '@/features/baselines/tech-intel'
-import { radarFiltersFrom, radarQueryString } from '@/features/baselines/radar-filters'
+import { radarFiltersFrom, radarQueryString, radarViewFrom } from '@/features/baselines/radar-filters'
 import { Button, heroButtonClass } from '@/shared/ui/button'
 import { AdminHeading } from '../../admin/admin-heading'
 import { principleOptions } from '../../principles/principle-options'
@@ -55,7 +55,12 @@ export default async function RadarPage({
         }
       />
       <div className="flex flex-1 flex-col px-4 pb-10 sm:px-6 lg:px-8">
-        <RadarBoard initial={initial} divisions={divisions} canManageIntel={canManageIntel} />
+        <RadarBoard
+          initial={initial}
+          initialView={radarViewFrom(query)}
+          divisions={divisions}
+          canManageIntel={canManageIntel}
+        />
       </div>
     </main>
   )

@@ -170,6 +170,78 @@ describe('시스템 서버 구성 (045)', () => {
     expect(read.servers[0]?.components[0]).toMatchObject({ violation: false, flagged: true })
   })
 
+  it('049 기술별 사용 현황: 볼 수 있는 부문 시스템의 설치를 기술별로 모으고, 취약점이 있는 기술이 먼저 온다', async () => {
+    const { delivery, airArchitect, system, jeus, webtob } = await setup()
+    await ownerDb().technology.update({ where: { id: jeus }, data: { osvPackage: 'pkg:generic/tmax/jeus' } })
+    await ownerDb().technologyVulnerability.create({
+      data: { technologyId: jeus, version: '8.5.4', osvId: 'OSV-3', severity: 'HIGH', summary: '원격 실행' },
+    })
+    await req('put', `/systems/${system.id}/stack`, delivery)
+      .send({
+        version: 0,
+        servers: [
+          {
+            role: 'web',
+            environment: 'prod',
+            name: 'WEB',
+            count: 2,
+            components: [{ technologyId: webtob, version: '5.0' }],
+          },
+          {
+            role: 'was',
+            environment: 'prod',
+            name: 'AP',
+            count: 2,
+            components: [{ technologyId: jeus, version: '8.5.4' }],
+          },
+          {
+            role: 'was',
+            environment: 'dev',
+            name: 'AP 개발',
+            count: 1,
+            components: [{ technologyId: jeus, version: '8.5.4' }],
+          },
+        ],
+      })
+      .expect(200)
+    type Usage = {
+      systems: number
+      technologies: {
+        technology: { name: string }
+        systems: number
+        flagged: boolean
+        installs: {
+          version: string
+          servers: number
+          environments: string[]
+          vulnerabilities: number
+          system: { name: string }
+        }[]
+      }[]
+    }
+    const usage = (await req('get', '/stack-usage', delivery).expect(200)).body as Usage
+    expect(usage.systems).toBe(1)
+    expect(usage.technologies.map((x) => [x.technology.name, x.flagged])).toEqual([
+      ['JEUS', true],
+      ['WebToB', false],
+    ])
+    expect(usage.technologies[0]?.installs).toEqual([
+      expect.objectContaining({
+        version: '8.5.4',
+        servers: 3,
+        environments: ['prod', 'dev'],
+        vulnerabilities: 1,
+        system: expect.objectContaining({ name: '계정계' }),
+      }),
+    ])
+    // 다른 부문 아키텍트에게는 FIN 시스템이 보이지 않는다
+    const air = (await req('get', '/stack-usage', airArchitect).expect(200)).body as Usage
+    expect(air).toEqual({ systems: 0, technologies: [] })
+    const other = (await req('get', '/stack-usage?division=AIR', delivery).expect(200)).body as Usage
+    expect(other.technologies).toEqual([])
+    await req('get', '/stack-usage?division=COMMON', delivery).expect(400)
+  })
+
   it('시스템을 합치면 서버 구성이 대상으로 옮겨지고, 둘 다 있으면 합치기를 막는다', async () => {
     const { admin, delivery, system, jeus } = await setup()
     const other = (

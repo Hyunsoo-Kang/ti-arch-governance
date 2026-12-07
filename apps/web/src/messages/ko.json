@@ -1771,7 +1771,36 @@
       },
       "sources": "기준선 {count}개",
       "more": "+{count}",
-      "emptyCell": "없음"
+      "emptyCell": "없음",
+      "inUse": "시스템 {n}곳에서 씀",
+      "view": {
+        "label": "보기",
+        "table": "표로 보기",
+        "radar": "레이더로 보기"
+      },
+      "chart": {
+        "label": "기술 레이더 — 고리는 채택 수준, 부채꼴은 기술 대분류",
+        "systems": "시스템 {n}곳",
+        "unused": "서버 구성에 없음",
+        "flagged": "위반·지원 종료·취약점 있음",
+        "legendSize": "점 크기 = 쓰는 시스템 수",
+        "legendFlagged": "붉은 물결 = 위반·지원 종료·취약점 설치",
+        "legendUnused": "속 빈 점 = 서버 구성에 없음",
+        "offBaseline": "기준선에 없는데 서버에 깔린 기술 {n}개"
+      },
+      "usage": {
+        "title": "쓰는 시스템 {n}곳",
+        "none": "서버 구성(시스템 › 서버 구성)에 이 기술을 쓰는 시스템이 없습니다",
+        "servers": "서버 {n}대",
+        "eol": "{cycle} 지원 종료 {date}",
+        "eolSoon": "{cycle} 지원 종료 예정 {date}",
+        "vulns": "알려진 취약점 {n}건",
+        "env": {
+          "prod": "운영",
+          "stage": "스테이징",
+          "dev": "개발"
+        }
+      }
     },
     "print": {
       "eyebrow": "TI ARCHITECTURE BASELINES · 내부용",
