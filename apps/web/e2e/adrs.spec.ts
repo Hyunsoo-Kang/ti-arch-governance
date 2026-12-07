@@ -80,7 +80,15 @@ test.describe('ADR (004)', () => {
     await author.waitForURL((url) => url.pathname === `/adrs/${code}`)
 
     await reviewer.goto(`/adrs/${code}`)
+    // '기준선 예외' 표시는 검토 요청 때부터 있어 승인 완료 신호가 못 된다 — 승인 응답을 기다린 뒤 영업이 본다
+    const decided = reviewer.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' &&
+        r.url().includes(`/api/v1/adrs/${code}/`) &&
+        r.url().endsWith('/decisions'),
+    )
     await reviewer.getByRole('button', { name: '승인' }).click()
+    await expectStatus(await decided, 200)
     await expect(reviewer.getByText('기준선 예외').first()).toBeVisible()
 
     const sales = await openAs(browser, salesUser)
