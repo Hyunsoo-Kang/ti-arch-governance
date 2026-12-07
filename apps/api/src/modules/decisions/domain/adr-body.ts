@@ -20,7 +20,6 @@ import { stripMarkdown } from '../../../shared/text/markdown.js'
 export { scopeDivisions, scopeSchema } from '../../../shared/scope/document-scope.js'
 
 export const ADR_SCHEMA = 'adr@1'
-/** 커널 title(data-model "title = 제목(1~120자)") */
 export const SYSTEMS_MAX = 10
 const SUMMARY_MAX = 1000
 

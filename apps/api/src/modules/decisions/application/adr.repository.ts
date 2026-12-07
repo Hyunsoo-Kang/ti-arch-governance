@@ -31,6 +31,5 @@ export interface AdrRepository {
   /** 버전의 근거 기준선 항목 행을 다시 쓴다(research D6). */
   replaceGroundItems(versionId: string, items: readonly Omit<GroundItemRow, 'versionId'>[]): Promise<void>
   groundItems(versionIds: readonly string[]): Promise<GroundItemRow[]>
-  /** 버전들의 관련 기술 행 */
   technologies(versionIds: readonly string[]): Promise<{ versionId: string; technologyId: string }[]>
 }

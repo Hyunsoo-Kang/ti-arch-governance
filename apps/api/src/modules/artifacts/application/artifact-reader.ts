@@ -113,7 +113,6 @@ export class ArtifactReader {
     }
   }
 
-  /** CODE@vN의 버전 id. 없으면 null */
   async versionId(code: string, versionNo: number): Promise<string | null> {
     const row = await this.db.client.artifactVersion.findFirst({
       where: { versionNo, artifact: { code } },
