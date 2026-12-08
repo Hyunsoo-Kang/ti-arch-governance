@@ -35,4 +35,9 @@ export class DivisionDirectory {
   projectSystemIds(projectId: string): Promise<string[]> {
     return this.projects.systemIdsOf(projectId)
   }
+
+  /** 프로젝트 고객사(053). 없으면 null */
+  projectClientId(projectId: string): Promise<string | null> {
+    return this.projects.clientIdOf(projectId)
+  }
 }

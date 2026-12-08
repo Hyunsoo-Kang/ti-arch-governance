@@ -23,6 +23,8 @@ export interface ArtifactListFilter {
   includeDeprecated?: boolean | undefined
   divisionCode?: DivisionCode | undefined
   divisionAnyOf?: DivisionCode[] | undefined
+  /** 그 고객사 범위 산출물만(053) */
+  clientId?: string | undefined
   status?: VersionStatus | undefined
   needsReview?: boolean | undefined
   termIds?: string[] | undefined
@@ -50,6 +52,7 @@ function filterConditions(filter: ArtifactListFilter): Where[] {
   if (filter.divisionCode) where.push({ divisions: { some: { division: { code: filter.divisionCode } } } })
   if (filter.divisionAnyOf)
     where.push({ divisions: { some: { division: { code: { in: filter.divisionAnyOf } } } } })
+  if (filter.clientId) where.push({ clients: { some: { clientId: filter.clientId } } })
   if (filter.status) where.push({ versions: { some: { status: filter.status } } })
   if (filter.needsReview) where.push({ versions: { some: { needsReviewSince: { not: null } } } })
   for (const termId of filter.termIds ?? []) where.push({ terms: { some: { termId } } })

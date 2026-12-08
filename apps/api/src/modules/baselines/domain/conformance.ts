@@ -24,6 +24,8 @@ export function conformanceConflicts(
   sources: readonly ConformanceSource[],
   input: {
     divisions: readonly DivisionCode[]
+    /** 판정 맥락의 고객사(053) */
+    clientIds?: readonly string[]
     technologyIds: readonly string[]
     resolve: (technologyId: string) => string
     today: string
@@ -41,7 +43,12 @@ export function conformanceConflicts(
             sources.filter((s) => s.scope.includes('COMMON')),
             { division: null, resolve: input.resolve, today: input.today },
           )
-        : buildRadar(sources, { division, resolve: input.resolve, today: input.today })
+        : buildRadar(sources, {
+            division,
+            clientIds: input.clientIds ?? [],
+            resolve: input.resolve,
+            today: input.today,
+          })
     for (const entry of entries) {
       if (!wanted.has(entry.technologyId)) continue
       const retired = entry.level === 'prohibited' || (entry.level === 'sunset' && entry.sunsetPassed)

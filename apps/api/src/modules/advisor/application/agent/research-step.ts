@@ -93,7 +93,12 @@ export class ResearchStep {
     const seen = await this.store.seen(request.id)
     addCurrentState(advice, current, seen)
     keepKnownAssumptions(advice, presales)
-    await this.technology.apply(advice, { divisionCode, requirement: request.requirementText, seen })
+    await this.technology.apply(advice, {
+      divisionCode,
+      clientId: request.projectId ? await this.divisions.projectClientId(request.projectId) : null,
+      requirement: request.requirementText,
+      seen,
+    })
     await this.verifier.verify(advice, { actor, seen, attachments: files.pages })
     applyGrounding(advice)
     const stats = citationStats(advice)
@@ -113,6 +118,7 @@ export class ResearchStep {
         projectId: projectKey,
         projectKey,
         projectSystemIds: request.projectId ? await this.divisions.projectSystemIds(request.projectId) : [],
+        clientId: request.projectId ? await this.divisions.projectClientId(request.projectId) : null,
       },
       gate: run.gate,
     }

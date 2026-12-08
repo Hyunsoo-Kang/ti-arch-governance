@@ -5,7 +5,7 @@ import type { BaselineConformance } from '../../../baselines/index.js'
 import type { AssessmentDigests } from '../../../compliance/index.js'
 import type { ReviewDigests } from '../../../gate-reviews/index.js'
 import type { ProjectService, SystemService, TechnologyService } from '../../../taxonomy/index.js'
-import { byScope } from '../../domain/scope.js'
+import { byScope, isOtherClient } from '../../domain/scope.js'
 import type { ArtifactDigests } from '../artifact-digest.js'
 import { judgeTechnologies } from '../tech-verdict.js'
 import {
@@ -27,6 +27,10 @@ interface Hit {
   divisions: string[]
   project: string | null
   note?: string
+  /** 고객사 범위 문서의 고객사 id(053) */
+  clientIds?: string[]
+  /** 맥락 밖 고객사 문서 — 판정 근거로 쓰지 말고 참고 사례로만(053) */
+  reference?: true
 }
 
 const words = (query: string): string[] =>
@@ -87,6 +91,12 @@ async function searchCatalog(deps: SearchDeps, ctx: ToolContext, plan: SearchPla
             title: item.title,
             divisions: item.divisions.map((d) => d.code),
             project: projectKey(item.project),
+            ...(item.clients.length > 0
+              ? {
+                  clientIds: item.clients.map((c) => c.id),
+                  note: `고객사: ${item.clients.map((c) => c.name).join(', ')}`,
+                }
+              : {}),
           })
     }
 }
@@ -135,7 +145,13 @@ function rankedResult(all: readonly Hit[], ctx: ToolContext, limit: number): Too
     })),
     { ...ctx.target, projectId: ctx.target.projectKey },
   )
-  const shown = ranked.slice(0, limit).map(({ projectId: _p, systemIds: _s, divisionCodes: _d, ...h }) => h)
+  const shown = ranked
+    .slice(0, limit)
+    .map(({ projectId: _p, systemIds: _s, divisionCodes: _d, clientIds: _c, ...h }) =>
+      isOtherClient({ clientIds: _c ?? [] }, ctx.target)
+        ? { ...h, reference: true as const, note: `참고 사례(다른 고객사, 판정 근거 아님) · ${h.note ?? ''}` }
+        : h,
+    )
   return {
     output: { items: shown },
     citations: shown.map((h) => h.citation),
@@ -298,10 +314,13 @@ export function checkTechnologies(deps: {
     }),
     run: async (input, ctx) => {
       const division = (input.divisionCode ?? ctx.target.divisionCode ?? 'COMMON') as DivisionCode
+      // 맥락 부문을 그대로 물을 때만 요청 고객사를 쓴다 — 다른 부문을 물으면 그 부문 규칙으로
+      const sameDivision = !input.divisionCode || input.divisionCode === ctx.target.divisionCode
       const judged = await judgeTechnologies(
         deps,
         division,
         input.names.map((name) => ({ name })),
+        sameDivision && ctx.target.clientId ? [ctx.target.clientId] : [],
       )
       const results = judged.map((j, i) => ({
         // 버전째 판정했으면 이름에도 버전을 남긴다 — 채팅 검증이 "Java 17" 문장을 "Java 8" 금지로 잡지 않게

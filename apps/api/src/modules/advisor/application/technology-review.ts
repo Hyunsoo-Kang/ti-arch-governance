@@ -14,6 +14,8 @@ const ACCEPTED = new Set(['standard', 'allowed'])
 
 interface ReviewInput {
   divisionCode: string
+  /** 요청 프로젝트 고객사(053) */
+  clientId?: string | null
   requirement: string
   seen: Set<string>
 }
@@ -61,6 +63,7 @@ export class TechnologyReview {
         ...claims.map((c) => ({ name: c.technology?.name ?? '', version: c.technology?.version })),
         ...candidates.map((name) => ({ name })),
       ],
+      input.clientId ? [input.clientId] : [],
     )
     // 기술마다 이미 다룬 버전 — 같은 기술이라도 다른 버전이 금지면 따로 짚는다
     const covered = new Set<string>()

@@ -28,12 +28,19 @@ export class UserRefDto {
   @ApiProperty({ description: 'false면 "비활성 사용자"로 표시' }) active: boolean
 }
 
+export class ArtifactClientRefDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty({ example: '삼성생명' }) name: string
+}
+
 export class ArtifactSummaryDto {
   @ApiProperty({ example: 'PRN-AA-0007' }) code: string
   @ApiProperty({ enum: TYPES, enumName: 'ArtifactType' }) type: string
   @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea', type: String, nullable: true })
   architectArea: string | null
   @ApiProperty({ type: [DivisionDto] }) divisions: DivisionDto[]
+  @ApiProperty({ type: [ArtifactClientRefDto], description: '고객사 범위면 그 고객사(053)' })
+  clients: ArtifactClientRefDto[]
   @ApiProperty({ type: [TaxonomyTermDto] }) terms: TaxonomyTermDto[]
   @ApiProperty({ type: [TagDto] }) tags: TagDto[]
   @ApiProperty({ description: '볼 수 있는 가장 최신 버전의 제목' }) title: string

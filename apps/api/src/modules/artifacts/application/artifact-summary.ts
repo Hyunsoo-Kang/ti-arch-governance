@@ -35,6 +35,8 @@ export interface ArtifactSummarySource {
   updatedAt: Date
   /** 부문 정렬 순서대로 */
   divisions: DivisionRefView[]
+  /** 고객사 범위 산출물의 고객사(053, artifact_client). 이름 순 */
+  clients?: { id: string; name: string }[]
   terms: { id: string; scheme: string; code: string; label: string; active: boolean; sortOrder: number }[]
   tags: { id: string; name: string }[]
   project: ProjectRefView | null
@@ -63,6 +65,7 @@ const summaryInclude = {
     },
   },
   tags: { select: { tag: { select: { id: true, name: true } } } },
+  clients: { select: { client: { select: { id: true, name: true } } } },
   project: { select: projectSelect },
   versions: {
     orderBy: { versionNo: 'asc' },
@@ -100,6 +103,7 @@ function sourceOf(row: SummaryRow): ArtifactSummarySource {
       code: d.code as DivisionCode,
       name: d.name,
     })),
+    clients: row.clients.map((c) => c.client).sort((a, b) => a.name.localeCompare(b.name)),
     terms: row.terms.map((t) => t.term),
     tags: row.tags.map((t) => t.tag),
     project: projectRefOf(row.project),
@@ -132,6 +136,7 @@ export function summarizeArtifact(actor: Subject, row: ArtifactSummarySource): A
     terms: [...row.terms].sort((a, b) => a.sortOrder - b.sortOrder).map(({ sortOrder: _s, ...term }) => term),
     tags: [...row.tags].sort((a, b) => a.name.localeCompare(b.name)),
     divisions: row.divisions.map((d) => ({ ...d })),
+    clients: (row.clients ?? []).map((c) => ({ ...c })),
     project: row.project,
     title: shown.title,
     status: shown.status,

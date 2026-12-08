@@ -87,6 +87,7 @@ export class SystemStackService {
     const intel = await this.intel.summaries(pairs)
     const levels = await this.baselines.levelsAt({
       divisionCode: system.division.code as DivisionCode,
+      clientIds: system.clientId ? [system.clientId] : [],
       pairs: pairs.map((p) => ({ technologyId: p.technologyId, version: p.minVersion })),
     })
     return {
@@ -185,6 +186,7 @@ export class SystemStackService {
         mergedIntoId: true,
         stackVersion: true,
         stackUpdatedAt: true,
+        clientId: true,
         division: { select: { code: true, name: true } },
       },
     })

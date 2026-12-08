@@ -155,6 +155,14 @@ export class ProjectService {
   ) {}
 
   /** 프로젝트에 묶인 시스템 id(권한과 무관, 근거 우선순위 계산용) */
+  async clientIdOf(projectId: string): Promise<string | null> {
+    const row = await this.db.client.project.findUnique({
+      where: { id: projectId },
+      select: { clientId: true },
+    })
+    return row?.clientId ?? null
+  }
+
   async systemIdsOf(projectId: string): Promise<string[]> {
     const rows = await this.db.client.projectSystem.findMany({
       where: { projectId },

@@ -114,6 +114,7 @@ export class Technologies {
   private conflicts(body: CmpBody, system: SystemRow) {
     return this.conformance.check({
       divisionCodes: [system.divisionCode],
+      clientIds: system.clientId ? [system.clientId] : [],
       technologyIds: body.technologies.map((t) => t.technologyId),
     })
   }

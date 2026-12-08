@@ -3510,6 +3510,12 @@ export interface components {
         ArtifactType: "PRN" | "BSL" | "ADR" | "REV" | "CMP";
         /** @enum {string} */
         VersionStatus: "draft" | "in_review" | "approved" | "rejected" | "waived" | "superseded" | "deprecated";
+        ArtifactClientRefDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example 삼성생명 */
+            name: string;
+        };
         /** @enum {string} */
         TaxonomyScheme: "architect_area" | "tech_category";
         TaxonomyTermDto: {
@@ -3549,6 +3555,8 @@ export interface components {
             /** @enum {string|null} */
             architectArea: "AA" | "TA" | "DA" | null;
             divisions: components["schemas"]["DivisionDto"][];
+            /** @description 고객사 범위면 그 고객사(053) */
+            clients: components["schemas"]["ArtifactClientRefDto"][];
             terms: components["schemas"]["TaxonomyTermDto"][];
             tags: components["schemas"]["TagDto"][];
             /** @description 볼 수 있는 가장 최신 버전의 제목 */

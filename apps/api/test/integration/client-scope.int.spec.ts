@@ -46,6 +46,88 @@ describe('고객사 범위 (053)', () => {
     return code
   }
 
+  async function leafId() {
+    return (
+      await ownerDb().taxonomyTerm.findFirstOrThrow({
+        where: { scheme: 'tech_category', active: true, parentId: { not: null } },
+        orderBy: { code: 'asc' },
+      })
+    ).id
+  }
+
+  async function tech(name: string, leaf: string) {
+    return (
+      (await call('post', '/technologies', finTa).send({ name, defaultCategoryId: leaf }).expect(201))
+        .body as {
+        id: string
+      }
+    ).id
+  }
+
+  /** 승인 기준선(항목: 기술 → 수준) */
+  async function baseline(scope: Scope, prn: string, items: [string, string][], leaf: string) {
+    const { code } = (
+      await call('post', '/baselines', finTa)
+        .send({ area: 'TA', name: `기준선 ${Math.random()}`, scope })
+        .expect(201)
+    ).body as { code: string }
+    const v = (await call('get', `/baselines/${code}/versions/1`, finTa).expect(200)).body as {
+      etag: string
+      scope: Scope
+    }
+    await call('patch', `/baselines/${code}/versions/1`, finTa)
+      .set('If-Match', v.etag)
+      .send({
+        name: '기준선',
+        scope: v.scope.kind === 'clients' ? { kind: 'clients', ids: v.scope.ids } : v.scope,
+        overview: '',
+        grounds: [`${prn}@v1`],
+        base: null,
+        items: items.map(([technologyId, level]) => ({
+          technologyId,
+          categoryId: leaf,
+          level,
+          replacementNo: null,
+        })),
+      })
+      .expect(200)
+    await call('post', `/baselines/${code}/versions/1/review-request`, finTa)
+      .send({ reviewerIds: [finTa2.id] })
+      .expect(201)
+    await call('post', `/baselines/${code}/versions/1/decisions`, finTa2)
+      .send({ decision: 'approve', acknowledgeUnresolved: true })
+      .expect(200)
+    return code
+  }
+
+  /** ADR 초안에 기술을 넣고 기준선 대비 어긋남 인용을 본다 */
+  async function adrConformance(scope: Scope, technologyIds: string[]) {
+    const { code } = (
+      await call('post', '/adrs', finTa).send({ area: 'TA', title: '결정', scope }).expect(201)
+    ).body as { code: string }
+    const v = (await call('get', `/adrs/${code}/versions/1`, finTa).expect(200)).body as { etag: string }
+    await call('patch', `/adrs/${code}/versions/1`, finTa)
+      .set('If-Match', v.etag)
+      .send({
+        title: '결정',
+        scope,
+        context: '',
+        drivers: [],
+        options: [],
+        decision: null,
+        consequences: { positive: [], negative: [], risks: [] },
+        technologyIds,
+        systemIds: [],
+        grounds: [],
+        supersedes: [],
+      })
+      .expect(200)
+    const after = (await call('get', `/adrs/${code}/versions/1`, finTa).expect(200)).body as {
+      conformance: { citation: string }[]
+    }
+    return after.conformance.map((c) => c.citation).sort()
+  }
+
   beforeAll(async () => {
     t = await createTestApp()
   })
@@ -141,5 +223,31 @@ describe('고객사 범위 (053)', () => {
       .send({ scope: { kind: 'divisions', codes: ['FIN'] } })
       .expect(200)
     expect(await clientsOf(code)).toEqual([])
+  })
+
+  it('판정은 맥락 고객사 기준선을 부문·공통보다 앞세우고, 다른 고객사 기준선은 적용하지 않는다', async () => {
+    const leaf = await leafId()
+    const oracle = await tech('Oracle', leaf)
+    const pg = await tech('PostgreSQL', leaf)
+    const finPrn = await principle(finTa, { kind: 'divisions', codes: ['FIN'] }, finTa2)
+    const sliPrn = await principle(finTa, { kind: 'clients', ids: [sli] }, finTa2)
+    const fin = await baseline({ kind: 'divisions', codes: ['FIN'] }, finPrn, [[oracle, 'prohibited']], leaf)
+    const mine = await baseline(
+      { kind: 'clients', ids: [sli] },
+      sliPrn,
+      [
+        [oracle, 'allowed'],
+        [pg, 'prohibited'],
+      ],
+      leaf,
+    )
+
+    // 삼성생명: Oracle은 고객사 허용이 부문 금지를 이기고, PostgreSQL은 고객사 금지
+    expect(await adrConformance({ kind: 'clients', ids: [sli] }, [oracle, pg])).toEqual([`${mine}@v1 #2`])
+    // 한화생명·부문 범위: 삼성생명 기준선은 적용하지 않는다
+    expect(await adrConformance({ kind: 'clients', ids: [hanwha] }, [oracle, pg])).toEqual([`${fin}@v1 #1`])
+    expect(await adrConformance({ kind: 'divisions', codes: ['FIN'] }, [oracle, pg])).toEqual([
+      `${fin}@v1 #1`,
+    ])
   })
 })

@@ -49,6 +49,8 @@ export interface ArtifactSummaryView {
   type: ArtifactType
   architectArea: string | null
   divisions: DivisionRefView[]
+  /** 고객사 범위면 그 고객사(053) */
+  clients: { id: string; name: string }[]
   terms: { id: string; scheme: string; code: string; label: string; active: boolean }[]
   tags: { id: string; name: string }[]
   project: ProjectRefView | null

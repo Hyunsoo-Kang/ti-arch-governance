@@ -19039,6 +19039,23 @@
           "deprecated"
         ]
       },
+      "ArtifactClientRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "삼성생명"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "TaxonomyScheme": {
         "type": "string",
         "enum": [
@@ -19178,6 +19195,13 @@
               "$ref": "#/components/schemas/DivisionDto"
             }
           },
+          "clients": {
+            "description": "고객사 범위면 그 고객사(053)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtifactClientRefDto"
+            }
+          },
           "terms": {
             "type": "array",
             "items": {
@@ -19233,6 +19257,7 @@
           "type",
           "architectArea",
           "divisions",
+          "clients",
           "terms",
           "tags",
           "title",
