@@ -811,3 +811,51 @@
     animation: none;
   }
 }
+
+/* 049 기술 레이더: 훑는 빛, 점이 튀어나오기, 경고 점의 물결 */
+@keyframes radar-sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.m-radar-sweep {
+  transform-origin: 0 0;
+  animation: radar-sweep 9s linear infinite;
+}
+@keyframes blip-in {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+.m-blip-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blip-in 460ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes blip-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.m-blip-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blip-ping 1.9s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-radar-sweep,
+  .m-blip-ping {
+    animation: none;
+    opacity: 0;
+  }
+  .m-blip-in {
+    animation: none;
+  }
+}

@@ -1767,11 +1767,51 @@
         "conflicts": "충돌하는 항목",
         "scope": "적용 범위",
         "open": "기준선 열기",
-        "sources": "출처 기준선 {count}개"
+        "sources": "출처 기준선 {count}개",
+        "ladder": "이 기술의 기준 {count}개 — 버전·기준선별"
       },
       "sources": "기준선 {count}개",
       "more": "+{count}",
-      "emptyCell": "없음"
+      "emptyCell": "없음",
+      "inUse": "시스템 {n}곳에서 씀",
+      "view": {
+        "label": "보기",
+        "table": "표로 보기",
+        "radar": "레이더로 보기"
+      },
+      "chart": {
+        "label": "기술 레이더 — 고리는 채택 수준, 부채꼴은 기술 대분류",
+        "systems": "시스템 {n}곳",
+        "unused": "서버 구성에 없음",
+        "flagged": "어느 버전이든 위반·지원 종료·취약점 설치 있음",
+        "legendSize": "점 크기 = 이 기술을 쓰는 시스템 수(버전 무관)",
+        "legendFlagged": "붉은 물결 = 어느 버전이든 위반·지원 종료·취약점 설치",
+        "legendUnused": "속 빈 점 = 서버 구성에 없음",
+        "offBaseline": "기준선에 없는데 서버에 깔린 기술 {n}개"
+      },
+      "usage": {
+        "title": "쓰는 시스템 {n}곳",
+        "none": "서버 구성(시스템 › 서버 구성)에 이 기술을 쓰는 시스템이 없습니다",
+        "servers": "서버 {n}대",
+        "eol": "{cycle} 지원 종료 {date}",
+        "eolSoon": "{cycle} 지원 종료 예정 {date}",
+        "vulns": "알려진 취약점 {n}건",
+        "env": {
+          "prod": "운영",
+          "stage": "스테이징",
+          "dev": "개발"
+        }
+      },
+      "side": {
+        "installed": "서버에 깔린 기준 기술",
+        "flagged": "주의할 설치",
+        "off": "기준선 밖 기술",
+        "watch": "먼저 볼 것",
+        "watchNone": "위반·지원 종료·취약점이 있는 설치가 없습니다",
+        "more": "그 밖에 {n}개 — 레이더의 붉은 물결",
+        "offHint": "서버에 깔려 있지만 어떤 기준선에도 없습니다 — 기준을 정할 후보",
+        "riskyVersions": "주의 버전 {versions}"
+      }
     },
     "print": {
       "eyebrow": "TI ARCHITECTURE BASELINES · 내부용",

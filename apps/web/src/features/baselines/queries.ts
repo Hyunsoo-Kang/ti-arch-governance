@@ -1,11 +1,15 @@
 'use client'
 
 import { queryOptions } from '@tanstack/react-query'
-import type { Schemas } from '@tig/api-client'
+import type { paths, Schemas } from '@tig/api-client'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import type { BaselineFilters } from './baseline-filters'
 import type { RadarFilters } from './radar-filters'
+
+type StackUsageDivision = NonNullable<
+  NonNullable<paths['/api/v1/stack-usage']['get']['parameters']['query']>['division']
+>
 
 type VersionPath = { code: string; versionNo: number }
 
@@ -15,6 +19,7 @@ export const baselineKeys = {
     ['grounds-candidates', path.code, path.versionNo, term] as const,
   baseCandidates: (path: VersionPath) => ['base-candidates', path.code, path.versionNo] as const,
   radar: (filters: RadarFilters) => ['radar', filters] as const,
+  stackUsage: (division: string) => ['stack-usage', division] as const,
 }
 
 export const baselineQueries = {
@@ -68,6 +73,22 @@ export const baselineQueries = {
                 ...(filters.area !== 'all' ? { area: filters.area } : {}),
                 ...(filters.division !== 'all' ? { division: filters.division } : {}),
               },
+            },
+          }),
+        ),
+    }),
+  /** 049 시스템 서버 구성에 깔린 기술(기술별, 볼 수 있는 부문만). 전사 공통·전체면 모든 부문 */
+  stackUsage: (division: string) =>
+    queryOptions({
+      queryKey: baselineKeys.stackUsage(division),
+      queryFn: (): Promise<Schemas['StackUsageDto']> =>
+        unwrap(
+          api.GET('/api/v1/stack-usage', {
+            params: {
+              query:
+                division !== 'all' && division !== 'COMMON'
+                  ? { division: division as StackUsageDivision }
+                  : {},
             },
           }),
         ),
