@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
+import { authorizeAdmin, type Subject, withAdminReach } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { USER_ADMIN_REPOSITORY, type UserAdminRepository } from './user-admin.repository.js'
 import { subjectOf, toUserDetail, type UserDetailView } from './user-view.js'
@@ -47,6 +47,10 @@ export class GetMeQuery {
   async execute(userId: string): Promise<MeView> {
     const user = await this.users.find(userId)
     if (!user) throw new DomainError('unauthenticated', '사용자 없음')
-    return { ...toUserDetail(user), theme: user.theme, permissions: permissionsOf(subjectOf(user)) }
+    return {
+      ...toUserDetail(user),
+      theme: user.theme,
+      permissions: permissionsOf(withAdminReach(subjectOf(user))),
+    }
   }
 }

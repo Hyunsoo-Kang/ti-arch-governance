@@ -190,6 +190,14 @@ export class TechnologyQueryDto {
   @IsBoolean()
   includeInactive?: boolean
 
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: '기술 분류로 좁히기 — 대분류면 그 아래 소분류 전부(051 기술 고르기 목록)',
+  })
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string
+
   @PageNumber()
   page?: number
 

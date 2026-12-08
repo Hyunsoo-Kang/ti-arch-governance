@@ -1610,7 +1610,17 @@
       "submit": "등록",
       "cancel": "취소",
       "exists": "이미 있는 기술 \"{name}\"을 골랐습니다",
-      "inactive": "사용 중지"
+      "inactive": "사용 중지",
+      "openList": "기술 목록 열기",
+      "closeList": "목록 닫기",
+      "topFilter": "대분류로 좁히기",
+      "subFilter": "소분류로 좁히기",
+      "allCategories": "전체",
+      "allSub": "전체",
+      "browseTitle": "기술 목록",
+      "count": "{n}개",
+      "loading": "불러오는 중…",
+      "more": "더 보기"
     },
     "levels": {
       "standard": "표준",

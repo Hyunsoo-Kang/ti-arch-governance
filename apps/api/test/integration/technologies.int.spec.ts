@@ -59,6 +59,34 @@ describe('공유 기술 목록 (003 FR-003a·FR-003b)', () => {
     ).toHaveLength(1)
   })
 
+  it('051 분류로 좁힌다 — 대분류면 그 아래 소분류 전부, 소분류면 그것만', async () => {
+    const architect = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+    const db = ownerDb()
+    const cloud = await db.taxonomyTerm.findUniqueOrThrow({
+      where: { scheme_code: { scheme: 'tech_category', code: 'cloud' } },
+    })
+    const leaf = async (code: string) =>
+      (await db.taxonomyTerm.findUniqueOrThrow({ where: { scheme_code: { scheme: 'tech_category', code } } }))
+        .id
+    const make = async (name: string, defaultCategoryId: string) =>
+      (
+        (await req('post', '/technologies', architect).send({ name, defaultCategoryId }).expect(201))
+          .body as Tech
+      ).id
+    const bedrock = await make('Amazon Bedrock', await leaf('cloud-ai'))
+    const gcs = await make('Google Cloud Storage', await leaf('cloud-storage'))
+    await make('Kafka', await leaf('integration-broker'))
+
+    const names = async (query: string) =>
+      ((await req('get', `/technologies?${query}`, architect).expect(200)).body as Page).items.map(
+        (i) => i.id,
+      )
+    expect(await names(`categoryId=${cloud.id}`)).toEqual([bedrock, gcs])
+    expect(await names(`categoryId=${await leaf('cloud-ai')}`)).toEqual([bedrock])
+    expect(await names(`categoryId=${cloud.id}&q=google`)).toEqual([gcs])
+    await req('get', '/technologies?categoryId=nope', architect).expect(400)
+  })
+
   it('관리자만 고치고 병합하며, 병합된 기술은 검색에서 빠지고 남는 기술로 해석된다', async () => {
     const admin = await createUser({ grants: [{ role: 'admin' }] })
     const architect = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })

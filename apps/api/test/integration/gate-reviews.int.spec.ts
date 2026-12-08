@@ -281,7 +281,10 @@ describe('아키텍처 리뷰 (005)', () => {
         order: number
         candidates: { id: string }[]
       }[]
-      expect(candidates[0]?.candidates.map((c) => c.id).sort()).toEqual([finTA.id, finTA2.id].sort())
+      // 관리자는 모든 부문·영역 아키텍트로 함께 센다(관리자는 모든 기능)
+      expect(candidates[0]?.candidates.map((c) => c.id).sort()).toEqual(
+        [finTA.id, finTA2.id, admin.id].sort(),
+      )
       expect(candidates[1]?.candidates.map((c) => c.id)).toContain(finAA.id)
       await request(code, delivery, [finTA, finTA]).expect(422)
       await request(code, delivery, [finAA, finTA]).expect(422)

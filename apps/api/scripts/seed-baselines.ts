@@ -10,12 +10,13 @@ import type { Subject } from '../src/shared/authz/index.js'
 import { Database } from '../src/shared/prisma/transaction.js'
 import { ensureSeedUser } from './seed-user.js'
 
-const USAGE = '사용법: seed:baselines demo | seed:baselines perf <기준선 수 1~200> <항목 수 1~200>'
+const USAGE =
+  '사용법: seed:baselines demo | seed:baselines cloud | seed:baselines perf <기준선 수 1~200> <항목 수 1~200>'
 
 async function main(): Promise<void> {
   if (process.env['NODE_ENV'] === 'production') throw new Error('production에서는 쓸 수 없다')
   const [mode = 'demo', a, b] = process.argv.slice(2)
-  if (mode !== 'demo' && mode !== 'perf') throw new Error(USAGE)
+  if (mode !== 'demo' && mode !== 'perf' && mode !== 'cloud') throw new Error(USAGE)
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error'] })
   try {
     const db = app.get(Database, { strict: false }).client
@@ -112,6 +113,45 @@ async function main(): Promise<void> {
       await review.request(author, code, 1, undefined, [reviewer.userId])
       await review.decide(reviewer, code, 1, { decision: 'approve', acknowledgeUnresolved: true })
       return code
+    }
+
+    // 051 클라우드 제공자·서비스 기준선 — 기술 기준표에 클라우드 칸이 생긴다
+    const publishCloud = () =>
+      publish(common1, common2, {
+        name: '클라우드 서비스 공통 기준선',
+        scope: { kind: 'common' },
+        overview:
+          '전사 **퍼블릭 클라우드** 제공자와 서비스 표준이다. 국내 규제 업무는 국내 리전을 쓰고, AI 서비스는 학습 미사용·사설 엔드포인트를 확인한 뒤 쓴다.',
+        items: [
+          item('AWS', 'standard', { description: '주 제공자 — 서울 리전' }),
+          item('Microsoft Azure', 'allowed', { description: 'Microsoft 365·Entra ID 연계 업무' }),
+          item('Google Cloud', 'allowed', { description: '데이터 분석·BigQuery 업무' }),
+          item('NCP', 'allowed', { description: '공공·금융 규제 업무(국내 CSAP)' }),
+          item('Samsung Cloud Platform', 'assess', { description: '그룹사 연계 업무 시범' }),
+          item('Heroku', 'prohibited', { description: '국외 저장·사내 통제 밖', replacementNo: 1 }),
+          item('Amazon EC2', 'standard'),
+          item('Amazon EKS', 'standard', { minVersion: '1.30' }),
+          item('Amazon ECS', 'allowed'),
+          item('AWS Lambda', 'allowed', { description: '이벤트 처리·배치 보조' }),
+          item('AWS Elastic Beanstalk', 'sunset', { sunsetOn: '2027-12-31', replacementNo: 8 }),
+          item('Amazon Aurora', 'standard', { minVersion: '3' }),
+          item('Amazon RDS', 'allowed'),
+          item('Amazon DynamoDB', 'assess'),
+          item('Amazon S3', 'standard', { description: '저장 암호화·버전 관리 필수' }),
+          item('Amazon CloudFront', 'standard'),
+          item('Amazon MSK', 'assess', { description: '자체 Kafka 운영 대안' }),
+          item('Amazon Bedrock', 'assess', { description: '학습 미사용·사설 엔드포인트 확인 후' }),
+          item('Azure OpenAI Service', 'assess', { description: '학습 미사용·사설 엔드포인트 확인 후' }),
+          item('AWS Secrets Manager', 'standard'),
+          item('Terraform', 'standard', { minVersion: '1.6' }),
+          item('AWS CloudFormation', 'allowed'),
+          item('Amazon CloudWatch', 'standard'),
+        ],
+      })
+
+    if (mode === 'cloud') {
+      process.stdout.write(`${await publishCloud()} 승인\n`)
+      return
     }
 
     if (mode === 'perf') {
@@ -215,7 +255,10 @@ async function main(): Promise<void> {
         item('Datadog', 'standard'),
       ],
     })
-    process.stdout.write(`${prn}@v1(근거 원칙), ${common}·${fin}(기반 ${common})·${air}(기반 없음) 승인\n`)
+    const cloud = await publishCloud()
+    process.stdout.write(
+      `${prn}@v1(근거 원칙), ${common}·${fin}(기반 ${common})·${air}(기반 없음)·${cloud} 승인\n`,
+    )
   } finally {
     await app.close()
   }

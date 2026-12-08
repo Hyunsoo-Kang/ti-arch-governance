@@ -5,7 +5,7 @@ import { SystemComplianceView, SystemTabs } from '@/features/compliance/system-c
 import { serverApi } from '@/shared/lib/api/server'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../../admin/admin-heading'
-import { getMe } from '../../../me'
+import { getMe, isAdmin } from '../../../me'
 import { kstToday } from '@/shared/lib/datetime'
 
 export default async function SystemCompliancePage({ params }: { params: Promise<{ id: string }> }) {
@@ -27,7 +27,7 @@ export default async function SystemCompliancePage({ params }: { params: Promise
   // 수시 평가는 그 시스템 부문의 아키텍트만. 최종 판단은 서버
   const canCreate =
     me.permissions.includes('compliance.adhoc') &&
-    me.roles.some((r) => r.role === 'architect' && r.division?.code === division)
+    (isAdmin(me) || me.roles.some((r) => r.role === 'architect' && r.division?.code === division))
   const today = kstToday()
 
   return (
