@@ -51,14 +51,17 @@ export class ReviewerCandidates {
       requirements.map((r) => this.architects.architects(r.area, r.divisions)),
     )
     const all = uniqueByUser([...(await this.architects.architects(area, scope)), ...members.flat()])
-    return all
-      .filter((a) => !excluded.has(a.userId))
-      .map((a) => ({
-        ...a,
-        meets: requirements
-          .filter((_, i) => members[i]?.some((m) => m.userId === a.userId))
-          .map((r) => r.key),
-      }))
+    return (
+      all
+        // 관리자는 자기가 쓰거나 고친 버전도 검토한다
+        .filter((a) => a.admin === true || !excluded.has(a.userId))
+        .map((a) => ({
+          ...a,
+          meets: requirements
+            .filter((_, i) => members[i]?.some((m) => m.userId === a.userId))
+            .map((r) => r.key),
+        }))
+    )
   }
 
   async divisionsOf(profile: ReviewProfile, artifact: Artifact, userIds: readonly string[]) {
@@ -113,7 +116,10 @@ export class ReviewerCandidates {
         const found: ArchitectEntry[] = []
         for (const area of stage.area ? [stage.area] : ARCHITECT_AREAS)
           found.push(...(await this.architects.architects(area, divisions)))
-        return { ...stage, candidates: uniqueByUser(found).filter((a) => !excluded.has(a.userId)) }
+        return {
+          ...stage,
+          candidates: uniqueByUser(found).filter((a) => a.admin === true || !excluded.has(a.userId)),
+        }
       }),
     )
   }

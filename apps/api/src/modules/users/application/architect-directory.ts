@@ -6,6 +6,8 @@ export interface ArchitectEntry {
   userId: string
   name: string
   divisionCodes: DivisionCode[]
+  /** 관리자 — 자기가 쓰거나 고친 버전도 검토·승인한다(2026-12-08 결정) */
+  admin?: boolean
 }
 
 @Injectable()
@@ -48,6 +50,7 @@ export class ArchitectDirectory {
       for (const row of admins) {
         const entry = byUser.get(row.userId) ?? { userId: row.userId, name: row.user.name, divisionCodes: [] }
         entry.divisionCodes = [...new Set([...entry.divisionCodes, ...divisions])]
+        entry.admin = true
         byUser.set(row.userId, entry)
       }
     }

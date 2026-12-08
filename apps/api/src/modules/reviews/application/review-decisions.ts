@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import type { ArtifactType, Subject } from '../../../shared/authz/index.js'
+import { type ArtifactType, hasRole, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ArtifactKernel, ArtifactReader, CommentsService, formatCitation } from '../../artifacts/index.js'
@@ -141,6 +141,8 @@ export class ReviewDecisions {
     const turn = isStaged(request)
       ? await this.checkStageTurn(profile, actor, version, code, request)
       : this.checkAssigned(actor, request)
+    // 관리자는 자기가 쓰거나 고친 버전·자기 폐기 요청도 결정한다(2026-12-08 결정)
+    if (hasRole(actor, 'admin')) return turn
     if (request.kind === 'deprecate') {
       if (actor.userId === request.requestedBy)
         throw new DomainError('forbidden', '폐기 요청자는 결정할 수 없음')
