@@ -630,7 +630,27 @@
       "cmp_action_updated": "시정 조치 수정",
       "cmp_action_resolved": "시정 조치 조치함",
       "cmp_action_closed": "시정 조치 종결",
-      "cmp_action_reopened": "시정 조치 다시 열기"
+      "cmp_action_reopened": "시정 조치 다시 열기",
+      "advisor_requested": "AI 권고 요청",
+      "advisor_scope_confirmed": "AI 권고 범위 확인",
+      "advisor_scope_auto_confirmed": "AI 권고 범위 자동 확인",
+      "advisor_completed": "AI 권고 완료",
+      "advisor_failed": "AI 권고 실패",
+      "advisor_expired": "AI 권고 시간 초과",
+      "advisor_canceled": "AI 권고 취소",
+      "advisor_applied": "AI 권고 반영",
+      "advisor_judged": "AI 근거 판정",
+      "advisor_layout": "AI 권고 화면 배치",
+      "advisor_settings_updated": "AI 설정 변경",
+      "chat_archived": "AI 대화 보관",
+      "chat_failed": "AI 대화 실패",
+      "artifact_project_changed": "산출물 프로젝트 변경",
+      "project_created": "프로젝트 등록",
+      "project_updated": "프로젝트 수정",
+      "system_stack_set": "서버 구성 저장",
+      "technology_intel_source_set": "기술 동향 출처 지정",
+      "technology_relation_added": "기술 관계 추가",
+      "technology_relation_removed": "기술 관계 삭제"
     },
     "total": "총 {total}건",
     "range": "{from}–{to}",
@@ -4341,7 +4361,8 @@
       },
       "usageLabel": "오늘 사용",
       "usageOf": "하루 {limit}회 중",
-      "open": "열기"
+      "open": "열기",
+      "search": "요구사항·프로젝트·부문 검색"
     },
     "attach": {
       "drop": "RFP·제안 자료를 끌어 놓거나 눌러서 고르세요",
