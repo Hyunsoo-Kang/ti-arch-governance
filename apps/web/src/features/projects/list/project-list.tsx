@@ -70,7 +70,7 @@ export function ProjectList({
   const { pageCount, from, to } = rowRange(total, filters.page, pageSize)
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4">
       <PortfolioPulse
         facets={list.data?.facets ?? null}
         phase={filters.phase}
@@ -127,7 +127,8 @@ export function ProjectList({
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border bg-background">
+      {/* 비어도 화면 아래까지 — 다른 목록 화면처럼 상자가 남은 높이를 채운다 */}
+      <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border bg-background">
         {list.isPending ? <LoadingStatus label={t('loading')} /> : null}
         {list.error ? (
           <div className="px-4 py-6">

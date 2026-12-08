@@ -71,7 +71,8 @@ export function WidgetError({ message }: { message: string }) {
 }
 
 export function EmptyNote({ children }: { children: ReactNode }) {
-  return <EmptyState compact className="rounded-lg border border-dashed" title={children} />
+  // 패널 몸통을 꽉 채운다 — 옆 패널과 높이가 같아도 빈 상자가 위에만 붙어 있지 않게
+  return <EmptyState compact className="h-full rounded-lg border border-dashed" title={children} />
 }
 
 export function RowsSkeleton() {

@@ -25,7 +25,7 @@ export const routes = {
 
   principles: {
     list: (query?: Query) => withQuery('/principles', query),
-    create: () => '/principles/new',
+    create: (title?: string) => withQuery('/principles/new', { title }),
     catalog: (query?: Query) => withQuery('/principles/catalog', query),
     catalogOrder: () => '/principles/catalog/order',
     catalogPrint: (division?: string) => withQuery('/principles/catalog/print', { division }),
@@ -107,6 +107,7 @@ export const routes = {
   advisor: {
     list: () => '/advisor',
     create: (project?: string) => withQuery('/advisor/new', { project }),
+    gaps: () => '/advisor/gaps',
     /** 사전영업 권고를 RFP 단계로 이어가는 새 요청(047) */
     continueFrom: (presalesId: string) => withQuery('/advisor/new', { basedOn: presalesId }),
     detail: (id: string) => webLinks.advisor(id),

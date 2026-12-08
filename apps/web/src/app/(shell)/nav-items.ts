@@ -19,6 +19,7 @@ export type NavIcon =
   | 'templates'
   | 'advisor'
   | 'advisorHistory'
+  | 'knowledgeGaps'
   | 'projects'
   | 'aiSettings'
 
@@ -106,6 +107,12 @@ const GROUPS: NavGroupEntry[] = [
     items: [
       { href: routes.advisor.create(), label: 'advisorNew', icon: 'advisor' },
       { href: routes.advisor.list(), label: 'advisorHistory', icon: 'advisorHistory', exact: true },
+      {
+        href: routes.advisor.gaps(),
+        label: 'knowledgeGaps',
+        icon: 'knowledgeGaps',
+        permission: 'advisor.gaps.read',
+      },
     ],
   },
   {

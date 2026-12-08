@@ -104,7 +104,7 @@ export function CatalogOrder({ areas }: { areas: Area[] }) {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segment
           label={t('area')}

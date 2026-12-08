@@ -42,7 +42,7 @@ export default async function HomePage({
         actions={quickActions(me.permissions, ai)}
       />
 
-      <div className="relative z-10 mx-auto -mt-10 flex w-full max-w-[1480px] flex-col gap-5 px-4 sm:px-6 lg:-mt-12 lg:px-8">
+      <div className="relative z-10 -mt-10 flex w-full flex-col gap-5 px-4 sm:px-6 lg:-mt-12 lg:px-8">
         {me.unassigned ? (
           <div role="status" className="rounded-xl border border-st-needs/30 bg-sky px-5 py-4 shadow-card">
             <p className="text-sm font-black text-brand">{t('home.noRoles')}</p>

@@ -6463,7 +6463,7 @@
     },
     "/api/v1/advisor/samples": {
       "get": {
-        "operationId": "AdvisorSamples_samples",
+        "operationId": "AdvisorInsights_samples",
         "parameters": [],
         "responses": {
           "200": {
@@ -6477,6 +6477,118 @@
             }
           },
           "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/knowledge-gaps": {
+      "get": {
+        "operationId": "AdvisorInsights_knowledgeGaps",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "description": "최근 며칠의 끝난 권고",
+            "schema": {
+              "default": 90,
+              "type": "number",
+              "enum": [
+                30,
+                90,
+                180,
+                365
+              ]
+            }
+          },
+          {
+            "name": "division",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/DivisionCode"
+            }
+          },
+          {
+            "name": "stage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AdviceStage"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "관심사 이름·정해야 할 것 검색(띄어쓰기·대소문자 무시)",
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "사내 지식 공백 지도(048) — 아키텍트는 자기 부문, 관리자·감사자는 전체. 요청 원문·요청자는 내지 않는다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeGapsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
             "description": "RFC 9457 Problem Details",
             "content": {
               "application/json": {
@@ -25092,6 +25204,221 @@
           "presalesRequirement",
           "rfpRequirement",
           "generatedAt"
+        ]
+      },
+      "GapDivisionCountDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "부문 코드(부문 없는 요청은 NONE)"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "count"
+        ]
+      },
+      "GapStageCountsDto": {
+        "type": "object",
+        "properties": {
+          "presales": {
+            "type": "number"
+          },
+          "rfp": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "presales",
+          "rfp"
+        ]
+      },
+      "GapLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayId": {
+            "type": "string",
+            "example": "AI-deadbeef"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "displayId",
+          "finishedAt"
+        ]
+      },
+      "ConcernGapDto": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "number",
+            "description": "검색 전 전체 순위(1부터)"
+          },
+          "name": {
+            "type": "string",
+            "description": "관심사(같은 표기끼리 묶고 가장 많이 쓴 이름)"
+          },
+          "requests": {
+            "type": "number",
+            "description": "이 관심사가 나온 권고 수"
+          },
+          "gapRequests": {
+            "type": "number",
+            "description": "그중 사내 기록(ADR·리뷰·평가) 근거가 없던 권고 수"
+          },
+          "openRequests": {
+            "type": "number",
+            "description": "'정해야 할 것'으로 남은 권고 수"
+          },
+          "tiers": {
+            "description": "권고마다 그 관심사의 가장 높은 근거 등급 분포",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TierCountsDto"
+              }
+            ]
+          },
+          "divisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GapDivisionCountDto"
+            }
+          },
+          "stages": {
+            "$ref": "#/components/schemas/GapStageCountsDto"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "openItems": {
+            "description": "정해야 할 것 문장(최근 것부터 셋까지)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "links": {
+            "description": "열어 볼 수 있는 요청(요청자 본인·감사 권한)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GapLinkDto"
+            }
+          }
+        },
+        "required": [
+          "rank",
+          "name",
+          "requests",
+          "gapRequests",
+          "openRequests",
+          "tiers",
+          "divisions",
+          "stages",
+          "lastSeenAt",
+          "openItems",
+          "links"
+        ]
+      },
+      "KnowledgeGapsDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "number"
+          },
+          "division": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdviceStage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "description": "볼 수 있는 부문(null = 전체)",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "requests": {
+            "type": "number",
+            "description": "모은 권고 수"
+          },
+          "concerns": {
+            "type": "number",
+            "description": "관심사 수"
+          },
+          "uncovered": {
+            "type": "number",
+            "description": "사내 기록 근거가 한 번도 없던 관심사 수"
+          },
+          "q": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "적용한 검색어"
+          },
+          "total": {
+            "type": "number",
+            "description": "검색에 맞는 관심사 수(쪽 나누기 전)"
+          },
+          "maxRequests": {
+            "type": "number",
+            "description": "전체 관심사 중 가장 많이 나온 권고 수(막대 눈금)"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "items": {
+            "description": "공백 큰 순서, 이 쪽의 관심사",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConcernGapDto"
+            }
+          }
+        },
+        "required": [
+          "days",
+          "division",
+          "stage",
+          "scope",
+          "requests",
+          "concerns",
+          "uncovered",
+          "q",
+          "total",
+          "maxRequests",
+          "page",
+          "limit",
+          "items"
         ]
       },
       "IssueAttachmentDto": {

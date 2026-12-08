@@ -97,6 +97,7 @@ describe('사용자 관리 API (US2)', () => {
         'compliance.template.edit',
         'project.manage',
         'ai.manage',
+        'advisor.gaps.read',
       ],
     })
     await call('get', '/users', user.cookie).expect(200)

@@ -47,6 +47,8 @@ const ADMIN_ACTION_ROLES: Record<AdminAction, readonly Role[]> = {
   // 007: 프로젝트는 관리자·아키텍트(아키텍트는 자기 부문만, canManageProject), AI 설정은 관리자(FR-023)
   'project.manage': ['admin', 'architect'],
   'ai.manage': ['admin'],
+  // 048: 사내 지식 공백 지도 — 원칙·ADR을 쓰는 아키텍트(자기 부문), 관리자·감사자(전체)
+  'advisor.gaps.read': ['admin', 'auditor', 'architect'],
 }
 
 function rolesIn(subject: Subject, division: DivisionCode): Assignment[] {

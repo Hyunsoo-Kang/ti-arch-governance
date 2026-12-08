@@ -1222,7 +1222,23 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["AdvisorSamples_samples"];
+        get: operations["AdvisorInsights_samples"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/knowledge-gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdvisorInsights_knowledgeGaps"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5053,6 +5069,68 @@ export interface components {
             rfpRequirement: string[];
             /** Format: date-time */
             generatedAt: string | null;
+        };
+        GapDivisionCountDto: {
+            /** @description 부문 코드(부문 없는 요청은 NONE) */
+            code: string;
+            count: number;
+        };
+        GapStageCountsDto: {
+            presales: number;
+            rfp: number;
+        };
+        GapLinkDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example AI-deadbeef */
+            displayId: string;
+            /** Format: date-time */
+            finishedAt: string;
+        };
+        ConcernGapDto: {
+            /** @description 검색 전 전체 순위(1부터) */
+            rank: number;
+            /** @description 관심사(같은 표기끼리 묶고 가장 많이 쓴 이름) */
+            name: string;
+            /** @description 이 관심사가 나온 권고 수 */
+            requests: number;
+            /** @description 그중 사내 기록(ADR·리뷰·평가) 근거가 없던 권고 수 */
+            gapRequests: number;
+            /** @description '정해야 할 것'으로 남은 권고 수 */
+            openRequests: number;
+            /** @description 권고마다 그 관심사의 가장 높은 근거 등급 분포 */
+            tiers: components["schemas"]["TierCountsDto"];
+            divisions: components["schemas"]["GapDivisionCountDto"][];
+            stages: components["schemas"]["GapStageCountsDto"];
+            /** Format: date-time */
+            lastSeenAt: string;
+            /** @description 정해야 할 것 문장(최근 것부터 셋까지) */
+            openItems: string[];
+            /** @description 열어 볼 수 있는 요청(요청자 본인·감사 권한) */
+            links: components["schemas"]["GapLinkDto"][];
+        };
+        KnowledgeGapsDto: {
+            days: number;
+            division: string | null;
+            stage: components["schemas"]["AdviceStage"] | null;
+            /** @description 볼 수 있는 부문(null = 전체) */
+            scope: string[] | null;
+            /** @description 모은 권고 수 */
+            requests: number;
+            /** @description 관심사 수 */
+            concerns: number;
+            /** @description 사내 기록 근거가 한 번도 없던 관심사 수 */
+            uncovered: number;
+            /** @description 적용한 검색어 */
+            q: string | null;
+            /** @description 검색에 맞는 관심사 수(쪽 나누기 전) */
+            total: number;
+            /** @description 전체 관심사 중 가장 많이 나온 권고 수(막대 눈금) */
+            maxRequests: number;
+            page: number;
+            limit: number;
+            /** @description 공백 큰 순서, 이 쪽의 관심사 */
+            items: components["schemas"]["ConcernGapDto"][];
         };
         IssueAttachmentDto: {
             fileName: string;
@@ -12393,7 +12471,7 @@ export interface operations {
             };
         };
     };
-    AdvisorSamples_samples: {
+    AdvisorInsights_samples: {
         parameters: {
             query?: never;
             header?: never;
@@ -12413,6 +12491,62 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdvisorInsights_knowledgeGaps: {
+        parameters: {
+            query?: {
+                /** @description 최근 며칠의 끝난 권고 */
+                days?: 30 | 90 | 180 | 365;
+                division?: components["schemas"]["DivisionCode"];
+                stage?: components["schemas"]["AdviceStage"];
+                /** @description 관심사 이름·정해야 할 것 검색(띄어쓰기·대소문자 무시) */
+                q?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 사내 지식 공백 지도(048) — 아키텍트는 자기 부문, 관리자·감사자는 전체. 요청 원문·요청자는 내지 않는다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeGapsDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
