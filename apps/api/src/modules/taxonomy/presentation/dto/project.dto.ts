@@ -16,6 +16,7 @@ import { DIVISION_CODES } from '../../../../shared/authz/index.js'
 import { PROJECT_GATE_PLAN_MAX, PROJECT_PHASES } from '../../domain/project.js'
 import { PageLimit, PageNumber } from '../../../../shared/http/pagination.js'
 import { ISO_DAY } from '../../../../shared/time/date.js'
+import { ClientRefDto } from './client.dto.js'
 
 const STATUSES = ['active', 'closed'] as const
 
@@ -47,6 +48,8 @@ export class ProjectGatePlanDto {
 
 export class ProjectDto extends ProjectRefDto {
   @ApiProperty() divisionName: string
+  @ApiProperty({ type: ClientRefDto, nullable: true, description: '053 고객사. 사내 프로젝트는 null' })
+  client: ClientRefDto | null
   @ApiProperty({ type: String, nullable: true }) description: string | null
   @ApiProperty({ type: String, format: 'date', nullable: true }) startsOn: string | null
   @ApiProperty({ type: String, format: 'date', nullable: true }) endsOn: string | null
@@ -71,6 +74,11 @@ export class ProjectQueryDto {
   @IsIn(DIVISION_CODES)
   division?: (typeof DIVISION_CODES)[number]
 
+  @ApiPropertyOptional({ format: 'uuid', description: '053 이 고객사의 프로젝트만' })
+  @IsOptional()
+  @IsUUID()
+  clientId?: string
+
   @ApiPropertyOptional({ enum: STATUSES, enumName: 'ProjectStatus' })
   @IsOptional()
   @IsIn(STATUSES)
@@ -94,6 +102,17 @@ export class ProjectGatePlanInputDto {
 }
 
 class ProjectFieldsDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    type: String,
+    description: '053 고객사(프로젝트 부문의 고객사). null이면 사내 프로젝트',
+  })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  clientId?: string | null
+
   @ApiPropertyOptional({ enum: PROJECT_PHASES, enumName: 'ProjectPhase' })
   @IsOptional()
   @IsIn(PROJECT_PHASES)

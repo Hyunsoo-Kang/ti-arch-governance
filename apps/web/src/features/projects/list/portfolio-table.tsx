@@ -50,7 +50,8 @@ export function PortfolioTable({ items }: { items: Schemas['ProjectListItemDto']
                     {p.name}
                   </Link>
                   <span className="block truncate font-mono text-[11px] text-muted">
-                    {p.divisionName} / {p.code}
+                    {p.divisionName}
+                    {p.client ? ` / ${p.client.name}` : ''} / {p.code}
                   </span>
                 </td>
                 <td className="px-3">

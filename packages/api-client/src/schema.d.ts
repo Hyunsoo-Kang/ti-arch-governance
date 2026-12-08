@@ -623,6 +623,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Client_list"];
+        put?: never;
+        post: operations["Client_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Client_update"];
+        trace?: never;
+    };
     "/api/v1/search": {
         parameters: {
             query?: never;
@@ -3764,6 +3796,12 @@ export interface components {
             code: components["schemas"]["DivisionCode"];
             name: string;
         };
+        ClientRefDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example 삼성생명 */
+            name: string;
+        };
         SystemRefDto: {
             /** Format: uuid */
             id: string;
@@ -3776,6 +3814,8 @@ export interface components {
             name: string;
             aliases: string[];
             division: components["schemas"]["SystemDivisionDto"];
+            /** @description 053 고객사 */
+            client: components["schemas"]["ClientRefDto"] | null;
             active: boolean;
             mergedInto: components["schemas"]["SystemRefDto"] | null;
         };
@@ -3789,11 +3829,21 @@ export interface components {
             name: string;
             aliases?: string[];
             divisionCode: components["schemas"]["DivisionCode"];
+            /**
+             * Format: uuid
+             * @description 053 고객사(그 부문의 고객사). null이면 없음
+             */
+            clientId?: string | null;
         };
         UpdateSystemDto: {
             name?: string;
             aliases?: string[];
             divisionCode?: components["schemas"]["DivisionCode"];
+            /**
+             * Format: uuid
+             * @description 053 고객사(그 부문의 고객사). null이면 없음
+             */
+            clientId?: string | null;
             active?: boolean;
         };
         MergeSystemDto: {
@@ -3802,6 +3852,35 @@ export interface components {
              * @description 남는 시스템
              */
             intoId: string;
+        };
+        ClientDivisionDto: {
+            code: components["schemas"]["DivisionCode"];
+            name: string;
+        };
+        ClientDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example 삼성생명 */
+            name: string;
+            aliases: string[];
+            division: components["schemas"]["ClientDivisionDto"];
+            active: boolean;
+            /** @description 이 고객사에 속한 프로젝트 수 */
+            projectCount: number;
+            /** @description 이 고객사에 속한 시스템 수 */
+            systemCount: number;
+            /** @description 고치기·사용 중지 가능(관리자, 그 부문 아키텍트) */
+            canManage: boolean;
+        };
+        CreateClientDto: {
+            divisionCode: components["schemas"]["DivisionCode"];
+            name: string;
+            aliases?: string[];
+        };
+        UpdateClientDto: {
+            name?: string;
+            aliases?: string[];
+            active?: boolean;
         };
         SearchHitDto: {
             /** @example PRN-AA-0007 */
@@ -7584,6 +7663,8 @@ export interface components {
             division: components["schemas"]["DivisionCode"];
             status: components["schemas"]["ProjectStatus"];
             divisionName: string;
+            /** @description 053 고객사. 사내 프로젝트는 null */
+            client: components["schemas"]["ClientRefDto"] | null;
             description: string | null;
             /** Format: date */
             startsOn: string | null;
@@ -7634,6 +7715,11 @@ export interface components {
             dueOn: string;
         };
         CreateProjectDto: {
+            /**
+             * Format: uuid
+             * @description 053 고객사(프로젝트 부문의 고객사). null이면 사내 프로젝트
+             */
+            clientId?: string | null;
             phase?: components["schemas"]["ProjectPhase"];
             /**
              * Format: uuid
@@ -7668,6 +7754,8 @@ export interface components {
             division: components["schemas"]["DivisionCode"];
             status: components["schemas"]["ProjectStatus"];
             divisionName: string;
+            /** @description 053 고객사. 사내 프로젝트는 null */
+            client: components["schemas"]["ClientRefDto"] | null;
             description: string | null;
             /** Format: date */
             startsOn: string | null;
@@ -7879,6 +7967,11 @@ export interface components {
             activity: components["schemas"]["ActivityDto"][];
         };
         UpdateProjectDto: {
+            /**
+             * Format: uuid
+             * @description 053 고객사(프로젝트 부문의 고객사). null이면 사내 프로젝트
+             */
+            clientId?: string | null;
             phase?: components["schemas"]["ProjectPhase"];
             /**
              * Format: uuid
@@ -10176,6 +10269,8 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                /** @description 053 이 고객사의 시스템만 */
+                clientId?: string;
                 includeInactive?: boolean;
                 page?: number;
                 limit?: number;
@@ -10368,6 +10463,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Client_list: {
+        parameters: {
+            query?: {
+                division?: components["schemas"]["DivisionCode"];
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 볼 수 있는 부문의 고객사 (053) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Client_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateClientDto"];
+            };
+        };
+        responses: {
+            /** @description 고객사 만들기 — 관리자, 그 부문 아키텍트. 부문 안에서 이름이 겹치면 409 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Client_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateClientDto"];
+            };
+        };
+        responses: {
+            /** @description 이름·별칭·사용 여부 — 관리자, 그 부문 아키텍트 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
                 };
             };
             /** @description RFC 9457 Problem Details */
@@ -20384,6 +20651,8 @@ export interface operations {
             query?: {
                 q?: string;
                 division?: components["schemas"]["DivisionCode"];
+                /** @description 053 이 고객사의 프로젝트만 */
+                clientId?: string;
                 status?: components["schemas"]["ProjectStatus"];
                 page?: number;
                 limit?: number;

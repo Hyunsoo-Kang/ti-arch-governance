@@ -18,6 +18,7 @@ import { AdviceFollowUpQuery } from '../../advisor/index.js'
 export interface PortfolioInput {
   q?: string
   divisionCode?: string
+  clientId?: string
   status?: 'active' | 'closed'
   phase?: ProjectPhase
   health?: HealthLevel
@@ -41,6 +42,7 @@ export class ProjectHub {
     const projects = await this.projects.matching(actor, {
       ...(input.q ? { q: input.q } : {}),
       ...(input.divisionCode ? { divisionCode: input.divisionCode } : {}),
+      ...(input.clientId ? { clientId: input.clientId } : {}),
       ...(input.status ? { status: input.status } : {}),
     })
     const today = kstToday()

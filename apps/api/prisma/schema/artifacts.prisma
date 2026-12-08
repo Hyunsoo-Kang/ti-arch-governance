@@ -50,6 +50,7 @@ model Artifact {
   updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 
   divisions            ArtifactDivision[]
+  clients              ArtifactClient[]
   principle            Principle?            @relation("principle")
   baseline             Baseline?             @relation("baseline")
   adr                  Adr?                  @relation("adr")
@@ -64,9 +65,16 @@ model Artifact {
   tags                 ArtifactTag[]
   projectId            String?               @map("project_id") @db.Uuid
   project              Project?              @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  /// 053 "이 내용으로 새 초안"의 원본과, 담당자가 마지막으로 확인한 원본 판
+  derivedFromId        String?               @map("derived_from_id") @db.Uuid
+  derivedFromVersionNo Int?                  @map("derived_from_version_no")
+  derivedFromAckedNo   Int?                  @map("derived_from_acked_no")
+  derivedFrom          Artifact?             @relation("artifact_derived", fields: [derivedFromId], references: [id], onDelete: Restrict)
+  derivedCopies        Artifact[]            @relation("artifact_derived")
 
   @@index([type], map: "artifact_type_idx")
   @@index([projectId], map: "artifact_project_idx")
+  @@index([derivedFromId], map: "artifact_derived_from_idx")
   @@index([searchTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_search_title_trgm")
   @@index([approvedTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_approved_title_trgm")
   @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "artifact_search_text_trgm")
@@ -84,6 +92,19 @@ model ArtifactDivision {
   @@id([artifactId, divisionId])
   @@index([divisionId, artifactId], map: "artifact_division_division_idx")
   @@map("artifact_division")
+}
+
+/// 053 고객사 범위 산출물이 적용되는 고객사(승인본·열린 초안 범위의 합집합). 판정에서 맥락 고객사와 맞춘다
+model ArtifactClient {
+  artifactId String @map("artifact_id") @db.Uuid
+  clientId   String @map("client_id") @db.Uuid
+
+  artifact Artifact @relation(fields: [artifactId], references: [id])
+  client   Client   @relation(fields: [clientId], references: [id], onDelete: Restrict)
+
+  @@id([artifactId, clientId])
+  @@index([clientId, artifactId], map: "artifact_client_client_idx")
+  @@map("artifact_client")
 }
 
 model ArtifactVersion {

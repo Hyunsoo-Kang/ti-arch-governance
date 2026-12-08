@@ -8,6 +8,8 @@ export type MemberRef = { id: string; name: string } | null
 
 export interface ProjectDraft {
   division: DivisionCode | undefined
+  /** 053 고객사. 부문을 바꾸면 비운다 */
+  client: MemberRef
   code: string
   name: string
   description: string
@@ -33,6 +35,7 @@ export function draftFrom(
 ): ProjectDraft {
   return {
     division: project?.division ?? (divisions.length === 1 ? divisions[0]?.code : undefined),
+    client: project?.client ?? null,
     code: project?.code ?? '',
     name: project?.name ?? '',
     description: project?.description ?? '',
@@ -59,6 +62,7 @@ export function draftErrors(d: ProjectDraft): DraftErrors {
 
 export function draftFields(d: ProjectDraft): ProjectFields {
   return {
+    clientId: d.client?.id ?? null,
     code: normalizedCode(d.code),
     name: d.name.trim(),
     description: d.description.trim() || null,

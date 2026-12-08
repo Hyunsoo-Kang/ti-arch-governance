@@ -22,6 +22,7 @@ import { PROJECT_PHASES } from '../project-filters'
 import { MAX_LENGTH, MAX_SYSTEMS, SAVED_FLASH_MS } from '../project-limits'
 import { nextProjectCodeQuery, useSaveProject } from '../queries'
 import { GatePlanFields } from './gate-plan-fields'
+import { ClientSelect } from '@/shared/clients/client-select'
 import { MemberSelect } from './member-select'
 import { draftErrors, draftFields, draftFrom, type ProjectDraft } from './project-draft'
 
@@ -121,7 +122,8 @@ export function ProjectForm({
       aside={
         <FormPreview id="project-summary" title={t('summary')}>
           <p className="mt-3 font-mono text-xs font-bold text-muted">
-            {divisionName ?? t('divisionPlaceholder')} / {draft.code || 'CODE'}
+            {divisionName ?? t('divisionPlaceholder')}
+            {draft.client ? ` / ${draft.client.name}` : ''} / {draft.code || 'CODE'}
           </p>
           <p className={cn('mt-1 text-lg leading-snug font-black break-keep', !draft.name && 'text-muted')}>
             {draft.name || t('namePlaceholder')}
@@ -174,11 +176,17 @@ export function ProjectForm({
             error={shown.division && t(shown.division)}
             options={divisions.map((d) => ({ value: d.code, label: d.name }))}
             onChange={(division) => {
-              set({ division, lead: null, pm: null })
+              set({ division, client: null, lead: null, pm: null })
               void fillCode(division)
             }}
           />
         )}
+        <ClientSelect
+          division={draft.division}
+          value={draft.client}
+          onChange={(client) => set({ client })}
+          canCreate
+        />
         <div className="grid items-start gap-5 sm:grid-cols-[14rem_minmax(0,1fr)]">
           <Field
             label={t('code')}

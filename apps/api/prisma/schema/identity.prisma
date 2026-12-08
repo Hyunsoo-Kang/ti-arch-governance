@@ -34,6 +34,7 @@ model Division {
   artifacts   ArtifactDivision[]
   systems     System[]
   projects    Project[]
+  clients     Client[]
   aiPolicy    AiDivisionPolicy?
   aiRequests  AiRequest[]
 

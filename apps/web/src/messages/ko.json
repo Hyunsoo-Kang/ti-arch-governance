@@ -655,7 +655,9 @@
       "system_stack_set": "서버 구성 저장",
       "technology_intel_source_set": "기술 동향 출처 지정",
       "technology_relation_added": "기술 관계 추가",
-      "technology_relation_removed": "기술 관계 삭제"
+      "technology_relation_removed": "기술 관계 삭제",
+      "client_created": "고객사 만듦",
+      "client_updated": "고객사 고침"
     },
     "total": "총 {total}건",
     "range": "{from}–{to}",
@@ -758,7 +760,8 @@
       "tech_category": "기술 카테고리",
       "architect_area": "아키텍처 영역",
       "technology": "기술",
-      "system": "시스템"
+      "system": "시스템",
+      "client": "고객사"
     },
     "code": "코드 (예: service-mesh)",
     "label": "이름",
@@ -5133,6 +5136,8 @@
       },
       "profile": "개요",
       "key": "프로젝트 키",
+      "client": "고객사",
+      "clientNone": "없음 (사내)",
       "phase": "단계",
       "period": "기간",
       "elapsed": "{pct}% 경과",
@@ -5391,5 +5396,29 @@
     "pickEnd": "종료일을 고르세요",
     "days": "{n}일",
     "months": "{n}개월"
+  },
+  "clients": {
+    "label": "고객사",
+    "none": "없음 (사내)",
+    "pickDivisionFirst": "부문을 먼저 고르세요",
+    "hint": "고객사를 고르면 그 고객사 원칙·기준선이 이 판정에 적용됩니다",
+    "lead": "부문 아래에 고객사를 둡니다. 고객사 원칙·기준선은 그 고객사 프로젝트·시스템에만 적용되고, 다른 고객사는 참고로 봅니다",
+    "create": "고객사 추가",
+    "createTitle": "고객사 추가",
+    "createLead": "부문을 고르고 이름을 적습니다. 고객사는 부문을 옮기지 않습니다",
+    "createSubmit": "추가",
+    "division": "사업부문",
+    "name": "이름",
+    "aliases": "별칭 (쉼표로 구분)",
+    "edit": "고치기",
+    "editTitle": "고객사 고치기",
+    "editLead": "{division} 부문 고객사",
+    "activeToggle": "사용 중 (끄면 새 프로젝트·시스템에서 고를 수 없음)",
+    "save": "저장",
+    "cancel": "닫기",
+    "inactive": "사용 중지",
+    "counts": "프로젝트 {projects} · 시스템 {systems}",
+    "empty": "고객사가 없습니다",
+    "emptyHint": "고객사 추가로 첫 고객사를 만드세요"
   }
 }

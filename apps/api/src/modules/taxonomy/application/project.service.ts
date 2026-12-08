@@ -4,6 +4,7 @@ import { DomainError, invalidField } from '../../../shared/errors/domain-error.j
 import { Database } from '../../../shared/prisma/transaction.js'
 import { isoDay, kstToday } from '../../../shared/time/date.js'
 import { AuditRecorder } from '../../audit/index.js'
+import { ClientService } from './client.service.js'
 import { DivisionDirectory, SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import {
   autoCodePrefix,
@@ -34,6 +35,8 @@ export interface ProjectMemberView {
 
 export interface ProjectView extends ProjectRefView {
   divisionName: string
+  /** 053 고객사. 사내 프로젝트는 null */
+  client: { id: string; name: string } | null
   description: string | null
   startsOn: string | null
   endsOn: string | null
@@ -55,6 +58,7 @@ export interface ProjectPage {
 
 export interface ProjectInput {
   divisionCode?: DivisionCode
+  clientId?: string | null
   code?: string
   name?: string
   description?: string | null
@@ -79,6 +83,7 @@ const select = {
   phase: true,
   version: true,
   division: { select: { code: true, name: true } },
+  client: { select: { id: true, name: true } },
   leadArchitect: { select: { id: true, name: true, status: true } },
   pm: { select: { id: true, name: true, status: true } },
   gatePlans: {
@@ -101,6 +106,7 @@ type Row = {
   phase: ProjectPhase
   version: number
   division: { code: string; name: string }
+  client: { id: string; name: string } | null
   leadArchitect: { id: string; name: string; status: 'active' | 'inactive' } | null
   pm: { id: string; name: string; status: 'active' | 'inactive' } | null
   gatePlans: { gateId: string; dueOn: Date; gate: { name: string; sortOrder: number } }[]
@@ -118,6 +124,7 @@ const view = (row: Row): ProjectView => ({
   name: row.name,
   division: row.division.code,
   divisionName: row.division.name,
+  client: row.client,
   status: row.status,
   description: row.description,
   startsOn: isoDay(row.startsOn),
@@ -144,6 +151,7 @@ export class ProjectService {
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(DivisionDirectory) private readonly divisions: DivisionDirectory,
     @Inject(SUBJECT_READER) private readonly subjects: SubjectReader,
+    @Inject(ClientService) private readonly clients: ClientService,
   ) {}
 
   /** 프로젝트에 묶인 시스템 id(권한과 무관, 근거 우선순위 계산용) */
@@ -165,7 +173,14 @@ export class ProjectService {
 
   async list(
     actor: Subject,
-    input: { q?: string; divisionCode?: string; status?: ProjectStatus; page: number; limit: number },
+    input: {
+      q?: string
+      divisionCode?: string
+      clientId?: string
+      status?: ProjectStatus
+      page: number
+      limit: number
+    },
   ): Promise<ProjectPage> {
     const where = this.where(actor, input)
     const [total, rows] = await Promise.all([
@@ -184,7 +199,13 @@ export class ProjectService {
   /** 조건에 맞는 읽을 수 있는 프로젝트 전부(012 포트폴리오가 건강으로 정렬한 뒤 나눈다) */
   async matching(
     actor: Subject,
-    input: { q?: string; divisionCode?: string; status?: ProjectStatus; phase?: ProjectPhase },
+    input: {
+      q?: string
+      divisionCode?: string
+      clientId?: string
+      status?: ProjectStatus
+      phase?: ProjectPhase
+    },
   ): Promise<ProjectView[]> {
     const rows = await this.db.client.project.findMany({
       where: { ...this.where(actor, input), ...(input.phase ? { phase: input.phase } : {}) },
@@ -194,13 +215,17 @@ export class ProjectService {
     return rows.map(view)
   }
 
-  private where(actor: Subject, input: { q?: string; divisionCode?: string; status?: ProjectStatus }) {
+  private where(
+    actor: Subject,
+    input: { q?: string; divisionCode?: string; clientId?: string; status?: ProjectStatus },
+  ) {
     const readable = this.readableDivisions(actor)
     const q = input.q?.trim()
     return {
       ...(readable ? { division: { code: { in: readable } } } : {}),
       ...(input.divisionCode ? { AND: [{ division: { code: input.divisionCode } }] } : {}),
       ...(input.status ? { status: input.status } : {}),
+      ...(input.clientId ? { clientId: input.clientId } : {}),
       ...(q
         ? {
             OR: [
@@ -247,12 +272,16 @@ export class ProjectService {
           errors: [{ field: 'divisionCode', message: '없는 부문입니다' }],
         })
       await this.requireUniqueCode(divisionId, code)
+      const client = input.clientId
+        ? await this.clients.requireUsable(input.clientId, input.divisionCode as DivisionCode, 'clientId')
+        : null
       const systemIds = await this.checkSystems(input.systemIds ?? [])
       await this.checkMembers(input)
       const gatePlan = await this.checkGatePlan(input.gatePlan ?? [])
       const row = await this.db.client.project.create({
         data: {
           divisionId,
+          clientId: client?.id ?? null,
           code,
           name,
           description,
@@ -307,6 +336,14 @@ export class ProjectService {
         input.startsOn !== undefined ? parseProjectDate('startsOn', input.startsOn) : current.startsOn
       const endsOn = input.endsOn !== undefined ? parseProjectDate('endsOn', input.endsOn) : current.endsOn
       checkProjectPeriod(startsOn, endsOn)
+      // 고객사를 새로 고르면 사용 중이어야 한다. 그대로 둔 고객사는 사용 중지돼 있어도 받는다
+      if (input.clientId)
+        await this.clients.requireUsable(
+          input.clientId,
+          current.division.code as DivisionCode,
+          'clientId',
+          input.clientId === current.client?.id,
+        )
       const systemIds = input.systemIds ? await this.checkSystems(input.systemIds) : null
       await this.checkMembers(input)
       const gatePlan = input.gatePlan ? await this.checkGatePlan(input.gatePlan) : null
@@ -353,6 +390,7 @@ export class ProjectService {
         ...(input.phase ? { phase: input.phase } : {}),
         ...(input.leadArchitectId !== undefined ? { leadArchitectId: input.leadArchitectId } : {}),
         ...(input.pmId !== undefined ? { pmId: input.pmId } : {}),
+        ...(input.clientId !== undefined ? { clientId: input.clientId } : {}),
         version: { increment: 1 },
       },
     })
@@ -464,6 +502,7 @@ export class ProjectService {
   private auditShape(p: ProjectView) {
     return {
       division: p.division,
+      client: p.client?.name ?? null,
       projectCode: p.code,
       name: p.name,
       description: p.description,

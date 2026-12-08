@@ -11,6 +11,7 @@ import { Database } from '../../../shared/prisma/transaction.js'
 import { DivisionDirectory } from '../../users/index.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ProjectService } from './project.service.js'
+import { ClientService } from './client.service.js'
 import {
   checkSystemAliases,
   checkSystemMerge,
@@ -23,6 +24,7 @@ export interface SystemView {
   name: string
   aliases: string[]
   division: { code: string; name: string }
+  client: { id: string; name: string } | null
   active: boolean
   mergedInto: { id: string; name: string } | null
 }
@@ -40,6 +42,7 @@ const select = {
   aliases: true,
   active: true,
   division: { select: { code: true, name: true } },
+  client: { select: { id: true, name: true } },
   mergedInto: { select: { id: true, name: true } },
 } as const
 
@@ -49,6 +52,7 @@ type Row = {
   aliases: string[]
   active: boolean
   division: { code: string; name: string }
+  client: { id: string; name: string } | null
   mergedInto: { id: string; name: string } | null
 }
 
@@ -57,6 +61,7 @@ const view = (row: Row): SystemView => ({
   name: row.name,
   aliases: row.aliases,
   division: row.division,
+  client: row.client,
   active: row.active,
   mergedInto: row.mergedInto,
 })
@@ -69,10 +74,12 @@ export class SystemService {
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(ProjectService) private readonly projects: ProjectService,
     @Inject(DivisionDirectory) private readonly divisions: DivisionDirectory,
+    @Inject(ClientService) private readonly clients: ClientService,
   ) {}
 
   async search(input: {
     q?: string
+    clientId?: string
     includeInactive?: boolean
     page: number
     limit: number
@@ -90,6 +97,7 @@ export class SystemService {
       : null
     const where = {
       ...(ids ? { id: { in: ids } } : {}),
+      ...(input.clientId ? { clientId: input.clientId } : {}),
       ...(input.includeInactive ? {} : { active: true, mergedIntoId: null }),
     }
     const [total, rows] = await Promise.all([
@@ -108,7 +116,12 @@ export class SystemService {
   /** ADR을 만들 수 있는 사용자가 자기 권한 범위의 부문으로 등록한다. 관리자는 어느 부문이든 */
   async create(
     actor: Subject,
-    input: { name: string; aliases?: string[] | undefined; divisionCode: DivisionCode },
+    input: {
+      name: string
+      aliases?: string[] | undefined
+      divisionCode: DivisionCode
+      clientId?: string | null | undefined
+    },
   ): Promise<SystemView> {
     requireAdmin(actor, 'system.create')
     const allowed =
@@ -127,6 +140,9 @@ export class SystemService {
     const aliases = checkSystemAliases(input.aliases ?? [], normalized)
     return this.db.transaction(async () => {
       const division = await this.division(input.divisionCode)
+      const client = input.clientId
+        ? await this.clients.requireUsable(input.clientId, input.divisionCode, 'clientId')
+        : null
       await this.requireUnique([normalized, ...aliases.normalized])
       const row = await this.db.client.system.create({
         data: {
@@ -135,6 +151,7 @@ export class SystemService {
           aliases: aliases.aliases,
           normalizedAliases: aliases.normalized,
           divisionId: division,
+          clientId: client?.id ?? null,
           createdBy: actor.userId,
         },
         select,
@@ -143,7 +160,12 @@ export class SystemService {
         action: 'system.created',
         targetType: 'system',
         targetId: row.id,
-        after: { name, aliases: aliases.aliases, divisionCode: input.divisionCode },
+        after: {
+          name,
+          aliases: aliases.aliases,
+          divisionCode: input.divisionCode,
+          client: client?.name ?? null,
+        },
       })
       return view(row)
     })
@@ -152,7 +174,13 @@ export class SystemService {
   async update(
     actor: Subject,
     id: string,
-    input: { name?: string; aliases?: string[]; divisionCode?: DivisionCode; active?: boolean },
+    input: {
+      name?: string
+      aliases?: string[]
+      divisionCode?: DivisionCode
+      clientId?: string | null
+      active?: boolean
+    },
   ): Promise<SystemView> {
     requireAdmin(actor, 'system.manage')
     return this.db.transaction(async () => {
@@ -166,6 +194,11 @@ export class SystemService {
       const normalized = named?.normalized ?? current.normalizedName
       const aliases = checkSystemAliases(input.aliases ?? current.aliases, normalized)
       const divisionId = input.divisionCode ? await this.division(input.divisionCode) : undefined
+      const division = (input.divisionCode ?? current.division.code) as DivisionCode
+      const clientId = input.clientId !== undefined ? input.clientId : (current.client?.id ?? null)
+      // 부문을 옮기면 고객사도 그 부문 것이어야 한다. 그대로 둔 고객사는 사용 중지돼 있어도 받는다
+      if (clientId)
+        await this.clients.requireUsable(clientId, division, 'clientId', clientId === current.client?.id)
       await this.requireUnique([normalized, ...aliases.normalized], id)
       const row = await this.db.client.system.update({
         where: { id },
@@ -174,6 +207,7 @@ export class SystemService {
           aliases: aliases.aliases,
           normalizedAliases: aliases.normalized,
           ...(divisionId ? { divisionId } : {}),
+          clientId,
           ...(input.active !== undefined ? { active: input.active } : {}),
         },
         select,
@@ -186,9 +220,16 @@ export class SystemService {
           name: current.name,
           aliases: current.aliases,
           division: current.division.code,
+          client: current.client?.name ?? null,
           active: current.active,
         },
-        after: { name: row.name, aliases: row.aliases, division: row.division.code, active: row.active },
+        after: {
+          name: row.name,
+          aliases: row.aliases,
+          division: row.division.code,
+          client: row.client?.name ?? null,
+          active: row.active,
+        },
       })
       return view(row)
     })

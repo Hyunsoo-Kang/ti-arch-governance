@@ -58,6 +58,9 @@ function ProfilePanel({ project, period }: { project: Project; period: Schemas['
         <SideRow label={t('detail.key')}>
           <span className="font-mono font-bold">{projectRefOf(project)}</span>
         </SideRow>
+        <SideRow label={t('detail.client')}>
+          <span className="font-bold">{project.client?.name ?? t('detail.clientNone')}</span>
+        </SideRow>
         <SideRow label={t('detail.phase')}>
           <span className="font-bold">{t(`phase.${project.phase}`)}</span>
         </SideRow>
