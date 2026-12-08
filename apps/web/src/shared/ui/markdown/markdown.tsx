@@ -42,7 +42,8 @@ export function Markdown({ source, className }: { source: string; className?: st
   return (
     <div className={cn('markdown', className)}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        // 한국어는 범위를 물결표 하나로 쓴다(5.6~6.x). 취소선은 GFM 원래 문법인 ~~두 개~~만 받는다
+        remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
         rehypePlugins={[rehypeSanitize]}
         components={components}
         urlTransform={(url) => url}
