@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator'
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
 import { DIVISION_CODES } from '../../../../shared/authz/index.js'
 import { STAGES, type Stage } from '../../domain/advice.js'
 import { TierCountsDto } from './advice-view.dto.js'
@@ -24,6 +24,14 @@ export class KnowledgeGapsQueryDto {
   @IsOptional()
   @IsIn(STAGES)
   stage?: Stage
+  @ApiPropertyOptional({
+    maxLength: 60,
+    description: '관심사 이름·정해야 할 것 검색(띄어쓰기·대소문자 무시)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  q?: string
   @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number
   @ApiPropertyOptional({ default: 10 })
   @IsOptional()
@@ -51,6 +59,7 @@ export class GapLinkDto {
 }
 
 export class ConcernGapDto {
+  @ApiProperty({ description: '검색 전 전체 순위(1부터)' }) rank: number
   @ApiProperty({ description: '관심사(같은 표기끼리 묶고 가장 많이 쓴 이름)' }) name: string
   @ApiProperty({ description: '이 관심사가 나온 권고 수' }) requests: number
   @ApiProperty({ description: '그중 사내 기록(ADR·리뷰·평가) 근거가 없던 권고 수' }) gapRequests: number
@@ -74,7 +83,8 @@ export class KnowledgeGapsDto {
   @ApiProperty({ description: '모은 권고 수' }) requests: number
   @ApiProperty({ description: '관심사 수' }) concerns: number
   @ApiProperty({ description: '사내 기록 근거가 한 번도 없던 관심사 수' }) uncovered: number
-  @ApiProperty({ description: '관심사 전체 수(쪽 나누기 전)' }) total: number
+  @ApiProperty({ type: String, nullable: true, description: '적용한 검색어' }) q: string | null
+  @ApiProperty({ description: '검색에 맞는 관심사 수(쪽 나누기 전)' }) total: number
   @ApiProperty({ description: '전체 관심사 중 가장 많이 나온 권고 수(막대 눈금)' }) maxRequests: number
   @ApiProperty() page: number
   @ApiProperty() limit: number

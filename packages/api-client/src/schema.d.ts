@@ -5088,6 +5088,8 @@ export interface components {
             finishedAt: string;
         };
         ConcernGapDto: {
+            /** @description 검색 전 전체 순위(1부터) */
+            rank: number;
             /** @description 관심사(같은 표기끼리 묶고 가장 많이 쓴 이름) */
             name: string;
             /** @description 이 관심사가 나온 권고 수 */
@@ -5119,7 +5121,9 @@ export interface components {
             concerns: number;
             /** @description 사내 기록 근거가 한 번도 없던 관심사 수 */
             uncovered: number;
-            /** @description 관심사 전체 수(쪽 나누기 전) */
+            /** @description 적용한 검색어 */
+            q: string | null;
+            /** @description 검색에 맞는 관심사 수(쪽 나누기 전) */
             total: number;
             /** @description 전체 관심사 중 가장 많이 나온 권고 수(막대 눈금) */
             maxRequests: number;
@@ -12503,6 +12507,8 @@ export interface operations {
                 days?: 30 | 90 | 180 | 365;
                 division?: components["schemas"]["DivisionCode"];
                 stage?: components["schemas"]["AdviceStage"];
+                /** @description 관심사 이름·정해야 할 것 검색(띄어쓰기·대소문자 무시) */
+                q?: string;
                 page?: number;
                 limit?: number;
             };

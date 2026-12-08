@@ -143,3 +143,13 @@ function openStatements(
 function mostUsed(names: Map<string, number>): string | undefined {
   return [...names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
 }
+
+/**
+ * 검색: 관심사 이름(표기 차이 무시)이나 정해야 할 것 문장에 검색어가 들어 있으면.
+ * 빈 검색어는 모두
+ */
+export function matchesGap(gap: Pick<ConcernGap, 'name' | 'openItems'>, q: string): boolean {
+  const key = concernKey(q)
+  if (!key) return true
+  return concernKey(gap.name).includes(key) || gap.openItems.some((item) => concernKey(item).includes(key))
+}

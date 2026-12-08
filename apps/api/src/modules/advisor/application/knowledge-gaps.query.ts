@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { authorizeAdmin, hasRole, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import type { Stage } from '../domain/advice.js'
-import { aggregateGaps, type ConcernGap } from '../domain/knowledge-gaps.js'
+import { aggregateGaps, type ConcernGap, matchesGap } from '../domain/knowledge-gaps.js'
 import { displayId } from '../domain/request.js'
 import { GapStore } from '../infrastructure/gap.store.js'
 
@@ -14,6 +14,7 @@ export interface GapQuery {
   days: number
   division?: string
   stage?: Stage
+  q?: string
   page: number
   limit: number
 }
@@ -39,6 +40,8 @@ export class KnowledgeGapsQuery {
       ...(query.stage ? { stage: query.stage } : {}),
     })
     const gaps = aggregateGaps(sources)
+    // 순위는 검색 전 전체에서 — 검색해도 "전체 몇 위"가 그대로 보이게
+    const found = gaps.map((g, i) => ({ g, rank: i + 1 })).filter(({ g }) => matchesGap(g, query.q ?? ''))
     const auditor = authorizeAdmin(actor, 'audit.read')
     return {
       days: query.days,
@@ -49,14 +52,15 @@ export class KnowledgeGapsQuery {
       concerns: gaps.length,
       /** 사내 기록 근거가 한 번도 없던 관심사 수 */
       uncovered: gaps.filter((g) => g.tiers.internal === 0).length,
-      total: gaps.length,
+      q: query.q?.trim() || null,
+      total: found.length,
       // 쪽이 바뀌어도 막대 눈금이 같게 — 전체에서 가장 많이 나온 관심사 기준
       maxRequests: Math.max(0, ...gaps.map((g) => g.requests)),
       page: query.page,
       limit: query.limit,
-      items: gaps
+      items: found
         .slice((query.page - 1) * query.limit, query.page * query.limit)
-        .map((g) => view(g, actor.userId, auditor)),
+        .map(({ g, rank }) => ({ rank, ...view(g, actor.userId, auditor) })),
     }
   }
 

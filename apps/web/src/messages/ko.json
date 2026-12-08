@@ -4840,7 +4840,9 @@
       "emptyHint": "기간을 늘리거나 부문·단계를 바꿔 보세요.",
       "total": "관심사 {total}개",
       "range": "{from}–{to}",
-      "barHint": "막대 길이 = 나온 권고 수 · 색 = 받은 근거"
+      "barHint": "막대 길이 = 나온 권고 수 · 색 = 받은 근거",
+      "search": "관심사·정해야 할 것 검색",
+      "searchEmpty": "'{q}'에 맞는 관심사가 없습니다"
     }
   },
   "projects": {

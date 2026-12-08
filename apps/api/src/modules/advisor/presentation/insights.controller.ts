@@ -45,6 +45,7 @@ export class AdvisorInsightsController {
       limit: query.limit ?? 10,
       ...(query.division ? { division: query.division } : {}),
       ...(query.stage ? { stage: query.stage } : {}),
+      ...(query.q ? { q: query.q } : {}),
     })
   }
 }

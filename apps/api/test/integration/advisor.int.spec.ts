@@ -1075,7 +1075,9 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
     type Gaps = {
       scope: string[] | null
       requests: number
+      concerns: number
       items: {
+        rank: number
         name: string
         requests: number
         gapRequests: number
@@ -1117,6 +1119,21 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
       expect(paged.items.length).toBeLessThanOrEqual(2)
       expect(paged).toMatchObject({ page: 2 })
       expect(paged.total).toBeGreaterThanOrEqual(paged.items.length)
+      // 검색: 이름(표기 무시)으로 거르고, 순위는 전체 순위 그대로
+      const all = (await call('get', '/advisor/knowledge-gaps?limit=50', auditor).expect(200)).body as Gaps
+      const target = all.items.find((g) => g.name === '인증')
+      const found = (
+        await call('get', `/advisor/knowledge-gaps?q=${encodeURIComponent(' 인 증 ')}`, auditor).expect(200)
+      ).body as Gaps & { total: number; q: string }
+      expect(found.items.map((g) => g.name)).toContain('인증')
+      expect(found.items.find((g) => g.name === '인증')?.rank).toBe(target?.rank)
+      expect(found.total).toBeLessThanOrEqual(all.items.length)
+      const none = (await call('get', '/advisor/knowledge-gaps?q=zzqqxx', auditor).expect(200))
+        .body as Gaps & {
+        total: number
+      }
+      expect(none).toMatchObject({ total: 0, items: [] })
+      expect(none.concerns).toBe(all.concerns)
       await gaps(delivery, '', 403)
       await gaps(sales, '', 403)
       expect(

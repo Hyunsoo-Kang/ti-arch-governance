@@ -6529,6 +6529,16 @@
             }
           },
           {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "관심사 이름·정해야 할 것 검색(띄어쓰기·대소문자 무시)",
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",
@@ -25252,6 +25262,10 @@
       "ConcernGapDto": {
         "type": "object",
         "properties": {
+          "rank": {
+            "type": "number",
+            "description": "검색 전 전체 순위(1부터)"
+          },
           "name": {
             "type": "string",
             "description": "관심사(같은 표기끼리 묶고 가장 많이 쓴 이름)"
@@ -25305,6 +25319,7 @@
           }
         },
         "required": [
+          "rank",
           "name",
           "requests",
           "gapRequests",
@@ -25361,9 +25376,16 @@
             "type": "number",
             "description": "사내 기록 근거가 한 번도 없던 관심사 수"
           },
+          "q": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "적용한 검색어"
+          },
           "total": {
             "type": "number",
-            "description": "관심사 전체 수(쪽 나누기 전)"
+            "description": "검색에 맞는 관심사 수(쪽 나누기 전)"
           },
           "maxRequests": {
             "type": "number",
@@ -25391,6 +25413,7 @@
           "requests",
           "concerns",
           "uncovered",
+          "q",
           "total",
           "maxRequests",
           "page",

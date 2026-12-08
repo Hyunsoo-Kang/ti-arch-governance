@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ConcernSummary, StoredClaim, Tier } from './advice.js'
-import { aggregateGaps, concernKey, type GapSource } from './knowledge-gaps.js'
+import { aggregateGaps, concernKey, type GapSource, matchesGap } from './knowledge-gaps.js'
 
 const concern = (name: string, tier: Tier, keys: string[] = [], gap = false): ConcernSummary => ({
   name,
@@ -72,5 +72,17 @@ describe('aggregateGaps (048 사내 지식 공백 지도)', () => {
 
   it('관심사가 없는 권고는 건너뛴다', () => {
     expect(aggregateGaps([source([])])).toEqual([])
+  })
+})
+
+describe('matchesGap (048 검색)', () => {
+  const gap = { name: '데이터 이관', openItems: ['이관 중 SSO 인증 방식'] }
+  it('띄어쓰기·대소문자를 무시하고 이름이나 정해야 할 것에서 찾는다', () => {
+    expect(matchesGap(gap, '데이터이관')).toBe(true)
+    expect(matchesGap(gap, 'sso')).toBe(true)
+    expect(matchesGap(gap, '배치')).toBe(false)
+  })
+  it('빈 검색어는 모두', () => {
+    expect(matchesGap(gap, '  ')).toBe(true)
   })
 })

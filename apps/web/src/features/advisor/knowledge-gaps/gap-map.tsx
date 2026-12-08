@@ -1,17 +1,18 @@
 'use client'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ChevronDown, FilePlus2, Landmark, Radar } from 'lucide-react'
+import { ChevronDown, FilePlus2, Landmark, Radar, Search } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { type CSSProperties, useState } from 'react'
+import { type CSSProperties, useEffect, useState } from 'react'
 import type { Schemas } from '@tig/api-client'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDate } from '@/shared/lib/datetime'
 import { routes } from '@/shared/lib/routes'
-import { EmptyState } from '@/shared/ui/empty-state'
+import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { ListFooter } from '@/shared/ui/list-footer'
+import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { QueryError } from '@/shared/ui/query-error'
 import { LoadingStatus } from '@/shared/ui/skeleton'
 import { GENERAL_HATCH, TIER_META, TierDot } from '../ground-tier'
@@ -27,6 +28,9 @@ const WINDOWS: readonly Window[] = ['30', '90', '180', '365']
 const ALL = 'all'
 /** 줄마다 늦게 차오르는 간격 */
 const STAGGER_MS = 45
+/** 검색어 입력이 멈추고 이만큼 지나면 찾는다 */
+const SEARCH_DEBOUNCE_MS = 300
+const SEARCH_MAX = 60
 /** 한 쪽에 보이는 관심사 수 */
 const PAGE_SIZE = 10
 const SKELETON_WIDTHS = ['w-[70%]', 'w-[52%]', 'w-[40%]', 'w-[31%]', 'w-[22%]']
@@ -50,6 +54,17 @@ export function GapMap({
   const [stage, setStage] = useState<StageFilter>(ALL)
   const [division, setDivision] = useState<string>(ALL)
   const [page, setPage] = useState(1)
+  const [draft, setDraft] = useState('')
+  const [q, setQ] = useState('')
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const next = draft.trim()
+      if (next === q) return
+      setQ(next)
+      setPage(1)
+    }, SEARCH_DEBOUNCE_MS)
+    return () => window.clearTimeout(timer)
+  }, [draft, q])
   // 거르는 조건이 바뀌면 첫 쪽부터
   const filter =
     <T,>(set: (v: T) => void) =>
@@ -62,6 +77,7 @@ export function GapMap({
     page,
     limit: PAGE_SIZE,
     ...(stage !== ALL ? { stage } : {}),
+    ...(q ? { q } : {}),
     ...(division !== ALL ? { division: division as GapsQuery['division'] } : {}),
   }
   const gaps = useQuery({ ...advisorQueries.gaps(query), placeholderData: keepPreviousData })
@@ -74,6 +90,19 @@ export function GapMap({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
+        <div className="w-full sm:w-72">
+          <SpringyInput
+            label={t('search')}
+            type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            size="sm"
+            maxLength={SEARCH_MAX}
+            value={draft}
+            trailing={<Search aria-hidden strokeWidth={1.75} className="size-4 text-muted" />}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </div>
         <FilterSelect
           label={t('window')}
           value={days}
@@ -125,14 +154,22 @@ export function GapMap({
           <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border bg-background">
             <Legend label={(tier) => tTier(`name.${tier}`)} />
             {data.items.length === 0 ? (
-              <EmptyState title={t('emptyTitle')} hint={t('emptyHint')} />
+              data.q ? (
+                <EmptyState
+                  variant="filtered"
+                  title={t('searchEmpty', { q: data.q })}
+                  action={<ClearFiltersButton onClick={() => setDraft('')} />}
+                />
+              ) : (
+                <EmptyState title={t('emptyTitle')} hint={t('emptyHint')} />
+              )
             ) : (
               <ol className={cn('divide-y transition-opacity', gaps.isFetching && 'opacity-60')}>
                 {data.items.map((gap, i) => (
                   <GapRow
-                    key={`${days}-${stage}-${division}-${page}-${gap.name}`}
+                    key={`${days}-${stage}-${division}-${q}-${page}-${gap.name}`}
                     gap={gap}
-                    rank={(data.page - 1) * data.limit + i + 1}
+                    rank={gap.rank}
                     delayIndex={i + 1}
                     max={max}
                     nameOf={nameOf}
