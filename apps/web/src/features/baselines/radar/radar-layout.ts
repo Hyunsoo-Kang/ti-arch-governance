@@ -7,7 +7,6 @@ export const RADAR_RADIUS = 320
 const CORE = 24
 /** 점이 없어도 고리·부채꼴이 갖는 최소 몫(이름과 빈 칸이 보이게) */
 const MIN_RING = 34
-const MIN_SECTOR_SHARE = 0.5
 
 export interface BlipInput {
   id: string
@@ -55,17 +54,10 @@ export function ringsOf(blips: readonly BlipInput[]): Rings {
   return rings
 }
 
-/** 대분류마다 부채꼴 — 점이 많은 대분류가 더 넓다(받은 순서대로) */
-export function sectorsOf(keys: readonly string[], blips: readonly BlipInput[] = []): Sector[] {
-  const weights = keys.map((k) => MIN_SECTOR_SHARE + blips.filter((b) => b.sector === k).length)
-  const sum = weights.reduce((a, b) => a + b, 0) || 1
-  let at = 0
-  return keys.map((key, i) => {
-    const span = (2 * Math.PI * (weights[i] ?? 0)) / sum
-    const sector = { key, start: at, end: at + span }
-    at += span
-    return sector
-  })
+/** 대분류마다 같은 각도의 부채꼴(받은 순서대로) — 경계가 고르게 놓여야 읽기 쉽다 */
+export function sectorsOf(keys: readonly string[]): Sector[] {
+  const step = (2 * Math.PI) / Math.max(1, keys.length)
+  return keys.map((key, i) => ({ key, start: step * i, end: step * (i + 1) }))
 }
 
 /** 12시 방향 0, 시계 방향 각도 → 좌표 */
@@ -82,7 +74,7 @@ const ROW_GAP = 30
  */
 export function layoutRadar(input: readonly BlipInput[], sectorKeys: readonly string[]): RadarLayout {
   const rings = ringsOf(input)
-  const sectors = sectorsOf(sectorKeys, input)
+  const sectors = sectorsOf(sectorKeys)
   const cells = new Map<string, BlipInput[]>()
   for (const b of input) {
     const key = `${b.sector}|${b.level}`

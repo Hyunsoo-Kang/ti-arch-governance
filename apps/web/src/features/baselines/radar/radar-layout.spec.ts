@@ -18,11 +18,10 @@ describe('radar layout (049)', () => {
     expect(width('assess')).toBeGreaterThan(0)
   })
 
-  it('점이 많은 대분류 부채꼴이 더 넓고, 부채꼴이 한 바퀴를 채운다', () => {
-    const sectors = sectorsOf(['A', 'B'], [blip('1', 'A', 'standard'), blip('2', 'A', 'standard')])
-    const span = (i: number) => (sectors[i]?.end ?? 0) - (sectors[i]?.start ?? 0)
-    expect(span(0)).toBeGreaterThan(span(1))
-    expect(sectors[1]?.end).toBeCloseTo(2 * Math.PI)
+  it('부채꼴은 같은 각도로 한 바퀴를 채운다', () => {
+    const sectors = sectorsOf(['A', 'B', 'C'])
+    for (const s of sectors) expect(s.end - s.start).toBeCloseTo((2 * Math.PI) / 3)
+    expect(sectors[2]?.end).toBeCloseTo(2 * Math.PI)
   })
 
   it('점은 자기 부채꼴과 고리 안에 놓이고, 같은 입력이면 같은 자리', () => {

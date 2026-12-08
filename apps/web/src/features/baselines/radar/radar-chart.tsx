@@ -20,14 +20,6 @@ export interface RadarItem {
   conflict: boolean
 }
 
-const STROKE: Record<BaselineLevel, string> = {
-  standard: 'stroke-st-accepted',
-  allowed: 'stroke-st-review',
-  assess: 'stroke-st-waiver',
-  sunset: 'stroke-st-needs',
-  prohibited: 'stroke-st-rejected',
-}
-
 const FILL: Record<BaselineLevel, string> = {
   standard: 'fill-st-accepted',
   allowed: 'fill-st-review',
@@ -92,10 +84,10 @@ export function RadarChart({
   }
 
   return (
-    <figure className="relative mx-auto w-full max-w-[1180px]">
+    <figure className="relative mx-auto w-full max-w-[980px]">
       <svg
         viewBox={`${-half - SIDE} ${-half} ${RADAR_SIZE + 2 * SIDE} ${RADAR_SIZE}`}
-        className="h-auto w-full select-none"
+        className="mx-auto h-auto max-h-[calc(100dvh-14rem)] w-full select-none"
         role="group"
         aria-label={t('label')}
       >
@@ -111,19 +103,15 @@ export function RadarChart({
         </defs>
 
         <circle r={RADAR_RADIUS} fill={`url(#${gradient}-bg)`} />
-        {/* 고리: 바깥부터 그려 안쪽이 위에 */}
-        {/* 고리마다 그 수준 색을 옅게 — 점이 어느 고리에 있는지 색으로도 읽힌다 */}
-        {[...LEVELS].reverse().map((level) => (
-          <g key={level}>
-            <circle r={rings[level].outer} className="fill-background" />
-            <circle
-              r={rings[level].outer}
-              className={cn(FILL[level], STROKE[level])}
-              fillOpacity={0.07}
-              strokeOpacity={0.45}
-              strokeWidth={1.5}
-            />
-          </g>
+        {/* 고리: 바깥부터 그려 안쪽이 위에. 색은 점에만 — 고리는 무채색 띠를 번갈아 */}
+        {[...LEVELS].reverse().map((level, i) => (
+          <circle
+            key={level}
+            r={rings[level].outer}
+            className={cn('stroke-border', i % 2 === 0 ? 'fill-surface' : 'fill-background')}
+            fillOpacity={0.55}
+            strokeWidth={1}
+          />
         ))}
         {/* 훑는 빛 — 레이더 느낌. 움직임 줄이기면 멈춘다 */}
         <g className="m-radar-sweep" aria-hidden>
@@ -152,7 +140,7 @@ export function RadarChart({
           : null}
         {sectors.map((s) => {
           const mid = (s.start + s.end) / 2
-          const at = polar(mid, RADAR_RADIUS + 22)
+          const at = polar(mid, RADAR_RADIUS + 34)
           return (
             <text
               key={`label-${s.key}`}
@@ -160,7 +148,7 @@ export function RadarChart({
               y={at.y}
               textAnchor={Math.abs(at.x) < 20 ? 'middle' : at.x > 0 ? 'start' : 'end'}
               dominantBaseline="middle"
-              className="fill-foreground text-[15px] font-black"
+              className="fill-muted text-[14px] font-black"
             >
               {s.key}
             </text>
@@ -261,7 +249,9 @@ export function RadarChart({
             const item = byId.get(b.id)
             if (!item || focus === b.id) return null
             const used = usageAt(usage.get(item.technologyId), item.level)
-            const r = blipRadius(used?.systems ?? 0)
+            // 서버에 없는 기술(속 빈 점)은 이름을 늘 띄우지 않는다 — 가리키면 이름표가 뜬다
+            if (!used) return null
+            const r = blipRadius(used.systems)
             const right = b.x >= 0
             return (
               <text
@@ -271,8 +261,7 @@ export function RadarChart({
                 textAnchor={right ? 'start' : 'end'}
                 dominantBaseline="middle"
                 className={cn(
-                  'stroke-background text-[12px] transition-opacity duration-300',
-                  used ? 'fill-foreground font-bold' : 'fill-muted font-medium',
+                  'fill-foreground stroke-background text-[12px] font-bold transition-opacity duration-300',
                   dim(item) && 'opacity-15',
                 )}
                 strokeWidth={4}
