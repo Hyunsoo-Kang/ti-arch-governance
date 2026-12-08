@@ -13,12 +13,12 @@ function sources(dir: string): string[] {
   })
 }
 
-/** API가 감사 기록에 남기는 동작(`action: 'x.y'`, 삼항식 포함) */
+/** API가 감사 기록에 남기는 동작(`action: 'x.y'` 또는 `record('x.y', …)`, 삼항식 포함) */
 function recordedActions(): string[] {
   const found = new Set<string>()
   for (const file of sources(API_SRC)) {
     const text = readFileSync(file, 'utf8')
-    for (const [, expr = ''] of text.matchAll(/action:\s*([^,\n]+)/g))
+    for (const [, expr = ''] of text.matchAll(/(?:action:|\brecord\()\s*([^,\n]+)/g))
       for (const [, action = ''] of expr.matchAll(/'([a-z_]+\.[a-z_]+)'/g)) found.add(action)
   }
   return [...found].sort()
