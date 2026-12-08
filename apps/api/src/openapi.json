@@ -17453,6 +17453,354 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/documents": {
+      "get": {
+        "operationId": "ProjectDocuments_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "문서마다 최신 판과 지난 판. 프로젝트를 볼 수 있는 사람",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDocumentListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      },
+      "post": {
+        "operationId": "ProjectDocuments_issue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueProjectDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "업로드 준비 — 서명 업로드 URL. seriesId를 주면 그 문서의 새 판. 관리자·부문 아키텍트·리드 아키텍트·PM",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedProjectDocumentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/documents/{documentId}/confirm": {
+      "post": {
+        "operationId": "ProjectDocuments_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "올린 뒤 확인: 형식·크기·해시. 실패하면 자리를 지운다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDocumentRevisionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/documents/{documentId}/download": {
+      "get": {
+        "operationId": "ProjectDocuments_download",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "원본 서명 URL(5분)로 이동 — 감사 기록에 남는다"
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/documents/{documentId}": {
+      "delete": {
+        "operationId": "ProjectDocuments_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "그 판 보관 — 목록에서 빠지고 파일·기록은 남는다"
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "Health_health",
@@ -36475,6 +36823,230 @@
             "maxLength": 80
           }
         }
+      },
+      "ProjectDocumentKind": {
+        "type": "string",
+        "enum": [
+          "rfp",
+          "proposal",
+          "contract",
+          "minutes",
+          "deliverable",
+          "other"
+        ]
+      },
+      "ProjectDocumentMediaType": {
+        "type": "string",
+        "enum": [
+          "pdf",
+          "docx",
+          "pptx",
+          "xlsx",
+          "hwp",
+          "hwpx"
+        ]
+      },
+      "ProjectDocumentUploaderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ProjectDocumentRevisionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 1
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "mediaType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectDocumentMediaType"
+              }
+            ]
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "uploadedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectDocumentUploaderDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "fileName",
+          "mediaType",
+          "sizeBytes",
+          "note",
+          "uploadedBy",
+          "uploadedAt"
+        ]
+      },
+      "ProjectDocumentSeriesDto": {
+        "type": "object",
+        "properties": {
+          "seriesId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectDocumentKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/ProjectDocumentRevisionDto"
+          },
+          "previous": {
+            "description": "지난 판(새것부터)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectDocumentRevisionDto"
+            }
+          }
+        },
+        "required": [
+          "seriesId",
+          "kind",
+          "title",
+          "latest",
+          "previous"
+        ]
+      },
+      "ProjectDocumentListDto": {
+        "type": "object",
+        "properties": {
+          "canManage": {
+            "type": "boolean",
+            "description": "올리기·새 판·보관을 할 수 있는가"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectDocumentSeriesDto"
+            }
+          }
+        },
+        "required": [
+          "canManage",
+          "series"
+        ]
+      },
+      "IssueProjectDocumentDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "새 판이면 무시(그 문서 것)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectDocumentKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "새 판이면 무시(그 문서 것)"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "fileName": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "mediaType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectDocumentMediaType"
+              }
+            ]
+          },
+          "sizeBytes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20971520
+          },
+          "seriesId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "주면 그 문서의 새 판"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "fileName",
+          "mediaType",
+          "sizeBytes"
+        ]
+      },
+      "IssuedProjectDocumentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "description": "브라우저가 PUT으로 직접 올린다"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "uploadUrl",
+          "expiresAt"
+        ]
       },
       "HealthDto": {
         "type": "object",

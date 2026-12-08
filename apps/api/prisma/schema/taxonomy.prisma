@@ -202,6 +202,7 @@ model Project {
   artifacts     Artifact[]
   aiRequests    AiRequest[]
   gatePlans     ProjectGatePlan[]
+  documents     ProjectDocument[]
 
   @@unique([divisionId, code], map: "project_division_code_key")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "project_name_trgm")
@@ -233,4 +234,59 @@ model ProjectGatePlan {
   @@id([projectId, gateId])
   @@index([gateId], map: "project_gate_plan_gate_idx")
   @@map("project_gate_plan")
+}
+
+/// 052 프로젝트 문서 종류
+enum ProjectDocumentKind {
+  rfp
+  proposal
+  contract
+  minutes
+  deliverable
+  other
+}
+
+/// 052 프로젝트 문서 형식(매직 바이트로 확인)
+enum ProjectDocumentMediaType {
+  pdf
+  docx
+  pptx
+  xlsx
+  hwp
+  hwpx
+}
+
+enum ProjectDocumentStatus {
+  uploaded
+  ready
+  rejected
+}
+
+/// 052 프로젝트 문서. 한 문서의 판들은 series_id로 묶는다(첫 판의 id). 지우지 않고 보관한다
+model ProjectDocument {
+  id          String                   @id @default(uuid(7)) @db.Uuid
+  projectId   String                   @map("project_id") @db.Uuid
+  seriesId    String                   @map("series_id") @db.Uuid
+  revision    Int
+  kind        ProjectDocumentKind
+  title       String                   @db.VarChar(120)
+  note        String?                  @db.VarChar(500)
+  fileName    String                   @map("file_name") @db.VarChar(200)
+  mediaType   ProjectDocumentMediaType @map("media_type")
+  sizeBytes   Int                      @map("size_bytes")
+  sha256      String?                  @db.Char(64)
+  storageKey  String                   @unique(map: "project_document_storage_key_key") @map("storage_key")
+  status      ProjectDocumentStatus    @default(uploaded)
+  uploadedBy  String                   @map("uploaded_by") @db.Uuid
+  createdAt   DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  confirmedAt DateTime?                @map("confirmed_at") @db.Timestamptz
+  archivedAt  DateTime?                @map("archived_at") @db.Timestamptz
+  archivedBy  String?                  @map("archived_by") @db.Uuid
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@unique([seriesId, revision], map: "project_document_series_revision_key")
+  @@index([projectId, status], map: "project_document_project_idx")
+  @@index([uploadedBy, status, createdAt], map: "project_document_uploader_idx")
+  @@map("project_document")
 }
