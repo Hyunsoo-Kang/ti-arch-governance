@@ -45,6 +45,7 @@ import {
   PrinciplePageDto,
   type PrincipleScopeDto,
   PrincipleVersionDto,
+  CopyPrincipleDto,
 } from './dto/principle.dto.js'
 import { pageOf } from '../../../shared/http/pagination.js'
 
@@ -116,6 +117,21 @@ export class PrinciplesController {
     const view = await this.queries.detail(subject, code)
     res.setHeader('ETag', view.etag)
     return view
+  }
+
+  @Post(':code/copies')
+  @ApiParam(PRINCIPLE_CODE_PARAM)
+  @ApiCreatedResponse({
+    type: CreatedPrincipleDto,
+    description: '승인본 내용으로 새 초안(053). 출처가 남는다',
+  })
+  @ApiProblems(400, 401, 403, 404, 409)
+  async copy(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @ValidBody(CopyPrincipleDto) body: CopyPrincipleDto,
+  ): Promise<CreatedPrincipleDto> {
+    return this.writer.copy(subject, code, (await this.scopes.resolve(toScope(body.scope))))
   }
 
   @Post()

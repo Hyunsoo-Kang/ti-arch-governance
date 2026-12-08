@@ -1586,6 +1586,118 @@
         ]
       }
     },
+    "/api/v1/artifacts/{code}/source": {
+      "get": {
+        "operationId": "Artifacts_source",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^(PRN|BSL|ADR|REV|CMP)(-(AA|TA|DA))?-[0-9]{4,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "복사본의 원본과 변경 여부(053)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactSourceResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
+    "/api/v1/artifacts/{code}/source-ack": {
+      "post": {
+        "operationId": "Artifacts_sourceAck",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^(PRN|BSL|ADR|REV|CMP)(-(AA|TA|DA))?-[0-9]{4,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "원본 변경 확인함(053) — 복사본 담당자·관리자",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactSourceResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
     "/api/v1/artifacts/{code}/links": {
       "get": {
         "operationId": "Artifacts_links",
@@ -4281,6 +4393,97 @@
             }
           },
           "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}/copies": {
+      "post": {
+        "operationId": "Baselines_copy",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyBaselineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "승인본 내용으로 새 초안(053). 출처가 남는다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedBaselineDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "RFC 9457 Problem Details",
             "content": {
               "application/json": {
@@ -11405,6 +11608,97 @@
         ]
       }
     },
+    "/api/v1/adrs/{code}/copies": {
+      "post": {
+        "operationId": "Adrs_copy",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyAdrDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "승인본 내용으로 새 초안(053). 출처가 남는다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAdrDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
     "/api/v1/adrs/exports": {
       "post": {
         "operationId": "Adrs_export",
@@ -16298,6 +16592,97 @@
         ]
       }
     },
+    "/api/v1/principles/{code}/copies": {
+      "post": {
+        "operationId": "Principles_copy",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^PRN-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyPrincipleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "승인본 내용으로 새 초안(053). 출처가 남는다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedPrincipleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "principles"
+        ]
+      }
+    },
     "/api/v1/principles/{code}/versions/{versionNo}": {
       "get": {
         "operationId": "Principles_version",
@@ -19535,6 +19920,83 @@
           "createdAt"
         ]
       },
+      "ArtifactSourceDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "PRN-TA-0003"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactType"
+              }
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "원본을 볼 수 없으면 null"
+          },
+          "copiedVersionNo": {
+            "type": "number",
+            "description": "복사한 원본 판"
+          },
+          "ackedVersionNo": {
+            "type": "number",
+            "description": "담당자가 확인한 원본 판"
+          },
+          "approvedVersionNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "deprecated": {
+            "type": "boolean"
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "확인한 판보다 새 판이 승인됨"
+          },
+          "canAck": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "type",
+          "title",
+          "copiedVersionNo",
+          "ackedVersionNo",
+          "approvedVersionNo",
+          "deprecated",
+          "changed",
+          "canAck"
+        ]
+      },
+      "ArtifactSourceResponseDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "description": "복사본이 아니면 null (053)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactSourceDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "source"
+        ]
+      },
       "LinkDto": {
         "type": "object",
         "properties": {
@@ -22627,6 +23089,29 @@
           "kind"
         ]
       },
+      "CopyBaselineDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/BaselineScopeDto"
+          }
+        },
+        "required": [
+          "scope"
+        ]
+      },
+      "CreatedBaselineDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "BSL-TA-0003"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
       "CreateBaselineDto": {
         "type": "object",
         "properties": {
@@ -22654,18 +23139,6 @@
           "area",
           "name",
           "scope"
-        ]
-      },
-      "CreatedBaselineDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "example": "BSL-TA-0003"
-          }
-        },
-        "required": [
-          "code"
         ]
       },
       "SpecInputDto": {
@@ -31203,6 +31676,33 @@
           "kind"
         ]
       },
+      "CopyAdrDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/AdrScopeDto"
+          }
+        },
+        "required": [
+          "scope"
+        ]
+      },
+      "CreatedAdrDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ADR-0046"
+          },
+          "proposal": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "proposal"
+        ]
+      },
       "CreateAdrDto": {
         "type": "object",
         "properties": {
@@ -31230,22 +31730,6 @@
           "title",
           "area",
           "scope"
-        ]
-      },
-      "CreatedAdrDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "example": "ADR-0046"
-          },
-          "proposal": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "code",
-          "proposal"
         ]
       },
       "AdrExportDto": {
@@ -35443,6 +35927,29 @@
           "kind"
         ]
       },
+      "CopyPrincipleDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/PrincipleScopeDto"
+          }
+        },
+        "required": [
+          "scope"
+        ]
+      },
+      "CreatedPrincipleDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "PRN-TA-0003"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
       "CreatePrincipleDto": {
         "type": "object",
         "properties": {
@@ -35545,18 +36052,6 @@
           "area",
           "name",
           "scope"
-        ]
-      },
-      "CreatedPrincipleDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "example": "PRN-TA-0003"
-          }
-        },
-        "required": [
-          "code"
         ]
       },
       "EditPrincipleDraftDto": {

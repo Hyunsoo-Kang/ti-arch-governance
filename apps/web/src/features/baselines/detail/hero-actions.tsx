@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Schemas } from '@tig/api-client'
 import { GitCompare, Pencil, Printer } from 'lucide-react'
 import Link from 'next/link'
@@ -13,17 +14,21 @@ export function BaselineHeroActions({
   versionCount,
   isCurrent,
   divisionNames,
+  extra,
 }: {
   code: string
   version: Schemas['BaselineVersionDto']
   versionCount: number
   isCurrent: boolean
   divisionNames: Record<string, string>
+  /** 맨 앞에 붙는 동작(053 이 내용으로 새 초안) */
+  extra?: ReactNode
 }) {
   const t = useTranslations('baselines.detail')
   const can = version.permissions
   return (
     <div className="flex flex-wrap gap-2">
+      {extra}
       {versionCount > 1 ? (
         <Button asChild variant="outline" className={heroButtonClass}>
           <Link href={routes.baselines.compare(code)}>

@@ -10,6 +10,8 @@ import { LegacyBody } from '@/features/principles/body/legacy-body'
 import { scopeLabelOf } from '@/shared/lib/divisions'
 import { isActionable } from '@/features/principles/principle-sections'
 import { DeprecateDialog, ReviseButton } from '@/shared/review/lifecycle-actions'
+import { CopyAsDraftButton, SourceNotice } from '@/shared/review/copy-as-draft'
+import { principleOptions } from '../principle-options'
 import { MetadataEditor } from '@/shared/review/metadata-editor'
 import { SupersededVersionNotice } from '@/shared/review/record-panels'
 import { newerApprovedVersionNo } from '@/shared/review/record-view'
@@ -33,11 +35,12 @@ export default async function PrinciplePage({
   params: Promise<{ code: string }>
   searchParams: Promise<Record<string, string | string[]>>
 }) {
-  const [{ code }, query, t, api] = await Promise.all([
+  const [{ code }, query, t, api, options] = await Promise.all([
     params,
     searchParams,
     getTranslations('principles'),
     serverApi(),
+    principleOptions(),
   ])
   const [{ data: detail }, { data: divisions }] = await Promise.all([
     api.GET('/api/v1/principles/{code}', { params: { path: { code } } }),
@@ -63,6 +66,9 @@ export default async function PrinciplePage({
   )
   const scopeLabel = scopeLabelOf(version.scope, divisionNames, t('editor.scope.common'))
   const latestApproved = newerApprovedVersionNo(version)
+  const copyScopes = options.writable.get(version.area)
+  const canCopy =
+    detail.lifecycle === 'active' && detail.versions.some((v) => v.status === 'approved') && copyScopes
 
   return (
     <main>
@@ -73,6 +79,15 @@ export default async function PrinciplePage({
         lead={`${version.area} · ${scopeLabel}`}
         action={
           <div className="flex flex-wrap gap-2">
+            {canCopy ? (
+              <CopyAsDraftButton
+                area="principles"
+                code={code}
+                writable={copyScopes}
+                divisions={options.divisions}
+                className={heroButtonClass}
+              />
+            ) : null}
             {detail.versions.length > 1 ? (
               <Button asChild variant="outline" className={heroButtonClass}>
                 <Link href={routes.principles.compare(code)}>
@@ -119,6 +134,7 @@ export default async function PrinciplePage({
               <StatusBadge status={version.status} />
               {version.needsReview ? <NeedsReviewBadge /> : null}
             </div>
+            <SourceNotice code={code} />
             {latestApproved !== null ? (
               <SupersededVersionNotice
                 message={t('detail.superseded')}

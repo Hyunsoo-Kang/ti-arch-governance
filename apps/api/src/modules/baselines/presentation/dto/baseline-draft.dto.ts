@@ -185,3 +185,11 @@ export class EditBaselineDraftDto {
 export class CreatedBaselineDto {
   @ApiProperty({ example: 'BSL-TA-0003' }) code: string
 }
+
+/** 053 "이 내용으로 새 초안": 범위만 새로 고른다 */
+export class CopyBaselineDto {
+  @ApiProperty({ type: BaselineScopeDto })
+  @ValidateNested()
+  @Type(() => BaselineScopeDto)
+  scope: BaselineScopeDto
+}

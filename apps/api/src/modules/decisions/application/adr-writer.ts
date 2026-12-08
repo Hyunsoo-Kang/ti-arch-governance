@@ -9,6 +9,7 @@ import {
   ArtifactKernel,
   ArtifactProjects,
   ArtifactReader,
+  ArtifactSources,
   formatCitation,
   syncDivisions,
 } from '../../artifacts/index.js'
@@ -84,6 +85,7 @@ export class AdrWriter {
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
     @Inject(ArtifactProjects) private readonly projects: ArtifactProjects,
+    @Inject(ArtifactSources) private readonly sources: ArtifactSources,
   ) {}
 
   async create(actor: Subject, input: CreateAdrInput): Promise<{ code: string; proposal: boolean }> {
@@ -115,6 +117,60 @@ export class AdrWriter {
           after: { area: input.area, scope, proposal: !architect },
         })
         if (!architect) await this.proposals.announce(code, artifact.snapshot.id, input.area, divisions)
+        return { code, proposal: !architect }
+      }),
+    )
+  }
+  /**
+   * 승인된 ADR 내용으로 새 초안을 만든다(053 "이 내용으로 새 초안"). 범위는 새로 고르고 출처를 남긴다.
+   * 대상 시스템·프로젝트·근거·대체 관계는 원래 맥락의 것이라 옮기지 않는다
+   */
+  async copy(
+    actor: Subject,
+    sourceCode: string,
+    scope: AdrScope,
+  ): Promise<{ code: string; proposal: boolean }> {
+    const { artifact } = await this.reader.visible(actor, sourceCode)
+    const approved = artifact.approved
+    if (artifact.snapshot.type !== 'ADR') throw new DomainError('not-found', 'ADR 없음')
+    if (!approved) throw new DomainError('conflict', '승인된 판이 있어야 복사할 수 있습니다')
+    const row = await this.adrs.adr(artifact.snapshot.id)
+    if (!row) throw new DomainError('not-found', 'ADR 없음')
+    const checked = checkScope(scope)
+    const divisions = scopeDivisions(checked)
+    const architect = checkCreator(actor, row.architectArea, divisions)
+    const body: AdrBody = { ...parseBody(approved.body), scope: checked, systemIds: [] }
+    return insideArea('ADR', () =>
+      this.db.transaction(async () => {
+        const { code } = await this.kernel.create(actor, {
+          type: 'ADR',
+          architectArea: null,
+          divisionCodes: divisions,
+          title: approved.title,
+          summary: summaryOf(body),
+          body,
+          bodySchema: ADR_SCHEMA,
+        })
+        const created = await this.reader.visible(actor, code)
+        await this.adrs.create(created.artifact.snapshot.id, row.architectArea)
+        await this.adrs.setNextOptionNo(created.artifact.snapshot.id, row.nextOptionNo)
+        await this.adrs.replaceRows(created.artifact.latest.id, body.technologyIds, [])
+        await this.kernel.setClients(actor, code, scopeClients(checked))
+        await this.reviews.addEditor(created.artifact.latest.id, actor.userId)
+        await this.sources.link(code, { code: sourceCode, versionNo: approved.versionNo })
+        await this.audit.record({
+          action: 'adr.created',
+          targetType: 'artifact',
+          targetId: code,
+          after: {
+            area: row.architectArea,
+            scope: checked,
+            proposal: !architect,
+            copiedFrom: `${sourceCode}@v${approved.versionNo}`,
+          },
+        })
+        if (!architect)
+          await this.proposals.announce(code, created.artifact.snapshot.id, row.architectArea, divisions)
         return { code, proposal: !architect }
       }),
     )

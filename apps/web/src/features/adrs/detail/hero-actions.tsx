@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Schemas } from '@tig/api-client'
 import { GitCompare, Network, Pencil, Printer } from 'lucide-react'
 import Link from 'next/link'
@@ -14,17 +15,21 @@ export function AdrHeroActions({
   versionCount,
   isCurrent,
   divisionNames,
+  extra,
 }: {
   code: string
   version: Schemas['AdrVersionDto']
   versionCount: number
   isCurrent: boolean
   divisionNames: Record<string, string>
+  /** 맨 앞에 붙는 동작(053 이 내용으로 새 초안) */
+  extra?: ReactNode
 }) {
   const t = useTranslations('adrs.detail')
   const can = version.permissions
   return (
     <div className="flex flex-wrap gap-2">
+      {extra}
       <Button asChild variant="outline" className={heroButtonClass}>
         <Link href={routes.adrs.graph(code)}>
           <Network aria-hidden strokeWidth={1.75} className="size-4" />

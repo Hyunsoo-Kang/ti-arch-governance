@@ -37,7 +37,7 @@ import { AdrWriter } from '../application/adr-writer.js'
 import { toDraftChange, toListFilter, toScope } from './adr.mapper.js'
 import { GroundCandidateDto, SupersedeCandidateDto } from './dto/adr-candidates.dto.js'
 import { AdrDetailDto, AdrPageDto, AdrSummaryDto } from './dto/adr-detail.dto.js'
-import { CreateAdrDto, CreatedAdrDto, EditAdrDraftDto } from './dto/adr-draft.dto.js'
+import { CopyAdrDto, CreateAdrDto, CreatedAdrDto, EditAdrDraftDto } from './dto/adr-draft.dto.js'
 import { AdrExportDto, AdrExportResultDto } from './dto/adr-export.dto.js'
 import {
   AdrCandidatesQueryDto,
@@ -79,6 +79,18 @@ export class AdrsController {
   @ApiProblems(400, 401)
   list(@CurrentSubject() subject: Subject, @ValidQuery(ListAdrsQueryDto) query: ListAdrsQueryDto) {
     return this.queries.search(subject, toListFilter(query))
+  }
+
+  @Post('adrs/:code/copies')
+  @ApiParam(ADR_CODE_PARAM)
+  @ApiCreatedResponse({ type: CreatedAdrDto, description: '승인본 내용으로 새 초안(053). 출처가 남는다' })
+  @ApiProblems(400, 401, 403, 404, 409)
+  async copy(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @ValidBody(CopyAdrDto) body: CopyAdrDto,
+  ) {
+    return this.writer.copy(subject, code, await this.scopes.resolve(toScope(body.scope)))
   }
 
   @Post('adrs')

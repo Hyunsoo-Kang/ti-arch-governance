@@ -381,3 +381,11 @@ export class DeprecationRequestDto {
   @IsUUID('all', { each: true })
   reviewerIds?: string[]
 }
+
+/** 053 "이 내용으로 새 초안": 범위만 새로 고른다 */
+export class CopyPrincipleDto {
+  @ApiProperty({ type: PrincipleScopeDto })
+  @ValidateNested()
+  @Type(() => PrincipleScopeDto)
+  scope: PrincipleScopeDto
+}

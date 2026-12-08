@@ -214,3 +214,20 @@ export class UpdateMetadataDto {
   @Matches(/^[A-Z]+\/[A-Z0-9][A-Z0-9-]{1,19}$/)
   projectCode?: string | null
 }
+
+export class ArtifactSourceDto {
+  @ApiProperty({ example: 'PRN-TA-0003' }) code: string
+  @ApiProperty({ enum: TYPES, enumName: 'ArtifactType' }) type: string
+  @ApiProperty({ type: String, nullable: true, description: '원본을 볼 수 없으면 null' }) title: string | null
+  @ApiProperty({ description: '복사한 원본 판' }) copiedVersionNo: number
+  @ApiProperty({ description: '담당자가 확인한 원본 판' }) ackedVersionNo: number
+  @ApiProperty({ type: Number, nullable: true }) approvedVersionNo: number | null
+  @ApiProperty() deprecated: boolean
+  @ApiProperty({ description: '확인한 판보다 새 판이 승인됨' }) changed: boolean
+  @ApiProperty() canAck: boolean
+}
+
+export class ArtifactSourceResponseDto {
+  @ApiProperty({ type: ArtifactSourceDto, nullable: true, description: '복사본이 아니면 null (053)' })
+  source: ArtifactSourceDto | null
+}

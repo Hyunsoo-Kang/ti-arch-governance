@@ -249,5 +249,69 @@ describe('고객사 범위 (053)', () => {
     expect(await adrConformance({ kind: 'divisions', codes: ['FIN'] }, [oracle, pg])).toEqual([
       `${fin}@v1 #1`,
     ])
+
+    // 부문 기준선을 고객사 기준선 초안으로 복사하면 항목이 따라오고 근거는 다시 고른다
+    const copied = (
+      await call('post', `/baselines/${fin}/copies`, finTa)
+        .send({ scope: { kind: 'clients', ids: [hanwha] } })
+        .expect(201)
+    ).body as { code: string }
+    const v = (await call('get', `/baselines/${copied.code}/versions/1`, finTa).expect(200)).body as {
+      scope: Scope
+      grounds: unknown[]
+    }
+    expect(v.scope).toMatchObject({ kind: 'clients', ids: [hanwha] })
+    expect(v.grounds).toEqual([])
+    expect(await clientsOf(copied.code)).toEqual([hanwha])
+  })
+
+  it('승인본으로 새 초안을 만들면 출처가 남고, 원본 새 판 승인 때 담당자에게 알리고 확인함으로 끈다', async () => {
+    const source = await principle(finTa, { kind: 'divisions', codes: ['FIN'] }, finTa2)
+    const copy = (
+      await call('post', `/principles/${source}/copies`, finTa)
+        .send({ scope: { kind: 'clients', ids: [sli] } })
+        .expect(201)
+    ).body as { code: string }
+    expect(await clientsOf(copy.code)).toEqual([sli])
+    type Source = {
+      source: { code: string; copiedVersionNo: number; changed: boolean; canAck: boolean } | null
+    }
+    const sourceOf = async (user: TestUser) =>
+      ((await call('get', `/artifacts/${copy.code}/source`, user).expect(200)).body as Source).source
+    expect(await sourceOf(finTa)).toMatchObject({
+      code: source,
+      copiedVersionNo: 1,
+      changed: false,
+      canAck: true,
+    })
+    expect(
+      ((await call('get', `/artifacts/${source}/source`, finTa).expect(200)).body as Source).source,
+    ).toBeNull()
+
+    // 원본 v2 승인 → 복사본 담당자에게 할 일, 변경 표시
+    await call('post', `/principles/${source}/revisions`, finTa).expect(201)
+    await call('post', `/principles/${source}/versions/2/review-request`, finTa)
+      .send({ reviewerIds: [finTa2.id] })
+      .expect(201)
+    await call('post', `/principles/${source}/versions/2/decisions`, finTa2)
+      .send({ decision: 'approve' })
+      .expect(200)
+    expect(await sourceOf(finTa)).toMatchObject({ changed: true })
+    const open = () =>
+      ownerDb().workItem.count({ where: { kind: 'source_changed', assigneeId: finTa.id, doneAt: null } })
+    expect(await open()).toBe(1)
+
+    // 담당자가 아니면 확인할 수 없고, 담당자가 확인하면 표시와 할 일이 사라진다
+    expect(await sourceOf(finTa2)).toMatchObject({ canAck: false })
+    await call('post', `/artifacts/${copy.code}/source-ack`, finTa2).expect(403)
+    const acked = (await call('post', `/artifacts/${copy.code}/source-ack`, finTa).expect(200)).body as Source
+    expect(acked.source).toMatchObject({ changed: false })
+    expect(await open()).toBe(0)
+
+    // 승인본이 없으면 복사할 수 없다
+    const draftOnly = await principle(finTa, { kind: 'divisions', codes: ['FIN'] })
+    await call('post', `/principles/${draftOnly}/copies`, finTa)
+      .send({ scope: { kind: 'divisions', codes: ['FIN'] } })
+      .expect(409)
   })
 })

@@ -47,6 +47,7 @@ const TURN_KINDS = new Set([
   'role_request',
   'reviewer_cleanup_failed',
   'needs_review',
+  'source_changed',
   'adr_proposal_waiting',
   'cmp_self_submitted',
   'cmp_self_returned',

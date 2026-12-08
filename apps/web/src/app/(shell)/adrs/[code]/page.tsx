@@ -1,4 +1,7 @@
 import { notFound } from 'next/navigation'
+import { CopyAsDraftButton, SourceNotice } from '@/shared/review/copy-as-draft'
+import { adrOptions } from '../adr-options'
+import { heroButtonClass } from '@/shared/ui/button'
 import { getTranslations } from 'next-intl/server'
 import { AdminHeading } from '../../admin/admin-heading'
 import { ContextSection, ExceptionSection } from '@/features/adrs/detail/body-sections'
@@ -31,11 +34,12 @@ export default async function AdrPage({
   params: Promise<{ code: string }>
   searchParams: Promise<Record<string, string | string[]>>
 }) {
-  const [{ code }, query, t, api] = await Promise.all([
+  const [{ code }, query, t, api, options] = await Promise.all([
     params,
     searchParams,
     getTranslations('adrs'),
     serverApi(),
+    adrOptions(),
   ])
   const [{ data: detail }, { data: divisions }] = await Promise.all([
     api.GET('/api/v1/adrs/{code}', { params: { path: { code } } }),
@@ -59,6 +63,9 @@ export default async function AdrPage({
   )
   const isCurrent = version.versionNo === detail.current.versionNo
   const supersededBy = supersededByOf(version, detail)
+  const copyScopes = options.writable.get(version.area) ?? options.proposer ?? undefined
+  const canCopy =
+    detail.lifecycle === 'active' && detail.versions.some((v) => v.status === 'approved') && copyScopes
 
   return (
     <main>
@@ -75,6 +82,17 @@ export default async function AdrPage({
             versionCount={detail.versions.length}
             isCurrent={isCurrent}
             divisionNames={divisionNames}
+            extra={
+              canCopy ? (
+                <CopyAsDraftButton
+                  area="adrs"
+                  code={code}
+                  writable={copyScopes}
+                  divisions={options.divisions}
+                  className={heroButtonClass}
+                />
+              ) : null
+            }
           />
         }
       />
@@ -88,6 +106,7 @@ export default async function AdrPage({
             supersededBy={supersededBy}
             isCurrent={isCurrent}
           />
+          <SourceNotice code={code} />
           <DecisionLead version={version} />
           {version.needsReview ? (
             <NeedsReviewPanel

@@ -33,7 +33,12 @@ import { BaselineViews } from '../application/baseline-views.js'
 import { BaselineWriter } from '../application/baseline-writer.js'
 import { CandidatesQueryDto, ReferenceCandidateDto } from './dto/baseline-candidates.dto.js'
 import { BaselineDetailDto } from './dto/baseline-detail.dto.js'
-import { CreateBaselineDto, CreatedBaselineDto, EditBaselineDraftDto } from './dto/baseline-draft.dto.js'
+import {
+  CopyBaselineDto,
+  CreateBaselineDto,
+  CreatedBaselineDto,
+  EditBaselineDraftDto,
+} from './dto/baseline-draft.dto.js'
 import { BaselinePageDto, ListBaselinesQueryDto } from './dto/baseline-list.dto.js'
 import { BaselineDeprecationDto, ClearNeedsReviewDto } from './dto/baseline-review.dto.js'
 import { BaselineVersionDto } from './dto/baseline-version.dto.js'
@@ -78,6 +83,21 @@ export class BaselinesController {
     const view = await this.queries.detail(subject, code)
     res.setHeader('ETag', view.etag)
     return view
+  }
+
+  @Post(':code/copies')
+  @ApiParam(BASELINE_CODE_PARAM)
+  @ApiCreatedResponse({
+    type: CreatedBaselineDto,
+    description: '승인본 내용으로 새 초안(053). 출처가 남는다',
+  })
+  @ApiProblems(400, 401, 403, 404, 409)
+  async copy(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @ValidBody(CopyBaselineDto) body: CopyBaselineDto,
+  ) {
+    return this.writer.copy(subject, code, await this.scopes.resolve(toScope(body.scope)))
   }
 
   @Post()

@@ -367,6 +367,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/artifacts/{code}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Artifacts_source"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{code}/source-ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Artifacts_sourceAck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/artifacts/{code}/links": {
         parameters: {
             query?: never;
@@ -793,6 +825,22 @@ export interface paths {
         get: operations["Baselines_detail"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/baselines/{code}/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Baselines_copy"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2095,6 +2143,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/adrs/{code}/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Adrs_copy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/adrs/exports": {
         parameters: {
             query?: never;
@@ -2959,6 +3023,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/principles/{code}/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Principles_copy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/principles/{code}/versions/{versionNo}": {
         parameters: {
             query?: never;
@@ -3628,6 +3708,26 @@ export interface components {
             supersedes: string | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        ArtifactSourceDto: {
+            /** @example PRN-TA-0003 */
+            code: string;
+            type: components["schemas"]["ArtifactType"];
+            /** @description 원본을 볼 수 없으면 null */
+            title: string | null;
+            /** @description 복사한 원본 판 */
+            copiedVersionNo: number;
+            /** @description 담당자가 확인한 원본 판 */
+            ackedVersionNo: number;
+            approvedVersionNo: number | null;
+            deprecated: boolean;
+            /** @description 확인한 판보다 새 판이 승인됨 */
+            changed: boolean;
+            canAck: boolean;
+        };
+        ArtifactSourceResponseDto: {
+            /** @description 복사본이 아니면 null (053) */
+            source: components["schemas"]["ArtifactSourceDto"] | null;
         };
         LinkDto: {
             /** @example PRN-AA-0007@v2 */
@@ -4408,16 +4508,19 @@ export interface components {
             /** @description kind=clients일 때 고객사 1개 이상(053) */
             ids?: string[];
         };
+        CopyBaselineDto: {
+            scope: components["schemas"]["BaselineScopeDto"];
+        };
+        CreatedBaselineDto: {
+            /** @example BSL-TA-0003 */
+            code: string;
+        };
         CreateBaselineDto: {
             area: components["schemas"]["ArchitectArea"];
             name: string;
             scope: components["schemas"]["BaselineScopeDto"];
             /** @description 마크다운 */
             overview?: string;
-        };
-        CreatedBaselineDto: {
-            /** @example BSL-TA-0003 */
-            code: string;
         };
         SpecInputDto: {
             /** @description 스펙 틀 칸 키. null = 자유 칸 */
@@ -6511,6 +6614,14 @@ export interface components {
             /** @description kind=clients일 때 고객사 1개 이상(053) */
             ids?: string[];
         };
+        CopyAdrDto: {
+            scope: components["schemas"]["AdrScopeDto"];
+        };
+        CreatedAdrDto: {
+            /** @example ADR-0046 */
+            code: string;
+            proposal: boolean;
+        };
         CreateAdrDto: {
             title: string;
             /** @description 주 아키텍처 영역(검토 자격) */
@@ -6518,11 +6629,6 @@ export interface components {
             scope: components["schemas"]["AdrScopeDto"];
             /** @description 007 프로젝트 `{부문}/{코드}` */
             projectCode?: string;
-        };
-        CreatedAdrDto: {
-            /** @example ADR-0046 */
-            code: string;
-            proposal: boolean;
         };
         AdrExportDto: {
             code: string;
@@ -7525,6 +7631,13 @@ export interface components {
             /** @description kind=clients일 때 고객사 1개 이상(053) */
             ids?: string[];
         };
+        CopyPrincipleDto: {
+            scope: components["schemas"]["PrincipleScopeDto"];
+        };
+        CreatedPrincipleDto: {
+            /** @example PRN-TA-0003 */
+            code: string;
+        };
         CreatePrincipleDto: {
             problem?: string;
             /** @description 항목마다 300자 이하 */
@@ -7552,10 +7665,6 @@ export interface components {
             scope: components["schemas"]["PrincipleScopeDto"];
             termIds?: string[];
             tags?: string[];
-        };
-        CreatedPrincipleDto: {
-            /** @example PRN-TA-0003 */
-            code: string;
         };
         EditPrincipleDraftDto: {
             problem?: string;
@@ -9187,6 +9296,95 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Artifacts_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 복사본의 원본과 변경 여부(053) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactSourceResponseDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Artifacts_sourceAck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 원본 변경 확인함(053) — 복사본 담당자·관리자 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactSourceResponseDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11216,6 +11414,77 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Baselines_copy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyBaselineDto"];
+            };
+        };
+        responses: {
+            /** @description 승인본 내용으로 새 초안(053). 출처가 남는다 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedBaselineDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16430,6 +16699,77 @@ export interface operations {
             };
         };
     };
+    Adrs_copy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyAdrDto"];
+            };
+        };
+        responses: {
+            /** @description 승인본 내용으로 새 초안(053). 출처가 남는다 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedAdrDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     Adrs_export: {
         parameters: {
             query?: never;
@@ -20020,6 +20360,77 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Principles_copy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyPrincipleDto"];
+            };
+        };
+        responses: {
+            /** @description 승인본 내용으로 새 초안(053). 출처가 남는다 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedPrincipleDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

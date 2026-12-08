@@ -223,3 +223,11 @@ export class CreatedAdrDto {
   @ApiProperty({ example: 'ADR-0046' }) code: string
   @ApiProperty() proposal: boolean
 }
+
+/** 053 "이 내용으로 새 초안": 범위만 새로 고른다 */
+export class CopyAdrDto {
+  @ApiProperty({ type: AdrScopeDto })
+  @ValidateNested()
+  @Type(() => AdrScopeDto)
+  scope: AdrScopeDto
+}

@@ -1,3 +1,4 @@
+import { ArtifactSources } from '../application/artifact-sources.js'
 import { Controller, Get, Headers, HttpCode, Inject, Param, ParseIntPipe, Patch, Post } from '@nestjs/common'
 import { ApiHeader, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
@@ -13,6 +14,7 @@ import { normalizeTagName } from '../../taxonomy/index.js'
 import {
   ArtifactDetailDto,
   ArtifactPageDto,
+  ArtifactSourceResponseDto,
   ArtifactVersionDto,
   DeprecateDto,
   LinksDto,
@@ -36,6 +38,7 @@ export class ArtifactsController {
     @Inject(GetLinksQuery) private readonly getLinks: GetLinksQuery,
     @Inject(ArtifactKernel) private readonly kernel: ArtifactKernel,
     @Inject(UpdateMetadataHandler) private readonly updateMetadata: UpdateMetadataHandler,
+    @Inject(ArtifactSources) private readonly sources: ArtifactSources,
   ) {}
 
   @Get()
@@ -75,6 +78,33 @@ export class ArtifactsController {
     @Param('versionNo', ParseIntPipe) versionNo: number,
   ): Promise<ArtifactVersionDto> {
     return this.getVersion.execute(subject, code, versionNo)
+  }
+
+  @Get(':code/source')
+  @ApiParam(CODE_PARAM)
+  @ApiOkResponse({ type: ArtifactSourceResponseDto, description: '복사본의 원본과 변경 여부(053)' })
+  @ApiProblems(401, 404)
+  async source(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+  ): Promise<ArtifactSourceResponseDto> {
+    return { source: await this.sources.of(subject, code) }
+  }
+
+  @Post(':code/source-ack')
+  @HttpCode(200)
+  @ApiParam(CODE_PARAM)
+  @ApiOkResponse({
+    type: ArtifactSourceResponseDto,
+    description: '원본 변경 확인함(053) — 복사본 담당자·관리자',
+  })
+  @ApiProblems(401, 403, 404)
+  async sourceAck(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+  ): Promise<ArtifactSourceResponseDto> {
+    await this.sources.ack(subject, code)
+    return { source: await this.sources.of(subject, code) }
   }
 
   @Get(':code/links')

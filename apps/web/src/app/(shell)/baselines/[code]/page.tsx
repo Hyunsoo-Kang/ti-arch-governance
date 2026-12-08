@@ -1,4 +1,7 @@
 import { notFound } from 'next/navigation'
+import { CopyAsDraftButton, SourceNotice } from '@/shared/review/copy-as-draft'
+import { principleOptions } from '../../principles/principle-options'
+import { heroButtonClass } from '@/shared/ui/button'
 import { getTranslations } from 'next-intl/server'
 import { AdminHeading } from '../../admin/admin-heading'
 import { ItemsSection, LineageSection, OverviewSection } from '@/features/baselines/detail/body-sections'
@@ -25,11 +28,12 @@ export default async function BaselinePage({
   params: Promise<{ code: string }>
   searchParams: Promise<Record<string, string | string[]>>
 }) {
-  const [{ code }, query, t, api] = await Promise.all([
+  const [{ code }, query, t, api, options] = await Promise.all([
     params,
     searchParams,
     getTranslations('baselines'),
     serverApi(),
+    principleOptions(),
   ])
   const [{ data: detail }, { data: divisions }] = await Promise.all([
     api.GET('/api/v1/baselines/{code}', { params: { path: { code } } }),
@@ -53,6 +57,9 @@ export default async function BaselinePage({
   )
   const isCurrent = version.versionNo === detail.current.versionNo
   const ownItems = version.items.filter((item) => item.origin !== 'inherited')
+  const copyScopes = options.writable.get(version.area)
+  const canCopy =
+    detail.lifecycle === 'active' && detail.versions.some((v) => v.status === 'approved') && copyScopes
 
   return (
     <main>
@@ -69,6 +76,17 @@ export default async function BaselinePage({
             versionCount={detail.versions.length}
             isCurrent={isCurrent}
             divisionNames={divisionNames}
+            extra={
+              canCopy ? (
+                <CopyAsDraftButton
+                  area="baselines"
+                  code={code}
+                  writable={copyScopes}
+                  divisions={options.divisions}
+                  className={heroButtonClass}
+                />
+              ) : null
+            }
           />
         }
       />
@@ -81,6 +99,7 @@ export default async function BaselinePage({
             scopeLabel={scopeLabelOf(version.scope, divisionNames, t('editor.scope.common'))}
             ownItemCount={ownItems.length}
           />
+          <SourceNotice code={code} />
           {version.needsReview ? (
             <NeedsReviewPanel
               code={code}
