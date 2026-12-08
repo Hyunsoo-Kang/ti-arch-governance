@@ -225,15 +225,15 @@ describe('시스템 서버 구성 (045)', () => {
       ['JEUS', true],
       ['WebToB', false],
     ])
-    expect(usage.technologies[0]?.installs).toEqual([
-      expect.objectContaining({
-        version: '8.5.4',
-        servers: 3,
-        environments: ['prod', 'dev'],
-        vulnerabilities: 1,
-        system: expect.objectContaining({ name: '계정계' }),
-      }),
-    ])
+    const [install, ...more] = usage.technologies[0]?.installs ?? []
+    expect(more).toEqual([])
+    expect(install).toMatchObject({
+      version: '8.5.4',
+      servers: 3,
+      environments: ['prod', 'dev'],
+      vulnerabilities: 1,
+    })
+    expect(install?.system.name).toBe('계정계')
     // 다른 부문 아키텍트에게는 FIN 시스템이 보이지 않는다
     const air = (await req('get', '/stack-usage', airArchitect).expect(200)).body as Usage
     expect(air).toEqual({ systems: 0, technologies: [] })
