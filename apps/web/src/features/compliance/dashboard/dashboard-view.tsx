@@ -46,7 +46,7 @@ export function DashboardView({
   const stages = ASSESSMENT_STAGES.filter((s) => (data.progress[s] ?? 0) > 0)
 
   // 비어도 화면 아래까지 — 다른 목록 화면처럼 남은 높이를 채운다
-  if (data.total === 0) return <EmptyState className="rounded-2xl border border-dashed" title={t('empty')} />
+  if (data.total === 0) return <EmptyState className="rounded-2xl border bg-background" title={t('empty')} />
 
   return (
     <div className="flex flex-col gap-8">
