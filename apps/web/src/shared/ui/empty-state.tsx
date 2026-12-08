@@ -80,12 +80,7 @@ export function EmptyState({
       </p>
       <p
         ref={lead}
-        className={cn(
-          'text-muted',
-          'max-w-sm',
-          compact ? 'text-[11px]' : 'text-[13px]',
-          !hint && 'hidden',
-        )}
+        className={cn('text-muted', 'max-w-sm', compact ? 'text-[11px]' : 'text-[13px]', !hint && 'hidden')}
       >
         {hint}
       </p>
