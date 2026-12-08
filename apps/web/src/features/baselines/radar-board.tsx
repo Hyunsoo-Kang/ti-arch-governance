@@ -583,7 +583,6 @@ export function RadarBoard({
             </div>
           ) : categories.length === 0 ? (
             <EmptyState
-              size="lg"
               variant={filtered ? 'filtered' : 'empty'}
               title={t('empty')}
               hint={filtered ? te('filteredHint') : t('emptyHint')}
