@@ -630,7 +630,27 @@
       "cmp_action_updated": "시정 조치 수정",
       "cmp_action_resolved": "시정 조치 조치함",
       "cmp_action_closed": "시정 조치 종결",
-      "cmp_action_reopened": "시정 조치 다시 열기"
+      "cmp_action_reopened": "시정 조치 다시 열기",
+      "advisor_requested": "AI 권고 요청",
+      "advisor_scope_confirmed": "AI 권고 범위 확인",
+      "advisor_scope_auto_confirmed": "AI 권고 범위 자동 확인",
+      "advisor_completed": "AI 권고 완료",
+      "advisor_failed": "AI 권고 실패",
+      "advisor_expired": "AI 권고 시간 초과",
+      "advisor_canceled": "AI 권고 취소",
+      "advisor_applied": "AI 권고 반영",
+      "advisor_judged": "AI 근거 판정",
+      "advisor_layout": "AI 권고 화면 배치",
+      "advisor_settings_updated": "AI 설정 변경",
+      "chat_archived": "AI 대화 보관",
+      "chat_failed": "AI 대화 실패",
+      "artifact_project_changed": "산출물 프로젝트 변경",
+      "project_created": "프로젝트 등록",
+      "project_updated": "프로젝트 수정",
+      "system_stack_set": "서버 구성 저장",
+      "technology_intel_source_set": "기술 동향 출처 지정",
+      "technology_relation_added": "기술 관계 추가",
+      "technology_relation_removed": "기술 관계 삭제"
     },
     "total": "총 {total}건",
     "range": "{from}–{to}",
@@ -1767,11 +1787,51 @@
         "conflicts": "충돌하는 항목",
         "scope": "적용 범위",
         "open": "기준선 열기",
-        "sources": "출처 기준선 {count}개"
+        "sources": "출처 기준선 {count}개",
+        "ladder": "이 기술의 기준 {count}개 — 버전·기준선별"
       },
       "sources": "기준선 {count}개",
       "more": "+{count}",
-      "emptyCell": "없음"
+      "emptyCell": "없음",
+      "inUse": "시스템 {n}곳에서 씀",
+      "view": {
+        "label": "보기",
+        "table": "표로 보기",
+        "radar": "레이더로 보기"
+      },
+      "chart": {
+        "label": "기술 레이더 — 고리는 채택 수준, 부채꼴은 기술 대분류",
+        "systems": "시스템 {n}곳",
+        "unused": "서버 구성에 없음",
+        "flagged": "어느 버전이든 위반·지원 종료·취약점 설치 있음",
+        "legendSize": "점 크기 = 이 기술을 쓰는 시스템 수(버전 무관)",
+        "legendFlagged": "붉은 물결 = 어느 버전이든 위반·지원 종료·취약점 설치",
+        "legendUnused": "속 빈 점 = 서버 구성에 없음",
+        "offBaseline": "기준선에 없는데 서버에 깔린 기술 {n}개"
+      },
+      "usage": {
+        "title": "쓰는 시스템 {n}곳",
+        "none": "서버 구성(시스템 › 서버 구성)에 이 기술을 쓰는 시스템이 없습니다",
+        "servers": "서버 {n}대",
+        "eol": "{cycle} 지원 종료 {date}",
+        "eolSoon": "{cycle} 지원 종료 예정 {date}",
+        "vulns": "알려진 취약점 {n}건",
+        "env": {
+          "prod": "운영",
+          "stage": "스테이징",
+          "dev": "개발"
+        }
+      },
+      "side": {
+        "installed": "서버에 깔린 기준 기술",
+        "flagged": "주의할 설치",
+        "off": "기준선 밖 기술",
+        "watch": "먼저 볼 것",
+        "watchNone": "위반·지원 종료·취약점이 있는 설치가 없습니다",
+        "more": "그 밖에 {n}개 — 레이더의 붉은 물결",
+        "offHint": "서버에 깔려 있지만 어떤 기준선에도 없습니다 — 기준을 정할 후보",
+        "riskyVersions": "주의 버전 {versions}"
+      }
     },
     "print": {
       "eyebrow": "TI ARCHITECTURE BASELINES · 내부용",
@@ -4147,7 +4207,8 @@
         "next": "다음 할 일",
         "feedback": "평가",
         "label": "권고 작업",
-        "continuations": "이어간 RFP 권고"
+        "continuations": "이어간 RFP 권고",
+        "followUp": "권고 이후"
       },
       "failedLead": "요구사항과 첨부는 그대로 남아 있습니다. 다시 시도하면 같은 요구사항으로 새 요청을 만들고, 하루 요청 한도에 1회로 셉니다.",
       "failedProgress": "멈추기 전까지 도구 {calls}회 · 산출물 {examined}건을 살펴봤습니다.",
@@ -4300,7 +4361,8 @@
       },
       "usageLabel": "오늘 사용",
       "usageOf": "하루 {limit}회 중",
-      "open": "열기"
+      "open": "열기",
+      "search": "요구사항·프로젝트·부문 검색"
     },
     "attach": {
       "drop": "RFP·제안 자료를 끌어 놓거나 눌러서 고르세요",
@@ -4843,6 +4905,34 @@
       "barHint": "막대 길이 = 나온 권고 수 · 색 = 받은 근거",
       "search": "관심사·정해야 할 것 검색",
       "searchEmpty": "'{q}'에 맞는 관심사가 없습니다"
+    },
+    "followUp": {
+      "summary": "정할 것 {total}개 중 <b>{decided}</b>개 결정",
+      "none": "이 권고에는 ADR로 정할 항목(기술 판정·제안 방향·정해야 할 것)이 없습니다.",
+      "barLabel": "결정됨 {decided}, 리뷰 중 {in_review}, 초안 {drafting}, 열림 {open}",
+      "mini": "결정 {decided}/{total}",
+      "state": {
+        "open": "열림",
+        "drafting": "초안",
+        "in_review": "리뷰 중",
+        "decided": "결정됨"
+      },
+      "adrState": {
+        "drafting": "초안",
+        "in_review": "리뷰 중",
+        "decided": "결정됨",
+        "dropped": "반려·대체 — 결정으로 치지 않음"
+      },
+      "section": {
+        "technologies": "기술 판정",
+        "directions": "제안 방향",
+        "gaps": "정해야 할 것"
+      },
+      "viaTechnology": "이 권고에서 만들지 않았지만 같은 프로젝트에서 이 기술을 결정한 ADR",
+      "related": "관련",
+      "draft": "ADR 초안",
+      "more": "{n}개 더 보기",
+      "less": "접기"
     }
   },
   "projects": {

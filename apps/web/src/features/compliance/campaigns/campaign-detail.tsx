@@ -142,7 +142,7 @@ export function CampaignDetail({
             <span className="text-xs text-muted">{t('progressCaption', { total })}</span>
           </div>
           {total === 0 ? (
-            <EmptyState className="rounded-2xl border border-dashed" title={t('progressEmpty')} />
+            <EmptyState className="rounded-2xl border bg-background" title={t('progressEmpty')} />
           ) : (
             <>
               <ProgressStrip progress={campaign.progress} thick />

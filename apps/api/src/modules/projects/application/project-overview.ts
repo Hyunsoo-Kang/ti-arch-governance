@@ -124,14 +124,24 @@ function complianceSection(assessments: readonly HubAssessment[], today: string)
   }
 }
 
-function aiSection(aiRequests: readonly HubAiRequest[]) {
+/** 050 권고 이후 추적: 권고마다 정할 것이 몇 개 결정됐는지(추적할 것이 없으면 null) */
+export type FollowUpCounts = Record<'open' | 'drafting' | 'in_review' | 'decided', number>
+
+function aiSection(aiRequests: readonly HubAiRequest[], followUps: ReadonlyMap<string, FollowUpCounts>) {
   return {
     total: aiRequests.length,
-    items: aiRequests.slice(0, AI_ITEMS_MAX).map(({ projectId: _p, ...r }) => r),
+    items: aiRequests
+      .slice(0, AI_ITEMS_MAX)
+      .map(({ projectId: _p, ...r }) => ({ ...r, followUp: followUps.get(r.id) ?? null })),
   }
 }
 
-export function overviewOf(project: ProjectView, slice: Slice, today: string) {
+export function overviewOf(
+  project: ProjectView,
+  slice: Slice,
+  today: string,
+  followUps: ReadonlyMap<string, FollowUpCounts> = new Map(),
+) {
   const summary = summaryOf(slice, today)
   return {
     project,
@@ -144,7 +154,7 @@ export function overviewOf(project: ProjectView, slice: Slice, today: string) {
     technologies: technologiesSection(slice, today),
     findings: findingsSection(slice, today),
     compliance: complianceSection(slice.assessments, today),
-    ai: aiSection(slice.data.aiRequests),
+    ai: aiSection(slice.data.aiRequests, followUps),
     activity: activityOf(slice).slice(0, ACTIVITY_MAX),
   }
 }

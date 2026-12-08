@@ -226,12 +226,25 @@ export class ProjectComplianceDto {
   @ApiProperty({ type: [ExceptionDueDto], description: '승인된 예외(만료 순)' }) exceptions: ExceptionDueDto[]
 }
 
+export class AiFollowUpCountsDto {
+  @ApiProperty() open: number
+  @ApiProperty() drafting: number
+  @ApiProperty() in_review: number
+  @ApiProperty() decided: number
+}
+
 export class AiRequestRefDto {
   @ApiProperty({ format: 'uuid' }) id: string
   @ApiProperty({ enum: ['advice', 'draft_check'] }) kind: string
   @ApiProperty() status: string
   @ApiProperty() summary: string
   @ApiProperty({ format: 'date-time' }) createdAt: string
+  @ApiProperty({
+    type: AiFollowUpCountsDto,
+    nullable: true,
+    description: '050 권고 이후 추적: 기술 판정·제안 방향·정해야 할 것의 결정 상태별 수(완료된 권고만)',
+  })
+  followUp: AiFollowUpCountsDto | null
 }
 
 export class ProjectAiDto {

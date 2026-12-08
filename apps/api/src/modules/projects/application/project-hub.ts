@@ -13,6 +13,7 @@ import {
   type ProjectListItemView,
 } from './portfolio.js'
 import { overviewOf } from './project-overview.js'
+import { AdviceFollowUpQuery } from '../../advisor/index.js'
 
 export interface PortfolioInput {
   q?: string
@@ -33,6 +34,7 @@ export class ProjectHub {
   constructor(
     @Inject(ProjectService) private readonly projects: ProjectService,
     @Inject(ProjectHubReader) private readonly reader: ProjectHubReader,
+    @Inject(AdviceFollowUpQuery) private readonly followUps: AdviceFollowUpQuery,
   ) {}
 
   async portfolio(actor: Subject, input: PortfolioInput) {
@@ -65,6 +67,11 @@ export class ProjectHub {
     const project = await this.projects.get(actor, id)
     const today = kstToday()
     const data = await this.reader.load(actor, [project])
-    return overviewOf(project, sliceOf(project, data, today), today)
+    const slice = sliceOf(project, data, today)
+    const followUps = await this.followUps.countsFor(
+      actor,
+      slice.data.aiRequests.filter((r) => r.kind === 'advice').map((r) => r.id),
+    )
+    return overviewOf(project, slice, today, followUps)
   }
 }

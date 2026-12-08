@@ -1,17 +1,16 @@
 'use client'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowRight, Plus } from 'lucide-react'
+import { ArrowRight, Search } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { type CSSProperties, useRef, useState } from 'react'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDateTime } from '@/shared/lib/datetime'
-import { Button } from '@/shared/ui/button'
 import { QueryError } from '@/shared/ui/query-error'
 import { FilterSelect } from '@/shared/ui/filter-select'
 import { ListFooter } from '@/shared/ui/list-footer'
-import { SegmentedControl } from '@/shared/ui/motion/segmented-control'
+import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
 import { useFitRows } from '@/shared/ui/use-fit-rows'
 import { advisorQueries, type RequestListQuery } from './queries'
@@ -23,6 +22,9 @@ import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 
 const STATUSES = ['all', 'completed', 'awaiting_scope', 'researching', 'failed'] as const
 const FEEDBACK = ['all', 'helpful', 'not_helpful', 'none'] as const
+/** 검색어 입력이 멈추고 이만큼 지나면 찾는다 */
+const SEARCH_DEBOUNCE_MS = 300
+const SEARCH_MAX = 100
 
 const WORKING = { pill: 'bg-primary/10 text-primary', dot: 'bg-primary' }
 const STATUS_TONE: Record<AiRequestStatus, { pill: string; dot: string }> = {
@@ -90,13 +92,25 @@ export function RequestList() {
   const [status, setStatus] = useState<(typeof STATUSES)[number]>('all')
   const [feedback, setFeedback] = useState<(typeof FEEDBACK)[number]>('all')
   const [page, setPage] = useState(1)
-  const filtered = status !== 'all' || feedback !== 'all'
+  const [draft, setDraft] = useState('')
+  const [q, setQ] = useState('')
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const next = draft.trim()
+      if (next === q) return
+      setQ(next)
+      setPage(1)
+    }, SEARCH_DEBOUNCE_MS)
+    return () => window.clearTimeout(timer)
+  }, [draft, q])
+  const filtered = status !== 'all' || feedback !== 'all' || q !== ''
   const boxRef = useRef<HTMLDivElement>(null)
   const { limit, rowStyle } = useFitRows(boxRef, 'advisor')
   const pageSize = limit ?? 10
   const query: RequestListQuery = {
     ...(status !== 'all' ? { status } : {}),
     ...(feedback !== 'all' ? { feedback } : {}),
+    ...(q ? { q } : {}),
     page,
     limit: pageSize,
   }
@@ -110,8 +124,21 @@ export function RequestList() {
   const total = list.data?.total ?? 0
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <SegmentedControl
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="w-full sm:w-72">
+          <SpringyInput
+            label={t('search')}
+            type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            size="sm"
+            maxLength={SEARCH_MAX}
+            value={draft}
+            trailing={<Search aria-hidden strokeWidth={1.75} className="size-4 text-muted" />}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </div>
+        <FilterSelect
           label={t('filter.status')}
           value={status}
           options={STATUSES.map((v) => ({ value: v, label: v === 'all' ? t('all') : ts(v) }))}
@@ -129,25 +156,17 @@ export function RequestList() {
             setPage(1)
           }}
         />
-        <div className="ml-auto flex items-end gap-4">
-          {list.data ? (
-            <UsageMeter className="w-44" used={list.data.todayUsed} limit={list.data.dailyLimit} />
-          ) : null}
-          <Button asChild className="rounded-full">
-            <Link href={routes.advisor.create()}>
-              <Plus aria-hidden className="size-4" />
-              {t('new')}
-            </Link>
-          </Button>
-        </div>
+        {list.data ? (
+          <UsageMeter className="ml-auto w-44" used={list.data.todayUsed} limit={list.data.dailyLimit} />
+        ) : null}
       </div>
       <div
         ref={boxRef}
-        className="flex flex-col overflow-hidden rounded-xl border bg-background lg:min-h-0 lg:flex-1"
+        className="flex flex-col overflow-hidden rounded-2xl border bg-background lg:min-h-0 lg:flex-1"
       >
         <table className="w-full table-fixed text-[13px]">
           <caption className="sr-only">{t('caption')}</caption>
-          <thead className="border-b bg-surface text-left text-xs text-muted">
+          <thead className="border-b bg-surface/70 text-left text-xs text-muted">
             <tr className="h-11">
               <th scope="col" className="hidden w-32 px-4 py-2.5 font-medium sm:table-cell">
                 {t('col.id')}
@@ -219,7 +238,7 @@ export function RequestList() {
         {loading ? (
           <LoadingStatus label={t('loading')} />
         ) : list.isError ? (
-          <QueryError query={list} className="px-4 py-6" />
+          <QueryError query={list} />
         ) : items.length === 0 ? (
           <EmptyState
             variant={filtered ? 'filtered' : 'empty'}
@@ -231,6 +250,8 @@ export function RequestList() {
                   onClick={() => {
                     setStatus('all')
                     setFeedback('all')
+                    setDraft('')
+                    setQ('')
                     setPage(1)
                   }}
                 />

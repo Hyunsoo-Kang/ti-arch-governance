@@ -1,3 +1,4 @@
+import { AdviceFollowUpQuery } from './application/follow-up.query.js'
 import { Module } from '@nestjs/common'
 import { CurrentStateReader } from './application/current-state.js'
 import { ArtifactsModule } from '../artifacts/index.js'
@@ -94,6 +95,7 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     DevStorageController,
   ],
   providers: [
+    AdviceFollowUpQuery,
     AdviceStore,
     CurrentStateReader,
     AiSettingsStore,
@@ -172,6 +174,6 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
       useFactory: (inline: InlineRunner) => (process.env['VERCEL'] ? new VercelRunner() : inline),
     },
   ],
-  exports: [JudgeGate, SampleWriter],
+  exports: [JudgeGate, SampleWriter, AdviceFollowUpQuery],
 })
 export class AdvisorModule {}

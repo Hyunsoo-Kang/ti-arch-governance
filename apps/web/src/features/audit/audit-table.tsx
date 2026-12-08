@@ -46,6 +46,9 @@ const TONES: Record<string, string> = {
   cmp_campaign: 'bg-st-waiver/12 text-st-waiver',
   cmp_template: 'bg-st-superseded/12 text-st-superseded',
   cmp_approval_line: 'bg-st-superseded/12 text-st-superseded',
+  advisor: 'bg-primary/10 text-link',
+  chat: 'bg-primary/10 text-link',
+  project: 'bg-st-accepted/12 text-st-accepted',
 }
 
 function urlOf(period: Period, kind: Kind, actor: string): string {

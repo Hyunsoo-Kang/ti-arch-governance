@@ -3,6 +3,7 @@
 import { RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useProblemMessage } from '@/shared/lib/api/use-problem-message'
+import { cn } from '@/shared/lib/cn'
 import { Button } from './button'
 import { EmptyState } from './empty-state'
 
@@ -33,7 +34,8 @@ export function QueryError({
   const problem = useProblemMessage()
   if (!query.isError) return null
   return (
-    <div role="alert" className={className}>
+    // 넓은 자리에서는 빈 상태처럼 상자 높이를 채워 가운데에 놓는다
+    <div role="alert" className={cn(!compact && 'flex flex-1 flex-col', className)}>
       <EmptyState
         variant="error"
         compact={compact}
