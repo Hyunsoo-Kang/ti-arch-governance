@@ -24,8 +24,6 @@ export interface EmptyStateProps {
   action?: ReactNode
   /** 촘촘한 곁 패널용: 작은 아이콘과 한 줄 글자 */
   compact?: boolean
-  /** 넓은 시각 영역(레이더 등)에서 그림을 크게 */
-  size?: 'md' | 'lg'
   /** 표 본문처럼 채워야 할 높이(px) */
   minHeight?: number
   className?: string
@@ -37,7 +35,6 @@ export function EmptyState({
   hint,
   action,
   compact = false,
-  size = 'md',
   minHeight,
   className,
 }: EmptyStateProps) {
@@ -56,7 +53,6 @@ export function EmptyState({
       className={cn(
         'flex flex-col items-center justify-center text-center',
         compact ? 'gap-1.5 px-4 py-5' : 'min-h-[220px] flex-1 gap-3 px-6 py-8',
-        compact ? null : size === 'lg' && 'min-h-[380px] gap-4',
         className,
       )}
       style={{ minHeight, filter: melting ? `url(#${filterId})` : undefined }}
@@ -70,14 +66,14 @@ export function EmptyState({
         {compact ? (
           <Icon aria-hidden className={cn('size-5', variant === 'error' ? 'text-st-needs' : 'text-muted')} />
         ) : (
-          <Art className={size === 'lg' ? 'h-36 w-[180px]' : 'h-24 w-[120px]'} />
+          <Art className="h-24 w-[120px]" />
         )}
       </div>
       <p
         ref={head}
         className={cn(
           compact ? 'text-xs text-muted' : 'font-bold text-foreground',
-          !compact && (size === 'lg' ? 'text-lg' : 'text-[15px]'),
+          !compact && 'text-[15px]',
         )}
       >
         {title}
@@ -86,7 +82,7 @@ export function EmptyState({
         ref={lead}
         className={cn(
           'text-muted',
-          size === 'lg' ? 'max-w-md' : 'max-w-sm',
+          'max-w-sm',
           compact ? 'text-[11px]' : 'text-[13px]',
           !hint && 'hidden',
         )}
