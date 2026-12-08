@@ -1151,6 +1151,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/advisor/requests/{id}/follow-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Advisor_followUp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/advisor/requests/{id}/trace": {
         parameters: {
             query?: never;
@@ -5030,6 +5046,51 @@ export interface components {
             rating: "helpful" | "not_helpful";
             comment?: string;
         };
+        /** @enum {string} */
+        FollowUpSection: "technologies" | "directions" | "gaps";
+        /** @enum {string} */
+        FollowUpState: "open" | "drafting" | "in_review" | "decided";
+        /**
+         * @description dropped = 반려·대체 — 보이지만 결정으로 치지 않는다
+         * @enum {string}
+         */
+        FollowUpAdrState: "drafting" | "in_review" | "decided" | "dropped";
+        /**
+         * @description advice = 이 권고에서 만든 ADR, technology = 같은 프로젝트에서 같은 기술을 결정한 ADR
+         * @enum {string}
+         */
+        FollowUpVia: "advice" | "technology";
+        FollowUpAdrDto: {
+            /** @example ADR-TA-0012 */
+            code: string;
+            title: string;
+            /** @description 결정됐으면 승인 버전, 아니면 최신 버전 */
+            versionNo: number;
+            /** @description dropped = 반려·대체 — 보이지만 결정으로 치지 않는다 */
+            state: components["schemas"]["FollowUpAdrState"];
+            /** @description advice = 이 권고에서 만든 ADR, technology = 같은 프로젝트에서 같은 기술을 결정한 ADR */
+            via: components["schemas"]["FollowUpVia"];
+        };
+        FollowUpItemDto: {
+            /** @example G-1 */
+            key: string;
+            section: components["schemas"]["FollowUpSection"];
+            statement: string;
+            concern: string | null;
+            technology: string | null;
+            state: components["schemas"]["FollowUpState"];
+            adrs: components["schemas"]["FollowUpAdrDto"][];
+        };
+        FollowUpCountsDto: {
+            open: number;
+            drafting: number;
+            in_review: number;
+            decided: number;
+        };
+        FollowUpDto: {
+            items: components["schemas"]["FollowUpItemDto"][];
+            counts: components["schemas"]["FollowUpCountsDto"];
+        };
         ToolInputDto: {
             query: string | null;
             citation: string | null;
@@ -7701,6 +7762,12 @@ export interface components {
             /** @description 승인된 예외(만료 순) */
             exceptions: components["schemas"]["ExceptionDueDto"][];
         };
+        AiFollowUpCountsDto: {
+            open: number;
+            drafting: number;
+            in_review: number;
+            decided: number;
+        };
         AiRequestRefDto: {
             /** Format: uuid */
             id: string;
@@ -7710,6 +7777,8 @@ export interface components {
             summary: string;
             /** Format: date-time */
             createdAt: string;
+            /** @description 050 권고 이후 추적: 기술 판정·제안 방향·정해야 할 것의 결정 상태별 수(완료된 권고만) */
+            followUp: components["schemas"]["AiFollowUpCountsDto"] | null;
         };
         ProjectAiDto: {
             total: number;
@@ -12294,6 +12363,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Advisor_followUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 050 권고 이후 추적: 기술 판정·제안 방향·정해야 할 것이 ADR로 결정됐는지(지금 상태) — 요청자·audit.read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpDto"];
                 };
             };
             /** @description RFC 9457 Problem Details */

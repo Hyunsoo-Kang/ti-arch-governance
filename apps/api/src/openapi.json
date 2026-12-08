@@ -6152,6 +6152,56 @@
         ]
       }
     },
+    "/api/v1/advisor/requests/{id}/follow-up": {
+      "get": {
+        "operationId": "Advisor_followUp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "050 권고 이후 추적: 기술 판정·제안 방향·정해야 할 것이 ADR로 결정됐는지(지금 상태) — 요청자·audit.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
     "/api/v1/advisor/requests/{id}/trace": {
       "get": {
         "operationId": "Advisor_trace",
@@ -24999,6 +25049,174 @@
           "rating"
         ]
       },
+      "FollowUpSection": {
+        "type": "string",
+        "enum": [
+          "technologies",
+          "directions",
+          "gaps"
+        ]
+      },
+      "FollowUpState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "drafting",
+          "in_review",
+          "decided"
+        ]
+      },
+      "FollowUpAdrState": {
+        "type": "string",
+        "enum": [
+          "drafting",
+          "in_review",
+          "decided",
+          "dropped"
+        ],
+        "description": "dropped = 반려·대체 — 보이지만 결정으로 치지 않는다"
+      },
+      "FollowUpVia": {
+        "type": "string",
+        "enum": [
+          "advice",
+          "technology"
+        ],
+        "description": "advice = 이 권고에서 만든 ADR, technology = 같은 프로젝트에서 같은 기술을 결정한 ADR"
+      },
+      "FollowUpAdrDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ADR-TA-0012"
+          },
+          "title": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number",
+            "description": "결정됐으면 승인 버전, 아니면 최신 버전"
+          },
+          "state": {
+            "description": "dropped = 반려·대체 — 보이지만 결정으로 치지 않는다",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpAdrState"
+              }
+            ]
+          },
+          "via": {
+            "description": "advice = 이 권고에서 만든 ADR, technology = 같은 프로젝트에서 같은 기술을 결정한 ADR",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpVia"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "versionNo",
+          "state",
+          "via"
+        ]
+      },
+      "FollowUpItemDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "G-1"
+          },
+          "section": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpSection"
+              }
+            ]
+          },
+          "statement": {
+            "type": "string"
+          },
+          "concern": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "technology": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpState"
+              }
+            ]
+          },
+          "adrs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowUpAdrDto"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "section",
+          "statement",
+          "concern",
+          "technology",
+          "state",
+          "adrs"
+        ]
+      },
+      "FollowUpCountsDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "number"
+          },
+          "drafting": {
+            "type": "number"
+          },
+          "in_review": {
+            "type": "number"
+          },
+          "decided": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "open",
+          "drafting",
+          "in_review",
+          "decided"
+        ]
+      },
+      "FollowUpDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowUpItemDto"
+            }
+          },
+          "counts": {
+            "$ref": "#/components/schemas/FollowUpCountsDto"
+          }
+        },
+        "required": [
+          "items",
+          "counts"
+        ]
+      },
       "ToolInputDto": {
         "type": "object",
         "properties": {
@@ -35953,6 +36171,29 @@
           "exceptions"
         ]
       },
+      "AiFollowUpCountsDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "number"
+          },
+          "drafting": {
+            "type": "number"
+          },
+          "in_review": {
+            "type": "number"
+          },
+          "decided": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "open",
+          "drafting",
+          "in_review",
+          "decided"
+        ]
+      },
       "AiRequestRefDto": {
         "type": "object",
         "properties": {
@@ -35976,6 +36217,17 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "followUp": {
+            "description": "050 권고 이후 추적: 기술 판정·제안 방향·정해야 할 것의 결정 상태별 수(완료된 권고만)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiFollowUpCountsDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -35983,7 +36235,8 @@
           "kind",
           "status",
           "summary",
-          "createdAt"
+          "createdAt",
+          "followUp"
         ]
       },
       "ProjectAiDto": {

@@ -17,6 +17,7 @@ import { useSurfaceView } from '../surface/use-surface-view'
 import { TraceView } from '../trace-view'
 import { SupportCounts, VerifiedDial } from '../verified-dial'
 import { CoverageMeter } from './coverage-meter'
+import { FollowUpPanel } from '../follow-up/follow-up-panel'
 import { AssumptionChecks, ConcernMap, ExperiencePanel } from './grounding-panels'
 import { Regenerate, RegenerateConfirm } from './regenerate'
 import { Continuations, ContinueToRfp, StageJourney } from './stage-links'
@@ -252,6 +253,13 @@ export function AdviceView({
           <AsideGroup label={ta('grounds')}>
             <CoverageMeter coverage={advice.coverage} />
             {dial}
+          </AsideGroup>
+          <AsideGroup label={ta('followUp')}>
+            <FollowUpPanel
+              requestId={request.id}
+              onPick={pick}
+              onDraft={can('open_adr_draft') ? (keys) => setAdr({ open: true, keys }) : undefined}
+            />
           </AsideGroup>
           <AsideGroup label={ta('next')}>
             <div className="flex flex-col gap-2">

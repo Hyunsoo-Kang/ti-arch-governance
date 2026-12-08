@@ -4187,7 +4187,8 @@
         "next": "다음 할 일",
         "feedback": "평가",
         "label": "권고 작업",
-        "continuations": "이어간 RFP 권고"
+        "continuations": "이어간 RFP 권고",
+        "followUp": "권고 이후"
       },
       "failedLead": "요구사항과 첨부는 그대로 남아 있습니다. 다시 시도하면 같은 요구사항으로 새 요청을 만들고, 하루 요청 한도에 1회로 셉니다.",
       "failedProgress": "멈추기 전까지 도구 {calls}회 · 산출물 {examined}건을 살펴봤습니다.",
@@ -4883,6 +4884,34 @@
       "barHint": "막대 길이 = 나온 권고 수 · 색 = 받은 근거",
       "search": "관심사·정해야 할 것 검색",
       "searchEmpty": "'{q}'에 맞는 관심사가 없습니다"
+    },
+    "followUp": {
+      "summary": "정할 것 {total}개 중 <b>{decided}</b>개 결정",
+      "none": "이 권고에는 ADR로 정할 항목(기술 판정·제안 방향·정해야 할 것)이 없습니다.",
+      "barLabel": "결정됨 {decided}, 리뷰 중 {in_review}, 초안 {drafting}, 열림 {open}",
+      "mini": "결정 {decided}/{total}",
+      "state": {
+        "open": "열림",
+        "drafting": "초안",
+        "in_review": "리뷰 중",
+        "decided": "결정됨"
+      },
+      "adrState": {
+        "drafting": "초안",
+        "in_review": "리뷰 중",
+        "decided": "결정됨",
+        "dropped": "반려·대체 — 결정으로 치지 않음"
+      },
+      "section": {
+        "technologies": "기술 판정",
+        "directions": "제안 방향",
+        "gaps": "정해야 할 것"
+      },
+      "viaTechnology": "이 권고에서 만들지 않았지만 같은 프로젝트에서 이 기술을 결정한 ADR",
+      "related": "관련",
+      "draft": "ADR 초안",
+      "more": "{n}개 더 보기",
+      "less": "접기"
     }
   },
   "projects": {

@@ -1368,6 +1368,91 @@ describe('AI 아키텍처 권고 (007 US1~US3)', () => {
     })
   })
 
+  describe('050 권고 이후 추적', () => {
+    type FollowUp = {
+      items: { key: string; state: string; adrs: { code: string; state: string; via: string }[] }[]
+      counts: Record<string, number>
+    }
+    const followUp = async (user: TestUser, id: string, status = 200) =>
+      (await call('get', `/advisor/requests/${id}/follow-up`, user).expect(status)).body as FollowUp
+    const states = (f: FollowUp) => f.items.map((i) => [i.key, i.state, i.adrs.map((a) => a.code)])
+
+    it('정해야 할 것이 ADR 초안 → 리뷰 → 승인으로 가는 동안 지금 상태가 보이고, 프로젝트 화면에 수가 나온다', async () => {
+      const gap = (statement: string, concern: string) => ({
+        statement,
+        rationale: '사내 근거 없음 — 일반 지식',
+        confidence: 'low',
+        citations: [],
+        concern,
+      })
+      scripted.next({
+        steps: [
+          {
+            tool: 'submit_advice',
+            input: {
+              summary: '추적 대상 권고',
+              risks: [gap('장애 대응 체계를 따로 봐야 한다', '운영')],
+              gaps: [gap('메시지 브로커를 정해야 한다', '메시징'), gap('배포 방식을 정해야 한다', '배포')],
+            },
+          },
+        ],
+      })
+      const { id } = await ask(finTA2, {
+        requirement: '차세대 정산 메시징 구성',
+        divisionCode: 'FIN',
+        projectCode: 'FIN/NGB',
+      })
+      await runner.settle()
+      // 위험은 결정 대상이 아니라 빠지고, 이어진 ADR이 없으면 열림
+      expect(states(await followUp(finTA2, id))).toEqual([
+        ['G-1', 'open', []],
+        ['G-2', 'open', []],
+      ])
+
+      const preview = (
+        await call('get', `/advisor/requests/${id}/adr-draft-preview?claims=G-1`, finTA2).expect(200)
+      ).body as Record<string, unknown>
+      const { code } = (
+        await call('post', `/advisor/requests/${id}/adr-draft`, finTA2).send(preview).expect(201)
+      ).body as { code: string }
+      const drafted = await followUp(finTA2, id)
+      expect(states(drafted)).toEqual([
+        ['G-1', 'drafting', [code]],
+        ['G-2', 'open', []],
+      ])
+      expect(drafted.items[0]?.adrs[0]).toMatchObject({ via: 'advice', state: 'drafting' })
+
+      // 저장하지 않고 볼 때마다 지금 상태로 읽는다: 리뷰 → 승인
+      const artifact = await ownerDb().artifact.findUniqueOrThrow({ where: { code } })
+      await ownerDb().artifactVersion.updateMany({
+        where: { artifactId: artifact.id, versionNo: 1 },
+        data: { status: 'in_review' },
+      })
+      expect((await followUp(finTA2, id)).counts).toEqual({ open: 1, drafting: 0, in_review: 1, decided: 0 })
+      await ownerDb().artifactVersion.updateMany({
+        where: { artifactId: artifact.id, versionNo: 1 },
+        data: { status: 'approved', approvedAt: new Date(), approvedBy: finTA.id },
+      })
+      await ownerDb().artifact.update({ where: { id: artifact.id }, data: { approvedVersionNo: 1 } })
+      expect((await followUp(finTA2, id)).counts).toEqual({ open: 1, drafting: 0, in_review: 0, decided: 1 })
+
+      // 열람: 요청자·감사자만
+      expect((await followUp(auditor, id)).counts.decided).toBe(1)
+      await followUp(delivery, id, 404)
+
+      const project = await ownerDb().project.findFirstOrThrow({ where: { code: 'NGB' } })
+      const overview = (await call('get', `/projects/${project.id}/overview`, finTA2).expect(200)).body as {
+        ai: { items: { id: string; followUp: Record<string, number> | null }[] }
+      }
+      expect(overview.ai.items.find((r) => r.id === id)?.followUp).toEqual({
+        open: 1,
+        drafting: 0,
+        in_review: 0,
+        decided: 1,
+      })
+    })
+  })
+
   async function approvedPrinciple() {
     const { code } = (
       await call('post', '/principles', finTA)

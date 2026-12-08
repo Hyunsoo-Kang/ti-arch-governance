@@ -7,6 +7,7 @@ import { routes } from '@/shared/lib/routes'
 import { SectionHead, stagger } from '@/shared/ui/record'
 import { EMPTY_BOX } from './detail-styles'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { FollowUpBar } from '@/shared/ui/follow-up-bar'
 
 export function AiSection({ ai }: { ai: Schemas['ProjectAiDto'] }) {
   const t = useTranslations('projects.detail')
@@ -28,6 +29,7 @@ export function AiSection({ ai }: { ai: Schemas['ProjectAiDto'] }) {
               <Link href={routes.advisor.detail(r.id)} className="min-w-0 flex-1 truncate hover:text-primary">
                 {r.summary || t(`aiKind.${r.kind}`)}
               </Link>
+              {r.followUp ? <FollowUpMini counts={r.followUp} /> : null}
               <span className="shrink-0 text-xs text-muted">{t(`aiKind.${r.kind}`)}</span>
               <span className="shrink-0 font-mono text-xs text-muted">{formatKstDate(r.createdAt)}</span>
             </li>
@@ -35,5 +37,19 @@ export function AiSection({ ai }: { ai: Schemas['ProjectAiDto'] }) {
         </ul>
       )}
     </section>
+  )
+}
+
+/** 050 이 권고의 정할 것 중 결정된 몫 — 막대와 "결정 2/5" */
+function FollowUpMini({ counts }: { counts: NonNullable<Schemas['AiRequestRefDto']['followUp']> }) {
+  const t = useTranslations('advisor.followUp')
+  const total = counts.open + counts.drafting + counts.in_review + counts.decided
+  return (
+    <span className="hidden shrink-0 items-center gap-2 sm:flex">
+      <FollowUpBar counts={counts} label={t('barLabel', counts)} className="h-1.5 w-16" />
+      <span className="text-xs whitespace-nowrap text-muted tabular-nums">
+        {t('mini', { decided: counts.decided, total })}
+      </span>
+    </span>
   )
 }

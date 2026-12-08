@@ -10,6 +10,8 @@ import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
 import { ApplicationsService } from '../application/applications.service.js'
+import { AdviceFollowUpQuery } from '../application/follow-up.query.js'
+import { FollowUpDto } from './dto/follow-up.dto.js'
 import { RequestQueries } from '../application/request.queries.js'
 import { RequestService } from '../application/request.service.js'
 import {
@@ -38,6 +40,7 @@ const requestId = uuidOr404('요청 없음')
 @Controller('advisor/requests')
 export class AdvisorController {
   constructor(
+    @Inject(AdviceFollowUpQuery) private readonly followUps: AdviceFollowUpQuery,
     @Inject(RequestService) private readonly requests: RequestService,
     @Inject(RequestQueries) private readonly queries: RequestQueries,
     @Inject(ApplicationsService) private readonly applications: ApplicationsService,
@@ -174,6 +177,17 @@ export class AdvisorController {
     @ValidBody(FeedbackDto) body: FeedbackDto,
   ): Promise<void> {
     await this.requests.feedback(subject, id, body)
+  }
+
+  @Get(':id/follow-up')
+  @ApiOkResponse({
+    type: FollowUpDto,
+    description:
+      '050 권고 이후 추적: 기술 판정·제안 방향·정해야 할 것이 ADR로 결정됐는지(지금 상태) — 요청자·audit.read',
+  })
+  @ApiProblems(401, 404)
+  followUp(@CurrentSubject() subject: Subject, @Param('id', requestId) id: string): Promise<FollowUpDto> {
+    return this.followUps.forRequest(subject, id)
   }
 
   @Get(':id/trace')

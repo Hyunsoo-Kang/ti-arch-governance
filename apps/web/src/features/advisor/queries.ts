@@ -22,6 +22,7 @@ export const advisorKeys = {
   scores: (id: string) => ['advisor-request-scores', id] as const,
   provenance: (code: string, versionNo: number) => ['advisor-provenance', code, versionNo] as const,
   gaps: (query: GapsQuery) => ['advisor-gaps', query] as const,
+  followUp: (id: string) => ['advisor-follow-up', id] as const,
 }
 
 const fetchRequest = (id: string) =>
@@ -54,6 +55,12 @@ export const advisorQueries = {
       queryFn: () => unwrap(api.GET('/api/v1/admin/ai/metrics', { params: { query } })),
     }),
   trace: (id: string) => queryOptions({ queryKey: advisorKeys.trace(id), queryFn: () => fetchTrace(id) }),
+  /** 050 권고 이후 추적 — ADR 상태는 볼 때마다 지금 것 */
+  followUp: (id: string) =>
+    queryOptions({
+      queryKey: advisorKeys.followUp(id),
+      queryFn: () => unwrap(api.GET('/api/v1/advisor/requests/{id}/follow-up', { params: { path: { id } } })),
+    }),
   traceLive: (id: string) =>
     queryOptions({ queryKey: advisorKeys.traceLive(id), queryFn: () => fetchTrace(id) }),
   lastCheck: (target: string) => {
