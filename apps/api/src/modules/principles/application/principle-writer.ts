@@ -28,6 +28,7 @@ import {
   PRINCIPLE_SCHEMA_V1,
   type PrincipleBodyV2,
   type PrincipleScope,
+  scopeClients,
   scopeDivisions,
   summaryOfAny,
 } from '../domain/principle-body.js'
@@ -171,6 +172,7 @@ export class PrincipleWriter {
         })
         const { artifact } = await this.reader.visible(actor, code)
         await this.principles.createPrinciple(artifact.snapshot.id)
+        await this.kernel.setClients(actor, code, scopeClients(body.scope))
         await this.reviews.addEditor(artifact.latest.id, actor.userId)
         await this.syncRelated(actor, code, 1, input.relatedCitations)
         if (input.termIds !== undefined || input.tags !== undefined)

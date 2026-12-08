@@ -11,7 +11,13 @@ import { Alert } from '@/shared/ui/field'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { AREAS, type Area } from '@/shared/lib/areas'
-import type { DivisionOption, Scope, ScopeCode } from '@/shared/review/scope-picker'
+import {
+  type DivisionOption,
+  type Scope,
+  type ScopeCode,
+  ScopePicker,
+  scopeReady,
+} from '@/shared/review/scope-picker'
 import { NAME_MAX } from './editor/editor-model'
 import { routes } from '@/shared/lib/routes'
 
@@ -33,7 +39,6 @@ export function NewPrincipleForm({
   initialTitle?: string
 }) {
   const t = useTranslations('principles.new')
-  const ts = useTranslations('principles.editor.scope')
   const router = useRouter()
   const areas = AREAS.filter((a) => writable[a])
   const [area, setArea] = useState<Area>(areas[0] ?? 'TA')
@@ -41,8 +46,7 @@ export function NewPrincipleForm({
   const [scope, setScope] = useState<Scope>(() => defaultScope(allowed))
   const [name, setName] = useState(initialTitle)
   const submission = useSubmit()
-  const codes = scope.kind === 'divisions' ? scope.codes : []
-  const ready = name.trim().length > 0 && (scope.kind === 'common' || codes.length > 0)
+  const ready = name.trim().length > 0 && scopeReady(scope)
 
   async function submit() {
     await submission.run(async () => {
@@ -85,51 +89,14 @@ export function NewPrincipleForm({
         </div>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-black text-brand">{ts('label')}</legend>
-        <p className="text-xs text-muted">{ts('hint')}</p>
-        <div className="flex flex-wrap gap-2">
-          {allowed.common ? (
-            <button
-              type="button"
-              aria-pressed={scope.kind === 'common'}
-              onClick={() => setScope({ kind: 'common' })}
-              className={cn(
-                'h-9 rounded-full border px-4 text-sm font-bold transition-colors',
-                scope.kind === 'common'
-                  ? 'border-primary bg-primary text-white'
-                  : 'bg-background hover:bg-surface-2',
-              )}
-            >
-              {ts('common')}
-            </button>
-          ) : null}
-          {divisions
-            .filter((d) => allowed.divisions.includes(d.code))
-            .map((d) => {
-              const on = codes.includes(d.code)
-              return (
-                <button
-                  key={d.code}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() =>
-                    setScope({
-                      kind: 'divisions',
-                      codes: on ? codes.filter((c) => c !== d.code) : [...codes, d.code],
-                    })
-                  }
-                  className={cn(
-                    'h-9 rounded-full border px-4 text-sm font-bold transition-colors',
-                    on ? 'border-primary bg-primary/10 text-brand' : 'bg-background hover:bg-surface-2',
-                  )}
-                >
-                  {d.name}
-                </button>
-              )
-            })}
-        </div>
-      </fieldset>
+      <ScopePicker
+        area="principles"
+        value={scope}
+        onChange={setScope}
+        divisions={divisions}
+        writable={allowed}
+        onlyWritable
+      />
 
       <SpringyInput
         label={t('name')}

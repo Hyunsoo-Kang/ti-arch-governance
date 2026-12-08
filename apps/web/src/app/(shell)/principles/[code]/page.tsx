@@ -16,6 +16,7 @@ import { newerApprovedVersionNo } from '@/shared/review/record-view'
 import { RequestReviewButton } from '@/shared/review/request-review-button'
 import { ReviewPanel } from '@/shared/review/review-panel'
 import { serverApi } from '@/shared/lib/api/server'
+import { withClientNames } from '@/shared/clients/server-names'
 import { cn } from '@/shared/lib/cn'
 import { formatKstDate } from '@/shared/lib/datetime'
 import { Button, heroButtonClass } from '@/shared/ui/button'
@@ -55,7 +56,11 @@ export default async function PrinciplePage({
         ).data
       : detail.current
   if (!version) notFound()
-  const divisionNames = Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name]))
+  const divisionNames = await withClientNames(
+    api,
+    Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name])),
+    [version.scope],
+  )
   const scopeLabel = scopeLabelOf(version.scope, divisionNames, t('editor.scope.common'))
   const latestApproved = newerApprovedVersionNo(version)
 

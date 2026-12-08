@@ -14,7 +14,14 @@ import { cn } from '@/shared/lib/cn'
 import { ConflictDialog } from '@/shared/review/conflict-dialog'
 import { MarkdownField } from '@/shared/review/markdown-field'
 import { RequestReviewButton } from '@/shared/review/request-review-button'
-import { type DivisionOption, type Scope, ScopePicker, type ScopeCode } from '@/shared/review/scope-picker'
+import {
+  type DivisionOption,
+  type Scope,
+  ScopePicker,
+  type ScopeCode,
+  scopeOf,
+  scopeReady,
+} from '@/shared/review/scope-picker'
 import { SaveIndicator } from '@/shared/review/save-indicator'
 import { useAutosave } from '@/shared/review/use-autosave'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
@@ -43,10 +50,7 @@ function draftOf(version: Version): Draft {
   return {
     name: version.name,
     overview: version.overview,
-    scope:
-      version.scope.kind === 'common'
-        ? { kind: 'common' }
-        : { kind: 'divisions', codes: (version.scope.codes ?? []) as ScopeCode[] },
+    scope: scopeOf(version.scope),
     grounds: version.grounds.map((g) => g.citation),
     base: version.base?.citation ?? null,
     items: ownItems(version).map((item) => ({
@@ -75,7 +79,7 @@ function bodyOf(draft: Draft, categories: readonly CategoryOption[]) {
     overview: draft.overview,
     scope: draft.scope,
     grounds: draft.grounds,
-    base: draft.scope.kind === 'divisions' ? draft.base : null,
+    base: draft.scope.kind !== 'common' ? draft.base : null,
     items: draft.items
       .filter((i) => i.technologyId && i.categoryId)
       .map((i) => ({
@@ -213,7 +217,7 @@ export function BaselineEditor({
     [initial.code, initial.versionNo, categories],
   )
 
-  const valid = draft.scope.kind === 'common' || draft.scope.codes.length > 0
+  const valid = scopeReady(draft.scope)
   const { state, flush, markSaved } = useAutosave({
     value: draft,
     save,

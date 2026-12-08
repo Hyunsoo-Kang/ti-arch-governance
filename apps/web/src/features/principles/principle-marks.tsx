@@ -1,6 +1,14 @@
 'use client'
 
-import { AlertTriangle, AppWindow, Building2, Database, Server, type LucideIcon } from 'lucide-react'
+import {
+  AlertTriangle,
+  AppWindow,
+  BriefcaseBusiness,
+  Building2,
+  Database,
+  Server,
+  type LucideIcon,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
@@ -40,7 +48,8 @@ export function ScopeChips({
   names,
   max = 2,
 }: {
-  scope: { kind: 'common' | 'divisions'; codes?: string[] }
+  scope: { kind: 'common' | 'divisions' | 'clients'; codes?: string[]; ids?: string[] }
+  /** 부문 코드·고객사 id → 이름(useScopeNames) */
   names: Record<string, string>
   max?: number
 }) {
@@ -56,14 +65,19 @@ export function ScopeChips({
         </span>
       </span>
     )
-  const codes = scope.codes ?? []
-  const shown = codes.slice(0, max)
-  const rest = codes.slice(max)
+  // 고객사 범위(053)는 고객사 이름으로, 이름을 모르면 고객사 부문으로 보인다
+  const clientIds = scope.kind === 'clients' ? (scope.ids ?? []).filter((id) => names[id]) : []
+  const keys = clientIds.length > 0 ? clientIds : (scope.codes ?? [])
+  const shown = keys.slice(0, max)
+  const rest = keys.slice(max)
   return (
     <span className="flex flex-wrap gap-1">
-      {shown.map((code) => (
-        <span key={code} className={chip}>
-          {names[code] ?? code}
+      {shown.map((key) => (
+        <span key={key} className={chip}>
+          {scope.kind === 'clients' ? (
+            <BriefcaseBusiness aria-hidden strokeWidth={1.75} className="size-3.5 text-muted" />
+          ) : null}
+          {names[key] ?? key}
         </span>
       ))}
       {rest.length > 0 ? (

@@ -11,6 +11,7 @@ import { BaselineLinksPanel, BaselineMetadataPanel } from '@/features/baselines/
 import { CommentThread } from '@/features/comments/comment-thread'
 import { GroundJudgmentsPanel } from '@/features/compliance/ground-judgments-panel'
 import { serverApi } from '@/shared/lib/api/server'
+import { withClientNames } from '@/shared/clients/server-names'
 import { routes } from '@/shared/lib/routes'
 import { LinksPanel } from '@/shared/review/links-panel'
 import { NeedsReviewPanel } from '@/shared/review/needs-review-panel'
@@ -45,7 +46,11 @@ export default async function BaselinePage({
         ).data
       : detail.current
   if (!version) notFound()
-  const divisionNames = Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name]))
+  const divisionNames = await withClientNames(
+    api,
+    Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name])),
+    [version.scope],
+  )
   const isCurrent = version.versionNo === detail.current.versionNo
   const ownItems = version.items.filter((item) => item.origin !== 'inherited')
 

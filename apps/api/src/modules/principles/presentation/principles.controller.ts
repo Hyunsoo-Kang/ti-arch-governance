@@ -1,3 +1,4 @@
+import { ScopeResolver } from '../../../shared/scope/scope-resolver.js'
 import {
   Controller,
   Delete,
@@ -55,7 +56,9 @@ export const PRINCIPLE_CODE_PARAM = {
 const toScope = (scope: PrincipleScopeDto): PrincipleScope =>
   (scope.kind === 'common'
     ? { kind: 'common' }
-    : { kind: 'divisions', codes: scope.codes ?? [] }) as PrincipleScope
+    : scope.kind === 'clients'
+      ? { kind: 'clients', ids: scope.ids ?? [], codes: [] }
+      : { kind: 'divisions', codes: scope.codes ?? [] }) as PrincipleScope
 
 /** 본문 칸만 옮긴다. 판에 맞는지는 작성기가 버전의 판을 보고 가린다 */
 const bodyFields = (body: CreatePrincipleDto | EditPrincipleDraftDto): PrincipleBodyFields => ({
@@ -76,6 +79,7 @@ const bodyFields = (body: CreatePrincipleDto | EditPrincipleDraftDto): Principle
 export class PrinciplesController {
   constructor(
     @Inject(PrincipleWriter) private readonly writer: PrincipleWriter,
+    @Inject(ScopeResolver) private readonly scopes: ScopeResolver,
     @Inject(PrincipleViews) private readonly views: PrincipleViews,
     @Inject(PrincipleReview) private readonly review: PrincipleReview,
     @Inject(PrincipleQueries) private readonly queries: PrincipleQueries,
@@ -117,7 +121,7 @@ export class PrinciplesController {
   @Post()
   @ApiCreatedResponse({ type: CreatedPrincipleDto })
   @ApiProblems(400, 401, 403)
-  create(
+  async create(
     @CurrentSubject() subject: Subject,
     @ValidBody(CreatePrincipleDto) body: CreatePrincipleDto,
   ): Promise<CreatedPrincipleDto> {
@@ -125,7 +129,7 @@ export class PrinciplesController {
       area: body.area,
       name: body.name,
       ...bodyFields(body),
-      scope: toScope(body.scope),
+      scope: await this.scopes.resolve(toScope(body.scope)),
       relatedCitations: body.relatedCitations,
       termIds: body.termIds,
       tags: body.tags?.map(normalizeTagName),
@@ -163,7 +167,7 @@ export class PrinciplesController {
     await this.writer.saveDraft(subject, code, versionNo, ifMatch, {
       name: body.name,
       ...bodyFields(body),
-      scope: body.scope ? toScope(body.scope) : undefined,
+      scope: body.scope ? await this.scopes.resolve(toScope(body.scope)) : undefined,
       relatedCitations: body.relatedCitations,
     })
     const view = await this.views.version(subject, code, versionNo)

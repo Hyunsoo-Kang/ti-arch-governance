@@ -542,6 +542,7 @@
       "artifact_comment_resolved": "댓글 해결",
       "artifact_comment_reopened": "댓글 다시 열기",
       "artifact_divisions_changed": "사업부문 변경",
+      "artifact_clients_changed": "산출물 고객사 변경",
       "artifact_metadata_changed": "분류·태그 변경",
       "taxonomy_term_created": "분류 추가",
       "taxonomy_term_updated": "분류 변경",
@@ -5419,6 +5420,14 @@
     "inactive": "사용 중지",
     "counts": "프로젝트 {projects} · 시스템 {systems}",
     "empty": "고객사가 없습니다",
-    "emptyHint": "고객사 추가로 첫 고객사를 만드세요"
+    "emptyHint": "고객사 추가로 첫 고객사를 만드세요",
+    "scope": {
+      "kind": "고객사",
+      "hint": "고른 고객사의 프로젝트·시스템에만 적용됩니다. 같은 부문의 다른 고객사에는 적용하지 않고 참고로만 보입니다",
+      "loading": "고객사를 불러오는 중…",
+      "none": "고를 수 있는 고객사가 없습니다. 분류 관리 › 고객사에서 먼저 추가하세요",
+      "inactive": "사용 중지",
+      "empty": "고객사를 1곳 이상 고르세요"
+    }
   }
 }

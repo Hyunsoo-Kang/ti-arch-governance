@@ -1,3 +1,4 @@
+import { ScopeResolver } from '../../../shared/scope/scope-resolver.js'
 import {
   Controller,
   Delete,
@@ -48,6 +49,7 @@ export const BASELINE_CODE_PARAM = {
 export class BaselinesController {
   constructor(
     @Inject(BaselineWriter) private readonly writer: BaselineWriter,
+    @Inject(ScopeResolver) private readonly scopes: ScopeResolver,
     @Inject(BaselineReview) private readonly review: BaselineReview,
     @Inject(BaselineViews) private readonly views: BaselineViews,
     @Inject(BaselineQueries) private readonly queries: BaselineQueries,
@@ -81,11 +83,11 @@ export class BaselinesController {
   @Post()
   @ApiCreatedResponse({ type: CreatedBaselineDto, description: '기준선 초안 만들기 (FR-001·FR-002·FR-010)' })
   @ApiProblems(400, 401, 403)
-  create(@CurrentSubject() subject: Subject, @ValidBody(CreateBaselineDto) body: CreateBaselineDto) {
+  async create(@CurrentSubject() subject: Subject, @ValidBody(CreateBaselineDto) body: CreateBaselineDto) {
     return this.writer.create(subject, {
       area: body.area,
       name: body.name,
-      scope: toScope(body.scope),
+      scope: await this.scopes.resolve(toScope(body.scope)),
       overview: body.overview,
     })
   }
@@ -121,7 +123,11 @@ export class BaselinesController {
     @ValidBody(EditBaselineDraftDto) body: EditBaselineDraftDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<BaselineVersionDto> {
-    await this.writer.saveDraft(subject, code, versionNo, ifMatch, toDraftChange(body))
+    const change = toDraftChange(body)
+    await this.writer.saveDraft(subject, code, versionNo, ifMatch, {
+      ...change,
+      scope: await this.scopes.resolve(change.scope),
+    })
     const view = await this.views.version(subject, code, versionNo)
     res.setHeader('ETag', view.etag)
     return view

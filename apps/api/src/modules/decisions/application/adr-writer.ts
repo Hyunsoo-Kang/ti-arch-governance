@@ -3,7 +3,7 @@ import type { ArchitectArea, Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { lockOf } from '../../../shared/http/if-match.js'
-import { checkScope } from '../../../shared/scope/document-scope.js'
+import { checkScope, scopeClients } from '../../../shared/scope/document-scope.js'
 import { AuditRecorder } from '../../audit/index.js'
 import {
   ArtifactKernel,
@@ -105,6 +105,7 @@ export class AdrWriter {
         })
         const { artifact } = await this.reader.visible(actor, code)
         await this.adrs.create(artifact.snapshot.id, input.area)
+        await this.kernel.setClients(actor, code, scopeClients(scope))
         if (input.projectCode) await this.projects.assign(actor, code, input.projectCode)
         await this.reviews.addEditor(artifact.latest.id, actor.userId)
         await this.audit.record({

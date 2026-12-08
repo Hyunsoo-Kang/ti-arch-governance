@@ -1,5 +1,6 @@
 'use client'
 
+import { useScopeNames } from '@/shared/clients/queries'
 import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -46,7 +47,7 @@ export function PrincipleList({
   const [filters, setFilters] = useState(initial)
   const [draft, setDraft] = useState(initial.q)
   const set = (patch: Partial<PrincipleFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
-  const divisionName = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
+  const divisionName = useScopeNames(Object.fromEntries(divisions.map((d) => [d.code, d.name])))
   const [density, setDensity] = useDensity()
   const compact = density === 'compact'
 

@@ -22572,7 +22572,8 @@
             "type": "string",
             "enum": [
               "common",
-              "divisions"
+              "divisions",
+              "clients"
             ]
           },
           "codes": {
@@ -22586,6 +22587,14 @@
                 "LOG",
                 "MOB"
               ]
+            }
+          },
+          "ids": {
+            "description": "kind=clients일 때 고객사 1개 이상(053)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         },
@@ -31139,7 +31148,8 @@
             "type": "string",
             "enum": [
               "common",
-              "divisions"
+              "divisions",
+              "clients"
             ]
           },
           "codes": {
@@ -31153,6 +31163,14 @@
                 "LOG",
                 "MOB"
               ]
+            }
+          },
+          "ids": {
+            "description": "kind=clients일 때 고객사 1개 이상(053)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         },
@@ -35370,7 +35388,8 @@
             "type": "string",
             "enum": [
               "common",
-              "divisions"
+              "divisions",
+              "clients"
             ]
           },
           "codes": {
@@ -35384,6 +35403,14 @@
                 "LOG",
                 "MOB"
               ]
+            }
+          },
+          "ids": {
+            "description": "kind=clients일 때 고객사 1개 이상(053)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         },

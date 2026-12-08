@@ -9,7 +9,7 @@ import {
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { lockOf } from '../../../shared/http/if-match.js'
-import { checkScope } from '../../../shared/scope/document-scope.js'
+import { checkScope, scopeClients } from '../../../shared/scope/document-scope.js'
 import { AuditRecorder } from '../../audit/index.js'
 import {
   ArtifactKernel,
@@ -101,6 +101,7 @@ export class BaselineWriter {
         })
         const { artifact } = await this.reader.visible(actor, code)
         await this.baselines.create(artifact.snapshot.id)
+        await this.kernel.setClients(actor, code, scopeClients(scope))
         await this.reviews.addEditor(artifact.latest.id, actor.userId)
         await this.audit.record({
           action: 'baseline.created',

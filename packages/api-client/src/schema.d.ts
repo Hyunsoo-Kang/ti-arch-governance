@@ -4394,9 +4394,11 @@ export interface components {
         };
         BaselineScopeDto: {
             /** @enum {string} */
-            kind: "common" | "divisions";
+            kind: "common" | "divisions" | "clients";
             /** @description kind=divisions일 때 1개 이상 */
             codes?: ("FIN" | "AIR" | "LOG" | "MOB")[];
+            /** @description kind=clients일 때 고객사 1개 이상(053) */
+            ids?: string[];
         };
         CreateBaselineDto: {
             area: components["schemas"]["ArchitectArea"];
@@ -6495,9 +6497,11 @@ export interface components {
         };
         AdrScopeDto: {
             /** @enum {string} */
-            kind: "common" | "divisions";
+            kind: "common" | "divisions" | "clients";
             /** @description kind=divisions일 때 1개 이상 */
             codes?: ("FIN" | "AIR" | "LOG" | "MOB")[];
+            /** @description kind=clients일 때 고객사 1개 이상(053) */
+            ids?: string[];
         };
         CreateAdrDto: {
             title: string;
@@ -7507,9 +7511,11 @@ export interface components {
         };
         PrincipleScopeDto: {
             /** @enum {string} */
-            kind: "common" | "divisions";
+            kind: "common" | "divisions" | "clients";
             /** @description kind=divisions일 때 1개 이상 */
             codes?: ("FIN" | "AIR" | "LOG" | "MOB")[];
+            /** @description kind=clients일 때 고객사 1개 이상(053) */
+            ids?: string[];
         };
         CreatePrincipleDto: {
             problem?: string;

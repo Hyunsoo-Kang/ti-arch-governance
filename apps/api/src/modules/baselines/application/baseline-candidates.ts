@@ -1,9 +1,10 @@
+import { canBeBase } from '../../../shared/scope/document-scope.js'
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { ArtifactReader, formatCitation } from '../../artifacts/index.js'
-import { type BaselineScope, parseBody, scopeDivisions } from '../domain/baseline-body.js'
+import { type BaselineScope, parseBody } from '../domain/baseline-body.js'
 import { principleScopeOf } from '../../principles/index.js'
 import { principleCovers } from './principle-coverage.js'
 
@@ -28,7 +29,7 @@ export class BaselineCandidates {
 
   /** 근거 원칙 후보: 볼 수 있는 승인 원칙 중 범위가 기준선 범위를 덮는 것(FR-008). */
   async grounds(actor: Subject, code: string, versionNo: number, q: string | undefined) {
-    const scope = scopeDivisions((await this.versionBody(actor, code, versionNo)).scope)
+    const scope = (await this.versionBody(actor, code, versionNo)).scope
     const approved = await this.approvedOf(actor, 'PRN', q)
     return approved
       .flatMap(({ artifact, approved: version }) => {
@@ -40,15 +41,15 @@ export class BaselineCandidates {
       .slice(0, CANDIDATES)
   }
 
-  /** 기반 기준선 후보: 같은 영역 전사 공통 승인 기준선(FR-010a). */
+  /** 기반 기준선 후보: 같은 영역 승인 기준선 중 기반이 될 수 있는 범위(FR-010a, 053). */
   async bases(actor: Subject, code: string, versionNo: number): Promise<ReferenceCandidate[]> {
     const { artifact } = await this.reader.visible(actor, code)
-    await this.versionBody(actor, code, versionNo)
+    const own = (await this.versionBody(actor, code, versionNo)).scope
     const approved = await this.approvedOf(actor, 'BSL', undefined, artifact.snapshot.architectArea)
     return approved.flatMap(({ artifact: target, approved: version }) => {
       if (target.snapshot.code === code) return []
       const body = parseBody(version.body)
-      return body.scope.kind === 'common'
+      return canBeBase(body.scope, own)
         ? [this.candidate(target.snapshot.code, version.versionNo, version.title, body.scope)]
         : []
     })

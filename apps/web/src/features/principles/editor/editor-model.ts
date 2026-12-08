@@ -1,7 +1,6 @@
 import { TITLE_MAX as NAME_MAX, DOCUMENT_TEXT_MAX as LEGACY_FIELD_MAX } from '@tig/rules'
 import type { Schemas } from '@tig/api-client'
-import type { Scope } from '@/shared/review/scope-picker'
-import { isScopeCode } from '@/shared/lib/divisions'
+import { type Scope, scopeOf, scopeReady } from '@/shared/review/scope-picker'
 import { type SectionKey, v2Texts } from '../principle-sections'
 import type { ActionableDraft } from './actionable-draft'
 
@@ -25,10 +24,7 @@ export const isActionableDraft = (draft: Draft): draft is ActionableDraftFull =>
 export function draftOf(version: Version): Draft {
   const base: DraftBase = {
     name: version.name,
-    scope:
-      version.scope.kind === 'common'
-        ? { kind: 'common' }
-        : { kind: 'divisions', codes: (version.scope.codes ?? []).filter(isScopeCode) },
+    scope: scopeOf(version.scope),
   }
   if (version.bodySchema === 'principle@2') {
     const a = version.actionable
@@ -62,6 +58,6 @@ export function conflictTexts(draft: Draft): Partial<Record<SectionKey, string>>
   return { statement: draft.statement, problem: draft.rationale, dos: draft.implications }
 }
 
-export const scopeIsValid = (scope: Scope) => scope.kind === 'common' || scope.codes.length > 0
+export const scopeIsValid = (scope: Scope) => scopeReady(scope)
 
 export { NAME_MAX, LEGACY_FIELD_MAX }

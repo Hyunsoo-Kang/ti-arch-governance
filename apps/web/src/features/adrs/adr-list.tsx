@@ -1,5 +1,6 @@
 'use client'
 
+import { useScopeNames } from '@/shared/clients/queries'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Search, ShieldAlert, X } from 'lucide-react'
 import Link from 'next/link'
@@ -39,7 +40,7 @@ export function AdrList({
   const [draft, setDraft] = useState(initial.q)
   const set = (patch: Partial<AdrFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
   const filtered = hasFilters(filters, DEFAULT_FILTERS)
-  const divisionName = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
+  const divisionName = useScopeNames(Object.fromEntries(divisions.map((d) => [d.code, d.name])))
 
   useEffect(() => {
     window.history.replaceState(null, '', urlOf(filters))

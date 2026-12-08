@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import { BaselineItemDiff } from '@/features/baselines/baseline-diff'
 import { VersionDiff } from '@/shared/review/version-diff'
 import { serverApi } from '@/shared/lib/api/server'
+import { withClientNames } from '@/shared/clients/server-names'
 import { cn } from '@/shared/lib/cn'
 import { scopeLabelOf } from '@/shared/lib/divisions'
 import { routes } from '@/shared/lib/routes'
@@ -38,7 +39,11 @@ export default async function BaselineComparePage({
     api.GET('/api/v1/baselines/{code}/versions/{versionNo}', { params: { path: { code, versionNo } } })
   const [{ data: left }, { data: right }] = await Promise.all([load(a), load(b)])
   if (!left || !right) notFound()
-  const names = Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name]))
+  const names = await withClientNames(
+    api,
+    Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name])),
+    [left.scope, right.scope],
+  )
   const scopeText = (v: typeof left) => scopeLabelOf(v.scope, names, t('editor.scope.common'), ', ')
   const fields = [
     { key: 'name', label: t('editor.name'), before: left.name, after: right.name },

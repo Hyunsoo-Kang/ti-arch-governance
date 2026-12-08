@@ -1,8 +1,9 @@
+import { canBeBase } from '../../../shared/scope/document-scope.js'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { ArtifactKernel, ArtifactReader, formatCitation, parseCitation } from '../../artifacts/index.js'
-import { type BaselineScope, parseBody, scopeDivisions } from '../domain/baseline-body.js'
+import { type BaselineScope, parseBody } from '../domain/baseline-body.js'
 import { principleCovers } from './principle-coverage.js'
 import { orNullIfMissing } from '../../../shared/errors/missing.js'
 
@@ -31,7 +32,6 @@ export class BaselineReferences {
     const unique = [...new Set(citations)]
     if (unique.length > GROUNDS_MAX) throw invalidField('grounds', `근거 원칙은 ${GROUNDS_MAX}개까지입니다`)
     const existing = new Set(await this.citationsOf(versionId, 'grounds'))
-    const scope = scopeDivisions(baselineScope)
     for (const citation of unique) {
       const parsed = parseCitation(citation)
       if (!parsed || !parsed.code.startsWith('PRN-'))
@@ -39,13 +39,13 @@ export class BaselineReferences {
       if (existing.has(citation)) continue
       const principle = await this.currentApproved(actor, parsed.code, parsed.versionNo)
       if (!principle) throw invalidField('grounds', `${citation}은 현재 승인된 원칙 버전이 아닙니다`)
-      if (!principleCovers(principle.body, scope))
+      if (!principleCovers(principle.body, baselineScope))
         throw new DomainError('grounds-scope', `${citation}의 적용 범위가 기준선 범위를 덮지 않습니다`)
     }
     await this.kernel.setReferences(actor, target, 'grounds', unique)
   }
 
-  /** 기반은 사업부문 기준선만 가지며, 같은 영역 전사 공통 기준선의 현재 승인 버전이어야 한다. */
+  /** 기반은 사업부문·고객사 기준선만 가지며, 같은 영역의 현재 승인 버전이어야 한다(범위 규칙은 canBeBase). */
   async syncBase(
     actor: Subject,
     owner: Loaded['artifact'],
@@ -61,8 +61,11 @@ export class BaselineReferences {
       return
     }
     if (existing.includes(citation)) return
-    if (!(await this.isValidBase(actor, owner, target.code, citation)))
-      throw invalidField('base', '기반은 같은 영역 전사 공통 기준선의 현재 승인 버전이어야 합니다')
+    if (!(await this.isValidBase(actor, owner, target.code, scope, citation)))
+      throw invalidField(
+        'base',
+        '기반은 같은 영역 전사 공통(고객사 기준선은 그 부문도) 기준선의 현재 승인 버전이어야 합니다',
+      )
     await this.kernel.setReferences(actor, target, 'extends', [citation])
   }
 
@@ -79,6 +82,7 @@ export class BaselineReferences {
     actor: Subject,
     owner: Loaded['artifact'],
     code: string,
+    own: BaselineScope,
     citation: string,
   ): Promise<boolean> {
     const parsed = parseCitation(citation)
@@ -91,7 +95,7 @@ export class BaselineReferences {
       approved.versionNo === parsed.versionNo &&
       target.artifact.snapshot.lifecycle === 'active' &&
       target.artifact.snapshot.architectArea === owner.snapshot.architectArea &&
-      parseBody(approved.body).scope.kind === 'common',
+      canBeBase(parseBody(approved.body).scope, own),
     )
   }
 

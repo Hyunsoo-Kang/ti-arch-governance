@@ -14,11 +14,16 @@ import { divisionOfProjectRef } from '@/shared/lib/project-ref'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
-import type { DivisionOption, ScopeCode } from '@/shared/review/scope-picker'
+import {
+  type DivisionOption,
+  type Scope,
+  type ScopeCode,
+  ScopePicker,
+  scopeDivisionCodes,
+  scopeReady,
+} from '@/shared/review/scope-picker'
 import { AREAS, type Area } from '@/shared/lib/areas'
 import { routes } from '@/shared/lib/routes'
-
-type Scope = { kind: 'common' } | { kind: 'divisions'; codes: ScopeCode[] }
 
 /** 아키텍트는 쓸 수 있는 영역·범위에서, 공통개발·수행팀은 소속 범위에서 제안으로 만든다(ADR-0021) */
 export function NewAdrForm({
@@ -37,7 +42,6 @@ export function NewAdrForm({
   initialTitle?: string
 }) {
   const t = useTranslations('adrs.new')
-  const ts = useTranslations('adrs.editor.scope')
   const writable: Partial<Record<Area, { common: boolean; divisions: ScopeCode[] }>> = proposer
     ? { AA: proposer, TA: proposer, DA: proposer }
     : architect
@@ -59,8 +63,8 @@ export function NewAdrForm({
   const [name, setName] = useState(initialTitle)
   const [projectCode, setProjectCode] = useState<string | null>(preset ? (initialProject ?? null) : null)
   const submission = useSubmit()
-  const codes = scope.kind === 'divisions' ? scope.codes : []
-  const ready = name.trim().length > 0 && (scope.kind === 'common' || codes.length > 0)
+  const codes = scopeDivisionCodes(scope)
+  const ready = name.trim().length > 0 && scopeReady(scope)
 
   async function submit() {
     await submission.run(async () => {
@@ -118,51 +122,14 @@ export function NewAdrForm({
         </div>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-black text-brand">{ts('label')}</legend>
-        <p className="text-xs text-muted">{ts('hint')}</p>
-        <div className="flex flex-wrap gap-2">
-          {allowed.common ? (
-            <button
-              type="button"
-              aria-pressed={scope.kind === 'common'}
-              onClick={() => setScope({ kind: 'common' })}
-              className={cn(
-                'h-9 rounded-full border px-4 text-sm font-bold transition-colors',
-                scope.kind === 'common'
-                  ? 'border-primary bg-primary text-white'
-                  : 'bg-background hover:bg-surface-2',
-              )}
-            >
-              {ts('common')}
-            </button>
-          ) : null}
-          {divisions
-            .filter((d) => allowed.divisions.includes(d.code))
-            .map((d) => {
-              const on = codes.includes(d.code)
-              return (
-                <button
-                  key={d.code}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() =>
-                    setScope({
-                      kind: 'divisions',
-                      codes: on ? codes.filter((c) => c !== d.code) : [...codes, d.code],
-                    })
-                  }
-                  className={cn(
-                    'h-9 rounded-full border px-4 text-sm font-bold transition-colors',
-                    on ? 'border-primary bg-primary/10 text-brand' : 'bg-background hover:bg-surface-2',
-                  )}
-                >
-                  {d.name}
-                </button>
-              )
-            })}
-        </div>
-      </fieldset>
+      <ScopePicker
+        area="adrs"
+        value={scope}
+        onChange={setScope}
+        divisions={divisions}
+        writable={allowed}
+        onlyWritable
+      />
 
       {codes.length > 0 ? (
         <ProjectSelect divisions={codes} value={projectCode} onChange={setProjectCode} />
