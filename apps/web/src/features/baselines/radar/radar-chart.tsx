@@ -5,20 +5,12 @@ import { useTranslations } from 'next-intl'
 import { type CSSProperties, type KeyboardEvent, useId, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { LEVEL_META, LEVELS, type BaselineLevel } from '@/shared/ui/level-badge'
+import type { RadarItem } from './radar-items'
 import { blipRadius, layoutRadar, polar, RADAR_RADIUS, RADAR_SIZE } from './radar-layout'
 
-type Usage = Schemas['UsageTechnologyDto']
+export type { RadarItem } from './radar-items'
 
-export interface RadarItem {
-  id: string
-  technologyId: string
-  name: string
-  versionLabel: string
-  level: BaselineLevel
-  /** 대분류 이름 — 부채꼴 */
-  sector: string
-  conflict: boolean
-}
+type Usage = Schemas['UsageTechnologyDto']
 
 const FILL: Record<BaselineLevel, string> = {
   standard: 'fill-st-accepted',
@@ -45,6 +37,15 @@ export function usageAt(
     systems: new Set(installs.map((i) => i.system.id)).size,
     flagged: installs.some((i) => i.flagged),
   }
+}
+
+/**
+ * 레이더 점(기술 하나)의 사용 현황: 버전과 상관없이 그 기술을 쓰는 시스템 전부.
+ * 경고는 어느 버전이든 위반·지원 종료·취약점이 있는 설치가 있으면 — 표준 Java에 Java 8 설치가 있으면 붉은 물결
+ */
+export function techUsage(usage: Usage | undefined): { systems: number; flagged: boolean } | undefined {
+  if (!usage || usage.installs.length === 0) return undefined
+  return { systems: usage.systems, flagged: usage.flagged }
 }
 
 /** 점 하나가 튀어나오는 간격 */
@@ -181,7 +182,7 @@ export function RadarChart({
         {blips.map((b, i) => {
           const item = byId.get(b.id)
           if (!item) return null
-          const used = usageAt(usage.get(item.technologyId), item.level)
+          const used = techUsage(usage.get(item.technologyId))
           const r = blipRadius(used?.systems ?? 0)
           const faded = dim(item)
           const active = focus === b.id
@@ -222,10 +223,11 @@ export function RadarChart({
                 />
               ) : null}
               <circle
-                r={r}
+                // 가리키거나 고르면 살짝 커진다(반지름 전환)
+                r={active ? r * 1.25 : r}
                 style={{ '--d': `${i * STAGGER_MS}ms` } as CSSProperties}
                 className={cn(
-                  'm-blip-in transition-[stroke-width]',
+                  'm-blip-in transition-[r,stroke-width] duration-200 ease-out',
                   used ? FILL[item.level] : 'fill-background',
                   used?.flagged
                     ? 'stroke-st-rejected'
@@ -237,7 +239,7 @@ export function RadarChart({
                 strokeWidth={active ? 4 : used ? 2 : 2.5}
               />
               {active ? (
-                <circle r={r + 5} className="fill-none stroke-primary" strokeWidth={2} aria-hidden />
+                <circle r={r * 1.25 + 5} className="fill-none stroke-primary" strokeWidth={2} aria-hidden />
               ) : null}
             </g>
           )
@@ -248,7 +250,7 @@ export function RadarChart({
           {blips.map((b) => {
             const item = byId.get(b.id)
             if (!item || focus === b.id) return null
-            const used = usageAt(usage.get(item.technologyId), item.level)
+            const used = techUsage(usage.get(item.technologyId))
             // 서버에 없는 기술(속 빈 점)은 이름을 늘 띄우지 않는다 — 가리키면 이름표가 뜬다
             if (!used) return null
             const r = blipRadius(used.systems)
@@ -278,7 +280,7 @@ export function RadarChart({
           const b = blips.find((x) => x.id === focus)
           const item = b ? byId.get(b.id) : undefined
           if (!b || !item) return null
-          const used = usageAt(usage.get(item.technologyId), item.level)
+          const used = techUsage(usage.get(item.technologyId))
           const r = blipRadius(used?.systems ?? 0)
           const right = b.x < half - 60
           const text = used ? `${item.name} · ${t('systems', { n: used.systems })}` : item.name

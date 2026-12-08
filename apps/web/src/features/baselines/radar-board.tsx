@@ -23,7 +23,9 @@ import { RADAR_VIEWS, type RadarFilters, radarQueryString, type RadarView } from
 import { IntelBadges } from '@/shared/ui/tech-intel-badges'
 import { IntelSection } from './tech-intel'
 import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
-import { RadarChart, type RadarItem, RadarLegend, usageAt } from './radar/radar-chart'
+import { RadarChart, RadarLegend, usageAt } from './radar/radar-chart'
+import { mergeByTechnology } from './radar/radar-items'
+import { RadarSide } from './radar/radar-side'
 import { UsageSection } from './radar/usage-section'
 
 type Entry = Schemas['RadarEntryDto']
@@ -188,6 +190,8 @@ function Chip({
 
 function Panel({
   group,
+  siblings,
+  onSelectGroup,
   usage,
   divisionNames,
   canManageIntel,
@@ -195,6 +199,9 @@ function Panel({
   onSelectTechnology,
 }: {
   group: Group
+  /** 같은 기술의 모든 카드(이 카드 포함) — 버전 사다리 */
+  siblings: { id: string; g: Group }[]
+  onSelectGroup: (id: string) => void
   usage: Usage | undefined
   divisionNames: Record<string, string>
   canManageIntel: boolean
@@ -251,6 +258,9 @@ function Panel({
         minVersionLabel={group.versionLabel}
         canManage={canManageIntel}
       />
+      {siblings.length > 1 ? (
+        <VersionLadder siblings={siblings} current={group} onSelect={onSelectGroup} />
+      ) : null}
       <UsageSection usage={usage} />
       <div className="flex flex-col gap-2 border-t pt-3">
         <span className="text-xs text-muted">{t('sources', { count: group.entries.length })}</span>
@@ -358,19 +368,31 @@ export function RadarBoard({
   )
   const selectedGroup = selected ? (allGroups.find((x) => x.id === selected)?.g ?? null) : null
   const relatedIds = new Set(selectedGroup?.technology.relations.map((r) => r.technology.id) ?? [])
-  const radarItems: RadarItem[] = categories.flatMap((c) =>
-    LEVELS.flatMap((l) =>
-      groupCell(l, c.cells[l].filter(visible)).map((g) => ({
-        id: `${c.category.id}:${g.key}`,
-        technologyId: g.technology.id,
-        name: g.technology.name,
-        versionLabel: g.versionLabel,
-        level: l,
-        sector: c.category.parent?.label ?? c.category.label,
-        conflict: g.entries.some((e) => e.conflict),
-      })),
+  // 049 레이더는 기술마다 점 하나 — 버전·기준선·소분류로 나뉜 카드를 묶는다
+  const radarItems = mergeByTechnology(
+    categories.flatMap((c) =>
+      LEVELS.flatMap((l) =>
+        groupCell(l, c.cells[l].filter(visible)).map((g) => ({
+          groupId: `${c.category.id}:${g.key}`,
+          technologyId: g.technology.id,
+          name: g.technology.name,
+          versionLabel: g.versionLabel,
+          level: l,
+          sector: c.category.parent?.label ?? c.category.label,
+          conflict: g.entries.some((e) => e.conflict),
+        })),
+      ),
     ),
   )
+  const radarItemOf = new Map(radarItems.map((i) => [i.id, i]))
+  const selectTechnology = (technologyId: string) => {
+    const item = radarItemOf.get(technologyId)
+    if (item) setSelected(item.groupId)
+  }
+  // 같은 기술의 다른 규칙(버전 사다리) — 패널에서 오간다
+  const siblings = selectedGroup
+    ? allGroups.filter((x) => x.g.technology.id === selectedGroup.technology.id)
+    : []
   const onRadar = new Set(radarItems.map((i) => i.technologyId))
   const offBaseline = [...usage.values()].filter((u) => !onRadar.has(u.technology.id))
   const groupOf = new Map(allGroups.map((x) => [x.id, x.g]))
@@ -424,16 +446,29 @@ export function RadarBoard({
       <div className={cn('grid flex-1 gap-4', selectedGroup && 'lg:grid-cols-[minmax(0,1fr)_340px]')}>
         <div className="flex flex-col overflow-x-auto rounded-xl border bg-background">
           {view === 'radar' && categories.length > 0 ? (
-            <div className="flex flex-col gap-4 p-4 sm:p-6">
+            <div className="@container flex flex-col gap-4 p-4 sm:p-6">
               <RadarLegend />
-              <RadarChart
-                items={radarItems}
-                usage={usage}
-                selected={selected}
-                dim={(item) => !(groupOf.get(item.id)?.entries ?? []).some((e) => matches(e, needle))}
-                onSelect={setSelected}
-              />
-              {offBaseline.length > 0 ? <OffBaseline list={offBaseline} /> : null}
+              {/* 넓으면 레이더 옆에, 좁으면 아래에 — 패널이 열려도 상자 너비로 정한다 */}
+              <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_17rem] @4xl:items-center">
+                <RadarChart
+                  items={radarItems}
+                  usage={usage}
+                  selected={selectedGroup?.technology.id ?? null}
+                  dim={(item) =>
+                    !item.rules.some((r) =>
+                      (groupOf.get(r.groupId)?.entries ?? []).some((e) => matches(e, needle)),
+                    )
+                  }
+                  onSelect={selectTechnology}
+                />
+                <RadarSide
+                  items={radarItems}
+                  usage={usage}
+                  offBaseline={offBaseline}
+                  selected={selectedGroup?.technology.id ?? null}
+                  onSelect={selectTechnology}
+                />
+              </div>
             </div>
           ) : null}
           <table
@@ -568,6 +603,8 @@ export function RadarBoard({
         {selectedGroup ? (
           <Panel
             group={selectedGroup}
+            siblings={siblings}
+            onSelectGroup={setSelected}
             usage={usage.get(selectedGroup.technology.id)}
             divisionNames={divisionNames}
             canManageIntel={canManageIntel}
@@ -583,29 +620,40 @@ export function RadarBoard({
   )
 }
 
-/** 049 서버에 깔려 있지만 기준선에 없는 기술 — 기준을 정해야 할 후보 */
-function OffBaseline({ list }: { list: Usage[] }) {
-  const t = useTranslations('baselines.radar.chart')
+/** 같은 기술의 버전·기준선별 수준(가장 권하는 것부터). 누르면 그 카드로 패널이 바뀐다 */
+function VersionLadder({
+  siblings,
+  current,
+  onSelect,
+}: {
+  siblings: { id: string; g: Group }[]
+  current: Group
+  onSelect: (id: string) => void
+}) {
+  const t = useTranslations('baselines.radar.panel')
+  const sorted = [...siblings].sort((a, b) => LEVELS.indexOf(a.g.level) - LEVELS.indexOf(b.g.level))
   return (
-    <section aria-labelledby="off-baseline" className="flex flex-col gap-2 border-t pt-4">
-      <h3 id="off-baseline" className="text-xs font-black text-muted">
-        {t('offBaseline', { n: list.length })}
-      </h3>
-      <ul className="flex flex-wrap gap-1.5">
-        {list.map((u) => (
-          <li
-            key={u.technology.id}
-            title={u.installs.map((i) => `${i.system.name} ${i.version}`).join(', ')}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-bold',
-              u.flagged && 'bg-st-rejected/10 text-st-rejected',
-            )}
-          >
-            {u.technology.name}
-            <span className="font-medium text-muted tabular-nums">{t('systems', { n: u.systems })}</span>
+    <div className="flex flex-col gap-2 border-t pt-3">
+      <span className="text-xs text-muted">{t('ladder', { count: siblings.length })}</span>
+      <ul className="flex flex-col gap-1">
+        {sorted.map(({ id, g }) => (
+          <li key={id}>
+            <button
+              type="button"
+              aria-pressed={g === current}
+              onClick={() => onSelect(id)}
+              className={cn(
+                'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+                g === current && 'bg-background',
+              )}
+            >
+              <LevelBadge level={g.level} />
+              <span className="min-w-0 flex-1 truncate font-bold">{g.versionLabel}</span>
+              <span className="font-mono text-[11px] text-muted">{g.entries[0]?.source.code}</span>
+            </button>
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   )
 }
