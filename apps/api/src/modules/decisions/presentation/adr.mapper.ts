@@ -21,6 +21,7 @@ export function toListFilter(query: ListAdrsQueryDto): AdrListFilter {
   return {
     status: query.status,
     division: query.division,
+    clientId: query.clientId,
     area: query.area,
     systemId: query.systemId,
     technologyId: query.technologyId,

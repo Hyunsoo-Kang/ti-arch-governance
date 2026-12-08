@@ -97,6 +97,7 @@ export class PrinciplesController {
       area: query.area,
       status: query.status,
       division: query.division,
+      clientId: query.clientId,
       termIds: query.termId,
       tags: query.tag?.map(normalizeTagName),
       q: query.q,
@@ -131,7 +132,7 @@ export class PrinciplesController {
     @Param('code') code: string,
     @ValidBody(CopyPrincipleDto) body: CopyPrincipleDto,
   ): Promise<CreatedPrincipleDto> {
-    return this.writer.copy(subject, code, (await this.scopes.resolve(toScope(body.scope))))
+    return this.writer.copy(subject, code, await this.scopes.resolve(toScope(body.scope)))
   }
 
   @Post()

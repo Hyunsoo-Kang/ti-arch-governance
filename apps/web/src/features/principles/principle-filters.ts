@@ -13,6 +13,8 @@ export interface PrincipleFilters {
   area: AreaFilter
   status: StatusFilter
   division: ScopeCode | 'all'
+  /** 고객사 범위 문서만(053) */
+  clientId: string | null
   termId: string | null
   q: string
   includeDeprecated: boolean
@@ -36,6 +38,7 @@ export function filtersFrom(search: SearchParams): PrincipleFilters {
     area: isArea(area) ? area : 'all',
     status: isStatus(status) ? status : 'all',
     division: isScopeCode(division) ? division : 'all',
+    clientId: one('clientId') ?? null,
     termId: one('termId') ?? null,
     q: one('q') ?? '',
     includeDeprecated: one('includeDeprecated') === 'true',
@@ -49,6 +52,7 @@ export function clearedFilters(filters: PrincipleFilters): PrincipleFilters {
     area: 'all',
     status: 'all',
     division: 'all',
+    clientId: null,
     termId: null,
     q: '',
     includeDeprecated: false,
@@ -61,6 +65,7 @@ export function isFiltered(filters: PrincipleFilters): boolean {
     filters.area !== 'all' ||
     filters.status !== 'all' ||
     filters.division !== 'all' ||
+    filters.clientId !== null ||
     filters.termId !== null ||
     filters.q !== '' ||
     filters.includeDeprecated
@@ -72,6 +77,7 @@ export function principleListUrl(filters: PrincipleFilters): string {
     area: filters.area !== 'all' ? filters.area : undefined,
     status: filters.status !== 'all' ? filters.status : undefined,
     division: filters.division !== 'all' ? filters.division : undefined,
+    clientId: filters.clientId ?? undefined,
     termId: filters.termId ?? undefined,
     q: filters.q || undefined,
     includeDeprecated: filters.includeDeprecated ? 'true' : undefined,
@@ -80,10 +86,11 @@ export function principleListUrl(filters: PrincipleFilters): string {
 }
 
 export function principleQueryBase(
-  filters: Pick<PrincipleFilters, 'division' | 'termId' | 'q' | 'includeDeprecated'>,
+  filters: Pick<PrincipleFilters, 'division' | 'clientId' | 'termId' | 'q' | 'includeDeprecated'>,
 ) {
   return {
     ...(filters.division !== 'all' ? { division: filters.division } : {}),
+    ...(filters.clientId ? { clientId: filters.clientId } : {}),
     ...(filters.termId ? { termId: [filters.termId] } : {}),
     ...(filters.q ? { q: filters.q } : {}),
     ...(filters.includeDeprecated ? { includeDeprecated: true } : {}),

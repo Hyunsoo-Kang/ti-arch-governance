@@ -22,6 +22,7 @@ export function toListFilter(query: ListBaselinesQueryDto): BaselineListFilter {
     area: query.area,
     status: query.status,
     division: query.division,
+    clientId: query.clientId,
     termIds: query.termId,
     tags: query.tag?.map(normalizeTagName),
     q: query.q,

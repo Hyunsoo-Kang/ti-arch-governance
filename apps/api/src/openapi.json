@@ -4198,6 +4198,16 @@
             }
           },
           {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "이 고객사 범위 문서만(053)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "termId",
             "required": false,
             "in": "query",
@@ -11421,6 +11431,16 @@
             }
           },
           {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "이 고객사 범위 문서만(053)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "area",
             "required": false,
             "in": "query",
@@ -16381,6 +16401,16 @@
                 "LOG",
                 "MOB"
               ]
+            }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "이 고객사 범위 문서만(053)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           },
           {

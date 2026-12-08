@@ -1,5 +1,6 @@
 'use client'
 
+import { ClientFilter } from '@/shared/clients/client-filter'
 import { useScopeNames } from '@/shared/clients/queries'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Search, ShieldAlert, X } from 'lucide-react'
@@ -113,6 +114,11 @@ export function AdrList({
           value={filters.division}
           options={divisionOptions}
           onChange={(division) => set({ division })}
+        />
+        <ClientFilter
+          value={filters.clientId}
+          division={filters.division}
+          onChange={(clientId) => set({ clientId })}
         />
         <ProjectFilter value={filters.project} onChange={(project) => set({ project })} />
         {filters.technology ? (

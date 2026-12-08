@@ -160,6 +160,15 @@ describe('고객사 범위 (053)', () => {
     expect(await clientsOf(code)).toEqual([sli])
     await call('get', `/principles/${code}`, airTa).expect(404)
 
+    // 목록: 고객사 범위로 보이고, 고객사로 거를 수 있다
+    await principle(finTa, { kind: 'divisions', codes: ['FIN'] })
+    type Page = { items: { code: string; scope: Scope }[] }
+    const bySli = (await call('get', `/principles?clientId=${sli}`, finTa).expect(200)).body as Page
+    expect(bySli.items.map((i) => i.code)).toEqual([code])
+    expect(bySli.items[0]?.scope).toEqual({ kind: 'clients', ids: [sli], codes: ['FIN'] })
+    const byHanwha = (await call('get', `/principles?clientId=${hanwha}`, finTa).expect(200)).body as Page
+    expect(byHanwha.items).toEqual([])
+
     // 없는 고객사, 다른 부문 아키텍트의 고객사 범위는 거부
     await call('post', '/principles', finTa)
       .send({

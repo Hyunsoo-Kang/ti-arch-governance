@@ -13,6 +13,8 @@ export interface AdrFilters {
   status: Status
   area: Area
   division: ScopeCode | 'all'
+  /** 고객사 범위 문서만(053) */
+  clientId: string | null
   technology: { id: string; name: string } | null
   system: { id: string; name: string } | null
   q: string
@@ -33,6 +35,7 @@ export function filtersFrom(search: SearchParams): AdrFilters {
     status: STATUSES.find((s) => s === status) ?? 'all',
     area: AREAS.find((a) => a === area) ?? 'all',
     division: isScopeCode(division) ? division : 'all',
+    clientId: one('clientId') ?? null,
     technology: technologyId ? { id: technologyId, name: one('technologyName') ?? '' } : null,
     system: systemId ? { id: systemId, name: one('systemName') ?? '' } : null,
     q: one('q') ?? '',
@@ -47,6 +50,7 @@ export function urlOf(filters: AdrFilters): string {
     status: filters.status === 'all' ? null : filters.status,
     area: filters.area === 'all' ? null : filters.area,
     division: filters.division === 'all' ? null : filters.division,
+    clientId: filters.clientId,
     technologyId: filters.technology?.id,
     technologyName: filters.technology?.name,
     systemId: filters.system?.id,

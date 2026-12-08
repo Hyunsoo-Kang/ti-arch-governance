@@ -1,5 +1,6 @@
 'use client'
 
+import { ClientFilter } from '@/shared/clients/client-filter'
 import { useScopeNames } from '@/shared/clients/queries'
 import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -142,6 +143,11 @@ export function PrincipleList({
           value={filters.division}
           options={divisionOptions}
           onChange={(division) => set({ division })}
+        />
+        <ClientFilter
+          value={filters.clientId}
+          division={filters.division}
+          onChange={(clientId) => set({ clientId })}
         />
         <FilterSelect
           label={t('terms')}

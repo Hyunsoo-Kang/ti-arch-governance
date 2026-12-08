@@ -107,3 +107,12 @@ export function canBeBase(base: DocumentScope, own: DocumentScope): boolean {
   if (base.kind === 'common') return true
   return own.kind === 'clients' && base.kind === 'divisions' && own.codes.every((d) => base.codes.includes(d))
 }
+
+/** 목록 한 줄의 범위(산출물 부문·고객사 표에서, 053). 고객사가 있으면 고객사 범위 */
+export function listScope(divisions: readonly DivisionCode[], clientIds: readonly string[]): DocumentScope {
+  if (clientIds.length === 0) return scopeFrom(divisions)
+  const codes = divisions.filter((d) => d !== 'COMMON')
+  return codes.length > 0
+    ? { kind: 'clients', ids: [...clientIds].sort(), codes: [...codes].sort() }
+    : scopeFrom(divisions)
+}

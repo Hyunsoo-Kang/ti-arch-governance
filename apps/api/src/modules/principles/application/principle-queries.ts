@@ -1,3 +1,4 @@
+import { listScope } from '../../../shared/scope/document-scope.js'
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, DivisionCode, Subject } from '../../../shared/authz/index.js'
 import {
@@ -26,6 +27,8 @@ export interface PrincipleListFilter {
   area?: ArchitectArea | undefined
   status?: VersionStatus | undefined
   division?: DivisionCode | undefined
+  /** 그 고객사 범위 문서만(053) */
+  clientId?: string | undefined
   termIds?: string[] | undefined
   tags?: string[] | undefined
   q?: string | undefined
@@ -90,6 +93,7 @@ export class PrincipleQueries {
         architectArea: filter.area,
         status: filter.status,
         divisionAnyOf: filter.division ? [filter.division, 'COMMON'] : undefined,
+        clientId: filter.clientId,
         termIds: filter.termIds,
         tags: filter.tags,
         q: filter.q,
@@ -114,7 +118,10 @@ export class PrincipleQueries {
         status: item.status,
         versionNo: item.latestVersionNo,
         hasOpenDraft: item.approvedVersionNo !== null && item.latestVersionNo > item.approvedVersionNo,
-        scope: scopeFrom(item.divisions.map((d) => d.code)),
+        scope: listScope(
+          item.divisions.map((d) => d.code),
+          item.clients.map((c) => c.id),
+        ),
         needsReview: item.needsReview,
         terms: item.terms,
         tags: item.tags,

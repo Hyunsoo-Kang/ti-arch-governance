@@ -11288,6 +11288,8 @@ export interface operations {
                 status?: components["schemas"]["VersionStatus"];
                 /** @description 이 부문이 범위에 든 기준선과 전사 공통 */
                 division?: "FIN" | "AIR" | "LOG" | "MOB";
+                /** @description 이 고객사 범위 문서만(053) */
+                clientId?: string;
                 /** @description 기준선 분류 또는 항목 카테고리 */
                 termId?: string[];
                 tag?: string[];
@@ -16600,6 +16602,8 @@ export interface operations {
                 status?: "draft" | "in_review" | "approved" | "rejected" | "waived" | "superseded" | "deprecated" | "proposal";
                 /** @description 이 부문이 범위에 든 ADR과 전사 공통 */
                 division?: "FIN" | "AIR" | "LOG" | "MOB";
+                /** @description 이 고객사 범위 문서만(053) */
+                clientId?: string;
                 area?: components["schemas"]["ArchitectArea"];
                 systemId?: string;
                 technologyId?: string;
@@ -20239,6 +20243,8 @@ export interface operations {
                 status?: components["schemas"]["VersionStatus"];
                 /** @description 이 부문이 범위에 든 원칙과 전사 공통 */
                 division?: "FIN" | "AIR" | "LOG" | "MOB";
+                /** @description 이 고객사 범위 문서만(053) */
+                clientId?: string;
                 termId?: string[];
                 tag?: string[];
                 q?: string;

@@ -282,6 +282,11 @@ export class ListPrinciplesQueryDto {
   @IsIn(SCOPE_DIVISIONS)
   division?: (typeof SCOPE_DIVISIONS)[number]
 
+  @ApiPropertyOptional({ format: 'uuid', description: '이 고객사 범위 문서만(053)' })
+  @IsOptional()
+  @IsUUID()
+  clientId?: string
+
   @ApiPropertyOptional({ type: [String], format: 'uuid' })
   @IsOptional()
   @Transform(toArray)

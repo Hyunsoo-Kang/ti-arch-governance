@@ -34,6 +34,7 @@ export const baselineQueries = {
                 ...(filters.area !== 'all' ? { area: filters.area } : {}),
                 ...(filters.status !== 'all' ? { status: filters.status } : {}),
                 ...(filters.division !== 'all' ? { division: filters.division } : {}),
+                ...(filters.clientId ? { clientId: filters.clientId } : {}),
                 ...(filters.termId ? { termId: [filters.termId] } : {}),
                 ...(filters.q ? { q: filters.q } : {}),
                 ...(filters.includeDeprecated ? { includeDeprecated: true } : {}),
