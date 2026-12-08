@@ -5,15 +5,7 @@ import { useTranslations } from 'next-intl'
 import { type CSSProperties, type KeyboardEvent, useId, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { LEVEL_META, LEVELS, type BaselineLevel } from '@/shared/ui/level-badge'
-import {
-  blipRadius,
-  layoutBlips,
-  polar,
-  RADAR_RADIUS,
-  RADAR_SIZE,
-  ringBounds,
-  sectorsOf,
-} from './radar-layout'
+import { blipRadius, layoutRadar, polar, RADAR_RADIUS, RADAR_SIZE } from './radar-layout'
 
 type Usage = Schemas['UsageTechnologyDto']
 
@@ -26,6 +18,14 @@ export interface RadarItem {
   /** 대분류 이름 — 부채꼴 */
   sector: string
   conflict: boolean
+}
+
+const STROKE: Record<BaselineLevel, string> = {
+  standard: 'stroke-st-accepted',
+  allowed: 'stroke-st-review',
+  assess: 'stroke-st-waiver',
+  sunset: 'stroke-st-needs',
+  prohibited: 'stroke-st-rejected',
 }
 
 const FILL: Record<BaselineLevel, string> = {
@@ -80,8 +80,7 @@ export function RadarChart({
   const gradient = useId()
   const [hover, setHover] = useState<string | null>(null)
   const sectorKeys = [...new Set(items.map((i) => i.sector))]
-  const sectors = sectorsOf(sectorKeys)
-  const blips = layoutBlips(items, sectors)
+  const { rings, sectors, blips } = layoutRadar(items, sectorKeys)
   const byId = new Map(items.map((i) => [i.id, i]))
   const focus = hover ?? selected
   const half = RADAR_SIZE / 2
@@ -93,7 +92,7 @@ export function RadarChart({
   }
 
   return (
-    <figure className="relative mx-auto w-full max-w-[960px]">
+    <figure className="relative mx-auto w-full max-w-[1180px]">
       <svg
         viewBox={`${-half - SIDE} ${-half} ${RADAR_SIZE + 2 * SIDE} ${RADAR_SIZE}`}
         className="h-auto w-full select-none"
@@ -107,19 +106,24 @@ export function RadarChart({
           </radialGradient>
           <linearGradient id={`${gradient}-sweep`} x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor="var(--primary)" stopOpacity="0" />
-            <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.1" />
           </linearGradient>
         </defs>
 
         <circle r={RADAR_RADIUS} fill={`url(#${gradient}-bg)`} />
         {/* 고리: 바깥부터 그려 안쪽이 위에 */}
-        {[...LEVELS].reverse().map((level, i) => (
-          <circle
-            key={level}
-            r={ringBounds(level).outer}
-            className={cn('stroke-border', i % 2 === 0 ? 'fill-surface/40' : 'fill-background/40')}
-            strokeWidth={1}
-          />
+        {/* 고리마다 그 수준 색을 옅게 — 점이 어느 고리에 있는지 색으로도 읽힌다 */}
+        {[...LEVELS].reverse().map((level) => (
+          <g key={level}>
+            <circle r={rings[level].outer} className="fill-background" />
+            <circle
+              r={rings[level].outer}
+              className={cn(FILL[level], STROKE[level])}
+              fillOpacity={0.07}
+              strokeOpacity={0.45}
+              strokeWidth={1.5}
+            />
+          </g>
         ))}
         {/* 훑는 빛 — 레이더 느낌. 움직임 줄이기면 멈춘다 */}
         <g className="m-radar-sweep" aria-hidden>
@@ -156,7 +160,7 @@ export function RadarChart({
               y={at.y}
               textAnchor={Math.abs(at.x) < 20 ? 'middle' : at.x > 0 ? 'start' : 'end'}
               dominantBaseline="middle"
-              className="fill-foreground text-[13px] font-black"
+              className="fill-foreground text-[15px] font-black"
             >
               {s.key}
             </text>
@@ -164,7 +168,7 @@ export function RadarChart({
         })}
         {/* 고리 이름: 12시 방향 위에 */}
         {LEVELS.map((level) => {
-          const { inner, outer } = ringBounds(level)
+          const { inner, outer } = rings[level]
           return (
             <text
               key={`ring-${level}`}
@@ -225,7 +229,7 @@ export function RadarChart({
                 <circle
                   r={r}
                   className="m-blip-ping fill-none stroke-st-rejected"
-                  strokeWidth={2}
+                  strokeWidth={3}
                   aria-hidden
                 />
               ) : null}
@@ -242,7 +246,7 @@ export function RadarChart({
                       : LEVEL_META[item.level].tone,
                   !used && 'stroke-current',
                 )}
-                strokeWidth={active ? 4 : used ? 1.5 : 2}
+                strokeWidth={active ? 4 : used ? 2 : 2.5}
               />
               {active ? (
                 <circle r={r + 5} className="fill-none stroke-primary" strokeWidth={2} aria-hidden />
@@ -250,6 +254,35 @@ export function RadarChart({
             </g>
           )
         })}
+
+        {/* 점마다 기술 이름 — 가리키지 않아도 읽힌다. 오른쪽 절반은 오른쪽에, 왼쪽 절반은 왼쪽에 */}
+        <g className="pointer-events-none" aria-hidden>
+          {blips.map((b) => {
+            const item = byId.get(b.id)
+            if (!item || focus === b.id) return null
+            const used = usageAt(usage.get(item.technologyId), item.level)
+            const r = blipRadius(used?.systems ?? 0)
+            const right = b.x >= 0
+            return (
+              <text
+                key={`name-${b.id}`}
+                x={b.x + (right ? r + 5 : -r - 5)}
+                y={b.y}
+                textAnchor={right ? 'start' : 'end'}
+                dominantBaseline="middle"
+                className={cn(
+                  'stroke-background text-[12px] transition-opacity duration-300',
+                  used ? 'fill-foreground font-bold' : 'fill-muted font-medium',
+                  dim(item) && 'opacity-15',
+                )}
+                strokeWidth={4}
+                paintOrder="stroke"
+              >
+                {item.name}
+              </text>
+            )
+          })}
+        </g>
 
         {/* 고른·가리킨 점 이름표 — 맨 위에 그린다 */}
         {(() => {
