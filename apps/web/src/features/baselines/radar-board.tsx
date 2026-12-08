@@ -1,5 +1,6 @@
 'use client'
 
+import { ClientFilter } from '@/shared/clients/client-filter'
 import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
 import { AlertTriangle, ArrowUpRight, type LucideIcon, Radar, Search, Table2, X } from 'lucide-react'
@@ -214,7 +215,10 @@ function Panel({
   const decisionCounts = useTechnologyDecisionCounts([group.technology.id])
   const tb = useTranslations('baselines.list')
   const scopeOf = (entry: Entry) =>
-    entry.source.scope.map((d) => (d === 'COMMON' ? tb('common') : (divisionNames[d] ?? d))).join(' · ')
+    [
+      ...entry.source.scope.map((d) => (d === 'COMMON' ? tb('common') : (divisionNames[d] ?? d))),
+      ...(entry.source.client ? [tr('clientSource')] : []),
+    ].join(' · ')
   return (
     <aside
       aria-labelledby="radar-panel-title"
@@ -333,7 +337,7 @@ export function RadarBoard({
   const [filters, setFilters] = useState(initial)
   const [q, setQ] = useState('')
   const [conflictsOnly, setConflictsOnly] = useState(false)
-  const filtered = filters.area !== 'all' || filters.division !== 'all' || conflictsOnly
+  const filtered = filters.area !== 'all' || filters.division !== 'all' || !!filters.clientId || conflictsOnly
   const [selected, setSelected] = useState<string | null>(null)
   const [view, setView] = useState<RadarView>(initialView)
   const divisionNames = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
@@ -428,7 +432,12 @@ export function RadarBoard({
             { value: 'all' as const, label: t('all') },
             ...divisions.map((d) => ({ value: d.code, label: d.name })),
           ]}
-          onChange={(division) => setFilters((f) => ({ ...f, division }))}
+          onChange={(division) => setFilters((f) => ({ ...f, division, clientId: null }))}
+        />
+        <ClientFilter
+          value={filters.clientId ?? null}
+          division={filters.division}
+          onChange={(clientId) => setFilters((f) => ({ ...f, clientId }))}
         />
         <label className="ml-1 inline-flex h-9 items-center gap-2 text-[13px] text-muted">
           <input
@@ -591,7 +600,7 @@ export function RadarBoard({
                   <ClearFiltersButton
                     onClick={() => {
                       setConflictsOnly(false)
-                      setFilters({ area: 'all', division: 'all' })
+                      setFilters({ area: 'all', division: 'all', clientId: null })
                     }}
                   />
                 ) : undefined

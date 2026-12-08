@@ -2,7 +2,6 @@ import { listScope } from '../../../shared/scope/document-scope.js'
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, DivisionCode, Subject } from '../../../shared/authz/index.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { scopeFrom } from '../../../shared/scope/document-scope.js'
 import {
   ArtifactReader,
   GetArtifactQuery,

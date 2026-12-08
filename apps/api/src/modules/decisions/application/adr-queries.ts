@@ -3,7 +3,6 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, DivisionCode, Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { scopeFrom } from '../../../shared/scope/document-scope.js'
 import {
   ArtifactReader,
   GetArtifactQuery,

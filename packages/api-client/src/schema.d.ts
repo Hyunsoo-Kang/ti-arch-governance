@@ -4279,6 +4279,8 @@ export interface components {
             itemNo: number;
             name: string;
             scope: string[];
+            /** @description 고객사 기준선 항목(053) */
+            client: boolean;
             needsReview: boolean;
         };
         RadarOverrideDto: {
@@ -11185,6 +11187,8 @@ export interface operations {
                 area?: components["schemas"]["ArchitectArea"];
                 /** @description 고르면 전사 공통 + 그 부문, 부문 재정의 적용 */
                 division?: "FIN" | "AIR" | "LOG" | "MOB";
+                /** @description 고르면 그 고객사 맥락(053) — 고객사 부문 + 전사 공통 + 그 고객사 기준선, 고객사 항목이 앞선다 */
+                clientId?: string;
             };
             header?: never;
             path?: never;

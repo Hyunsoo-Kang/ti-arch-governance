@@ -10,7 +10,7 @@ import {
   type UserRefView,
   type VersionStatus,
 } from '../../artifacts/index.js'
-import { scopeFrom, type PrincipleScope } from '../domain/principle-body.js'
+import { type PrincipleScope } from '../domain/principle-body.js'
 import {
   REVIEW_REPOSITORY,
   type ReviewRepository,

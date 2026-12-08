@@ -1,3 +1,4 @@
+import { scopeClients } from '../../../shared/scope/document-scope.js'
 import { randomUUID } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import {
@@ -38,6 +39,8 @@ export interface RadarView {
 export interface RadarFilter {
   area?: ArchitectArea | undefined
   division?: DivisionCode | undefined
+  /** 고르면 그 고객사 맥락(053): 고객사 부문 + 전사 공통 + 그 고객사 기준선, 고객사 항목이 앞선다 */
+  clientId?: string | undefined
 }
 
 /** 기술 기준표(US4, B8)와 반출(FR-027). 노출 범위는 서버에서 계산한다. */
@@ -52,13 +55,19 @@ export class RadarQuery {
     @Inject(TechIntelReader) private readonly intel: TechIntelReader,
   ) {}
 
-  async radar(actor: Subject, filter: RadarFilter): Promise<RadarView> {
+  async radar(actor: Subject, input: RadarFilter): Promise<RadarView> {
+    const filter = await this.withClientDivision(input)
     const sources = await this.sources(actor, filter)
     const items = sources.flatMap((s) => s.source.items)
     const techs = await this.technologies.resolve(items.map((i) => i.technologyId))
     const entries = buildRadar(
       sources.map((s) => s.source),
-      { division: filter.division ?? null, resolve: (id) => techs.get(id)?.id ?? id, today: kstToday() },
+      {
+        division: filter.division ?? null,
+        clientIds: filter.clientId ? [filter.clientId] : [],
+        resolve: (id) => techs.get(id)?.id ?? id,
+        today: kstToday(),
+      },
     )
     const [catalog, relations, intel] = await Promise.all([
       this.catalog.load(),
@@ -139,7 +148,18 @@ export class RadarQuery {
     return { exportId, exportedAt: exportedAt.toISOString(), exporter: userRef(users, actor.userId) }
   }
 
-  /** 볼 수 있는 승인·활성 기준선의 최신 승인본(부문을 고르면 전사 공통 + 그 부문). */
+  /** 고객사를 고르면 부문은 그 고객사 부문으로 맞춘다(고객사는 부문을 옮기지 않는다). 없는 고객사는 404 */
+  private async withClientDivision(filter: RadarFilter): Promise<RadarFilter> {
+    if (!filter.clientId) return filter
+    const client = await this.db.client.client.findUnique({
+      where: { id: filter.clientId },
+      select: { division: { select: { code: true } } },
+    })
+    if (!client) throw new DomainError('not-found', '고객사 없음')
+    return { ...filter, division: client.division.code as DivisionCode }
+  }
+
+  /** 볼 수 있는 승인·활성 기준선의 최신 승인본(부문을 고르면 전사 공통 + 그 부문, 고객사 기준선은 고른 고객사 것만). */
   private async sources(actor: Subject, filter: RadarFilter) {
     const rows = await this.db.client.artifact.findMany({
       where: {
@@ -162,12 +182,20 @@ export class RadarQuery {
     return visible.flatMap(({ artifact, approved }) => {
       const body = parseBody(approved.body)
       const scope = scopeDivisions(body.scope)
+      const clientIds = scopeClients(body.scope)
       if (filter.division && !scope.includes('COMMON') && !scope.includes(filter.division)) return []
+      if (
+        filter.division &&
+        clientIds.length > 0 &&
+        !(filter.clientId && clientIds.includes(filter.clientId))
+      )
+        return []
       const source: RadarSource = {
         code: artifact.snapshot.code,
         versionNo: approved.versionNo,
         name: approved.title,
         scope,
+        clientIds,
         needsReview: approved.needsReviewSince !== null,
         baseCode: baseOf.get(approved.id) ?? null,
         items: body.items,

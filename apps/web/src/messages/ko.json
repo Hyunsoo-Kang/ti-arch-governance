@@ -1854,7 +1854,8 @@
         "more": "그 밖에 {n}개 — 레이더의 붉은 물결",
         "offHint": "서버에 깔려 있지만 어떤 기준선에도 없습니다 — 기준을 정할 후보",
         "riskyVersions": "주의 버전 {versions}"
-      }
+      },
+      "clientSource": "고객사 기준선"
     },
     "print": {
       "eyebrow": "TI ARCHITECTURE BASELINES · 내부용",

@@ -4,13 +4,15 @@ import { TITLE_MAX } from '@tig/rules'
 
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useSubmit } from '@/shared/lib/use-submit'
 import { ProjectSelect } from '@/shared/ui/project-select'
 import { cn } from '@/shared/lib/cn'
-import { divisionOfProjectRef } from '@/shared/lib/project-ref'
+import { divisionOfProjectRef, projectRefOf } from '@/shared/lib/project-ref'
+import { sharedQueries } from '@/shared/lib/query/shared-queries'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
@@ -64,6 +66,28 @@ export function NewAdrForm({
   const [projectCode, setProjectCode] = useState<string | null>(preset ? (initialProject ?? null) : null)
   const submission = useSubmit()
   const codes = scopeDivisionCodes(scope)
+
+  // 053: 고객사 프로젝트를 고르면 범위를 그 고객사로 채운다(바꿀 수 있다). 쓸 수 없는 부문이면 그대로 둔다
+  const projects = useQuery(sharedQueries.activeProjects())
+  const clientScopeOf = (ref: string | null, within = allowed): Scope | null => {
+    const project = ref ? projects.data?.items.find((p) => projectRefOf(p) === ref) : undefined
+    if (!project?.client || !within.divisions.includes(project.division as ScopeCode)) return null
+    return { kind: 'clients', ids: [project.client.id], codes: [project.division as ScopeCode] }
+  }
+  const presetApplied = useRef(false)
+  useEffect(() => {
+    if (presetApplied.current || !projects.data || !projectCode) return
+    presetApplied.current = true
+    const next = clientScopeOf(projectCode)
+    if (next) setScope(next)
+    // 처음 목록이 왔을 때 미리 고른 프로젝트에만 한 번 적용한다
+  }, [projects.data])
+  function pickProject(ref: string | null) {
+    presetApplied.current = true
+    setProjectCode(ref)
+    const next = clientScopeOf(ref)
+    if (next) setScope(next)
+  }
   const ready = name.trim().length > 0 && scopeReady(scope)
 
   async function submit() {
@@ -106,9 +130,10 @@ export function NewAdrForm({
                 setArea(a)
                 const next = writable[a]
                 setScope(
-                  next && next.divisions.length > 0
-                    ? { kind: 'divisions', codes: [next.divisions[0] as ScopeCode] }
-                    : { kind: 'common' },
+                  clientScopeOf(projectCode, next ?? { common: false, divisions: [] }) ??
+                    (next && next.divisions.length > 0
+                      ? { kind: 'divisions', codes: [next.divisions[0] as ScopeCode] }
+                      : { kind: 'common' }),
                 )
               }}
               className={cn(
@@ -132,7 +157,7 @@ export function NewAdrForm({
       />
 
       {codes.length > 0 ? (
-        <ProjectSelect divisions={codes} value={projectCode} onChange={setProjectCode} />
+        <ProjectSelect divisions={codes} value={projectCode} onChange={pickProject} />
       ) : null}
 
       <SpringyInput

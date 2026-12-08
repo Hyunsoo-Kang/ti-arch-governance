@@ -73,6 +73,7 @@ export const baselineQueries = {
               query: {
                 ...(filters.area !== 'all' ? { area: filters.area } : {}),
                 ...(filters.division !== 'all' ? { division: filters.division } : {}),
+                ...(filters.clientId ? { clientId: filters.clientId } : {}),
               },
             },
           }),

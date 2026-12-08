@@ -259,6 +259,28 @@ describe('고객사 범위 (053)', () => {
       `${fin}@v1 #1`,
     ])
 
+    // 기술 기준표: 고객사를 고르면 그 고객사 항목이 앞서고, 고르지 않으면 고객사 기준선은 빠진다
+    type Radar = {
+      categories: {
+        cells: Record<string, { technology: { id: string }; source: { code: string; client: boolean } }[]>
+      }[]
+    }
+    const levelOf = (radar: Radar, techId: string) =>
+      radar.categories.flatMap((c) =>
+        Object.entries(c.cells).flatMap(([level, entries]) =>
+          entries.filter((e) => e.technology.id === techId).map((e) => `${level}:${e.source.code}`),
+        ),
+      )
+    const bySli = (await call('get', `/baselines/radar?clientId=${sli}`, finTa).expect(200)).body as Radar
+    expect(levelOf(bySli, oracle)).toEqual([`allowed:${mine}`])
+    expect(levelOf(bySli, pg)).toEqual([`prohibited:${mine}`])
+    const byHanwha = (await call('get', `/baselines/radar?clientId=${hanwha}`, finTa).expect(200))
+      .body as Radar
+    expect(levelOf(byHanwha, oracle)).toEqual([`prohibited:${fin}`])
+    expect(levelOf(byHanwha, pg)).toEqual([])
+    const byFin = (await call('get', '/baselines/radar?division=FIN', finTa).expect(200)).body as Radar
+    expect(levelOf(byFin, oracle)).toEqual([`prohibited:${fin}`])
+
     // 부문 기준선을 고객사 기준선 초안으로 복사하면 항목이 따라오고 근거는 다시 고른다
     const copied = (
       await call('post', `/baselines/${fin}/copies`, finTa)
