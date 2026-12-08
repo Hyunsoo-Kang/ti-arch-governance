@@ -1,5 +1,6 @@
 'use client'
 
+import { useScopeNames } from '@/shared/clients/queries'
 import { Printer } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCallback } from 'react'
@@ -35,6 +36,7 @@ export function PrintLayout({
 }) {
   const t = useTranslations('principles.print')
   const tp = useTranslations('principles')
+  const scopeNames = useScopeNames(divisionNames)
   const load = useCallback(
     () =>
       unwrap(
@@ -88,7 +90,7 @@ export function PrintLayout({
             {entries.map((entry, i) => (
               <article key={entry.code} className="break-inside-avoid">
                 <p className="font-mono text-xs text-[#476996]">
-                  {entry.citation} · {scopeLabelOf(entry.scope, divisionNames, tp('editor.scope.common'))}
+                  {entry.citation} · {scopeLabelOf(entry.scope, scopeNames, tp('editor.scope.common'))}
                 </p>
                 <h3 className="mt-1 text-xl font-black">
                   {code ? entry.name : tp('catalog.numbered', { n: i + 1, name: entry.name })}

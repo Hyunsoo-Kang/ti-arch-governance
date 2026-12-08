@@ -11,6 +11,7 @@ import { GetVersionQuery } from './application/get-version.query.js'
 import { ListArtifactsQuery } from './application/list-artifacts.query.js'
 import { ArtifactSummaries } from './application/artifact-summary.js'
 import { OnVersionApproved } from './application/on-version-approved.js'
+import { ArtifactSources } from './application/artifact-sources.js'
 import { ArtifactProjects } from './application/artifact-projects.js'
 import { UpdateMetadataHandler } from './application/update-metadata.handler.js'
 import { COMMENT_POLICIES, CommentPolicies } from './domain/comment-policy.js'
@@ -34,6 +35,7 @@ import { CommentsController } from './presentation/comments.controller.js'
     ListArtifactsQuery,
     ArtifactSummaries,
     OnVersionApproved,
+    ArtifactSources,
     UpdateMetadataHandler,
     ArtifactProjects,
     { provide: TRANSITION_RULES, useValue: new TransitionRules() },
@@ -56,6 +58,7 @@ import { CommentsController } from './presentation/comments.controller.js'
     ArtifactSummaries,
     UpdateMetadataHandler,
     ArtifactProjects,
+    ArtifactSources,
   ],
 })
 export class ArtifactsModule {}

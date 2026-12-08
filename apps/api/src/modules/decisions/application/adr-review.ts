@@ -1,3 +1,4 @@
+import { scopeClients } from '../../../shared/scope/document-scope.js'
 import { webLinks } from '@tig/rules'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
@@ -249,6 +250,7 @@ export class AdrReview implements OnModuleInit {
   private conflictsOf(body: AdrBody): Promise<Conflicts> {
     return this.conformance.check({
       divisionCodes: scopeDivisions(body.scope),
+      clientIds: scopeClients(body.scope),
       technologyIds: body.technologyIds,
     })
   }

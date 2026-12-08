@@ -55,7 +55,14 @@ export class StackUsageQuery {
           select: {
             count: true,
             environment: true,
-            system: { select: { id: true, name: true, division: { select: { code: true, name: true } } } },
+            system: {
+              select: {
+                id: true,
+                name: true,
+                clientId: true,
+                division: { select: { code: true, name: true } },
+              },
+            },
           },
         },
       },
@@ -65,7 +72,7 @@ export class StackUsageQuery {
       .map((r) => ({
         technology: r.technology,
         version: r.version,
-        system: r.server.system,
+        system: { id: r.server.system.id, name: r.server.system.name, division: r.server.system.division },
         servers: r.server.count,
         environment: r.server.environment,
       }))
@@ -74,21 +81,27 @@ export class StackUsageQuery {
     const intel = await this.intel.summaries(
       installs.map((i) => ({ technologyId: i.technologyId, minVersion: i.version })),
     )
+    // 판정 맥락 = 시스템 부문 + 고객사(053)
+    const clientOf = new Map(rows.map((r) => [r.server.system.id, r.server.system.clientId ?? '']))
+    const contextOf = (i: (typeof installs)[number]) =>
+      `${i.system.division.code}|${clientOf.get(i.system.id) ?? ''}`
     const levels = new Map<string, VersionLevel>()
-    for (const code of new Set(installs.map((i) => i.system.division.code))) {
-      const atDivision = await this.baselines.levelsAt({
+    for (const context of new Set(installs.map(contextOf))) {
+      const [code = 'COMMON', clientId = ''] = context.split('|')
+      const atContext = await this.baselines.levelsAt({
         divisionCode: code as DivisionCode,
+        clientIds: clientId ? [clientId] : [],
         pairs: installs
-          .filter((i) => i.system.division.code === code)
+          .filter((i) => contextOf(i) === context)
           .map((i) => ({ technologyId: i.technologyId, version: i.version })),
       })
-      for (const [key, level] of atDivision) levels.set(`${code}|${key}`, level)
+      for (const [key, level] of atContext) levels.set(`${context}|${key}`, level)
     }
     const technologies = grouped.map((g) => {
       const list = g.installs.map((i) => {
         const signals = {
           intel: intel.get(intelKey(i.technologyId, i.version)) ?? null,
-          baseline: levels.get(`${i.system.division.code}|${levelKey(i.technologyId, i.version)}`) ?? null,
+          baseline: levels.get(`${contextOf(i)}|${levelKey(i.technologyId, i.version)}`) ?? null,
         }
         return {
           ...i,

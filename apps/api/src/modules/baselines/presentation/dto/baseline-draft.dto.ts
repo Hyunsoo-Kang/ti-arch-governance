@@ -20,9 +20,9 @@ import { LEVELS } from '../../domain/baseline-body.js'
 import { SCOPE_DIVISIONS } from './baseline-enums.js'
 
 export class BaselineScopeDto {
-  @ApiProperty({ enum: ['common', 'divisions'] })
-  @IsIn(['common', 'divisions'])
-  kind: 'common' | 'divisions'
+  @ApiProperty({ enum: ['common', 'divisions', 'clients'] })
+  @IsIn(['common', 'divisions', 'clients'])
+  kind: 'common' | 'divisions' | 'clients'
 
   @ApiPropertyOptional({ enum: SCOPE_DIVISIONS, isArray: true, description: 'kind=divisions일 때 1개 이상' })
   @IsOptional()
@@ -30,6 +30,17 @@ export class BaselineScopeDto {
   @ArrayMinSize(1)
   @IsIn(SCOPE_DIVISIONS, { each: true })
   codes?: string[]
+
+  @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    description: 'kind=clients일 때 고객사 1개 이상(053)',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsUUID('all', { each: true })
+  ids?: string[]
 }
 
 export class CreateBaselineDto {
@@ -173,4 +184,12 @@ export class EditBaselineDraftDto {
 
 export class CreatedBaselineDto {
   @ApiProperty({ example: 'BSL-TA-0003' }) code: string
+}
+
+/** 053 "이 내용으로 새 초안": 범위만 새로 고른다 */
+export class CopyBaselineDto {
+  @ApiProperty({ type: BaselineScopeDto })
+  @ValidateNested()
+  @Type(() => BaselineScopeDto)
+  scope: BaselineScopeDto
 }

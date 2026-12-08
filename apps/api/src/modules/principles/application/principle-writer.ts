@@ -7,6 +7,7 @@ import { AuditRecorder } from '../../audit/index.js'
 import {
   ArtifactKernel,
   ArtifactReader,
+  ArtifactSources,
   etagOf,
   formatCitation,
   isEditableVersion,
@@ -28,6 +29,7 @@ import {
   PRINCIPLE_SCHEMA_V1,
   type PrincipleBodyV2,
   type PrincipleScope,
+  scopeClients,
   scopeDivisions,
   summaryOfAny,
 } from '../domain/principle-body.js'
@@ -146,6 +148,7 @@ export class PrincipleWriter {
     @Inject(REVIEW_REPOSITORY) private readonly reviews: ReviewRepository,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
+    @Inject(ArtifactSources) private readonly sources: ArtifactSources,
   ) {}
 
   async create(actor: Subject, input: CreatePrincipleInput): Promise<{ code: string }> {
@@ -171,6 +174,7 @@ export class PrincipleWriter {
         })
         const { artifact } = await this.reader.visible(actor, code)
         await this.principles.createPrinciple(artifact.snapshot.id)
+        await this.kernel.setClients(actor, code, scopeClients(body.scope))
         await this.reviews.addEditor(artifact.latest.id, actor.userId)
         await this.syncRelated(actor, code, 1, input.relatedCitations)
         if (input.termIds !== undefined || input.tags !== undefined)
@@ -183,6 +187,49 @@ export class PrincipleWriter {
           targetType: 'artifact',
           targetId: code,
           after: { area: input.area, scope: body.scope },
+        })
+        return { code }
+      }),
+    )
+  }
+
+  /**
+   * 승인된 원칙의 내용으로 새 초안을 만든다(053 "이 내용으로 새 초안"). 범위는 새로 고르고, 출처(원본@판)를 남긴다.
+   * 관련 원칙·태그는 옮기지 않는다 — 새 맥락에서 다시 고른다
+   */
+  async copy(actor: Subject, sourceCode: string, scope: PrincipleScope): Promise<{ code: string }> {
+    const { artifact } = await this.reader.visible(actor, sourceCode)
+    const approved = artifact.approved
+    const area = artifact.snapshot.architectArea
+    if (artifact.snapshot.type !== 'PRN' || !area) throw new DomainError('not-found', '원칙 없음')
+    if (!approved) throw new DomainError('conflict', '승인된 판이 있어야 복사할 수 있습니다')
+    if (!areasOf(actor).includes(area)) throw new DomainError('forbidden', `${area} 원칙 작성 권한 없음`)
+    const source = parseAnyBody(approved.bodySchema, approved.body)
+    const merged = { ...source, body: { ...source.body, scope } } as typeof source
+    const divisions = scopeDivisions(scope)
+    if (forbiddenScopeChanges(actor, area, [], divisions).length > 0)
+      throw new DomainError('forbidden', '권한 없는 사업부문')
+    return insideArea('PRN', () =>
+      this.db.transaction(async () => {
+        const { code } = await this.kernel.create(actor, {
+          type: 'PRN',
+          architectArea: area,
+          divisionCodes: divisions,
+          title: approved.title,
+          summary: summaryOfAny(merged),
+          body: merged.body,
+          bodySchema: merged.schema,
+        })
+        const created = await this.reader.visible(actor, code)
+        await this.principles.createPrinciple(created.artifact.snapshot.id)
+        await this.kernel.setClients(actor, code, scopeClients(scope))
+        await this.reviews.addEditor(created.artifact.latest.id, actor.userId)
+        await this.sources.link(code, { code: sourceCode, versionNo: approved.versionNo })
+        await this.audit.record({
+          action: 'principle.created',
+          targetType: 'artifact',
+          targetId: code,
+          after: { area, scope, copiedFrom: formatCitation(sourceCode, approved.versionNo) },
         })
         return { code }
       }),

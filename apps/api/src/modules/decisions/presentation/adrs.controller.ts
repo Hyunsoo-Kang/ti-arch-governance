@@ -1,3 +1,4 @@
+import { ScopeResolver } from '../../../shared/scope/scope-resolver.js'
 import {
   Controller,
   Delete,
@@ -36,7 +37,7 @@ import { AdrWriter } from '../application/adr-writer.js'
 import { toDraftChange, toListFilter, toScope } from './adr.mapper.js'
 import { GroundCandidateDto, SupersedeCandidateDto } from './dto/adr-candidates.dto.js'
 import { AdrDetailDto, AdrPageDto, AdrSummaryDto } from './dto/adr-detail.dto.js'
-import { CreateAdrDto, CreatedAdrDto, EditAdrDraftDto } from './dto/adr-draft.dto.js'
+import { CopyAdrDto, CreateAdrDto, CreatedAdrDto, EditAdrDraftDto } from './dto/adr-draft.dto.js'
 import { AdrExportDto, AdrExportResultDto } from './dto/adr-export.dto.js'
 import {
   AdrCandidatesQueryDto,
@@ -63,6 +64,7 @@ export const ADR_CODE_PARAM = {
 export class AdrsController {
   constructor(
     @Inject(AdrWriter) private readonly writer: AdrWriter,
+    @Inject(ScopeResolver) private readonly scopes: ScopeResolver,
     @Inject(AdrReview) private readonly review: AdrReview,
     @Inject(AdrViews) private readonly views: AdrViews,
     @Inject(AdrQueries) private readonly queries: AdrQueries,
@@ -79,17 +81,29 @@ export class AdrsController {
     return this.queries.search(subject, toListFilter(query))
   }
 
+  @Post('adrs/:code/copies')
+  @ApiParam(ADR_CODE_PARAM)
+  @ApiCreatedResponse({ type: CreatedAdrDto, description: '승인본 내용으로 새 초안(053). 출처가 남는다' })
+  @ApiProblems(400, 401, 403, 404, 409)
+  async copy(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @ValidBody(CopyAdrDto) body: CopyAdrDto,
+  ) {
+    return this.writer.copy(subject, code, await this.scopes.resolve(toScope(body.scope)))
+  }
+
   @Post('adrs')
   @ApiCreatedResponse({
     type: CreatedAdrDto,
     description: 'ADR 초안 만들기. 아키텍트가 아니면 제안 (FR-001·FR-002)',
   })
   @ApiProblems(400, 401, 403)
-  create(@CurrentSubject() subject: Subject, @ValidBody(CreateAdrDto) body: CreateAdrDto) {
+  async create(@CurrentSubject() subject: Subject, @ValidBody(CreateAdrDto) body: CreateAdrDto) {
     return this.writer.create(subject, {
       area: body.area,
       title: body.title,
-      scope: toScope(body.scope),
+      scope: await this.scopes.resolve(toScope(body.scope)),
       ...(body.projectCode ? { projectCode: body.projectCode } : {}),
     })
   }
@@ -189,7 +203,11 @@ export class AdrsController {
     @ValidBody(EditAdrDraftDto) body: EditAdrDraftDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AdrVersionDto> {
-    await this.writer.saveDraft(subject, code, versionNo, ifMatch, toDraftChange(body))
+    const change = toDraftChange(body)
+    await this.writer.saveDraft(subject, code, versionNo, ifMatch, {
+      ...change,
+      scope: await this.scopes.resolve(change.scope),
+    })
     const view = await this.views.version(subject, code, versionNo)
     res.setHeader('ETag', view.etag)
     return view

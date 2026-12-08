@@ -15,22 +15,31 @@ function technologiesUsedBy(projectId: string, adrs: readonly HubAdr[]): Map<str
   return used
 }
 
-async function levelsByDivision(
+/** 판정 맥락 = 프로젝트 부문 + 고객사(053). 같은 맥락끼리 한 번만 계산한다 */
+const contextKey = (p: ProjectView) => `${p.division}|${p.client?.id ?? ''}`
+
+async function levelsByContext(
   baselines: BaselineConformance,
   projects: readonly ProjectView[],
   technologyIds: string[],
 ): Promise<Map<string, Levels>> {
-  const byDivision = new Map<string, Levels>()
-  for (const division of new Set(projects.map((p) => p.division))) {
-    byDivision.set(
-      division,
-      await baselines.levels({ divisionCode: division as DivisionCode, technologyIds }),
+  const byContext = new Map<string, Levels>()
+  for (const project of projects) {
+    const key = contextKey(project)
+    if (byContext.has(key)) continue
+    byContext.set(
+      key,
+      await baselines.levels({
+        divisionCode: project.division as DivisionCode,
+        clientIds: project.client ? [project.client.id] : [],
+        technologyIds,
+      }),
     )
   }
-  return byDivision
+  return byContext
 }
 
-/** 프로젝트 ADR(현행)이 고른 기술 × 프로젝트 부문의 유효 기준선 수준(spec FR-007) */
+/** 프로젝트 ADR(현행)이 고른 기술 × 프로젝트 부문·고객사의 유효 기준선 수준(spec FR-007, 053) */
 export async function loadHubTechnologies(
   db: Database,
   baselines: BaselineConformance,
@@ -45,9 +54,9 @@ export async function loadHubTechnologies(
     select: { id: true, name: true },
   })
   const names = new Map(technologies.map((t) => [t.id, t.name]))
-  const byDivision = await levelsByDivision(baselines, projects, ids)
+  const byContext = await levelsByContext(baselines, projects, ids)
   for (const project of projects) {
-    const levels = byDivision.get(project.division)
+    const levels = byContext.get(contextKey(project))
     const used = technologiesUsedBy(project.id, adrs)
     result.set(
       project.id,

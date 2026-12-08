@@ -1,10 +1,21 @@
 import { SYSTEM_NAME_MAX } from '@tig/rules'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform } from 'class-transformer'
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator'
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  ValidateIf,
+} from 'class-validator'
 import { DIVISION_CODES } from '../../../../shared/authz/index.js'
 import { PageLimit, PageNumber } from '../../../../shared/http/pagination.js'
 import { toBool } from '../../../../shared/http/query-transforms.js'
+import { ClientRefDto } from './client.dto.js'
 
 export class SystemDivisionDto {
   @ApiProperty({ enum: DIVISION_CODES, enumName: 'DivisionCode' }) code: string
@@ -21,6 +32,7 @@ export class SystemDto {
   @ApiProperty({ example: '차세대 계정계' }) name: string
   @ApiProperty({ type: [String] }) aliases: string[]
   @ApiProperty({ type: SystemDivisionDto }) division: SystemDivisionDto
+  @ApiProperty({ type: ClientRefDto, nullable: true, description: '053 고객사' }) client: ClientRefDto | null
   @ApiProperty() active: boolean
   @ApiProperty({ type: SystemRefDto, nullable: true }) mergedInto: SystemRefDto | null
 }
@@ -38,6 +50,11 @@ export class SystemQueryDto {
   @IsString()
   @Length(0, 60)
   q?: string
+
+  @ApiPropertyOptional({ format: 'uuid', description: '053 이 고객사의 시스템만' })
+  @IsOptional()
+  @IsUUID()
+  clientId?: string
 
   @ApiPropertyOptional({ default: false })
   @IsOptional()
@@ -69,6 +86,17 @@ export class CreateSystemDto {
   @ApiProperty({ enum: DIVISION_CODES, enumName: 'DivisionCode' })
   @IsIn(DIVISION_CODES)
   divisionCode: (typeof DIVISION_CODES)[number]
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: '053 고객사(그 부문의 고객사). null이면 없음',
+  })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  clientId?: string | null
 }
 
 export class UpdateSystemDto {
@@ -90,6 +118,17 @@ export class UpdateSystemDto {
   @IsOptional()
   @IsIn(DIVISION_CODES)
   divisionCode?: (typeof DIVISION_CODES)[number]
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: '053 고객사(그 부문의 고객사). null이면 없음',
+  })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  clientId?: string | null
 
   @ApiPropertyOptional()
   @IsOptional()

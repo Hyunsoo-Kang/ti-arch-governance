@@ -1,5 +1,6 @@
 'use client'
 
+import { useScopeNames } from '@/shared/clients/queries'
 import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
@@ -61,7 +62,7 @@ export function CatalogReader({
   const [tocOpen, setTocOpen] = useState(false)
   const paneRef = useRef<HTMLDivElement>(null)
 
-  const names = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
+  const names = useScopeNames(Object.fromEntries(divisions.map((d) => [d.code, d.name])))
   const scopeOf = (scope: CatalogEntry['scope']) => scopeLabelOf(scope, names, tf('scope.common'))
 
   const all = allOf(area)

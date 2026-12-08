@@ -37,3 +37,5 @@ export {
   UpdateProjectDto,
 } from './presentation/dto/project.dto.js'
 export { PROJECT_PHASES, parseProjectKey, projectKey, type ProjectPhase } from './domain/project.js'
+export { ClientService, type ClientRef, type ClientView } from './application/client.service.js'
+export { ClientRefDto } from './presentation/dto/client.dto.js'

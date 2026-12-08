@@ -1,7 +1,7 @@
+import { listScope } from '../../../shared/scope/document-scope.js'
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, DivisionCode, Subject } from '../../../shared/authz/index.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { scopeFrom } from '../../../shared/scope/document-scope.js'
 import {
   ArtifactReader,
   GetArtifactQuery,
@@ -29,6 +29,8 @@ export interface BaselineListFilter {
   area?: ArchitectArea | undefined
   status?: VersionStatus | undefined
   division?: DivisionCode | undefined
+  /** 그 고객사 범위 문서만(053) */
+  clientId?: string | undefined
   termIds?: string[] | undefined
   tags?: string[] | undefined
   q?: string | undefined
@@ -81,7 +83,10 @@ function summaryOf(item: ListItem, counts: ReadonlyMap<string, number>): Baselin
     status: item.status,
     versionNo: item.latestVersionNo,
     hasOpenDraft: item.approvedVersionNo !== null && item.latestVersionNo > item.approvedVersionNo,
-    scope: scopeFrom(item.divisions.map((d) => d.code)),
+    scope: listScope(
+      item.divisions.map((d) => d.code),
+      item.clients.map((c) => c.id),
+    ),
     itemCount: counts.get(item.code) ?? 0,
     needsReview: item.needsReview,
     terms: item.terms,
@@ -112,6 +117,7 @@ export class BaselineQueries {
       architectArea: filter.area,
       status: filter.status,
       divisionAnyOf: filter.division ? [filter.division, 'COMMON' as const] : undefined,
+      clientId: filter.clientId,
       tags: filter.tags,
       includeDeprecated: filter.includeDeprecated ?? false,
     }

@@ -14,8 +14,8 @@ import { Button } from '@/shared/ui/button'
 import { type CategoryOption, CategoryPicker } from '@/shared/ui/category-picker'
 import { Alert } from '@/shared/ui/field'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
-import { parseAliases } from '../catalog/aliases'
-import { CatalogDialog } from '../catalog/catalog-dialog'
+import { parseAliases } from '@/shared/lib/aliases'
+import { CatalogDialog } from '@/shared/ui/catalog-dialog'
 
 type Tech = Schemas['TechnologyDto']
 

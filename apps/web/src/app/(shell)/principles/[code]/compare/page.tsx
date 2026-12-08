@@ -5,6 +5,7 @@ import { scopeLabelOf } from '@/shared/lib/divisions'
 import { alignedSections, isActionable, V1_FIELD_OF } from '@/features/principles/principle-sections'
 import { VersionDiff } from '@/shared/review/version-diff'
 import { serverApi } from '@/shared/lib/api/server'
+import { withClientNames } from '@/shared/clients/server-names'
 import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
 
@@ -38,7 +39,11 @@ export default async function ComparePage({
     api.GET('/api/v1/principles/{code}/versions/{versionNo}', { params: { path: { code, versionNo } } })
   const [{ data: left }, { data: right }] = await Promise.all([load(a), load(b)])
   if (!left || !right) notFound()
-  const names = Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name]))
+  const names = await withClientNames(
+    api,
+    Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name])),
+    [left.scope, right.scope],
+  )
   const scopeOf = (v: typeof left) => scopeLabelOf(v.scope, names, t('editor.scope.common'), ', ')
   const fields = [
     { key: 'name', label: t('editor.name'), before: left.name, after: right.name },

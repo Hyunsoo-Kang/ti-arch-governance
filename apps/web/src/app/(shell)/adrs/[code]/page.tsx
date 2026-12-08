@@ -1,4 +1,7 @@
 import { notFound } from 'next/navigation'
+import { CopyAsDraftButton, SourceNotice } from '@/shared/review/copy-as-draft'
+import { adrOptions } from '../adr-options'
+import { heroButtonClass } from '@/shared/ui/button'
 import { getTranslations } from 'next-intl/server'
 import { AdminHeading } from '../../admin/admin-heading'
 import { ContextSection, ExceptionSection } from '@/features/adrs/detail/body-sections'
@@ -17,6 +20,7 @@ import { predecessorsOf, supersededByOf } from '@/features/adrs/detail/view-mode
 import { ProvenanceNote } from '@/features/advisor/provenance-note'
 import { CommentThread } from '@/features/comments/comment-thread'
 import { serverApi } from '@/shared/lib/api/server'
+import { withClientNames } from '@/shared/clients/server-names'
 import { routes } from '@/shared/lib/routes'
 import { LinksPanel } from '@/shared/review/links-panel'
 import { NeedsReviewPanel } from '@/shared/review/needs-review-panel'
@@ -30,11 +34,12 @@ export default async function AdrPage({
   params: Promise<{ code: string }>
   searchParams: Promise<Record<string, string | string[]>>
 }) {
-  const [{ code }, query, t, api] = await Promise.all([
+  const [{ code }, query, t, api, options] = await Promise.all([
     params,
     searchParams,
     getTranslations('adrs'),
     serverApi(),
+    adrOptions(),
   ])
   const [{ data: detail }, { data: divisions }] = await Promise.all([
     api.GET('/api/v1/adrs/{code}', { params: { path: { code } } }),
@@ -51,9 +56,16 @@ export default async function AdrPage({
         ).data
       : detail.current
   if (!version) notFound()
-  const divisionNames = Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name]))
+  const divisionNames = await withClientNames(
+    api,
+    Object.fromEntries((divisions ?? []).map((d) => [d.code, d.name])),
+    [version.scope],
+  )
   const isCurrent = version.versionNo === detail.current.versionNo
   const supersededBy = supersededByOf(version, detail)
+  const copyScopes = options.writable.get(version.area) ?? options.proposer ?? undefined
+  const canCopy =
+    detail.lifecycle === 'active' && detail.versions.some((v) => v.status === 'approved') && copyScopes
 
   return (
     <main>
@@ -70,6 +82,17 @@ export default async function AdrPage({
             versionCount={detail.versions.length}
             isCurrent={isCurrent}
             divisionNames={divisionNames}
+            extra={
+              canCopy ? (
+                <CopyAsDraftButton
+                  area="adrs"
+                  code={code}
+                  writable={copyScopes}
+                  divisions={options.divisions}
+                  className={heroButtonClass}
+                />
+              ) : null
+            }
           />
         }
       />
@@ -83,6 +106,7 @@ export default async function AdrPage({
             supersededBy={supersededBy}
             isCurrent={isCurrent}
           />
+          <SourceNotice code={code} />
           <DecisionLead version={version} />
           {version.needsReview ? (
             <NeedsReviewPanel

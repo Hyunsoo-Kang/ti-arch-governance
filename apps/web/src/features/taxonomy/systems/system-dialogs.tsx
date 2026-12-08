@@ -14,8 +14,9 @@ import { Button } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/field'
 import { SpringDropdown } from '@/shared/ui/motion/spring-dropdown'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
-import { parseAliases } from '../catalog/aliases'
-import { CatalogDialog } from '../catalog/catalog-dialog'
+import { parseAliases } from '@/shared/lib/aliases'
+import { CatalogDialog } from '@/shared/ui/catalog-dialog'
+import { type ClientRef, ClientSelect } from '@/shared/clients/client-select'
 
 type Sys = Schemas['SystemDto']
 type DivisionCode = Schemas['DivisionCode']
@@ -36,6 +37,7 @@ export function EditSystemDialog({
   const [name, setName] = useState(system.name)
   const [aliases, setAliases] = useState(system.aliases.join(', '))
   const [division, setDivision] = useState<DivisionCode>(system.division.code)
+  const [client, setClient] = useState<ClientRef>(system.client)
   const [active, setActive] = useState(system.active)
   const [error, setError] = useState<string | null>(null)
   const save = useMutation({
@@ -43,7 +45,13 @@ export function EditSystemDialog({
       unwrap(
         api.PATCH('/api/v1/systems/{id}', {
           params: { path: { id: system.id } },
-          body: { name: name.trim(), aliases: parseAliases(aliases), divisionCode: division, active },
+          body: {
+            name: name.trim(),
+            aliases: parseAliases(aliases),
+            divisionCode: division,
+            clientId: client?.id ?? null,
+            active,
+          },
         }),
       ),
     onSuccess: () => {
@@ -79,8 +87,12 @@ export function EditSystemDialog({
         placeholder=""
         value={division}
         options={divisions.map((d) => ({ value: d.code, label: d.name }))}
-        onChange={setDivision}
+        onChange={(next) => {
+          setDivision(next)
+          if (next !== division) setClient(null)
+        }}
       />
+      <ClientSelect size="sm" division={division} value={client} onChange={setClient} canCreate />
       <label className="inline-flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -111,17 +123,24 @@ export function CreateSystemDialog({
   const [name, setName] = useState('')
   const [aliases, setAliases] = useState('')
   const [division, setDivision] = useState<DivisionCode>(divisions[0]?.code ?? 'COMMON')
+  const [client, setClient] = useState<ClientRef>(null)
   const [error, setError] = useState<string | null>(null)
   const reset = () => {
     setName('')
     setAliases('')
+    setClient(null)
     setError(null)
   }
   const create = useMutation({
     mutationFn: () =>
       unwrap(
         api.POST('/api/v1/systems', {
-          body: { name: name.trim(), aliases: parseAliases(aliases), divisionCode: division },
+          body: {
+            name: name.trim(),
+            aliases: parseAliases(aliases),
+            divisionCode: division,
+            clientId: client?.id ?? null,
+          },
         }),
       ),
     onSuccess: () => {
@@ -162,8 +181,12 @@ export function CreateSystemDialog({
         placeholder=""
         value={division}
         options={divisions.map((d) => ({ value: d.code, label: d.name }))}
-        onChange={setDivision}
+        onChange={(next) => {
+          setDivision(next)
+          if (next !== division) setClient(null)
+        }}
       />
+      <ClientSelect size="sm" division={division} value={client} onChange={setClient} canCreate />
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Button type="button" disabled={create.isPending || !name.trim()} onClick={() => create.mutate()}>
         {t('createSubmit')}

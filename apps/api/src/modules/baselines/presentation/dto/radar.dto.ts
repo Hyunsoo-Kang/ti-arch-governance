@@ -1,6 +1,6 @@
 import { TechIntelDto } from '../../../tech-intel/index.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsIn, IsOptional } from 'class-validator'
+import { IsIn, IsOptional, IsUUID } from 'class-validator'
 import { ARCHITECT_AREAS } from '../../../../shared/authz/index.js'
 import { LEVELS } from '../../domain/baseline-body.js'
 import { SCOPE_DIVISIONS } from './baseline-enums.js'
@@ -16,6 +16,15 @@ export class RadarQueryDto {
   @IsOptional()
   @IsIn(SCOPE_DIVISIONS)
   division?: (typeof SCOPE_DIVISIONS)[number]
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      '고르면 그 고객사 맥락(053) — 고객사 부문 + 전사 공통 + 그 고객사 기준선, 고객사 항목이 앞선다',
+  })
+  @IsOptional()
+  @IsUUID()
+  clientId?: string
 }
 
 export class RadarSourceDto {
@@ -24,6 +33,7 @@ export class RadarSourceDto {
   @ApiProperty() itemNo: number
   @ApiProperty() name: string
   @ApiProperty({ type: [String] }) scope: string[]
+  @ApiProperty({ description: '고객사 기준선 항목(053)' }) client: boolean
   @ApiProperty() needsReview: boolean
 }
 

@@ -20,7 +20,7 @@ export class RadarController {
   })
   @ApiProblems(400, 401)
   get(@CurrentSubject() subject: Subject, @ValidQuery(RadarQueryDto) query: RadarQueryDto) {
-    return this.radar.radar(subject, { area: query.area, division: query.division })
+    return this.radar.radar(subject, { area: query.area, division: query.division, clientId: query.clientId })
   }
 
   @Post('exports')

@@ -13,6 +13,8 @@ export interface BaselineFilters {
   area: Area
   status: Status
   division: ScopeCode | 'all'
+  /** 고객사 범위 문서만(053) */
+  clientId: string | null
   termId: string | null
   q: string
   includeDeprecated: boolean
@@ -28,6 +30,7 @@ export function filtersFrom(search: SearchParams): BaselineFilters {
     area: AREAS.find((a) => a === area) ?? 'all',
     status: STATUSES.find((s) => s === status) ?? 'all',
     division: isScopeCode(division) ? division : 'all',
+    clientId: one('clientId') ?? null,
     termId: one('termId') ?? null,
     q: one('q') ?? '',
     includeDeprecated: one('includeDeprecated') === 'true',
@@ -40,6 +43,7 @@ export function urlOf(filters: BaselineFilters): string {
     area: filters.area === 'all' ? null : filters.area,
     status: filters.status === 'all' ? null : filters.status,
     division: filters.division === 'all' ? null : filters.division,
+    clientId: filters.clientId,
     termId: filters.termId,
     q: filters.q,
     includeDeprecated: filters.includeDeprecated ? 'true' : null,

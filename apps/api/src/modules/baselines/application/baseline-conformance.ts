@@ -6,6 +6,7 @@ import { kstToday } from '../../../shared/time/date.js'
 import { ArtifactReader } from '../../artifacts/index.js'
 import { TechnologyService } from '../../taxonomy/index.js'
 import { type Level, parseBody, scopeDivisions } from '../domain/baseline-body.js'
+import { scopeClients } from '../../../shared/scope/document-scope.js'
 import { type Conflict, type ConformanceSource, conformanceConflicts } from '../domain/conformance.js'
 import { buildRadar } from '../domain/radar.js'
 import { effectiveItems } from '../domain/effective-items.js'
@@ -24,6 +25,12 @@ export interface VersionLevel {
   sunsetPassed: boolean
   description: string
 }
+
+/** 고객사 항목이 먼저(053 좁은 범위 우선) — find가 첫 항목을 고른다 */
+const clientFirst = <T extends { source: { client: boolean } }>(entries: T[]): T[] => [
+  ...entries.filter((e) => e.source.client),
+  ...entries.filter((e) => !e.source.client),
+]
 
 /** levelsAt 결과의 열쇠 */
 export const levelKey = (technologyId: string, version: string): string => `${technologyId}@${version}`
@@ -55,6 +62,8 @@ export class BaselineConformance {
   /** 적용 범위·기술 목록 → 금지·기한 지난 퇴출 예정 항목. 노출 범위와 무관하게 판정한다. */
   async check(input: {
     divisionCodes: readonly DivisionCode[]
+    /** 판정 맥락의 고객사(053) — 그 고객사 기준선이 함께 적용되고 부문·공통 항목보다 앞선다 */
+    clientIds?: readonly string[]
     technologyIds: readonly string[]
   }): Promise<Conflict[]> {
     if (input.technologyIds.length === 0) return []
@@ -65,6 +74,7 @@ export class BaselineConformance {
     ])
     return conformanceConflicts(sources, {
       divisions: input.divisionCodes,
+      clientIds: input.clientIds ?? [],
       technologyIds: input.technologyIds,
       resolve: (id) => techs.get(id)?.id ?? id,
       today: kstToday(),
@@ -75,7 +85,11 @@ export class BaselineConformance {
    * 부문(전사 공통 포함)에서 기술마다 유효한 기준선 수준(007 FR-003). 기술 기준표와 같은 규칙으로 고르고, 부문 항목이 공통 항목보다
    * 앞선다. 승인 기준선에 없는 기술은 빠진다.
    */
-  async levels(input: { divisionCode: DivisionCode; technologyIds: readonly string[] }): Promise<
+  async levels(input: {
+    divisionCode: DivisionCode
+    clientIds?: readonly string[]
+    technologyIds: readonly string[]
+  }): Promise<
     Map<
       string,
       {
@@ -100,7 +114,14 @@ export class BaselineConformance {
     const own =
       input.divisionCode === 'COMMON'
         ? []
-        : buildRadar(sources, { division: input.divisionCode, resolve, today })
+        : clientFirst(
+            buildRadar(sources, {
+              division: input.divisionCode,
+              clientIds: input.clientIds ?? [],
+              resolve,
+              today,
+            }),
+          )
     const common = buildRadar(
       sources.filter((s) => s.scope.includes('COMMON')),
       { division: null, resolve, today },
@@ -137,6 +158,7 @@ export class BaselineConformance {
    */
   async levelsAt(input: {
     divisionCode: DivisionCode
+    clientIds?: readonly string[]
     pairs: readonly { technologyId: string; version: string }[]
   }): Promise<Map<string, VersionLevel>> {
     const result = new Map<string, VersionLevel>()
@@ -149,10 +171,16 @@ export class BaselineConformance {
     const resolve = (id: string) => techs.get(id)?.id ?? id
     const radar = buildRadar(
       input.divisionCode === 'COMMON' ? sources.filter((s) => s.scope.includes('COMMON')) : sources,
-      { division: input.divisionCode === 'COMMON' ? null : input.divisionCode, resolve, today: kstToday() },
+      {
+        division: input.divisionCode === 'COMMON' ? null : input.divisionCode,
+        clientIds: input.clientIds ?? [],
+        resolve,
+        today: kstToday(),
+      },
     )
     const ranked = [
-      ...radar.filter((e) => !e.source.scope.includes('COMMON')),
+      ...radar.filter((e) => e.source.client),
+      ...radar.filter((e) => !e.source.client && !e.source.scope.includes('COMMON')),
       ...radar.filter((e) => e.source.scope.includes('COMMON')),
     ]
     const descriptions = new Map<string, string>(
@@ -247,6 +275,7 @@ export class BaselineConformance {
         versionNo: version.versionNo,
         name: version.title,
         scope: scopeDivisions(body.scope),
+        clientIds: scopeClients(body.scope),
         needsReview: version.needsReviewSince !== null,
         baseCode: baseOf.get(version.id) ?? null,
         area: artifact.snapshot.architectArea as ArchitectArea,

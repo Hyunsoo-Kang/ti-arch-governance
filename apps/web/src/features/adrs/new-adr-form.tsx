@@ -4,21 +4,28 @@ import { TITLE_MAX } from '@tig/rules'
 
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { useSubmit } from '@/shared/lib/use-submit'
 import { ProjectSelect } from '@/shared/ui/project-select'
 import { cn } from '@/shared/lib/cn'
-import { divisionOfProjectRef } from '@/shared/lib/project-ref'
+import { divisionOfProjectRef, projectRefOf } from '@/shared/lib/project-ref'
+import { sharedQueries } from '@/shared/lib/query/shared-queries'
 import { Alert } from '@/shared/ui/field'
 import { LoadingButton } from '@/shared/ui/motion/loading-button'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
-import type { DivisionOption, ScopeCode } from '@/shared/review/scope-picker'
+import {
+  type DivisionOption,
+  type Scope,
+  type ScopeCode,
+  ScopePicker,
+  scopeDivisionCodes,
+  scopeReady,
+} from '@/shared/review/scope-picker'
 import { AREAS, type Area } from '@/shared/lib/areas'
 import { routes } from '@/shared/lib/routes'
-
-type Scope = { kind: 'common' } | { kind: 'divisions'; codes: ScopeCode[] }
 
 /** 아키텍트는 쓸 수 있는 영역·범위에서, 공통개발·수행팀은 소속 범위에서 제안으로 만든다(ADR-0021) */
 export function NewAdrForm({
@@ -37,7 +44,6 @@ export function NewAdrForm({
   initialTitle?: string
 }) {
   const t = useTranslations('adrs.new')
-  const ts = useTranslations('adrs.editor.scope')
   const writable: Partial<Record<Area, { common: boolean; divisions: ScopeCode[] }>> = proposer
     ? { AA: proposer, TA: proposer, DA: proposer }
     : architect
@@ -59,8 +65,30 @@ export function NewAdrForm({
   const [name, setName] = useState(initialTitle)
   const [projectCode, setProjectCode] = useState<string | null>(preset ? (initialProject ?? null) : null)
   const submission = useSubmit()
-  const codes = scope.kind === 'divisions' ? scope.codes : []
-  const ready = name.trim().length > 0 && (scope.kind === 'common' || codes.length > 0)
+  const codes = scopeDivisionCodes(scope)
+
+  // 053: 고객사 프로젝트를 고르면 범위를 그 고객사로 채운다(바꿀 수 있다). 쓸 수 없는 부문이면 그대로 둔다
+  const projects = useQuery(sharedQueries.activeProjects())
+  const clientScopeOf = (ref: string | null, within = allowed): Scope | null => {
+    const project = ref ? projects.data?.items.find((p) => projectRefOf(p) === ref) : undefined
+    if (!project?.client || !within.divisions.includes(project.division as ScopeCode)) return null
+    return { kind: 'clients', ids: [project.client.id], codes: [project.division as ScopeCode] }
+  }
+  const presetApplied = useRef(false)
+  useEffect(() => {
+    if (presetApplied.current || !projects.data || !projectCode) return
+    presetApplied.current = true
+    const next = clientScopeOf(projectCode)
+    if (next) setScope(next)
+    // 처음 목록이 왔을 때 미리 고른 프로젝트에만 한 번 적용한다
+  }, [projects.data])
+  function pickProject(ref: string | null) {
+    presetApplied.current = true
+    setProjectCode(ref)
+    const next = clientScopeOf(ref)
+    if (next) setScope(next)
+  }
+  const ready = name.trim().length > 0 && scopeReady(scope)
 
   async function submit() {
     await submission.run(async () => {
@@ -102,9 +130,10 @@ export function NewAdrForm({
                 setArea(a)
                 const next = writable[a]
                 setScope(
-                  next && next.divisions.length > 0
-                    ? { kind: 'divisions', codes: [next.divisions[0] as ScopeCode] }
-                    : { kind: 'common' },
+                  clientScopeOf(projectCode, next ?? { common: false, divisions: [] }) ??
+                    (next && next.divisions.length > 0
+                      ? { kind: 'divisions', codes: [next.divisions[0] as ScopeCode] }
+                      : { kind: 'common' }),
                 )
               }}
               className={cn(
@@ -118,54 +147,17 @@ export function NewAdrForm({
         </div>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-black text-brand">{ts('label')}</legend>
-        <p className="text-xs text-muted">{ts('hint')}</p>
-        <div className="flex flex-wrap gap-2">
-          {allowed.common ? (
-            <button
-              type="button"
-              aria-pressed={scope.kind === 'common'}
-              onClick={() => setScope({ kind: 'common' })}
-              className={cn(
-                'h-9 rounded-full border px-4 text-sm font-bold transition-colors',
-                scope.kind === 'common'
-                  ? 'border-primary bg-primary text-white'
-                  : 'bg-background hover:bg-surface-2',
-              )}
-            >
-              {ts('common')}
-            </button>
-          ) : null}
-          {divisions
-            .filter((d) => allowed.divisions.includes(d.code))
-            .map((d) => {
-              const on = codes.includes(d.code)
-              return (
-                <button
-                  key={d.code}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() =>
-                    setScope({
-                      kind: 'divisions',
-                      codes: on ? codes.filter((c) => c !== d.code) : [...codes, d.code],
-                    })
-                  }
-                  className={cn(
-                    'h-9 rounded-full border px-4 text-sm font-bold transition-colors',
-                    on ? 'border-primary bg-primary/10 text-brand' : 'bg-background hover:bg-surface-2',
-                  )}
-                >
-                  {d.name}
-                </button>
-              )
-            })}
-        </div>
-      </fieldset>
+      <ScopePicker
+        area="adrs"
+        value={scope}
+        onChange={setScope}
+        divisions={divisions}
+        writable={allowed}
+        onlyWritable
+      />
 
       {codes.length > 0 ? (
-        <ProjectSelect divisions={codes} value={projectCode} onChange={setProjectCode} />
+        <ProjectSelect divisions={codes} value={projectCode} onChange={pickProject} />
       ) : null}
 
       <SpringyInput

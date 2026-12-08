@@ -17,7 +17,9 @@ export function SystemTable({ divisions }: { divisions: DivisionOption[] }) {
       page={taxonomyQueries.systemPage}
       invalidateKey={taxonomyKeys.systems()}
       detailHeader={t('columns.division')}
-      detail={(system) => system.division.name}
+      detail={(system) =>
+        system.client ? `${system.division.name} · ${system.client.name}` : system.division.name
+      }
       actionsClassName="w-60"
       create={(refresh) => <CreateSystemDialog divisions={divisions} onDone={refresh} />}
       actions={(system, refresh) => (

@@ -27,6 +27,7 @@ function listQuery(filters: AdrFilters, pageSize: number) {
     ...(filters.status !== 'all' ? { status: filters.status } : {}),
     ...(filters.area !== 'all' ? { area: filters.area } : {}),
     ...(filters.division !== 'all' ? { division: filters.division } : {}),
+    ...(filters.clientId ? { clientId: filters.clientId } : {}),
     ...(filters.technology ? { technologyId: filters.technology.id } : {}),
     ...(filters.system ? { systemId: filters.system.id } : {}),
     ...(filters.q ? { q: filters.q } : {}),

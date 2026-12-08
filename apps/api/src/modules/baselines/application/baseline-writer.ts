@@ -9,11 +9,12 @@ import {
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { lockOf } from '../../../shared/http/if-match.js'
-import { checkScope } from '../../../shared/scope/document-scope.js'
+import { checkScope, scopeClients } from '../../../shared/scope/document-scope.js'
 import { AuditRecorder } from '../../audit/index.js'
 import {
   ArtifactKernel,
   ArtifactReader,
+  ArtifactSources,
   formatCitation,
   isEditableVersion,
   syncDivisions,
@@ -77,6 +78,7 @@ export class BaselineWriter {
     @Inject(REVIEW_REPOSITORY) private readonly reviews: ReviewRepository,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(Database) private readonly db: Database,
+    @Inject(ArtifactSources) private readonly sources: ArtifactSources,
   ) {}
 
   async create(actor: Subject, input: CreateBaselineInput): Promise<{ code: string }> {
@@ -101,12 +103,55 @@ export class BaselineWriter {
         })
         const { artifact } = await this.reader.visible(actor, code)
         await this.baselines.create(artifact.snapshot.id)
+        await this.kernel.setClients(actor, code, scopeClients(scope))
         await this.reviews.addEditor(artifact.latest.id, actor.userId)
         await this.audit.record({
           action: 'baseline.created',
           targetType: 'artifact',
           targetId: code,
           after: { area: input.area, scope },
+        })
+        return { code }
+      }),
+    )
+  }
+  /**
+   * 승인된 기준선의 항목·개요로 새 초안을 만든다(053 "이 내용으로 새 초안"). 범위는 새로 고르고 출처를 남긴다.
+   * 근거 원칙·기반 기준선은 범위 규칙이 달라질 수 있어 옮기지 않는다 — 사전 검사가 다시 묻는다
+   */
+  async copy(actor: Subject, sourceCode: string, scope: BaselineScope): Promise<{ code: string }> {
+    const { artifact } = await this.reader.visible(actor, sourceCode)
+    const approved = artifact.approved
+    const area = artifact.snapshot.architectArea
+    if (artifact.snapshot.type !== 'BSL' || !area) throw new DomainError('not-found', '기준선 없음')
+    if (!approved) throw new DomainError('conflict', '승인된 판이 있어야 복사할 수 있습니다')
+    if (!areasOf(actor).includes(area)) throw new DomainError('forbidden', `${area} 기준선 작성 권한 없음`)
+    const checked = checkScope(scope)
+    const divisions = scopeDivisions(checked)
+    if (forbiddenScopeChanges(actor, area, [], divisions).length > 0)
+      throw new DomainError('forbidden', '권한 없는 사업부문')
+    const body: BaselineBody = { ...parseBody(approved.body), scope: checked }
+    return insideArea('BSL', () =>
+      this.db.transaction(async () => {
+        const { code } = await this.kernel.create(actor, {
+          type: 'BSL',
+          architectArea: area,
+          divisionCodes: divisions,
+          title: approved.title,
+          summary: summaryOf(body.overview),
+          body,
+          bodySchema: BASELINE_SCHEMA,
+        })
+        const created = await this.reader.visible(actor, code)
+        await this.baselines.create(created.artifact.snapshot.id)
+        await this.kernel.setClients(actor, code, scopeClients(checked))
+        await this.reviews.addEditor(created.artifact.latest.id, actor.userId)
+        await this.sources.link(code, { code: sourceCode, versionNo: approved.versionNo })
+        await this.audit.record({
+          action: 'baseline.created',
+          targetType: 'artifact',
+          targetId: code,
+          after: { area, scope: checked, copiedFrom: `${sourceCode}@v${approved.versionNo}` },
         })
         return { code }
       }),

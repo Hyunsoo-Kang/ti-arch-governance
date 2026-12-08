@@ -24,6 +24,11 @@ export class ListBaselinesQueryDto {
   @IsIn(SCOPE_DIVISIONS)
   division?: (typeof SCOPE_DIVISIONS)[number]
 
+  @ApiPropertyOptional({ format: 'uuid', description: '이 고객사 범위 문서만(053)' })
+  @IsOptional()
+  @IsUUID()
+  clientId?: string
+
   @ApiPropertyOptional({ type: [String], format: 'uuid', description: '기준선 분류 또는 항목 카테고리' })
   @IsOptional()
   @Transform(toArray)

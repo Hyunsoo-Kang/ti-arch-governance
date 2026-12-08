@@ -1,5 +1,6 @@
 'use client'
 
+import { useScopeNames } from '@/shared/clients/queries'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useState } from 'react'
 import { api } from '@/shared/lib/api/client'
@@ -38,7 +39,8 @@ export function AdrPrint({
     at: formatKstDateTime(exported.exportedAt),
     id: exported.exportId.slice(0, 8),
   })
-  const scope = scopeLabelOf(version.scope, divisionNames, t('list.common'))
+  const scopeNames = useScopeNames(divisionNames)
+  const scope = scopeLabelOf(version.scope, scopeNames, t('list.common'))
   const section = (title: string, body: ReactNode) => (
     <PrintSection title={title} className="break-inside-avoid">
       {body}

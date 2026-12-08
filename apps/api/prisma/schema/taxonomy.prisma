@@ -132,6 +132,8 @@ model System {
   aliases           String[]  @default([])
   normalizedAliases String[]  @default([]) @map("normalized_aliases")
   divisionId        String    @map("division_id") @db.Uuid
+  /// 053 고객사(부문의 고객사만). 고객사 규칙을 이 시스템 판정에 적용한다
+  clientId          String?   @map("client_id") @db.Uuid
   active            Boolean   @default(true)
   mergedIntoId      String?   @map("merged_into_id") @db.Uuid
   /// 045 서버 구성 고친 횟수(동시 수정 막기)와 마지막 수정
@@ -143,6 +145,7 @@ model System {
   updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   division              Division                   @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+  client                Client?                    @relation(fields: [clientId], references: [id], onDelete: Restrict)
   mergedInto            System?                    @relation("system_merge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
   mergedFrom            System[]                   @relation("system_merge")
   adrSystems            AdrSystem[]
@@ -156,6 +159,7 @@ model System {
   servers               SystemServer[]
 
   @@index([normalizedAliases], type: Gin, map: "system_normalized_aliases_idx")
+  @@index([clientId], map: "system_client_idx")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "system_name_trgm")
   @@map("system")
 }
@@ -180,6 +184,8 @@ enum ProjectPhase {
 model Project {
   id              String        @id @default(uuid(7)) @db.Uuid
   divisionId      String        @map("division_id") @db.Uuid
+  /// 053 고객사(부문의 고객사만). 사내 프로젝트는 없다
+  clientId        String?       @map("client_id") @db.Uuid
   code            String        @db.VarChar(20)
   name            String        @db.VarChar(80)
   description     String?       @db.VarChar(500)
@@ -196,6 +202,7 @@ model Project {
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
   division      Division          @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+  client        Client?           @relation(fields: [clientId], references: [id], onDelete: Restrict)
   leadArchitect User?             @relation("project_lead_architect", fields: [leadArchitectId], references: [id], onDelete: Restrict)
   pm            User?             @relation("project_pm", fields: [pmId], references: [id], onDelete: Restrict)
   systems       ProjectSystem[]
@@ -205,6 +212,7 @@ model Project {
   documents     ProjectDocument[]
 
   @@unique([divisionId, code], map: "project_division_code_key")
+  @@index([clientId], map: "project_client_idx")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "project_name_trgm")
   @@map("project")
 }
@@ -289,4 +297,25 @@ model ProjectDocument {
   @@index([projectId, status], map: "project_document_project_idx")
   @@index([uploadedBy, status, createdAt], map: "project_document_uploader_idx")
   @@map("project_document")
+}
+
+/// 053 고객사. 부문 하나에 속하고 부문을 옮기지 않는다. 지우지 않고 사용 중지한다
+model Client {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  divisionId String   @map("division_id") @db.Uuid
+  name       String   @db.VarChar(80)
+  aliases    String[] @default([])
+  active     Boolean  @default(true)
+  version    Int      @default(0)
+  createdBy  String   @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  division  Division         @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+  projects  Project[]
+  systems   System[]
+  artifacts ArtifactClient[]
+
+  @@unique([divisionId, name], map: "client_division_name_key")
+  @@map("client")
 }

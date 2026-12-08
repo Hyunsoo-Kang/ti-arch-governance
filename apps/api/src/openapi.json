@@ -1586,6 +1586,118 @@
         ]
       }
     },
+    "/api/v1/artifacts/{code}/source": {
+      "get": {
+        "operationId": "Artifacts_source",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^(PRN|BSL|ADR|REV|CMP)(-(AA|TA|DA))?-[0-9]{4,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "복사본의 원본과 변경 여부(053)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactSourceResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
+    "/api/v1/artifacts/{code}/source-ack": {
+      "post": {
+        "operationId": "Artifacts_sourceAck",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^(PRN|BSL|ADR|REV|CMP)(-(AA|TA|DA))?-[0-9]{4,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "원본 변경 확인함(053) — 복사본 담당자·관리자",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactSourceResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
     "/api/v1/artifacts/{code}/links": {
       "get": {
         "operationId": "Artifacts_links",
@@ -3006,6 +3118,16 @@
             }
           },
           {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "053 이 고객사의 시스템만",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "includeInactive",
             "required": false,
             "in": "query",
@@ -3309,6 +3431,227 @@
         },
         "tags": [
           "systems"
+        ]
+      }
+    },
+    "/api/v1/clients": {
+      "get": {
+        "operationId": "Client_list",
+        "parameters": [
+          {
+            "name": "division",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/DivisionCode"
+            }
+          },
+          {
+            "name": "includeInactive",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "볼 수 있는 부문의 고객사 (053)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClientDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clients"
+        ]
+      },
+      "post": {
+        "operationId": "Client_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClientDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "고객사 만들기 — 관리자, 그 부문 아키텍트. 부문 안에서 이름이 겹치면 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/api/v1/clients/{id}": {
+      "patch": {
+        "operationId": "Client_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClientDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "이름·별칭·사용 여부 — 관리자, 그 부문 아키텍트",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clients"
         ]
       }
     },
@@ -3709,6 +4052,16 @@
                 "MOB"
               ]
             }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "고르면 그 고객사 맥락(053) — 고객사 부문 + 전사 공통 + 그 고객사 기준선, 고객사 항목이 앞선다",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -3852,6 +4205,16 @@
                 "LOG",
                 "MOB"
               ]
+            }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "이 고객사 범위 문서만(053)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           },
           {
@@ -4050,6 +4413,97 @@
             }
           },
           "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "baselines"
+        ]
+      }
+    },
+    "/api/v1/baselines/{code}/copies": {
+      "post": {
+        "operationId": "Baselines_copy",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^BSL-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyBaselineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "승인본 내용으로 새 초안(053). 출처가 남는다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedBaselineDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "RFC 9457 Problem Details",
             "content": {
               "application/json": {
@@ -10987,6 +11441,16 @@
             }
           },
           {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "이 고객사 범위 문서만(053)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "area",
             "required": false,
             "in": "query",
@@ -11159,6 +11623,97 @@
             }
           },
           "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "adrs"
+        ]
+      }
+    },
+    "/api/v1/adrs/{code}/copies": {
+      "post": {
+        "operationId": "Adrs_copy",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^ADR-[0-9]{4,}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyAdrDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "승인본 내용으로 새 초안(053). 출처가 남는다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAdrDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "RFC 9457 Problem Details",
             "content": {
               "application/json": {
@@ -15859,6 +16414,16 @@
             }
           },
           {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "이 고객사 범위 문서만(053)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "termId",
             "required": false,
             "in": "query",
@@ -16052,6 +16617,97 @@
             }
           },
           "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "principles"
+        ]
+      }
+    },
+    "/api/v1/principles/{code}/copies": {
+      "post": {
+        "operationId": "Principles_copy",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^PRN-(AA|TA|DA)-[0-9]{4,}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyPrincipleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "승인본 내용으로 새 초안(053). 출처가 남는다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedPrincipleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "RFC 9457 Problem Details",
             "content": {
               "application/json": {
@@ -16944,6 +17600,16 @@
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/DivisionCode"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "053 이 고객사의 프로젝트만",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           },
           {
@@ -18798,6 +19464,23 @@
           "deprecated"
         ]
       },
+      "ArtifactClientRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "삼성생명"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "TaxonomyScheme": {
         "type": "string",
         "enum": [
@@ -18937,6 +19620,13 @@
               "$ref": "#/components/schemas/DivisionDto"
             }
           },
+          "clients": {
+            "description": "고객사 범위면 그 고객사(053)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtifactClientRefDto"
+            }
+          },
           "terms": {
             "type": "array",
             "items": {
@@ -18992,6 +19682,7 @@
           "type",
           "architectArea",
           "divisions",
+          "clients",
           "terms",
           "tags",
           "title",
@@ -19267,6 +19958,83 @@
           "approvedAt",
           "supersedes",
           "createdAt"
+        ]
+      },
+      "ArtifactSourceDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "PRN-TA-0003"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactType"
+              }
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "원본을 볼 수 없으면 null"
+          },
+          "copiedVersionNo": {
+            "type": "number",
+            "description": "복사한 원본 판"
+          },
+          "ackedVersionNo": {
+            "type": "number",
+            "description": "담당자가 확인한 원본 판"
+          },
+          "approvedVersionNo": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "deprecated": {
+            "type": "boolean"
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "확인한 판보다 새 판이 승인됨"
+          },
+          "canAck": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "type",
+          "title",
+          "copiedVersionNo",
+          "ackedVersionNo",
+          "approvedVersionNo",
+          "deprecated",
+          "changed",
+          "canAck"
+        ]
+      },
+      "ArtifactSourceResponseDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "description": "복사본이 아니면 null (053)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactSourceDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "source"
         ]
       },
       "LinkDto": {
@@ -19932,6 +20700,23 @@
           "name"
         ]
       },
+      "ClientRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "삼성생명"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "SystemRefDto": {
         "type": "object",
         "properties": {
@@ -19968,6 +20753,17 @@
           "division": {
             "$ref": "#/components/schemas/SystemDivisionDto"
           },
+          "client": {
+            "description": "053 고객사",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClientRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "active": {
             "type": "boolean"
           },
@@ -19987,6 +20783,7 @@
           "name",
           "aliases",
           "division",
+          "client",
           "active",
           "mergedInto"
         ]
@@ -20038,6 +20835,14 @@
                 "$ref": "#/components/schemas/DivisionCode"
               }
             ]
+          },
+          "clientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "053 고객사(그 부문의 고객사). null이면 없음"
           }
         },
         "required": [
@@ -20067,6 +20872,14 @@
               }
             ]
           },
+          "clientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "053 고객사(그 부문의 고객사). null이면 없음"
+          },
           "active": {
             "type": "boolean"
           }
@@ -20084,6 +20897,120 @@
         "required": [
           "intoId"
         ]
+      },
+      "ClientDivisionDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DivisionCode"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "ClientDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "삼성생명"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "division": {
+            "$ref": "#/components/schemas/ClientDivisionDto"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "projectCount": {
+            "type": "number",
+            "description": "이 고객사에 속한 프로젝트 수"
+          },
+          "systemCount": {
+            "type": "number",
+            "description": "이 고객사에 속한 시스템 수"
+          },
+          "canManage": {
+            "type": "boolean",
+            "description": "고치기·사용 중지 가능(관리자, 그 부문 아키텍트)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "aliases",
+          "division",
+          "active",
+          "projectCount",
+          "systemCount",
+          "canManage"
+        ]
+      },
+      "CreateClientDto": {
+        "type": "object",
+        "properties": {
+          "divisionCode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DivisionCode"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "aliases": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "divisionCode",
+          "name"
+        ]
+      },
+      "UpdateClientDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "aliases": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
       },
       "SearchHitDto": {
         "type": "object",
@@ -21159,6 +22086,10 @@
               "type": "string"
             }
           },
+          "client": {
+            "type": "boolean",
+            "description": "고객사 기준선 항목(053)"
+          },
           "needsReview": {
             "type": "boolean"
           }
@@ -21169,6 +22100,7 @@
           "itemNo",
           "name",
           "scope",
+          "client",
           "needsReview"
         ]
       },
@@ -22172,7 +23104,8 @@
             "type": "string",
             "enum": [
               "common",
-              "divisions"
+              "divisions",
+              "clients"
             ]
           },
           "codes": {
@@ -22187,10 +23120,41 @@
                 "MOB"
               ]
             }
+          },
+          "ids": {
+            "description": "kind=clients일 때 고객사 1개 이상(053)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "required": [
           "kind"
+        ]
+      },
+      "CopyBaselineDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/BaselineScopeDto"
+          }
+        },
+        "required": [
+          "scope"
+        ]
+      },
+      "CreatedBaselineDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "BSL-TA-0003"
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "CreateBaselineDto": {
@@ -22220,18 +23184,6 @@
           "area",
           "name",
           "scope"
-        ]
-      },
-      "CreatedBaselineDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "example": "BSL-TA-0003"
-          }
-        },
-        "required": [
-          "code"
         ]
       },
       "SpecInputDto": {
@@ -30739,7 +31691,8 @@
             "type": "string",
             "enum": [
               "common",
-              "divisions"
+              "divisions",
+              "clients"
             ]
           },
           "codes": {
@@ -30754,10 +31707,45 @@
                 "MOB"
               ]
             }
+          },
+          "ids": {
+            "description": "kind=clients일 때 고객사 1개 이상(053)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "required": [
           "kind"
+        ]
+      },
+      "CopyAdrDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/AdrScopeDto"
+          }
+        },
+        "required": [
+          "scope"
+        ]
+      },
+      "CreatedAdrDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ADR-0046"
+          },
+          "proposal": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "proposal"
         ]
       },
       "CreateAdrDto": {
@@ -30787,22 +31775,6 @@
           "title",
           "area",
           "scope"
-        ]
-      },
-      "CreatedAdrDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "example": "ADR-0046"
-          },
-          "proposal": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "code",
-          "proposal"
         ]
       },
       "AdrExportDto": {
@@ -34970,7 +35942,8 @@
             "type": "string",
             "enum": [
               "common",
-              "divisions"
+              "divisions",
+              "clients"
             ]
           },
           "codes": {
@@ -34985,10 +35958,41 @@
                 "MOB"
               ]
             }
+          },
+          "ids": {
+            "description": "kind=clients일 때 고객사 1개 이상(053)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "required": [
           "kind"
+        ]
+      },
+      "CopyPrincipleDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/PrincipleScopeDto"
+          }
+        },
+        "required": [
+          "scope"
+        ]
+      },
+      "CreatedPrincipleDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "PRN-TA-0003"
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "CreatePrincipleDto": {
@@ -35093,18 +36097,6 @@
           "area",
           "name",
           "scope"
-        ]
-      },
-      "CreatedPrincipleDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "example": "PRN-TA-0003"
-          }
-        },
-        "required": [
-          "code"
         ]
       },
       "EditPrincipleDraftDto": {
@@ -35561,6 +36553,17 @@
           "divisionName": {
             "type": "string"
           },
+          "client": {
+            "description": "053 고객사. 사내 프로젝트는 null",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClientRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "description": {
             "type": [
               "string",
@@ -35637,6 +36640,7 @@
           "division",
           "status",
           "divisionName",
+          "client",
           "description",
           "startsOn",
           "endsOn",
@@ -35778,6 +36782,14 @@
       "CreateProjectDto": {
         "type": "object",
         "properties": {
+          "clientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "053 고객사(프로젝트 부문의 고객사). null이면 사내 프로젝트"
+          },
           "phase": {
             "allOf": [
               {
@@ -35899,6 +36911,17 @@
           "divisionName": {
             "type": "string"
           },
+          "client": {
+            "description": "053 고객사. 사내 프로젝트는 null",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClientRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "description": {
             "type": [
               "string",
@@ -35972,6 +36995,7 @@
           "division",
           "status",
           "divisionName",
+          "client",
           "description",
           "startsOn",
           "endsOn",
@@ -36747,6 +37771,14 @@
       "UpdateProjectDto": {
         "type": "object",
         "properties": {
+          "clientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "053 고객사(프로젝트 부문의 고객사). null이면 사내 프로젝트"
+          },
           "phase": {
             "allOf": [
               {

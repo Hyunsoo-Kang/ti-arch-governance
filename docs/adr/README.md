@@ -33,5 +33,6 @@
 | [0027](0027-in-process-events-and-cron.md) | 모듈 간 연쇄 처리는 프로세스 내 이벤트로, 시간 기반 작업은 Vercel Cron으로(ADR-0004의 비동기 결정 대체) | Accepted |
 | [0028](0028-typesafe-calibrated-judgments.md) | 보정 판정은 TypeSafe Jev를 `Judge` 포트 뒤에 두고 보조 신호로만 쓴다 | Accepted |
 | [0029](0029-authz-location-and-cross-module-reads.md) | 권한 판정은 `shared/authz`에, 다른 모듈 테이블은 조회 전용으로만 읽는다(ADR-0009의 권한 판정 위치 대체) | Accepted |
+| [0030](0030-client-scope.md) | 부문 아래 고객사를 두고, 고객사 범위는 부문 노출에 고객사 판정을 더한다 | Accepted |
 
 새 ADR은 다음 번호로 만들고, 결정을 바꿀 때는 기존 ADR을 고치지 않고 새 ADR로 대체(Superseded)한다.

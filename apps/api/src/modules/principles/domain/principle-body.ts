@@ -5,7 +5,7 @@ import { type DocumentScope, normalizeScope, scopeSchema } from '../../../shared
 import { stripMarkdown } from '../../../shared/text/markdown.js'
 
 export { stripMarkdown }
-export { scopeDivisions, scopeFrom } from '../../../shared/scope/document-scope.js'
+export { scopeClients, scopeDivisions, scopeFrom } from '../../../shared/scope/document-scope.js'
 
 /** 기존 판(서술·근거·시사점). 읽기 전용 — 새 원칙·새 버전은 늘 V2(010) */
 export const PRINCIPLE_SCHEMA_V1 = 'principle@1'

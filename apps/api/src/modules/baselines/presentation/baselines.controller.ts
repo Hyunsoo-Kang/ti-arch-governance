@@ -1,3 +1,4 @@
+import { ScopeResolver } from '../../../shared/scope/scope-resolver.js'
 import {
   Controller,
   Delete,
@@ -32,7 +33,12 @@ import { BaselineViews } from '../application/baseline-views.js'
 import { BaselineWriter } from '../application/baseline-writer.js'
 import { CandidatesQueryDto, ReferenceCandidateDto } from './dto/baseline-candidates.dto.js'
 import { BaselineDetailDto } from './dto/baseline-detail.dto.js'
-import { CreateBaselineDto, CreatedBaselineDto, EditBaselineDraftDto } from './dto/baseline-draft.dto.js'
+import {
+  CopyBaselineDto,
+  CreateBaselineDto,
+  CreatedBaselineDto,
+  EditBaselineDraftDto,
+} from './dto/baseline-draft.dto.js'
 import { BaselinePageDto, ListBaselinesQueryDto } from './dto/baseline-list.dto.js'
 import { BaselineDeprecationDto, ClearNeedsReviewDto } from './dto/baseline-review.dto.js'
 import { BaselineVersionDto } from './dto/baseline-version.dto.js'
@@ -48,6 +54,7 @@ export const BASELINE_CODE_PARAM = {
 export class BaselinesController {
   constructor(
     @Inject(BaselineWriter) private readonly writer: BaselineWriter,
+    @Inject(ScopeResolver) private readonly scopes: ScopeResolver,
     @Inject(BaselineReview) private readonly review: BaselineReview,
     @Inject(BaselineViews) private readonly views: BaselineViews,
     @Inject(BaselineQueries) private readonly queries: BaselineQueries,
@@ -78,14 +85,29 @@ export class BaselinesController {
     return view
   }
 
+  @Post(':code/copies')
+  @ApiParam(BASELINE_CODE_PARAM)
+  @ApiCreatedResponse({
+    type: CreatedBaselineDto,
+    description: '승인본 내용으로 새 초안(053). 출처가 남는다',
+  })
+  @ApiProblems(400, 401, 403, 404, 409)
+  async copy(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @ValidBody(CopyBaselineDto) body: CopyBaselineDto,
+  ) {
+    return this.writer.copy(subject, code, await this.scopes.resolve(toScope(body.scope)))
+  }
+
   @Post()
   @ApiCreatedResponse({ type: CreatedBaselineDto, description: '기준선 초안 만들기 (FR-001·FR-002·FR-010)' })
   @ApiProblems(400, 401, 403)
-  create(@CurrentSubject() subject: Subject, @ValidBody(CreateBaselineDto) body: CreateBaselineDto) {
+  async create(@CurrentSubject() subject: Subject, @ValidBody(CreateBaselineDto) body: CreateBaselineDto) {
     return this.writer.create(subject, {
       area: body.area,
       name: body.name,
-      scope: toScope(body.scope),
+      scope: await this.scopes.resolve(toScope(body.scope)),
       overview: body.overview,
     })
   }
@@ -121,7 +143,11 @@ export class BaselinesController {
     @ValidBody(EditBaselineDraftDto) body: EditBaselineDraftDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<BaselineVersionDto> {
-    await this.writer.saveDraft(subject, code, versionNo, ifMatch, toDraftChange(body))
+    const change = toDraftChange(body)
+    await this.writer.saveDraft(subject, code, versionNo, ifMatch, {
+      ...change,
+      scope: await this.scopes.resolve(change.scope),
+    })
     const view = await this.views.version(subject, code, versionNo)
     res.setHeader('ETag', view.etag)
     return view

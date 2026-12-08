@@ -24,12 +24,14 @@ import { SmsModule } from './shared/sms/sms.module.js'
 import { HealthModule } from './shared/health/health.module.js'
 import { OriginMiddleware } from './shared/http/origin.middleware.js'
 import { PrismaModule } from './shared/prisma/prisma.module.js'
+import { ScopeModule } from './shared/scope/scope.module.js'
 import { TraceMiddleware } from './shared/request-context/trace.middleware.js'
 
 @Module({
   imports: [
     ConfigModule,
     PrismaModule,
+    ScopeModule,
     EventsModule,
     CryptoModule,
     MailModule,

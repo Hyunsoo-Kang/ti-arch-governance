@@ -1,8 +1,8 @@
+import { listScope } from '../../../shared/scope/document-scope.js'
 import { Inject, Injectable } from '@nestjs/common'
 import type { ArchitectArea, DivisionCode, Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
-import { scopeFrom } from '../../../shared/scope/document-scope.js'
 import {
   ArtifactReader,
   GetArtifactQuery,
@@ -33,6 +33,8 @@ export type ListStatus = VersionStatus | 'proposal'
 export interface AdrListFilter {
   status?: ListStatus | undefined
   division?: DivisionCode | undefined
+  /** 그 고객사 범위 문서만(053) */
+  clientId?: string | undefined
   area?: ArchitectArea | undefined
   systemId?: string | undefined
   technologyId?: string | undefined
@@ -108,6 +110,7 @@ export class AdrQueries {
     const listed = await this.catalog.collect(actor, {
       status: filter.status === 'proposal' ? 'draft' : filter.status,
       divisionAnyOf: filter.division ? [filter.division, 'COMMON'] : undefined,
+      clientId: filter.clientId,
       termIds: filter.termId ? [filter.termId] : undefined,
       tags: filter.tag ? [filter.tag] : undefined,
       includeDeprecated: filter.includeRetired ?? false,
@@ -234,7 +237,10 @@ export class AdrQueries {
         status: supersededBy ? 'superseded_by' : item.status,
         supersededBy,
         architectArea: rowOf(item.code)?.architectArea ?? 'TA',
-        scope: scopeFrom(item.divisions.map((d) => d.code)),
+        scope: listScope(
+          item.divisions.map((d) => d.code),
+          item.clients.map((c) => c.id),
+        ),
         decision: option?.name ?? null,
         systems: refs(body.systemIds, systems),
         technologies: refs(body.technologyIds, techs),

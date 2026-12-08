@@ -31,9 +31,9 @@ import { SUPERSEDES_MAX } from '../../domain/supersede.js'
 import { SCOPE_DIVISIONS } from './adr-enums.js'
 
 export class AdrScopeDto {
-  @ApiProperty({ enum: ['common', 'divisions'] })
-  @IsIn(['common', 'divisions'])
-  kind: 'common' | 'divisions'
+  @ApiProperty({ enum: ['common', 'divisions', 'clients'] })
+  @IsIn(['common', 'divisions', 'clients'])
+  kind: 'common' | 'divisions' | 'clients'
 
   @ApiPropertyOptional({ enum: SCOPE_DIVISIONS, isArray: true, description: 'kind=divisions일 때 1개 이상' })
   @IsOptional()
@@ -41,6 +41,17 @@ export class AdrScopeDto {
   @ArrayMinSize(1)
   @IsIn(SCOPE_DIVISIONS, { each: true })
   codes?: string[]
+
+  @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    description: 'kind=clients일 때 고객사 1개 이상(053)',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsUUID('all', { each: true })
+  ids?: string[]
 }
 
 export class CreateAdrDto {
@@ -211,4 +222,12 @@ export class EditAdrDraftDto {
 export class CreatedAdrDto {
   @ApiProperty({ example: 'ADR-0046' }) code: string
   @ApiProperty() proposal: boolean
+}
+
+/** 053 "이 내용으로 새 초안": 범위만 새로 고른다 */
+export class CopyAdrDto {
+  @ApiProperty({ type: AdrScopeDto })
+  @ValidateNested()
+  @Type(() => AdrScopeDto)
+  scope: AdrScopeDto
 }

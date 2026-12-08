@@ -13,6 +13,7 @@ import { Alert } from '@/shared/ui/field'
 import { SlidingMark } from '@/shared/ui/motion/sliding-mark'
 import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 import { taxonomyKeys, taxonomyQueries } from './queries'
+import { ClientAdmin } from './clients-admin'
 import { SystemTable } from './systems/system-table'
 import { TechnologyTable } from './technologies/technology-table'
 import { AddTerm } from './terms/add-term'
@@ -20,8 +21,8 @@ import { TermTree } from './terms/term-tree'
 import { QueryError } from '@/shared/ui/query-error'
 
 type Scheme = Schemas['TaxonomyScheme']
-type Tab = Scheme | 'technology' | 'system'
-const TABS: readonly Tab[] = ['tech_category', 'architect_area', 'technology', 'system']
+type Tab = Scheme | 'technology' | 'system' | 'client'
+const TABS: readonly Tab[] = ['tech_category', 'architect_area', 'technology', 'system', 'client']
 const TOAST_MS = 2600
 
 export function TaxonomyAdmin() {
@@ -94,7 +95,7 @@ export function TaxonomyAdmin() {
               )}
             >
               {t(`schemes.${value}`)}
-              {value === 'technology' || value === 'system' ? null : (
+              {value === 'technology' || value === 'system' || value === 'client' ? null : (
                 <span className={cn('text-xs tabular-nums', tab === value ? 'text-white/90' : 'text-muted')}>
                   {count(value) ?? ''}
                 </span>
@@ -111,7 +112,12 @@ export function TaxonomyAdmin() {
         ) : null}
       </div>
 
-      {tab === 'system' ? (
+      {tab === 'client' ? (
+        <>
+          <QueryError query={divisions} compact />
+          <ClientAdmin divisions={(divisions.data ?? []).map((d) => ({ code: d.code, name: d.name }))} />
+        </>
+      ) : tab === 'system' ? (
         <>
           <QueryError query={divisions} compact />
           <SystemTable divisions={(divisions.data ?? []).map((d) => ({ code: d.code, name: d.name }))} />

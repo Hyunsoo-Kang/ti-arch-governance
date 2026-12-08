@@ -1,5 +1,7 @@
 'use client'
 
+import { ClientFilter } from '@/shared/clients/client-filter'
+import { useScopeNames } from '@/shared/clients/queries'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import Link from 'next/link'
@@ -38,7 +40,7 @@ export function BaselineList({
   const [draft, setDraft] = useState(initial.q)
   const set = (patch: Partial<BaselineFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }))
   const filtered = hasFilters(filters, DEFAULT_FILTERS)
-  const divisionName = Object.fromEntries(divisions.map((d) => [d.code, d.name]))
+  const divisionName = useScopeNames(Object.fromEntries(divisions.map((d) => [d.code, d.name])))
 
   useEffect(() => {
     window.history.replaceState(null, '', urlOf(filters))
@@ -119,6 +121,11 @@ export function BaselineList({
           value={filters.division}
           options={divisionOptions}
           onChange={(division) => set({ division })}
+        />
+        <ClientFilter
+          value={filters.clientId}
+          division={filters.division}
+          onChange={(clientId) => set({ clientId })}
         />
         <FilterSelect
           label={t('terms')}

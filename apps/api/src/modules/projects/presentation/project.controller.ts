@@ -43,6 +43,7 @@ export class ProjectController {
     return this.hub.portfolio(subject, {
       ...(query.q ? { q: query.q } : {}),
       ...(query.division ? { divisionCode: query.division } : {}),
+      ...(query.clientId ? { clientId: query.clientId } : {}),
       ...(query.status ? { status: query.status } : {}),
       ...(query.phase ? { phase: query.phase } : {}),
       ...(query.health ? { health: query.health } : {}),

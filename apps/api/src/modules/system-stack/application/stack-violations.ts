@@ -22,20 +22,27 @@ export class StackViolations extends BaselineViolationSource {
         version: true,
         technology: { select: { id: true, name: true } },
         server: {
-          select: { system: { select: { id: true, name: true, division: { select: { code: true } } } } },
+          select: {
+            system: {
+              select: { id: true, name: true, clientId: true, division: { select: { code: true } } },
+            },
+          },
         },
       },
     })
-    const byDivision = new Map<string, typeof rows>()
+    // 판정 맥락 = 시스템 부문 + 고객사(053)
+    const byContext = new Map<string, typeof rows>()
     for (const row of rows) {
-      const code = row.server.system.division.code
-      byDivision.set(code, [...(byDivision.get(code) ?? []), row])
+      const key = `${row.server.system.division.code}|${row.server.system.clientId ?? ''}`
+      byContext.set(key, [...(byContext.get(key) ?? []), row])
     }
     const result: BaselineFinding[] = []
     const seen = new Set<string>()
-    for (const [code, list] of byDivision) {
+    for (const [key, list] of byContext) {
+      const [code = 'COMMON', clientId = ''] = key.split('|')
       const levels = await this.baselines.levelsAt({
         divisionCode: code as DivisionCode,
+        clientIds: clientId ? [clientId] : [],
         pairs: list.map((r) => ({ technologyId: r.technology.id, version: r.version })),
       })
       for (const r of list) {

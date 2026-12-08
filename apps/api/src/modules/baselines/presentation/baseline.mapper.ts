@@ -7,9 +7,13 @@ import type { BaselineScopeDto, EditBaselineDraftDto, ItemInputDto } from './dto
 import type { ListBaselinesQueryDto } from './dto/baseline-list.dto.js'
 
 export function toScope(scope: BaselineScopeDto): BaselineScope {
-  // 부문 코드는 DTO 검증(IsIn)을 통과한 값이다
+  // 부문 코드는 DTO 검증(IsIn)을 통과한 값이다. 고객사 범위의 부문(codes)은 컨트롤러가 ScopeResolver로 채운다
   return (
-    scope.kind === 'common' ? { kind: 'common' } : { kind: 'divisions', codes: scope.codes ?? [] }
+    scope.kind === 'common'
+      ? { kind: 'common' }
+      : scope.kind === 'clients'
+        ? { kind: 'clients', ids: scope.ids ?? [], codes: [] }
+        : { kind: 'divisions', codes: scope.codes ?? [] }
   ) as BaselineScope
 }
 
@@ -18,6 +22,7 @@ export function toListFilter(query: ListBaselinesQueryDto): BaselineListFilter {
     area: query.area,
     status: query.status,
     division: query.division,
+    clientId: query.clientId,
     termIds: query.termId,
     tags: query.tag?.map(normalizeTagName),
     q: query.q,

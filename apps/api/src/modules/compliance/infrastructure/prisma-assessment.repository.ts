@@ -33,6 +33,8 @@ export interface SystemRow {
   name: string
   active: boolean
   divisionCode: DivisionCode
+  /** 시스템 고객사(053) — 그 고객사 기준선이 대조에 함께 든다 */
+  clientId: string | null
 }
 
 export interface CitationRow {
@@ -81,7 +83,13 @@ export class AssessmentRepository {
 
   /** 시스템(병합됐으면 남는 시스템으로 해석, 004 D10) */
   async system(id: string): Promise<SystemRow | null> {
-    const fields = { id: true, name: true, active: true, division: { select: { code: true } } } as const
+    const fields = {
+      id: true,
+      name: true,
+      active: true,
+      clientId: true,
+      division: { select: { code: true } },
+    } as const
     const row = await this.db.client.system.findUnique({
       where: { id },
       select: { ...fields, mergedInto: { select: fields } },
@@ -93,6 +101,7 @@ export class AssessmentRepository {
       name: target.name,
       active: target.active,
       divisionCode: target.division.code as DivisionCode,
+      clientId: target.clientId,
     }
   }
 

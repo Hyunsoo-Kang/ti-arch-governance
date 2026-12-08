@@ -28,12 +28,19 @@ export class UserRefDto {
   @ApiProperty({ description: 'false면 "비활성 사용자"로 표시' }) active: boolean
 }
 
+export class ArtifactClientRefDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty({ example: '삼성생명' }) name: string
+}
+
 export class ArtifactSummaryDto {
   @ApiProperty({ example: 'PRN-AA-0007' }) code: string
   @ApiProperty({ enum: TYPES, enumName: 'ArtifactType' }) type: string
   @ApiProperty({ enum: ARCHITECT_AREAS, enumName: 'ArchitectArea', type: String, nullable: true })
   architectArea: string | null
   @ApiProperty({ type: [DivisionDto] }) divisions: DivisionDto[]
+  @ApiProperty({ type: [ArtifactClientRefDto], description: '고객사 범위면 그 고객사(053)' })
+  clients: ArtifactClientRefDto[]
   @ApiProperty({ type: [TaxonomyTermDto] }) terms: TaxonomyTermDto[]
   @ApiProperty({ type: [TagDto] }) tags: TagDto[]
   @ApiProperty({ description: '볼 수 있는 가장 최신 버전의 제목' }) title: string
@@ -206,4 +213,21 @@ export class UpdateMetadataDto {
   @ValidateIf((_, v) => v !== null)
   @Matches(/^[A-Z]+\/[A-Z0-9][A-Z0-9-]{1,19}$/)
   projectCode?: string | null
+}
+
+export class ArtifactSourceDto {
+  @ApiProperty({ example: 'PRN-TA-0003' }) code: string
+  @ApiProperty({ enum: TYPES, enumName: 'ArtifactType' }) type: string
+  @ApiProperty({ type: String, nullable: true, description: '원본을 볼 수 없으면 null' }) title: string | null
+  @ApiProperty({ description: '복사한 원본 판' }) copiedVersionNo: number
+  @ApiProperty({ description: '담당자가 확인한 원본 판' }) ackedVersionNo: number
+  @ApiProperty({ type: Number, nullable: true }) approvedVersionNo: number | null
+  @ApiProperty() deprecated: boolean
+  @ApiProperty({ description: '확인한 판보다 새 판이 승인됨' }) changed: boolean
+  @ApiProperty() canAck: boolean
+}
+
+export class ArtifactSourceResponseDto {
+  @ApiProperty({ type: ArtifactSourceDto, nullable: true, description: '복사본이 아니면 null (053)' })
+  source: ArtifactSourceDto | null
 }

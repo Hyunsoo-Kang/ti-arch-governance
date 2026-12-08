@@ -5,7 +5,7 @@ import {
   TECHNOLOGIES_MAX,
 } from '@tig/rules'
 import type { Schemas } from '@tig/api-client'
-import type { Scope, ScopeCode } from '@/shared/review/scope-picker'
+import { type Scope, scopeOf, scopeReady } from '@/shared/review/scope-picker'
 import type { SystemRef } from '@/shared/ui/system-combobox'
 import { type DraftOption, newOptionKey } from '../options-editor'
 
@@ -39,10 +39,7 @@ export function draftOf(version: Version): Draft {
   }))
   return {
     title: version.title,
-    scope:
-      version.scope.kind === 'common'
-        ? { kind: 'common' }
-        : { kind: 'divisions', codes: (version.scope.codes ?? []) as ScopeCode[] },
+    scope: scopeOf(version.scope),
     context: version.context,
     drivers: version.drivers,
     options,
@@ -56,8 +53,7 @@ export function draftOf(version: Version): Draft {
   }
 }
 
-export const isSavable = (draft: Draft) =>
-  draft.title.trim().length > 0 && (draft.scope.kind === 'common' || draft.scope.codes.length > 0)
+export const isSavable = (draft: Draft) => draft.title.trim().length > 0 && scopeReady(draft.scope)
 
 const filled = (lines: string[]) => lines.map((l) => l.trim()).filter(Boolean)
 

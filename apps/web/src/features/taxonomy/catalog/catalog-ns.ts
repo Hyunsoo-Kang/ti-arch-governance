@@ -1,4 +1,4 @@
-export type CatalogNamespace = 'taxonomy.technology' | 'taxonomy.system'
+export type CatalogNamespace = 'taxonomy.technology' | 'taxonomy.system' | 'taxonomy.client'
 
 export interface CatalogEntry {
   id: string

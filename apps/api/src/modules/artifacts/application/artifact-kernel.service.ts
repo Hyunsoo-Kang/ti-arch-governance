@@ -393,6 +393,33 @@ export class ArtifactKernel {
     })
   }
 
+  /**
+   * 고객사 범위 산출물의 고객사(artifact_client)를 맞춘다(053). 목록의 고객사 필터만 쓰고 권한·판정은 본문 범위를 본다.
+   * 같으면 아무것도 하지 않는다
+   */
+  async setClients(actor: Subject, code: string, clientIds: readonly string[]): Promise<void> {
+    await this.db.transaction(async () => {
+      const artifact = await this.load(actor, code)
+      const id = artifact.snapshot.id
+      const before = (
+        await this.db.client.artifactClient.findMany({
+          where: { artifactId: id },
+          select: { clientId: true },
+        })
+      )
+        .map((r) => r.clientId)
+        .sort()
+      const after = [...new Set(clientIds)].sort()
+      if (before.length === after.length && before.every((c, i) => c === after[i])) return
+      await this.db.client.artifactClient.deleteMany({ where: { artifactId: id } })
+      if (after.length > 0)
+        await this.db.client.artifactClient.createMany({
+          data: after.map((clientId) => ({ artifactId: id, clientId })),
+        })
+      await this.record('artifact.clients_changed', code, { clientIds: before }, { clientIds: after })
+    })
+  }
+
   /** 담당자를 바꾼다(ADR 제안 넘겨받기 등). 자격 판정은 호출 모듈이 한다(ADR-0021). */
   async transferOwner(actor: Subject, code: string, ownerId: string): Promise<void> {
     await this.db.transaction(async () => {

@@ -1,3 +1,4 @@
+import { Database } from '../../../shared/prisma/transaction.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { BaselineConformance } from '../../baselines/index.js'
@@ -20,6 +21,7 @@ export class ReviewReadiness {
     @Inject(REVIEW_STORE) private readonly store: ReviewStore,
     @Inject(Citations) private readonly citations: Citations,
     @Inject(BaselineConformance) private readonly conformance: BaselineConformance,
+    @Inject(Database) private readonly db: Database,
   ) {}
 
   async of(artifactId: string, version: VersionLike) {
@@ -40,15 +42,26 @@ export class ReviewReadiness {
       retiredGrounds: grounds.filter((g) => g.retired).map((g) => g.label),
       pendingGates: pending.map((g) => g.name),
     })
-    return { problems, warnings, conflicts: await this.conflicts(body.division, body.technologyIds) }
+    // 시스템 고객사(053)의 기준선도 함께 대조한다
+    const system = await this.db.client.system.findUnique({
+      where: { id: review.systemId },
+      select: { clientId: true },
+    })
+    const clientIds = system?.clientId ? [system.clientId] : []
+    return {
+      problems,
+      warnings,
+      conflicts: await this.conflicts(body.division, clientIds, body.technologyIds),
+    }
   }
 
   /** 기준선과 어긋나는 사용 기술(004 규칙 재사용). 리뷰는 막지 않고 지적사항 후보로 쓴다(R9) */
   async conflicts(
     division: Parameters<BaselineConformance['check']>[0]['divisionCodes'][number],
+    clientIds: readonly string[],
     technologyIds: readonly string[],
   ) {
-    const found = await this.conformance.check({ divisionCodes: [division], technologyIds })
+    const found = await this.conformance.check({ divisionCodes: [division], clientIds, technologyIds })
     return found.map((c) => ({
       technologyId: c.technologyId,
       citation: c.citation,

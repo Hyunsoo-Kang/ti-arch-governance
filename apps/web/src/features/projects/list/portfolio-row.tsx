@@ -33,7 +33,8 @@ export function PortfolioRow({
         </Link>
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-muted">
           <span className="font-mono">
-            {p.divisionName} / {p.code}
+            {p.divisionName}
+            {p.client ? ` / ${p.client.name}` : ''} / {p.code}
           </span>
           <span aria-hidden>·</span>
           <span className="truncate">

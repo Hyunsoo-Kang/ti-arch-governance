@@ -1,3 +1,4 @@
+import { scopeClients } from '../../../shared/scope/document-scope.js'
 import { isSuperseded } from '../domain/supersede.js'
 import { Inject, Injectable } from '@nestjs/common'
 import {
@@ -5,7 +6,6 @@ import {
   type ArchitectArea,
   areasOf,
   authorize,
-  type DivisionCode,
   type Subject,
 } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -102,7 +102,7 @@ export class AdrViews {
     const s = artifact.snapshot
     const parts = await this.parts(artifact, version)
     const { area, body, editable, grounds, supersedes, proposal, supersededBy } = parts
-    const conformance = editable ? await this.conflicts(scopeDivisions(body.scope), body.technologyIds) : []
+    const conformance = editable ? await this.conflicts(body.scope, body.technologyIds) : []
     const problems = editable ? readinessOf(version.title, body, grounds, supersedes, conformance) : []
     const request = this.reviewViews.current(parts.requests)
     const users = await this.reader.users([
@@ -163,16 +163,17 @@ export class AdrViews {
   }): Promise<{ problems: AdrProblem[]; conflicts: ConflictView[] }> {
     const body = parseBody(version.body)
     const [grounds, supersedes] = await Promise.all([this.grounds(version.id), this.supersedes(version.id)])
-    const conflicts = await this.conflicts(scopeDivisions(body.scope), body.technologyIds)
+    const conflicts = await this.conflicts(body.scope, body.technologyIds)
     return { conflicts, problems: readinessOf(version.title, body, grounds, supersedes, conflicts) }
   }
 
-  /** 기준선 대비 어긋남(FR-008) + 필요한 기준선 검토자 요건 라벨 */
-  async conflicts(
-    divisions: readonly DivisionCode[],
-    technologyIds: readonly string[],
-  ): Promise<ConflictView[]> {
-    const found = await this.conformance.check({ divisionCodes: divisions, technologyIds })
+  /** 기준선 대비 어긋남(FR-008) + 필요한 기준선 검토자 요건 라벨. 고객사 범위 ADR은 그 고객사 기준선도 대조한다(053) */
+  async conflicts(scope: AdrBody['scope'], technologyIds: readonly string[]): Promise<ConflictView[]> {
+    const found = await this.conformance.check({
+      divisionCodes: scopeDivisions(scope),
+      clientIds: scopeClients(scope),
+      technologyIds,
+    })
     if (found.length === 0) return []
     const techs = await this.technologies.resolve(found.map((c) => c.technologyId))
     return found.map((c) => ({

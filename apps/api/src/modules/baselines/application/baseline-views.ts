@@ -26,7 +26,7 @@ import {
   isPendingReviewer,
 } from '../../reviews/index.js'
 import { type RelationView, type ResolvedTechnology, TechnologyService } from '../../taxonomy/index.js'
-import { type BaselineBody, type BaselineItem, parseBody, scopeDivisions } from '../domain/baseline-body.js'
+import { type BaselineBody, type BaselineItem, parseBody } from '../domain/baseline-body.js'
 import { effectiveItems } from '../domain/effective-items.js'
 import { principleCovers } from './principle-coverage.js'
 import { type DependencyEdge, readiness, type ReadinessProblem } from '../domain/readiness.js'
@@ -326,7 +326,7 @@ function itemViews(
 
 function readinessOf(ctx: ReadinessContext): ReadinessProblem[] {
   const { techs } = ctx
-  const scope = scopeDivisions(ctx.body.scope)
+  const scope = ctx.body.scope
   return readiness({
     name: ctx.title,
     body: ctx.body,

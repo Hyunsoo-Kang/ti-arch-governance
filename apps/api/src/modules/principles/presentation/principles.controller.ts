@@ -1,3 +1,4 @@
+import { ScopeResolver } from '../../../shared/scope/scope-resolver.js'
 import {
   Controller,
   Delete,
@@ -44,6 +45,7 @@ import {
   PrinciplePageDto,
   type PrincipleScopeDto,
   PrincipleVersionDto,
+  CopyPrincipleDto,
 } from './dto/principle.dto.js'
 import { pageOf } from '../../../shared/http/pagination.js'
 
@@ -55,7 +57,9 @@ export const PRINCIPLE_CODE_PARAM = {
 const toScope = (scope: PrincipleScopeDto): PrincipleScope =>
   (scope.kind === 'common'
     ? { kind: 'common' }
-    : { kind: 'divisions', codes: scope.codes ?? [] }) as PrincipleScope
+    : scope.kind === 'clients'
+      ? { kind: 'clients', ids: scope.ids ?? [], codes: [] }
+      : { kind: 'divisions', codes: scope.codes ?? [] }) as PrincipleScope
 
 /** 본문 칸만 옮긴다. 판에 맞는지는 작성기가 버전의 판을 보고 가린다 */
 const bodyFields = (body: CreatePrincipleDto | EditPrincipleDraftDto): PrincipleBodyFields => ({
@@ -76,6 +80,7 @@ const bodyFields = (body: CreatePrincipleDto | EditPrincipleDraftDto): Principle
 export class PrinciplesController {
   constructor(
     @Inject(PrincipleWriter) private readonly writer: PrincipleWriter,
+    @Inject(ScopeResolver) private readonly scopes: ScopeResolver,
     @Inject(PrincipleViews) private readonly views: PrincipleViews,
     @Inject(PrincipleReview) private readonly review: PrincipleReview,
     @Inject(PrincipleQueries) private readonly queries: PrincipleQueries,
@@ -92,6 +97,7 @@ export class PrinciplesController {
       area: query.area,
       status: query.status,
       division: query.division,
+      clientId: query.clientId,
       termIds: query.termId,
       tags: query.tag?.map(normalizeTagName),
       q: query.q,
@@ -114,10 +120,25 @@ export class PrinciplesController {
     return view
   }
 
+  @Post(':code/copies')
+  @ApiParam(PRINCIPLE_CODE_PARAM)
+  @ApiCreatedResponse({
+    type: CreatedPrincipleDto,
+    description: '승인본 내용으로 새 초안(053). 출처가 남는다',
+  })
+  @ApiProblems(400, 401, 403, 404, 409)
+  async copy(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @ValidBody(CopyPrincipleDto) body: CopyPrincipleDto,
+  ): Promise<CreatedPrincipleDto> {
+    return this.writer.copy(subject, code, await this.scopes.resolve(toScope(body.scope)))
+  }
+
   @Post()
   @ApiCreatedResponse({ type: CreatedPrincipleDto })
   @ApiProblems(400, 401, 403)
-  create(
+  async create(
     @CurrentSubject() subject: Subject,
     @ValidBody(CreatePrincipleDto) body: CreatePrincipleDto,
   ): Promise<CreatedPrincipleDto> {
@@ -125,7 +146,7 @@ export class PrinciplesController {
       area: body.area,
       name: body.name,
       ...bodyFields(body),
-      scope: toScope(body.scope),
+      scope: await this.scopes.resolve(toScope(body.scope)),
       relatedCitations: body.relatedCitations,
       termIds: body.termIds,
       tags: body.tags?.map(normalizeTagName),
@@ -163,7 +184,7 @@ export class PrinciplesController {
     await this.writer.saveDraft(subject, code, versionNo, ifMatch, {
       name: body.name,
       ...bodyFields(body),
-      scope: body.scope ? toScope(body.scope) : undefined,
+      scope: body.scope ? await this.scopes.resolve(toScope(body.scope)) : undefined,
       relatedCitations: body.relatedCitations,
     })
     const view = await this.views.version(subject, code, versionNo)

@@ -45,6 +45,8 @@ export async function judgeTechnologies(
   deps: { technologies: TechnologyService; baselines: BaselineConformance },
   divisionCode: DivisionCode,
   queries: readonly TechQuery[],
+  /** 요청 프로젝트 고객사(053) — 그 고객사 기준선이 부문·공통보다 앞선다 */
+  clientIds: readonly string[] = [],
 ): Promise<TechJudgment[]> {
   const parsed = queries.map((q) => ({
     raw: q.name.trim(),
@@ -65,8 +67,8 @@ export async function judgeTechnologies(
     r.tech && r.version ? [{ technologyId: r.tech.id, version: r.version }] : [],
   )
   const [levels, at] = await Promise.all([
-    deps.baselines.levels({ divisionCode, technologyIds: ids }),
-    deps.baselines.levelsAt({ divisionCode, pairs }),
+    deps.baselines.levels({ divisionCode, clientIds, technologyIds: ids }),
+    deps.baselines.levelsAt({ divisionCode, clientIds, pairs }),
   ])
   return resolved.map(({ tech, version }) => {
     if (!tech) return { tech, version, entry: undefined, verdict: 'unknown', versionUnclear: false }

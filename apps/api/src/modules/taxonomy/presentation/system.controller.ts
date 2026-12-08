@@ -28,6 +28,7 @@ export class SystemController {
   search(@ValidQuery(SystemQueryDto) query: SystemQueryDto): Promise<SystemPageDto> {
     return this.systems.search({
       ...(query.q ? { q: query.q } : {}),
+      ...(query.clientId ? { clientId: query.clientId } : {}),
       includeInactive: query.includeInactive ?? false,
       ...pageOf(query),
     })
