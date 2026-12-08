@@ -916,6 +916,22 @@
       "createSubmit": "추가",
       "total": "총 {total}개",
       "rangeShort": "{from}–{to}"
+    },
+    "client": {
+      "search": "고객사 이름·별칭 검색",
+      "includeInactive": "사용 중지 포함",
+      "columns": {
+        "name": "고객사",
+        "division": "소속 부문",
+        "status": "상태"
+      },
+      "active": "사용 중",
+      "inactive": "사용 중지",
+      "mergedInto": "{name}로 병합됨",
+      "empty": "고객사가 없습니다",
+      "note": "부문 아래에 고객사를 둡니다. 고객사 원칙·기준선은 그 고객사 프로젝트·시스템에만 적용되고, 다른 고객사는 참고로 봅니다",
+      "total": "총 {total}개",
+      "rangeShort": "{from}–{to}"
     }
   },
   "tagInput": {

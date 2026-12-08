@@ -1,100 +1,58 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
-import { Building2 } from 'lucide-react'
+import { queryOptions } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import type { CSSProperties } from 'react'
-import { cn } from '@/shared/lib/cn'
-import { EmptyState } from '@/shared/ui/empty-state'
-import { QueryError } from '@/shared/ui/query-error'
-import { LoadingStatus, Skeleton } from '@/shared/ui/skeleton'
 import {
   type ClientDivisionOption,
   CreateClientDialog,
   EditClientDialog,
 } from '@/shared/clients/client-dialogs'
-import { type Client, clientQueries } from '@/shared/clients/queries'
+import { clientKeys } from '@/shared/clients/queries'
+import { api } from '@/shared/lib/api/client'
+import { unwrap } from '@/shared/lib/api/unwrap'
+import { CatalogTable } from './catalog/catalog-table'
+import type { CatalogPageArgs } from './queries'
 
-const stagger = (i: number) => ({ '--d': `${Math.min(i, 10) * 40}ms` }) as CSSProperties
+/** 고객사는 부문마다 몇 개뿐이라 전체를 받아 화면에서 거르고 나눈다 */
+const clientPage = (args: CatalogPageArgs) =>
+  queryOptions({
+    queryKey: [...clientKeys.all(), 'admin', args.q, args.includeInactive, args.page, args.pageSize] as const,
+    queryFn: async () => {
+      const all = await unwrap(api.GET('/api/v1/clients', { params: { query: { includeInactive: true } } }))
+      const q = args.q.toLowerCase()
+      const matched = all
+        .filter((c) => args.includeInactive || c.active)
+        .filter((c) => !q || [c.name, ...c.aliases].some((n) => n.toLowerCase().includes(q)))
+        .sort(
+          (a, b) =>
+            a.division.name.localeCompare(b.division.name, 'ko') || a.name.localeCompare(b.name, 'ko'),
+        )
+      const start = (args.page - 1) * args.pageSize
+      return {
+        total: matched.length,
+        items: matched.slice(start, start + args.pageSize).map((c) => ({ ...c, mergedInto: null })),
+      }
+    },
+  })
 
-/** 분류 관리 › 고객사(053): 부문별로 묶어 보여 주고, 만들고 고치고 사용 중지한다 */
+/** 분류 관리 › 고객사(053): 시스템·기술과 같은 표로 찾고, 만들고, 고치고, 사용 중지한다 */
 export function ClientAdmin({ divisions }: { divisions: ClientDivisionOption[] }) {
-  const t = useTranslations('clients')
-  const clients = useQuery(clientQueries.list(undefined, true))
-  const groups = divisions
-    .filter((d) => d.code !== 'COMMON')
-    .map((d) => ({ division: d, items: (clients.data ?? []).filter((c) => c.division.code === d.code) }))
-    .filter((g) => g.items.length > 0)
-
+  const t = useTranslations('taxonomy.client')
+  const tc = useTranslations('clients')
+  const owned = divisions.filter((d) => d.code !== 'COMMON')
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">{t('lead')}</p>
-        <CreateClientDialog divisions={divisions.filter((d) => d.code !== 'COMMON')} />
-      </div>
-      {clients.isError ? (
-        <QueryError query={clients} />
-      ) : !clients.data ? (
-        <div className="grid gap-2">
-          <LoadingStatus />
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-16 rounded-xl" />
-          ))}
-        </div>
-      ) : groups.length === 0 ? (
-        <EmptyState compact title={t('empty')} hint={t('emptyHint')} />
-      ) : (
-        groups.map((group) => (
-          <section key={group.division.code} aria-label={group.division.name} className="grid gap-2">
-            <h3 className="flex items-center gap-2 text-sm font-black text-brand">
-              {group.division.name}
-              <span className="text-xs font-bold text-muted tabular-nums">{group.items.length}</span>
-            </h3>
-            <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {group.items.map((client, i) => (
-                <ClientCard key={client.id} client={client} index={i} />
-              ))}
-            </ul>
-          </section>
-        ))
-      )}
-    </div>
-  )
-}
-
-function ClientCard({ client, index }: { client: Client; index: number }) {
-  const t = useTranslations('clients')
-  return (
-    <li
-      style={stagger(index)}
-      className={cn(
-        'm-rise flex items-start gap-3 rounded-xl border bg-background p-3.5 transition-shadow hover:shadow-card',
-        !client.active && 'opacity-60',
-      )}
-    >
-      <span
-        aria-hidden
-        className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"
-      >
-        <Building2 className="size-4" strokeWidth={1.75} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 font-bold break-keep">
-          {client.name}
-          {client.active ? null : (
-            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-muted">
-              {t('inactive')}
-            </span>
-          )}
-        </p>
-        {client.aliases.length > 0 ? (
-          <p className="truncate text-xs text-muted">{client.aliases.join(' · ')}</p>
-        ) : null}
-        <p className="mt-1 text-xs text-muted tabular-nums">
-          {t('counts', { projects: client.projectCount, systems: client.systemCount })}
-        </p>
-      </div>
-      <EditClientDialog client={client} />
-    </li>
+    <CatalogTable
+      ns="taxonomy.client"
+      fitKey="clients"
+      page={clientPage}
+      invalidateKey={clientKeys.all()}
+      detailHeader={t('columns.division')}
+      detail={(client) =>
+        `${client.division.name} · ${tc('counts', { projects: client.projectCount, systems: client.systemCount })}`
+      }
+      actionsClassName="w-32"
+      create={() => <CreateClientDialog divisions={owned} />}
+      actions={(client) => <EditClientDialog client={client} />}
+    />
   )
 }
