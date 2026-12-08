@@ -13,6 +13,11 @@ describe('안전한 마크다운 (FR-007)', () => {
     expect(out).toContain('<table>')
   })
 
+  it('물결표 하나는 범위로 두고, 두 개만 취소선으로 그린다', () => {
+    expect(html('RHEL 5.6~6.x, Windows 2008~2012')).not.toContain('<del>')
+    expect(html('~~지운 말~~')).toContain('<del>지운 말</del>')
+  })
+
   it('raw HTML과 스크립트는 그리지 않는다', () => {
     const out = html('안녕 <script>alert(1)</script> <b onclick="x()">굵게</b>')
     expect(out).not.toContain('<script')
