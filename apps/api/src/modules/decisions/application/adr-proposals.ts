@@ -35,7 +35,7 @@ export class AdrProposals {
     area: ArchitectArea,
     divisions: readonly DivisionCode[],
   ): Promise<void> {
-    for (const architect of await this.architects.architects(area, divisions))
+    for (const architect of await this.architects.architects(area, divisions, { admins: false }))
       await this.inbox.assign({
         assigneeId: architect.userId,
         kind: ADR_WORK.proposalWaiting,

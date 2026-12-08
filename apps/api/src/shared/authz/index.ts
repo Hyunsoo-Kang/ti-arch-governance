@@ -21,6 +21,7 @@ export {
   GLOBAL_ROLES,
   ROLES,
   hasRole,
+  withAdminReach,
   type ArchitectArea,
   type Assignment,
   type DivisionCode,

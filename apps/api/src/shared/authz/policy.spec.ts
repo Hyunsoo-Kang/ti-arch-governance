@@ -9,7 +9,7 @@ import {
   readScope,
   seesDivision,
 } from './policy.js'
-import type { Assignment, Subject } from './subject.js'
+import { type Assignment, type Subject, withAdminReach } from './subject.js'
 
 const subject = (assignments: Assignment[], overrides: Partial<Subject> = {}): Subject => ({
   userId: 'me',
@@ -56,10 +56,20 @@ describe('권한 정책 (contracts/kernel.md)', () => {
       expect(authorizeAdmin(s, 'taxonomy.manage')).toBe(true)
       expect(authorizeAdmin(s, 'audit.read')).toBe(true)
     })
-    it('작성·승인은 하지 않지만 반출은 할 수 있다', () => {
+    it('역할 판정 자체는 관리자에게 작성·승인을 주지 않는다 — 관리자 범위는 withAdminReach가 더한다', () => {
       expect(authorize(s, 'artifact.write', draft())).toBe(false)
       expect(authorize(s, 'artifact.review', draft())).toBe(false)
       expect(authorize(s, 'artifact.export', approved())).toBe(true)
+    })
+    it('withAdminReach를 거친 관리자는 모든 부문·영역에서 작성·검토하고 부문을 관리한다', () => {
+      const reach = withAdminReach(s)
+      for (const divisionCodes of [['FIN'], ['AIR', 'MOB'], ['COMMON']] as const) {
+        expect(authorize(reach, 'artifact.write', draft({ divisionCodes, type: 'ADR' }))).toBe(true)
+        expect(authorize(reach, 'artifact.review', draft({ divisionCodes, architectArea: 'DA' }))).toBe(true)
+      }
+      expect(isDivisionArchitect(reach, 'LOG')).toBe(true)
+      expect(withAdminReach(subject([as('admin')], { active: false })).assignments).toHaveLength(1)
+      expect(withAdminReach(subject([as('architect')])).assignments).toHaveLength(1)
     })
   })
 

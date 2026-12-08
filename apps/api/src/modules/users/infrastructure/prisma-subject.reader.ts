@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import type { DivisionCode, Subject } from '../../../shared/authz/index.js'
+import { type DivisionCode, type Subject, withAdminReach } from '../../../shared/authz/index.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import type { SubjectReader } from '../application/subject.reader.js'
 
@@ -19,7 +19,7 @@ export class PrismaSubjectReader implements SubjectReader {
       },
     })
     if (!user) return null
-    return {
+    return withAdminReach({
       userId,
       active: user.status === 'active',
       assignments: user.assignments.map((a) => ({
@@ -27,6 +27,6 @@ export class PrismaSubjectReader implements SubjectReader {
         architectArea: a.architectArea,
         divisionCode: (a.division?.code ?? null) as DivisionCode | null,
       })),
-    }
+    })
   }
 }

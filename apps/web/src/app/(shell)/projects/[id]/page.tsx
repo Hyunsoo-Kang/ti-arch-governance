@@ -6,7 +6,7 @@ import { ProjectStatusButton } from '@/features/projects/detail/status-dialog'
 import { serverApi } from '@/shared/lib/api/server'
 import { HERO } from '@/shared/ui/hero-images'
 import { AdminHeading } from '../../admin/admin-heading'
-import { getMe } from '../../me'
+import { getMe, isAdmin } from '../../me'
 import { manageableDivisions } from '../manageable'
 
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
@@ -22,7 +22,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     (divisions ?? []).map((d) => ({ code: d.code, name: d.name })),
   )
   const canEdit = manageable.some((d) => d.code === project.division)
-  const inDivision = me.roles.some((r) => r.division?.code === project.division)
+  const inDivision = isAdmin(me) || me.roles.some((r) => r.division?.code === project.division)
   const canCreateAdr =
     inDivision && (me.permissions.includes('adr.create') || me.permissions.includes('adr.propose'))
   const canCreateReview = inDivision && me.permissions.includes('review.create')

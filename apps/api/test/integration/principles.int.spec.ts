@@ -259,6 +259,24 @@ describe('원칙 (002)', () => {
       )
     })
 
+    it('관리자는 역할 부여 없이도 쓰고, 검토자로 지정되어 승인한다(관리자는 모든 기능)', async () => {
+      const admin = await createUser({ grants: [{ role: 'admin' }] })
+      const kim = await ta()
+      // 관리자가 직접 쓴 원칙: 어느 부문이든 범위로 고르고 검토를 요청한다
+      const air = await ta('AIR')
+      const own = await ready(admin, { kind: 'divisions', codes: ['AIR'] })
+      expect((await request(admin, own, [air.id]).expect(201)).body).toMatchObject({ status: 'in_review' })
+      // 아키텍트가 쓴 원칙: 관리자가 후보에 나오고, 지정되면 승인한다
+      const code = await ready(kim)
+      const candidates = (
+        await call('get', `/principles/${code}/versions/1/reviewer-candidates`, kim).expect(200)
+      ).body as { userId: string }[]
+      expect(candidates.map((c) => c.userId)).toContain(admin.id)
+      await request(kim, code, [admin.id]).expect(201)
+      const done = (await decide(admin, code, { decision: 'approve' }).expect(200)).body as Version
+      expect(done.status).toBe('approved')
+    })
+
     it('필수 항목·자격자·부문 덮개를 검사하고 커널로 직접 바꾸는 것은 막는다', async () => {
       const both = await createUser({
         grants: [
