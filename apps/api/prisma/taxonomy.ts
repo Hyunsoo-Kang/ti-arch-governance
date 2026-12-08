@@ -133,6 +133,50 @@ export const TECH_CATEGORIES: readonly Top[] = [
         label: 'IaC',
         spec: [text('state', '상태 저장소'), text('registry', '모듈 레지스트리')],
       },
+      // 051 제공자별 서비스를 기능으로 나눈다(관리형 Kubernetes는 컨테이너 › 오케스트레이션)
+      {
+        code: 'cloud-paas',
+        label: '애플리케이션 플랫폼(PaaS)',
+        spec: [text('runtime', '런타임'), yes('autoscale', '자동 확장'), min('instances', '최소 인스턴스')],
+      },
+      {
+        code: 'cloud-storage',
+        label: '스토리지',
+        spec: [
+          pick('kind', '유형', ['객체', '블록', '파일']),
+          yes('encrypted', '저장 암호화'),
+          yes('versioning', '버전 관리'),
+        ],
+      },
+      {
+        code: 'cloud-network',
+        label: '네트워크·CDN',
+        spec: [yes('private_link', '사설 연결'), yes('waf', 'WAF 연동'), text('dns', 'DNS 영역')],
+      },
+      {
+        code: 'cloud-messaging',
+        label: '메시징·이벤트',
+        spec: [yes('ordered', '순서 보장'), min('retention_days', '보존 기간', '일')],
+      },
+      {
+        code: 'cloud-ops',
+        label: '모니터링·운영',
+        spec: [min('log_retention_days', '로그 보존', '일'), yes('audit', '감사 로그')],
+      },
+      {
+        code: 'cloud-ai',
+        label: 'AI 서비스',
+        spec: [
+          text('models', '허용 모델'),
+          yes('private_endpoint', '사설 엔드포인트'),
+          yes('no_training', '학습 미사용'),
+        ],
+      },
+      {
+        code: 'cloud-security',
+        label: '보안·키 관리',
+        spec: [yes('cmk', '고객 관리 키'), yes('mfa', 'MFA 필수')],
+      },
     ],
   },
   {

@@ -2486,6 +2486,16 @@
             }
           },
           {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "description": "기술 분류로 좁히기 — 대분류면 그 아래 소분류 전부(051 기술 고르기 목록)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",

@@ -105,6 +105,8 @@ export class TechnologyService {
   async search(input: {
     q?: string
     includeInactive?: boolean
+    /** 051 분류로 좁히기: 대분류 id면 그 아래 소분류 전부, 소분류 id면 그것만 */
+    categoryId?: string
     page: number
     limit: number
   }): Promise<TechnologyPage> {
@@ -121,6 +123,13 @@ export class TechnologyService {
     const where = {
       ...(ids ? { id: { in: ids } } : {}),
       ...(input.includeInactive ? {} : { active: true, mergedIntoId: null }),
+      ...(input.categoryId
+        ? {
+            defaultCategory: {
+              OR: [{ id: input.categoryId }, { parentId: input.categoryId }],
+            },
+          }
+        : {}),
     }
     const [total, rows] = await Promise.all([
       this.db.client.technology.count({ where }),

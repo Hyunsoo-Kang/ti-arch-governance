@@ -33,11 +33,31 @@ export const sharedQueries = {
       queryKey: [...sharedKeys.terms(), scheme],
       queryFn: () => unwrap(api.GET('/api/v1/taxonomy/terms', { params: { query: { scheme } } })),
     }),
-  technologySearch: (term: string) =>
+  technologySearch: (term: string, categoryId?: string) =>
     queryOptions({
-      queryKey: [...sharedKeys.technologies(), term],
+      queryKey: [...sharedKeys.technologies(), term, categoryId ?? null],
       queryFn: () =>
-        unwrap(api.GET('/api/v1/technologies', { params: { query: { q: term, limit: SEARCH_LIMIT } } })),
+        unwrap(
+          api.GET('/api/v1/technologies', {
+            params: { query: { q: term, limit: SEARCH_LIMIT, ...(categoryId ? { categoryId } : {}) } },
+          }),
+        ),
+    }),
+  /** 051 검색어 없이 펼친 기술 목록 — 대분류로 좁힐 수 있다(이름 순, 쪽 단위로 이어 받기) */
+  technologyBrowse: (categoryId?: string) =>
+    infiniteQueryOptions({
+      queryKey: [...sharedKeys.technologies(), 'browse', categoryId ?? null],
+      initialPageParam: 1,
+      queryFn: ({ pageParam }) =>
+        unwrap(
+          api.GET('/api/v1/technologies', {
+            params: {
+              query: { page: pageParam, limit: OPTIONS_LIMIT, ...(categoryId ? { categoryId } : {}) },
+            },
+          }),
+        ),
+      getNextPageParam: (last) => (last.page * last.limit < last.total ? last.page + 1 : undefined),
+      staleTime: OPTIONS_STALE_MS,
     }),
   systemSearch: (term: string) =>
     queryOptions({

@@ -9658,6 +9658,8 @@ export interface operations {
                 q?: string;
                 /** @description 사용 중지·병합된 기술 포함(관리 화면) */
                 includeInactive?: boolean;
+                /** @description 기술 분류로 좁히기 — 대분류면 그 아래 소분류 전부(051 기술 고르기 목록) */
+                categoryId?: string;
                 page?: number;
                 limit?: number;
             };

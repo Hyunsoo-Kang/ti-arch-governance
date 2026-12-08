@@ -29,6 +29,7 @@ export class TechnologyController {
   search(@ValidQuery(TechnologyQueryDto) query: TechnologyQueryDto): Promise<TechnologyPageDto> {
     return this.technologies.search({
       ...(query.q ? { q: query.q } : {}),
+      ...(query.categoryId ? { categoryId: query.categoryId } : {}),
       includeInactive: query.includeInactive ?? false,
       ...pageOf(query),
     })
