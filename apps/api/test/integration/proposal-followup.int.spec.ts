@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { InlineRunner } from '../../src/modules/advisor/infrastructure/inline-runner.js'
+import { ScriptedModel } from '../../src/modules/advisor/infrastructure/scripted-model.js'
 import { pdf } from '../fixtures/advisor/documents.js'
 import { createTestApp, TEST_ORIGIN, type TestApp } from '../support/app.js'
 import { ownerDb, resetDatabase } from '../support/db.js'
@@ -51,6 +52,7 @@ type View = {
 describe('제안 초안 팔로업 반영과 확정판 (056)', () => {
   let t: TestApp
   let runner: InlineRunner
+  let scripted: ScriptedModel
   let storageDir: string
   let admin: TestUser
   let finTA: TestUser
@@ -108,6 +110,7 @@ describe('제안 초안 팔로업 반영과 확정판 (056)', () => {
       LOCAL_STORAGE_DIR: storageDir,
     })
     runner = t.app.get(InlineRunner)
+    scripted = t.app.get(ScriptedModel)
     await resetDatabase()
     await ownerDb().aiSettings.upsert({
       where: { id: 1 },
@@ -232,6 +235,11 @@ describe('제안 초안 팔로업 반영과 확정판 (056)', () => {
     expect(compute?.body).not.toContain('Q-9')
     expect(applied.sections.find((s) => s.key === 'overview')?.revision).toBe(1)
     expect(applied.pendingCount).toBe(0)
+    // 059: 반영 뒤 점검도 확정 사항을 받는다(바뀐 가정을 근거 없는 사실로 짚지 않게)
+    const check = scripted.calls.filter((c) => c.submitTool === 'submit_proposal_findings').at(-1)
+    const checkText = (check?.parts ?? []).flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n')
+    expect(checkText).toContain('<confirmed>')
+    expect(checkText).toContain('이관은 최근 3년치만')
 
     // 바뀜 → 확인됨으로 되돌리면 원래대로 다시 써야 하니 다시 대기
     await item('A-1', { status: 'confirmed' })

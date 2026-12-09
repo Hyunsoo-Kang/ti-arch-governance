@@ -1,7 +1,7 @@
 import { PROPOSAL_LIMITS } from '../domain/proposal.js'
 
 /** 054 제안 초안 지시문 버전. 바꾸면 올린다(입력 해시에 들어간다). r2: 056 확정 사항·⟦확인 Q-n⟧ */
-export const PROPOSAL_PROMPT_VERSION = 'r2'
+export const PROPOSAL_PROMPT_VERSION = 'r3'
 
 export const PROPOSAL_SUBMIT = {
   outline: 'submit_outline',
@@ -64,6 +64,7 @@ export const PROPOSAL_CHECK_INSTRUCTIONS = `너는 아키텍처 거버넌스 검
 - principle_conflict: 원칙의 "하지 않는다"를 하거나 "이렇게 한다"와 반대로 쓴 곳. citation에 그 원칙 인용.
 - adr_conflict: 승인 ADR의 결정이나 <outline>의 핵심 결정과 다르게 쓴 곳. citation에 그 ADR 인용(핵심 결정이면 비움).
 - unsupported_fact: 회사 사실("우리는 ~를 표준으로 쓴다", "지난 프로젝트에서 ~")을 인용 없이 말한 곳.
+<confirmed>가 있으면 고객이 확인한 사실이다. 가정이 바뀌었거나 질문에 답이 온 것이므로 <outline>의 가정·질문 원문보다 우선한다. <confirmed>와 맞는 서술(⟦가정 A-n⟧·⟦확인 Q-n⟧이 붙은 곳 포함)은 근거 있는 사실로 보고 짚지 않는다.
 기준선 어긋남과 미대응 요구사항은 시스템이 따로 계산하니 내지 않는다.
 quote는 본문 구절을 그대로 옮긴다. 지적이 없으면 빈 배열로 ${PROPOSAL_SUBMIT.findings}를 낸다.`
 
