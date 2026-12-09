@@ -23,6 +23,7 @@ import type { AdviceStage } from './advice-sections'
 import { pickRandom, seeded } from '@/shared/lib/ai-samples/pick'
 import { useAiSamples, useSampleSeed } from '@/shared/lib/ai-samples/use-ai-samples'
 import { StagePicker } from './stage-picker'
+import { type PickedDocument, ProjectDocumentPicker } from './proposal/project-document-picker'
 import { AttachmentPicker, needsConsent, type PickedAttachment } from './attachment-picker'
 import { CURRENT_SYSTEMS_MAX, REQUIREMENT_MAX } from './advisor-constants'
 import { advisorQueries } from './queries'
@@ -32,6 +33,8 @@ import { routes } from '@/shared/lib/routes'
 import { useSubmit } from '@/shared/lib/use-submit'
 
 const AUTO = '__auto__'
+/** 054 전략 메모 상한(서버 PROPOSAL_LIMITS.strategyNote) */
+const STRATEGY_MAX = 2_000
 
 /** 이어갈 사전영업 권고(047). 페이지가 내 완료된 사전영업일 때만 넘긴다 */
 export interface PresalesSource {
@@ -61,13 +64,15 @@ export function RequestForm({
   const samples = useAiSamples()
   const seed = useSampleSeed()
   // 047: AI가 매일 만든 요구사항 예시에서 하나(단계마다). 비었으면 고정 예시
-  const sample = samples
-    ? pickRandom(
-        stage === 'presales' ? samples.presalesRequirement : samples.rfpRequirement,
-        1,
-        seeded(seed),
-      )[0]
-    : undefined
+  // 제안 초안의 전략 메모에는 요구사항 예시가 맞지 않아 고정 예시를 쓴다
+  const sample =
+    samples && stage !== 'proposal'
+      ? pickRandom(
+          stage === 'presales' ? samples.presalesRequirement : samples.rfpRequirement,
+          1,
+          seeded(seed),
+        )[0]
+      : undefined
   const [basedOn, setBasedOn] = useState<PresalesSource | null>(presales)
   const [requirement, setRequirement] = useState('')
   const [division, setDivision] = useState<Schemas['DivisionCode'] | typeof AUTO>(
@@ -79,24 +84,45 @@ export function RequestForm({
   const [systems, setSystems] = useState<SystemRef[]>(presales?.systems ?? [])
   const [areas, setAreas] = useState<(typeof AREAS)[number][]>([])
   const [files, setFiles] = useState<PickedAttachment[]>([])
+  const [documents, setDocuments] = useState<PickedDocument[]>([])
+  const proposal = stage === 'proposal'
   // RFP는 프로젝트 단위 — 프로젝트를 고르면 그 시스템은 서버가 함께 읽는다(여기서는 보여 주기만)
   const projectList = useQuery({ ...sharedQueries.activeProjects(), enabled: project !== null })
-  const projectSystems =
-    (project ? projectList.data?.items.find((p) => projectRefOf(p) === project)?.systems : undefined) ?? []
+  const projectRow = project ? projectList.data?.items.find((p) => projectRefOf(p) === project) : undefined
+  const projectSystems = projectRow?.systems ?? []
   const submission = useSubmit()
   const usage = useQuery(advisorQueries.usage())
-  const left = REQUIREMENT_MAX - requirement.length
+  const textMax = proposal ? STRATEGY_MAX : REQUIREMENT_MAX
+  const left = textMax - requirement.length
   const readyFiles = files.filter((f) => f.state === 'ready' && f.attachment)
-  const ready =
-    (requirement.trim().length > 0 || readyFiles.length > 0) &&
-    left >= 0 &&
-    !files.some((f) => f.state === 'uploading') &&
-    !files.some((f) => needsConsent(f) && !f.confirmed)
+  const documentConsent = !documents.some((d) => d.sendMode === 'original' && !d.confirmedUnmasked)
+  const ready = proposal
+    ? project !== null && documents.length > 0 && documentConsent && left >= 0
+    : (requirement.trim().length > 0 || readyFiles.length > 0) &&
+      left >= 0 &&
+      !files.some((f) => f.state === 'uploading') &&
+      !files.some((f) => needsConsent(f) && !f.confirmed)
 
   const extraSystems = systems.filter((s) => !projectSystems.some((p) => p.id === s.id))
 
   async function submit() {
     await submission.run(async () => {
+      if (proposal) {
+        const made = await unwrap(
+          api.POST('/api/v1/advisor/requests', {
+            body: {
+              kind: 'proposal',
+              stage: 'proposal',
+              ...(project ? { projectCode: project } : {}),
+              projectDocuments: documents,
+              ...(requirement.trim() ? { strategyNote: requirement.trim() } : {}),
+              ...(basedOn ? { basedOnId: basedOn.id } : {}),
+            },
+          }),
+        )
+        router.push(routes.advisor.detail(made.id))
+        return
+      }
       const created = await unwrap(
         api.POST('/api/v1/advisor/requests', {
           body: {
@@ -124,14 +150,23 @@ export function RequestForm({
     })
   }
 
-  const checks = [
-    { key: 'content', ok: requirement.trim().length > 0 || readyFiles.length > 0 },
-    { key: 'limit', ok: left >= 0 },
-    { key: 'uploads', ok: !files.some((f) => f.state === 'uploading') },
-    ...(files.some(needsConsent)
-      ? [{ key: 'consent', ok: !files.some((f) => needsConsent(f) && !f.confirmed) }]
-      : []),
-  ] as const
+  const checks = proposal
+    ? ([
+        { key: 'project', ok: project !== null },
+        { key: 'documents', ok: documents.length > 0 },
+        { key: 'limit', ok: left >= 0 },
+        ...(documents.some((d) => d.sendMode === 'original')
+          ? [{ key: 'consent', ok: documentConsent }]
+          : []),
+      ] as const)
+    : ([
+        { key: 'content', ok: requirement.trim().length > 0 || readyFiles.length > 0 },
+        { key: 'limit', ok: left >= 0 },
+        { key: 'uploads', ok: !files.some((f) => f.state === 'uploading') },
+        ...(files.some(needsConsent)
+          ? [{ key: 'consent', ok: !files.some((f) => needsConsent(f) && !f.confirmed) }]
+          : []),
+      ] as const)
 
   return (
     <form
@@ -170,9 +205,9 @@ export function RequestForm({
           <div className={cn(inputShellClass, 'h-auto flex-col items-stretch gap-0 px-0')}>
             <textarea
               id="advisor-requirement"
-              rows={12}
+              rows={proposal ? 6 : 12}
               value={requirement}
-              maxLength={REQUIREMENT_MAX}
+              maxLength={textMax}
               onChange={(event) => setRequirement(event.target.value)}
               placeholder={sample ? t('samplePlaceholder', { text: sample }) : t(`copy.${stage}.placeholder`)}
               className="block w-full resize-y rounded-t-lg bg-transparent px-4 py-3 text-sm leading-7 focus:outline-none"
@@ -180,7 +215,7 @@ export function RequestForm({
             <div className="flex items-center justify-end border-t border-dashed px-3 py-2">
               <LetterLimit
                 used={requirement.length}
-                max={REQUIREMENT_MAX}
+                max={textMax}
                 text={t('left', { n: left.toLocaleString() })}
               />
             </div>
@@ -188,8 +223,21 @@ export function RequestForm({
         </section>
 
         <section className="flex flex-col gap-3">
-          <StepHeading n={2} title={t('files')} />
-          <AttachmentPicker value={files} onChange={setFiles} />
+          {proposal ? (
+            <>
+              <StepHeading n={2} title={t('proposalDocs.title')} hint={t('proposalDocs.hint')} />
+              <ProjectDocumentPicker
+                projectId={projectRow?.id ?? null}
+                value={documents}
+                onChange={setDocuments}
+              />
+            </>
+          ) : (
+            <>
+              <StepHeading n={2} title={t('files')} />
+              <AttachmentPicker value={files} onChange={setFiles} />
+            </>
+          )}
         </section>
       </div>
 
@@ -215,11 +263,18 @@ export function RequestForm({
             value={project}
             onChange={(value) => {
               setProject(value)
+              setDocuments([])
               const owner = divisions.find((d) => d.code === divisionOfProjectRef(value))?.code
               if (value && owner) setDivision(owner)
             }}
           />
-          {division === AUTO && !project ? (
+          {proposal && !project ? (
+            <p className="m-rise flex gap-2 rounded-xl bg-st-needs/10 px-3.5 py-3 text-xs leading-relaxed text-st-needs">
+              <Sparkles aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+              {t('projectRequired')}
+            </p>
+          ) : null}
+          {!proposal && division === AUTO && !project ? (
             <p className="m-rise flex gap-2 rounded-xl bg-primary/5 px-3.5 py-3 text-xs leading-relaxed text-brand">
               <Sparkles aria-hidden className="mt-0.5 size-3.5 shrink-0" />
               {t('autoHint')}
@@ -234,52 +289,64 @@ export function RequestForm({
               <span className="text-xs leading-relaxed text-muted">{t('projectSystemsHint')}</span>
             </div>
           ) : null}
-          <div className="flex flex-col gap-1.5">
-            <p className="text-sm font-bold text-foreground">
-              {t(projectSystems.length > 0 ? 'extraSystems' : 'systems')}
-            </p>
-            <SystemCombobox value={systems} onChange={setSystems} divisions={[]} max={CURRENT_SYSTEMS_MAX} />
-            <span className="text-xs leading-relaxed text-muted">
-              {t('systemsHint', { max: CURRENT_SYSTEMS_MAX })}
-            </span>
-          </div>
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm font-bold text-foreground">{t('areas')}</legend>
-            <ul className="flex flex-col">
-              {AREAS.map((a) => {
-                const on = areas.includes(a)
-                const toggle = () => setAreas((list) => (on ? list.filter((x) => x !== a) : [...list, a]))
-                return (
-                  <li
-                    key={a}
-                    className={cn(
-                      'flex items-center gap-3 rounded-lg px-2 py-2 transition-colors',
-                      on && 'bg-background',
-                    )}
-                  >
-                    <SpringCheckbox
-                      label={`${a} ${t(`areaName.${a}`)}`}
-                      checked={on}
-                      onCheckedChange={toggle}
-                    />
-                    <span aria-hidden className="pointer-events-none font-mono text-xs font-bold text-brand">
-                      {a}
-                    </span>
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'pointer-events-none text-sm transition-colors',
-                        on ? 'font-bold text-foreground' : 'text-muted',
-                      )}
-                    >
-                      {t(`areaName.${a}`)}
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-            <span className="px-2 text-xs text-muted">{t('areasHint')}</span>
-          </fieldset>
+          {proposal ? null : (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <p className="text-sm font-bold text-foreground">
+                  {t(projectSystems.length > 0 ? 'extraSystems' : 'systems')}
+                </p>
+                <SystemCombobox
+                  value={systems}
+                  onChange={setSystems}
+                  divisions={[]}
+                  max={CURRENT_SYSTEMS_MAX}
+                />
+                <span className="text-xs leading-relaxed text-muted">
+                  {t('systemsHint', { max: CURRENT_SYSTEMS_MAX })}
+                </span>
+              </div>
+              <fieldset className="flex flex-col gap-1">
+                <legend className="mb-1 text-sm font-bold text-foreground">{t('areas')}</legend>
+                <ul className="flex flex-col">
+                  {AREAS.map((a) => {
+                    const on = areas.includes(a)
+                    const toggle = () => setAreas((list) => (on ? list.filter((x) => x !== a) : [...list, a]))
+                    return (
+                      <li
+                        key={a}
+                        className={cn(
+                          'flex items-center gap-3 rounded-lg px-2 py-2 transition-colors',
+                          on && 'bg-background',
+                        )}
+                      >
+                        <SpringCheckbox
+                          label={`${a} ${t(`areaName.${a}`)}`}
+                          checked={on}
+                          onCheckedChange={toggle}
+                        />
+                        <span
+                          aria-hidden
+                          className="pointer-events-none font-mono text-xs font-bold text-brand"
+                        >
+                          {a}
+                        </span>
+                        <span
+                          aria-hidden
+                          className={cn(
+                            'pointer-events-none text-sm transition-colors',
+                            on ? 'font-bold text-foreground' : 'text-muted',
+                          )}
+                        >
+                          {t(`areaName.${a}`)}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <span className="px-2 text-xs text-muted">{t('areasHint')}</span>
+              </fieldset>
+            </>
+          )}
         </section>
 
         <section className="flex flex-col gap-4 rounded-2xl border bg-surface p-5 shadow-card">

@@ -1,0 +1,385 @@
+'use client'
+
+import { useQuery } from '@tanstack/react-query'
+import type { Schemas } from '@tig/api-client'
+import { AlertTriangle, Download, FileText, LoaderCircle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { useState } from 'react'
+import { cn } from '@/shared/lib/cn'
+import { QueryError } from '@/shared/ui/query-error'
+import { Segment } from '@/shared/ui/segment'
+import { Skeleton } from '@/shared/ui/skeleton'
+import { advisorQueries } from '../queries'
+import { ProposalMarkdown } from './proposal-markdown'
+import { RewriteDialog } from './rewrite-dialog'
+
+type View = Schemas['ProposalViewDto']
+type Section = Schemas['ProposalSectionDto']
+type Finding = Schemas['ProposalFindingDto']
+
+const TABS = ['body', 'matrix', 'decisions'] as const
+const STATUSES = ['met', 'partial', 'unmet', 'out_of_scope'] as const
+type Tab = (typeof TABS)[number]
+
+const MATRIX_TONE: Record<string, string> = {
+  met: 'bg-st-accepted/12 text-st-accepted',
+  partial: 'bg-st-needs/12 text-st-needs',
+  unmet: 'bg-danger/10 text-danger',
+  out_of_scope: 'bg-surface-2 text-muted',
+}
+
+const exportHref = (id: string, format: 'md' | 'csv', section?: string) =>
+  `/api/v1/advisor/requests/${id}/proposal/export?format=${format}${section ? `&section=${encodeURIComponent(section)}` : ''}`
+
+/** 054 제안 초안 결과: 장 목록·본문·점검, 요구사항 추적표, 결정·가정·질문 */
+export function ProposalView({ requestId }: { requestId: string }) {
+  const t = useTranslations('advisor.proposal')
+  const query = useQuery(advisorQueries.proposal(requestId))
+  const [tab, setTab] = useState<Tab>('body')
+  if (query.isPending) return <Skeleton className="h-96 rounded-2xl" />
+  if (!query.data) return <QueryError query={query} />
+  const p = query.data
+  return (
+    <div className="flex flex-col gap-6">
+      <QueryError query={query} compact />
+      <Summary proposal={p} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Segment
+          label={t('sections')}
+          options={TABS}
+          value={tab}
+          onChange={setTab}
+          text={(v) => t(`tabs.${v}`)}
+        />
+        <ExportLinks requestId={requestId} />
+      </div>
+      {tab === 'body' ? <BodyTab proposal={p} /> : null}
+      {tab === 'matrix' ? <MatrixTab proposal={p} /> : null}
+      {tab === 'decisions' ? <DecisionsTab proposal={p} /> : null}
+    </div>
+  )
+}
+
+function Summary({ proposal: p }: { proposal: View }) {
+  const t = useTranslations('advisor.proposal')
+  const counts = p.matrixCounts
+  return (
+    <section className="grid gap-4 rounded-2xl border bg-surface p-5 shadow-card lg:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="flex min-w-0 flex-col gap-2">
+        <h2 className="text-sm font-black text-brand">{t('summary')}</h2>
+        <p className="text-sm leading-7">{p.outline?.summary ?? '—'}</p>
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <FileText aria-hidden className="size-3.5" />
+          {t('documents')}:{' '}
+          {p.documents.map((d) => `${d.title} (${t('revision', { n: d.revision })})`).join(', ')}
+        </p>
+        {p.strategyNote ? (
+          <p className="text-xs leading-relaxed text-muted">
+            {t('strategy')}: {p.strategyNote}
+          </p>
+        ) : null}
+      </div>
+      <ul className="flex flex-wrap items-start gap-2 self-start" aria-label={t('tabs.matrix')}>
+        {STATUSES.map((s) => (
+          <li key={s} className={cn('rounded-xl px-3 py-2 text-center', MATRIX_TONE[s])}>
+            <span className="block text-lg font-black tabular-nums">{counts[s]}</span>
+            <span className="text-[11px] font-bold">{t(`matrix.status.${s}`)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function ExportLinks({ requestId }: { requestId: string }) {
+  const t = useTranslations('advisor.proposal.export')
+  const link =
+    'inline-flex h-9 items-center gap-1.5 rounded-full border bg-background px-3.5 text-[13px] font-bold transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label={t('label')}>
+      <a className={link} href={exportHref(requestId, 'md')} download>
+        <Download aria-hidden className="size-3.5" />
+        {t('all')}
+      </a>
+      <a className={link} href={exportHref(requestId, 'csv')} download>
+        <Download aria-hidden className="size-3.5" />
+        {t('csv')}
+      </a>
+    </div>
+  )
+}
+
+function BodyTab({ proposal: p }: { proposal: View }) {
+  const t = useTranslations('advisor.proposal')
+  const findingsBy = (key: string) => p.findings.filter((f) => f.sectionKey === key)
+  return (
+    <div className="grid items-start gap-6 xl:grid-cols-[13rem_minmax(0,1fr)_20rem]">
+      <nav aria-label={t('sections')} className="xl:sticky xl:top-20">
+        <ol className="flex flex-col gap-0.5 max-xl:flex-row max-xl:flex-wrap max-xl:gap-1.5">
+          {p.sections.map((s) => (
+            <li key={s.key}>
+              <a
+                href={`#section-${s.key}`}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-surface-2"
+              >
+                <StatusDot status={s.status} />
+                <span className="min-w-0 truncate font-bold">{s.title}</span>
+                {findingsBy(s.key).length > 0 ? (
+                  <span className="ml-auto rounded-full bg-danger/10 px-1.5 text-[11px] font-black text-danger tabular-nums">
+                    {findingsBy(s.key).length}
+                  </span>
+                ) : null}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div className="flex min-w-0 flex-col gap-6">
+        {p.sections.map((s) => (
+          <SectionArticle key={s.key} requestId={p.requestId} section={s} canRewrite={p.canRewrite} />
+        ))}
+      </div>
+      <FindingsPanel findings={p.findings} sections={p.sections} />
+    </div>
+  )
+}
+
+function StatusDot({ status }: { status: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'size-2 shrink-0 rounded-full',
+        status === 'ready' && 'bg-st-accepted',
+        status === 'writing' && 'animate-pulse bg-primary',
+        status === 'failed' && 'bg-danger',
+      )}
+    />
+  )
+}
+
+function SectionArticle({
+  requestId,
+  section: s,
+  canRewrite,
+}: {
+  requestId: string
+  section: Section
+  canRewrite: boolean
+}) {
+  const t = useTranslations('advisor.proposal')
+  const te = useTranslations('advisor.proposal.export')
+  return (
+    <article
+      id={`section-${s.key}`}
+      className="scroll-mt-24 rounded-2xl border bg-surface p-6 shadow-card"
+      aria-busy={s.status === 'writing'}
+    >
+      <header className="mb-4 flex flex-wrap items-center gap-3 border-b pb-3">
+        <h3 className="text-lg font-black text-brand">{s.title}</h3>
+        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-muted">
+          {t('revision', { n: s.revision })}
+        </span>
+        <span className="ml-auto flex flex-wrap gap-2">
+          {s.status === 'ready' ? (
+            <a
+              href={exportHref(requestId, 'md', s.key)}
+              download
+              className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold text-muted hover:bg-surface-2"
+            >
+              <Download aria-hidden className="size-3.5" />
+              {te('section')}
+            </a>
+          ) : null}
+          {canRewrite ? (
+            <RewriteDialog
+              requestId={requestId}
+              sectionKey={s.key}
+              sectionTitle={s.title}
+              disabled={s.status === 'writing'}
+            />
+          ) : null}
+        </span>
+      </header>
+      {s.fallback || (s.status === 'failed' && s.failure) ? (
+        <p className="mb-4 flex items-center gap-2 rounded-xl bg-danger/8 px-3 py-2 text-xs font-bold text-danger">
+          <AlertTriangle aria-hidden className="size-3.5" />
+          {s.fallback ? t('fallback') : `${t('failed')} — ${s.failure ?? ''}`}
+        </p>
+      ) : null}
+      {s.status === 'writing' ? (
+        <p className="flex items-center gap-2 text-sm text-muted">
+          <LoaderCircle aria-hidden className="size-4 animate-spin" />
+          {t('writing')}
+        </p>
+      ) : s.body ? (
+        <ProposalMarkdown body={s.body} citations={s.citations} />
+      ) : null}
+      {s.instruction ? (
+        <p className="mt-4 border-t border-dashed pt-3 text-xs text-muted">
+          {t('instruction', { text: s.instruction })}
+        </p>
+      ) : null}
+    </article>
+  )
+}
+
+function FindingsPanel({ findings, sections }: { findings: Finding[]; sections: Section[] }) {
+  const t = useTranslations('advisor.proposal.findings')
+  const titles = new Map(sections.map((s) => [s.key, s.title]))
+  return (
+    <aside className="flex flex-col gap-3 rounded-2xl border bg-surface p-5 shadow-card xl:sticky xl:top-20">
+      <h3 className="text-sm font-black text-brand">
+        {t('title')} <span className="text-muted tabular-nums">{findings.length}</span>
+      </h3>
+      {findings.length === 0 ? <p className="text-sm text-muted">{t('empty')}</p> : null}
+      <ol className="flex max-h-[70dvh] flex-col gap-2 overflow-y-auto">
+        {findings.map((f) => (
+          <li key={f.key} className="rounded-xl border bg-background px-3 py-2.5 text-xs leading-relaxed">
+            <p className="mb-1 flex flex-wrap items-center gap-1.5">
+              <span className="font-mono font-black text-muted">{f.key}</span>
+              <span
+                className={cn(
+                  'rounded-full px-1.5 py-px font-bold',
+                  f.kind === 'uncovered' || f.kind === 'unsupported_fact'
+                    ? 'bg-st-needs/12 text-st-needs'
+                    : 'bg-danger/10 text-danger',
+                )}
+              >
+                {t(`kind.${f.kind as 'uncovered'}`)}
+              </span>
+              {f.sectionKey ? (
+                <a href={`#section-${f.sectionKey}`} className="font-bold text-link hover:underline">
+                  {titles.get(f.sectionKey) ?? f.sectionKey}
+                </a>
+              ) : null}
+            </p>
+            {f.quote ? <p className="mb-1 border-l-2 pl-2 text-muted">“{f.quote}”</p> : null}
+            <p>{f.message}</p>
+            {f.citation || f.exceptionAdr ? (
+              <p className="mt-1 font-mono text-[11px] text-muted">
+                {f.citation}
+                {f.exceptionAdr ? ` · ${t('exception', { adr: f.exceptionAdr })}` : ''}
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </aside>
+  )
+}
+
+function MatrixTab({ proposal: p }: { proposal: View }) {
+  const t = useTranslations('advisor.proposal.matrix')
+  const titles = new Map(p.sections.map((s) => [s.key, s.title]))
+  const sources = new Map((p.outline?.requirements ?? []).map((r) => [r.id, r.source]))
+  return (
+    <div className="overflow-x-auto rounded-2xl border bg-surface shadow-card">
+      <table className="w-full text-sm">
+        <thead className="bg-surface-2 text-left text-xs text-muted">
+          <tr>
+            <th className="px-4 py-2.5 font-bold">{t('requirement')}</th>
+            <th className="px-4 py-2.5 font-bold">{t('name')}</th>
+            <th className="px-4 py-2.5 font-bold">{t('state')}</th>
+            <th className="px-4 py-2.5 font-bold">{t('section')}</th>
+            <th className="px-4 py-2.5 font-bold">{t('note')}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {p.matrix.map((r) => (
+            <tr key={r.requirementId} className="align-top">
+              <td className="px-4 py-2.5 font-mono text-xs font-bold whitespace-nowrap">
+                {r.requirementId}
+                {sources.get(r.requirementId) === 'principle' ? (
+                  <span className="ml-1 font-sans text-[10px] text-muted">{t('fromPrinciple')}</span>
+                ) : null}
+              </td>
+              <td className="px-4 py-2.5">{r.title}</td>
+              <td className="px-4 py-2.5">
+                <span
+                  className={cn(
+                    'rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap',
+                    MATRIX_TONE[r.status],
+                  )}
+                >
+                  {t(`status.${r.status as 'met'}`)}
+                </span>
+              </td>
+              <td className="px-4 py-2.5 text-xs whitespace-nowrap">
+                {r.sectionKey ? (
+                  <a href={`#section-${r.sectionKey}`} className="text-link hover:underline">
+                    {titles.get(r.sectionKey) ?? r.sectionKey}
+                  </a>
+                ) : (
+                  '—'
+                )}
+              </td>
+              <td className="px-4 py-2.5 text-xs leading-relaxed text-muted">{r.note}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function DecisionsTab({ proposal: p }: { proposal: View }) {
+  const t = useTranslations('advisor.proposal.decisions')
+  const o = p.outline
+  if (!o) return null
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <section className="flex flex-col gap-3 rounded-2xl border bg-surface p-5 shadow-card lg:col-span-2">
+        <h3 className="text-sm font-black text-brand">{t('title')}</h3>
+        <ol className="flex flex-col gap-3">
+          {o.decisions.map((d) => (
+            <li key={d.key} className="rounded-xl border bg-background p-4 text-sm leading-relaxed">
+              <p className="font-bold">
+                <span className="mr-2 font-mono text-xs text-muted">{d.key}</span>
+                {d.title}: {d.decision}
+              </p>
+              <p className="mt-1 text-muted">{d.rationale}</p>
+              {d.alternatives.length > 0 ? (
+                <p className="mt-1 text-xs text-muted">
+                  {t('alternatives')}: {d.alternatives.join(' · ')}
+                </p>
+              ) : null}
+              {d.citations.length > 0 ? (
+                <p className="mt-1 font-mono text-[11px] text-brand">
+                  {d.citations.map((c) => c.ref).join(' ')}
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className="flex flex-col gap-3 rounded-2xl border bg-surface p-5 shadow-card">
+        <h3 className="text-sm font-black text-brand">{t('assumptions')}</h3>
+        <ul className="flex flex-col gap-2 text-sm leading-relaxed">
+          {o.assumptions.map((a) => (
+            <li key={a.key}>
+              <span className="mr-2 font-mono text-xs font-bold text-muted">{a.key}</span>
+              {a.statement}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="flex flex-col gap-3 rounded-2xl border bg-surface p-5 shadow-card">
+        <h3 className="text-sm font-black text-brand">{t('questions')}</h3>
+        <ul className="flex flex-col gap-2 text-sm leading-relaxed">
+          {o.questions.map((q) => (
+            <li key={q.key}>
+              <span className="mr-2 font-mono text-xs font-bold text-muted">{q.key}</span>
+              {q.question}
+              {q.affects.length > 0 ? (
+                <span className="ml-2 text-xs text-muted">
+                  ({t('affects')}: {q.affects.join(', ')})
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}

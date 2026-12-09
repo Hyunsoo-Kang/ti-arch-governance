@@ -29,13 +29,18 @@ describe('제안 점검 (054 명세 3)', () => {
     expect(f?.message).toContain('ADR-0006')
   })
 
-  it('미대응 행만 지적한다', () => {
+  it('미대응 행을 한 건으로 묶고, 없으면 지적하지 않는다', () => {
+    const row = (requirementId: string, status: 'met' | 'unmet') => ({
+      requirementId,
+      title: requirementId,
+      status,
+      sectionKey: null,
+      note: '',
+    })
     expect(
-      uncoveredFindings([
-        { requirementId: 'PER-3', title: '자원', status: 'unmet', sectionKey: null, note: '없음' },
-        { requirementId: 'PER-1', title: '성능', status: 'met', sectionKey: 'compute', note: '' },
-      ]).map((f) => f.message),
-    ).toEqual(['PER-3 자원: 없음'])
+      uncoveredFindings([row('PER-3', 'unmet'), row('PER-1', 'met'), row('SER-2', 'unmet')]).map((f) => f.message),
+    ).toEqual(['미대응 요구사항 2건: PER-3, SER-2'])
+    expect(uncoveredFindings([row('PER-1', 'met')])).toEqual([])
   })
 
   it('다시 쓴 장의 지적만 바꾸고 미대응은 새로 계산, 키는 다시 매긴다', () => {

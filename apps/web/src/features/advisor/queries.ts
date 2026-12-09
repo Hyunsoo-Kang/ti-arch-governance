@@ -23,6 +23,7 @@ export const advisorKeys = {
   provenance: (code: string, versionNo: number) => ['advisor-provenance', code, versionNo] as const,
   gaps: (query: GapsQuery) => ['advisor-gaps', query] as const,
   followUp: (id: string) => ['advisor-follow-up', id] as const,
+  proposal: (id: string) => ['advisor-proposal', id] as const,
 }
 
 const fetchRequest = (id: string) =>
@@ -32,6 +33,17 @@ const fetchTrace = (id: string) =>
   unwrap(api.GET('/api/v1/advisor/requests/{id}/trace', { params: { path: { id } } }))
 
 export const advisorQueries = {
+  /** 054 제안 초안. 쓰는 중인 장이 있으면 폴링(다시 쓰기) */
+  proposal: (id: string) =>
+    queryOptions({
+      queryKey: advisorKeys.proposal(id),
+      refetchInterval: (q) =>
+        isRunning(q.state.data?.status) || q.state.data?.sections.some((s) => s.status === 'writing')
+          ? REQUEST_POLL_MS
+          : false,
+      queryFn: () =>
+        unwrap(api.GET('/api/v1/advisor/requests/{id}/proposal', { params: { path: { id } } })),
+    }),
   request: (id: string | null) =>
     queryOptions({
       queryKey: advisorKeys.request(id),

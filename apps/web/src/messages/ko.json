@@ -661,7 +661,10 @@
       "technology_relation_added": "기술 관계 추가",
       "technology_relation_removed": "기술 관계 삭제",
       "client_created": "고객사 만듦",
-      "client_updated": "고객사 고침"
+      "client_updated": "고객사 고침",
+      "project_document_sent_to_ai": "프로젝트 문서를 AI에 보냄",
+      "proposal_section_rewritten": "제안 초안 장 다시 씀",
+      "proposal_exported": "제안 초안 내보냄"
     },
     "total": "총 {total}건",
     "range": "{from}–{to}",
@@ -5082,7 +5085,8 @@
       },
       "rfpPage": "RFP p.{n}",
       "documents": "입력 문서",
-      "strategy": "전략 메모"
+      "strategy": "전략 메모",
+      "instruction": "↻ 고쳐 쓴 방향: {text}"
     }
   },
   "projects": {

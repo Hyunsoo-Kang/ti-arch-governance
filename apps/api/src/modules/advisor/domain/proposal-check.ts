@@ -45,17 +45,21 @@ export function baselineFindings(
   return out
 }
 
-/** 어느 장도 다루지 않았거나 미대응인 기술 요구사항 */
+/** 미대응 기술 요구사항을 한 건으로 묶는다(행마다의 사정은 추적표에 있다) */
 export function uncoveredFindings(matrix: readonly StoredMatrixRow[]): Omit<StoredFinding, 'key'>[] {
-  return matrix
-    .filter((r) => r.status === 'unmet')
-    .map((r) => ({
-      kind: 'uncovered' as const,
-      sectionKey: r.sectionKey,
+  const unmet = matrix.filter((r) => r.status === 'unmet')
+  if (unmet.length === 0) return []
+  const ids = unmet.map((r) => r.requirementId).join(', ')
+  const message = `미대응 요구사항 ${unmet.length}건: ${ids}`
+  return [
+    {
+      kind: 'uncovered',
+      sectionKey: null,
       quote: null,
-      message: `${r.requirementId} ${r.title}: ${r.note}`,
+      message: message.length > 400 ? `${message.slice(0, 399)}…` : message,
       citation: null,
-    }))
+    },
+  ]
 }
 
 const ORDER: readonly FindingKind[] = [
