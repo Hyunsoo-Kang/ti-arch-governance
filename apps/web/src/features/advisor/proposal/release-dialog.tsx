@@ -31,7 +31,7 @@ const warningsOf = (e: unknown): Warnings | null => {
 }
 
 /**
- * 055 확정: 지금 초안을 v1, v2…로 고정한다. 반영 대기·쓰는 장이 있으면 막히고,
+ * 056 확정: 지금 초안을 v1, v2…로 고정한다. 반영 대기·쓰는 장이 있으면 막히고,
  * 미확인 가정·미대응 같은 경고가 있으면 보여 주고 확인을 받는다
  */
 export function ReleaseDialog({

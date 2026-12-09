@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { tokensOf, type StoredFinding, type StoredMatrixRow, type StoredOutline } from './proposal.js'
 
 /**
- * 055 제안 초안 팔로업: 가정(A-n)·질문(Q-n) 상태, 변경 반영, 확정판.
+ * 056 제안 초안 팔로업: 가정(A-n)·질문(Q-n) 상태, 변경 반영, 확정판.
  * 골격은 처음 기록으로 두고 상태만 쌓는다. 마지막으로 본문에 반영한 상태와 비교해 반영 대기를 계산한다.
  */
 

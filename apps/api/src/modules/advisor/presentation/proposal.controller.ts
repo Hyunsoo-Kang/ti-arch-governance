@@ -54,7 +54,7 @@ export class ProposalController {
   }
 
   @Put(':id/proposal/items/:key')
-  @ApiOkResponse({ type: ProposalItemDto, description: '055 가정·질문 상태 바꾸기(반영은 따로)' })
+  @ApiOkResponse({ type: ProposalItemDto, description: '056 가정·질문 상태 바꾸기(반영은 따로)' })
   @ApiProblems(400, 401, 403, 404, 409)
   updateItem(
     @CurrentSubject() subject: Subject,
@@ -66,7 +66,7 @@ export class ProposalController {
   }
 
   @Get(':id/proposal/apply-preview')
-  @ApiOkResponse({ type: ProposalApplyPreviewDto, description: '055 반영 대기 항목과 영향 장' })
+  @ApiOkResponse({ type: ProposalApplyPreviewDto, description: '056 반영 대기 항목과 영향 장' })
   @ApiProblems(401, 404, 409)
   applyPreview(
     @CurrentSubject() subject: Subject,
@@ -79,7 +79,7 @@ export class ProposalController {
   @HttpCode(202)
   @ApiAcceptedResponse({
     type: ProposalApplyStartedDto,
-    description: '055 변경 반영(고른 장을 새 판으로, 비동기)',
+    description: '056 변경 반영(고른 장을 새 판으로, 비동기)',
   })
   @ApiProblems(400, 401, 403, 404, 409, 503)
   apply(
@@ -94,7 +94,7 @@ export class ProposalController {
   @HttpCode(200)
   @ApiOkResponse({
     type: ProposalFollowupSuggestionsDto,
-    description: '055 회의록에서 답 후보 찾기(저장하지 않음)',
+    description: '056 회의록에서 답 후보 찾기(저장하지 않음)',
   })
   @ApiProblems(400, 401, 403, 404, 409, 429, 503)
   suggest(
@@ -108,7 +108,7 @@ export class ProposalController {
   @Post(':id/proposal/releases')
   @ApiCreatedResponse({
     type: ProposalReleaseDto,
-    description: '055 확정판 만들기. 경고가 있으면 409(warnings)',
+    description: '056 확정판 만들기. 경고가 있으면 409(warnings)',
   })
   @ApiProblems(400, 401, 403, 404, 409)
   release(
@@ -120,7 +120,7 @@ export class ProposalController {
   }
 
   @Get(':id/proposal/releases')
-  @ApiOkResponse({ type: [ProposalReleaseDto], description: '055 확정판 목록(최신 먼저)' })
+  @ApiOkResponse({ type: [ProposalReleaseDto], description: '056 확정판 목록(최신 먼저)' })
   @ApiProblems(401, 404)
   releases(
     @CurrentSubject() subject: Subject,
@@ -130,7 +130,7 @@ export class ProposalController {
   }
 
   @Get(':id/proposal/compare')
-  @ApiOkResponse({ type: ProposalComparisonDto, description: '055 확정판 비교(to 없으면 지금 초안)' })
+  @ApiOkResponse({ type: ProposalComparisonDto, description: '056 확정판 비교(to 없으면 지금 초안)' })
   @ApiProblems(400, 401, 404, 409)
   compare(
     @CurrentSubject() subject: Subject,

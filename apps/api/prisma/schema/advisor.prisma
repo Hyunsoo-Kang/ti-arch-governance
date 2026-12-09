@@ -490,7 +490,7 @@ model AiProposalSection {
   @@map("ai_proposal_section")
 }
 
-/// 055 제안 초안 가정(A-n)·질문(Q-n) 상태. 골격(outline)은 처음 기록으로 두고 상태만 쌓는다.
+/// 056 제안 초안 가정(A-n)·질문(Q-n) 상태. 골격(outline)은 처음 기록으로 두고 상태만 쌓는다.
 /// applied_*는 마지막으로 본문에 반영한 상태다. 지금 상태와 다르면 반영 대기
 model AiProposalItem {
   requestId      String    @map("request_id") @db.Uuid
@@ -515,7 +515,7 @@ model AiProposalItem {
   @@map("ai_proposal_item")
 }
 
-/// 055 확정판. 장은 판 id(판은 바뀌지 않는다), 나머지는 확정 순간의 사본
+/// 056 확정판. 장은 판 id(판은 바뀌지 않는다), 나머지는 확정 순간의 사본
 model AiProposalRelease {
   id          String   @id @default(uuid(7)) @db.Uuid
   requestId   String   @map("request_id") @db.Uuid

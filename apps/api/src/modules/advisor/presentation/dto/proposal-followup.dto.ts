@@ -16,7 +16,7 @@ import {
 import { FOLLOWUP_LIMITS, ITEM_STATUSES } from '../../domain/proposal-followup.js'
 import { AttachmentUseDto } from './attachment.dto.js'
 
-/** 055 가정·질문 한 줄 */
+/** 056 가정·질문 한 줄 */
 export class ProposalItemDto {
   @ApiProperty({ description: 'A-n 또는 Q-n' }) key: string
   @ApiProperty({ enum: ['assumption', 'question'] }) kind: string

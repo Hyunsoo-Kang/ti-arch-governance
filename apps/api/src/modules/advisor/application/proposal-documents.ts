@@ -78,7 +78,7 @@ export class ProposalDocuments {
   }
 
   /**
-   * 055 회의록에서 찾기: 요청에 붙이지 않고 그 프로젝트 문서 하나를 읽는다(검사는 check와 같다)
+   * 056 회의록에서 찾기: 요청에 붙이지 않고 그 프로젝트 문서 하나를 읽는다(검사는 check와 같다)
    */
   async readOne(
     projectId: string,

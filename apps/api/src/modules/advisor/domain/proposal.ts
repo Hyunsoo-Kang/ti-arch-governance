@@ -5,7 +5,7 @@ import type { StoredCitation } from './advice.js'
  * 054 기술 아키텍처 제안 초안(`proposal@1`). 판정 목록(advice)과 달리 해법을 서술한다.
  * 에이전트 제출(submit_outline·submit_section·submit_proposal_findings)과 저장 모양을 둔다.
  * 본문 토큰: 인용 `⟦CODE@vN⟧`·`⟦CODE@vN #n⟧`, RFP 쪽 `⟦RFP p.N⟧`, 가정 `⟦가정 A-n⟧`,
- * 고객 답(055) `⟦확인 Q-n⟧`.
+ * 고객 답(056) `⟦확인 Q-n⟧`.
  */
 
 export const PROPOSAL_SCHEMA = 'proposal@1'

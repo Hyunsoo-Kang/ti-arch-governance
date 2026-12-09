@@ -54,14 +54,14 @@ export class AgentRunner {
     if (ctx) await this.proposal.rewrite(ctx.run, ctx.writer, section)
   }
 
-  /** 055 변경 반영: 장들을 새 판으로 쓰고 항목을 반영됨으로. 실패한 장의 항목은 대기로 남는다 */
+  /** 056 변경 반영: 장들을 새 판으로 쓰고 항목을 반영됨으로. 실패한 장의 항목은 대기로 남는다 */
   async applyFollowup(requestId: string, writerId: string, plan: ApplyPlan): Promise<{ written: string[] }> {
     const ctx = await this.proposalContext(requestId, writerId)
     if (!ctx) return { written: [] }
     return this.proposal.apply(ctx.run, ctx.writer, plan)
   }
 
-  /** 055 회의록에서 찾기(동기) */
+  /** 056 회의록에서 찾기(동기) */
   async suggestFollowup(
     requestId: string,
     writerId: string,

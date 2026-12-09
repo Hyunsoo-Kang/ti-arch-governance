@@ -16,7 +16,7 @@ import { FollowupDialog, ItemStatusChip } from './followup-dialog'
 
 const DRAFT = 'draft'
 
-/** 055 판 비교: 확정판끼리 또는 확정판 ↔ 지금 초안. 장 판 번호·가정/질문 상태·추적표 상태 */
+/** 056 판 비교: 확정판끼리 또는 확정판 ↔ 지금 초안. 장 판 번호·가정/질문 상태·추적표 상태 */
 export function CompareDialog({ requestId, releases }: { requestId: string; releases: number[] }) {
   const t = useTranslations('advisor.proposal.followup')
   const [open, setOpen] = useState(false)

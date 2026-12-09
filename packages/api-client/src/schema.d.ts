@@ -6049,11 +6049,11 @@ export interface components {
             findings: components["schemas"]["ProposalFindingDto"][];
             /** Format: date-time */
             checkedAt: string | null;
-            /** @description 055 가정·질문 상태 */
+            /** @description 056 가정·질문 상태 */
             items: components["schemas"]["ProposalItemDto"][];
-            /** @description 055 반영 대기 항목 수 */
+            /** @description 056 반영 대기 항목 수 */
             pendingCount: number;
-            /** @description 055 확정판(최신 먼저) */
+            /** @description 056 확정판(최신 먼저) */
             releases: components["schemas"]["ProposalReleaseDto"][];
             /** @description 확정판을 보고 있으면 그 판 */
             release: components["schemas"]["ProposalReleaseDto"] | null;
@@ -14423,7 +14423,7 @@ export interface operations {
     Proposal_view: {
         parameters: {
             query?: {
-                /** @description 055 확정판 번호(없으면 지금 초안) */
+                /** @description 056 확정판 번호(없으면 지금 초안) */
                 release?: number;
             };
             header?: never;
@@ -14488,7 +14488,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 055 가정·질문 상태 바꾸기(반영은 따로) */
+            /** @description 056 가정·질문 상태 바꾸기(반영은 따로) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -14555,7 +14555,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 055 반영 대기 항목과 영향 장 */
+            /** @description 056 반영 대기 항목과 영향 장 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -14608,7 +14608,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 055 변경 반영(고른 장을 새 판으로, 비동기) */
+            /** @description 056 변경 반영(고른 장을 새 판으로, 비동기) */
             202: {
                 headers: {
                     [name: string]: unknown;
@@ -14688,7 +14688,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 055 회의록에서 답 후보 찾기(저장하지 않음) */
+            /** @description 056 회의록에서 답 후보 찾기(저장하지 않음) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -14773,7 +14773,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 055 확정판 목록(최신 먼저) */
+            /** @description 056 확정판 목록(최신 먼저) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -14817,7 +14817,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 055 확정판 만들기. 경고가 있으면 409(warnings) */
+            /** @description 056 확정판 만들기. 경고가 있으면 409(warnings) */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -14888,7 +14888,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 055 확정판 비교(to 없으면 지금 초안) */
+            /** @description 056 확정판 비교(to 없으면 지금 초안) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -15022,7 +15022,7 @@ export interface operations {
                 format: "md" | "csv";
                 /** @description 장 하나만(md) */
                 section?: string;
-                /** @description 055 확정판 번호 */
+                /** @description 056 확정판 번호 */
                 release?: number;
             };
             header?: never;

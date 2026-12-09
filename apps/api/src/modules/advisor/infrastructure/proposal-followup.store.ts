@@ -57,7 +57,7 @@ const toRelease = (row: ReleaseRow): ReleaseRecord => ({
   createdAt: row.createdAt,
 })
 
-/** 055 제안 초안 팔로업: 가정·질문 상태와 확정판 */
+/** 056 제안 초안 팔로업: 가정·질문 상태와 확정판 */
 @Injectable()
 export class ProposalFollowupStore {
   constructor(@Inject(Database) private readonly db: Database) {}

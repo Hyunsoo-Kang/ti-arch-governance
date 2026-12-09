@@ -30,7 +30,7 @@ export function ProjectDocumentPicker({
   projectId: string | null
   value: PickedDocument[]
   onChange: (value: PickedDocument[]) => void
-  /** 고를 수 있는 문서 수(055 회의록에서 찾기는 1) */
+  /** 고를 수 있는 문서 수(056 회의록에서 찾기는 1) */
   max?: number
 }) {
   const t = useTranslations('advisor.new.proposalDocs')

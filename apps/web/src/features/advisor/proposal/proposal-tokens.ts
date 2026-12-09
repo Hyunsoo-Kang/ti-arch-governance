@@ -1,5 +1,5 @@
 /**
- * 054 제안 본문 토큰(`⟦ADR-0002@v1⟧`·`⟦RFP p.3⟧`·`⟦가정 A-1⟧`·055 `⟦확인 Q-1⟧`)을 마크다운 링크로 바꿔
+ * 054 제안 본문 토큰(`⟦ADR-0002@v1⟧`·`⟦RFP p.3⟧`·`⟦가정 A-1⟧`·056 `⟦확인 Q-1⟧`)을 마크다운 링크로 바꿔
  * 렌더러가 칩으로 그리게 한다. 링크 주소는 `#tok=` + 인코딩한 토큰 안쪽 글이라 바깥으로 새지 않는다.
  */
 
@@ -18,7 +18,7 @@ export function classifyToken(inner: string): ProposalToken {
   if (rfp) return { kind: 'rfp', page: Number(rfp[1]), label: `RFP p.${rfp[1]}` }
   const assumption = /^가정 (A-\d{1,2})$/.exec(value)
   if (assumption?.[1]) return { kind: 'assumption', key: assumption[1], label: assumption[1] }
-  // 055 고객 답: ⟦확인 Q-1⟧
+  // 056 고객 답: ⟦확인 Q-1⟧
   const answer = /^확인 (Q-\d{1,2})$/.exec(value)
   if (answer?.[1]) return { kind: 'answer', key: answer[1], label: `${answer[1]} ✓` }
   return { kind: 'citation', ref: value, label: value.replace(/@v\d+/, '') }

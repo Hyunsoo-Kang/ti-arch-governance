@@ -47,7 +47,7 @@ export function ProposalMarkdown({
 }: {
   body: string
   citations: Citation[]
-  /** 055 가정·질문 상태(키 → 상태). 가정 칩을 상태 색으로 */
+  /** 056 가정·질문 상태(키 → 상태). 가정 칩을 상태 색으로 */
   itemStatus?: ReadonlyMap<string, string>
 }) {
   const t = useTranslations('advisor.proposal.citation')

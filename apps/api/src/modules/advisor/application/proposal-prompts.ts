@@ -1,6 +1,6 @@
 import { PROPOSAL_LIMITS } from '../domain/proposal.js'
 
-/** 054 제안 초안 지시문 버전. 바꾸면 올린다(입력 해시에 들어간다). r2: 055 확정 사항·⟦확인 Q-n⟧ */
+/** 054 제안 초안 지시문 버전. 바꾸면 올린다(입력 해시에 들어간다). r2: 056 확정 사항·⟦확인 Q-n⟧ */
 export const PROPOSAL_PROMPT_VERSION = 'r2'
 
 export const PROPOSAL_SUBMIT = {

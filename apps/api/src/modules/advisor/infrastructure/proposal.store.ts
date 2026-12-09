@@ -274,7 +274,7 @@ export class ProposalStore {
     return out
   }
 
-  /** 055 확정판의 장(판 id). 장 순서로 */
+  /** 056 확정판의 장(판 id). 장 순서로 */
   async sectionsByIds(requestId: string, ids: readonly string[]): Promise<SectionRecord[]> {
     if (ids.length === 0) return []
     const rows = await this.db.client.aiProposalSection.findMany({

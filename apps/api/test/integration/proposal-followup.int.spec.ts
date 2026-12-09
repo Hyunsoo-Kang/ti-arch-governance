@@ -48,7 +48,7 @@ type View = {
   release: { number: number } | null
 }
 
-describe('제안 초안 팔로업 반영과 확정판 (055)', () => {
+describe('제안 초안 팔로업 반영과 확정판 (056)', () => {
   let t: TestApp
   let runner: InlineRunner
   let storageDir: string

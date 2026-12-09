@@ -90,13 +90,13 @@ interface Prepared {
   pageCount: number
   context: AgentPart[]
   toolContext: ToolContext
-  /** 055 확정 사항 블록(없으면 빈 문자열) */
+  /** 056 확정 사항 블록(없으면 빈 문자열) */
   confirmed: string
   answered: Set<string>
   rejected: Set<string>
 }
 
-/** 055 변경 반영 계획: 다시 쓸 장과 반영할 항목(반영할 때 본 상태) */
+/** 056 변경 반영 계획: 다시 쓸 장과 반영할 항목(반영할 때 본 상태) */
 export interface ApplyPlan {
   sections: { id: string; key: string; instruction: string }[]
   items: { key: string; status: ItemStatus; content: string | null; sections: string[] }[]
@@ -180,7 +180,7 @@ export class ProposalStep {
   }
 
   /**
-   * 055 변경 반영: 고른 장들을 병렬로 다시 쓰고 그 장들만 점검한다.
+   * 056 변경 반영: 고른 장들을 병렬로 다시 쓰고 그 장들만 점검한다.
    * 항목은 걸린 장(고른 장 중)이 모두 써졌을 때만 반영됨이 된다. 실패하면 반영 대기로 남는다.
    */
   async apply(run: RunContext, actor: Subject, plan: ApplyPlan): Promise<{ written: string[] }> {
@@ -195,7 +195,7 @@ export class ProposalStep {
   }
 
   /**
-   * 055 회의록에서 찾기: 문서 하나와 미확인·미답 항목을 주고 후보를 받는다. 저장하지 않는다
+   * 056 회의록에서 찾기: 문서 하나와 미확인·미답 항목을 주고 후보를 받는다. 저장하지 않는다
    */
   async suggest(
     run: RunContext,

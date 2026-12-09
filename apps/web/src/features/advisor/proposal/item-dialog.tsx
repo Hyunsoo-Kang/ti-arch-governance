@@ -30,7 +30,7 @@ export function useProjectDocuments(projectId: string | null) {
   })
 }
 
-/** 055 가정·질문 상태 바꾸기. 저장만 하고 본문 반영은 따로 */
+/** 056 가정·질문 상태 바꾸기. 저장만 하고 본문 반영은 따로 */
 export function ItemDialog({
   requestId,
   projectId,

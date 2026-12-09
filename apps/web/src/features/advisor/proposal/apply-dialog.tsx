@@ -15,7 +15,7 @@ import { advisorKeys } from '../queries'
 import { FollowupDialog, ItemStatusChip } from './followup-dialog'
 import { APPLY_SECTIONS_MAX, FOLLOWUP_MAX } from './followup-ui'
 
-/** 055 변경 반영: 반영 대기 항목이 걸린 장을 골라 새 판으로 다시 쓴다 */
+/** 056 변경 반영: 반영 대기 항목이 걸린 장을 골라 새 판으로 다시 쓴다 */
 export function ApplyDialog({ requestId, pending }: { requestId: string; pending: number }) {
   const t = useTranslations('advisor.proposal.followup')
   const [open, setOpen] = useState(false)

@@ -124,7 +124,7 @@ function Summary({ proposal: p }: { proposal: View }) {
   )
 }
 
-/** 055 팔로업 줄: 반영 대기·회의록에서 찾기·확정·비교. 확정판을 보고 있을 때는 숨긴다 */
+/** 056 팔로업 줄: 반영 대기·회의록에서 찾기·확정·비교. 확정판을 보고 있을 때는 숨긴다 */
 function FollowupBar({ proposal: p, onReleased }: { proposal: View; onReleased: (n: number) => void }) {
   const t = useTranslations('advisor.proposal.followup')
   if (p.release) return null
@@ -469,7 +469,7 @@ function DecisionsTab({ proposal: p }: { proposal: View }) {
   )
 }
 
-/** 055 가정·질문: 상태·근거·기댄 장·반영 대기 표시, 고치기 */
+/** 056 가정·질문: 상태·근거·기댄 장·반영 대기 표시, 고치기 */
 function ItemList({
   proposal: p,
   kind,

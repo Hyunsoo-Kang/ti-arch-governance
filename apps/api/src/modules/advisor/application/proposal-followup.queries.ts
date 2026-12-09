@@ -44,7 +44,7 @@ export interface ItemInput {
   note?: string | null | undefined
 }
 
-/** 055 제안 초안 팔로업: 가정·질문 상태, 변경 반영, 회의록에서 찾기, 확정판·비교 */
+/** 056 제안 초안 팔로업: 가정·질문 상태, 변경 반영, 회의록에서 찾기, 확정판·비교 */
 @Injectable()
 export class ProposalFollowupQueries {
   constructor(

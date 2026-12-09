@@ -1,4 +1,4 @@
-/** 055 가정·질문 상태(서버 ITEM_STATUSES와 같은 값) */
+/** 056 가정·질문 상태(서버 ITEM_STATUSES와 같은 값) */
 export const ASSUMPTION_STATUSES = ['open', 'confirmed', 'changed', 'rejected'] as const
 export const QUESTION_STATUSES = ['open', 'answered', 'dropped'] as const
 export type ItemStatus = (typeof ASSUMPTION_STATUSES)[number] | (typeof QUESTION_STATUSES)[number]

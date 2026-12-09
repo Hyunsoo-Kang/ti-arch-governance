@@ -8,7 +8,7 @@ import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { STATUS_CHIP_TONE } from './followup-ui'
 
-/** 055 팔로업 대화상자 틀: 제목·닫기·본문 */
+/** 056 팔로업 대화상자 틀: 제목·닫기·본문 */
 export function FollowupDialog({
   open,
   onOpenChange,

@@ -23,7 +23,7 @@ const noteOf = (s: Suggestion, page: (n: number) => string) =>
   `${s.page ? `${page(s.page)} ` : ''}“${s.quote}”`.slice(0, FOLLOWUP_MAX.note)
 
 /**
- * 055 회의록에서 찾기: 문서 하나를 AI가 읽고 미확인 가정·질문의 답 후보를 낸다.
+ * 056 회의록에서 찾기: 문서 하나를 AI가 읽고 미확인 가정·질문의 답 후보를 낸다.
  * 후보는 저장하지 않는다. 사람이 하나씩 받아들이면 그때 상태가 바뀐다(반영 대기)
  */
 export function SuggestDialog({ requestId, projectId }: { requestId: string; projectId: string | null }) {

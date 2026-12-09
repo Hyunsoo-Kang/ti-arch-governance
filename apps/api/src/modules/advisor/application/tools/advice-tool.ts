@@ -28,7 +28,7 @@ function proposalDigest(found: ProposalForChat) {
     summary: outline.summary,
     concerns: outline.concerns,
     decisions: outline.decisions.map((d) => ({ ...d, citations: d.citations.map((c) => c.ref) })),
-    // 055 팔로업 상태: 확인·바뀜·틀림 가정과 고객 답을 함께 준다
+    // 056 팔로업 상태: 확인·바뀜·틀림 가정과 고객 답을 함께 준다
     assumptions: outline.assumptions.map((a) =>
       withState(found, a.key, { key: a.key, statement: a.statement }),
     ),
