@@ -218,6 +218,17 @@ describe('기술 아키텍처 제안 초안 (054)', () => {
     }
     expect(history.items.find((r) => r.id === id)?.verifiedRate).toBe(expected)
 
+    // AI 채팅 맥락: 제안 초안도 보고 있는 권고 칩이 된다(제목에 단계)
+    const chip = (await call('get', `/chat/context?kind=advice&ref=${id}`, finSales).expect(200)).body as {
+      kind: string
+      status: string
+      title: string
+      transferBlocked: boolean
+    }
+    expect(chip).toMatchObject({ kind: 'advice', status: 'proposal', transferBlocked: false })
+    expect(chip.title).toContain('제안 초안')
+    await call('get', `/chat/context?kind=advice&ref=${id}`, airSales).expect(404)
+
     const audits = await ownerDb().auditEntry.findMany({
       where: { action: 'project_document.sent_to_ai', targetId: rfp },
     })

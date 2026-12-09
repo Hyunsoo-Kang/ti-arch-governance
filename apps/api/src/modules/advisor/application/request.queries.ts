@@ -107,6 +107,34 @@ export class RequestQueries {
     return advice ? { request: requestSummary(request), advice } : null
   }
 
+  /**
+   * 채팅 맥락(054): 볼 수 있는 완료된 제안 초안. 장은 마지막으로 쓸 수 있는 판만, 지운 인용은 싣지 않는다.
+   * 제안 초안이 아니거나 아직 결과가 없으면 null
+   */
+  async proposalForChat(actor: Subject, id: string) {
+    const request = await this.access.proposal(actor, id)
+    if (request.status !== 'completed') return null
+    const [proposal, sections, counts] = await Promise.all([
+      this.proposals.get(id),
+      this.proposals.readySections(id),
+      this.proposals.citationCounts([id]),
+    ])
+    if (!proposal?.outline) return null
+    return {
+      request: requestSummary(request, counts.get(id) ?? { total: 0, verified: 0 }),
+      strategyNote: proposal.strategyNote,
+      outline: proposal.outline,
+      sections: sections.map((s) => ({
+        key: s.key,
+        title: s.title,
+        body: s.body,
+        citations: s.citations.filter((c) => c.verdict !== 'removed'),
+      })),
+      matrix: proposal.matrix,
+      findings: proposal.findings,
+    }
+  }
+
   /** 이력(FR-020): 본인 것만. requesterId는 audit.read만 */
   async list(actor: Subject, filter: RequestListFilter) {
     const { requesterId, page, limit, ...rest } = filter
