@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { type Constraint, constraintLines, exceptionItemsOf, renderConstraints } from './proposal-constraints.js'
+import {
+  type Constraint,
+  constraintLines,
+  exceptionItemsOf,
+  renderConstraints,
+} from './proposal-constraints.js'
 
 const constraint = (citation: string, tier: Constraint['tier'], line = 'x'.repeat(50)): Constraint => ({
   citation,
@@ -16,7 +21,10 @@ describe('제안 제약 목록 (054 명세 4)', () => {
     expect(
       constraintLines({
         type: 'PRN',
-        content: { summary: '요약', body: { statement: '클라우드로 전환한다', dos: ['파동 전환'], donts: ['Lift & Shift'] } },
+        content: {
+          summary: '요약',
+          body: { statement: '클라우드로 전환한다', dos: ['파동 전환'], donts: ['Lift & Shift'] },
+        },
       }),
     ).toEqual(['클라우드로 전환한다', '이렇게 한다: 파동 전환', '하지 않는다: Lift & Shift'])
   })
@@ -27,7 +35,13 @@ describe('제안 제약 목록 (054 명세 4)', () => {
       content: {
         items: [
           { citation: 'BSL-TA-0001@v1 #1', technology: 'Active-X', level: 'prohibited' },
-          { citation: 'BSL-TA-0001@v1 #2', technology: 'JDK', level: 'sunset', versions: '≤ 8', sunsetOn: '2027-06-30' },
+          {
+            citation: 'BSL-TA-0001@v1 #2',
+            technology: 'JDK',
+            level: 'sunset',
+            versions: '≤ 8',
+            sunsetOn: '2027-06-30',
+          },
           { citation: 'BSL-TA-0001@v1 #3', technology: 'Kubernetes', level: 'standard' },
         ],
       },
@@ -53,13 +67,20 @@ describe('제안 제약 목록 (054 명세 4)', () => {
         },
       },
     }
-    expect(constraintLines(digest)).toEqual(['결정: 컨테이너 전환 — 확장성', '기준선 예외: 이행 기간 Active-X 허용'])
+    expect(constraintLines(digest)).toEqual([
+      '결정: 컨테이너 전환 — 확장성',
+      '기준선 예외: 이행 기간 Active-X 허용',
+    ])
     expect(exceptionItemsOf(digest)).toEqual(['BSL-TA-0001@v1 #1'])
   })
 
   it('고객사 → 부문 → 공통 순, 넘치면 뒤 계층부터 뺀다', () => {
     const out = renderConstraints(
-      [constraint('PRN-TA-0003@v1', 'common'), constraint('PRN-TA-0001@v1', 'client'), constraint('PRN-TA-0002@v1', 'division')],
+      [
+        constraint('PRN-TA-0003@v1', 'common'),
+        constraint('PRN-TA-0001@v1', 'client'),
+        constraint('PRN-TA-0002@v1', 'division'),
+      ],
       180,
     )
     expect(out.kept.map((c) => c.tier)).toEqual(['client', 'division'])

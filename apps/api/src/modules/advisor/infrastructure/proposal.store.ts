@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { Prisma } from '../../../generated/prisma/client.js'
+import { readList } from '../../../shared/json/stored.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import type { SendMode } from '../domain/attachment.js'
 import type {
@@ -12,6 +13,12 @@ import type {
 import { STALL_MS } from '../domain/request.js'
 
 const json = (value: unknown) => value as Prisma.InputJsonValue
+
+/** 확인률 재료: AI가 낸 인용 수와 그중 확인된 수 */
+export interface CitationCounts {
+  total: number
+  verified: number
+}
 
 export interface SectionMatrixRow {
   requirementId: string
@@ -239,6 +246,32 @@ export class ProposalStore {
     const seen = new Set<string>()
     const now = new Date()
     return rows.filter((r) => !seen.has(r.key) && seen.add(r.key)).map((r) => toSection(r, now))
+  }
+
+  /**
+   * 요청별 인용 수(확인률, 권고와 같은 공식). 장마다 마지막 ready 판의 인용만 센다.
+   * 저장된 인용에는 지운 것(removed)도 남아 있다
+   */
+  async citationCounts(requestIds: readonly string[]): Promise<Map<string, CitationCounts>> {
+    const out = new Map<string, CitationCounts>()
+    if (requestIds.length === 0) return out
+    const rows = await this.db.client.aiProposalSection.findMany({
+      where: { requestId: { in: [...requestIds] }, status: 'ready' },
+      orderBy: [{ requestId: 'asc' }, { key: 'asc' }, { revision: 'desc' }],
+      select: { requestId: true, key: true, citations: true },
+    })
+    const seen = new Set<string>()
+    for (const row of rows) {
+      const id = `${row.requestId} ${row.key}`
+      if (seen.has(id)) continue
+      seen.add(id)
+      const verdicts = readList<{ verdict?: unknown }>(row.citations, '장 인용').map((c) => c.verdict)
+      const counts = out.get(row.requestId) ?? { total: 0, verified: 0 }
+      counts.total += verdicts.length
+      counts.verified += verdicts.filter((v) => v !== 'removed').length
+      out.set(row.requestId, counts)
+    }
+    return out
   }
 
   async revisions(requestId: string, key: string): Promise<SectionRecord[]> {

@@ -4246,7 +4246,8 @@
         },
         "areas": "관심 영역",
         "systems": "현행 시스템",
-        "basedOn": "사전영업 {id}에서 이어짐"
+        "basedOn": "사전영업 {id}에서 이어짐",
+        "noCitations": "사내 근거 인용 없음"
       },
       "stepper": {
         "label": "진행 단계",
@@ -4444,7 +4445,9 @@
       "usageLabel": "오늘 사용",
       "usageOf": "하루 {limit}회 중",
       "open": "열기",
-      "search": "요구사항·프로젝트·부문 검색"
+      "search": "요구사항·프로젝트·부문 검색",
+      "noCitations": "사내 근거 없음",
+      "noCitationsHint": "사내 기록을 인용하지 않고 답했습니다. 확인할 인용이 없어 확인률이 없습니다"
     },
     "attach": {
       "drop": "RFP·제안 자료를 끌어 놓거나 눌러서 고르세요",

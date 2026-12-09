@@ -46,7 +46,9 @@ export class ProposalDocuments {
       throw invalidField('projectDocuments', `문서는 ${PROPOSAL_LIMITS.documents}개까지입니다`)
     if (new Set(uses.map((u) => u.id)).size !== uses.length)
       throw invalidField('projectDocuments', '같은 문서를 두 번 골랐습니다')
-    const rows = await this.db.client.projectDocument.findMany({ where: { id: { in: uses.map((u) => u.id) } } })
+    const rows = await this.db.client.projectDocument.findMany({
+      where: { id: { in: uses.map((u) => u.id) } },
+    })
     return uses.map((use) => {
       const row = rows.find((r) => r.id === use.id)
       if (!row || row.projectId !== projectId || row.status !== 'ready' || row.archivedAt)
@@ -58,7 +60,10 @@ export class ProposalDocuments {
       if (use.sendMode === 'original' && !use.confirmedUnmasked)
         throw new DomainError('validation', '원본 전송 확인이 필요합니다', {
           errors: [
-            { field: 'projectDocuments', message: '원본은 그림·개인정보를 가리지 않고 보냅니다. 확인해 주세요' },
+            {
+              field: 'projectDocuments',
+              message: '원본은 그림·개인정보를 가리지 않고 보냅니다. 확인해 주세요',
+            },
           ],
         })
       return {

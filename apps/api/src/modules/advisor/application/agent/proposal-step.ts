@@ -33,7 +33,12 @@ import { ArtifactDigests, cachedDigests } from '../artifact-digest.js'
 import { CitationVerifier } from '../citation-verifier.js'
 import { CurrentStateReader } from '../current-state.js'
 import { ADVISOR_MODEL, type AdvisorModel, type AgentPart, type AgentTool, modelChoices } from '../ports.js'
-import { type ConstraintSet, constraintSeen, ProposalConstraints, renderConstraints } from '../proposal-constraints.js'
+import {
+  type ConstraintSet,
+  constraintSeen,
+  ProposalConstraints,
+  renderConstraints,
+} from '../proposal-constraints.js'
 import { ProposalDocuments } from '../proposal-documents.js'
 import {
   PROPOSAL_CHECK_INSTRUCTIONS,
@@ -194,7 +199,11 @@ export class ProposalStep {
       projectKey,
     })
     const docs = await this.documents.parts(request.id)
-    const current = await this.current.read(actor, request.systems.map((s) => s.id), request.projectId)
+    const current = await this.current.read(
+      actor,
+      request.systems.map((s) => s.id),
+      request.projectId,
+    )
     const proposal = await this.store.get(request.id)
     const presales = request.basedOn?.advice ?? null
     const context: AgentPart[] = [
@@ -280,13 +289,22 @@ export class ProposalStep {
       schema: PROPOSAL_SCHEMA,
       summary: submitted.summary,
       requirements: mergeRequirements(
-        submitted.requirements.map((r) => ({ id: r.id, title: r.title, page: r.page ?? null, technical: r.technical })),
+        submitted.requirements.map((r) => ({
+          id: r.id,
+          title: r.title,
+          page: r.page ?? null,
+          technical: r.technical,
+        })),
         prepared.constraints.clientPrincipleNames,
       ),
       concerns: dedupeConcerns(submitted.concerns),
       decisions,
       assumptions: submitted.assumptions.map((statement, i) => ({ key: `A-${i + 1}`, statement })),
-      questions: submitted.questions.map((q, i) => ({ key: `Q-${i + 1}`, question: q.question, affects: q.affects })),
+      questions: submitted.questions.map((q, i) => ({
+        key: `Q-${i + 1}`,
+        question: q.question,
+        affects: q.affects,
+      })),
     }
     return { outline, meta: runMeta(result) }
   }
@@ -319,7 +337,10 @@ export class ProposalStep {
         `키: ${section.key}`,
         `제목: ${section.title}`,
         ...(requirements.length > 0
-          ? ['맡은 요구사항:', ...requirements.map((r) => `- ${r.id} ${r.title}${r.page ? ` (RFP p.${r.page})` : ''}`)]
+          ? [
+              '맡은 요구사항:',
+              ...requirements.map((r) => `- ${r.id} ${r.title}${r.page ? ` (RFP p.${r.page})` : ''}`),
+            ]
           : []),
         ...(section.previous ? ['', '이전 판 본문:', section.previous.body] : []),
         ...(section.instruction ? ['', `고쳐 쓸 방향(요청자): ${section.instruction}`] : []),
@@ -358,7 +379,9 @@ export class ProposalStep {
         citations: verified.citations,
       })
     } catch (error) {
-      this.logger.warn(`${request.id} 장 ${section.key} 실패: ${error instanceof Error ? error.message : String(error)}`)
+      this.logger.warn(
+        `${request.id} 장 ${section.key} 실패: ${error instanceof Error ? error.message : String(error)}`,
+      )
       await this.store.failSection(section.id, '쓰지 못했다. 다시 쓰기로 채운다')
     }
   }
@@ -400,7 +423,12 @@ export class ProposalStep {
   }
 
   /** 전체 점검: 추적표·미대응·기준선은 시스템이, 원칙·ADR·근거 없는 사실은 모델이 */
-  private async check(run: RunContext, prepared: Prepared, outline: StoredOutline, deadline: number): Promise<void> {
+  private async check(
+    run: RunContext,
+    prepared: Prepared,
+    outline: StoredOutline,
+    deadline: number,
+  ): Promise<void> {
     const sections = await this.store.readySections(run.request.id)
     const matrix = matrixOf(outline, sections)
     const baseline = await this.baselineFindingsOf(prepared, sections)
@@ -459,7 +487,8 @@ export class ProposalStep {
       }
     })
     const exceptions = new Map<string, string>()
-    for (const c of prepared.constraints.items) for (const item of c.exceptionItems) exceptions.set(item, c.citation)
+    for (const c of prepared.constraints.items)
+      for (const item of c.exceptionItems) exceptions.set(item, c.citation)
     return baselineFindings(judgments, exceptions)
   }
 
@@ -481,7 +510,9 @@ export class ProposalStep {
           text(prepared.constraintText),
           text(block('sections', sections.map((s) => `## [${s.key}] ${s.title}\n${s.body}`).join('\n\n'))),
         ],
-        tools: [submitTool(PROPOSAL_SUBMIT.findings, '점검 지적을 낸다(한 번)', findingsSubmission) as AgentTool],
+        tools: [
+          submitTool(PROPOSAL_SUBMIT.findings, '점검 지적을 낸다(한 번)', findingsSubmission) as AgentTool,
+        ],
         submitTool: PROPOSAL_SUBMIT.findings,
         maxToolCalls: 1,
         timeoutMs: remaining,
@@ -504,7 +535,9 @@ export class ProposalStep {
           citation: f.citation ?? null,
         }))
     } catch (error) {
-      this.logger.warn(`${run.request.id} 제안 점검 생략: ${error instanceof Error ? error.message : String(error)}`)
+      this.logger.warn(
+        `${run.request.id} 제안 점검 생략: ${error instanceof Error ? error.message : String(error)}`,
+      )
       return []
     }
   }

@@ -52,10 +52,16 @@ export const outlineSubmission = z.object({
   requirements: z
     .array(
       z.object({
-        id: z.string().min(1).max(40).describe('요구사항 번호(예: REQ-INF-001, PER-1) 또는 번호 없는 요건 장(예: Ⅲ.2)'),
+        id: z
+          .string()
+          .min(1)
+          .max(40)
+          .describe('요구사항 번호(예: REQ-INF-001, PER-1) 또는 번호 없는 요건 장(예: Ⅲ.2)'),
         title: z.string().min(1).max(120).describe('요구사항 이름'),
         page: z.number().int().min(1).max(1000).optional().describe('RFP 쪽'),
-        technical: z.boolean().describe('기술 아키텍처로 대응할 요구사항이면 true, 일정·조직·보고 같은 사업관리면 false'),
+        technical: z
+          .boolean()
+          .describe('기술 아키텍처로 대응할 요구사항이면 true, 일정·조직·보고 같은 사업관리면 false'),
       }),
     )
     .max(PROPOSAL_LIMITS.requirements),
@@ -65,7 +71,9 @@ export const outlineSubmission = z.object({
         key: z
           .string()
           .regex(/^[a-z][a-z0-9-]{1,38}$/)
-          .describe('영문 소문자 키(예: compute, data, availability, security, integration, ai-platform, migration)'),
+          .describe(
+            '영문 소문자 키(예: compute, data, availability, security, integration, ai-platform, migration)',
+          ),
         title: z.string().min(1).max(60).describe('장 제목(예: 컴퓨트·플랫폼)'),
         requirementIds: z.array(z.string().max(40)).max(40).describe('이 장이 다룰 요구사항 번호'),
       }),
@@ -201,9 +209,7 @@ const RFP_PAGE = /^RFP p\.(\d{1,4})$/
 const ASSUMPTION = /^가정 (A-\d{1,2})$/
 
 export type ProposalToken =
-  | { kind: 'citation'; ref: string }
-  | { kind: 'rfp'; page: number }
-  | { kind: 'assumption'; key: string }
+  { kind: 'citation'; ref: string } | { kind: 'rfp'; page: number } | { kind: 'assumption'; key: string }
 
 export function classifyToken(inner: string): ProposalToken {
   const value = inner.trim()
@@ -300,8 +306,20 @@ export function buildMatrix(
         note: row.note,
       }
     return r.technical
-      ? { requirementId: r.id, title: r.title, status: 'unmet', sectionKey: null, note: '어느 장도 다루지 않았다' }
-      : { requirementId: r.id, title: r.title, status: 'out_of_scope', sectionKey: null, note: '사업관리 영역' }
+      ? {
+          requirementId: r.id,
+          title: r.title,
+          status: 'unmet',
+          sectionKey: null,
+          note: '어느 장도 다루지 않았다',
+        }
+      : {
+          requirementId: r.id,
+          title: r.title,
+          status: 'out_of_scope',
+          sectionKey: null,
+          note: '사업관리 영역',
+        }
   })
 }
 
@@ -325,7 +343,13 @@ export function matrixCsv(matrix: readonly StoredMatrixRow[], sectionTitle: (key
   const lines = [
     ['요구사항', '이름', '상태', '대응 장', '대응 요지'].join(','),
     ...matrix.map((r) =>
-      [r.requirementId, r.title, STATUS_LABEL[r.status], r.sectionKey ? sectionTitle(r.sectionKey) : '', readableTokens(r.note)]
+      [
+        r.requirementId,
+        r.title,
+        STATUS_LABEL[r.status],
+        r.sectionKey ? sectionTitle(r.sectionKey) : '',
+        readableTokens(r.note),
+      ]
         .map(csvCell)
         .join(','),
     ),
@@ -339,6 +363,9 @@ export function proposalMarkdown(
   sections: readonly { title: string; body: string }[],
   reference: (ref: string) => boolean = () => false,
 ): string {
-  const parts = [`# ${title}`, ...sections.map((s) => `## ${s.title}\n\n${readableTokens(s.body.trim(), reference)}`)]
+  const parts = [
+    `# ${title}`,
+    ...sections.map((s) => `## ${s.title}\n\n${readableTokens(s.body.trim(), reference)}`),
+  ]
   return `${parts.join('\n\n')}\n`
 }

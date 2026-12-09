@@ -4851,6 +4851,8 @@ export interface components {
             division: string | null;
             project: components["schemas"]["ProjectRefDto"] | null;
             verifiedRate: number | null;
+            /** @description AI가 낸 인용 수. null=결과 없음, 0=인용 없이 답함(확인률 없음) */
+            citationTotal: number | null;
             /** @enum {string|null} */
             feedback: "helpful" | "not_helpful" | null;
             /** Format: date-time */
@@ -5273,6 +5275,8 @@ export interface components {
             division: string | null;
             project: components["schemas"]["ProjectRefDto"] | null;
             verifiedRate: number | null;
+            /** @description AI가 낸 인용 수. null=결과 없음, 0=인용 없이 답함(확인률 없음) */
+            citationTotal: number | null;
             /** @enum {string|null} */
             feedback: "helpful" | "not_helpful" | null;
             /** Format: date-time */

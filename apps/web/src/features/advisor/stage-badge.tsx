@@ -46,7 +46,8 @@ export function StageBadge({
   className?: string
 }) {
   const t = useTranslations('advisor.stage')
-  if (stage !== 'presales' && !always) return null
+  // RFP 권고가 기본이라 표시하지 않는다
+  if (stage === 'rfp' && !always) return null
   const { Icon, tag } = STAGE_META[stage]
   return (
     <span

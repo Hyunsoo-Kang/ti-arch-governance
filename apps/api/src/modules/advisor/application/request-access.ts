@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { authorizeAdmin, canManageProject, type DivisionCode, type Subject } from '../../../shared/authz/index.js'
+import {
+  authorizeAdmin,
+  canManageProject,
+  type DivisionCode,
+  type Subject,
+} from '../../../shared/authz/index.js'
 import { orNullIfMissing } from '../../../shared/errors/missing.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ProjectService } from '../../taxonomy/index.js'
@@ -36,7 +41,9 @@ export class RequestAccess {
   }
 
   private async proposalWriter(actor: Subject, request: RequestRecord): Promise<boolean> {
-    return request.kind === 'proposal' && !!request.projectId && this.canWriteProposal(actor, request.projectId)
+    return (
+      request.kind === 'proposal' && !!request.projectId && this.canWriteProposal(actor, request.projectId)
+    )
   }
 
   private async settle(request: RequestRecord): Promise<RequestRecord> {

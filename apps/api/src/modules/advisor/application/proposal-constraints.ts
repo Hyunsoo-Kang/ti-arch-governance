@@ -90,7 +90,9 @@ export function constraintLines(digest: Pick<ArtifactDigest, 'type' | 'content'>
   const chosen = decision ? options.find((o) => o.no === decision.optionNo) : undefined
   const exception = body['exception'] as { reason?: string } | null | undefined
   return [
-    ...(chosen?.name ? [`결정: ${clip(chosen.name)}${decision?.rationale ? ` — ${clip(decision.rationale, 200)}` : ''}`] : []),
+    ...(chosen?.name
+      ? [`결정: ${clip(chosen.name)}${decision?.rationale ? ` — ${clip(decision.rationale, 200)}` : ''}`]
+      : []),
     ...(!chosen && text(content.summary) ? [clip(text(content.summary))] : []),
     ...(exception?.reason ? [`기준선 예외: ${clip(exception.reason, 200)}`] : []),
   ]
@@ -150,7 +152,10 @@ export class ProposalConstraints {
     target: { divisionCode: string; projectId: string; projectKey: string },
   ): Promise<ConstraintSet> {
     const clientId = await this.divisions.projectClientId(target.projectId)
-    const found = new Map<string, { code: string; type: Constraint['type']; tier: ConstraintTier; title: string }>()
+    const found = new Map<
+      string,
+      { code: string; type: Constraint['type']; tier: ConstraintTier; title: string }
+    >()
     for (const type of ['PRN', 'BSL', 'ADR'] as const) {
       const page = await this.list.execute(actor, {
         type,
@@ -173,7 +178,12 @@ export class ProposalConstraints {
             : divisions.includes(target.divisionCode)
               ? 'division'
               : 'common'
-        found.set(`${item.code}@v${item.approvedVersionNo}`, { code: item.code, type, tier, title: item.title })
+        found.set(`${item.code}@v${item.approvedVersionNo}`, {
+          code: item.code,
+          type,
+          tier,
+          title: item.title,
+        })
       }
     }
     const items: Constraint[] = []

@@ -24513,6 +24513,13 @@
               "null"
             ]
           },
+          "citationTotal": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "AI가 낸 인용 수. null=결과 없음, 0=인용 없이 답함(확인률 없음)"
+          },
           "feedback": {
             "type": [
               "string",
@@ -24539,6 +24546,7 @@
           "division",
           "project",
           "verifiedRate",
+          "citationTotal",
           "feedback",
           "createdAt"
         ]
@@ -26236,6 +26244,13 @@
               "null"
             ]
           },
+          "citationTotal": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "AI가 낸 인용 수. null=결과 없음, 0=인용 없이 답함(확인률 없음)"
+          },
           "feedback": {
             "type": [
               "string",
@@ -26430,6 +26445,7 @@
           "division",
           "project",
           "verifiedRate",
+          "citationTotal",
           "feedback",
           "createdAt",
           "failure",

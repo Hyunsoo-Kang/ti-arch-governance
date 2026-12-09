@@ -41,8 +41,7 @@ export const advisorQueries = {
         isRunning(q.state.data?.status) || q.state.data?.sections.some((s) => s.status === 'writing')
           ? REQUEST_POLL_MS
           : false,
-      queryFn: () =>
-        unwrap(api.GET('/api/v1/advisor/requests/{id}/proposal', { params: { path: { id } } })),
+      queryFn: () => unwrap(api.GET('/api/v1/advisor/requests/{id}/proposal', { params: { path: { id } } })),
     }),
   request: (id: string | null) =>
     queryOptions({

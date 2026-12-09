@@ -59,7 +59,12 @@ describe('기술 아키텍처 제안 초안 (054)', () => {
     t.http()[method](`/api/v1${path}`).set('Origin', TEST_ORIGIN).set('Cookie', user.cookie)
 
   const ask = (user: TestUser, body: Record<string, unknown>) =>
-    call('post', '/advisor/requests', user).send({ kind: 'proposal', stage: 'proposal', projectCode: 'FIN/EOS', ...body })
+    call('post', '/advisor/requests', user).send({
+      kind: 'proposal',
+      stage: 'proposal',
+      projectCode: 'FIN/EOS',
+      ...body,
+    })
 
   const use = (id: string, sendMode = 'masked_text') => ({ id, sendMode, confirmedUnmasked: false })
 
@@ -89,7 +94,11 @@ describe('기술 아키텍처 제안 초안 (054)', () => {
 
   beforeAll(async () => {
     storageDir = await mkdtemp(join(tmpdir(), 'tig-proposal-'))
-    t = await createTestApp({ AI_PROVIDER: 'scripted', OBJECT_STORAGE: 'local', LOCAL_STORAGE_DIR: storageDir })
+    t = await createTestApp({
+      AI_PROVIDER: 'scripted',
+      OBJECT_STORAGE: 'local',
+      LOCAL_STORAGE_DIR: storageDir,
+    })
     runner = t.app.get(InlineRunner)
     await resetDatabase()
     await ownerDb().aiSettings.upsert({
@@ -112,17 +121,26 @@ describe('기술 아키텍처 제안 초안 (054)', () => {
 
     prn = await approvedPrinciple()
     const oracle = (
-      (await call('post', '/technologies', admin).send({ name: 'Oracle Database', defaultCategoryId: leaf }).expect(201))
-        .body as { id: string }
+      (
+        await call('post', '/technologies', admin)
+          .send({ name: 'Oracle Database', defaultCategoryId: leaf })
+          .expect(201)
+      ).body as { id: string }
     ).id
     await approvedBaseline(prn, oracle)
     projectId = (
-      (await call('post', '/projects', admin).send({ divisionCode: 'FIN', code: 'EOS', name: '현대화' }).expect(201))
-        .body as { id: string }
+      (
+        await call('post', '/projects', admin)
+          .send({ divisionCode: 'FIN', code: 'EOS', name: '현대화' })
+          .expect(201)
+      ).body as { id: string }
     ).id
     otherProjectId = (
-      (await call('post', '/projects', admin).send({ divisionCode: 'FIN', code: 'ETC', name: '다른 사업' }).expect(201))
-        .body as { id: string }
+      (
+        await call('post', '/projects', admin)
+          .send({ divisionCode: 'FIN', code: 'ETC', name: '다른 사업' })
+          .expect(201)
+      ).body as { id: string }
     ).id
     rfp = await document(projectId, 'rfp', 'AI 현대화 RFP')
     contract = await document(projectId, 'contract', '계약서')
@@ -135,7 +153,10 @@ describe('기술 아키텍처 제안 초안 (054)', () => {
 
   it('영업이 만들면 골격·장·추적표·점검이 나오고, 인용은 검증된다', async () => {
     const { id } = (
-      await ask(finSales, { projectDocuments: [use(rfp)], strategyNote: '차별점: AI 플랫폼 운영 경험' }).expect(202)
+      await ask(finSales, {
+        projectDocuments: [use(rfp)],
+        strategyNote: '차별점: AI 플랫폼 운영 경험',
+      }).expect(202)
     ).body as { id: string }
     const done = await view(finSales, id)
     expect(done.status).toBe('completed')
@@ -184,6 +205,19 @@ describe('기술 아키텍처 제안 초안 (054)', () => {
     expect(done.findings[0]?.citation).toMatch(/^BSL-TA-\d{4}@v1 #\d+$/)
     expect(done.canRewrite).toBe(true)
 
+    // 확인률: 장마다 마지막 판의 인용 중 지우지 않은 것의 비율(권고와 같은 공식). 이력·상세 머리에 같이 보인다
+    const cited = done.sections.flatMap((s) => s.citations)
+    const expected = cited.filter((c) => c.verdict !== 'removed').length / cited.length
+    const summary = (await call('get', `/advisor/requests/${id}`, finSales).expect(200)).body as {
+      verifiedRate: number | null
+      citationTotal: number | null
+    }
+    expect(summary).toMatchObject({ verifiedRate: expected, citationTotal: cited.length })
+    const history = (await call('get', '/advisor/requests', finSales).expect(200)).body as {
+      items: { id: string; verifiedRate: number | null }[]
+    }
+    expect(history.items.find((r) => r.id === id)?.verifiedRate).toBe(expected)
+
     const audits = await ownerDb().auditEntry.findMany({
       where: { action: 'project_document.sent_to_ai', targetId: rfp },
     })
@@ -210,14 +244,17 @@ describe('기술 아키텍처 제안 초안 (054)', () => {
   })
 
   it('장 다시 쓰기는 새 판을 만들고 그 장만 다시 점검하며, 내보내기는 토큰을 읽는 꼴로 바꾼다', async () => {
-    const { id } = (await ask(finTA, { projectDocuments: [use(rfp)], strategyNote: '두 번째' }).expect(202)).body as {
+    const { id } = (await ask(finTA, { projectDocuments: [use(rfp)], strategyNote: '두 번째' }).expect(202))
+      .body as {
       id: string
     }
     const before = await view(finTA, id)
     expect(before.status).toBe('completed')
 
     await call('post', `/advisor/requests/${id}/proposal/sections/nope/rewrite`, finTA).send({}).expect(404)
-    await call('post', `/advisor/requests/${id}/proposal/sections/compute/rewrite`, delivery).send({}).expect(404)
+    await call('post', `/advisor/requests/${id}/proposal/sections/compute/rewrite`, delivery)
+      .send({})
+      .expect(404)
     const started = (
       await call('post', `/advisor/requests/${id}/proposal/sections/compute/rewrite`, finSales)
         .send({ instruction: '쿠버네티스 운영 경험을 강조' })
@@ -226,7 +263,11 @@ describe('기술 아키텍처 제안 초안 (054)', () => {
     expect(started).toEqual({ key: 'compute', revision: 2 })
     const after = await view(finTA, id)
     const compute = after.sections.find((s) => s.key === 'compute')
-    expect(compute).toMatchObject({ revision: 2, status: 'ready', instruction: '쿠버네티스 운영 경험을 강조' })
+    expect(compute).toMatchObject({
+      revision: 2,
+      status: 'ready',
+      instruction: '쿠버네티스 운영 경험을 강조',
+    })
     expect(after.sections.find((s) => s.key === 'data')?.revision).toBe(1)
     expect(after.findings.map((f) => f.kind).sort()).toEqual(before.findings.map((f) => f.kind).sort())
     expect(
@@ -239,7 +280,11 @@ describe('기술 아키텍처 제안 초안 (054)', () => {
     expect(md.text).toContain(`(${prn.replace(/@v\d+/, '')})`)
     expect(md.text).toContain('(RFP p.1)')
     expect(md.text).not.toContain('⟦')
-    const one = await call('get', `/advisor/requests/${id}/proposal/export?format=md&section=data`, finSales).expect(200)
+    const one = await call(
+      'get',
+      `/advisor/requests/${id}/proposal/export?format=md&section=data`,
+      finSales,
+    ).expect(200)
     expect(one.text.match(/^## /gm)).toHaveLength(1)
     const csv = await call('get', `/advisor/requests/${id}/proposal/export?format=csv`, finSales).expect(200)
     expect(csv.text).toContain('REQ-3')
@@ -263,7 +308,9 @@ describe('기술 아키텍처 제안 초안 (054)', () => {
     await call('post', `/principles/${code}/versions/1/review-request`, finTA)
       .send({ reviewerIds: [finTA2.id] })
       .expect(201)
-    await call('post', `/principles/${code}/versions/1/decisions`, finTA2).send({ decision: 'approve' }).expect(200)
+    await call('post', `/principles/${code}/versions/1/decisions`, finTA2)
+      .send({ decision: 'approve' })
+      .expect(200)
     return `${code}@v1`
   }
 

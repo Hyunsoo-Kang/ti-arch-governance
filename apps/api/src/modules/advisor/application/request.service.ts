@@ -202,21 +202,28 @@ export class RequestService {
     await this.requireAvailable()
     if (!input.projectCode) throw invalidField('projectCode', '제안 초안은 프로젝트를 골라야 합니다')
     const scope = await this.resolveScope(actor, { projectCode: input.projectCode })
-    if (!scope.projectId || !scope.divisionId) throw invalidField('projectCode', '없거나 볼 수 없는 프로젝트입니다')
+    if (!scope.projectId || !scope.divisionId)
+      throw invalidField('projectCode', '없거나 볼 수 없는 프로젝트입니다')
     const { projectId, divisionId } = scope
     if (!(await this.access.canWriteProposal(actor, projectId)))
       throw new DomainError('forbidden', '이 프로젝트의 제안 초안을 만들 권한 없음')
     const documents = await this.proposalDocuments.check(projectId, input.projectDocuments ?? [])
     const note = input.strategyNote?.trim() ?? ''
     if (note.length > PROPOSAL_LIMITS.strategyNote)
-      throw invalidField('strategyNote', `전략 메모는 ${PROPOSAL_LIMITS.strategyNote.toLocaleString()}자까지입니다`)
+      throw invalidField(
+        'strategyNote',
+        `전략 메모는 ${PROPOSAL_LIMITS.strategyNote.toLocaleString()}자까지입니다`,
+      )
     const { text, redactions } = redact(note)
     const basedOnId = input.basedOnId ? await this.resolveBasedOn(actor, input.basedOnId, 'proposal') : null
     const now = new Date()
     const hash = inputHash({
       kind: 'proposal',
       requirement: text,
-      attachments: documents.map((d) => ({ sha256: `${d.documentId}:${d.revision}:${d.sha256}`, sendMode: d.sendMode })),
+      attachments: documents.map((d) => ({
+        sha256: `${d.documentId}:${d.revision}:${d.sha256}`,
+        sendMode: d.sendMode,
+      })),
       divisionCode: scope.divisionCode,
       projectKey: scope.projectKey,
       systemId: null,
@@ -260,7 +267,11 @@ export class RequestService {
             project: scope.projectKey,
             basedOnId,
             redactions,
-            documents: documents.map((d) => ({ id: d.documentId, revision: d.revision, sendMode: d.sendMode })),
+            documents: documents.map((d) => ({
+              id: d.documentId,
+              revision: d.revision,
+              sendMode: d.sendMode,
+            })),
           },
         })
         for (const d of documents)
@@ -268,7 +279,12 @@ export class RequestService {
             action: 'project_document.sent_to_ai',
             targetType: 'project_document',
             targetId: d.documentId,
-            after: { requestId: created, revision: d.revision, sendMode: d.sendMode, confirmedUnmasked: d.confirmedUnmasked },
+            after: {
+              requestId: created,
+              revision: d.revision,
+              sendMode: d.sendMode,
+              confirmedUnmasked: d.confirmedUnmasked,
+            },
           })
         return created
       })

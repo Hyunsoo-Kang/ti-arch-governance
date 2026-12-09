@@ -71,7 +71,10 @@ export class ProposalQueries {
             summary: proposal.outline.summary,
             requirements: proposal.outline.requirements,
             concerns: proposal.outline.concerns,
-            decisions: proposal.outline.decisions.map((d) => ({ ...d, citations: d.citations.map(citationView) })),
+            decisions: proposal.outline.decisions.map((d) => ({
+              ...d,
+              citations: d.citations.map(citationView),
+            })),
             assumptions: proposal.outline.assumptions,
             questions: proposal.outline.questions,
           }
@@ -82,14 +85,17 @@ export class ProposalQueries {
       findings: proposal.findings.map((f) => ({ ...f, exceptionAdr: f.exceptionAdr ?? null })),
       checkedAt: proposal.checkedAt?.toISOString() ?? null,
       canRewrite:
-        request.status === 'completed' && !!request.projectId && (await this.access.canWriteProposal(actor, request.projectId)),
+        request.status === 'completed' &&
+        !!request.projectId &&
+        (await this.access.canWriteProposal(actor, request.projectId)),
     }
   }
 
   /** 장 다시 쓰기(명세 6): 새 판을 열고 백그라운드로 쓴다. 요청 한도에는 세지 않는다 */
   async rewrite(actor: Subject, id: string, key: string, instruction: string | undefined) {
     const request = await this.access.proposal(actor, id)
-    if (request.status !== 'completed') throw new DomainError('conflict', '제안 초안이 아직 끝나지 않았습니다')
+    if (request.status !== 'completed')
+      throw new DomainError('conflict', '제안 초안이 아직 끝나지 않았습니다')
     if (!request.projectId || !(await this.access.canWriteProposal(actor, request.projectId)))
       throw new DomainError('forbidden', '이 제안 초안을 고칠 권한 없음')
     assertAiAvailable(await this.settings.read(), this.model)
@@ -145,7 +151,9 @@ export class ProposalQueries {
     } else {
       const chosen = section ? sections.filter((s) => s.key === section) : sections
       if (section && chosen.length === 0) throw new DomainError('not-found', '장 없음')
-      const references = new Set(sections.flatMap((s) => s.citations.filter((c) => c.reference).map((c) => c.ref)))
+      const references = new Set(
+        sections.flatMap((s) => s.citations.filter((c) => c.reference).map((c) => c.ref)),
+      )
       result = {
         fileName: `${base}${section ? `-${section}` : ''}.md`,
         contentType: 'text/markdown; charset=utf-8',

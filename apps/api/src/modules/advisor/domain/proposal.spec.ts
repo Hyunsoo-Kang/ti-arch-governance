@@ -80,7 +80,15 @@ describe('추적표 (054 명세 3)', () => {
 
   it('CSV는 BOM·한글 상태·따옴표 처리', () => {
     const csv = matrixCsv(
-      [{ requirementId: 'PER-3', title: 'CPU, 메모리', status: 'met', sectionKey: 'compute', note: '50% 이하⟦RFP p.6⟧' }],
+      [
+        {
+          requirementId: 'PER-3',
+          title: 'CPU, 메모리',
+          status: 'met',
+          sectionKey: 'compute',
+          note: '50% 이하⟦RFP p.6⟧',
+        },
+      ],
       () => '컴퓨트',
     )
     expect(csv.startsWith('﻿요구사항,')).toBe(true)
@@ -104,13 +112,18 @@ describe('골격 제출 (054 명세 2)', () => {
       questions: [],
     }
     const concern = (key: string) => ({ key, title: key, requirementIds: [] })
-    expect(outlineSubmission.safeParse({ ...base, concerns: ['a1', 'b1', 'c1'].map(concern) }).success).toBe(false)
+    expect(outlineSubmission.safeParse({ ...base, concerns: ['a1', 'b1', 'c1'].map(concern) }).success).toBe(
+      false,
+    )
     expect(
-      outlineSubmission.safeParse({ ...base, concerns: ['compute', 'data', 'security', 'ai-platform'].map(concern) })
-        .success,
+      outlineSubmission.safeParse({
+        ...base,
+        concerns: ['compute', 'data', 'security', 'ai-platform'].map(concern),
+      }).success,
     ).toBe(true)
     expect(
-      outlineSubmission.safeParse({ ...base, concerns: ['Compute', 'data', 'security', 'x1'].map(concern) }).success,
+      outlineSubmission.safeParse({ ...base, concerns: ['Compute', 'data', 'security', 'x1'].map(concern) })
+        .success,
     ).toBe(false)
   })
 })

@@ -133,7 +133,10 @@ export class CreateAdviceDto {
   @Type(() => AttachmentUseDto)
   projectDocuments?: AttachmentUseDto[]
 
-  @ApiPropertyOptional({ maxLength: PROPOSAL_LIMITS.strategyNote, description: '054 전략 메모(차별점·고객 관심사·수주 전략)' })
+  @ApiPropertyOptional({
+    maxLength: PROPOSAL_LIMITS.strategyNote,
+    description: '054 전략 메모(차별점·고객 관심사·수주 전략)',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(PROPOSAL_LIMITS.strategyNote)
@@ -212,6 +215,12 @@ export class AiRequestSummaryDto {
   @ApiProperty({ type: String, nullable: true }) division: string | null
   @ApiProperty({ type: ProjectRefDto, nullable: true }) project: ProjectRefDto | null
   @ApiProperty({ type: Number, nullable: true }) verifiedRate: number | null
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'AI가 낸 인용 수. null=결과 없음, 0=인용 없이 답함(확인률 없음)',
+  })
+  citationTotal: number | null
   @ApiProperty({ enum: FEEDBACK_RATINGS, nullable: true, type: String }) feedback: string | null
   @ApiProperty({ format: 'date-time' }) createdAt: string
 }

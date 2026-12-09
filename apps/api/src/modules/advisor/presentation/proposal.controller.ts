@@ -38,7 +38,10 @@ export class ProposalController {
 
   @Get(':id/proposal/export')
   @ApiProduces('text/markdown', 'text/csv')
-  @ApiOkResponse({ description: '마크다운(장 전체 또는 하나) 또는 요구사항 추적표 CSV', schema: { type: 'string' } })
+  @ApiOkResponse({
+    description: '마크다운(장 전체 또는 하나) 또는 요구사항 추적표 CSV',
+    schema: { type: 'string' },
+  })
   @ApiProblems(400, 401, 404, 409)
   async export(
     @CurrentSubject() subject: Subject,

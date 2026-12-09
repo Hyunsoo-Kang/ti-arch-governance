@@ -140,5 +140,9 @@ export const EXPORT_FORMATS = ['md', 'csv'] as const
 
 export class ExportQueryDto {
   @ApiProperty({ enum: EXPORT_FORMATS }) @IsIn(EXPORT_FORMATS) format: (typeof EXPORT_FORMATS)[number]
-  @ApiPropertyOptional({ description: '장 하나만(md)' }) @IsOptional() @IsString() @MaxLength(40) section?: string
+  @ApiPropertyOptional({ description: '장 하나만(md)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  section?: string
 }

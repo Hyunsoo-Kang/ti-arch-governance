@@ -160,7 +160,9 @@ export class LayoutRunner {
     ) as AgentTool
     const run = this.model.run({
       instructions: LAYOUT_INSTRUCTIONS,
-      parts: [{ type: 'text', text: layoutInput(request.requirementText, advice, adviceStage(request.stage)) }],
+      parts: [
+        { type: 'text', text: layoutInput(request.requirementText, advice, adviceStage(request.stage)) },
+      ],
       tools: [tool],
       submitTool: SUBMIT_TOOLS.layout,
       maxToolCalls: LAYOUT_LIMITS.maxToolCalls,

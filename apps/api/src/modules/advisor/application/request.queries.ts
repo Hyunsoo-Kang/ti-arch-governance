@@ -15,6 +15,7 @@ import { AdviceStore } from '../infrastructure/advice.store.js'
 import { AiSettingsStore } from '../infrastructure/ai-settings.store.js'
 import type { RequestRecord } from '../domain/request-record.js'
 import { RequestStore } from '../infrastructure/request.store.js'
+import { ProposalStore } from '../infrastructure/proposal.store.js'
 import { AttachmentsService } from './attachments.service.js'
 import { RequestAccess } from './request-access.js'
 import {
@@ -45,6 +46,7 @@ export class RequestQueries {
   constructor(
     @Inject(RequestStore) private readonly store: RequestStore,
     @Inject(AdviceStore) private readonly results: AdviceStore,
+    @Inject(ProposalStore) private readonly proposals: ProposalStore,
     @Inject(AiSettingsStore) private readonly settings: AiSettingsStore,
     @Inject(RequestAccess) private readonly access: RequestAccess,
     @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
@@ -56,8 +58,12 @@ export class RequestQueries {
     const request = await this.access.visible(actor, id)
     const advice = await this.adviceOf(request, authorizeAdmin(actor, 'audit.read'))
     const progress = await this.store.progress(id)
+    const proposal =
+      request.kind === 'proposal' && request.status === 'completed'
+        ? ((await this.proposals.citationCounts([id])).get(id) ?? { total: 0, verified: 0 })
+        : undefined
     return {
-      ...requestSummary(request),
+      ...requestSummary(request, proposal),
       failure: request.failure,
       progress: { toolCalls: request.toolCallCount, ...progress },
       proposedScope: request.proposedScope,
@@ -114,8 +120,15 @@ export class RequestQueries {
       this.store.countSince(actor.userId, kstDayStart(new Date())),
       this.settings.read(),
     ])
+    const proposalIds = rows.filter((r) => r.kind === 'proposal' && r.status === 'completed').map((r) => r.id)
+    const counts = await this.proposals.citationCounts(proposalIds)
     return {
-      items: rows.map(requestSummary),
+      items: rows.map((r) =>
+        requestSummary(
+          r,
+          proposalIds.includes(r.id) ? (counts.get(r.id) ?? { total: 0, verified: 0 }) : undefined,
+        ),
+      ),
       total,
       page,
       limit,
@@ -168,7 +181,9 @@ export class RequestQueries {
     const row = await this.results.surface(request.id)
     const reason: FallbackReason | null = row ? (row.fallbackReason ?? null) : 'legacy'
     const components =
-      row && !reason ? readList<Component>(row.components, '화면 구성') : defaultLayout(data, adviceStage(request.stage))
+      row && !reason
+        ? readList<Component>(row.components, '화면 구성')
+        : defaultLayout(data, adviceStage(request.stage))
     return surfaceMessages(
       request.id,
       forViewer(components, (a) => this.can(actor, request, a)),

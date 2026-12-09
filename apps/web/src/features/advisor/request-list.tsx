@@ -60,7 +60,15 @@ const RING_R = 7
 const RING_C = 2 * Math.PI * RING_R
 
 /** 근거 확인률 작은 고리(FR-007). 값은 옆 글자로 읽힌다 */
-function MiniRing({ rate }: { rate: number | null }) {
+/** 확인률. 결과는 있는데 낸 인용이 없으면(사내 근거 없이 답함) 비율 대신 그렇다고 적는다 */
+function MiniRing({ rate, citations }: { rate: number | null; citations: number | null }) {
+  const t = useTranslations('advisor.list')
+  if (rate === null && citations === 0)
+    return (
+      <span className="text-xs text-muted" title={t('noCitationsHint')}>
+        {t('noCitations')}
+      </span>
+    )
   if (rate === null) return <span className="font-mono text-xs text-muted">—</span>
   const tone = rate >= 0.9 ? 'var(--st-accepted)' : rate >= 0.6 ? 'var(--st-waiver)' : 'var(--danger)'
   return (
@@ -224,7 +232,7 @@ export function RequestList() {
                 </td>
                 <td className="hidden px-4 py-2 lg:table-cell">
                   <span className="flex items-center justify-end gap-2">
-                    <MiniRing rate={r.verifiedRate} />
+                    <MiniRing rate={r.verifiedRate} citations={r.citationTotal} />
                     <ArrowRight
                       aria-hidden
                       className="size-4 -translate-x-1 text-primary opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-x-0 group-hover:opacity-100"
