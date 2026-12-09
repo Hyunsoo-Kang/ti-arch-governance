@@ -243,6 +243,16 @@ describe('기술 아키텍처 제안 초안 (054)', () => {
     await view(airSales, id, 404)
   })
 
+  it('AI 사용량 통계가 제안 초안을 종류별로 센다', async () => {
+    const day = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
+    const m = (await call('get', `/admin/ai/metrics?from=${day}&to=${day}`, admin).expect(200)).body as {
+      requests: number
+      byKind: { advice: number; draftCheck: number; proposal: number }
+    }
+    expect(m.byKind.proposal).toBeGreaterThan(0)
+    expect(m.byKind.advice + m.byKind.draftCheck + m.byKind.proposal).toBe(m.requests)
+  })
+
   it('만들 권한·문서 검사', async () => {
     await ask(delivery, { projectDocuments: [use(rfp)] }).expect(403)
     await ask(airSales, { projectDocuments: [use(rfp)] }).expect(400)

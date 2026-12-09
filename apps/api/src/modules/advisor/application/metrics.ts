@@ -81,6 +81,7 @@ export class AdvisorMetrics {
       byKind: {
         advice: rows.filter((r) => r.kind === 'advice').length,
         draftCheck: rows.filter((r) => r.kind === 'draft_check').length,
+        proposal: rows.filter((r) => r.kind === 'proposal').length,
       },
       failureRateByProvider: Object.fromEntries(
         [...byProvider].map(([k, v]) => [k, ratio(v.failed, v.total) ?? 0]),

@@ -17,6 +17,7 @@ export class AiDailyMetricDto {
 export class AiKindCountDto {
   @ApiProperty() advice: number
   @ApiProperty() draftCheck: number
+  @ApiProperty({ description: '054 제안 초안' }) proposal: number
 }
 
 export class AiChatMetricsDto {

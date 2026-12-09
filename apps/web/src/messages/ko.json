@@ -4736,7 +4736,8 @@
       "date": "날짜",
       "kind": {
         "advice": "권고",
-        "draftCheck": "초안 점검"
+        "draftCheck": "초안 점검",
+        "proposal": "제안 초안"
       },
       "rates": "품질 비율",
       "noValue": "—",

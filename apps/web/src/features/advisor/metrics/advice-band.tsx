@@ -9,7 +9,7 @@ import { HUE } from './metric-hues'
 
 export function AdviceBand({ m }: { m: Schemas['AiMetricsDto'] }) {
   const t = useTranslations('advisor.metrics')
-  const kinds = m.byKind.advice + m.byKind.draftCheck
+  const kinds = m.byKind.advice + m.byKind.draftCheck + m.byKind.proposal
   const failures = Object.entries(m.failureRateByProvider)
   return (
     <Band
@@ -30,6 +30,10 @@ export function AdviceBand({ m }: { m: Schemas['AiMetricsDto'] }) {
                 className="m-grow-x h-full bg-accent"
                 style={{ width: `${(m.byKind.draftCheck / kinds) * 100}%`, ['--d' as string]: '120ms' }}
               />
+              <span
+                className="m-grow-x h-full bg-st-accepted"
+                style={{ width: `${(m.byKind.proposal / kinds) * 100}%`, ['--d' as string]: '240ms' }}
+              />
             </>
           ) : null}
         </span>
@@ -41,6 +45,10 @@ export function AdviceBand({ m }: { m: Schemas['AiMetricsDto'] }) {
           <span className="flex items-center gap-1.5">
             <span aria-hidden className="size-2 rounded-sm bg-accent" />
             {t('kind.draftCheck')} <b className="text-foreground">{m.byKind.draftCheck}</b>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="size-2 rounded-sm bg-st-accepted" />
+            {t('kind.proposal')} <b className="text-foreground">{m.byKind.proposal}</b>
           </span>
         </span>
       </div>

@@ -4857,6 +4857,8 @@ export interface components {
         AiKindCountDto: {
             advice: number;
             draftCheck: number;
+            /** @description 054 제안 초안 */
+            proposal: number;
         };
         AiDailyMetricDto: {
             date: string;
