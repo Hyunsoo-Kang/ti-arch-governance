@@ -6,6 +6,8 @@
 
 ## 문서 목록
 
+팀 개발 절차는 [개발자 가이드](../guides/developer-guide/README.md)에서 확인할 수 있습니다.
+
 | 문서 | 내용 |
 | --- | --- |
 | [01. 시스템 컨텍스트와 컨테이너](01-context-and-containers.md) | C4 L1·L2, 외부 시스템, 요청 경로, 인증·세션 흐름 |
