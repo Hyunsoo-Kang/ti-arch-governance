@@ -8,6 +8,7 @@ import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import { citationHref } from '@/shared/lib/citation-href'
 import { cn } from '@/shared/lib/cn'
+import { ITEM_TONE } from './followup-ui'
 import { MermaidDiagram } from './mermaid-diagram'
 import { tokenOfHref, withTokenLinks } from './proposal-tokens'
 
@@ -39,13 +40,34 @@ interface HastNode {
   children?: HastNode[]
 }
 
-export function ProposalMarkdown({ body, citations }: { body: string; citations: Citation[] }) {
+export function ProposalMarkdown({
+  body,
+  citations,
+  itemStatus,
+}: {
+  body: string
+  citations: Citation[]
+  /** 055 가정·질문 상태(키 → 상태). 가정 칩을 상태 색으로 */
+  itemStatus?: ReadonlyMap<string, string>
+}) {
   const t = useTranslations('advisor.proposal.citation')
+  const ts = useTranslations('advisor.proposal.followup.status')
   const byRef = new Map(citations.map((c) => [c.ref, c]))
   const components: Components = {
     a: ({ href, children }) => {
       const token = tokenOfHref(href)
       if (!token) return <span>{children}</span>
+      if (token.kind === 'assumption' || token.kind === 'answer') {
+        const status = itemStatus?.get(token.key) ?? 'open'
+        return (
+          <span
+            title={ts(status as 'open')}
+            className={cn(chip, ITEM_TONE[token.kind === 'answer' ? 'answered' : status] ?? ITEM_TONE.open)}
+          >
+            {token.label}
+          </span>
+        )
+      }
       if (token.kind !== 'citation')
         return <span className={cn(chip, 'bg-surface-2 text-muted')}>{token.label}</span>
       const known = byRef.get(token.ref)

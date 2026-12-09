@@ -29579,6 +29579,13 @@
               "canceled"
             ]
           },
+          "projectId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "projectKey": {
             "type": [
               "string",
@@ -29675,6 +29682,7 @@
         "required": [
           "requestId",
           "status",
+          "projectId",
           "projectKey",
           "projectName",
           "strategyNote",

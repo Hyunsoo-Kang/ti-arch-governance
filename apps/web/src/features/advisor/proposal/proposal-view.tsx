@@ -2,20 +2,30 @@
 
 import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { AlertTriangle, Download, FileText, LoaderCircle } from 'lucide-react'
+import { AlertTriangle, BadgeCheck, Download, FileText, LoaderCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { QueryError } from '@/shared/ui/query-error'
+import { FilterSelect } from '@/shared/ui/filter-select'
 import { Segment } from '@/shared/ui/segment'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { advisorQueries } from '../queries'
+import { ApplyDialog } from './apply-dialog'
+import { CompareDialog } from './compare-dialog'
+import { ItemStatusChip } from './followup-dialog'
+import { ItemDialog } from './item-dialog'
 import { ProposalMarkdown } from './proposal-markdown'
+import { ReleaseDialog } from './release-dialog'
 import { RewriteDialog } from './rewrite-dialog'
+import { SuggestDialog } from './suggest-dialog'
 
 type View = Schemas['ProposalViewDto']
 type Section = Schemas['ProposalSectionDto']
 type Finding = Schemas['ProposalFindingDto']
+type Item = Schemas['ProposalItemDto']
+
+const DRAFT = 'draft'
 
 const TABS = ['body', 'matrix', 'decisions'] as const
 const STATUSES = ['met', 'partial', 'unmet', 'out_of_scope'] as const
@@ -28,20 +38,33 @@ const MATRIX_TONE: Record<string, string> = {
   out_of_scope: 'bg-surface-2 text-muted',
 }
 
-const exportHref = (id: string, format: 'md' | 'csv', section?: string) =>
-  `/api/v1/advisor/requests/${id}/proposal/export?format=${format}${section ? `&section=${encodeURIComponent(section)}` : ''}`
+const exportHref = (id: string, format: 'md' | 'csv', section?: string, release?: number) =>
+  `/api/v1/advisor/requests/${id}/proposal/export?format=${format}${section ? `&section=${encodeURIComponent(section)}` : ''}${release ? `&release=${release}` : ''}`
+
+const statusMap = (items: Item[]) => new Map(items.map((i) => [i.key, i.status]))
 
 /** 054 제안 초안 결과: 장 목록·본문·점검, 요구사항 추적표, 결정·가정·질문 */
 export function ProposalView({ requestId }: { requestId: string }) {
   const t = useTranslations('advisor.proposal')
-  const query = useQuery(advisorQueries.proposal(requestId))
+  const tf = useTranslations('advisor.proposal.followup')
+  const [release, setRelease] = useState<number | undefined>(undefined)
+  const query = useQuery(advisorQueries.proposal(requestId, release))
   const [tab, setTab] = useState<Tab>('body')
   if (query.isPending) return <Skeleton className="h-96 rounded-2xl" />
   if (!query.data) return <QueryError query={query} />
   const p = query.data
+  const releaseOptions = [
+    { value: DRAFT, label: tf('release.draft') },
+    ...p.releases.map((r) => ({
+      value: String(r.number),
+      label: `v${r.number} · ${r.createdAt.slice(0, 10)}`,
+    })),
+  ]
   return (
     <div className="flex flex-col gap-6">
       <QueryError query={query} compact />
+      <FollowupBar proposal={p} onReleased={setRelease} />
+      {p.release ? <ReleaseBanner release={p.release} /> : null}
       <Summary proposal={p} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segment
@@ -51,7 +74,17 @@ export function ProposalView({ requestId }: { requestId: string }) {
           onChange={setTab}
           text={(v) => t(`tabs.${v}`)}
         />
-        <ExportLinks requestId={requestId} />
+        <div className="flex flex-wrap items-center gap-2">
+          {p.releases.length > 0 ? (
+            <FilterSelect
+              label={tf('release.pick')}
+              value={release === undefined ? DRAFT : String(release)}
+              options={releaseOptions}
+              onChange={(v) => setRelease(v === DRAFT ? undefined : Number(v))}
+            />
+          ) : null}
+          <ExportLinks requestId={requestId} release={p.release?.number} />
+        </div>
       </div>
       {tab === 'body' ? <BodyTab proposal={p} /> : null}
       {tab === 'matrix' ? <MatrixTab proposal={p} /> : null}
@@ -91,17 +124,83 @@ function Summary({ proposal: p }: { proposal: View }) {
   )
 }
 
-function ExportLinks({ requestId }: { requestId: string }) {
+/** 055 팔로업 줄: 반영 대기·회의록에서 찾기·확정·비교. 확정판을 보고 있을 때는 숨긴다 */
+function FollowupBar({ proposal: p, onReleased }: { proposal: View; onReleased: (n: number) => void }) {
+  const t = useTranslations('advisor.proposal.followup')
+  if (p.release) return null
+  const writing = p.sections.some((s) => s.status === 'writing')
+  const blocked = writing
+    ? t('release.blockedWriting')
+    : p.pendingCount > 0
+      ? t('release.blockedPending')
+      : null
+  const open = p.items.filter((i) => i.status === 'open').length
+  return (
+    <section
+      aria-label={t('label')}
+      className={cn(
+        'flex flex-wrap items-center gap-3 rounded-2xl border px-5 py-3.5',
+        p.pendingCount > 0 ? 'border-st-needs/40 bg-st-needs/8' : 'bg-surface',
+      )}
+    >
+      <p className="min-w-0 flex-1 text-sm">
+        {p.pendingCount > 0 ? (
+          <span className="font-bold text-st-needs">{t('pending', { n: p.pendingCount })}</span>
+        ) : (
+          <span className="text-muted">{t('openCount', { n: open, total: p.items.length })}</span>
+        )}
+        {p.releases[0] ? (
+          <span className="ml-2 text-xs text-muted">
+            · {t('latestRelease', { n: p.releases[0].number, date: p.releases[0].createdAt.slice(0, 10) })}
+          </span>
+        ) : null}
+      </p>
+      {p.canRewrite ? (
+        <>
+          <SuggestDialog requestId={p.requestId} projectId={p.projectId} />
+          {p.pendingCount > 0 ? <ApplyDialog requestId={p.requestId} pending={p.pendingCount} /> : null}
+          <ReleaseDialog
+            requestId={p.requestId}
+            next={(p.releases[0]?.number ?? 0) + 1}
+            blocked={blocked}
+            onReleased={onReleased}
+          />
+        </>
+      ) : null}
+      {p.releases.length > 0 ? (
+        <CompareDialog requestId={p.requestId} releases={p.releases.map((r) => r.number)} />
+      ) : null}
+      {p.canRewrite && blocked ? <p className="basis-full text-xs text-muted">{blocked}</p> : null}
+    </section>
+  )
+}
+
+function ReleaseBanner({ release: r }: { release: NonNullable<View['release']> }) {
+  const t = useTranslations('advisor.proposal.followup.release')
+  return (
+    <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-st-accepted/40 bg-st-accepted/8 px-5 py-3.5 text-sm">
+      <BadgeCheck aria-hidden className="size-4 text-st-accepted" />
+      <span className="font-black text-st-accepted">{t('viewing', { n: r.number })}</span>
+      <span className="text-xs text-muted">
+        {t('meta', { date: r.createdAt.slice(0, 10), by: r.finalizedBy ?? '—' })}
+        {r.warningTotal > 0 ? ` · ${t('warned', { n: r.warningTotal })}` : ''}
+      </span>
+      {r.note ? <p className="basis-full text-xs leading-relaxed">{r.note}</p> : null}
+    </section>
+  )
+}
+
+function ExportLinks({ requestId, release }: { requestId: string; release: number | undefined }) {
   const t = useTranslations('advisor.proposal.export')
   const link =
     'inline-flex h-9 items-center gap-1.5 rounded-full border bg-background px-3.5 text-[13px] font-bold transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label={t('label')}>
-      <a className={link} href={exportHref(requestId, 'md')} download>
+      <a className={link} href={exportHref(requestId, 'md', undefined, release)} download>
         <Download aria-hidden className="size-3.5" />
-        {t('all')}
+        {release ? t('release', { n: release }) : t('all')}
       </a>
-      <a className={link} href={exportHref(requestId, 'csv')} download>
+      <a className={link} href={exportHref(requestId, 'csv', undefined, release)} download>
         <Download aria-hidden className="size-3.5" />
         {t('csv')}
       </a>
@@ -136,7 +235,14 @@ function BodyTab({ proposal: p }: { proposal: View }) {
       </nav>
       <div className="flex min-w-0 flex-col gap-6">
         {p.sections.map((s) => (
-          <SectionArticle key={s.key} requestId={p.requestId} section={s} canRewrite={p.canRewrite} />
+          <SectionArticle
+            key={s.key}
+            requestId={p.requestId}
+            section={s}
+            canRewrite={p.canRewrite}
+            items={p.items}
+            release={p.release?.number}
+          />
         ))}
       </div>
       <FindingsPanel findings={p.findings} sections={p.sections} />
@@ -162,10 +268,14 @@ function SectionArticle({
   requestId,
   section: s,
   canRewrite,
+  items,
+  release,
 }: {
   requestId: string
   section: Section
   canRewrite: boolean
+  items: Item[]
+  release: number | undefined
 }) {
   const t = useTranslations('advisor.proposal')
   const te = useTranslations('advisor.proposal.export')
@@ -183,7 +293,7 @@ function SectionArticle({
         <span className="ml-auto flex flex-wrap gap-2">
           {s.status === 'ready' ? (
             <a
-              href={exportHref(requestId, 'md', s.key)}
+              href={exportHref(requestId, 'md', s.key, release)}
               download
               className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold text-muted hover:bg-surface-2"
             >
@@ -213,7 +323,7 @@ function SectionArticle({
           {t('writing')}
         </p>
       ) : s.body ? (
-        <ProposalMarkdown body={s.body} citations={s.citations} />
+        <ProposalMarkdown body={s.body} citations={s.citations} itemStatus={statusMap(items)} />
       ) : null}
       {s.instruction ? (
         <p className="mt-4 border-t border-dashed pt-3 text-xs text-muted">
@@ -353,33 +463,65 @@ function DecisionsTab({ proposal: p }: { proposal: View }) {
           ))}
         </ol>
       </section>
-      <section className="flex flex-col gap-3 rounded-2xl border bg-surface p-5 shadow-card">
-        <h3 className="text-sm font-black text-brand">{t('assumptions')}</h3>
-        <ul className="flex flex-col gap-2 text-sm leading-relaxed">
-          {o.assumptions.map((a) => (
-            <li key={a.key}>
-              <span className="mr-2 font-mono text-xs font-bold text-muted">{a.key}</span>
-              {a.statement}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="flex flex-col gap-3 rounded-2xl border bg-surface p-5 shadow-card">
-        <h3 className="text-sm font-black text-brand">{t('questions')}</h3>
-        <ul className="flex flex-col gap-2 text-sm leading-relaxed">
-          {o.questions.map((q) => (
-            <li key={q.key}>
-              <span className="mr-2 font-mono text-xs font-bold text-muted">{q.key}</span>
-              {q.question}
-              {q.affects.length > 0 ? (
-                <span className="ml-2 text-xs text-muted">
-                  ({t('affects')}: {q.affects.join(', ')})
+      <ItemList proposal={p} kind="assumption" title={t('assumptions')} />
+      <ItemList proposal={p} kind="question" title={t('questions')} />
+    </div>
+  )
+}
+
+/** 055 가정·질문: 상태·근거·기댄 장·반영 대기 표시, 고치기 */
+function ItemList({
+  proposal: p,
+  kind,
+  title,
+}: {
+  proposal: View
+  kind: 'assumption' | 'question'
+  title: string
+}) {
+  const t = useTranslations('advisor.proposal.followup')
+  const titles = new Map(p.sections.map((s) => [s.key, s.title]))
+  const items = p.items.filter((i) => i.kind === kind)
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border bg-surface p-5 shadow-card">
+      <h3 className="text-sm font-black text-brand">
+        {title} <span className="text-muted tabular-nums">{items.length}</span>
+      </h3>
+      <ul className="flex flex-col gap-2.5 text-sm leading-relaxed">
+        {items.map((i) => (
+          <li
+            key={i.key}
+            className={cn('rounded-xl border bg-background px-3.5 py-3', i.pending && 'border-st-needs/50')}
+          >
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs font-black text-muted">{i.key}</span>
+              <ItemStatusChip status={i.status} label={t(`status.${i.status}`)} />
+              {i.pending ? (
+                <span className="text-[11px] font-bold text-st-needs">{t('pendingMark')}</span>
+              ) : null}
+              {p.canRewrite ? (
+                <span className="ml-auto">
+                  <ItemDialog requestId={p.requestId} projectId={p.projectId} item={i} />
                 </span>
               ) : null}
-            </li>
-          ))}
-        </ul>
-      </section>
-    </div>
+            </p>
+            <p
+              className={cn(
+                'mt-1',
+                (i.status === 'rejected' || i.status === 'dropped') && 'text-muted line-through',
+              )}
+            >
+              {i.text}
+            </p>
+            {i.content ? <p className="mt-1 font-bold">→ {i.content}</p> : null}
+            {i.note ? <p className="mt-1 text-xs text-muted">{i.note}</p> : null}
+            <p className="mt-1.5 text-xs text-muted">
+              {kind === 'assumption' ? t('dependsOn') : t('affects')}:{' '}
+              {i.sections.length > 0 ? i.sections.map((k) => titles.get(k) ?? k).join(' · ') : '—'}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

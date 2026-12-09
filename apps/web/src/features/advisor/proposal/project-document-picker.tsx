@@ -25,10 +25,13 @@ export function ProjectDocumentPicker({
   projectId,
   value,
   onChange,
+  max = PROPOSAL_DOCUMENTS_MAX,
 }: {
   projectId: string | null
   value: PickedDocument[]
   onChange: (value: PickedDocument[]) => void
+  /** 고를 수 있는 문서 수(055 회의록에서 찾기는 1) */
+  max?: number
 }) {
   const t = useTranslations('advisor.new.proposalDocs')
   const list = useQuery({
@@ -48,9 +51,11 @@ export function ProjectDocumentPicker({
     onChange(
       picked(id)
         ? value.filter((v) => v.id !== id)
-        : value.length < PROPOSAL_DOCUMENTS_MAX
-          ? [...value, { id, sendMode: 'masked_text', confirmedUnmasked: false }]
-          : value,
+        : max === 1
+          ? [{ id, sendMode: 'masked_text', confirmedUnmasked: false }]
+          : value.length < max
+            ? [...value, { id, sendMode: 'masked_text', confirmedUnmasked: false }]
+            : value,
     )
   const patch = (id: string, change: Partial<PickedDocument>) =>
     onChange(value.map((v) => (v.id === id ? { ...v, ...change } : v)))
@@ -60,7 +65,7 @@ export function ProjectDocumentPicker({
         {usable.map((s) => {
           const doc = s.latest
           const on = picked(doc.id)
-          const full = !on && value.length >= PROPOSAL_DOCUMENTS_MAX
+          const full = !on && max > 1 && value.length >= max
           return (
             <li
               key={s.seriesId}
@@ -113,7 +118,7 @@ export function ProjectDocumentPicker({
           )
         })}
       </ul>
-      {value.length >= PROPOSAL_DOCUMENTS_MAX ? <p className="text-xs text-muted">{t('max')}</p> : null}
+      {max > 1 && value.length >= max ? <p className="text-xs text-muted">{t('max')}</p> : null}
     </div>
   )
 }

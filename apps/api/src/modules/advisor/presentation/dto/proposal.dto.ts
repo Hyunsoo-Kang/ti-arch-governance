@@ -112,6 +112,7 @@ export class ProposalFindingDto {
 export class ProposalViewDto {
   @ApiProperty({ format: 'uuid' }) requestId: string
   @ApiProperty({ enum: REQUEST_STATUSES }) status: string
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) projectId: string | null
   @ApiProperty({ type: String, nullable: true }) projectKey: string | null
   @ApiProperty({ type: String, nullable: true }) projectName: string | null
   @ApiProperty() strategyNote: string

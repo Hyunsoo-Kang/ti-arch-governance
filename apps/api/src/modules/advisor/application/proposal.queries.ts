@@ -68,6 +68,7 @@ export class ProposalQueries {
     return {
       requestId: request.id,
       status: request.status,
+      projectId: request.projectId,
       projectKey: request.project ? `${request.project.division.code}/${request.project.code}` : null,
       projectName: request.project?.name ?? null,
       strategyNote: proposal.strategyNote,

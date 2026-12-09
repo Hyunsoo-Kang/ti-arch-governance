@@ -10,6 +10,8 @@ describe('제안 본문 토큰 (054)', () => {
     })
     expect(classifyToken('RFP p.12')).toMatchObject({ kind: 'rfp', page: 12 })
     expect(classifyToken('가정 A-3')).toMatchObject({ kind: 'assumption', key: 'A-3' })
+    // 055 고객 답
+    expect(classifyToken('확인 Q-2')).toEqual({ kind: 'answer', key: 'Q-2', label: 'Q-2 ✓' })
   })
 
   it('토큰을 링크로 바꾸고 주소에서 되읽는다. 코드 블록 안은 그대로', () => {

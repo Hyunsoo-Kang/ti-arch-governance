@@ -6036,6 +6036,8 @@ export interface components {
             requestId: string;
             /** @enum {string} */
             status: "queued" | "scoping" | "awaiting_scope" | "researching" | "verifying" | "completed" | "failed" | "canceled";
+            /** Format: uuid */
+            projectId: string | null;
             projectKey: string | null;
             projectName: string | null;
             strategyNote: string;
