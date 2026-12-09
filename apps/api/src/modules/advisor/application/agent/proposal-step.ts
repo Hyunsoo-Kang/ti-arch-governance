@@ -610,6 +610,8 @@ export class ProposalStep {
         instructions: PROPOSAL_CHECK_INSTRUCTIONS,
         parts: [
           text(block('outline', outlineText(outline))),
+          // 059: 반영 뒤 점검도 고객 확인 사항을 알아야 바뀐 내용을 근거 없는 사실로 짚지 않는다
+          ...(prepared.confirmed ? [text(block('confirmed', prepared.confirmed))] : []),
           text(prepared.constraintText),
           text(block('sections', sections.map((s) => `## [${s.key}] ${s.title}\n${s.body}`).join('\n\n'))),
         ],
