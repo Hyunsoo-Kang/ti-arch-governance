@@ -1,5 +1,5 @@
 import type { ArchitectArea } from '../../../shared/authz/index.js'
-import type { Stage, StoredAdvice } from './advice.js'
+import type { RequestStage, StoredAdvice } from './advice.js'
 import type { ProposedScope } from './proposed-scope.js'
 import type { Redactions } from './redaction.js'
 import type { FeedbackRating, RequestFailure, RequestKind, RequestStatus } from './request.js'
@@ -20,8 +20,8 @@ export interface RequestRecord {
   projectId: string | null
   systemId: string | null
   areas: ArchitectArea[]
-  /** 047 사전영업/RFP */
-  stage: Stage
+  /** 047 사전영업/RFP, 054 제안 초안 */
+  stage: RequestStage
   basedOnId: string | null
   proposedScope: ProposedScope | null
   targetVersionId: string | null
@@ -49,7 +49,7 @@ export interface RequestRecord {
   /** 047 이어간 사전영업 요청 */
   basedOn: {
     id: string
-    stage: Stage
+    stage: RequestStage
     status: RequestStatus
     requirementText: string
     advice: StoredAdvice | null
@@ -67,7 +67,7 @@ export interface RequestRecord {
 /** 에이전트 도구 호출 기록(ai_tool_call). args는 도구마다 모양이 달라 그대로 둔다(화면은 toolInputOf로 읽는다) */
 export interface ToolCallEntry {
   seq: number
-  phase: 'scoping' | 'research' | 'chat'
+  phase: 'scoping' | 'research' | 'chat' | 'proposal'
   tool: string
   args: unknown
   returnedCitations: string[]

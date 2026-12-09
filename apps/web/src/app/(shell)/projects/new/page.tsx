@@ -28,7 +28,6 @@ export default async function NewProjectPage() {
       <AdminHeading
         eyebrow={t('eyebrow')}
         image={HERO.projects}
-        compact
         title={tf('createTitle')}
         lead={tf('createLead')}
         action={

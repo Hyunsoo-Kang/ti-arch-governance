@@ -5,7 +5,7 @@ import { isUniqueViolation } from '../../../shared/prisma/errors.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
 import { ProjectService, SystemService } from '../../taxonomy/index.js'
-import type { Stage } from '../domain/advice.js'
+import { adviceStage, type RequestStage, type Stage } from '../domain/advice.js'
 import { inputHash } from '../domain/input-hash.js'
 import { kstDayStart, quotaExceeded, quotaResetAt } from '../domain/quota.js'
 import { emptyRedactions, redact } from '../domain/redaction.js'
@@ -32,6 +32,10 @@ import {
 } from './ports.js'
 import { PROMPT_VERSION } from './prompts.js'
 import { RequestAccess } from './request-access.js'
+import { type DocumentUse, ProposalDocuments } from './proposal-documents.js'
+import { PROPOSAL_PROMPT_VERSION } from './proposal-prompts.js'
+import { ProposalStore } from '../infrastructure/proposal.store.js'
+import { PROPOSAL_LIMITS } from '../domain/proposal.js'
 
 export interface ScopeInput {
   divisionCode?: string | null | undefined
@@ -48,6 +52,14 @@ export interface AdviceInput extends ScopeInput {
   /** 047 현행 시스템 */
   systemIds?: string[] | undefined
   /** 047 이어갈 사전영업 요청(같은 요청자, 완료) */
+  basedOnId?: string | null | undefined
+}
+
+/** 054 제안 초안 입력 */
+export interface ProposalInput {
+  projectCode?: string | null | undefined
+  projectDocuments?: DocumentUse[] | undefined
+  strategyNote?: string | undefined
   basedOnId?: string | null | undefined
 }
 
@@ -82,6 +94,8 @@ export class RequestService {
     @Inject(DraftCheck) private readonly drafts: DraftCheck,
     @Inject(Database) private readonly db: Database,
     @Inject(RequestProgress) private readonly progress: RequestProgress,
+    @Inject(ProposalDocuments) private readonly proposalDocuments: ProposalDocuments,
+    @Inject(ProposalStore) private readonly proposals: ProposalStore,
   ) {}
 
   async requireAvailable(): Promise<void> {
@@ -174,6 +188,109 @@ export class RequestService {
       // 확인과 생성 사이에 같은 입력이 먼저 들어왔다: 그 요청을 돌려준다
       const running = isUniqueViolation(error) ? await this.store.running(actor.userId, hash) : null
       if (running) return { id: running, reused: true }
+      throw error
+    }
+    this.start(id)
+    return { id, reused: false }
+  }
+
+  /**
+   * 054 제안 초안 요청: 프로젝트 필수, 그 프로젝트의 RFP 문서 1~3개, 전략 메모. 하루 한도에 포함.
+   * 만들 수 있는 사람은 프로젝트 문서 관리자(관리자·부문 아키텍트·리드·PM)와 그 부문 영업
+   */
+  async createProposal(actor: Subject, input: ProposalInput): Promise<{ id: string; reused: boolean }> {
+    await this.requireAvailable()
+    if (!input.projectCode) throw invalidField('projectCode', '제안 초안은 프로젝트를 골라야 합니다')
+    const scope = await this.resolveScope(actor, { projectCode: input.projectCode })
+    if (!scope.projectId || !scope.divisionId)
+      throw invalidField('projectCode', '없거나 볼 수 없는 프로젝트입니다')
+    const { projectId, divisionId } = scope
+    if (!(await this.access.canWriteProposal(actor, projectId)))
+      throw new DomainError('forbidden', '이 프로젝트의 제안 초안을 만들 권한 없음')
+    const documents = await this.proposalDocuments.check(projectId, input.projectDocuments ?? [])
+    const note = input.strategyNote?.trim() ?? ''
+    if (note.length > PROPOSAL_LIMITS.strategyNote)
+      throw invalidField(
+        'strategyNote',
+        `전략 메모는 ${PROPOSAL_LIMITS.strategyNote.toLocaleString()}자까지입니다`,
+      )
+    const { text, redactions } = redact(note)
+    const basedOnId = input.basedOnId ? await this.resolveBasedOn(actor, input.basedOnId, 'proposal') : null
+    const now = new Date()
+    const hash = inputHash({
+      kind: 'proposal',
+      requirement: text,
+      attachments: documents.map((d) => ({
+        sha256: `${d.documentId}:${d.revision}:${d.sha256}`,
+        sendMode: d.sendMode,
+      })),
+      divisionCode: scope.divisionCode,
+      projectKey: scope.projectKey,
+      systemId: null,
+      areas: [],
+      target: PROPOSAL_PROMPT_VERSION,
+      stage: 'proposal',
+      basedOnId,
+    })
+    await this.progress.expireAbandoned({ requesterId: actor.userId, inputHash: hash }, now)
+    const running = await this.store.running(actor.userId, hash)
+    if (running) return { id: running, reused: true }
+    await this.requireQuota(actor, now)
+    let id: string
+    try {
+      id = await this.db.transaction(async () => {
+        const created = await this.store.create({
+          kind: 'proposal',
+          requesterId: actor.userId,
+          requirementText: text,
+          redactions,
+          divisionId,
+          projectId,
+          systemId: null,
+          areas: [],
+          stage: 'proposal',
+          basedOnId,
+          systemIds: [],
+          targetVersionId: null,
+          inputHash: hash,
+          regenerateOfId: null,
+          promptVersion: PROPOSAL_PROMPT_VERSION,
+        })
+        await this.proposals.create(created, text, documents)
+        await this.audit.record({
+          action: 'advisor.requested',
+          targetType: 'ai_request',
+          targetId: created,
+          after: {
+            kind: 'proposal',
+            division: scope.divisionCode,
+            project: scope.projectKey,
+            basedOnId,
+            redactions,
+            documents: documents.map((d) => ({
+              id: d.documentId,
+              revision: d.revision,
+              sendMode: d.sendMode,
+            })),
+          },
+        })
+        for (const d of documents)
+          await this.audit.record({
+            action: 'project_document.sent_to_ai',
+            targetType: 'project_document',
+            targetId: d.documentId,
+            after: {
+              requestId: created,
+              revision: d.revision,
+              sendMode: d.sendMode,
+              confirmedUnmasked: d.confirmedUnmasked,
+            },
+          })
+        return created
+      })
+    } catch (error) {
+      const again = isUniqueViolation(error) ? await this.store.running(actor.userId, hash) : null
+      if (again) return { id: again, reused: true }
       throw error
     }
     this.start(id)
@@ -304,7 +421,7 @@ export class RequestService {
         projectCode: request.project ? `${request.project.division.code}/${request.project.code}` : null,
         systemId: request.systemId,
         areas: request.areas,
-        stage: request.stage,
+        stage: adviceStage(request.stage),
         systemIds: request.systems.map((s) => s.id),
         basedOnId: request.basedOnId,
       },
@@ -379,8 +496,9 @@ export class RequestService {
   }
 
   /** 이어가기: 내 완료된 사전영업 권고만. 사전영업에서 사전영업으로는 잇지 않는다 */
-  private async resolveBasedOn(actor: Subject, id: string, stage: Stage): Promise<string> {
-    if (stage !== 'rfp') throw invalidField('basedOnId', 'RFP 단계에서만 사전영업을 이어갈 수 있습니다')
+  private async resolveBasedOn(actor: Subject, id: string, stage: RequestStage): Promise<string> {
+    if (stage === 'presales')
+      throw invalidField('basedOnId', 'RFP·제안 초안 단계에서만 사전영업을 이어갈 수 있습니다')
     const based = await this.store.get(id)
     if (!based || based.requesterId !== actor.userId || based.kind !== 'advice')
       throw invalidField('basedOnId', '이어갈 수 있는 사전영업 권고가 아닙니다')

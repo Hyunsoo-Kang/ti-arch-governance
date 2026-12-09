@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common'
 import { z } from 'zod'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
-import { type Stage, type StoredAdvice } from '../domain/advice.js'
+import { adviceStage, type Stage, type StoredAdvice } from '../domain/advice.js'
 import type { Provider } from '../domain/provider.js'
 import { CATALOG_ID, CATALOG_VERSION, LIMITS } from '../domain/surface/catalog.js'
 import { type Dropped, sanitizeLayout } from '../domain/surface/sanitize.js'
@@ -160,7 +160,9 @@ export class LayoutRunner {
     ) as AgentTool
     const run = this.model.run({
       instructions: LAYOUT_INSTRUCTIONS,
-      parts: [{ type: 'text', text: layoutInput(request.requirementText, advice, request.stage) }],
+      parts: [
+        { type: 'text', text: layoutInput(request.requirementText, advice, adviceStage(request.stage)) },
+      ],
       tools: [tool],
       submitTool: SUBMIT_TOOLS.layout,
       maxToolCalls: LAYOUT_LIMITS.maxToolCalls,

@@ -9,6 +9,8 @@ type TierCounts = Schemas['TierCountsDto']
 export const STAGE_SECTIONS: Record<AdviceStage, readonly AdviceSection[]> = {
   rfp: ['technologies', 'principles', 'decisions', 'similar', 'current', 'risks', 'gaps', 'questions'],
   presales: ['questions', 'directions', 'current', 'risks', 'assumptions', 'technologies', 'gaps'],
+  // 054 제안 초안은 권고 구역이 없다(장·추적표로 보인다)
+  proposal: [],
 }
 
 /** 단계와 무관하게 모든 구역(AI 배치의 나머지 묶음·ADR 초안 고르기용) */

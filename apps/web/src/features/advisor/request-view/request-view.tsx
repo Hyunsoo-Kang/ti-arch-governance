@@ -11,6 +11,7 @@ import { isRunning } from '../request-status'
 import { ResearchLive } from '../research-live'
 import { ScopeConfirm } from '../scope-confirm'
 import type { DivisionOption } from '../types'
+import { ProposalView } from '../proposal/proposal-view'
 import { AdviceView } from './advice-view'
 import { Canceled, Failed } from './request-outcome'
 import { DocPreview } from './doc-preview'
@@ -45,8 +46,11 @@ export function RequestView({ initial, divisions }: { initial: AiRequest; divisi
       ) : null}
       {r.status === 'failed' ? <TwoColumn main={<Failed request={r} />} side={side} /> : null}
       {r.status === 'canceled' ? <TwoColumn main={<Canceled />} side={side} /> : null}
+      {r.status === 'completed' && r.kind === 'proposal' ? <ProposalView requestId={r.id} /> : null}
       {r.status === 'completed' && r.advice ? <AdviceView request={r} advice={r.advice} /> : null}
-      {r.status === 'completed' ? <Requirement request={r} defaultOpen={!r.advice} /> : null}
+      {r.status === 'completed' && r.kind !== 'proposal' ? (
+        <Requirement request={r} defaultOpen={!r.advice} />
+      ) : null}
     </div>
   )
 }

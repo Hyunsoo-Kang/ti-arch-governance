@@ -66,7 +66,6 @@ export default async function BaselinePage({
       <AdminHeading
         eyebrow={version.citation}
         image={HERO.baselineDetail}
-        compact
         wrapTitle
         title={version.name}
         action={

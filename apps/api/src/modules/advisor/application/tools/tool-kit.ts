@@ -11,7 +11,7 @@ export const RESULT_MAX = 20
 
 export interface ToolContext {
   actor: Subject
-  phase: 'scoping' | 'research'
+  phase: 'scoping' | 'research' | 'proposal'
   /** 요청 범위(확정 전이면 부문·프로젝트 null) */
   target: ScopeTarget & { projectKey: string | null }
   gate: TransferGate

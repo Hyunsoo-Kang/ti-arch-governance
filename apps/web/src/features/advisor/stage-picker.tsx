@@ -6,7 +6,7 @@ import { cn } from '@/shared/lib/cn'
 import type { AdviceStage } from './advice-sections'
 import { STAGE_META } from './stage-badge'
 
-const STAGES = ['presales', 'rfp'] as const satisfies readonly AdviceStage[]
+const STAGES = ['presales', 'rfp', 'proposal'] as const satisfies readonly AdviceStage[]
 
 /**
  * 권고 단계 고르기(047): 넣는 것과 받는 것이 다른 두 갈래를 나란히 글로 보인다.
@@ -27,7 +27,7 @@ export function StagePicker({
   return (
     <fieldset className="flex flex-col">
       <legend className="mb-2 text-xs font-bold text-muted">{t('label')}</legend>
-      <div className="grid overflow-hidden rounded-xl border sm:grid-cols-2 sm:divide-x max-sm:divide-y">
+      <div className="grid overflow-hidden rounded-xl border sm:grid-cols-3 sm:divide-x max-sm:divide-y">
         {STAGES.map((stage) => {
           const on = value === stage
           const disabled = stage === 'presales' && lockPresales

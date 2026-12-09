@@ -1,6 +1,6 @@
 'use client'
 
-import { FileText, Handshake, type LucideIcon } from 'lucide-react'
+import { FilePenLine, FileText, Handshake, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/shared/lib/cn'
 import type { AdviceStage } from './advice-sections'
@@ -24,6 +24,13 @@ export const STAGE_META: Record<
     fill: 'bg-primary',
     ring: 'ring-primary/40',
   },
+  proposal: {
+    Icon: FilePenLine,
+    tag: 'bg-st-accepted/12 text-st-accepted',
+    text: 'text-st-accepted',
+    fill: 'bg-st-accepted',
+    ring: 'ring-st-accepted/40',
+  },
 }
 
 /**
@@ -39,7 +46,8 @@ export function StageBadge({
   className?: string
 }) {
   const t = useTranslations('advisor.stage')
-  if (stage !== 'presales' && !always) return null
+  // RFP 권고가 기본이라 표시하지 않는다
+  if (stage === 'rfp' && !always) return null
   const { Icon, tag } = STAGE_META[stage]
   return (
     <span

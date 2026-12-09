@@ -1,14 +1,6 @@
 'use client'
 
-import {
-  AlertTriangle,
-  AppWindow,
-  BriefcaseBusiness,
-  Building2,
-  Database,
-  Server,
-  type LucideIcon,
-} from 'lucide-react'
+import { AlertTriangle, AppWindow, Database, Server, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
@@ -39,52 +31,6 @@ export function AreaBadge({ area, className }: { area: AreaCode; className?: str
       <Icon aria-hidden strokeWidth={2} className="size-3.5" />
       <span aria-hidden>{area}</span>
       <span className="sr-only">{t(area)}</span>
-    </span>
-  )
-}
-
-export function ScopeChips({
-  scope,
-  names,
-  max = 2,
-}: {
-  scope: { kind: 'common' | 'divisions' | 'clients'; codes?: string[]; ids?: string[] }
-  /** 부문 코드·고객사 id → 이름(useScopeNames) */
-  names: Record<string, string>
-  max?: number
-}) {
-  const t = useTranslations('principles.list')
-  const chip =
-    'inline-flex h-6 items-center gap-1 rounded-full bg-surface-2/70 px-2 text-xs font-medium text-foreground/85'
-  if (scope.kind === 'common')
-    return (
-      <span className="flex flex-wrap gap-1">
-        <span className={chip}>
-          <Building2 aria-hidden strokeWidth={1.75} className="size-3.5 text-muted" />
-          {t('common')}
-        </span>
-      </span>
-    )
-  // 고객사 범위(053)는 고객사 이름으로, 이름을 모르면 고객사 부문으로 보인다
-  const clientIds = scope.kind === 'clients' ? (scope.ids ?? []).filter((id) => names[id]) : []
-  const keys = clientIds.length > 0 ? clientIds : (scope.codes ?? [])
-  const shown = keys.slice(0, max)
-  const rest = keys.slice(max)
-  return (
-    <span className="flex flex-wrap gap-1">
-      {shown.map((key) => (
-        <span key={key} className={chip}>
-          {scope.kind === 'clients' ? (
-            <BriefcaseBusiness aria-hidden strokeWidth={1.75} className="size-3.5 text-muted" />
-          ) : null}
-          {names[key] ?? key}
-        </span>
-      ))}
-      {rest.length > 0 ? (
-        <span className={cn(chip, 'text-muted')} title={rest.map((c) => names[c] ?? c).join(', ')}>
-          {t('moreScopes', { count: rest.length })}
-        </span>
-      ) : null}
     </span>
   )
 }

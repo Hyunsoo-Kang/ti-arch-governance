@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { Database } from '../../../shared/prisma/transaction.js'
-import type { Stage, StoredAdvice } from '../domain/advice.js'
+import { isAdviceStage, type Stage, type StoredAdvice } from '../domain/advice.js'
 import { normalizeAdvice } from '../domain/grounding.js'
 import type { GapSource } from '../domain/knowledge-gaps.js'
 
@@ -41,7 +41,7 @@ export class GapStore {
       take: MAX_SOURCES,
     })
     return rows.flatMap((r) => {
-      if (!r.advice || !r.finishedAt) return []
+      if (!r.advice || !r.finishedAt || !isAdviceStage(r.stage)) return []
       const advice = normalizeAdvice(r.advice.body as unknown as StoredAdvice)
       return [
         {

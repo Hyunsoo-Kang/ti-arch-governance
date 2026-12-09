@@ -77,7 +77,7 @@ export interface HubAssessment {
 export interface HubAiRequest {
   projectId: string
   id: string
-  kind: 'advice' | 'draft_check'
+  kind: 'advice' | 'draft_check' | 'proposal'
   status: string
   summary: string
   createdAt: string

@@ -33,7 +33,6 @@ export default async function CatalogPage({
       <AdminHeading
         eyebrow={t('eyebrow')}
         image={HERO.principleCatalog}
-        compact
         title={t('title')}
         lead={t('lead')}
         action={

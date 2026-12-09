@@ -18,7 +18,6 @@ export default async function AdviceRequestPage({ params }: { params: Promise<{ 
         image={request.stage === 'presales' ? HERO.advisorPresales : HERO.advisorDetail}
         title={t(`title.${request.stage}`)}
         lead={t(`lead.${request.stage}`)}
-        compact
       />
       <RequestView initial={request} divisions={divisions} />
     </main>

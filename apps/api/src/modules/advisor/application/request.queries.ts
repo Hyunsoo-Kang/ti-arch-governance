@@ -4,7 +4,7 @@ import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ArtifactReader, GetArtifactQuery, parseItemCitation } from '../../artifacts/index.js'
 import { canStartAdr } from '../../decisions/index.js'
-import { allClaims, type StoredAdvice } from '../domain/advice.js'
+import { adviceStage, allClaims, type StoredAdvice } from '../domain/advice.js'
 import { kstDayStart } from '../domain/quota.js'
 import { displayId, type FeedbackRating, type RequestKind, type RequestStatus } from '../domain/request.js'
 import { ACTIONS, type ActionName } from '../domain/surface/catalog.js'
@@ -15,6 +15,8 @@ import { AdviceStore } from '../infrastructure/advice.store.js'
 import { AiSettingsStore } from '../infrastructure/ai-settings.store.js'
 import type { RequestRecord } from '../domain/request-record.js'
 import { RequestStore } from '../infrastructure/request.store.js'
+import { ProposalStore } from '../infrastructure/proposal.store.js'
+import { ProposalFollowupStore } from '../infrastructure/proposal-followup.store.js'
 import { AttachmentsService } from './attachments.service.js'
 import { RequestAccess } from './request-access.js'
 import {
@@ -45,6 +47,8 @@ export class RequestQueries {
   constructor(
     @Inject(RequestStore) private readonly store: RequestStore,
     @Inject(AdviceStore) private readonly results: AdviceStore,
+    @Inject(ProposalStore) private readonly proposals: ProposalStore,
+    @Inject(ProposalFollowupStore) private readonly followups: ProposalFollowupStore,
     @Inject(AiSettingsStore) private readonly settings: AiSettingsStore,
     @Inject(RequestAccess) private readonly access: RequestAccess,
     @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
@@ -56,8 +60,12 @@ export class RequestQueries {
     const request = await this.access.visible(actor, id)
     const advice = await this.adviceOf(request, authorizeAdmin(actor, 'audit.read'))
     const progress = await this.store.progress(id)
+    const proposal =
+      request.kind === 'proposal' && request.status === 'completed'
+        ? ((await this.proposals.citationCounts([id])).get(id) ?? { total: 0, verified: 0 })
+        : undefined
     return {
-      ...requestSummary(request),
+      ...requestSummary(request, proposal),
       failure: request.failure,
       progress: { toolCalls: request.toolCallCount, ...progress },
       proposedScope: request.proposedScope,
@@ -101,6 +109,40 @@ export class RequestQueries {
     return advice ? { request: requestSummary(request), advice } : null
   }
 
+  /**
+   * 채팅 맥락(054): 볼 수 있는 완료된 제안 초안. 장은 마지막으로 쓸 수 있는 판만, 지운 인용은 싣지 않는다.
+   * 제안 초안이 아니거나 아직 결과가 없으면 null
+   */
+  async proposalForChat(actor: Subject, id: string) {
+    const request = await this.access.proposal(actor, id)
+    if (request.status !== 'completed') return null
+    const [proposal, sections, counts, items, releases] = await Promise.all([
+      this.proposals.get(id),
+      this.proposals.readySections(id),
+      this.proposals.citationCounts([id]),
+      this.followups.items(id),
+      this.followups.releases(id),
+    ])
+    if (!proposal?.outline) return null
+    return {
+      request: requestSummary(request, counts.get(id) ?? { total: 0, verified: 0 }),
+      strategyNote: proposal.strategyNote,
+      outline: proposal.outline,
+      sections: sections.map((s) => ({
+        key: s.key,
+        title: s.title,
+        body: s.body,
+        citations: s.citations.filter((c) => c.verdict !== 'removed'),
+      })),
+      matrix: proposal.matrix,
+      findings: proposal.findings,
+      items: items.map((i) => ({ key: i.key, status: i.status, content: i.content })),
+      latestRelease: releases[0]
+        ? { number: releases[0].number, createdAt: releases[0].createdAt.toISOString() }
+        : null,
+    }
+  }
+
   /** 이력(FR-020): 본인 것만. requesterId는 audit.read만 */
   async list(actor: Subject, filter: RequestListFilter) {
     const { requesterId, page, limit, ...rest } = filter
@@ -114,8 +156,15 @@ export class RequestQueries {
       this.store.countSince(actor.userId, kstDayStart(new Date())),
       this.settings.read(),
     ])
+    const proposalIds = rows.filter((r) => r.kind === 'proposal' && r.status === 'completed').map((r) => r.id)
+    const counts = await this.proposals.citationCounts(proposalIds)
     return {
-      items: rows.map(requestSummary),
+      items: rows.map((r) =>
+        requestSummary(
+          r,
+          proposalIds.includes(r.id) ? (counts.get(r.id) ?? { total: 0, verified: 0 }) : undefined,
+        ),
+      ),
       total,
       page,
       limit,
@@ -168,7 +217,9 @@ export class RequestQueries {
     const row = await this.results.surface(request.id)
     const reason: FallbackReason | null = row ? (row.fallbackReason ?? null) : 'legacy'
     const components =
-      row && !reason ? readList<Component>(row.components, '화면 구성') : defaultLayout(data, request.stage)
+      row && !reason
+        ? readList<Component>(row.components, '화면 구성')
+        : defaultLayout(data, adviceStage(request.stage))
     return surfaceMessages(
       request.id,
       forViewer(components, (a) => this.can(actor, request, a)),

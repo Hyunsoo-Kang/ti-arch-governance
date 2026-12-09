@@ -17,6 +17,7 @@ import { displayId } from '../domain/request.js'
 import type { DraftFindingRecord, RequestRecord, ToolCallEntry } from '../domain/request-record.js'
 import { supportSummary, supportView } from './claim-support.js'
 import { citationBase } from './tools/tool-kit.js'
+import type { CitationCounts } from '../infrastructure/proposal.store.js'
 
 const EXCERPT_CHARS = 120
 
@@ -63,8 +64,17 @@ export const storedRedactions = (request: RequestRecord): Redactions => ({
 
 export type RequestSummary = ReturnType<typeof requestSummary>
 
-export function requestSummary(request: RequestRecord) {
-  const total = request.advice?.citationTotal ?? 0
+/**
+ * proposal: 제안 초안(054)의 인용 수. 권고는 ai_advice에서 센다.
+ * citationTotal null = 아직 결과가 없음, 0 = 결과는 있으나 낸 인용이 없음(확인률 없음)
+ */
+export function requestSummary(request: RequestRecord, proposal?: CitationCounts) {
+  const counts =
+    request.kind === 'proposal'
+      ? (proposal ?? null)
+      : request.advice
+        ? { total: request.advice.citationTotal, verified: request.advice.citationVerified }
+        : null
   return {
     id: request.id,
     displayId: displayId(request.id),
@@ -82,7 +92,8 @@ export function requestSummary(request: RequestRecord) {
           status: request.project.status,
         }
       : null,
-    verifiedRate: request.advice && total > 0 ? request.advice.citationVerified / total : null,
+    verifiedRate: counts && counts.total > 0 ? counts.verified / counts.total : null,
+    citationTotal: counts?.total ?? null,
     feedback: request.feedback,
     createdAt: request.createdAt.toISOString(),
   }
