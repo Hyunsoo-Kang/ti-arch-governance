@@ -61,7 +61,7 @@ export function NewBaselineForm({
       }}
     >
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-black text-brand">{t('area')}</legend>
+        <legend className="mb-2 text-sm font-black text-brand">{t('area')}</legend>
         <div role="radiogroup" aria-label={t('area')} className="flex gap-2">
           {areas.map((a) => (
             <button

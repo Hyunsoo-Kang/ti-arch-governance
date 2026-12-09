@@ -22,6 +22,10 @@
       "minutesAgo": "{n}분 전",
       "hoursAgo": "{n}시간 전",
       "daysAgo": "{n}일 전"
+    },
+    "scope": {
+      "common": "전사 공통",
+      "more": "+{count}"
     }
   },
   "problem": {
@@ -976,7 +980,6 @@
         "actions": "빠른 작업"
       },
       "total": "총 {total}개",
-      "moreScopes": "+{count}",
       "clearFilters": "조건 모두 지우기",
       "density": {
         "label": "표시 밀도",

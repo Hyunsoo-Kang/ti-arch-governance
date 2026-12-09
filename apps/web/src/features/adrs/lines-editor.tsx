@@ -43,7 +43,9 @@ export function LinesEditor({
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className={cn('font-black text-brand', compact ? 'text-[13px]' : 'text-sm')}>{label}</legend>
+      <legend className={cn('mb-2 font-black text-brand', compact ? 'text-[13px]' : 'text-sm')}>
+        {label}
+      </legend>
       {hint ? <p className="-mt-1 text-xs text-muted">{hint}</p> : null}
       {value.length > 0 ? (
         <ul className="flex flex-col gap-1.5">

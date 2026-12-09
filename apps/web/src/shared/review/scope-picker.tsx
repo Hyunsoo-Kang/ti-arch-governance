@@ -85,7 +85,7 @@ export function ScopePicker({
 
   return (
     <fieldset className="flex flex-col gap-2" disabled={disabled}>
-      <legend className="text-sm font-black text-brand">{t('label')}</legend>
+      <legend className="mb-1 text-sm font-black text-brand">{t('label')}</legend>
       <p className="text-xs text-muted">{t('hint')}</p>
       <div className="flex flex-wrap gap-2">
         {!onlyWritable || writable.common ? (

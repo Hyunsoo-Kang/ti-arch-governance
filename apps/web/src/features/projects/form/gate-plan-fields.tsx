@@ -23,7 +23,7 @@ export function GatePlanFields({
   if (!gates.some((g) => g.active)) return null
   return (
     <fieldset className="flex min-w-0 flex-col gap-3">
-      <legend className="text-sm font-bold text-foreground">{t('gatePlan')}</legend>
+      <legend className="mb-3 text-sm font-bold text-foreground">{t('gatePlan')}</legend>
       <p className="-mt-1 text-xs text-muted">{t('gatePlanHint')}</p>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {gates

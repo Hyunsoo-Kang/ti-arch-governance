@@ -10,8 +10,8 @@ import { useEffect, useRef, useState } from 'react'
 import { hasFilters } from '@/shared/lib/list-filters'
 import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 import { formatRelative } from '@/shared/lib/datetime'
-import { scopeLabelOf } from '@/shared/lib/divisions'
 import { QueryError } from '@/shared/ui/query-error'
+import { ScopeChips } from '@/shared/ui/scope-chips'
 import { SpringyInput } from '@/shared/ui/motion/springy-input'
 import { ListFooter } from '@/shared/ui/list-footer'
 import { LoadingStatus, SkeletonRows } from '@/shared/ui/skeleton'
@@ -210,8 +210,8 @@ export function BaselineList({
                     </span>
                   ) : null}
                 </td>
-                <td className="hidden truncate px-4 py-3 text-muted md:table-cell">
-                  {scopeLabelOf(item.scope, divisionName, t('common'), ', ')}
+                <td className="hidden px-4 py-3 md:table-cell">
+                  <ScopeChips scope={item.scope} names={divisionName} />
                 </td>
                 <td className="hidden px-4 py-3 text-right text-muted tabular-nums md:table-cell">
                   {item.itemCount}
