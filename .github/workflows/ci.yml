@@ -51,7 +51,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
-      - name: circular dependencies
+      - name: source dependency rules
         run: pnpm deps:check
 
   db:

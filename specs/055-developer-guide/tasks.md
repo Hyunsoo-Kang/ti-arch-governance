@@ -17,7 +17,10 @@
 - [x] T014 [US3] dependency-cruiser로 API·웹의 기존 순환을 조사하고, TypeScript 경로 별칭과 검사 대상 범위를 정한다.
 - [x] T015 [US3] 루트 `package.json`과 잠금 파일, dependency-cruiser 설정에 `pnpm deps:check`를 추가한다.
 - [x] T016 [US3] `.github/workflows/ci.yml`에 검사 단계를 추가하고 CI가 실행하는 명령을 정상 코드와 임시 순환으로 로컬 검증한 후 가이드를 갱신한다.
-- [ ] T017 [US3] 변경을 push한 뒤 GitHub Actions의 순환 의존성 검사 결과를 확인한다.
+- [x] T017 [US3] 변경을 push한 뒤 GitHub Actions의 순환 의존성 검사 결과를 확인한다.
+- [x] T018 [US3] docs/guides/developer-guide/08-code-quality.md에 계층 책임, CI 검사와 PR 검토 기준을 작성한다.
+- [x] T019 [US3] `.dependency-cruiser.cjs`의 품질 규칙을 CI 명령에 추가하고 정상 코드와 임시 위반으로 검증한다.
+- [x] T020 [US3] 조직·부문 조회를 `DivisionDirectory`에 위임하고 ADR 업로드 한도를 도메인 정책으로 옮긴다. 컨트롤러 계층 규칙을 오류로 올리고 현재 소스, 임시 위반, 기존 API 계약 및 관련 테스트를 확인한다.
 
 T001부터 진행한다. T003, T004는 각 워크플로에 대조한다. T007과 T008은 앱별 지침과 ESLint 설정을 대조한다. T005는 문서 작성 후 실행하며 T006은 Docker 엔진이 필요하다.
 
@@ -28,3 +31,7 @@ macOS 가이드의 셸 예제 두 개를 Bash 문법 검사로 확인했다. T01
 T012는 Windows Git Bash에서 실제 명세 경로를 확인했고, macOS용 예제 3개는 Bash 문법 검사로 확인했다.
 
 T014–T016은 API 소스 모듈 771개와 웹 소스 모듈 719개의 검사 통과를 확인했다. 웹의 `@/` 경로 별칭을 포함하는 임시 순환을 넣자 `no-circular` 오류와 경로가 출력되고 종료 코드 1을 반환했다. 임시 파일은 검증 후 제거했다.
+
+T017은 GitHub Actions 실행 48220070240에서 확인했다. T019 로컬 검증에서 API는 기존 경고 2건과 오류 0건, 웹은 위반 0건이었다. 임시 파일은 새 오류 규칙 3개와 경고 규칙 1개를 유발했고, 검사 종료 코드 3을 확인한 뒤 제거했다.
+
+T020에서 API 772개·웹 719개 모듈의 위반 0건과 임시 컨트롤러의 Prisma 직접 import 실패를 확인했다. API 타입 검사, OpenAPI 계약 일치 검사, 격리 PostgreSQL의 인증·ADR 가져오기 통합 테스트 45건이 통과했다.

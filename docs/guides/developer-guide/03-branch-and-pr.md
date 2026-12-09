@@ -46,7 +46,7 @@ push가 실패하면 두 운영체제 모두 현재 브랜치와 `git log -1 --o
 
 ## 의존성 검사
 
-dependency-cruiser는 파일 사이의 import 관계를 분석합니다. 예를 들어 A가 B를 읽고 B가 다시 A를 읽으면 순환 의존성으로 보고합니다. 첫 적용 범위는 `apps/api`, `apps/web`의 순환 검사입니다. 계층과 모듈의 직접 import 경계는 기존 ESLint 검사로 확인합니다.
+dependency-cruiser는 `apps/api`, `apps/web`의 실행 시점 import 관계를 분석합니다. 순환 및 추가 계층 규칙의 검사 기준은 [소스 코드 품질 가이드](08-code-quality.md)에 있습니다. 기존 계층과 모듈 경계는 ESLint에서도 검사합니다.
 
 Windows PowerShell과 macOS zsh 모두 저장소 루트에서 아래 명령을 실행합니다. GitHub Actions의 린트 작업도 같은 명령을 실행합니다.
 

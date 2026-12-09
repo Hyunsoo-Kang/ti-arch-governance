@@ -24,6 +24,17 @@ export class DivisionDirectory {
     })
   }
 
+  listOrgUnits() {
+    return this.db.client.orgUnit.findMany({
+      orderBy: { sortOrder: 'asc' },
+      select: {
+        code: true,
+        name: true,
+        teams: { orderBy: { sortOrder: 'asc' }, select: { code: true, name: true } },
+      },
+    })
+  }
+
   async codesOf(ids: readonly string[]): Promise<string[]> {
     if (ids.length === 0) return []
     const rows = await this.db.client.division.findMany({
