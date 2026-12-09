@@ -4246,7 +4246,8 @@
         "noExcerpt": "(요구사항 없음)",
         "kind": {
           "advice": "아키텍처 권고",
-          "draft_check": "초안 점검"
+          "draft_check": "초안 점검",
+          "proposal": "제안 초안"
         },
         "areas": "관심 영역",
         "systems": "현행 시스템",
@@ -5379,7 +5380,8 @@
       "noAi": "이 프로젝트로 요청한 AI 권고가 없습니다.",
       "aiKind": {
         "advice": "권고",
-        "draft_check": "초안 점검"
+        "draft_check": "초안 점검",
+        "proposal": "제안 초안"
       },
       "activity": "최근 활동",
       "noActivity": "아직 활동이 없습니다.",

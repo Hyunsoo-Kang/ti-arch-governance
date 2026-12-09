@@ -31,3 +31,14 @@ describe('단계별 문구', () => {
     expect(STAGES.filter((s) => !(s in at(path)))).toEqual([])
   })
 })
+
+const KINDS = ['advice', 'draft_check', 'proposal'] as const
+
+/** 화면이 요청 종류(`${kind}`)로 찾는 문구 묶음 */
+const KIND_KEYED = ['projects.detail.aiKind', 'advisor.request.header.kind']
+
+describe('요청 종류별 문구', () => {
+  it.each(KIND_KEYED)('%s는 모든 종류의 문구가 있다', (path) => {
+    expect(KINDS.filter((k) => !(k in at(path)))).toEqual([])
+  })
+})
