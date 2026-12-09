@@ -4,7 +4,8 @@ import type { StoredCitation } from './advice.js'
 /**
  * 054 기술 아키텍처 제안 초안(`proposal@1`). 판정 목록(advice)과 달리 해법을 서술한다.
  * 에이전트 제출(submit_outline·submit_section·submit_proposal_findings)과 저장 모양을 둔다.
- * 본문 토큰: 인용 `⟦CODE@vN⟧`·`⟦CODE@vN #n⟧`, RFP 쪽 `⟦RFP p.N⟧`, 가정 `⟦가정 A-n⟧`.
+ * 본문 토큰: 인용 `⟦CODE@vN⟧`·`⟦CODE@vN #n⟧`, RFP 쪽 `⟦RFP p.N⟧`, 가정 `⟦가정 A-n⟧`,
+ * 고객 답(055) `⟦확인 Q-n⟧`.
  */
 
 export const PROPOSAL_SCHEMA = 'proposal@1'
@@ -207,9 +208,13 @@ export interface SectionCitation extends StoredCitation {
 const TOKEN = /⟦([^⟦⟧]*)⟧/g
 const RFP_PAGE = /^RFP p\.(\d{1,4})$/
 const ASSUMPTION = /^가정 (A-\d{1,2})$/
+const ANSWER = /^확인 (Q-\d{1,2})$/
 
 export type ProposalToken =
-  { kind: 'citation'; ref: string } | { kind: 'rfp'; page: number } | { kind: 'assumption'; key: string }
+  | { kind: 'citation'; ref: string }
+  | { kind: 'rfp'; page: number }
+  | { kind: 'assumption'; key: string }
+  | { kind: 'answer'; key: string }
 
 export function classifyToken(inner: string): ProposalToken {
   const value = inner.trim()
@@ -217,6 +222,8 @@ export function classifyToken(inner: string): ProposalToken {
   if (rfp) return { kind: 'rfp', page: Number(rfp[1]) }
   const assumption = ASSUMPTION.exec(value)
   if (assumption?.[1]) return { kind: 'assumption', key: assumption[1] }
+  const answer = ANSWER.exec(value)
+  if (answer?.[1]) return { kind: 'answer', key: answer[1] }
   return { kind: 'citation', ref: value }
 }
 
@@ -237,6 +244,7 @@ export function readableTokens(markdown: string, reference: (ref: string) => boo
     const token = classifyToken(inner)
     if (token.kind === 'rfp') return `(RFP p.${token.page})`
     if (token.kind === 'assumption') return `(가정 ${token.key})`
+    if (token.kind === 'answer') return `(고객 확인 ${token.key})`
     const label = token.ref.replace(/@v\d+/, '')
     return reference(token.ref) ? `(참고 사례 ${label})` : `(${label})`
   })

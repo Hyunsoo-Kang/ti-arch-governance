@@ -151,6 +151,8 @@ model AiRequest {
   documents     AiRequestDocument[]
   proposal      AiProposal?
   sections      AiProposalSection[]
+  proposalItems AiProposalItem[]
+  releases      AiProposalRelease[]
 
   @@unique([requesterId, inputHash], map: "ai_request_running_input_key", where: raw("finished_at IS NULL AND regenerate_of IS NULL"))
   @@index([requesterId, createdAt(sort: Desc)], map: "ai_request_requester_idx")
@@ -486,4 +488,49 @@ model AiProposalSection {
   @@unique([requestId, key, revision], map: "ai_proposal_section_revision_key")
   @@index([requestId, key, revision(sort: Desc)], map: "ai_proposal_section_latest_idx")
   @@map("ai_proposal_section")
+}
+
+/// 055 제안 초안 가정(A-n)·질문(Q-n) 상태. 골격(outline)은 처음 기록으로 두고 상태만 쌓는다.
+/// applied_*는 마지막으로 본문에 반영한 상태다. 지금 상태와 다르면 반영 대기
+model AiProposalItem {
+  requestId      String    @map("request_id") @db.Uuid
+  key            String    @db.VarChar(10)
+  /// assumption | question
+  kind           String    @db.VarChar(12)
+  /// 가정: open·confirmed·changed·rejected / 질문: open·answered·dropped
+  status         String    @db.VarChar(12)
+  content        String?   @db.VarChar(1000)
+  /// 근거 프로젝트 문서(052) 판
+  documentId     String?   @map("document_id") @db.Uuid
+  note           String?   @db.VarChar(500)
+  appliedStatus  String    @default("open") @map("applied_status") @db.VarChar(12)
+  appliedContent String?   @map("applied_content") @db.VarChar(1000)
+  appliedAt      DateTime? @map("applied_at") @db.Timestamptz
+  updatedBy      String    @map("updated_by") @db.Uuid
+  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+
+  request AiRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@id([requestId, key])
+  @@map("ai_proposal_item")
+}
+
+/// 055 확정판. 장은 판 id(판은 바뀌지 않는다), 나머지는 확정 순간의 사본
+model AiProposalRelease {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  requestId   String   @map("request_id") @db.Uuid
+  number      Int
+  note        String   @default("") @db.VarChar(500)
+  sectionIds  String[] @map("section_ids") @db.Uuid
+  matrix      Json     @default("[]")
+  findings    Json     @default("[]")
+  items       Json     @default("[]")
+  warnings    Json     @default("{}")
+  finalizedBy String   @map("finalized_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  request AiRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, number], map: "ai_proposal_release_number_key")
+  @@map("ai_proposal_release")
 }
