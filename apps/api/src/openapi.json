@@ -24782,11 +24782,16 @@
           },
           "draftCheck": {
             "type": "number"
+          },
+          "proposal": {
+            "type": "number",
+            "description": "054 제안 초안"
           }
         },
         "required": [
           "advice",
-          "draftCheck"
+          "draftCheck",
+          "proposal"
         ]
       },
       "AiDailyMetricDto": {

@@ -22,7 +22,7 @@ export function Kpis({ m }: { m: Schemas['AiMetricsDto'] }) {
       label: t('requests'),
       value: m.requests,
       unit: t('unit'),
-      sub: `${t('kind.advice')} ${m.byKind.advice} · ${t('kind.draftCheck')} ${m.byKind.draftCheck}`,
+      sub: `${t('kind.advice')} ${m.byKind.advice} · ${t('kind.draftCheck')} ${m.byKind.draftCheck} · ${t('kind.proposal')} ${m.byKind.proposal}`,
       hue: HUE.advice,
     },
     {
