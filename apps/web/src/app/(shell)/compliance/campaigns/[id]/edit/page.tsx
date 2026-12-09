@@ -30,7 +30,6 @@ export default async function EditCampaignPage({ params }: { params: Promise<{ i
       <AdminHeading
         eyebrow="CAMPAIGN"
         image={HERO.complianceCampaigns}
-        compact
         wrapTitle
         title={t('form.editTitle')}
         lead={campaign.name}

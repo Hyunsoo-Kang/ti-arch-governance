@@ -72,7 +72,6 @@ export default async function AdrPage({
       <AdminHeading
         eyebrow={version.citation}
         image={HERO.adrDetail}
-        compact
         wrapTitle
         title={version.title}
         action={

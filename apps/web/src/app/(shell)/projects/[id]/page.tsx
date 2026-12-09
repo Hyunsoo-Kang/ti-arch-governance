@@ -31,7 +31,6 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       <AdminHeading
         eyebrow={`${project.divisionName} / ${project.code}`}
         image={HERO.projectDetail}
-        compact
         wrapTitle
         title={project.name}
         lead={t('detail.lead', {

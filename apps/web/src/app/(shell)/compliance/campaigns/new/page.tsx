@@ -17,7 +17,6 @@ export default async function NewCampaignPage() {
       <AdminHeading
         eyebrow="CAMPAIGN"
         image={HERO.complianceCampaigns}
-        compact
         title={t('form.createTitle')}
         lead={t('form.createLead')}
         action={

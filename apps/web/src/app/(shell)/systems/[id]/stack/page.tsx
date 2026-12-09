@@ -39,7 +39,6 @@ export default async function SystemStackPage({
       <AdminHeading
         eyebrow={t('eyebrow', { division: stack.system.division.name })}
         image={HERO.systemStack}
-        compact
         wrapTitle
         title={t('title', { name: stack.system.name })}
         lead={t('lead')}
