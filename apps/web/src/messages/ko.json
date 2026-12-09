@@ -5091,7 +5091,12 @@
       "rfpPage": "RFP p.{n}",
       "documents": "입력 문서",
       "strategy": "전략 메모",
-      "instruction": "↻ 고쳐 쓴 방향: {text}"
+      "instruction": "↻ 고쳐 쓴 방향: {text}",
+      "diagram": {
+        "source": "도식 원본(mermaid) 보기·복사",
+        "loading": "도식을 그리는 중",
+        "failed": "도식을 그리지 못해 원본을 보입니다."
+      }
     }
   },
   "projects": {

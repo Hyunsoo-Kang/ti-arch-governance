@@ -8,6 +8,7 @@ import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import { citationHref } from '@/shared/lib/citation-href'
 import { cn } from '@/shared/lib/cn'
+import { MermaidDiagram } from './mermaid-diagram'
 import { tokenOfHref, withTokenLinks } from './proposal-tokens'
 
 type Citation = Schemas['ProposalCitationDto']
@@ -17,8 +18,27 @@ const chip =
 
 /**
  * 제안 장 본문(054). 인용 토큰은 칩으로: 사내 기록은 그 판 화면으로, 참고 사례는 따로 표시,
- * RFP 쪽·가정은 글자 칩. mermaid 등 코드 블록은 그대로 보인다(PPT로 옮길 때 복사).
+ * RFP 쪽·가정은 글자 칩. ```mermaid 블록은 그림으로 그리고 원본 코드를 펼쳐 볼 수 있다.
  */
+/** <pre><code class="language-mermaid"> 이면 그 코드 */
+function mermaidOf(node: unknown): string | null {
+  const code = (node as { children?: HastNode[] } | undefined)?.children?.[0]
+  if (code?.tagName !== 'code') return null
+  const classes = code.properties?.className
+  if (!Array.isArray(classes) || !classes.includes('language-mermaid')) return null
+  return (code.children ?? [])
+    .map((c) => c.value ?? '')
+    .join('')
+    .trimEnd()
+}
+
+interface HastNode {
+  tagName?: string
+  value?: string
+  properties?: { className?: unknown }
+  children?: HastNode[]
+}
+
 export function ProposalMarkdown({ body, citations }: { body: string; citations: Citation[] }) {
   const t = useTranslations('advisor.proposal.citation')
   const byRef = new Map(citations.map((c) => [c.ref, c]))
@@ -49,6 +69,10 @@ export function ProposalMarkdown({ body, citations }: { body: string; citations:
       )
     },
     img: ({ alt }) => <span>{alt}</span>,
+    pre: ({ node, children }) => {
+      const code = mermaidOf(node)
+      return code === null ? <pre>{children}</pre> : <MermaidDiagram code={code} />
+    },
   }
   return (
     <div className="markdown">
