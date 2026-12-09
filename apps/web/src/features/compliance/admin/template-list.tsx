@@ -18,7 +18,7 @@ export function TemplateList({
 }) {
   const t = useTranslations('compliance.admin')
   return (
-    <nav aria-label={t('list')} className="flex flex-col gap-2 lg:sticky lg:top-20 lg:self-start">
+    <nav aria-label={t('list')} className="flex w-full flex-col gap-2 lg:sticky lg:top-20">
       <button
         type="button"
         aria-current={selectedId === NEW_TEMPLATE ? 'true' : undefined}
