@@ -58,7 +58,15 @@ export class AdvisorController {
     @ValidBody(CreateAdviceDto) body: CreateAdviceDto,
   ): Promise<CreatedAiRequestDto> {
     if (body.kind === 'draft_check') return this.requests.createDraftCheck(subject, body.target ?? '')
-    return this.requests.createAdvice(subject, body)
+    const { stage, projectDocuments, strategyNote, ...advice } = body
+    if (body.kind === 'proposal' || stage === 'proposal')
+      return this.requests.createProposal(subject, {
+        projectCode: body.projectCode,
+        projectDocuments,
+        strategyNote,
+        basedOnId: body.basedOnId,
+      })
+    return this.requests.createAdvice(subject, { ...advice, ...(stage ? { stage } : {}) })
   }
 
   @Patch(':id/findings/:seq')

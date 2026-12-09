@@ -4,7 +4,7 @@ import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ArtifactReader, GetArtifactQuery, parseItemCitation } from '../../artifacts/index.js'
 import { canStartAdr } from '../../decisions/index.js'
-import { allClaims, type StoredAdvice } from '../domain/advice.js'
+import { adviceStage, allClaims, type StoredAdvice } from '../domain/advice.js'
 import { kstDayStart } from '../domain/quota.js'
 import { displayId, type FeedbackRating, type RequestKind, type RequestStatus } from '../domain/request.js'
 import { ACTIONS, type ActionName } from '../domain/surface/catalog.js'
@@ -168,7 +168,7 @@ export class RequestQueries {
     const row = await this.results.surface(request.id)
     const reason: FallbackReason | null = row ? (row.fallbackReason ?? null) : 'legacy'
     const components =
-      row && !reason ? readList<Component>(row.components, '화면 구성') : defaultLayout(data, request.stage)
+      row && !reason ? readList<Component>(row.components, '화면 구성') : defaultLayout(data, adviceStage(request.stage))
     return surfaceMessages(
       request.id,
       forViewer(components, (a) => this.can(actor, request, a)),

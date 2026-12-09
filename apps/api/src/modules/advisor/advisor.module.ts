@@ -51,6 +51,12 @@ import { RequestStore } from './infrastructure/request.store.js'
 import { DraftCheckStep } from './application/agent/draft-check-step.js'
 import { RequestProgress } from './application/agent/request-progress.js'
 import { ResearchStep } from './application/agent/research-step.js'
+import { ProposalStep } from './application/agent/proposal-step.js'
+import { ProposalConstraints } from './application/proposal-constraints.js'
+import { ProposalDocuments } from './application/proposal-documents.js'
+import { ProposalQueries } from './application/proposal.queries.js'
+import { ProposalStore } from './infrastructure/proposal.store.js'
+import { ProposalController } from './presentation/proposal.controller.js'
 import { ScopingStep } from './application/agent/scoping-step.js'
 import { ChatMessages } from './application/chat-messages.js'
 import { ChatTools } from './application/chat-tools.js'
@@ -92,6 +98,7 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     AdvisorInsightsController,
     AttachmentsController,
     ChatController,
+    ProposalController,
     DevStorageController,
   ],
   providers: [
@@ -107,6 +114,11 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     RequestProgress,
     ScopingStep,
     ResearchStep,
+    ProposalStep,
+    ProposalConstraints,
+    ProposalDocuments,
+    ProposalQueries,
+    ProposalStore,
     DraftCheckStep,
     ChatMessages,
     ChatTools,

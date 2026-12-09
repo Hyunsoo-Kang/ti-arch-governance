@@ -325,7 +325,98 @@ const samples = (): Script => ({
   ],
 })
 
+/** 054 제안 초안: 골격 → 장 → 점검. 본문은 제약 목록의 첫 인용과 없는 인용·없는 쪽을 섞는다 */
+const firstConstraint = (text: string): string | null =>
+  /<constraints>[\s\S]*?⟦((?:PRN|ADR|BSL)-[A-Z0-9-]+@v\d+)⟧/.exec(text)?.[1] ?? null
+
+const proposalOutline = (): Script => ({
+  steps: [
+    {
+      tool: 'submit_outline',
+      input: {
+        summary: '각본: 컨테이너 기반 클라우드 전환과 AI 플랫폼을 함께 제안한다.',
+        requirements: [
+          { id: 'REQ-1', title: '가용성 99.9%', page: 1, technical: true },
+          { id: 'REQ-2', title: '오픈 일정 준수', page: 1, technical: false },
+          { id: 'REQ-3', title: '감사 로그 보관', page: 1, technical: true },
+        ],
+        concerns: [
+          { key: 'compute', title: '컴퓨트·플랫폼', requirementIds: ['REQ-1'] },
+          { key: 'data', title: '데이터', requirementIds: [] },
+          { key: 'security', title: '보안', requirementIds: ['REQ-3'] },
+          { key: 'migration', title: '전환', requirementIds: [] },
+        ],
+        decisions: [1, 2, 3].map((n) => ({
+          title: `각본 결정 ${n}`,
+          decision: `각본: 결정 ${n}`,
+          alternatives: ['대안 A'],
+          rationale: '각본 이유',
+          citations: [],
+        })),
+        assumptions: ['각본: 기존 DB 데이터는 이관 범위에 든다'],
+        questions: [{ question: '각본: DR 목표 RTO는?', affects: ['compute'] }],
+      },
+    },
+  ],
+})
+
+const proposalSection = (text: string): Script => {
+  const key = /키: (\S+)/.exec(text)?.[1] ?? 'overview'
+  const cite = firstConstraint(text)
+  return {
+    steps: [
+      {
+        tool: 'submit_section',
+        input: {
+          title: `각본 장 ${key}`,
+          body: [
+            '### 현황과 과제',
+            `각본: 현행은 온프레미스다⟦RFP p.1⟧⟦RFP p.999⟧.`,
+            '### 제안 아키텍처',
+            `각본: 컨테이너 플랫폼으로 구성한다${cite ? `⟦${cite}⟧` : ''}⟦ADR-9999@v1⟧⟦가정 A-1⟧⟦가정 A-9⟧.`,
+          ].join('\n'),
+          requirementIds: key === 'compute' ? ['REQ-1'] : [],
+          technologies: key === 'data' ? [{ name: 'Oracle Database', version: '11g' }] : [],
+          matrix: key === 'compute' ? [{ requirementId: 'REQ-1', status: 'met', note: '각본: 다중 AZ' }] : [],
+        },
+      },
+    ],
+  }
+}
+
+const proposalFindings = (text: string): Script => ({
+  steps: [
+    {
+      tool: 'submit_proposal_findings',
+      input: {
+        findings: /\[compute\]/.test(text)
+          ? [
+              {
+                kind: 'unsupported_fact',
+                sectionKey: 'compute',
+                quote: '각본: 컨테이너 플랫폼으로 구성한다',
+                message: '각본: 회사 사실처럼 들린다',
+              },
+            ]
+          : [],
+      },
+    },
+  ],
+})
+
+const partsText = (input: AgentRunInput) =>
+  input.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n')
+
 const byPhase = (input: AgentRunInput): Script =>
+  input.submitTool === 'submit_outline'
+    ? proposalOutline()
+    : input.submitTool === 'submit_section'
+      ? proposalSection(partsText(input))
+      : input.submitTool === 'submit_proposal_findings'
+        ? proposalFindings(partsText(input))
+        : byAdvicePhase(input)
+
+const byAdvicePhase = (input: AgentRunInput): Script =>
   input.submitTool === 'propose_scope'
     ? scoping()
     : input.submitTool === 'submit_findings'

@@ -3,6 +3,7 @@ import { SUBJECT_READER, type SubjectReader } from '../../users/index.js'
 import { AiSettingsStore } from '../infrastructure/ai-settings.store.js'
 import { RequestStore } from '../infrastructure/request.store.js'
 import { DraftCheckStep } from './agent/draft-check-step.js'
+import { ProposalStep } from './agent/proposal-step.js'
 import { RequestProgress } from './agent/request-progress.js'
 import { ResearchStep } from './agent/research-step.js'
 import type { RunContext } from './agent/run-context.js'
@@ -25,6 +26,7 @@ export class AgentRunner {
     @Inject(ScopingStep) private readonly scoping: ScopingStep,
     @Inject(ResearchStep) private readonly research: ResearchStep,
     @Inject(DraftCheckStep) private readonly draftCheck: DraftCheckStep,
+    @Inject(ProposalStep) private readonly proposal: ProposalStep,
   ) {}
 
   async run(requestId: string): Promise<void> {
@@ -42,12 +44,32 @@ export class AgentRunner {
     }
   }
 
+  /** 054 제안 초안 장 다시 쓰기. 요청은 이미 완료 상태라 상태를 바꾸지 않고 장 판만 채운다 */
+  async rewriteSection(
+    requestId: string,
+    rewriterId: string,
+    section: { id: string; key: string; instruction: string | null },
+  ): Promise<void> {
+    const request = await this.store.get(requestId)
+    if (!request) return
+    const [actor, rewriter] = await Promise.all([
+      this.subjects.load(request.requesterId),
+      this.subjects.load(rewriterId),
+    ])
+    if (!actor || !rewriter?.active) return
+    const settings = await this.settings.read()
+    const gate = await this.transfer.load()
+    await this.proposal.rewrite({ request, actor, settings, gate, started: Date.now() }, rewriter, section)
+  }
+
   private step(run: RunContext): Promise<void> {
     switch (run.request.kind) {
       case 'advice':
         return run.request.division ? this.research.run(run) : this.scoping.run(run)
       case 'draft_check':
         return this.draftCheck.run(run)
+      case 'proposal':
+        return this.proposal.run(run)
       default: {
         const unknown: never = run.request.kind
         throw new ModelFailure('invalid_output', `모르는 요청 종류 ${String(unknown)}`)

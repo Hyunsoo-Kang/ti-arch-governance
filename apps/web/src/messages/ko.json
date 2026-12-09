@@ -4086,8 +4086,10 @@
         "rfp": "RFP·요구사항",
         "gives": {
           "presales": "회의 메모·고객 현행 시스템 → 현행 위험, 제안 방향, 물어볼 질문, 가정",
-          "rfp": "RFP·요구사항 → 원칙·기준, 기술 판정, 결정·사례, 정해야 할 것"
-        }
+          "rfp": "RFP·요구사항 → 원칙·기준, 기술 판정, 결정·사례, 정해야 할 것",
+          "proposal": "RFP 문서·전략 메모 → 기술 아키텍처 제안 본문(마크다운), 요구사항 추적표, 제약 점검"
+        },
+        "proposal": "제안 초안"
       },
       "copy": {
         "rfp": {
@@ -4099,6 +4101,11 @@
           "requirement": "회의 메모·고객 상황",
           "requirementHint": "고객과 나눈 이야기, 현행 시스템의 불편, 일정·예산 단서를 적어 주세요. 개인정보는 보내기 전에 자동으로 가립니다.",
           "placeholder": "예) 물류 고객. 10년 된 WMS를 쓰는데 성수기마다 느려진다고 함. 클라우드 전환은 아직 미정, 보안팀이 망분리를 신경 씀…"
+        },
+        "proposal": {
+          "requirement": "전략 메모",
+          "requirementHint": "차별점·고객 관심사·수주 전략처럼 제안에 꼭 담을 방향을 적으세요. 비워도 됩니다. 개인정보는 자동으로 가립니다.",
+          "placeholder": "예) 클라우드 네이티브 전환 경험과 AI 플랫폼 운영 역량을 앞세운다. 고객은 오픈 일정 리스크를 가장 걱정한다…"
         }
       },
       "basedOn": "사전영업 {id} 이어서",
@@ -4111,7 +4118,8 @@
       "usage": "오늘 {used}/{limit}회 사용",
       "submit": {
         "rfp": "권고 받기",
-        "presales": "브리프 받기"
+        "presales": "브리프 받기",
+        "proposal": "제안 초안 만들기"
       },
       "sent": "요청했습니다",
       "files": "자료 파일(선택)",
@@ -4130,19 +4138,42 @@
         "content": "요구사항이나 파일이 하나 이상 있음",
         "uploads": "파일 올리기가 끝남",
         "consent": "원본으로 보내는 파일에 동의함",
-        "limit": "글자 수 한도 안"
+        "limit": "글자 수 한도 안",
+        "project": "프로젝트 선택",
+        "documents": "RFP 문서 선택"
       },
       "usageLabel": "오늘 사용",
       "usageOf": "하루 {limit}회 중",
       "extraSystems": "추가 시스템(선택)",
       "projectSystems": "프로젝트 시스템",
       "projectSystemsHint": "프로젝트에 묶인 시스템은 따로 고르지 않아도 서버 구성을 함께 봅니다.",
-      "samplePlaceholder": "예) {text}"
+      "samplePlaceholder": "예) {text}",
+      "proposalDocs": {
+        "title": "RFP 문서",
+        "hint": "프로젝트에 올린 문서에서 1~3개를 고르세요. 다시 올리지 않습니다.",
+        "needProject": "오른쪽에서 프로젝트를 먼저 고르세요.",
+        "empty": "이 프로젝트에 읽을 수 있는 문서(PDF·Word·PowerPoint)가 없습니다. 프로젝트 화면의 문서 칸에서 RFP를 올려 주세요.",
+        "max": "3개까지 고를 수 있습니다",
+        "revision": "{n}판",
+        "masked": "가린 글로 보내기",
+        "original": "원본 보내기(표·그림 포함)",
+        "consent": "원본은 그림·개인정보를 가리지 않고 보냅니다. 확인했습니다.",
+        "kind": {
+          "rfp": "RFP",
+          "minutes": "회의록",
+          "other": "기타",
+          "proposal": "제안서",
+          "contract": "계약",
+          "deliverable": "산출물"
+        }
+      },
+      "projectRequired": "제안 초안은 프로젝트가 필요합니다"
     },
     "request": {
       "title": {
         "rfp": "아키텍처 권고",
-        "presales": "사전영업 브리프"
+        "presales": "사전영업 브리프",
+        "proposal": "기술 아키텍처 제안 초안"
       },
       "noScope": "범위 확인 전",
       "runningLead": {
@@ -4188,7 +4219,8 @@
       },
       "lead": {
         "rfp": "요구사항에 맞춰 승인된 거버넌스 데이터를 근거로 정리한 권고입니다. 공식 기록 반영은 사람이 확인해서 합니다.",
-        "presales": "고객 미팅 전에 확인할 질문·현행 시스템 위험·제안 방향을 정리한 대화 준비 자료입니다. 확정 권고가 아니며, RFP를 받으면 이어서 권고를 만듭니다."
+        "presales": "고객 미팅 전에 확인할 질문·현행 시스템 위험·제안 방향을 정리한 대화 준비 자료입니다. 확정 권고가 아니며, RFP를 받으면 이어서 권고를 만듭니다.",
+        "proposal": "RFP와 승인된 원칙·기준선·ADR을 바탕으로 쓴 제안서 초안입니다. 장마다 고쳐 쓰고, 마크다운으로 내보내 PPT로 옮기세요."
       },
       "pages": "{n}쪽",
       "files": "보낸 자료",
@@ -4801,7 +4833,8 @@
         "rfp": {
           "title": "RFP 권고"
         }
-      }
+      },
+      "proposal": "제안 초안"
     },
     "tier": {
       "tag": {
@@ -4879,15 +4912,18 @@
     "preview": {
       "eyebrow": {
         "presales": "MEETING BRIEF",
-        "rfp": "RECOMMENDATION"
+        "rfp": "RECOMMENDATION",
+        "proposal": "PROPOSAL DRAFT"
       },
       "title": {
         "presales": "이런 브리프가 나옵니다",
-        "rfp": "이런 권고서가 나옵니다"
+        "rfp": "이런 권고서가 나옵니다",
+        "proposal": "이런 제안 초안이 나옵니다"
       },
       "lead": {
         "presales": "미팅 전에 읽고 들어가는 대화 준비 자료입니다. 확정 권고가 아닙니다.",
-        "rfp": "결론부터 읽고, 기술 판정과 사내 근거로 확인하는 문서입니다."
+        "rfp": "결론부터 읽고, 기술 판정과 사내 근거로 확인하는 문서입니다.",
+        "proposal": "장마다 현황 → 제안 아키텍처 → 근거·대안 → 요구사항 대응 → 위험 순으로 씁니다."
       },
       "sections": {
         "presales": {
@@ -4903,6 +4939,12 @@
           "evidence": "근거 결정·비슷한 사례",
           "risks": "리스크",
           "gaps": "정해야 할 것"
+        },
+        "proposal": {
+          "summary": "제안 방향",
+          "sections": "장별 본문",
+          "matrix": "요구사항 추적표",
+          "findings": "제약 점검"
         }
       }
     },
@@ -4973,6 +5015,74 @@
       "draft": "ADR 초안",
       "more": "{n}개 더 보기",
       "less": "접기"
+    },
+    "proposal": {
+      "writing": "쓰는 중",
+      "failed": "쓰지 못했습니다",
+      "fallback": "다시 쓰기에 실패해 앞 판을 보여 줍니다",
+      "revision": "{n}판",
+      "summary": "제안 방향",
+      "sections": "장",
+      "tabs": {
+        "body": "본문",
+        "matrix": "요구사항 추적표",
+        "decisions": "결정·가정·질문"
+      },
+      "findings": {
+        "title": "점검",
+        "empty": "제약과 어긋난 곳이 없습니다",
+        "exception": "예외 {adr}",
+        "kind": {
+          "baseline_conflict": "기준선 어긋남",
+          "principle_conflict": "원칙 어긋남",
+          "adr_conflict": "결정 어긋남",
+          "uncovered": "미대응 요구사항",
+          "unsupported_fact": "근거 없는 회사 사실"
+        }
+      },
+      "matrix": {
+        "status": {
+          "met": "충족",
+          "partial": "부분",
+          "unmet": "미대응",
+          "out_of_scope": "범위 밖"
+        },
+        "requirement": "요구사항",
+        "name": "이름",
+        "state": "상태",
+        "section": "대응 장",
+        "note": "대응 요지",
+        "fromPrinciple": "원칙에서"
+      },
+      "decisions": {
+        "title": "핵심 설계 결정",
+        "alternatives": "대안",
+        "assumptions": "가정",
+        "questions": "고객 확인 사항",
+        "affects": "영향 장"
+      },
+      "rewrite": {
+        "open": "이 장 다시 쓰기",
+        "title": "{section} 다시 쓰기",
+        "label": "고쳐 쓸 방향(선택)",
+        "placeholder": "예) 쿠버네티스 운영 경험을 더 강조하고, DR 구성을 표로 정리",
+        "submit": "다시 쓰기",
+        "cancel": "닫기",
+        "started": "다시 쓰는 중입니다. 끝나면 새 판이 보입니다"
+      },
+      "export": {
+        "label": "내보내기",
+        "all": "전체 마크다운",
+        "section": "이 장만 마크다운",
+        "csv": "추적표 CSV"
+      },
+      "citation": {
+        "reference": "참고 사례",
+        "superseded": "새 판 있음"
+      },
+      "rfpPage": "RFP p.{n}",
+      "documents": "입력 문서",
+      "strategy": "전략 메모"
     }
   },
   "projects": {

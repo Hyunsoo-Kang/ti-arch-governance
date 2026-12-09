@@ -16,7 +16,7 @@ export type RequestStatus = (typeof REQUEST_STATUSES)[number]
 export const REQUEST_FAILURES = ['timeout', 'provider_error', 'invalid_output'] as const
 export type RequestFailure = (typeof REQUEST_FAILURES)[number]
 
-export const REQUEST_KINDS = ['advice', 'draft_check'] as const
+export const REQUEST_KINDS = ['advice', 'draft_check', 'proposal'] as const
 export type RequestKind = (typeof REQUEST_KINDS)[number]
 
 export const FEEDBACK_RATINGS = ['helpful', 'not_helpful'] as const

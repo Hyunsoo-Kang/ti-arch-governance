@@ -1535,6 +1535,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/advisor/requests/{id}/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Proposal_view"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/proposal/sections/{key}/rewrite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Proposal_rewrite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/proposal/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Proposal_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compliance/templates": {
         parameters: {
             query?: never;
@@ -4746,13 +4794,13 @@ export interface components {
             confirmedUnmasked: boolean;
         };
         /**
-         * @description 047 사전영업/RFP(기본 rfp)
+         * @description 047 사전영업/RFP(기본 rfp), 054 제안 초안(proposal: projectCode·projectDocuments 필수)
          * @enum {string}
          */
-        AdviceStage: "presales" | "rfp";
+        AdviceStage: "presales" | "rfp" | "proposal";
         CreateAdviceDto: {
             /** @enum {string} */
-            kind: "advice" | "draft_check";
+            kind: "advice" | "draft_check" | "proposal";
             /** @description draft_check: 리뷰·ADR 초안 인용 CODE@vN */
             target?: string;
             attachments?: components["schemas"]["AttachmentUseDto"][];
@@ -4764,7 +4812,7 @@ export interface components {
             /** Format: uuid */
             systemId?: string | null;
             areas?: ("AA" | "TA" | "DA")[];
-            /** @description 047 사전영업/RFP(기본 rfp) */
+            /** @description 047 사전영업/RFP(기본 rfp), 054 제안 초안(proposal: projectCode·projectDocuments 필수) */
             stage?: components["schemas"]["AdviceStage"];
             /** @description 047 현행 시스템. 서버 구성으로 현행 위험을 만든다 */
             systemIds?: string[];
@@ -4773,6 +4821,10 @@ export interface components {
              * @description 047 이어갈 사전영업 권고(내 것, 완료). stage=rfp일 때만
              */
             basedOnId?: string | null;
+            /** @description 054 제안 초안 입력 프로젝트 문서(id는 문서 판 id). stage=proposal일 때 1개 이상 */
+            projectDocuments?: components["schemas"]["AttachmentUseDto"][];
+            /** @description 054 전략 메모(차별점·고객 관심사·수주 전략) */
+            strategyNote?: string;
         };
         CreatedAiRequestDto: {
             /** Format: uuid */
@@ -4792,7 +4844,7 @@ export interface components {
             /** @example AI-01a2b3c4 */
             displayId: string;
             /** @enum {string} */
-            kind: "advice" | "draft_check";
+            kind: "advice" | "draft_check" | "proposal";
             status: components["schemas"]["AiRequestStatus"];
             stage: components["schemas"]["AdviceStage"];
             excerpt: string;
@@ -5214,7 +5266,7 @@ export interface components {
             /** @example AI-01a2b3c4 */
             displayId: string;
             /** @enum {string} */
-            kind: "advice" | "draft_check";
+            kind: "advice" | "draft_check" | "proposal";
             status: components["schemas"]["AiRequestStatus"];
             stage: components["schemas"]["AdviceStage"];
             excerpt: string;
@@ -5738,6 +5790,135 @@ export interface components {
             long: boolean;
             archived: boolean;
             turns: components["schemas"]["ChatTurnDto"][];
+        };
+        ProposalDocumentDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            kind: string;
+            revision: number;
+            /** @enum {string} */
+            sendMode: "original" | "masked_text";
+        };
+        ProposalRequirementDto: {
+            id: string;
+            title: string;
+            page: number | null;
+            technical: boolean;
+            /** @enum {string} */
+            source: "rfp" | "principle";
+        };
+        ProposalConcernDto: {
+            key: string;
+            title: string;
+            requirementIds: string[];
+        };
+        ProposalCitationDto: {
+            ref: string;
+            /** @enum {string} */
+            verdict: "verified" | "superseded" | "removed";
+            title: string | null;
+            /** @description 이 프로젝트·고객사 밖 기록(참고 사례) */
+            reference: boolean;
+        };
+        ProposalDecisionDto: {
+            key: string;
+            title: string;
+            decision: string;
+            alternatives: string[];
+            rationale: string;
+            citations: components["schemas"]["ProposalCitationDto"][];
+        };
+        ProposalAssumptionDto: {
+            key: string;
+            statement: string;
+        };
+        ProposalQuestionDto: {
+            key: string;
+            question: string;
+            affects: string[];
+        };
+        ProposalOutlineDto: {
+            summary: string;
+            requirements: components["schemas"]["ProposalRequirementDto"][];
+            concerns: components["schemas"]["ProposalConcernDto"][];
+            decisions: components["schemas"]["ProposalDecisionDto"][];
+            assumptions: components["schemas"]["ProposalAssumptionDto"][];
+            questions: components["schemas"]["ProposalQuestionDto"][];
+        };
+        ProposalTechnologyDto: {
+            name: string;
+            version?: string;
+        };
+        ProposalSectionDto: {
+            key: string;
+            position: number;
+            revision: number;
+            title: string;
+            /** @description 마크다운. 인용 토큰 ⟦…⟧이 들어 있다 */
+            body: string;
+            /** @enum {string} */
+            status: "writing" | "ready" | "failed";
+            failure: string | null;
+            instruction: string | null;
+            requirementIds: string[];
+            technologies: components["schemas"]["ProposalTechnologyDto"][];
+            citations: components["schemas"]["ProposalCitationDto"][];
+            /** @description 다시 쓰기가 실패해 앞 판을 보여 주는지 */
+            fallback: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ProposalMatrixRowDto: {
+            requirementId: string;
+            title: string;
+            /** @enum {string} */
+            status: "met" | "partial" | "unmet" | "out_of_scope";
+            sectionKey: string | null;
+            note: string;
+        };
+        ProposalMatrixCountsDto: {
+            met: number;
+            partial: number;
+            unmet: number;
+            out_of_scope: number;
+        };
+        ProposalFindingDto: {
+            key: string;
+            /** @enum {string} */
+            kind: "baseline_conflict" | "principle_conflict" | "adr_conflict" | "uncovered" | "unsupported_fact";
+            sectionKey: string | null;
+            quote: string | null;
+            message: string;
+            citation: string | null;
+            exceptionAdr: string | null;
+        };
+        ProposalViewDto: {
+            /** Format: uuid */
+            requestId: string;
+            /** @enum {string} */
+            status: "queued" | "scoping" | "awaiting_scope" | "researching" | "verifying" | "completed" | "failed" | "canceled";
+            projectKey: string | null;
+            projectName: string | null;
+            strategyNote: string;
+            documents: components["schemas"]["ProposalDocumentDto"][];
+            outline: components["schemas"]["ProposalOutlineDto"] | null;
+            sections: components["schemas"]["ProposalSectionDto"][];
+            matrix: components["schemas"]["ProposalMatrixRowDto"][];
+            matrixCounts: components["schemas"]["ProposalMatrixCountsDto"];
+            findings: components["schemas"]["ProposalFindingDto"][];
+            /** Format: date-time */
+            checkedAt: string | null;
+            /** @description 장을 다시 쓸 수 있는지 */
+            canRewrite: boolean;
+        };
+        RewriteSectionDto: {
+            /** @description 고쳐 쓸 방향 */
+            instruction?: string;
+        };
+        RewriteStartedDto: {
+            key: string;
+            revision: number;
         };
         CmpGroundDto: {
             code: string;
@@ -12461,7 +12642,7 @@ export interface operations {
     Advisor_list: {
         parameters: {
             query?: {
-                kind?: "advice" | "draft_check";
+                kind?: "advice" | "draft_check" | "proposal";
                 status?: components["schemas"]["AiRequestStatus"];
                 feedback?: "helpful" | "not_helpful" | "none";
                 q?: string;
@@ -13990,6 +14171,194 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Proposal_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 제안 초안: 골격·장·추적표·점검 지적 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalViewDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Proposal_rewrite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewriteSectionDto"];
+            };
+        };
+        responses: {
+            /** @description 장 하나 다시 쓰기(새 판, 비동기) */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewriteStartedDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Proposal_export: {
+        parameters: {
+            query: {
+                format: "md" | "csv";
+                /** @description 장 하나만(md) */
+                section?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 마크다운(장 전체 또는 하나) 또는 요구사항 추적표 CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": string;
+                    "text/csv": string;
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": components["schemas"]["ProblemDto"];
+                    "text/csv": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": components["schemas"]["ProblemDto"];
+                    "text/csv": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": components["schemas"]["ProblemDto"];
+                    "text/csv": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": components["schemas"]["ProblemDto"];
+                    "text/csv": components["schemas"]["ProblemDto"];
                 };
             };
         };

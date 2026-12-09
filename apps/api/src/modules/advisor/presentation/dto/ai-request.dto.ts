@@ -31,7 +31,8 @@ import {
   type RequestKind,
   type RequestStatus,
 } from '../../domain/request.js'
-import { type Stage, STAGES } from '../../domain/advice.js'
+import { REQUEST_STAGES, type RequestStage } from '../../domain/advice.js'
+import { PROPOSAL_LIMITS } from '../../domain/proposal.js'
 import { AdviceViewDto } from './advice-view.dto.js'
 import { AttachmentDto, AttachmentUseDto, RedactionsDto } from './attachment.dto.js'
 import { DraftFindingDto } from './draft-check.dto.js'
@@ -88,10 +89,14 @@ export class CreateAdviceDto {
   @IsIn(ARCHITECT_AREAS, { each: true })
   areas?: ArchitectArea[]
 
-  @ApiPropertyOptional({ enum: STAGES, enumName: 'AdviceStage', description: '047 사전영업/RFP(기본 rfp)' })
+  @ApiPropertyOptional({
+    enum: REQUEST_STAGES,
+    enumName: 'AdviceStage',
+    description: '047 사전영업/RFP(기본 rfp), 054 제안 초안(proposal: projectCode·projectDocuments 필수)',
+  })
   @IsOptional()
-  @IsIn(STAGES)
-  stage?: Stage
+  @IsIn(REQUEST_STAGES)
+  stage?: RequestStage
 
   @ApiPropertyOptional({
     type: [String],
@@ -115,6 +120,24 @@ export class CreateAdviceDto {
   @ValidateIf((_, v) => v !== null)
   @IsUUID()
   basedOnId?: string | null
+
+  @ApiPropertyOptional({
+    type: [AttachmentUseDto],
+    maxItems: PROPOSAL_LIMITS.documents,
+    description: '054 제안 초안 입력 프로젝트 문서(id는 문서 판 id). stage=proposal일 때 1개 이상',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PROPOSAL_LIMITS.documents)
+  @ValidateNested({ each: true })
+  @Type(() => AttachmentUseDto)
+  projectDocuments?: AttachmentUseDto[]
+
+  @ApiPropertyOptional({ maxLength: PROPOSAL_LIMITS.strategyNote, description: '054 전략 메모(차별점·고객 관심사·수주 전략)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(PROPOSAL_LIMITS.strategyNote)
+  strategyNote?: string
 }
 
 export class ConfirmScopeDto {
@@ -184,7 +207,7 @@ export class AiRequestSummaryDto {
   @ApiProperty({ example: 'AI-01a2b3c4' }) displayId: string
   @ApiProperty({ enum: REQUEST_KINDS }) kind: string
   @ApiProperty({ enum: REQUEST_STATUSES, enumName: 'AiRequestStatus' }) status: string
-  @ApiProperty({ enum: STAGES, enumName: 'AdviceStage' }) stage: Stage
+  @ApiProperty({ enum: REQUEST_STAGES, enumName: 'AdviceStage' }) stage: RequestStage
   @ApiProperty() excerpt: string
   @ApiProperty({ type: String, nullable: true }) division: string | null
   @ApiProperty({ type: ProjectRefDto, nullable: true }) project: ProjectRefDto | null
