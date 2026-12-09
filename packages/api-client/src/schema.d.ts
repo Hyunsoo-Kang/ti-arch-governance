@@ -1551,6 +1551,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/advisor/requests/{id}/proposal/items/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["Proposal_updateItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/proposal/apply-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Proposal_applyPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/proposal/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Proposal_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/proposal/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Proposal_suggest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/proposal/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Proposal_releases"];
+        put?: never;
+        post: operations["Proposal_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/proposal/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Proposal_compare"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/advisor/requests/{id}/proposal/sections/{key}/rewrite": {
         parameters: {
             query?: never;
@@ -5897,6 +5993,44 @@ export interface components {
             citation: string | null;
             exceptionAdr: string | null;
         };
+        /** @enum {string} */
+        ProposalItemStatus: "open" | "confirmed" | "changed" | "rejected" | "answered" | "dropped";
+        ProposalItemDto: {
+            /** @description A-n 또는 Q-n */
+            key: string;
+            /** @enum {string} */
+            kind: "assumption" | "question";
+            /** @description 골격의 가정·질문 원문 */
+            text: string;
+            status: components["schemas"]["ProposalItemStatus"];
+            /** @description 바뀜: 새 내용, 틀림: 이유, 답함: 고객 답 */
+            content: string | null;
+            /** Format: uuid */
+            documentId: string | null;
+            note: string | null;
+            /** @description 본문에 아직 반영하지 않은 바뀜 */
+            pending: boolean;
+            /** @description 기댄 장(가정) 또는 영향 장(질문) */
+            sections: string[];
+            /** Format: date-time */
+            updatedAt: string | null;
+        };
+        ProposalReleaseWarningsDto: {
+            openAssumptions: number;
+            openQuestions: number;
+            unmet: number;
+            conflicts: number;
+            failedSections: number;
+        };
+        ProposalReleaseDto: {
+            number: number;
+            note: string;
+            /** Format: date-time */
+            createdAt: string;
+            finalizedBy: string | null;
+            warnings: components["schemas"]["ProposalReleaseWarningsDto"];
+            warningTotal: number;
+        };
         ProposalViewDto: {
             /** Format: uuid */
             requestId: string;
@@ -5913,8 +6047,113 @@ export interface components {
             findings: components["schemas"]["ProposalFindingDto"][];
             /** Format: date-time */
             checkedAt: string | null;
-            /** @description 장을 다시 쓸 수 있는지 */
+            /** @description 055 가정·질문 상태 */
+            items: components["schemas"]["ProposalItemDto"][];
+            /** @description 055 반영 대기 항목 수 */
+            pendingCount: number;
+            /** @description 055 확정판(최신 먼저) */
+            releases: components["schemas"]["ProposalReleaseDto"][];
+            /** @description 확정판을 보고 있으면 그 판 */
+            release: components["schemas"]["ProposalReleaseDto"] | null;
+            /** @description 장을 다시 쓸 수 있는지(확정판 보기는 늘 false) */
             canRewrite: boolean;
+        };
+        ProposalUpdateItemDto: {
+            status: components["schemas"]["ProposalItemStatus"];
+            content?: string | null;
+            /**
+             * Format: uuid
+             * @description 근거 프로젝트 문서
+             */
+            documentId?: string | null;
+            note?: string | null;
+        };
+        ProposalApplyPreviewItemDto: {
+            key: string;
+            /** @enum {string} */
+            kind: "assumption" | "question";
+            text: string;
+            status: components["schemas"]["ProposalItemStatus"];
+            content: string | null;
+            sections: string[];
+        };
+        ProposalSectionRefDto: {
+            key: string;
+            title: string;
+        };
+        ProposalApplyPreviewDto: {
+            items: components["schemas"]["ProposalApplyPreviewItemDto"][];
+            /** @description 항목들이 걸린 장(미리 고른 값) */
+            suggested: string[];
+            sections: components["schemas"]["ProposalSectionRefDto"][];
+            /** @description 쓰는 중인 장이 있으면 반영할 수 없다 */
+            writing: boolean;
+        };
+        ProposalApplyFollowupDto: {
+            /** @description 다시 쓸 장 키 */
+            sections: string[];
+            /** @description 덧붙일 지시 */
+            instruction?: string;
+        };
+        ProposalRevisionRefDto: {
+            key: string;
+            revision: number;
+        };
+        ProposalApplyStartedDto: {
+            items: string[];
+            sections: components["schemas"]["ProposalRevisionRefDto"][];
+        };
+        ProposalSuggestFollowupDto: {
+            document: components["schemas"]["AttachmentUseDto"];
+        };
+        ProposalSuggestedDocumentDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        ProposalFollowupSuggestionDto: {
+            key: string;
+            text: string;
+            status: components["schemas"]["ProposalItemStatus"];
+            content: string | null;
+            page: number | null;
+            quote: string;
+        };
+        ProposalFollowupSuggestionsDto: {
+            document: components["schemas"]["ProposalSuggestedDocumentDto"];
+            suggestions: components["schemas"]["ProposalFollowupSuggestionDto"][];
+        };
+        ProposalCreateReleaseDto: {
+            note?: string;
+            /** @description 경고(미확인 가정·미대응 등)를 보고 확정함 */
+            acknowledgedWarnings?: boolean;
+        };
+        ProposalCompareSectionDto: {
+            key: string;
+            title: string;
+            from: number | null;
+            to: number | null;
+            changed: boolean;
+        };
+        ProposalCompareItemDto: {
+            key: string;
+            from: components["schemas"]["ProposalItemStatus"];
+            to: components["schemas"]["ProposalItemStatus"];
+            contentChanged: boolean;
+        };
+        ProposalCompareMatrixDto: {
+            requirementId: string;
+            title: string;
+            from: string | null;
+            to: string | null;
+        };
+        ProposalComparisonDto: {
+            from: number | null;
+            /** @description null = 지금 초안 */
+            to: number | null;
+            sections: components["schemas"]["ProposalCompareSectionDto"][];
+            items: components["schemas"]["ProposalCompareItemDto"][];
+            matrix: components["schemas"]["ProposalCompareMatrixDto"][];
         };
         RewriteSectionDto: {
             /** @description 고쳐 쓸 방향 */
@@ -14181,7 +14420,10 @@ export interface operations {
     };
     Proposal_view: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 055 확정판 번호(없으면 지금 초안) */
+                release?: number;
+            };
             header?: never;
             path: {
                 id: string;
@@ -14190,13 +14432,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 제안 초안: 골격·장·추적표·점검 지적 */
+            /** @description 제안 초안: 골격·장·추적표·점검 지적·가정/질문 상태·확정판. release면 그 확정판 */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ProposalViewDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
                 };
             };
             /** @description RFC 9457 Problem Details */
@@ -14210,6 +14461,469 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Proposal_updateItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalUpdateItemDto"];
+            };
+        };
+        responses: {
+            /** @description 055 가정·질문 상태 바꾸기(반영은 따로) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalItemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Proposal_applyPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 055 반영 대기 항목과 영향 장 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalApplyPreviewDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Proposal_apply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalApplyFollowupDto"];
+            };
+        };
+        responses: {
+            /** @description 055 변경 반영(고른 장을 새 판으로, 비동기) */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalApplyStartedDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Proposal_suggest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalSuggestFollowupDto"];
+            };
+        };
+        responses: {
+            /** @description 055 회의록에서 답 후보 찾기(저장하지 않음) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalFollowupSuggestionsDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Proposal_releases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 055 확정판 목록(최신 먼저) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalReleaseDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Proposal_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalCreateReleaseDto"];
+            };
+        };
+        responses: {
+            /** @description 055 확정판 만들기. 경고가 있으면 409(warnings) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalReleaseDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Proposal_compare: {
+        parameters: {
+            query: {
+                from: number;
+                /** @description 없으면 지금 초안 */
+                to?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 055 확정판 비교(to 없으면 지금 초안) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalComparisonDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14306,6 +15020,8 @@ export interface operations {
                 format: "md" | "csv";
                 /** @description 장 하나만(md) */
                 section?: string;
+                /** @description 055 확정판 번호 */
+                release?: number;
             };
             header?: never;
             path: {

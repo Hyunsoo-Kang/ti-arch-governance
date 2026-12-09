@@ -374,6 +374,8 @@ const proposalSection = (text: string): Script => {
             `각본: 현행은 온프레미스다⟦RFP p.1⟧⟦RFP p.999⟧.`,
             '### 제안 아키텍처',
             `각본: 컨테이너 플랫폼으로 구성한다${cite ? `⟦${cite}⟧` : ''}⟦ADR-9999@v1⟧⟦가정 A-1⟧⟦가정 A-9⟧.`,
+            // 055: 확정 사항을 받으면 고객 답 토큰(있는 것·없는 것)을 섞는다
+            ...(/<confirmed>/.test(text) ? ['각본 반영: 확정 사항을 따른다⟦확인 Q-1⟧⟦확인 Q-9⟧.'] : []),
           ].join('\n'),
           requirementIds: key === 'compute' ? ['REQ-1'] : [],
           technologies: key === 'data' ? [{ name: 'Oracle Database', version: '11g' }] : [],
@@ -404,6 +406,28 @@ const proposalFindings = (text: string): Script => ({
   ],
 })
 
+/** 055 회의록에서 찾기: 맞는 후보 둘과 버려질 후보(없는 항목) 하나 */
+const followupSuggestions = (): Script => ({
+  steps: [
+    {
+      tool: 'submit_followup_suggestions',
+      input: {
+        suggestions: [
+          {
+            key: 'A-1',
+            status: 'changed',
+            content: '각본: 이관은 최근 3년치만',
+            page: 1,
+            quote: '각본: 3년치만 옮긴다',
+          },
+          { key: 'Q-1', status: 'answered', content: '각본: RTO 4시간', quote: '각본: RTO는 4시간' },
+          { key: 'A-9', status: 'confirmed', quote: '각본: 없는 가정' },
+        ],
+      },
+    },
+  ],
+})
+
 const partsText = (input: AgentRunInput) =>
   input.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n')
 
@@ -414,7 +438,9 @@ const byPhase = (input: AgentRunInput): Script =>
       ? proposalSection(partsText(input))
       : input.submitTool === 'submit_proposal_findings'
         ? proposalFindings(partsText(input))
-        : byAdvicePhase(input)
+        : input.submitTool === 'submit_followup_suggestions'
+          ? followupSuggestions()
+          : byAdvicePhase(input)
 
 const byAdvicePhase = (input: AgentRunInput): Script =>
   input.submitTool === 'propose_scope'

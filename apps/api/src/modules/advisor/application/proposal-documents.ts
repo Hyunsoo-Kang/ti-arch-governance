@@ -77,6 +77,35 @@ export class ProposalDocuments {
     })
   }
 
+  /**
+   * 055 회의록에서 찾기: 요청에 붙이지 않고 그 프로젝트 문서 하나를 읽는다(검사는 check와 같다)
+   */
+  async readOne(
+    projectId: string,
+    use: DocumentUse,
+  ): Promise<{ document: CheckedDocument; parts: AgentPart[]; pageCount: number | null }> {
+    const [document] = await this.check(projectId, [use])
+    if (!document) throw invalidField('document', '문서를 골라 주세요')
+    const row = await this.db.client.projectDocument.findUniqueOrThrow({
+      where: { id: document.documentId },
+      select: { storageKey: true, mediaType: true, fileName: true },
+    })
+    const bytes = await this.storage.read(row.storageKey)
+    if (!bytes) throw new DomainError('not-found', '문서 파일을 찾을 수 없음')
+    const pageCount = row.mediaType === 'pdf' ? (await readPdf(bytes)).pages.length : null
+    const parts = await filePartsOf(
+      {
+        id: document.documentId,
+        fileName: document.title || row.fileName,
+        mediaType: row.mediaType,
+        sendMode: use.sendMode,
+        pageCount,
+      },
+      bytes,
+    )
+    return { document, parts, pageCount }
+  }
+
   /** 모델 입력 파트와 문서별 쪽 수(⟦RFP p.N⟧ 검증) */
   async parts(requestId: string): Promise<{ parts: AgentPart[]; pageCount: number }> {
     const parts: AgentPart[] = []

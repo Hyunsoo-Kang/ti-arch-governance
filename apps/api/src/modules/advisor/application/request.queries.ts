@@ -16,6 +16,7 @@ import { AiSettingsStore } from '../infrastructure/ai-settings.store.js'
 import type { RequestRecord } from '../domain/request-record.js'
 import { RequestStore } from '../infrastructure/request.store.js'
 import { ProposalStore } from '../infrastructure/proposal.store.js'
+import { ProposalFollowupStore } from '../infrastructure/proposal-followup.store.js'
 import { AttachmentsService } from './attachments.service.js'
 import { RequestAccess } from './request-access.js'
 import {
@@ -47,6 +48,7 @@ export class RequestQueries {
     @Inject(RequestStore) private readonly store: RequestStore,
     @Inject(AdviceStore) private readonly results: AdviceStore,
     @Inject(ProposalStore) private readonly proposals: ProposalStore,
+    @Inject(ProposalFollowupStore) private readonly followups: ProposalFollowupStore,
     @Inject(AiSettingsStore) private readonly settings: AiSettingsStore,
     @Inject(RequestAccess) private readonly access: RequestAccess,
     @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
@@ -114,10 +116,12 @@ export class RequestQueries {
   async proposalForChat(actor: Subject, id: string) {
     const request = await this.access.proposal(actor, id)
     if (request.status !== 'completed') return null
-    const [proposal, sections, counts] = await Promise.all([
+    const [proposal, sections, counts, items, releases] = await Promise.all([
       this.proposals.get(id),
       this.proposals.readySections(id),
       this.proposals.citationCounts([id]),
+      this.followups.items(id),
+      this.followups.releases(id),
     ])
     if (!proposal?.outline) return null
     return {
@@ -132,6 +136,10 @@ export class RequestQueries {
       })),
       matrix: proposal.matrix,
       findings: proposal.findings,
+      items: items.map((i) => ({ key: i.key, status: i.status, content: i.content })),
+      latestRelease: releases[0]
+        ? { number: releases[0].number, createdAt: releases[0].createdAt.toISOString() }
+        : null,
     }
   }
 

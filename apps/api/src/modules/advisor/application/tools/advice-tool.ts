@@ -28,8 +28,14 @@ function proposalDigest(found: ProposalForChat) {
     summary: outline.summary,
     concerns: outline.concerns,
     decisions: outline.decisions.map((d) => ({ ...d, citations: d.citations.map((c) => c.ref) })),
-    assumptions: outline.assumptions,
-    questions: outline.questions,
+    // 055 팔로업 상태: 확인·바뀜·틀림 가정과 고객 답을 함께 준다
+    assumptions: outline.assumptions.map((a) =>
+      withState(found, a.key, { key: a.key, statement: a.statement }),
+    ),
+    questions: outline.questions.map((q) => withState(found, q.key, { key: q.key, question: q.question })),
+    ...(found.latestRelease
+      ? { latestRelease: `v${found.latestRelease.number} (${found.latestRelease.createdAt.slice(0, 10)})` }
+      : {}),
     sections: found.sections.map((s) => {
       const body = readableTokens(s.body).replace(MERMAID, '[도식]')
       return {
@@ -52,6 +58,13 @@ function proposalDigest(found: ProposalForChat) {
       message: f.message,
     })),
   }
+}
+
+function withState<T extends object>(found: ProposalForChat, key: string, base: T) {
+  const state = found.items.find((i) => i.key === key)
+  return state && state.status !== 'open'
+    ? { ...base, status: state.status, ...(state.content ? { content: state.content } : {}) }
+    : base
 }
 
 /** 제안 초안의 확인된 인용(장·결정) */

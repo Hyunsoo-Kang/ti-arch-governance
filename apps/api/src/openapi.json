@@ -7865,15 +7865,34 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "release",
+            "required": false,
+            "in": "query",
+            "description": "055 확정판 번호(없으면 지금 초안)",
+            "schema": {
+              "type": "number"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "제안 초안: 골격·장·추적표·점검 지적",
+            "description": "제안 초안: 골격·장·추적표·점검 지적·가정/질문 상태·확정판. release면 그 확정판",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProposalViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
                 }
               }
             }
@@ -7889,6 +7908,602 @@
             }
           },
           "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/proposal/items/{key}": {
+      "put": {
+        "operationId": "Proposal_updateItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalUpdateItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "055 가정·질문 상태 바꾸기(반영은 따로)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/proposal/apply-preview": {
+      "get": {
+        "operationId": "Proposal_applyPreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "055 반영 대기 항목과 영향 장",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalApplyPreviewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/proposal/apply": {
+      "post": {
+        "operationId": "Proposal_apply",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalApplyFollowupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "055 변경 반영(고른 장을 새 판으로, 비동기)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalApplyStartedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/proposal/suggest": {
+      "post": {
+        "operationId": "Proposal_suggest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalSuggestFollowupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "055 회의록에서 답 후보 찾기(저장하지 않음)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalFollowupSuggestionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/proposal/releases": {
+      "post": {
+        "operationId": "Proposal_release",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalCreateReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "055 확정판 만들기. 경고가 있으면 409(warnings)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalReleaseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      },
+      "get": {
+        "operationId": "Proposal_releases",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "055 확정판 목록(최신 먼저)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProposalReleaseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/proposal/compare": {
+      "get": {
+        "operationId": "Proposal_compare",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "없으면 지금 초안",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "055 확정판 비교(to 없으면 지금 초안)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalComparisonDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "RFC 9457 Problem Details",
             "content": {
               "application/json": {
@@ -8043,6 +8658,15 @@
             "description": "장 하나만(md)",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "release",
+            "required": false,
+            "in": "query",
+            "description": "055 확정판 번호",
+            "schema": {
+              "type": "number"
             }
           }
         ],
@@ -28785,6 +29409,156 @@
           "exceptionAdr"
         ]
       },
+      "ProposalItemStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "confirmed",
+          "changed",
+          "rejected",
+          "answered",
+          "dropped"
+        ]
+      },
+      "ProposalItemDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "A-n 또는 Q-n"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "assumption",
+              "question"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "골격의 가정·질문 원문"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalItemStatus"
+              }
+            ]
+          },
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "바뀜: 새 내용, 틀림: 이유, 답함: 고객 답"
+          },
+          "documentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pending": {
+            "type": "boolean",
+            "description": "본문에 아직 반영하지 않은 바뀜"
+          },
+          "sections": {
+            "description": "기댄 장(가정) 또는 영향 장(질문)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "text",
+          "status",
+          "content",
+          "documentId",
+          "note",
+          "pending",
+          "sections",
+          "updatedAt"
+        ]
+      },
+      "ProposalReleaseWarningsDto": {
+        "type": "object",
+        "properties": {
+          "openAssumptions": {
+            "type": "number"
+          },
+          "openQuestions": {
+            "type": "number"
+          },
+          "unmet": {
+            "type": "number"
+          },
+          "conflicts": {
+            "type": "number"
+          },
+          "failedSections": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "openAssumptions",
+          "openQuestions",
+          "unmet",
+          "conflicts",
+          "failedSections"
+        ]
+      },
+      "ProposalReleaseDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finalizedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "warnings": {
+            "$ref": "#/components/schemas/ProposalReleaseWarningsDto"
+          },
+          "warningTotal": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "number",
+          "note",
+          "createdAt",
+          "finalizedBy",
+          "warnings",
+          "warningTotal"
+        ]
+      },
       "ProposalViewDto": {
         "type": "object",
         "properties": {
@@ -28864,9 +29638,38 @@
             ],
             "format": "date-time"
           },
+          "items": {
+            "description": "055 가정·질문 상태",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalItemDto"
+            }
+          },
+          "pendingCount": {
+            "type": "number",
+            "description": "055 반영 대기 항목 수"
+          },
+          "releases": {
+            "description": "055 확정판(최신 먼저)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalReleaseDto"
+            }
+          },
+          "release": {
+            "description": "확정판을 보고 있으면 그 판",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposalReleaseDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "canRewrite": {
             "type": "boolean",
-            "description": "장을 다시 쓸 수 있는지"
+            "description": "장을 다시 쓸 수 있는지(확정판 보기는 늘 false)"
           }
         },
         "required": [
@@ -28882,7 +29685,433 @@
           "matrixCounts",
           "findings",
           "checkedAt",
+          "items",
+          "pendingCount",
+          "releases",
+          "release",
           "canRewrite"
+        ]
+      },
+      "ProposalUpdateItemDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalItemStatus"
+              }
+            ]
+          },
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "documentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "근거 프로젝트 문서"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ProposalApplyPreviewItemDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "assumption",
+              "question"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalItemStatus"
+              }
+            ]
+          },
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "text",
+          "status",
+          "content",
+          "sections"
+        ]
+      },
+      "ProposalSectionRefDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title"
+        ]
+      },
+      "ProposalApplyPreviewDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalApplyPreviewItemDto"
+            }
+          },
+          "suggested": {
+            "description": "항목들이 걸린 장(미리 고른 값)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalSectionRefDto"
+            }
+          },
+          "writing": {
+            "type": "boolean",
+            "description": "쓰는 중인 장이 있으면 반영할 수 없다"
+          }
+        },
+        "required": [
+          "items",
+          "suggested",
+          "sections",
+          "writing"
+        ]
+      },
+      "ProposalApplyFollowupDto": {
+        "type": "object",
+        "properties": {
+          "sections": {
+            "description": "다시 쓸 장 키",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "instruction": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "덧붙일 지시"
+          }
+        },
+        "required": [
+          "sections"
+        ]
+      },
+      "ProposalRevisionRefDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "revision"
+        ]
+      },
+      "ProposalApplyStartedDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalRevisionRefDto"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "sections"
+        ]
+      },
+      "ProposalSuggestFollowupDto": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/AttachmentUseDto"
+          }
+        },
+        "required": [
+          "document"
+        ]
+      },
+      "ProposalSuggestedDocumentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "ProposalFollowupSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalItemStatus"
+              }
+            ]
+          },
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "text",
+          "status",
+          "content",
+          "page",
+          "quote"
+        ]
+      },
+      "ProposalFollowupSuggestionsDto": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/ProposalSuggestedDocumentDto"
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalFollowupSuggestionDto"
+            }
+          }
+        },
+        "required": [
+          "document",
+          "suggestions"
+        ]
+      },
+      "ProposalCreateReleaseDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "acknowledgedWarnings": {
+            "type": "boolean",
+            "description": "경고(미확인 가정·미대응 등)를 보고 확정함"
+          }
+        }
+      },
+      "ProposalCompareSectionDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "from": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "to": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "from",
+          "to",
+          "changed"
+        ]
+      },
+      "ProposalCompareItemDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "from": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalItemStatus"
+              }
+            ]
+          },
+          "to": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalItemStatus"
+              }
+            ]
+          },
+          "contentChanged": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "from",
+          "to",
+          "contentChanged"
+        ]
+      },
+      "ProposalCompareMatrixDto": {
+        "type": "object",
+        "properties": {
+          "requirementId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "requirementId",
+          "title",
+          "from",
+          "to"
+        ]
+      },
+      "ProposalComparisonDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "to": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "null = 지금 초안"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalCompareSectionDto"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalCompareItemDto"
+            }
+          },
+          "matrix": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalCompareMatrixDto"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "sections",
+          "items",
+          "matrix"
         ]
       },
       "RewriteSectionDto": {

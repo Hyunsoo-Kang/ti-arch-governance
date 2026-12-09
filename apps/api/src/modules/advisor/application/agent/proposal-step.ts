@@ -25,7 +25,15 @@ import {
   type StoredOutline,
   tokensOf,
 } from '../../domain/proposal.js'
+import {
+  cleanSuggestions,
+  confirmedBlock,
+  type ItemStatus,
+  suggestionSubmission,
+  type SuggestionSubmission,
+} from '../../domain/proposal-followup.js'
 import { DivisionDirectory } from '../../infrastructure/division-directory.js'
+import { ProposalFollowupStore } from '../../infrastructure/proposal-followup.store.js'
 import { ProposalStore, type SectionRecord } from '../../infrastructure/proposal.store.js'
 import { RequestStore } from '../../infrastructure/request.store.js'
 import { AdvisorTools } from '../advisor-tools.js'
@@ -46,6 +54,7 @@ import {
   PROPOSAL_OVERVIEW_INSTRUCTIONS,
   PROPOSAL_SECTION_INSTRUCTIONS,
   PROPOSAL_SUBMIT,
+  PROPOSAL_SUGGEST_INSTRUCTIONS,
 } from '../proposal-prompts.js'
 import { judgeTechnologies } from '../tech-verdict.js'
 import { submitTool, type ToolContext } from '../tools/tool-kit.js'
@@ -81,6 +90,16 @@ interface Prepared {
   pageCount: number
   context: AgentPart[]
   toolContext: ToolContext
+  /** 055 확정 사항 블록(없으면 빈 문자열) */
+  confirmed: string
+  answered: Set<string>
+  rejected: Set<string>
+}
+
+/** 055 변경 반영 계획: 다시 쓸 장과 반영할 항목(반영할 때 본 상태) */
+export interface ApplyPlan {
+  sections: { id: string; key: string; instruction: string }[]
+  items: { key: string; status: ItemStatus; content: string | null; sections: string[] }[]
 }
 
 /**
@@ -94,6 +113,7 @@ export class ProposalStep {
   constructor(
     @Inject(RequestStore) private readonly requests: RequestStore,
     @Inject(ProposalStore) private readonly store: ProposalStore,
+    @Inject(ProposalFollowupStore) private readonly followups: ProposalFollowupStore,
     @Inject(RequestProgress) private readonly progress: RequestProgress,
     @Inject(ADVISOR_MODEL) private readonly model: AdvisorModel,
     @Inject(AdvisorTools) private readonly tools: AdvisorTools,
@@ -132,9 +152,9 @@ export class ProposalStep {
           createdBy: request.requesterId,
         })),
       })
-    await pool(opened, PROPOSAL_RUN.concurrency, (s) =>
-      this.writeSection(run, prepared, outline, { ...s, instruction: null, previous: null }, deadline),
-    )
+    await pool(opened, PROPOSAL_RUN.concurrency, async (s) => {
+      await this.writeSection(run, prepared, outline, { ...s, instruction: null, previous: null }, deadline)
+    })
 
     if (!(await this.requests.move(request.id, 'verifying', meta))) return
     await this.check(run, prepared, outline, deadline)
@@ -150,41 +170,106 @@ export class ProposalStep {
     })
   }
 
-  /** 장 하나 다시 쓰기(명세 6): 새 판을 쓰고 그 장만 다시 점검한다 */
+  /** 장 하나 다시 쓰기(054 명세 6): 새 판을 쓰고 그 장만 다시 점검한다 */
   async rewrite(
     run: RunContext,
     rewriter: Subject,
     section: { id: string; key: string; instruction: string | null },
   ): Promise<void> {
+    await this.rewriteSections(run, rewriter, [section])
+  }
+
+  /**
+   * 055 변경 반영: 고른 장들을 병렬로 다시 쓰고 그 장들만 점검한다.
+   * 항목은 걸린 장(고른 장 중)이 모두 써졌을 때만 반영됨이 된다. 실패하면 반영 대기로 남는다.
+   */
+  async apply(run: RunContext, actor: Subject, plan: ApplyPlan): Promise<{ written: string[] }> {
+    const written = await this.rewriteSections(run, actor, plan.sections)
+    const chosen = new Set(plan.sections.map((s) => s.key))
+    const done = new Set(written)
+    const applied = plan.items.filter((i) =>
+      i.sections.filter((k) => chosen.has(k)).every((k) => done.has(k)),
+    )
+    await this.followups.markApplied(run.request.id, applied)
+    return { written }
+  }
+
+  /**
+   * 055 회의록에서 찾기: 문서 하나와 미확인·미답 항목을 주고 후보를 받는다. 저장하지 않는다
+   */
+  async suggest(
+    run: RunContext,
+    input: { parts: AgentPart[]; pageCount: number | null; open: { key: string; text: string }[] },
+  ): Promise<SuggestionSubmission['suggestions']> {
+    if (input.open.length === 0) return []
+    const result = await this.model.run({
+      instructions: PROPOSAL_SUGGEST_INSTRUCTIONS,
+      parts: [
+        text(block('items', input.open.map((i) => `- ${i.key} ${i.text}`).join('\n'))),
+        text('<document>'),
+        ...input.parts,
+        text('</document>'),
+      ],
+      tools: [
+        submitTool(PROPOSAL_SUBMIT.suggestions, '답 후보를 낸다(한 번)', suggestionSubmission) as AgentTool,
+      ],
+      submitTool: PROPOSAL_SUBMIT.suggestions,
+      maxToolCalls: 1,
+      timeoutMs: PROPOSAL_RUN.sectionMs,
+      ...modelChoices(run.settings, this.model),
+    })
+    const submitted = readSubmission(suggestionSubmission, result.submitted, {
+      logger: this.logger,
+      requestId: run.request.id,
+      what: '회의록 후보',
+      fallbackUsed: result.fallbackUsed,
+    })
+    return cleanSuggestions(submitted.suggestions, new Set(input.open.map((i) => i.key)), input.pageCount)
+  }
+
+  /** 장들을 새 판으로 쓰고(동시 n) 써진 장들만 다시 점검한다. 써진 장 키를 돌려준다 */
+  private async rewriteSections(
+    run: RunContext,
+    actor: Subject,
+    targets: readonly { id: string; key: string; instruction: string | null }[],
+  ): Promise<string[]> {
     const { request } = run
     const deadline = Date.now() + PROPOSAL_RUN.budgetMs
+    const written: string[] = []
     try {
       const proposal = await this.store.get(request.id)
       if (!proposal?.outline) throw new Error('골격 없음')
       const outline = proposal.outline
-      const prepared = await this.prepare(run, rewriter)
-      const previous = (await this.store.readySections(request.id)).find((s) => s.key === section.key) ?? null
-      const concern = outline.concerns.find((c) => c.key === section.key)
-      const latest = (await this.store.latestSections(request.id)).find((s) => s.key === section.key)
-      await this.writeSection(
-        run,
-        prepared,
-        outline,
-        {
-          id: section.id,
-          key: section.key,
-          position: latest?.position ?? 0,
-          title: previous?.title ?? concern?.title ?? '제안 아키텍처 개요',
-          requirementIds: concern?.requirementIds ?? [],
-          instruction: section.instruction,
-          previous,
-        },
-        deadline,
-      )
-      await this.recheck(run, prepared, outline, section.key, proposal.findings, deadline)
+      const prepared = await this.prepare(run, actor)
+      const ready = await this.store.readySections(request.id)
+      const latest = await this.store.latestSections(request.id)
+      await pool(targets, PROPOSAL_RUN.concurrency, async (section) => {
+        const previous = ready.find((s) => s.key === section.key) ?? null
+        const concern = outline.concerns.find((c) => c.key === section.key)
+        const ok = await this.writeSection(
+          run,
+          prepared,
+          outline,
+          {
+            id: section.id,
+            key: section.key,
+            position: latest.find((s) => s.key === section.key)?.position ?? 0,
+            title: previous?.title ?? concern?.title ?? '제안 아키텍처 개요',
+            requirementIds: concern?.requirementIds ?? [],
+            instruction: section.instruction,
+            previous,
+          },
+          deadline,
+        )
+        if (ok) written.push(section.key)
+      })
+      if (written.length > 0) await this.recheck(run, prepared, outline, written, proposal.findings, deadline)
     } catch (error) {
-      await this.store.failSection(section.id, error instanceof Error ? error.message : String(error))
+      const message = error instanceof Error ? error.message : String(error)
+      for (const t of targets)
+        if (!written.includes(t.key)) await this.store.failSection(t.id, message.slice(0, 300))
     }
+    return written
   }
 
   private async prepare(run: RunContext, actor: Subject): Promise<Prepared> {
@@ -204,7 +289,10 @@ export class ProposalStep {
       request.systems.map((s) => s.id),
       request.projectId,
     )
-    const proposal = await this.store.get(request.id)
+    const [proposal, items] = await Promise.all([
+      this.store.get(request.id),
+      this.followups.items(request.id),
+    ])
     const presales = request.basedOn?.advice ?? null
     const context: AgentPart[] = [
       text(
@@ -227,6 +315,9 @@ export class ProposalStep {
       documents: docs.parts,
       pageCount: docs.pageCount,
       context,
+      confirmed: proposal?.outline ? confirmedBlock(proposal.outline, items) : '',
+      answered: new Set(items.filter((i) => i.status === 'answered').map((i) => i.key)),
+      rejected: new Set(items.filter((i) => i.status === 'rejected').map((i) => i.key)),
       toolContext: {
         actor,
         phase: 'proposal',
@@ -323,12 +414,12 @@ export class ProposalStep {
       previous: SectionRecord | null
     },
     deadline: number,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const { request, settings } = run
     const remaining = deadline - Date.now()
     if (remaining < PROPOSAL_RUN.sectionMinMs) {
       await this.store.failSection(section.id, '시간 안에 쓰지 못했다. 다시 쓰기로 채운다')
-      return
+      return false
     }
     try {
       const overview = section.key === OVERVIEW_KEY
@@ -350,6 +441,7 @@ export class ProposalStep {
         parts: [
           ...prepared.context,
           text(block('outline', outlineText(outline))),
+          ...(prepared.confirmed ? [text(block('confirmed', prepared.confirmed))] : []),
           text(block('section', brief)),
           text(prepared.constraintText),
           ...prepared.documents,
@@ -378,15 +470,17 @@ export class ProposalStep {
         matrix: submitted.matrix,
         citations: verified.citations,
       })
+      return true
     } catch (error) {
       this.logger.warn(
         `${request.id} 장 ${section.key} 실패: ${error instanceof Error ? error.message : String(error)}`,
       )
       await this.store.failSection(section.id, '쓰지 못했다. 다시 쓰기로 채운다')
+      return false
     }
   }
 
-  /** 본문 토큰 검증: 없는 인용·없는 쪽·없는 가정은 토큰만 지운다(문장은 남는다) */
+  /** 본문 토큰 검증: 없는 인용·없는 쪽·없는(틀린) 가정·답 없는 질문은 토큰만 지운다(문장은 남는다) */
   private async verifyBody(
     requestId: string,
     prepared: Prepared,
@@ -412,7 +506,9 @@ export class ProposalStep {
         ? judged.get(token.ref)?.verdict !== 'removed'
         : token.kind === 'rfp'
           ? token.page >= 1 && token.page <= prepared.pageCount
-          : assumptions.has(token.key)
+          : token.kind === 'answer'
+            ? prepared.answered.has(token.key)
+            : assumptions.has(token.key) && !prepared.rejected.has(token.key)
     return { body: dropTokens(body, keep), citations: [...judged.values()] }
   }
 
@@ -444,22 +540,29 @@ export class ProposalStep {
     run: RunContext,
     prepared: Prepared,
     outline: StoredOutline,
-    key: string,
+    keys: readonly string[],
     previous: StoredFinding[],
     deadline: number,
   ): Promise<void> {
     const sections = await this.store.readySections(run.request.id)
     const matrix = matrixOf(outline, sections)
-    const target = sections.filter((s) => s.key === key)
+    const target = sections.filter((s) => keys.includes(s.key))
     const fresh = [
       ...(await this.baselineFindingsOf(prepared, target)),
       ...(await this.modelFindings(run, prepared, outline, target, deadline)),
     ]
-    await this.store.saveCheck(
-      run.request.id,
-      matrix,
-      replaceSectionFindings(previous, key, fresh, uncoveredFindings(matrix)),
+    const uncovered = uncoveredFindings(matrix)
+    const findings = keys.reduce(
+      (acc, key) =>
+        replaceSectionFindings(
+          acc,
+          key,
+          fresh.filter((f) => f.sectionKey === key),
+          uncovered,
+        ),
+      previous,
     )
+    await this.store.saveCheck(run.request.id, matrix, findings)
   }
 
   private async baselineFindingsOf(

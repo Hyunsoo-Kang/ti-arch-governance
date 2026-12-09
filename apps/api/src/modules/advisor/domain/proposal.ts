@@ -377,3 +377,6 @@ export function proposalMarkdown(
   ]
   return `${parts.join('\n\n')}\n`
 }
+
+/** 장 하나를 다시 쓸 수 있는 횟수(판 수) */
+export const MAX_SECTION_REVISIONS = 20

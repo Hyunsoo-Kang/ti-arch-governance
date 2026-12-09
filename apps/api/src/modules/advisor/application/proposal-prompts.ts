@@ -1,12 +1,13 @@
 import { PROPOSAL_LIMITS } from '../domain/proposal.js'
 
-/** 054 제안 초안 지시문 버전. 바꾸면 올린다(입력 해시에 들어간다) */
-export const PROPOSAL_PROMPT_VERSION = 'r1'
+/** 054 제안 초안 지시문 버전. 바꾸면 올린다(입력 해시에 들어간다). r2: 055 확정 사항·⟦확인 Q-n⟧ */
+export const PROPOSAL_PROMPT_VERSION = 'r2'
 
 export const PROPOSAL_SUBMIT = {
   outline: 'submit_outline',
   section: 'submit_section',
   findings: 'submit_proposal_findings',
+  suggestions: 'submit_followup_suggestions',
 } as const
 
 const ROLE = `너는 이 회사의 수석 기술 아키텍트다. 고객 RFP에 대한 기술 아키텍처 제안서의 초안을 쓴다. 영업·PM이 이 글을 그대로 PPT로 옮긴다.
@@ -15,6 +16,7 @@ const ROLE = `너는 이 회사의 수석 기술 아키텍트다. 고객 RFP에 
 - 해법 서술(무엇을 어떻게 구성하자)은 너의 전문 판단으로 쓴다. 인용이 없어도 된다. 업계 일반 지식·제품 특성도 그대로 쓴다.
 - 회사 사실(우리 원칙·기준선·결정·과거 리뷰)은 반드시 인용 토큰을 붙인다: ⟦PRN-TA-0016@v1⟧, ⟦BSL-TA-0001@v1 #24⟧, ⟦ADR-0002@v1⟧. <constraints>나 도구 결과에서 본 인용만 쓴다. 만들어 내지 않는다.
 - RFP 내용을 근거로 들면 ⟦RFP p.N⟧(N은 [파일 … p.N] 머리표의 쪽). 가정에 기대면 ⟦가정 A-n⟧.
+- <confirmed>가 있으면 고객이 확인한 사실이다. RFP·가정보다 앞선다. 확인·바뀐 가정은 그 내용대로 쓰고 ⟦가정 A-n⟧은 그대로 단다. 틀린 가정에는 기대지 않는다. 고객 답에 기대면 ⟦확인 Q-n⟧을 단다.
 - <constraints>는 지켜야 할 제약이다. "하지 않는다"·금지·퇴출 기술을 제안하지 않는다. 승인된 ADR 결정과 다르게 쓰지 않는다. 기준선 예외 ADR이 있으면 그 범위에서만 쓴다.
 - 다른 고객사·다른 프로젝트 기록(도구 결과에 참고 사례로 표시)은 "참고 사례"로만 쓰고 제약처럼 다루지 않는다. 못 찾으면 없이 쓴다.
 - 고객사 이름은 RFP에 나온 대로 쓴다. 금액·견적·일정 약속은 쓰지 않는다.`
@@ -64,3 +66,10 @@ export const PROPOSAL_CHECK_INSTRUCTIONS = `너는 아키텍처 거버넌스 검
 - unsupported_fact: 회사 사실("우리는 ~를 표준으로 쓴다", "지난 프로젝트에서 ~")을 인용 없이 말한 곳.
 기준선 어긋남과 미대응 요구사항은 시스템이 따로 계산하니 내지 않는다.
 quote는 본문 구절을 그대로 옮긴다. 지적이 없으면 빈 배열로 ${PROPOSAL_SUBMIT.findings}를 낸다.`
+
+export const PROPOSAL_SUGGEST_INSTRUCTIONS = `너는 제안 준비를 돕는 기술 아키텍트다. <document>는 고객 미팅 회의록이나 질의응답 같은 자료다.
+<items>의 미확인 가정(A-n)·미답 질문(Q-n)마다, 이 문서가 답을 주는지 찾는다. 문서에 근거가 없으면 내지 않는다(추측 금지).
+- 가정: confirmed(문서가 그대로 맞다고 함) · changed(다르다고 함, content에 새 내용) · rejected(성립하지 않음, content에 이유)
+- 질문: answered(content에 고객 답을 문서 표현에 가깝게)
+- quote에 문서의 근거 문장을 그대로 옮기고(200자 이내), 쪽을 알면 page([파일 … p.N] 머리표)를 넣는다.
+다 되면 ${PROPOSAL_SUBMIT.suggestions}로 낸다. 찾은 것이 없으면 빈 배열로 낸다.`

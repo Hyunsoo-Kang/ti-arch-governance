@@ -3,7 +3,15 @@ import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { isUniqueViolation } from '../../../shared/prisma/errors.js'
 import { AuditRecorder } from '../../audit/index.js'
-import { matrixCounts, matrixCsv, OVERVIEW_KEY, proposalMarkdown } from '../domain/proposal.js'
+import {
+  matrixCounts,
+  matrixCsv,
+  MAX_SECTION_REVISIONS,
+  OVERVIEW_KEY,
+  proposalMarkdown,
+} from '../domain/proposal.js'
+import { releaseAppendix, releaseHeader, type StoredItem } from '../domain/proposal-followup.js'
+import { ProposalFollowupStore, type ReleaseRecord } from '../infrastructure/proposal-followup.store.js'
 import { AiSettingsStore } from '../infrastructure/ai-settings.store.js'
 import { ProposalStore, type SectionRecord } from '../infrastructure/proposal.store.js'
 import { AgentRunner } from './agent-runner.js'
@@ -14,10 +22,10 @@ import {
   BACKGROUND_RUNNER,
   type BackgroundRunner,
 } from './ports.js'
+import { itemViews, releaseSummary } from './proposal-followup.views.js'
 import { RequestAccess } from './request-access.js'
 
-/** 장 하나를 다시 쓸 수 있는 횟수(판 수) */
-export const MAX_SECTION_REVISIONS = 20
+export { MAX_SECTION_REVISIONS } from '../domain/proposal.js'
 
 export interface ProposalExport {
   fileName: string
@@ -36,23 +44,27 @@ export class ProposalQueries {
     @Inject(AgentRunner) private readonly runner: AgentRunner,
     @Inject(BACKGROUND_RUNNER) private readonly background: BackgroundRunner,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
+    @Inject(ProposalFollowupStore) private readonly followups: ProposalFollowupStore,
   ) {}
 
-  async view(actor: Subject, id: string) {
+  /** 제안 보기. release가 있으면 그 확정판(읽기 전용) */
+  async view(actor: Subject, id: string, releaseNumber?: number) {
     const request = await this.access.proposal(actor, id)
-    const [proposal, documents, latest, ready] = await Promise.all([
+    const [proposal, documents, releases] = await Promise.all([
       this.store.get(id),
       this.store.documents(id),
-      this.store.latestSections(id),
-      this.store.readySections(id),
+      this.followups.releases(id),
     ])
     if (!proposal) throw new DomainError('not-found', '제안 초안 없음')
-    const readyByKey = new Map(ready.map((s) => [s.key, s]))
-    const sections = latest.map((s) => {
-      // 다시 쓰기가 실패했으면 앞 판을 보여 준다
-      const shown = s.status === 'failed' ? (readyByKey.get(s.key) ?? s) : s
-      return sectionView(shown, s, shown !== s)
-    })
+    const release =
+      releaseNumber === undefined ? null : (releases.find((r) => r.number === releaseNumber) ?? null)
+    if (releaseNumber !== undefined && !release)
+      throw new DomainError('not-found', `확정판 v${releaseNumber} 없음`)
+    const { sections, shown, matrix, findings, items } = release
+      ? await this.releaseContent(id, release)
+      : await this.draftContent(id, proposal)
+    const names = await this.followups.names(releases.map((r) => r.finalizedBy))
+    const views = proposal.outline ? itemViews(proposal.outline, items, shown) : []
     return {
       requestId: request.id,
       status: request.status,
@@ -80,14 +92,53 @@ export class ProposalQueries {
           }
         : null,
       sections,
-      matrix: proposal.matrix,
-      matrixCounts: matrixCounts(proposal.matrix),
-      findings: proposal.findings.map((f) => ({ ...f, exceptionAdr: f.exceptionAdr ?? null })),
+      matrix,
+      matrixCounts: matrixCounts(matrix),
+      findings: findings.map((f) => ({ ...f, exceptionAdr: f.exceptionAdr ?? null })),
       checkedAt: proposal.checkedAt?.toISOString() ?? null,
+      items: views.map((v) => (release ? { ...v, pending: false } : v)),
+      pendingCount: release ? 0 : views.filter((v) => v.pending).length,
+      releases: releases.map((r) => releaseSummary(r, names)),
+      release: release ? releaseSummary(release, names) : null,
       canRewrite:
+        !release &&
         request.status === 'completed' &&
         !!request.projectId &&
         (await this.access.canWriteProposal(actor, request.projectId)),
+    }
+  }
+
+  private async draftContent(id: string, proposal: NonNullable<Awaited<ReturnType<ProposalStore['get']>>>) {
+    const [latest, ready, items] = await Promise.all([
+      this.store.latestSections(id),
+      this.store.readySections(id),
+      this.followups.items(id),
+    ])
+    const readyByKey = new Map(ready.map((s) => [s.key, s]))
+    const sections = latest.map((s) => {
+      // 다시 쓰기가 실패했으면 앞 판을 보여 준다
+      const shown = s.status === 'failed' ? (readyByKey.get(s.key) ?? s) : s
+      return sectionView(shown, s, shown !== s)
+    })
+    return { sections, shown: ready, matrix: proposal.matrix, findings: proposal.findings, items }
+  }
+
+  private async releaseContent(id: string, release: ReleaseRecord) {
+    const shown = await this.store.sectionsByIds(id, release.sectionIds)
+    const items: StoredItem[] = release.items.map((i) => ({
+      ...i,
+      appliedStatus: i.status,
+      appliedContent: i.content,
+      appliedAt: release.createdAt,
+      updatedBy: release.finalizedBy,
+      updatedAt: release.createdAt,
+    }))
+    return {
+      sections: shown.map((s) => sectionView(s, s, false)),
+      shown,
+      matrix: release.matrix,
+      findings: release.findings,
+      items,
     }
   }
 
@@ -133,20 +184,32 @@ export class ProposalQueries {
     return { key, revision: opened.revision }
   }
 
-  async export(actor: Subject, id: string, format: 'md' | 'csv', section?: string): Promise<ProposalExport> {
+  async export(
+    actor: Subject,
+    id: string,
+    format: 'md' | 'csv',
+    section?: string,
+    releaseNumber?: number,
+  ): Promise<ProposalExport> {
     const request = await this.access.proposal(actor, id)
     const proposal = await this.store.get(id)
     if (!proposal?.outline) throw new DomainError('conflict', '아직 내보낼 내용이 없습니다')
-    const sections = await this.store.readySections(id)
+    const release = releaseNumber === undefined ? null : await this.followups.release(id, releaseNumber)
+    if (releaseNumber !== undefined && !release)
+      throw new DomainError('not-found', `확정판 v${releaseNumber} 없음`)
+    const sections = release
+      ? await this.store.sectionsByIds(id, release.sectionIds)
+      : await this.store.readySections(id)
+    const matrix = release?.matrix ?? proposal.matrix
     const name = request.project?.name ?? '제안'
-    const base = `${request.project?.code ?? 'proposal'}-${id.slice(0, 8)}`
+    const base = `${request.project?.code ?? 'proposal'}-${id.slice(0, 8)}${release ? `-v${release.number}` : ''}`
     let result: ProposalExport
     if (format === 'csv') {
       const titles = new Map(sections.map((s) => [s.key, s.title]))
       result = {
         fileName: `${base}-requirements.csv`,
         contentType: 'text/csv; charset=utf-8',
-        body: matrixCsv(proposal.matrix, (key) => titles.get(key) ?? key),
+        body: matrixCsv(matrix, (key) => titles.get(key) ?? key),
       }
     } else {
       const chosen = section ? sections.filter((s) => s.key === section) : sections
@@ -157,16 +220,40 @@ export class ProposalQueries {
       result = {
         fileName: `${base}${section ? `-${section}` : ''}.md`,
         contentType: 'text/markdown; charset=utf-8',
-        body: proposalMarkdown(`${name} 기술 아키텍처 제안`, chosen, (ref) => references.has(ref)),
+        body: await this.markdown(
+          `${name} 기술 아키텍처 제안`,
+          chosen,
+          references,
+          release,
+          !section,
+          proposal.outline,
+        ),
       }
     }
     await this.audit.record({
       action: 'proposal.exported',
       targetType: 'ai_request',
       targetId: id,
-      after: { format, section: section ?? null },
+      after: { format, section: section ?? null, release: release?.number ?? null },
     })
     return result
+  }
+
+  /** 확정판 전체 내보내기는 머리(판·확정일·메모)와 가정·확인 사항 부록을 붙인다 */
+  private async markdown(
+    title: string,
+    sections: readonly SectionRecord[],
+    references: ReadonlySet<string>,
+    release: ReleaseRecord | null,
+    whole: boolean,
+    outline: NonNullable<Awaited<ReturnType<ProposalStore['get']>>>['outline'],
+  ): Promise<string> {
+    const body = proposalMarkdown(title, sections, (ref) => references.has(ref))
+    if (!release || !whole || !outline) return body
+    const docIds = release.items.flatMap((i) => (i.documentId ? [i.documentId] : []))
+    const titles = await this.followups.documentTitles(docIds)
+    const [head, ...rest] = body.split('\n\n')
+    return `${[head, releaseHeader(release), ...rest].join('\n\n').trimEnd()}\n\n${releaseAppendix(outline, release.items, (docId) => titles.get(docId) ?? null)}\n`
   }
 }
 

@@ -1,7 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator'
+import { Type } from 'class-transformer'
+import { IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator'
 import { FINDING_KINDS, MATRIX_STATUSES, PROPOSAL_LIMITS } from '../../domain/proposal.js'
 import { REQUEST_STATUSES } from '../../domain/request.js'
+import { ProposalItemDto, ProposalReleaseDto } from './proposal-followup.dto.js'
 
 export class ProposalDocumentDto {
   @ApiProperty({ format: 'uuid' }) id: string
@@ -120,7 +122,22 @@ export class ProposalViewDto {
   @ApiProperty({ type: ProposalMatrixCountsDto }) matrixCounts: ProposalMatrixCountsDto
   @ApiProperty({ type: [ProposalFindingDto] }) findings: ProposalFindingDto[]
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) checkedAt: string | null
-  @ApiProperty({ description: '장을 다시 쓸 수 있는지' }) canRewrite: boolean
+  @ApiProperty({ type: [ProposalItemDto], description: '055 가정·질문 상태' }) items: ProposalItemDto[]
+  @ApiProperty({ description: '055 반영 대기 항목 수' }) pendingCount: number
+  @ApiProperty({ type: [ProposalReleaseDto], description: '055 확정판(최신 먼저)' })
+  releases: ProposalReleaseDto[]
+  @ApiProperty({ type: ProposalReleaseDto, nullable: true, description: '확정판을 보고 있으면 그 판' })
+  release: ProposalReleaseDto | null
+  @ApiProperty({ description: '장을 다시 쓸 수 있는지(확정판 보기는 늘 false)' }) canRewrite: boolean
+}
+
+export class ProposalViewQueryDto {
+  @ApiPropertyOptional({ description: '055 확정판 번호(없으면 지금 초안)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  release?: number
 }
 
 export class RewriteSectionDto {
@@ -145,4 +162,10 @@ export class ExportQueryDto {
   @IsString()
   @MaxLength(40)
   section?: string
+  @ApiPropertyOptional({ description: '055 확정판 번호' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  release?: number
 }

@@ -54,7 +54,9 @@ import { ResearchStep } from './application/agent/research-step.js'
 import { ProposalStep } from './application/agent/proposal-step.js'
 import { ProposalConstraints } from './application/proposal-constraints.js'
 import { ProposalDocuments } from './application/proposal-documents.js'
+import { ProposalFollowupQueries } from './application/proposal-followup.queries.js'
 import { ProposalQueries } from './application/proposal.queries.js'
+import { ProposalFollowupStore } from './infrastructure/proposal-followup.store.js'
 import { ProposalStore } from './infrastructure/proposal.store.js'
 import { ProposalController } from './presentation/proposal.controller.js'
 import { ScopingStep } from './application/agent/scoping-step.js'
@@ -119,6 +121,8 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     ProposalDocuments,
     ProposalQueries,
     ProposalStore,
+    ProposalFollowupQueries,
+    ProposalFollowupStore,
     DraftCheckStep,
     ChatMessages,
     ChatTools,

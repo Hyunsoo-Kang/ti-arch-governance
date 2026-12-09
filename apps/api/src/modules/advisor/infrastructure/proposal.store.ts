@@ -274,6 +274,17 @@ export class ProposalStore {
     return out
   }
 
+  /** 055 확정판의 장(판 id). 장 순서로 */
+  async sectionsByIds(requestId: string, ids: readonly string[]): Promise<SectionRecord[]> {
+    if (ids.length === 0) return []
+    const rows = await this.db.client.aiProposalSection.findMany({
+      where: { requestId, id: { in: [...ids] } },
+      orderBy: { position: 'asc' },
+    })
+    const now = new Date()
+    return rows.map((r) => toSection(r, now))
+  }
+
   async revisions(requestId: string, key: string): Promise<SectionRecord[]> {
     const rows = await this.db.client.aiProposalSection.findMany({
       where: { requestId, key },
