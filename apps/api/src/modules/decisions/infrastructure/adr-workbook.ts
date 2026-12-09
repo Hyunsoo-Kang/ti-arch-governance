@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs'
 import { validateAdrWorkbookArchive } from './adr-workbook-archive.js'
 import { checkLines, checkOption, checkText, checkTitle, LIMITS, OPTIONS_MAX } from '../domain/adr-body.js'
+import { ADR_IMPORT_FILE_LIMIT } from '../domain/adr-import-limits.js'
 import { parseAdrImportScope } from '../domain/adr-import-scope.js'
 import { ARCHITECT_AREAS } from '../../../shared/authz/subject.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
@@ -23,7 +24,6 @@ const ADR_HEADERS = [
 ] as const
 const OPTION_HEADERS = ['ADR 임시 번호', '대안 키', '대안 이름', '대안 설명', '장점', '단점'] as const
 const ADR_LIMIT = 10
-export const ADR_IMPORT_FILE_LIMIT = 2 * 1024 * 1024
 
 interface WorkbookIssue {
   sheet?: string

@@ -14,7 +14,7 @@ import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { ValidBody } from '../../../shared/http/valid-body.js'
 import { AdrImportUploads, XLSX_MEDIA_TYPE } from '../application/adr-import-uploads.js'
 import { AdrImportCommit } from '../application/adr-import-commit.js'
-import { ADR_IMPORT_FILE_LIMIT } from '../infrastructure/adr-workbook.js'
+import { ADR_IMPORT_FILE_LIMIT } from '../domain/adr-import-limits.js'
 import { AdrConsequencesDto } from './dto/adr-version.dto.js'
 
 class ImportUploadDto {

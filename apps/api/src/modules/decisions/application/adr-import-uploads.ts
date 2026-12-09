@@ -4,7 +4,7 @@ import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import type { ObjectStorage } from '../../../shared/storage/object-storage.js'
-import { ADR_IMPORT_FILE_LIMIT } from '../infrastructure/adr-workbook.js'
+import { ADR_IMPORT_FILE_LIMIT } from '../domain/adr-import-limits.js'
 import { AdrImportPreview, requireAdrImportAuthor } from './adr-import-preview.js'
 
 export const ADR_IMPORT_STORAGE = Symbol('ADR_IMPORT_STORAGE')

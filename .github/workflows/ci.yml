@@ -51,6 +51,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - name: source dependency rules
+        run: pnpm deps:check
 
   db:
     name: 마이그레이션·통합
