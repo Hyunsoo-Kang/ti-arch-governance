@@ -4181,7 +4181,8 @@
       "noScope": "범위 확인 전",
       "runningLead": {
         "presales": "고객에게 물어볼 것·현행 시스템 위험·제안 방향을 모으고 있습니다. 다른 화면으로 가도 끝나면 알림이 옵니다.",
-        "rfp": "승인된 결정·기준선·원칙에서 권고 근거를 찾고 있습니다. 다른 화면으로 가도 끝나면 알림이 옵니다."
+        "rfp": "승인된 결정·기준선·원칙에서 권고 근거를 찾고 있습니다. 다른 화면으로 가도 끝나면 알림이 옵니다.",
+        "proposal": "RFP에서 요구사항을 뽑아 골격을 세우고, 장마다 본문을 쓴 뒤 원칙·기준선·ADR과 어긋나는 곳을 점검합니다. 다른 화면으로 가도 끝나면 알림이 옵니다."
       },
       "progress": "도구 {calls}회 · 살펴본 산출물 {examined}건",
       "canceled": "취소한 요청입니다.",
@@ -4256,7 +4257,8 @@
       "live": {
         "eyebrow": {
           "presales": "MEETING PREP",
-          "rfp": "LIVE RESEARCH"
+          "rfp": "LIVE RESEARCH",
+          "proposal": "DRAFTING PROPOSAL"
         },
         "elapsed": "경과 시간",
         "calls": "도구 호출",
@@ -4274,7 +4276,8 @@
         "findProjects": "프로젝트 찾기: ‘{q}’",
         "title": {
           "presales": "미팅 브리프 준비 중",
-          "rfp": "권고 근거 조사 중"
+          "rfp": "권고 근거 조사 중",
+          "proposal": "제안 초안 작성 중"
         }
       },
       "aside": {
@@ -4293,7 +4296,8 @@
       "attachmentsLabel": "보낸 자료 목록",
       "stepsDone": {
         "presales": "브리프 완성",
-        "rfp": "권고 완성"
+        "rfp": "권고 완성",
+        "proposal": "초안 완성"
       }
     },
     "scope": {
@@ -4769,7 +4773,8 @@
       "unsupported": "이 화면 판을 그릴 수 없어 기본 보기로 보입니다.",
       "eyebrow": {
         "rfp": "RECOMMENDATION",
-        "presales": "MEETING BRIEF"
+        "presales": "MEETING BRIEF",
+        "proposal": "PROPOSAL DRAFT"
       },
       "sections": {
         "summary": "요약",
