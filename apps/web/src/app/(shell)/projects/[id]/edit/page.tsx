@@ -34,7 +34,6 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
       <AdminHeading
         eyebrow={`${project.divisionName} / ${project.code}`}
         image={HERO.projectDetail}
-        compact
         wrapTitle
         title={tf('editTitle')}
         lead={tf('editLead')}

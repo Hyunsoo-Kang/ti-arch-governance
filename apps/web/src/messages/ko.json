@@ -22,6 +22,10 @@
       "minutesAgo": "{n}분 전",
       "hoursAgo": "{n}시간 전",
       "daysAgo": "{n}일 전"
+    },
+    "scope": {
+      "common": "전사 공통",
+      "more": "+{count}"
     }
   },
   "problem": {
@@ -661,7 +665,14 @@
       "technology_relation_added": "기술 관계 추가",
       "technology_relation_removed": "기술 관계 삭제",
       "client_created": "고객사 만듦",
-      "client_updated": "고객사 고침"
+      "client_updated": "고객사 고침",
+      "project_document_sent_to_ai": "프로젝트 문서를 AI에 보냄",
+      "proposal_section_rewritten": "제안 초안 장 다시 씀",
+      "proposal_exported": "제안 초안 내보냄",
+      "proposal_item_updated": "제안 가정·질문 상태 변경",
+      "proposal_followup_applied": "제안 팔로업 반영",
+      "proposal_finalized": "제안 확정판 생성",
+      "proposal_followup_suggested": "제안 회의록에서 찾기"
     },
     "total": "총 {total}건",
     "range": "{from}–{to}",
@@ -973,7 +984,6 @@
         "actions": "빠른 작업"
       },
       "total": "총 {total}개",
-      "moreScopes": "+{count}",
       "clearFilters": "조건 모두 지우기",
       "density": {
         "label": "표시 밀도",
@@ -4086,8 +4096,10 @@
         "rfp": "RFP·요구사항",
         "gives": {
           "presales": "회의 메모·고객 현행 시스템 → 현행 위험, 제안 방향, 물어볼 질문, 가정",
-          "rfp": "RFP·요구사항 → 원칙·기준, 기술 판정, 결정·사례, 정해야 할 것"
-        }
+          "rfp": "RFP·요구사항 → 원칙·기준, 기술 판정, 결정·사례, 정해야 할 것",
+          "proposal": "RFP 문서·전략 메모 → 기술 아키텍처 제안 본문(마크다운), 요구사항 추적표, 제약 점검"
+        },
+        "proposal": "제안 초안"
       },
       "copy": {
         "rfp": {
@@ -4099,6 +4111,11 @@
           "requirement": "회의 메모·고객 상황",
           "requirementHint": "고객과 나눈 이야기, 현행 시스템의 불편, 일정·예산 단서를 적어 주세요. 개인정보는 보내기 전에 자동으로 가립니다.",
           "placeholder": "예) 물류 고객. 10년 된 WMS를 쓰는데 성수기마다 느려진다고 함. 클라우드 전환은 아직 미정, 보안팀이 망분리를 신경 씀…"
+        },
+        "proposal": {
+          "requirement": "전략 메모",
+          "requirementHint": "차별점·고객 관심사·수주 전략처럼 제안에 꼭 담을 방향을 적으세요. 비워도 됩니다. 개인정보는 자동으로 가립니다.",
+          "placeholder": "예) 클라우드 네이티브 전환 경험과 AI 플랫폼 운영 역량을 앞세운다. 고객은 오픈 일정 리스크를 가장 걱정한다…"
         }
       },
       "basedOn": "사전영업 {id} 이어서",
@@ -4111,7 +4128,8 @@
       "usage": "오늘 {used}/{limit}회 사용",
       "submit": {
         "rfp": "권고 받기",
-        "presales": "브리프 받기"
+        "presales": "브리프 받기",
+        "proposal": "제안 초안 만들기"
       },
       "sent": "요청했습니다",
       "files": "자료 파일(선택)",
@@ -4130,24 +4148,48 @@
         "content": "요구사항이나 파일이 하나 이상 있음",
         "uploads": "파일 올리기가 끝남",
         "consent": "원본으로 보내는 파일에 동의함",
-        "limit": "글자 수 한도 안"
+        "limit": "글자 수 한도 안",
+        "project": "프로젝트 선택",
+        "documents": "RFP 문서 선택"
       },
       "usageLabel": "오늘 사용",
       "usageOf": "하루 {limit}회 중",
       "extraSystems": "추가 시스템(선택)",
       "projectSystems": "프로젝트 시스템",
       "projectSystemsHint": "프로젝트에 묶인 시스템은 따로 고르지 않아도 서버 구성을 함께 봅니다.",
-      "samplePlaceholder": "예) {text}"
+      "samplePlaceholder": "예) {text}",
+      "proposalDocs": {
+        "title": "RFP 문서",
+        "hint": "프로젝트에 올린 문서에서 1~3개를 고르세요. 다시 올리지 않습니다.",
+        "needProject": "오른쪽에서 프로젝트를 먼저 고르세요.",
+        "empty": "이 프로젝트에 읽을 수 있는 문서(PDF·Word·PowerPoint)가 없습니다. 프로젝트 화면의 문서 칸에서 RFP를 올려 주세요.",
+        "max": "3개까지 고를 수 있습니다",
+        "revision": "{n}판",
+        "masked": "가린 글로 보내기",
+        "original": "원본 보내기(표·그림 포함)",
+        "consent": "원본은 그림·개인정보를 가리지 않고 보냅니다. 확인했습니다.",
+        "kind": {
+          "rfp": "RFP",
+          "minutes": "회의록",
+          "other": "기타",
+          "proposal": "제안서",
+          "contract": "계약",
+          "deliverable": "산출물"
+        }
+      },
+      "projectRequired": "제안 초안은 프로젝트가 필요합니다"
     },
     "request": {
       "title": {
         "rfp": "아키텍처 권고",
-        "presales": "사전영업 브리프"
+        "presales": "사전영업 브리프",
+        "proposal": "기술 아키텍처 제안 초안"
       },
       "noScope": "범위 확인 전",
       "runningLead": {
         "presales": "고객에게 물어볼 것·현행 시스템 위험·제안 방향을 모으고 있습니다. 다른 화면으로 가도 끝나면 알림이 옵니다.",
-        "rfp": "승인된 결정·기준선·원칙에서 권고 근거를 찾고 있습니다. 다른 화면으로 가도 끝나면 알림이 옵니다."
+        "rfp": "승인된 결정·기준선·원칙에서 권고 근거를 찾고 있습니다. 다른 화면으로 가도 끝나면 알림이 옵니다.",
+        "proposal": "RFP에서 요구사항을 뽑아 골격을 세우고, 장마다 본문을 쓴 뒤 원칙·기준선·ADR과 어긋나는 곳을 점검합니다. 다른 화면으로 가도 끝나면 알림이 옵니다."
       },
       "progress": "도구 {calls}회 · 살펴본 산출물 {examined}건",
       "canceled": "취소한 요청입니다.",
@@ -4188,7 +4230,8 @@
       },
       "lead": {
         "rfp": "요구사항에 맞춰 승인된 거버넌스 데이터를 근거로 정리한 권고입니다. 공식 기록 반영은 사람이 확인해서 합니다.",
-        "presales": "고객 미팅 전에 확인할 질문·현행 시스템 위험·제안 방향을 정리한 대화 준비 자료입니다. 확정 권고가 아니며, RFP를 받으면 이어서 권고를 만듭니다."
+        "presales": "고객 미팅 전에 확인할 질문·현행 시스템 위험·제안 방향을 정리한 대화 준비 자료입니다. 확정 권고가 아니며, RFP를 받으면 이어서 권고를 만듭니다.",
+        "proposal": "RFP와 승인된 원칙·기준선·ADR을 바탕으로 쓴 제안서 초안입니다. 장마다 고쳐 쓰고, 마크다운으로 내보내 PPT로 옮기세요."
       },
       "pages": "{n}쪽",
       "files": "보낸 자료",
@@ -4207,7 +4250,8 @@
         },
         "areas": "관심 영역",
         "systems": "현행 시스템",
-        "basedOn": "사전영업 {id}에서 이어짐"
+        "basedOn": "사전영업 {id}에서 이어짐",
+        "noCitations": "사내 근거 인용 없음"
       },
       "stepper": {
         "label": "진행 단계",
@@ -4221,7 +4265,8 @@
       "live": {
         "eyebrow": {
           "presales": "MEETING PREP",
-          "rfp": "LIVE RESEARCH"
+          "rfp": "LIVE RESEARCH",
+          "proposal": "DRAFTING PROPOSAL"
         },
         "elapsed": "경과 시간",
         "calls": "도구 호출",
@@ -4239,7 +4284,8 @@
         "findProjects": "프로젝트 찾기: ‘{q}’",
         "title": {
           "presales": "미팅 브리프 준비 중",
-          "rfp": "권고 근거 조사 중"
+          "rfp": "권고 근거 조사 중",
+          "proposal": "제안 초안 작성 중"
         }
       },
       "aside": {
@@ -4258,7 +4304,8 @@
       "attachmentsLabel": "보낸 자료 목록",
       "stepsDone": {
         "presales": "브리프 완성",
-        "rfp": "권고 완성"
+        "rfp": "권고 완성",
+        "proposal": "초안 완성"
       }
     },
     "scope": {
@@ -4402,7 +4449,9 @@
       "usageLabel": "오늘 사용",
       "usageOf": "하루 {limit}회 중",
       "open": "열기",
-      "search": "요구사항·프로젝트·부문 검색"
+      "search": "요구사항·프로젝트·부문 검색",
+      "noCitations": "사내 근거 없음",
+      "noCitationsHint": "사내 기록을 인용하지 않고 답했습니다. 확인할 인용이 없어 확인률이 없습니다"
     },
     "attach": {
       "drop": "RFP·제안 자료를 끌어 놓거나 눌러서 고르세요",
@@ -4734,7 +4783,8 @@
       "unsupported": "이 화면 판을 그릴 수 없어 기본 보기로 보입니다.",
       "eyebrow": {
         "rfp": "RECOMMENDATION",
-        "presales": "MEETING BRIEF"
+        "presales": "MEETING BRIEF",
+        "proposal": "PROPOSAL DRAFT"
       },
       "sections": {
         "summary": "요약",
@@ -4801,7 +4851,8 @@
         "rfp": {
           "title": "RFP 권고"
         }
-      }
+      },
+      "proposal": "제안 초안"
     },
     "tier": {
       "tag": {
@@ -4879,15 +4930,18 @@
     "preview": {
       "eyebrow": {
         "presales": "MEETING BRIEF",
-        "rfp": "RECOMMENDATION"
+        "rfp": "RECOMMENDATION",
+        "proposal": "PROPOSAL DRAFT"
       },
       "title": {
         "presales": "이런 브리프가 나옵니다",
-        "rfp": "이런 권고서가 나옵니다"
+        "rfp": "이런 권고서가 나옵니다",
+        "proposal": "이런 제안 초안이 나옵니다"
       },
       "lead": {
         "presales": "미팅 전에 읽고 들어가는 대화 준비 자료입니다. 확정 권고가 아닙니다.",
-        "rfp": "결론부터 읽고, 기술 판정과 사내 근거로 확인하는 문서입니다."
+        "rfp": "결론부터 읽고, 기술 판정과 사내 근거로 확인하는 문서입니다.",
+        "proposal": "장마다 현황 → 제안 아키텍처 → 근거·대안 → 요구사항 대응 → 위험 순으로 씁니다."
       },
       "sections": {
         "presales": {
@@ -4903,6 +4957,12 @@
           "evidence": "근거 결정·비슷한 사례",
           "risks": "리스크",
           "gaps": "정해야 할 것"
+        },
+        "proposal": {
+          "summary": "제안 방향",
+          "sections": "장별 본문",
+          "matrix": "요구사항 추적표",
+          "findings": "제약 점검"
         }
       }
     },
@@ -4973,6 +5033,182 @@
       "draft": "ADR 초안",
       "more": "{n}개 더 보기",
       "less": "접기"
+    },
+    "proposal": {
+      "writing": "쓰는 중",
+      "failed": "쓰지 못했습니다",
+      "fallback": "다시 쓰기에 실패해 앞 판을 보여 줍니다",
+      "revision": "{n}판",
+      "summary": "제안 방향",
+      "sections": "장",
+      "tabs": {
+        "body": "본문",
+        "matrix": "요구사항 추적표",
+        "decisions": "결정·가정·질문"
+      },
+      "findings": {
+        "title": "점검",
+        "empty": "제약과 어긋난 곳이 없습니다",
+        "exception": "예외 {adr}",
+        "kind": {
+          "baseline_conflict": "기준선 어긋남",
+          "principle_conflict": "원칙 어긋남",
+          "adr_conflict": "결정 어긋남",
+          "uncovered": "미대응 요구사항",
+          "unsupported_fact": "근거 없는 회사 사실"
+        }
+      },
+      "matrix": {
+        "status": {
+          "met": "충족",
+          "partial": "부분",
+          "unmet": "미대응",
+          "out_of_scope": "범위 밖"
+        },
+        "requirement": "요구사항",
+        "name": "이름",
+        "state": "상태",
+        "section": "대응 장",
+        "note": "대응 요지",
+        "fromPrinciple": "원칙에서"
+      },
+      "decisions": {
+        "title": "핵심 설계 결정",
+        "alternatives": "대안",
+        "assumptions": "가정",
+        "questions": "고객 확인 사항",
+        "affects": "영향 장"
+      },
+      "rewrite": {
+        "open": "이 장 다시 쓰기",
+        "title": "{section} 다시 쓰기",
+        "label": "고쳐 쓸 방향(선택)",
+        "placeholder": "예) 쿠버네티스 운영 경험을 더 강조하고, DR 구성을 표로 정리",
+        "submit": "다시 쓰기",
+        "cancel": "닫기",
+        "started": "다시 쓰는 중입니다. 끝나면 새 판이 보입니다"
+      },
+      "export": {
+        "label": "내보내기",
+        "all": "전체 마크다운",
+        "section": "이 장만 마크다운",
+        "csv": "추적표 CSV",
+        "release": "v{n} 마크다운"
+      },
+      "citation": {
+        "reference": "참고 사례",
+        "superseded": "새 판 있음"
+      },
+      "rfpPage": "RFP p.{n}",
+      "documents": "입력 문서",
+      "strategy": "전략 메모",
+      "instruction": "↻ 고쳐 쓴 방향: {text}",
+      "diagram": {
+        "source": "도식 원본(mermaid) 보기·복사",
+        "loading": "도식을 그리는 중",
+        "failed": "도식을 그리지 못해 원본을 보입니다."
+      },
+      "followup": {
+        "label": "팔로업",
+        "close": "닫기",
+        "revision": "{n}판",
+        "pending": "반영 대기 {n}건 — 고객 확인으로 바뀐 내용이 아직 본문에 없습니다",
+        "pendingMark": "반영 대기",
+        "openCount": "가정·질문 {total}개 중 미확인 {n}개",
+        "latestRelease": "최신 확정판 v{n} ({date})",
+        "dependsOn": "기댄 장",
+        "affects": "영향 장",
+        "status": {
+          "open": "미확인",
+          "confirmed": "확인됨",
+          "changed": "바뀜",
+          "rejected": "틀림",
+          "answered": "답함",
+          "dropped": "해당 없음"
+        },
+        "item": {
+          "open": "상태 바꾸기",
+          "title": "{key} 상태",
+          "status": "상태",
+          "content": {
+            "changed": "바뀐 내용",
+            "rejected": "틀린 이유",
+            "answered": "고객 답"
+          },
+          "document": "근거 문서(선택)",
+          "noDocument": "없음",
+          "note": "메모(선택)",
+          "notePlaceholder": "예) 11/20 고객 미팅에서 확인",
+          "pendingHint": "바뀜·틀림·답함은 저장 뒤 ‘반영’해야 본문 {n}개 장에 들어갑니다",
+          "save": "저장"
+        },
+        "apply": {
+          "open": "반영 {n}건",
+          "title": "변경 반영",
+          "description": "고객 확인으로 바뀐 가정·답을 본문에 반영합니다. 고른 장만 새 판으로 다시 쓰고, 나머지 장은 그대로 둡니다.",
+          "items": "반영할 항목",
+          "noSection": "기댄 장 없음",
+          "sections": "다시 쓸 장",
+          "linked": "걸린 장",
+          "sectionsHint": "항목이 걸린 장을 미리 골라 두었습니다. 장을 빼면 그 장에 걸린 항목은 반영 대기로 남습니다.",
+          "instruction": "덧붙일 지시(선택)",
+          "instructionPlaceholder": "예) 바뀐 이관 범위에 맞춰 일정표도 고친다",
+          "writing": "쓰는 중인 장이 있어 반영할 수 없습니다. 끝난 뒤 다시 시도하세요",
+          "submit": "{n}개 장 다시 쓰기",
+          "submitNoSection": "본문 변경 없이 반영"
+        },
+        "suggest": {
+          "open": "회의록에서 찾기",
+          "title": "회의록에서 답 찾기",
+          "description": "프로젝트 문서 하나(회의록·메일 등)를 AI가 읽고, 아직 미확인인 가정·질문의 답 후보를 찾습니다. 후보는 받아들일 때만 저장됩니다.",
+          "cost": "AI 호출 1회(하루 20회까지). 기본은 개인정보를 가린 텍스트로 보냅니다.",
+          "run": "찾기",
+          "running": "읽는 중…",
+          "from": "{title}에서 찾은 후보",
+          "none": "이 문서에서 답 후보를 찾지 못했습니다",
+          "page": "p.{n}",
+          "accept": "받아들이기",
+          "accepted": "받아들임",
+          "acceptedHint": "받아들인 항목은 반영 대기가 됩니다. 닫은 뒤 ‘반영’으로 본문에 넣으세요."
+        },
+        "release": {
+          "open": "확정판 만들기",
+          "title": "확정판 v{n} 만들기",
+          "description": "지금 초안을 그대로 고정합니다. 확정 뒤에도 초안은 계속 고칠 수 있고, 다음 확정은 새 번호가 됩니다.",
+          "note": "메모(선택)",
+          "notePlaceholder": "예) 1차 제출본 — 11/25 고객 제출",
+          "warnings": "확인할 경고가 있습니다",
+          "warning": {
+            "openAssumptions": "미확인 가정 {n}개",
+            "openQuestions": "답 없는 질문 {n}개",
+            "unmet": "미대응 요구사항 {n}개",
+            "conflicts": "기준선·원칙·결정 어긋남 {n}건",
+            "failedSections": "쓰지 못한 장 {n}개"
+          },
+          "acknowledge": "경고를 확인했고 이대로 확정합니다",
+          "submit": "v{n} 확정",
+          "blockedPending": "반영 대기 항목이 있어 확정할 수 없습니다. 먼저 반영하세요",
+          "blockedWriting": "쓰는 중인 장이 있어 확정할 수 없습니다",
+          "draft": "지금 초안",
+          "pick": "판",
+          "viewing": "확정판 v{n} 보기(읽기 전용)",
+          "meta": "{date} · {by} 확정",
+          "warned": "경고 {n}건 확인 후 확정"
+        },
+        "compare": {
+          "open": "판 비교",
+          "title": "판 비교",
+          "description": "확정판끼리, 또는 확정판과 지금 초안을 장·가정/질문·추적표 단위로 비교합니다.",
+          "from": "기준 판",
+          "to": "비교 판",
+          "sections": "바뀐 장",
+          "changed": "바뀜",
+          "items": "가정·질문 상태",
+          "matrix": "추적표 상태",
+          "noChange": "바뀐 것이 없습니다",
+          "contentChanged": "내용 바뀜"
+        }
+      }
     }
   },
   "projects": {

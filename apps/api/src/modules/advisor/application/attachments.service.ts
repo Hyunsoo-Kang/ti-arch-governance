@@ -50,6 +50,59 @@ const view = (row: {
   rejectReason: row.rejectReason,
 })
 
+/** 모델에 보낼 파일 하나(첨부·054 프로젝트 문서 공통) */
+export interface PartSource {
+  id: string
+  fileName: string
+  mediaType: string
+  sendMode: SendMode
+  pageCount: number | null
+}
+
+/**
+ * 파일 → 모델 입력 파트(research R7): `[파일 id "이름" p.N]` 머리표 + 원본 또는 가린 글.
+ * 원본 PDF는 파일째, 그 밖에는 쪽마다 글을 가려 보낸다(원본이면 쪽 그림도).
+ */
+export async function filePartsOf(row: PartSource, bytes: Uint8Array): Promise<AgentPart[]> {
+  const parts: AgentPart[] = []
+  const head = (page: number | null) => `[파일 ${row.id} "${row.fileName}"${page ? ` p.${page}` : ''}]`
+  if (row.mediaType === 'png' || row.mediaType === 'jpeg') {
+    parts.push(
+      { type: 'text', text: head(1) },
+      { type: 'file', mediaType: MIME[row.mediaType], data: bytes, filename: row.fileName },
+    )
+    return parts
+  }
+  if (row.mediaType === 'pdf' && row.sendMode === 'original') {
+    parts.push(
+      { type: 'text', text: `${head(null)} PDF ${row.pageCount ?? ''}쪽. 쪽 번호는 PDF 쪽 순서다` },
+      { type: 'file', mediaType: MIME.pdf, data: bytes, filename: row.fileName },
+    )
+    return parts
+  }
+  const pages =
+    row.mediaType === 'pdf'
+      ? (await readPdf(bytes)).pages.map((text, i) => ({ no: i + 1, text, images: [] }))
+      : row.mediaType === 'pptx'
+        ? readPptx(bytes)
+        : readDocx(bytes)
+  for (const page of pages) {
+    parts.push({
+      type: 'text',
+      text: `<attachment>\n${head(page.no)}\n${redact(page.text).text}\n</attachment>`,
+    })
+    if (row.sendMode === 'original')
+      for (const image of page.images)
+        parts.push({
+          type: 'file',
+          mediaType: image.mediaType,
+          data: image.data,
+          filename: `${row.fileName} p.${page.no} ${image.name}`,
+        })
+  }
+  return parts
+}
+
 /** 첨부(FR-001a·FR-001b, research R4·R7). 원본은 업로더와 감사자만 연다 */
 @Injectable()
 export class AttachmentsService {
@@ -199,42 +252,7 @@ export class AttachmentsService {
     const parts: AgentPart[] = []
     for (const row of rows) {
       const bytes = await this.storage.read(row.storageKey)
-      if (!bytes) continue
-      const head = (page: number | null) => `[파일 ${row.id} "${row.fileName}"${page ? ` p.${page}` : ''}]`
-      if (row.mediaType === 'png' || row.mediaType === 'jpeg') {
-        parts.push(
-          { type: 'text', text: head(1) },
-          { type: 'file', mediaType: MIME[row.mediaType], data: bytes, filename: row.fileName },
-        )
-        continue
-      }
-      if (row.mediaType === 'pdf' && row.sendMode === 'original') {
-        parts.push(
-          { type: 'text', text: `${head(null)} PDF ${row.pageCount ?? ''}쪽. 쪽 번호는 PDF 쪽 순서다` },
-          { type: 'file', mediaType: MIME.pdf, data: bytes, filename: row.fileName },
-        )
-        continue
-      }
-      const pages =
-        row.mediaType === 'pdf'
-          ? (await readPdf(bytes)).pages.map((text, i) => ({ no: i + 1, text, images: [] }))
-          : row.mediaType === 'pptx'
-            ? readPptx(bytes)
-            : readDocx(bytes)
-      for (const page of pages) {
-        parts.push({
-          type: 'text',
-          text: `<attachment>\n${head(page.no)}\n${redact(page.text).text}\n</attachment>`,
-        })
-        if (row.sendMode === 'original')
-          for (const image of page.images)
-            parts.push({
-              type: 'file',
-              mediaType: image.mediaType,
-              data: image.data,
-              filename: `${row.fileName} p.${page.no} ${image.name}`,
-            })
-      }
+      if (bytes) parts.push(...(await filePartsOf(row, bytes)))
     }
     return {
       parts,

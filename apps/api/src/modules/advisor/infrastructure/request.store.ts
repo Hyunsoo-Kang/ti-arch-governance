@@ -1,5 +1,5 @@
 import { StoredShapeError } from '../../../shared/json/stored.js'
-import type { Stage, StoredAdvice } from '../domain/advice.js'
+import type { RequestStage, StoredAdvice } from '../domain/advice.js'
 import { normalizeAdvice } from '../domain/grounding.js'
 import { type ProposedScope, readProposedScope } from '../domain/proposed-scope.js'
 import type { RequestRecord, ToolCallEntry } from '../domain/request-record.js'
@@ -121,7 +121,7 @@ function readAdvice(value: unknown): StoredAdvice {
   return normalizeAdvice(value as StoredAdvice)
 }
 
-export type ToolPhase = 'scoping' | 'research'
+export type ToolPhase = 'scoping' | 'research' | 'proposal'
 
 export interface NewRequest {
   kind: RequestKind
@@ -132,7 +132,7 @@ export interface NewRequest {
   projectId: string | null
   systemId: string | null
   areas: ArchitectArea[]
-  stage: Stage
+  stage: RequestStage
   basedOnId: string | null
   /** 현행 시스템(순서대로) */
   systemIds: string[]

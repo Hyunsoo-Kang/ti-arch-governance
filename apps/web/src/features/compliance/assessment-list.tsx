@@ -1,7 +1,7 @@
 'use client'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Gauge, Landmark, Search, Server, X } from 'lucide-react'
+import { Landmark, Search, Server, X } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
@@ -201,13 +201,6 @@ export function AssessmentList({
             </button>
           </span>
         ) : null}
-        <Link
-          href={routes.compliance.dashboard()}
-          className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-bold text-link hover:bg-surface"
-        >
-          <Gauge aria-hidden className="size-4" />
-          {t('dashboard')}
-        </Link>
       </div>
 
       <div

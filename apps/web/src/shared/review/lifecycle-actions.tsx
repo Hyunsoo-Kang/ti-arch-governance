@@ -245,7 +245,7 @@ function RequestFields({
         )}
       </div>
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="text-sm font-bold">{t('reviewers')}</legend>
+        <legend className="mb-1.5 text-sm font-bold">{t('reviewers')}</legend>
         <QueryError query={candidates} compact />
         {(candidates.data ?? []).map((c) => {
           const on = reviewers.includes(c.userId)

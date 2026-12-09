@@ -1,5 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { authorizeAdmin, type Subject } from '../../../shared/authz/index.js'
+import {
+  authorizeAdmin,
+  canManageProject,
+  type DivisionCode,
+  type Subject,
+} from '../../../shared/authz/index.js'
+import { orNullIfMissing } from '../../../shared/errors/missing.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ProjectService } from '../../taxonomy/index.js'
 import { isAbandoned, isStalled, type RequestKind } from '../domain/request.js'
@@ -29,7 +35,19 @@ export class RequestAccess {
   /** 열람(data-model §4). 멈춘 실행은 여기서 failed(timeout)로 바꾼다(research R3) — 실패 경로와 같이 감사·알림까지 */
   async visible(actor: Subject, id: string): Promise<RequestRecord> {
     const request = await this.store.get(id)
-    if (!request || !this.canView(actor, request)) throw notFound()
+    if (!request) throw notFound()
+    if (!this.canView(actor, request) && !(await this.proposalWriter(actor, request))) throw notFound()
+    return this.settle(request)
+  }
+
+  private async proposalWriter(actor: Subject, request: RequestRecord): Promise<boolean> {
+    return (
+      request.kind === 'proposal' && !!request.projectId && this.canWriteProposal(actor, request.projectId)
+    )
+  }
+
+  private async settle(request: RequestRecord): Promise<RequestRecord> {
+    const id = request.id
     const now = new Date()
     if (isAbandoned(request.status, request.lastProgressAt, now)) {
       await this.progress.expireAbandoned({ id }, now)
@@ -38,6 +56,31 @@ export class RequestAccess {
     if (!isStalled(request.status, request.lastProgressAt, now)) return request
     await this.progress.timeout(request)
     return (await this.store.get(id)) ?? request
+  }
+
+  /**
+   * 054 제안 초안을 만들고 다시 쓸 수 있는 사람: 프로젝트 문서를 관리하는 사람(관리자·부문 아키텍트·리드·PM)과
+   * 그 부문 영업. 제안은 영업과 아키텍트가 같이 다듬으므로 요청자 밖에도 연다.
+   */
+  async canWriteProposal(actor: Subject, projectId: string): Promise<boolean> {
+    if (!actor.active) return false
+    const project = await orNullIfMissing(this.projects.get(actor, projectId))
+    if (!project) return false
+    const division = project.division as DivisionCode
+    return (
+      canManageProject(actor, division) ||
+      project.leadArchitect?.id === actor.userId ||
+      project.pm?.id === actor.userId ||
+      actor.assignments.some((a) => a.role === 'sales' && a.divisionCode === division)
+    )
+  }
+
+  /** 제안 초안 열람·다시 쓰기: 요청자·audit.read, 또는 그 프로젝트의 제안 작성자 */
+  async proposal(actor: Subject, id: string): Promise<RequestRecord> {
+    const request = await this.store.get(id)
+    if (!request || request.kind !== 'proposal' || !request.projectId) throw notFound()
+    if (!this.canView(actor, request) && !(await this.proposalWriter(actor, request))) throw notFound()
+    return this.settle(request)
   }
 
   /** 요청자(지금도 그 부문을 읽을 수 있을 때) 또는 audit.read */

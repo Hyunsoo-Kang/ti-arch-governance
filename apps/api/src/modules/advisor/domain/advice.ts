@@ -32,7 +32,7 @@ export const SECTION_PREFIX: Record<Section, string> = {
   gaps: 'G',
 }
 
-/** 047 권고 단계: 사전영업(RFP 전) / RFP·요구사항 */
+/** 047 권고 단계: 사전영업(RFP 전) / RFP·요구사항. 054 제안 초안은 결과 모양이 달라 REQUEST_STAGES에만 있다 */
 export const STAGES = ['presales', 'rfp'] as const
 export type Stage = (typeof STAGES)[number]
 
@@ -43,6 +43,13 @@ export const STAGE_SECTIONS: Record<Stage, readonly Section[]> = {
   // 미팅 브리프: 물어볼 것과 제안 방향이 먼저
   presales: ['questions', 'directions', 'current', 'risks', 'assumptions', 'technologies', 'gaps'],
 }
+
+/** 요청이 가질 수 있는 단계(DB AiAdviceStage) */
+export const REQUEST_STAGES = [...STAGES, 'proposal'] as const
+export type RequestStage = (typeof REQUEST_STAGES)[number]
+export const isAdviceStage = (stage: RequestStage): stage is Stage => stage !== 'proposal'
+/** 권고 화면·배치용 단계. 제안 초안 요청은 권고 결과가 없으니 쓰일 일이 없지만 타입상 rfp로 둔다 */
+export const adviceStage = (stage: RequestStage): Stage => (isAdviceStage(stage) ? stage : 'rfp')
 
 /** 사실 주장이 아니라 충족도에 세지 않는 구역(질문·가정·빈칸은 본래 근거가 없다) */
 export const OPEN_SECTIONS: readonly Section[] = ['questions', 'assumptions', 'gaps']

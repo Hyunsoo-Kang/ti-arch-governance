@@ -3,12 +3,15 @@
 enum AiRequestKind {
   advice
   draft_check
+  /// 054 기술 아키텍처 제안 초안
+  proposal
 }
 
 /// 047 권고 단계: 사전영업(RFP 전) / RFP·요구사항(기존 동작)
 enum AiAdviceStage {
   presales
   rfp
+  proposal
 }
 
 enum AiRequestStatus {
@@ -56,6 +59,7 @@ enum AiAgentPhase {
   scoping
   research
   chat
+  proposal
 }
 
 enum AiChatStatus {
@@ -129,14 +133,14 @@ model AiRequest {
   feedbackComment  String?         @map("feedback_comment") @db.VarChar(500)
   feedbackAt       DateTime?       @map("feedback_at") @db.Timestamptz
 
-  division      Division?         @relation(fields: [divisionId], references: [id], onDelete: Restrict)
-  project       Project?          @relation(fields: [projectId], references: [id], onDelete: Restrict)
-  system        System?           @relation(fields: [systemId], references: [id], onDelete: Restrict)
-  targetVersion ArtifactVersion?  @relation("ai_request_target", fields: [targetVersionId], references: [id], onDelete: Restrict)
-  regenerateOf  AiRequest?        @relation("ai_regenerate", fields: [regenerateOfId], references: [id], onDelete: Restrict)
-  regenerations AiRequest[]       @relation("ai_regenerate")
-  basedOn       AiRequest?        @relation("ai_based_on", fields: [basedOnId], references: [id], onDelete: Restrict)
-  continuations AiRequest[]       @relation("ai_based_on")
+  division      Division?           @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+  project       Project?            @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  system        System?             @relation(fields: [systemId], references: [id], onDelete: Restrict)
+  targetVersion ArtifactVersion?    @relation("ai_request_target", fields: [targetVersionId], references: [id], onDelete: Restrict)
+  regenerateOf  AiRequest?          @relation("ai_regenerate", fields: [regenerateOfId], references: [id], onDelete: Restrict)
+  regenerations AiRequest[]         @relation("ai_regenerate")
+  basedOn       AiRequest?          @relation("ai_based_on", fields: [basedOnId], references: [id], onDelete: Restrict)
+  continuations AiRequest[]         @relation("ai_based_on")
   systems       AiRequestSystem[]
   attachments   AiAttachment[]
   toolCalls     AiToolCall[]
@@ -144,6 +148,11 @@ model AiRequest {
   advice        AiAdvice?
   findings      AiDraftFinding[]
   applications  AiApplication[]
+  documents     AiRequestDocument[]
+  proposal      AiProposal?
+  sections      AiProposalSection[]
+  proposalItems AiProposalItem[]
+  releases      AiProposalRelease[]
 
   @@unique([requesterId, inputHash], map: "ai_request_running_input_key", where: raw("finished_at IS NULL AND regenerate_of IS NULL"))
   @@index([requesterId, createdAt(sort: Desc)], map: "ai_request_requester_idx")
@@ -416,4 +425,112 @@ model AiSamplePool {
   generatedAt DateTime?   @map("generated_at") @db.Timestamptz
 
   @@map("ai_sample_pool")
+}
+
+/// 054 제안 초안이 입력으로 쓴 프로젝트 문서 판(052). 다시 올리지 않고 같은 저장소에서 읽는다
+model AiRequestDocument {
+  requestId         String     @map("request_id") @db.Uuid
+  documentId        String     @map("document_id") @db.Uuid
+  position          Int        @db.SmallInt
+  sendMode          AiSendMode @map("send_mode")
+  confirmedUnmasked Boolean    @default(false) @map("confirmed_unmasked")
+
+  request  AiRequest       @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  document ProjectDocument @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  @@id([requestId, documentId])
+  @@index([documentId], map: "ai_request_document_document_idx")
+  @@map("ai_request_document")
+}
+
+/// 054 제안 초안(proposal@1): 골격·추적표·가정·확인 사항·핵심 결정·점검 지적. 장 본문은 ai_proposal_section
+model AiProposal {
+  requestId    String    @id @map("request_id") @db.Uuid
+  strategyNote String    @default("") @map("strategy_note") @db.VarChar(2000)
+  outline      Json      @default("{}")
+  matrix       Json      @default("[]")
+  findings     Json      @default("[]")
+  checkedAt    DateTime? @map("checked_at") @db.Timestamptz
+
+  request AiRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("ai_proposal")
+}
+
+enum AiProposalSectionStatus {
+  /// 쓰는 중. 5분 넘게 그대로면 읽을 때 실패로 본다
+  writing
+  ready
+  failed
+}
+
+/// 054 제안 초안 장의 판. 다시 쓰면 새 판을 더하고 이전 판은 남긴다
+model AiProposalSection {
+  id             String                  @id @default(uuid(7)) @db.Uuid
+  requestId      String                  @map("request_id") @db.Uuid
+  key            String                  @db.VarChar(40)
+  position       Int                     @db.SmallInt
+  revision       Int
+  title          String                  @db.VarChar(120)
+  body           String                  @default("")
+  requirementIds String[]                @default([]) @map("requirement_ids")
+  technologies   Json                    @default("[]")
+  matrix         Json                    @default("[]")
+  citations      Json                    @default("[]")
+  status         AiProposalSectionStatus @default(writing)
+  failure        String?                 @db.VarChar(300)
+  instruction    String?                 @db.VarChar(500)
+  createdBy      String                  @map("created_by") @db.Uuid
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz
+
+  request AiRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, key, revision], map: "ai_proposal_section_revision_key")
+  @@index([requestId, key, revision(sort: Desc)], map: "ai_proposal_section_latest_idx")
+  @@map("ai_proposal_section")
+}
+
+/// 056 제안 초안 가정(A-n)·질문(Q-n) 상태. 골격(outline)은 처음 기록으로 두고 상태만 쌓는다.
+/// applied_*는 마지막으로 본문에 반영한 상태다. 지금 상태와 다르면 반영 대기
+model AiProposalItem {
+  requestId      String    @map("request_id") @db.Uuid
+  key            String    @db.VarChar(10)
+  /// assumption | question
+  kind           String    @db.VarChar(12)
+  /// 가정: open·confirmed·changed·rejected / 질문: open·answered·dropped
+  status         String    @db.VarChar(12)
+  content        String?   @db.VarChar(1000)
+  /// 근거 프로젝트 문서(052) 판
+  documentId     String?   @map("document_id") @db.Uuid
+  note           String?   @db.VarChar(500)
+  appliedStatus  String    @default("open") @map("applied_status") @db.VarChar(12)
+  appliedContent String?   @map("applied_content") @db.VarChar(1000)
+  appliedAt      DateTime? @map("applied_at") @db.Timestamptz
+  updatedBy      String    @map("updated_by") @db.Uuid
+  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+
+  request AiRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@id([requestId, key])
+  @@map("ai_proposal_item")
+}
+
+/// 056 확정판. 장은 판 id(판은 바뀌지 않는다), 나머지는 확정 순간의 사본
+model AiProposalRelease {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  requestId   String   @map("request_id") @db.Uuid
+  number      Int
+  note        String   @default("") @db.VarChar(500)
+  sectionIds  String[] @map("section_ids") @db.Uuid
+  matrix      Json     @default("[]")
+  findings    Json     @default("[]")
+  items       Json     @default("[]")
+  warnings    Json     @default("{}")
+  finalizedBy String   @map("finalized_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  request AiRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, number], map: "ai_proposal_release_number_key")
+  @@map("ai_proposal_release")
 }

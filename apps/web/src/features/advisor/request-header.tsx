@@ -203,6 +203,10 @@ export function RequestHeader({ request, divisions }: { request: AiRequest; divi
           <Chip icon={<ShieldCheck aria-hidden className="size-3.5 text-st-accepted" />}>
             {t('header.verified', { n: Math.round(request.verifiedRate * 100) })}
           </Chip>
+        ) : request.citationTotal === 0 && request.status === 'completed' ? (
+          <Chip icon={<ShieldCheck aria-hidden className="size-3.5 text-muted" />}>
+            {t('header.noCitations')}
+          </Chip>
         ) : null}
         {request.providerNote === 'fallback' ? (
           <Chip icon={<Shuffle aria-hidden className="size-3.5 text-muted" />}>{t('header.fallback')}</Chip>

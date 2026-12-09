@@ -143,7 +143,7 @@ export function AdrDraftDialog({
           </div>
           {!preview ? (
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm font-bold">{t('pick')}</legend>
+              <legend className="mb-2 text-sm font-bold">{t('pick')}</legend>
               <ul className="flex max-h-80 flex-col gap-1.5 overflow-y-auto">
                 {claims.map((c) => (
                   <li

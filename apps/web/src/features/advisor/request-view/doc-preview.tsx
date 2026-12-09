@@ -24,6 +24,12 @@ const OUTLINE: Record<AdviceStage, readonly { key: string; block: Block }[]> = {
     { key: 'risks', block: 'dots' },
     { key: 'gaps', block: 'checks' },
   ],
+  proposal: [
+    { key: 'summary', block: 'lines' },
+    { key: 'sections', block: 'columns' },
+    { key: 'matrix', block: 'table' },
+    { key: 'findings', block: 'checks' },
+  ],
 }
 
 // 뼈대 막대 길이·판정 색(글이 아닌 모양 값)

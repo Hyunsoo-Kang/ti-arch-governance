@@ -36,6 +36,8 @@ export interface ContextChip {
 
 const DRAFT_TEXT_MAX = 6000
 
+const STAGE_TITLE = { presales: '사전영업 브리프', rfp: 'RFP 권고', proposal: '제안 초안' } as const
+
 const notFound = () => new DomainError('not-found', '맥락 대상을 찾을 수 없음')
 
 /**
@@ -142,7 +144,10 @@ export class ChatContexts {
    */
   private async advice(actor: Subject, ref: string, gate: TransferGate): Promise<ContextChip> {
     if (!isUUID(ref)) throw notFound()
-    const found = await orNullIfMissing(this.requests.forChat(actor, ref))
+    // 제안 초안(054)은 권고 본문이 없어 따로 읽는다
+    const found =
+      (await orNullIfMissing(this.requests.forChat(actor, ref))) ??
+      (await orNullIfMissing(this.requests.proposalForChat(actor, ref)))
     if (!found) throw notFound()
     const { request } = found
     const blocked = request.division ? gate.blocked([request.division]) : false
@@ -150,7 +155,7 @@ export class ChatContexts {
       kind: 'advice',
       ref: request.id,
       versionNo: null,
-      title: `${request.displayId} · ${request.stage === 'presales' ? '사전영업 브리프' : 'RFP 권고'}`,
+      title: `${request.displayId} · ${STAGE_TITLE[request.stage]}`,
       status: request.stage,
       draft: false,
       transferBlocked: blocked,
