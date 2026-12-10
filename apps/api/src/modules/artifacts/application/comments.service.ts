@@ -10,8 +10,11 @@ import {
   checkAnchor,
   checkCommentable,
   checkCommentBody,
+  checkDeletable,
   checkReplyTarget,
   checkResolvable,
+  deleteBlocker,
+  isCommentable,
 } from '../domain/comment.js'
 import { COMMENT_POLICIES, type CommentContext, type CommentPolicies } from '../domain/comment-policy.js'
 import { resourceOf } from './artifact-access.js'
@@ -27,6 +30,8 @@ export interface CommentView {
   resolvedBy: UserRefView | null
   resolvedAt: string | null
   replies: CommentView[]
+  /** 지금 사용자가 지울 수 있는가(작성자, 답글 없음, 확정 전 버전) */
+  canDelete: boolean
 }
 
 @Injectable()
@@ -42,25 +47,32 @@ export class CommentsService {
   async list(actor: Subject, code: string, versionNo: number): Promise<CommentView[]> {
     const { version } = await this.context(actor, code, versionNo)
     const rows = await this.db.client.artifactComment.findMany({
-      where: { versionId: version.id },
+      where: { versionId: version.id, deletedAt: null },
       orderBy: { createdAt: 'asc' },
     })
+    const open = isCommentable(version)
     const users = await this.reader.users(rows.flatMap((r) => [r.authorId, r.resolvedBy]))
-    const view = (r: (typeof rows)[number]): CommentView => ({
-      id: r.id,
-      author: userRef(users, r.authorId),
-      body: r.body,
-      anchor: r.anchor,
-      createdAt: r.createdAt.toISOString(),
-      resolvedBy: r.resolvedBy ? userRef(users, r.resolvedBy) : null,
-      resolvedAt: r.resolvedAt?.toISOString() ?? null,
-      replies: rows.filter((c) => c.parentId === r.id).map(view),
-    })
+    const view = (r: (typeof rows)[number]): CommentView => {
+      const replies = rows.filter((c) => c.parentId === r.id).map(view)
+      return {
+        id: r.id,
+        author: userRef(users, r.authorId),
+        body: r.body,
+        anchor: r.anchor,
+        createdAt: r.createdAt.toISOString(),
+        resolvedBy: r.resolvedBy ? userRef(users, r.resolvedBy) : null,
+        resolvedAt: r.resolvedAt?.toISOString() ?? null,
+        replies,
+        canDelete: open && deleteBlocker(r, actor.userId, replies.length) === null,
+      }
+    }
     return rows.filter((r) => r.parentId === null).map(view)
   }
 
   unresolvedCount(versionId: string): Promise<number> {
-    return this.db.client.artifactComment.count({ where: { versionId, parentId: null, resolvedAt: null } })
+    return this.db.client.artifactComment.count({
+      where: { versionId, parentId: null, resolvedAt: null, deletedAt: null },
+    })
   }
 
   async add(
@@ -77,7 +89,7 @@ export class CommentsService {
       let anchor = checkAnchor(input.anchor)
       if (input.parentId) {
         const parent = await this.db.client.artifactComment.findUnique({ where: { id: input.parentId } })
-        if (!parent) throw new DomainError('not-found', '댓글 없음')
+        if (!parent || parent.deletedAt) throw new DomainError('not-found', '댓글 없음')
         checkReplyTarget(parent, version.id)
         anchor = parent.anchor
       }
@@ -116,6 +128,7 @@ export class CommentsService {
         resolvedBy: null,
         resolvedAt: null,
         replies: [],
+        canDelete: true,
       }
     })
   }
@@ -126,7 +139,7 @@ export class CommentsService {
         where: { id: commentId },
         include: { version: { select: { versionNo: true } } },
       })
-      if (!comment) throw new DomainError('not-found', '댓글 없음')
+      if (!comment || comment.deletedAt) throw new DomainError('not-found', '댓글 없음')
       const { version, context } = await this.context(actor, code, comment.version.versionNo)
       if (version.id !== comment.versionId) throw new DomainError('not-found', '댓글 없음')
       checkResolvable(comment)
@@ -144,6 +157,34 @@ export class CommentsService {
         targetType: 'artifact',
         targetId: code,
         after: { citation: formatCitation(code, comment.version.versionNo), commentId },
+      })
+    })
+  }
+
+  /** 063 작성자가 자기 댓글을 지운다. 행은 남기고(헌장 I) 목록에서 뺀다 */
+  async remove(actor: Subject, code: string, commentId: string): Promise<void> {
+    await this.db.transaction(async () => {
+      const comment = await this.db.client.artifactComment.findUnique({
+        where: { id: commentId },
+        include: { version: { select: { versionNo: true } } },
+      })
+      if (!comment || comment.deletedAt) throw new DomainError('not-found', '댓글 없음')
+      const { version } = await this.context(actor, code, comment.version.versionNo)
+      if (version.id !== comment.versionId) throw new DomainError('not-found', '댓글 없음')
+      checkCommentable(version)
+      const liveReplies = await this.db.client.artifactComment.count({
+        where: { parentId: comment.id, deletedAt: null },
+      })
+      checkDeletable(comment, actor.userId, liveReplies)
+      await this.db.client.artifactComment.update({
+        where: { id: commentId },
+        data: { deletedAt: new Date() },
+      })
+      await this.audit.record({
+        action: 'artifact.comment_deleted',
+        targetType: 'artifact',
+        targetId: code,
+        before: { citation: formatCitation(code, comment.version.versionNo), commentId, body: comment.body },
       })
     })
   }

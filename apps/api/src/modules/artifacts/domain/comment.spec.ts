@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { DomainError } from '../../../shared/errors/domain-error.js'
-import { checkCommentBody, checkCommentable, checkReplyTarget, checkResolvable } from './comment.js'
+import {
+  checkCommentBody,
+  checkCommentable,
+  checkDeletable,
+  checkReplyTarget,
+  checkResolvable,
+  deleteBlocker,
+} from './comment.js'
 
 const codeOf = (fn: () => unknown) => {
   try {
@@ -36,5 +43,21 @@ describe('버전 댓글 규칙 (FR-011a·FR-011b)', () => {
     expect(codeOf(() => checkCommentable({ status: 'approved', approvedAt: new Date() }))).toBe('conflict')
     expect(codeOf(() => checkCommentable({ status: 'superseded', approvedAt: new Date() }))).toBe('conflict')
     expect(codeOf(() => checkCommentable({ status: 'deprecated', approvedAt: null }))).toBe('conflict')
+  })
+})
+
+describe('댓글 삭제 규칙 (063)', () => {
+  const mine = { authorId: 'me' }
+  it('작성자는 답글이 없으면 지울 수 있다', () => {
+    expect(deleteBlocker(mine, 'me', 0)).toBeNull()
+    expect(codeOf(() => checkDeletable(mine, 'me', 0))).toBeNull()
+  })
+  it('다른 사람 댓글은 지울 수 없다', () => {
+    expect(deleteBlocker(mine, 'other', 0)).toBe('not-author')
+    expect(codeOf(() => checkDeletable(mine, 'other', 0))).toBe('forbidden')
+  })
+  it('답글이 남아 있으면 지울 수 없다', () => {
+    expect(deleteBlocker(mine, 'me', 1)).toBe('has-replies')
+    expect(codeOf(() => checkDeletable(mine, 'me', 2))).toBe('conflict')
   })
 })

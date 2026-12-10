@@ -13,6 +13,8 @@ export class CommentDto {
   @ApiProperty({ type: UserRefDto, nullable: true }) resolvedBy: UserRefDto | null
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) resolvedAt: string | null
   @ApiProperty({ type: () => [CommentDto] }) replies: CommentDto[]
+  @ApiProperty({ description: '지금 사용자가 지울 수 있는가(작성자, 답글 없음, 확정 전 버전)' })
+  canDelete: boolean
 }
 
 export class AddCommentDto {

@@ -45,6 +45,18 @@ export class CommentsController {
     return this.comments.add(subject, code, versionNo, body)
   }
 
+  @Delete('comments/:commentId')
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: '지움(본인 댓글, 답글 없음)' })
+  @ApiProblems(401, 403, 404, 409)
+  async remove(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+  ): Promise<void> {
+    await this.comments.remove(subject, code, commentId)
+  }
+
   @Put('comments/:commentId/resolution')
   @HttpCode(204)
   @ApiNoContentResponse({ description: '해결됨' })

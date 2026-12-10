@@ -197,6 +197,8 @@ model ArtifactComment {
   resolvedBy String?   @map("resolved_by") @db.Uuid
   resolvedAt DateTime? @map("resolved_at") @db.Timestamptz
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  /// 063 작성자가 지운 댓글. 행은 남기고 목록·미해결 수에서 뺀다
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz
 
   version ArtifactVersion   @relation(fields: [versionId], references: [id])
   parent  ArtifactComment?  @relation("replies", fields: [parentId], references: [id], onDelete: Restrict)

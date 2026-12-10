@@ -65,7 +65,7 @@ erDiagram
 | 승인본 본문 불변 | `ArtifactKernel.editDraft`는 초안만 고침, 개정은 `revise`로 새 버전 | 0002 트리거 `artifact_version_body_immutable`: `approved_at`이 있는 버전의 title·summary·body·body_schema 변경 거부 |
 | 물리 삭제 금지 | 폐기는 `deprecate`(lifecycle) | 0002 트리거 `artifact_no_delete`, `artifact_version_no_delete` |
 | 부문 1개 이상, `COMMON` 단독 | `normalizeDivisions` | 0010 지연 제약 트리거 `artifact_division_check`(커밋 시점 검사) |
-| 댓글 수정·삭제 금지(해결 표시만) | `CommentsService` | 0012 트리거 `artifact_comment_guard` |
+| 댓글 수정·물리 삭제 금지(해결 표시, 063 작성자 삭제 표시만) | `CommentsService` | 0012·0046 트리거 `artifact_comment_guard` |
 | 동시 수정 | `version` 컬럼 조건부 갱신, 실패 시 409 `conflict`. 메타데이터·설정 PATCH는 `If-Match`(ETag) | — |
 | 버전 고정 참조 | `artifact_reference.to_version_no` | 유일 `(from_version_id, to_artifact_id, relation)` |
 | 재검토 전파 | 새 버전 승인 → `EventBus('artifact.version_approved')` → `OnVersionApproved`가 하위 참조 `needs_review` + 승인본 `needs_review_since` + 담당자 할 일 | — |

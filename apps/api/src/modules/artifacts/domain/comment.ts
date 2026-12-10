@@ -50,3 +50,20 @@ export function isCommentable(version: { status: VersionStatus; approvedAt: Date
 export function checkCommentable(version: { status: VersionStatus; approvedAt: Date | null }): void {
   if (!isCommentable(version)) throw new DomainError('conflict', '확정된 버전에는 댓글을 바꿀 수 없음')
 }
+
+/** 063 작성자만, 답글이 남아 있지 않을 때만 지울 수 있다 */
+export function deleteBlocker(
+  comment: { authorId: string },
+  actorId: string,
+  liveReplies: number,
+): 'not-author' | 'has-replies' | null {
+  if (comment.authorId !== actorId) return 'not-author'
+  if (liveReplies > 0) return 'has-replies'
+  return null
+}
+
+export function checkDeletable(comment: { authorId: string }, actorId: string, liveReplies: number): void {
+  const blocker = deleteBlocker(comment, actorId, liveReplies)
+  if (blocker === 'not-author') throw new DomainError('forbidden', '본인이 쓴 댓글만 지울 수 있음')
+  if (blocker === 'has-replies') throw new DomainError('conflict', '답글이 있는 댓글은 지울 수 없음')
+}
