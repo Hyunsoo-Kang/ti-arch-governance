@@ -1467,7 +1467,9 @@
         "goal": "목표",
         "strategies": "전략",
         "tasks": "Task",
-        "risks": "위험과 대응"
+        "risks": "위험과 대응",
+        "risk": "위험",
+        "mitigation": "대응"
       },
       "requirement": {
         "statement": "요구사항",
