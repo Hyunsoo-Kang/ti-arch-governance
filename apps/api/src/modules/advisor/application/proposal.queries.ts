@@ -3,6 +3,7 @@ import type { Subject } from '../../../shared/authz/index.js'
 import { DomainError, invalidField } from '../../../shared/errors/domain-error.js'
 import { isUniqueViolation } from '../../../shared/prisma/errors.js'
 import { AuditRecorder } from '../../audit/index.js'
+import { canStartAdr } from '../../decisions/index.js'
 import {
   matrixCounts,
   matrixCsv,
@@ -23,6 +24,7 @@ import {
   type BackgroundRunner,
 } from './ports.js'
 import { itemViews, releaseSummary } from './proposal-followup.views.js'
+import { ProposalAdrService } from './proposal-adr.service.js'
 import { RequestAccess } from './request-access.js'
 
 export { MAX_SECTION_REVISIONS } from '../domain/proposal.js'
@@ -45,15 +47,17 @@ export class ProposalQueries {
     @Inject(BACKGROUND_RUNNER) private readonly background: BackgroundRunner,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(ProposalFollowupStore) private readonly followups: ProposalFollowupStore,
+    @Inject(ProposalAdrService) private readonly adrs: ProposalAdrService,
   ) {}
 
   /** 제안 보기. release가 있으면 그 확정판(읽기 전용) */
   async view(actor: Subject, id: string, releaseNumber?: number) {
     const request = await this.access.proposal(actor, id)
-    const [proposal, documents, releases] = await Promise.all([
+    const [proposal, documents, releases, adrs] = await Promise.all([
       this.store.get(id),
       this.store.documents(id),
       this.followups.releases(id),
+      this.adrs.byDecision(id),
     ])
     if (!proposal) throw new DomainError('not-found', '제안 초안 없음')
     const release =
@@ -87,6 +91,7 @@ export class ProposalQueries {
             decisions: proposal.outline.decisions.map((d) => ({
               ...d,
               citations: d.citations.map(citationView),
+              adrs: adrs.get(d.key) ?? [],
             })),
             assumptions: proposal.outline.assumptions,
             questions: proposal.outline.questions,
@@ -101,6 +106,8 @@ export class ProposalQueries {
       pendingCount: release ? 0 : views.filter((v) => v.pending).length,
       releases: releases.map((r) => releaseSummary(r, names)),
       release: release ? releaseSummary(release, names) : null,
+      // 060: 확정판이 있고 ADR을 새로 만들 수 있는 사람
+      canDraftAdr: releases.length > 0 && !!proposal.outline && canStartAdr(actor),
       canRewrite:
         !release &&
         request.status === 'completed' &&

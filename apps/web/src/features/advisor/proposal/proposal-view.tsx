@@ -19,6 +19,9 @@ import { ProposalMarkdown } from './proposal-markdown'
 import { ReleaseDialog } from './release-dialog'
 import { RewriteDialog } from './rewrite-dialog'
 import { SuggestDialog } from './suggest-dialog'
+import Link from 'next/link'
+import { routes } from '@/shared/lib/routes'
+import { ProposalAdrDialog } from './adr-dialog'
 
 type View = Schemas['ProposalViewDto']
 type Section = Schemas['ProposalSectionDto']
@@ -458,6 +461,26 @@ function DecisionsTab({ proposal: p }: { proposal: View }) {
                 <p className="mt-1 font-mono text-[11px] text-brand">
                   {d.citations.map((c) => c.ref).join(' ')}
                 </p>
+              ) : null}
+              {d.adrs.length > 0 || p.canDraftAdr ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {d.adrs.map((a) => (
+                    <Link
+                      key={a.code}
+                      href={routes.adrs.edit(a.code)}
+                      className="rounded-full bg-surface-2 px-2.5 py-1 font-mono text-[11px] font-bold text-brand hover:underline"
+                    >
+                      {t('adr', { code: a.code })}
+                    </Link>
+                  ))}
+                  {p.canDraftAdr ? (
+                    <ProposalAdrDialog
+                      requestId={p.requestId}
+                      decisionKey={d.key}
+                      release={p.release?.number}
+                    />
+                  ) : null}
+                </div>
               ) : null}
             </li>
           ))}

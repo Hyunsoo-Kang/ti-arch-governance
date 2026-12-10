@@ -328,6 +328,119 @@ describe('제안 초안 팔로업 반영과 확정판 (056)', () => {
     )
   })
 
+  it('060 확정판 결정 → ADR 초안: 확정판이 있어야, 확인된 원칙 인용만 근거로, 출처가 결정에 보인다', async () => {
+    const { id } = (await ask(finSales, { projectDocuments: [use(rfp)] }).expect(202)).body as { id: string }
+    await view(finSales, id)
+    const base = `/advisor/requests/${id}/proposal/decisions`
+    // 결정 인용: 확인된 원칙(근거), 확인된 ADR(관련 기록), 확인 안 된 원칙(뺀다)
+    const stored = await ownerDb().aiProposal.findUniqueOrThrow({ where: { requestId: id } })
+    const outline = stored.outline as {
+      summary: string
+      decisions: { key: string; citations: { ref: string; verdict: string; title: string }[] }[]
+    }
+    const target = outline.decisions.find((d) => d.key === 'D-2')
+    if (!target) throw new Error('D-2 없음')
+    outline.summary = '각본 요약 ⟦RFP p.1⟧'
+    target.citations = [
+      { ref: prn, verdict: 'verified', title: '원칙' },
+      { ref: 'ADR-0999@v1', verdict: 'verified', title: '다른 결정' },
+      { ref: 'PRN-TA-9999@v1', verdict: 'removed', title: '없는 원칙' },
+    ]
+    await ownerDb().aiProposal.update({ where: { requestId: id }, data: { outline } })
+
+    // 확정판이 없으면 옮기지 않는다. 영업은 ADR을 만들 수 없다
+    await call('get', `${base}/D-2/adr-draft-preview`, finTA).expect(400)
+    const canDraft = async (user: TestUser) =>
+      (
+        (await call('get', `/advisor/requests/${id}/proposal`, user).expect(200)).body as {
+          canDraftAdr: boolean
+        }
+      ).canDraftAdr
+    expect(await canDraft(finTA)).toBe(false)
+    await call('post', `/advisor/requests/${id}/proposal/releases`, finSales)
+      .send({ acknowledgedWarnings: true })
+      .expect(201)
+    await call('get', `${base}/D-2/adr-draft-preview`, finSales).expect(403)
+    expect([await canDraft(finTA), await canDraft(finSales)]).toEqual([true, false])
+    await call('get', `${base}/D-9/adr-draft-preview`, finTA).expect(404)
+    await call('get', `${base}/X-1/adr-draft-preview`, finTA).expect(404)
+    await call('get', `${base}/D-2/adr-draft-preview?release=5`, finTA).expect(404)
+
+    const preview = (await call('get', `${base}/D-2/adr-draft-preview`, finTA).expect(200)).body as {
+      title: string
+      area: string
+      divisionCodes: string[]
+      projectCode: string | null
+      context: string
+      options: { name: string; pros: string[]; cons: string[] }[]
+      decision: string
+      grounds: string[]
+      claimKeys: string[]
+      release: number
+      existing: unknown[]
+    }
+    expect(preview).toMatchObject({
+      title: '각본 결정 2',
+      area: 'TA',
+      divisionCodes: ['FIN'],
+      projectCode: 'FIN/EOS',
+      decision: '각본: 결정 2',
+      grounds: [prn],
+      claimKeys: ['D-2'],
+      release: 1,
+      existing: [],
+    })
+    expect(preview.options.map((o) => o.name)).toEqual(['각본: 결정 2', '대안 A'])
+    expect(preview.context).toContain('각본 요약 (RFP p.1)')
+    expect(preview.context).toContain('관련 기록: ADR-0999@v1')
+    expect(preview.context).toContain('확정판 v1의 D-2에서 시작')
+    expect(preview.context).not.toContain('PRN-TA-9999')
+
+    // 확인 안 된 근거를 끼워 넣어도 서버가 뺀다
+    const body = Object.fromEntries(
+      Object.entries(preview).filter(([k]) => k !== 'existing' && k !== 'release'),
+    )
+    const created = (
+      await call('post', `${base}/D-2/adr-draft`, finTA)
+        .send({ ...body, release: 1, grounds: [prn, 'PRN-TA-9999@v1'] })
+        .expect(201)
+    ).body as { code: string; versionNo: number }
+    expect(created.versionNo).toBe(1)
+    const adr = (await call('get', `/adrs/${created.code}/versions/1`, finTA).expect(200)).body as {
+      grounds: { citation: string }[] | string[]
+      context: string
+    }
+    expect(JSON.stringify(adr.grounds)).toContain(prn)
+    expect(JSON.stringify(adr.grounds)).not.toContain('PRN-TA-9999')
+    expect(adr.context).toContain('결정 후보(제안에서 약속, 사람이 정한다): 각본: 결정 2')
+
+    const after = (await view(finTA, id)) as unknown as {
+      outline: { decisions: { key: string; adrs: { code: string; versionNo: number }[] }[] }
+    }
+    expect(after.outline.decisions.map((d) => [d.key, d.adrs])).toEqual([
+      ['D-1', []],
+      ['D-2', [{ code: created.code, versionNo: 1 }]],
+      ['D-3', []],
+    ])
+    expect(
+      (
+        (await call('get', `${base}/D-2/adr-draft-preview`, finTA).expect(200)).body as {
+          existing: unknown[]
+        }
+      ).existing,
+    ).toEqual([{ code: created.code, versionNo: 1 }])
+    const provenance = (
+      await call('get', `/advisor/drafts/${created.code}/v/1/provenance`, finTA).expect(200)
+    ).body as { action: string; requestKind: string; claimKeys: string[] }[]
+    expect(provenance).toEqual([
+      expect.objectContaining({ action: 'adr_draft_created', requestKind: 'proposal', claimKeys: ['D-2'] }),
+    ])
+    const audit = await ownerDb().auditEntry.findFirstOrThrow({
+      where: { targetId: id, action: 'advisor.applied' },
+    })
+    expect(audit.after).toMatchObject({ claimKeys: ['D-2'], release: 1 })
+  })
+
   it('수행팀(PM 아님)은 볼 수 없고, 끝나지 않은 초안은 손댈 수 없다', async () => {
     const { id } = (await ask(finSales, { projectDocuments: [use(rfp)] }).expect(202)).body as { id: string }
     await call('put', `/advisor/requests/${id}/proposal/items/A-1`, finSales)

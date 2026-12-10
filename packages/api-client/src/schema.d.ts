@@ -1535,6 +1535,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/advisor/requests/{id}/proposal/decisions/{key}/adr-draft-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Proposal_adrPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/advisor/requests/{id}/proposal/decisions/{key}/adr-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Proposal_createAdr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/advisor/requests/{id}/proposal": {
         parameters: {
             query?: never;
@@ -5531,6 +5563,11 @@ export interface components {
             /** Format: uuid */
             requestId: string;
             displayId: string;
+            /**
+             * @description 060 출처 요청 종류
+             * @enum {string}
+             */
+            requestKind: "advice" | "draft_check" | "proposal";
             /** @enum {string} */
             action: "adr_draft_created" | "ground_added";
             citation: string | null;
@@ -5893,6 +5930,38 @@ export interface components {
             archived: boolean;
             turns: components["schemas"]["ChatTurnDto"][];
         };
+        ProposalAdrPreviewDto: {
+            title: string;
+            /** @enum {string} */
+            area: "AA" | "TA" | "DA";
+            divisionCodes: string[];
+            projectCode: string | null;
+            systemIds: string[];
+            context: string;
+            options: components["schemas"]["AdrPreviewOptionDto"][];
+            decision: string;
+            grounds: string[];
+            claimKeys: string[];
+            /** @description 기준 확정판 번호 */
+            release: number;
+            /** @description 이 결정에서 이미 만든 ADR 초안 */
+            existing: components["schemas"]["CreatedAdrDraftDto"][];
+        };
+        ProposalAdrDraftDto: {
+            title: string;
+            /** @enum {string} */
+            area: "AA" | "TA" | "DA";
+            divisionCodes: string[];
+            projectCode: string | null;
+            systemIds: string[];
+            context: string;
+            options: components["schemas"]["AdrPreviewOptionDto"][];
+            decision: string;
+            grounds: string[];
+            claimKeys: string[];
+            /** @description 기준 확정판 번호 */
+            release: number;
+        };
         ProposalDocumentDto: {
             /** Format: uuid */
             id: string;
@@ -5923,6 +5992,10 @@ export interface components {
             /** @description 이 프로젝트·고객사 밖 기록(참고 사례) */
             reference: boolean;
         };
+        ProposalAdrRefDto: {
+            code: string;
+            versionNo: number;
+        };
         ProposalDecisionDto: {
             key: string;
             title: string;
@@ -5930,6 +6003,8 @@ export interface components {
             alternatives: string[];
             rationale: string;
             citations: components["schemas"]["ProposalCitationDto"][];
+            /** @description 060 이 결정에서 만든 ADR 초안 */
+            adrs: components["schemas"]["ProposalAdrRefDto"][];
         };
         ProposalAssumptionDto: {
             key: string;
@@ -6061,6 +6136,8 @@ export interface components {
             release: components["schemas"]["ProposalReleaseDto"] | null;
             /** @description 장을 다시 쓸 수 있는지(확정판 보기는 늘 false) */
             canRewrite: boolean;
+            /** @description 060 결정을 ADR 초안으로 옮길 수 있는가(확정판 있음, ADR 작성 권한) */
+            canDraftAdr: boolean;
         };
         ProposalUpdateItemDto: {
             status: components["schemas"]["ProposalItemStatus"];
@@ -14404,6 +14481,131 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Proposal_adrPreview: {
+        parameters: {
+            query?: {
+                /** @description 확정판 번호(없으면 최근 확정판) */
+                release?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 060 확정판 핵심 결정 → ADR 초안 미리보기. 아무것도 만들지 않음 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalAdrPreviewDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    Proposal_createAdr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalAdrDraftDto"];
+            };
+        };
+        responses: {
+            /** @description 060 확인한 미리보기로 ADR 초안 만들기 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedAdrDraftDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

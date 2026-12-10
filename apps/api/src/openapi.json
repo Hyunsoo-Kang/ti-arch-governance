@@ -7854,6 +7854,181 @@
         ]
       }
     },
+    "/api/v1/advisor/requests/{id}/proposal/decisions/{key}/adr-draft-preview": {
+      "get": {
+        "operationId": "Proposal_adrPreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "release",
+            "required": false,
+            "in": "query",
+            "description": "확정판 번호(없으면 최근 확정판)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "060 확정판 핵심 결정 → ADR 초안 미리보기. 아무것도 만들지 않음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalAdrPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/api/v1/advisor/requests/{id}/proposal/decisions/{key}/adr-draft": {
+      "post": {
+        "operationId": "Proposal_createAdr",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalAdrDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "060 확인한 미리보기로 ADR 초안 만들기",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAdrDraftDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
     "/api/v1/advisor/requests/{id}/proposal": {
       "get": {
         "operationId": "Proposal_view",
@@ -27587,6 +27762,15 @@
           "displayId": {
             "type": "string"
           },
+          "requestKind": {
+            "type": "string",
+            "enum": [
+              "advice",
+              "draft_check",
+              "proposal"
+            ],
+            "description": "060 출처 요청 종류"
+          },
           "action": {
             "type": "string",
             "enum": [
@@ -27614,6 +27798,7 @@
         "required": [
           "requestId",
           "displayId",
+          "requestKind",
           "action",
           "citation",
           "claimKeys",
@@ -28965,6 +29150,170 @@
           "turns"
         ]
       },
+      "ProposalAdrPreviewDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "AA",
+              "TA",
+              "DA"
+            ]
+          },
+          "divisionCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "projectCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "systemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "context": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrPreviewOptionDto"
+            }
+          },
+          "decision": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "grounds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "claimKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "release": {
+            "type": "number",
+            "description": "기준 확정판 번호"
+          },
+          "existing": {
+            "description": "이 결정에서 이미 만든 ADR 초안",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatedAdrDraftDto"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "area",
+          "divisionCodes",
+          "projectCode",
+          "systemIds",
+          "context",
+          "options",
+          "decision",
+          "grounds",
+          "claimKeys",
+          "release",
+          "existing"
+        ]
+      },
+      "ProposalAdrDraftDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "AA",
+              "TA",
+              "DA"
+            ]
+          },
+          "divisionCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "projectCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "systemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "context": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdrPreviewOptionDto"
+            }
+          },
+          "decision": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "grounds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "claimKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "release": {
+            "type": "number",
+            "description": "기준 확정판 번호"
+          }
+        },
+        "required": [
+          "title",
+          "area",
+          "divisionCodes",
+          "projectCode",
+          "systemIds",
+          "context",
+          "options",
+          "decision",
+          "grounds",
+          "claimKeys",
+          "release"
+        ]
+      },
       "ProposalDocumentDto": {
         "type": "object",
         "properties": {
@@ -29085,6 +29434,21 @@
           "reference"
         ]
       },
+      "ProposalAdrRefDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "versionNo"
+        ]
+      },
       "ProposalDecisionDto": {
         "type": "object",
         "properties": {
@@ -29111,6 +29475,13 @@
             "items": {
               "$ref": "#/components/schemas/ProposalCitationDto"
             }
+          },
+          "adrs": {
+            "description": "060 이 결정에서 만든 ADR 초안",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalAdrRefDto"
+            }
           }
         },
         "required": [
@@ -29119,7 +29490,8 @@
           "decision",
           "alternatives",
           "rationale",
-          "citations"
+          "citations",
+          "adrs"
         ]
       },
       "ProposalAssumptionDto": {
@@ -29682,6 +30054,10 @@
           "canRewrite": {
             "type": "boolean",
             "description": "장을 다시 쓸 수 있는지(확정판 보기는 늘 false)"
+          },
+          "canDraftAdr": {
+            "type": "boolean",
+            "description": "060 결정을 ADR 초안으로 옮길 수 있는가(확정판 있음, ADR 작성 권한)"
           }
         },
         "required": [
@@ -29702,7 +30078,8 @@
           "pendingCount",
           "releases",
           "release",
-          "canRewrite"
+          "canRewrite",
+          "canDraftAdr"
         ]
       },
       "ProposalUpdateItemDto": {

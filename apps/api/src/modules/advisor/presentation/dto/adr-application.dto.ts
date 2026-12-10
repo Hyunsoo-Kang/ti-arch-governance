@@ -98,8 +98,30 @@ export class RecordApplicationDto {
 export class ProvenanceDto {
   @ApiProperty({ format: 'uuid' }) requestId: string
   @ApiProperty() displayId: string
+  @ApiProperty({ enum: ['advice', 'draft_check', 'proposal'], description: '060 출처 요청 종류' })
+  requestKind: string
   @ApiProperty({ enum: ['adr_draft_created', 'ground_added'] }) action: string
   @ApiProperty({ type: String, nullable: true }) citation: string | null
   @ApiProperty({ type: [String] }) claimKeys: string[]
   @ApiProperty({ format: 'date-time' }) createdAt: string
+}
+
+/** 060 제안 초안 결정 → ADR 초안 */
+export class ProposalAdrPreviewQueryDto {
+  @ApiPropertyOptional({ description: '확정판 번호(없으면 최근 확정판)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  release?: number
+}
+
+export class ProposalAdrPreviewDto extends AdrDraftPreviewDto {
+  @ApiProperty({ description: '기준 확정판 번호' }) release: number
+  @ApiProperty({ type: [CreatedAdrDraftDto], description: '이 결정에서 이미 만든 ADR 초안' })
+  existing: CreatedAdrDraftDto[]
+}
+
+export class ProposalAdrDraftDto extends AdrDraftPreviewDto {
+  @ApiProperty({ description: '기준 확정판 번호' }) @Type(() => Number) @IsInt() @Min(1) release: number
 }
