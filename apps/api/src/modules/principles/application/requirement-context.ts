@@ -46,7 +46,9 @@ export class RequirementContextQuery {
     const parsed = parseAnyBody(version.bodySchema, version.body)
     if (parsed.schema !== PRINCIPLE_SCHEMA || !isRequirementPrinciple(version.title, parsed.body.scope.kind))
       throw new DomainError('validation', '요구사항 원칙이 아님', {
-        errors: [{ field: 'response', message: '대응 전략은 요구사항 원칙(이름 [번호], 고객사 범위)에만 씁니다' }],
+        errors: [
+          { field: 'response', message: '대응 전략은 요구사항 원칙(이름 [번호], 고객사 범위)에만 씁니다' },
+        ],
       })
     const body = parsed.body
     return {
