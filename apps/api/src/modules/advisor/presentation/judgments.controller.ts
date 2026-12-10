@@ -6,6 +6,8 @@ import { CompliancePrejudgment } from '../application/compliance-prejudgment.js'
 import { DraftScoring } from '../application/draft-scoring.js'
 import { RequestAccess } from '../application/request-access.js'
 import { CompliancePrejudgmentDto, DraftScoresDto } from './dto/judgment.dto.js'
+import { ResponseDraftDto } from './dto/response-draft.dto.js'
+import { ResponseDrafter } from '../application/response-drafter.js'
 import { uuidOr404 } from '../../../shared/http/uuid-param.js'
 
 const requestId = uuidOr404('요청 없음')
@@ -18,7 +20,24 @@ export class AdvisorJudgmentsController {
     @Inject(RequestAccess) private readonly access: RequestAccess,
     @Inject(DraftScoring) private readonly scoring: DraftScoring,
     @Inject(CompliancePrejudgment) private readonly prejudgment: CompliancePrejudgment,
+    @Inject(ResponseDrafter) private readonly responses: ResponseDrafter,
   ) {}
+
+  @Post('principles/:code/versions/:versionNo/response-draft')
+  @HttpCode(200)
+  @ApiOkResponse({
+    type: ResponseDraftDto,
+    description:
+      '069 요구사항 원칙의 대응 전략 초안을 AI가 쓴다. 저장하지 않는다(사람이 골라 넣는다) — 그 초안을 고칠 수 있는 사람',
+  })
+  @ApiProblems(400, 401, 403, 404, 409, 429, 503)
+  responseDraft(
+    @CurrentSubject() subject: Subject,
+    @Param('code') code: string,
+    @Param('versionNo', ParseIntPipe) versionNo: number,
+  ): Promise<ResponseDraftDto> {
+    return this.responses.draft(subject, code, versionNo)
+  }
 
   @Get('requests/:id/scores')
   @ApiOkResponse({

@@ -46,10 +46,13 @@ export function PrincipleEditor({
   initial,
   divisions,
   writable,
+  aiEnabled = false,
 }: {
   initial: Version
   divisions: DivisionOption[]
   writable: { common: boolean; divisions: ScopeCode[] }
+  /** 069 AI 대응 전략 초안 단추 */
+  aiEnabled?: boolean
 }) {
   const t = useTranslations('principles.editor')
   const tp = useTranslations('principles')
@@ -239,6 +242,7 @@ export function PrincipleEditor({
           errors={fieldErrors}
           disabled={!editable}
           requirement={requirement}
+          ai={aiEnabled ? { code: initial.code, versionNo: initial.versionNo, beforeRun: flush } : null}
           onChange={(change) => set(change)}
         />
       ) : (

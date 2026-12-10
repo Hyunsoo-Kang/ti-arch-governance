@@ -1391,6 +1391,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/advisor/principles/{code}/versions/{versionNo}/response-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AdvisorJudgments_responseDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/advisor/requests/{id}/scores": {
         parameters: {
             query?: never;
@@ -5923,6 +5939,26 @@ export interface components {
             /** Format: date-time */
             checkedAt: string | null;
             openFindings: number;
+        };
+        ResponseDraftRowDto: {
+            title: string;
+            detail: string;
+        };
+        ResponseDraftRiskDto: {
+            risk: string;
+            mitigation: string;
+        };
+        ResponseDraftDto: {
+            /** @description 대응 목표(비었을 수 있음) */
+            goal: string;
+            strategies: components["schemas"]["ResponseDraftRowDto"][];
+            tasks: components["schemas"]["ResponseDraftRowDto"][];
+            risks: components["schemas"]["ResponseDraftRiskDto"][];
+            /** @description AI가 기댄 가정·확인할 점(편집 칸에 넣지 않는다) */
+            notes: string[];
+            model: string;
+            /** @description 같은 고객사의 승인된 대응 전략을 참고로 준 수 */
+            examples: number;
         };
         /** @enum {string} */
         DraftDimensionKey: "context" | "drivers" | "options" | "rationale" | "consequences" | "grounds";
@@ -14545,6 +14581,92 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    AdvisorJudgments_responseDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 069 요구사항 원칙의 대응 전략 초안을 AI가 쓴다. 저장하지 않는다(사람이 골라 넣는다) — 그 초안을 고칠 수 있는 사람 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResponseDraftDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

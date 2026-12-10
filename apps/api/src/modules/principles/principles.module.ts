@@ -29,6 +29,7 @@ import { parseAnyBody, plainTextOfAny } from './domain/principle-body.js'
 import { checkPrincipleTransition } from './domain/principle-rules.js'
 import { PrismaPrincipleRepository } from './infrastructure/prisma-principle.repository.js'
 import { CatalogController } from './presentation/catalog.controller.js'
+import { RequirementContextQuery } from './application/requirement-context.js'
 import { PrinciplesController } from './presentation/principles.controller.js'
 
 @Module({
@@ -40,8 +41,10 @@ import { PrinciplesController } from './presentation/principles.controller.js'
     PrincipleViews,
     PrincipleQueries,
     PrincipleCatalog,
+    RequirementContextQuery,
     { provide: PRINCIPLE_REPOSITORY, useClass: PrismaPrincipleRepository },
   ],
+  exports: [RequirementContextQuery],
 })
 export class PrinciplesModule implements OnModuleInit {
   constructor(

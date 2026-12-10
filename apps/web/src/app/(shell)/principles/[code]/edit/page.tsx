@@ -8,6 +8,7 @@ import { Button, heroButtonClass } from '@/shared/ui/button'
 import { AdminHeading } from '../../../admin/admin-heading'
 import { principleOptions } from '../../principle-options'
 import { HERO } from '@/shared/ui/hero-images'
+import { aiEnabled } from '../../../advisor/ai-status'
 import { routes } from '@/shared/lib/routes'
 
 export default async function EditPrinciplePage({
@@ -17,11 +18,12 @@ export default async function EditPrinciplePage({
   params: Promise<{ code: string }>
   searchParams: Promise<Record<string, string | string[]>>
 }) {
-  const [{ code }, query, { writable, divisions }, t] = await Promise.all([
+  const [{ code }, query, { writable, divisions }, t, ai] = await Promise.all([
     params,
     searchParams,
     principleOptions(),
     getTranslations('principles.editor'),
+    aiEnabled(),
   ])
   const api = await serverApi()
   const { data: artifact } = await api.GET('/api/v1/artifacts/{code}', { params: { path: { code } } })
@@ -54,6 +56,7 @@ export default async function EditPrinciplePage({
           initial={version}
           divisions={divisions}
           writable={writable.get(version.area) ?? { common: false, divisions: [] }}
+          aiEnabled={ai}
         />
       </div>
     </main>

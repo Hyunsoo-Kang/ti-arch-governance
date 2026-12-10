@@ -1,3 +1,5 @@
+import { PrinciplesModule } from '../principles/index.js'
+import { ResponseDrafter } from './application/response-drafter.js'
 import { AdviceFollowUpQuery } from './application/follow-up.query.js'
 import { Module } from '@nestjs/common'
 import { CurrentStateReader } from './application/current-state.js'
@@ -90,6 +92,7 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     DecisionsModule,
     GateReviewsModule,
     InboxModule,
+    PrinciplesModule,
     TaxonomyModule,
     UsersModule,
   ],
@@ -105,6 +108,7 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     DevStorageController,
   ],
   providers: [
+    ResponseDrafter,
     AdviceFollowUpQuery,
     AdviceStore,
     CurrentStateReader,
