@@ -100,25 +100,34 @@ export async function lastSmsCode(phone: string): Promise<string> {
   return code
 }
 
+/** axe 검사 전 애니메이션이 가라앉기를 기다리는 최대 시간 */
+const A11Y_SETTLE_MS = 8_000
+
 export async function expectNoA11yViolations(page: Page): Promise<void> {
   // 진입 애니메이션(흐리게 시작하는 fade-in)이 끝난 화면을 검사한다. 부르는 순간 돌던 애니메이션만 기다리면, 그 뒤에
   // 그려진 구역(늦게 온 데이터)이 흐린 채로 잡혀 대비 위반이 된다 — 두 프레임 동안 새 애니메이션이 없을 때까지 기다린다
-  await page.evaluate(async () => {
+  // 끝나지 않는 애니메이션(늦게 온 데이터로 계속 새로 걸리는 것 등)이 있어도 시험 시간을 다 쓰지 않게, 전체 기다림은 상한을 둔다
+  await page.evaluate(async (budgetMs) => {
+    const deadline = Date.now() + budgetMs
+    const left = () => Math.max(0, deadline - Date.now())
     const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
     const running = () =>
       document
         .getAnimations()
         .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity)
-    for (let round = 0; round < 20; round++) {
+    for (let round = 0; round < 20 && left() > 0; round++) {
       if (running().length === 0) {
         await frame()
         await frame()
         if (running().length === 0) return
         continue
       }
-      await Promise.all(running().map((a) => a.finished.catch(() => undefined)))
+      await Promise.race([
+        Promise.all(running().map((a) => a.finished.catch(() => undefined))),
+        new Promise((resolve) => setTimeout(resolve, left())),
+      ])
     }
-  })
+  }, A11Y_SETTLE_MS)
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze()
