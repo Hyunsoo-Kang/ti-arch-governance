@@ -2097,6 +2097,77 @@
         ]
       }
     },
+    "/api/v1/artifacts/{code}/comments/{commentId}": {
+      "delete": {
+        "operationId": "Comments_remove",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "지움(본인 댓글, 답글 없음)"
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "comments"
+        ]
+      }
+    },
     "/api/v1/artifacts/{code}/comments/{commentId}/resolution": {
       "put": {
         "operationId": "Comments_resolve",
@@ -21269,6 +21340,10 @@
             "items": {
               "$ref": "#/components/schemas/CommentDto"
             }
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "지금 사용자가 지울 수 있는가(작성자, 답글 없음, 확정 전 버전)"
           }
         },
         "required": [
@@ -21279,7 +21354,8 @@
           "createdAt",
           "resolvedBy",
           "resolvedAt",
-          "replies"
+          "replies",
+          "canDelete"
         ]
       },
       "AddCommentDto": {

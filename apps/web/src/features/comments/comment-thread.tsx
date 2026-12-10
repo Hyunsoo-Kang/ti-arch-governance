@@ -4,7 +4,7 @@ import { COMMENT_BODY_MAX as BODY_MAX } from '@tig/rules'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { CheckCircle2, CornerDownRight, MessageSquare, RotateCcw } from 'lucide-react'
+import { CheckCircle2, CornerDownRight, MessageSquare, RotateCcw, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { api } from '@/shared/lib/api/client'
@@ -72,11 +72,35 @@ function Composer({
   )
 }
 
+function DeleteButton({ onDelete }: { onDelete: () => void }) {
+  const t = useTranslations('comments')
+  const [confirming, setConfirming] = useState(false)
+  if (!confirming)
+    return (
+      <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(true)}>
+        <Trash2 aria-hidden className="size-4" />
+        {t('delete')}
+      </Button>
+    )
+  return (
+    <span role="group" aria-label={t('deleteConfirm')} className="inline-flex items-center gap-1 text-xs">
+      <span className="text-muted">{t('deleteConfirm')}</span>
+      <Button type="button" variant="outline" size="sm" className="text-st-rejected" onClick={onDelete}>
+        {t('deleteYes')}
+      </Button>
+      <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+        {t('deleteNo')}
+      </Button>
+    </span>
+  )
+}
+
 function CommentItem({
   comment,
   canWrite,
   onReply,
   onResolve,
+  onDelete,
   anchorLabel,
 }: {
   comment: Comment
@@ -84,6 +108,7 @@ function CommentItem({
   anchorLabel: string | null
   onReply: (parentId: string, body: string) => Promise<unknown>
   onResolve: (id: string, resolved: boolean) => void
+  onDelete: (id: string) => void
 }) {
   const t = useTranslations('comments')
   const tTime = useTranslations('common.time')
@@ -114,27 +139,42 @@ function CommentItem({
               <div className="flex items-center gap-2 text-xs text-muted">
                 <UserRef user={reply.author} className="text-sm" />
                 <time dateTime={reply.createdAt}>{formatRelative(reply.createdAt, tTime)}</time>
+                {reply.canDelete ? (
+                  <span className="ml-auto">
+                    <DeleteButton onDelete={() => onDelete(reply.id)} />
+                  </span>
+                ) : null}
               </div>
               <Markdown source={reply.body} className="mt-1 text-sm" />
             </li>
           ))}
         </ul>
       ) : null}
-      {canWrite ? (
+      {canWrite || comment.canDelete ? (
         <div className="mt-3 flex flex-col gap-2">
-          <div className="flex gap-1">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setReplying((v) => !v)}>
-              <CornerDownRight aria-hidden className="size-4" />
-              {t('reply')}
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => onResolve(comment.id, !resolved)}>
-              {resolved ? (
-                <RotateCcw aria-hidden className="size-4" />
-              ) : (
-                <CheckCircle2 aria-hidden className="size-4" />
-              )}
-              {resolved ? t('reopen') : t('resolve')}
-            </Button>
+          <div className="flex flex-wrap gap-1">
+            {canWrite ? (
+              <>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setReplying((v) => !v)}>
+                  <CornerDownRight aria-hidden className="size-4" />
+                  {t('reply')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onResolve(comment.id, !resolved)}
+                >
+                  {resolved ? (
+                    <RotateCcw aria-hidden className="size-4" />
+                  ) : (
+                    <CheckCircle2 aria-hidden className="size-4" />
+                  )}
+                  {resolved ? t('reopen') : t('resolve')}
+                </Button>
+              </>
+            ) : null}
+            {comment.canDelete ? <DeleteButton onDelete={() => onDelete(comment.id)} /> : null}
           </div>
           {replying ? (
             <Composer
@@ -191,9 +231,18 @@ export function CommentThread({
     },
     onSuccess: refresh,
   })
+  const remove = useMutation({
+    mutationFn: (id: string) =>
+      unwrap(
+        api.DELETE('/api/v1/artifacts/{code}/comments/{commentId}', {
+          params: { path: { code, commentId: id } },
+        }),
+      ),
+    onSuccess: refresh,
+  })
   const list = comments.data ?? []
   const unresolved = list.filter((c) => c.resolvedAt === null).length
-  const error = add.error ?? resolve.error
+  const error = add.error ?? resolve.error ?? remove.error
 
   return (
     <section aria-labelledby="comments-title" className="flex flex-col gap-4">
@@ -224,6 +273,7 @@ export function CommentThread({
               canWrite={canWrite}
               onReply={(parentId, body) => add.mutateAsync({ body, parentId })}
               onResolve={(id, resolved) => resolve.mutate({ id, resolved })}
+              onDelete={(id) => remove.mutate(id)}
               anchorLabel={labelOf(comment.anchor)}
             />
           ))}

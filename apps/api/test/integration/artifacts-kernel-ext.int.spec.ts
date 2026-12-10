@@ -129,6 +129,62 @@ describe('커널 확장 (002 Foundational)', () => {
     ])
   })
 
+  it('063 본인 댓글은 답글이 없을 때만 지우고, 지운 댓글은 숨겨지며 행은 남는다', async () => {
+    const author = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+    const reviewer = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+    const actor = await subjectOf(t, author.id)
+    const kernel = kernelOf(t)
+    const { code } = await kernel.create(actor, draft({ type: 'REV', divisionCode: 'FIN' }))
+    const path = `/artifacts/${code}/versions/1/comments`
+    const del = (id: string, user: { cookie: string }) =>
+      t
+        .http()
+        .delete(`/api/v1/artifacts/${code}/comments/${id}`)
+        .set('Origin', TEST_ORIGIN)
+        .set('Cookie', user.cookie)
+    type Listed = { id: string; canDelete: boolean; replies: { id: string; canDelete: boolean }[] }
+
+    const top = (await post(path, reviewer).send({ body: '근거를 보강해 주세요' }).expect(201)).body as {
+      id: string
+    }
+    const answer = (await post(path, author).send({ body: '보강했습니다', parentId: top.id }).expect(201))
+      .body as { id: string }
+    const solo = (await post(path, author).send({ body: '혼자 남긴 의견' }).expect(201)).body as {
+      id: string
+    }
+
+    const byReviewer = (await get(path, reviewer).expect(200)).body as Listed[]
+    expect(byReviewer.map((c) => c.canDelete)).toEqual([false, false])
+    expect(byReviewer[0]?.replies[0]?.canDelete).toBe(false)
+    const byAuthor = (await get(path, author).expect(200)).body as Listed[]
+    expect(byAuthor.map((c) => c.canDelete)).toEqual([false, true])
+    expect(byAuthor[0]?.replies[0]?.canDelete).toBe(true)
+
+    await del(top.id, author).expect(403)
+    await del(top.id, reviewer).expect(409)
+    await del(answer.id, reviewer).expect(403)
+    await del(answer.id, author).expect(204)
+    await del(answer.id, author).expect(404)
+    await del(top.id, reviewer).expect(204)
+    await post(path, author).send({ body: '지운 댓글에 답글', parentId: top.id }).expect(404)
+
+    expect(((await get(path, author).expect(200)).body as Listed[]).map((c) => c.id)).toEqual([solo.id])
+    expect(
+      await ownerDb().artifactComment.count({
+        where: { id: { in: [top.id, answer.id] }, deletedAt: { not: null } },
+      }),
+    ).toBe(2)
+    await expect(
+      ownerDb().$executeRaw`UPDATE artifact_comment SET deleted_at = NULL WHERE id = ${top.id}::uuid`,
+    ).rejects.toThrow()
+    const audits = await ownerDb().auditEntry.findMany({ where: { action: 'artifact.comment_deleted' } })
+    expect(audits).toHaveLength(2)
+
+    await approve(t, actor, await subjectOf(t, reviewer.id), code, 1)
+    expect(((await get(path, author).expect(200)).body as Listed[])[0]?.canDelete).toBe(false)
+    await del(solo.id, author).expect(409)
+  })
+
   it('폐기하면 참조하는 산출물에 재검토 필요와 담당자 할 일이 생기고 대체 원칙을 안내한다', async () => {
     const architect = await createUser({ grants: [{ role: 'architect', area: 'AA', division: 'COMMON' }] })
     const owner = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
