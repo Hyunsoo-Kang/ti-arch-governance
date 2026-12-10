@@ -3,7 +3,7 @@ import { IMPACT_KEYS } from '../body/body-model'
 
 export type ActionableDraft = Actionable
 export type ListKey = 'benefits' | 'dos' | 'donts' | 'checks'
-export type SectionId = 'statement' | 'why' | 'practice' | 'checks' | 'exceptions' | 'impacts'
+export type SectionId = 'statement' | 'why' | 'practice' | 'checks' | 'exceptions' | 'impacts' | 'response'
 
 /** data-model PrincipleBodyV2 한도 */
 export const LIMITS = {
@@ -47,4 +47,5 @@ export const SECTION_OF_FIELD: Partial<Record<string, SectionId>> = {
   checks: 'checks',
   exceptions: 'exceptions',
   impacts: 'impacts',
+  response: 'response',
 }

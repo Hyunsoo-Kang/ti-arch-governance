@@ -86,7 +86,7 @@ export class ProposalQueries {
       outline: proposal.outline
         ? {
             summary: proposal.outline.summary,
-            requirements: proposal.outline.requirements,
+            requirements: proposal.outline.requirements.map((r) => ({ ...r, response: r.response ?? null })),
             concerns: proposal.outline.concerns,
             decisions: proposal.outline.decisions.map((d) => ({
               ...d,

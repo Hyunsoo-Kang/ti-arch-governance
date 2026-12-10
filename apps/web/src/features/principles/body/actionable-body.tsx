@@ -5,6 +5,7 @@ import {
   type Actionable,
   filledImpacts,
   hasException,
+  hasResponse,
   IMPACT_COLS,
   IMPACT_ICONS,
   type LinkView,
@@ -19,15 +20,19 @@ import {
   revealDelay,
   SectionHead,
 } from './body-parts'
+import { ResponseBody } from './response-body'
 
 export function ActionableBody({
   body,
   referencedBy,
   scope,
+  requirement = false,
 }: {
   body: Actionable
   referencedBy: LinkView[]
   scope?: string
+  /** 요구사항 원칙(061)이면 대응 전략 구역을 보인다 */
+  requirement?: boolean
 }) {
   const t = useTranslations('principles.body')
   const reviews = referencedBy.filter((l) => l.citation.startsWith('REV-'))
@@ -53,7 +58,7 @@ export function ActionableBody({
         ) : (
           <Empty />
         )}
-        <Glance body={body} scope={scope} hasException={excepted} />
+        <Glance body={body} scope={scope} hasException={excepted} requirement={requirement} />
       </section>
 
       <section
@@ -190,6 +195,17 @@ export function ActionableBody({
           </dl>
         )}
       </section>
+
+      {requirement || hasResponse(body.response) ? (
+        <section
+          aria-labelledby="body-response"
+          className={cn('flex scroll-mt-24 flex-col gap-5', reveal)}
+          style={revealDelay(6)}
+        >
+          <SectionHead id="body-response" n={6} title={t('responseTitle')} lead={t('responseLead')} />
+          <ResponseBody response={body.response} />
+        </section>
+      ) : null}
     </div>
   )
 }

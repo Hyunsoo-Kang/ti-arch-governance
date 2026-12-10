@@ -28,6 +28,8 @@ import {
   type PrincipleBodyV2,
   type PrincipleSchema,
   type PrincipleScope,
+  type RequirementResponse,
+  responseOf,
 } from '../domain/principle-body.js'
 import {
   REVIEW_REPOSITORY,
@@ -59,7 +61,7 @@ export interface ReviewRequestView {
   reviewers: ReviewerView[]
 }
 
-export type ActionableView = Omit<PrincipleBodyV2, 'scope'>
+export type ActionableView = Omit<PrincipleBodyV2, 'scope' | 'response'> & { response: RequirementResponse }
 
 /** 버전 본문을 화면 모양으로. @2면 actionable을 채우고 @1 칸(근거·시사점)은 빈 글이다 */
 export interface PrincipleBodyView {
@@ -74,7 +76,8 @@ export interface PrincipleBodyView {
 export function bodyView(bodySchema: string, raw: unknown): PrincipleBodyView {
   const parsed = parseAnyBody(bodySchema, raw)
   if (parsed.schema === PRINCIPLE_SCHEMA) {
-    const { scope, ...actionable } = parsed.body
+    const { scope, ...rest } = parsed.body
+    const actionable = { ...rest, response: responseOf(rest) }
     return {
       bodySchema: parsed.schema,
       statement: actionable.statement,

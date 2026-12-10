@@ -4,6 +4,8 @@ import {
   constraintLines,
   exceptionItemsOf,
   renderConstraints,
+  renderResponses,
+  responseInputOf,
 } from './proposal-constraints.js'
 
 const constraint = (citation: string, tier: Constraint['tier'], line = 'x'.repeat(50)): Constraint => ({
@@ -87,5 +89,58 @@ describe('제안 제약 목록 (054 명세 4)', () => {
     expect(out.dropped).toBe(1)
     expect(out.text.indexOf('## 고객사')).toBeLessThan(out.text.indexOf('## 부문'))
     expect(out.text).not.toContain('전사 공통')
+  })
+})
+
+describe('대응 전략(061)', () => {
+  const digest = (response: unknown) => ({
+    type: 'PRN' as const,
+    content: { summary: '', body: { statement: '전환한다', response } },
+  })
+  const full = {
+    goal: '오픈일 역산 Wave 전환',
+    strategies: [{ title: '일정 중심 전환', detail: '오픈일에서 거꾸로 계획' }],
+    tasks: [{ title: '분석·설계', detail: '' }],
+    risks: [{ risk: '동시 진행 부하', mitigation: 'Wave별 전담팀' }],
+  }
+  const meta = {
+    citation: 'PRN-TA-0001@v1',
+    title: '[REQ-INF-001] 오픈일정 전환',
+    tier: 'client' as const,
+  }
+
+  it('고객사 요구사항 원칙에 대응 전략이 있을 때만 읽는다', () => {
+    expect(responseInputOf(digest(full), meta)).toMatchObject({
+      requirementId: 'REQ-INF-001',
+      title: '오픈일정 전환',
+      citation: 'PRN-TA-0001@v1',
+      goal: '오픈일 역산 Wave 전환',
+    })
+    expect(responseInputOf(digest(full), { ...meta, tier: 'division' })).toBeNull()
+    expect(responseInputOf(digest(full), { ...meta, title: '오픈일정 전환' })).toBeNull()
+    expect(responseInputOf(digest(undefined), meta)).toBeNull()
+    expect(responseInputOf(digest({ goal: '', strategies: [], tasks: [], risks: [] }), meta)).toBeNull()
+  })
+
+  it('블록: 요구사항마다 목표·전략·Task·위험과 대응, 원칙 인용', () => {
+    const input = responseInputOf(digest(full), meta)
+    if (!input) throw new Error('읽지 못함')
+    const { text, kept, dropped } = renderResponses([input])
+    expect(text).toContain('<responses>')
+    expect(text).toContain('## REQ-INF-001 오픈일정 전환 ⟦PRN-TA-0001@v1⟧')
+    expect(text).toContain('- 전략: 일정 중심 전환: 오픈일에서 거꾸로 계획')
+    expect(text).toContain('- Task: 분석·설계')
+    expect(text).toContain('- 위험: 동시 진행 부하 → 대응: Wave별 전담팀')
+    expect([kept.length, dropped]).toEqual([1, 0])
+    expect(renderResponses([]).text).toBe('')
+  })
+
+  it('요구사항마다 자르고, 전체 상한을 넘으면 뒤의 것을 뺀다', () => {
+    const input = responseInputOf(digest({ ...full, goal: 'g'.repeat(300) }), meta)
+    if (!input) throw new Error('읽지 못함')
+    const one = renderResponses([input], { each: 100, total: 1000 })
+    expect(one.text.split('\n')[1]?.length).toBeLessThanOrEqual(101)
+    const many = renderResponses([input, input, input], { each: 100, total: 250 })
+    expect([many.kept.length, many.dropped]).toEqual([2, 1])
   })
 })

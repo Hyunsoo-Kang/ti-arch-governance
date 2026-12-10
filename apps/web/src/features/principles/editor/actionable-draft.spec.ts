@@ -10,6 +10,7 @@ const empty: ActionableDraft = {
   checks: [],
   exceptions: { conditions: '', process: '' },
   impacts: { organization: '', technology: '', cost: '' },
+  response: { goal: '', strategies: [], tasks: [], risks: [] },
 }
 
 describe('isFilled', () => {

@@ -14,6 +14,9 @@ import { UserRef } from '@/shared/ui/user-ref'
 import { ConflictDialog } from '@/shared/review/conflict-dialog'
 import { MarkdownField } from '@/shared/review/markdown-field'
 import { RequestReviewButton } from '@/shared/review/request-review-button'
+import { DeprecateDialog } from '@/shared/review/lifecycle-actions'
+import { Button } from '@/shared/ui/button'
+import { X } from 'lucide-react'
 import { type DivisionOption, ScopePicker, type ScopeCode } from '@/shared/review/scope-picker'
 import { useAutosave } from '@/shared/review/use-autosave'
 import { LEGACY_FIELDS } from '../body/body-model'
@@ -27,6 +30,7 @@ import {
   type Draft,
   draftOf,
   isActionableDraft,
+  isRequirementDraft,
   LEGACY_FIELD_MAX,
   type LegacyDraft,
   NAME_MAX,
@@ -180,6 +184,26 @@ export function PrincipleEditor({
           <LegacyBadge />
         )}
         <span className="ml-auto flex items-center gap-2">
+          {version.permissions.deprecate && version.latestApprovedVersionNo === null ? (
+            <DeprecateDialog
+              area="principles"
+              version={version}
+              onDone={() => router.push(routes.principles.list())}
+            />
+          ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              void flush()
+                .catch(() => undefined)
+                .then(() => router.push(routes.principles.detail(version.code, version.versionNo)))
+            }
+          >
+            <X aria-hidden className="size-4" />
+            {t('close')}
+          </Button>
           {version.permissions.requestReview ? (
             <RequestReviewButton
               area="principles"
@@ -213,6 +237,7 @@ export function PrincipleEditor({
           draft={actionable}
           errors={fieldErrors}
           disabled={!editable}
+          requirement={isRequirementDraft(draft)}
           onChange={(change) => set(change)}
         />
       ) : (

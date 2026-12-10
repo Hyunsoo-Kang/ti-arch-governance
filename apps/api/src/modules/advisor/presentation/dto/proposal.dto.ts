@@ -26,6 +26,12 @@ export class ProposalRequirementDto {
   @ApiProperty({ type: Number, nullable: true }) page: number | null
   @ApiProperty() technical: boolean
   @ApiProperty({ enum: ['rfp', 'principle'] }) source: string
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: '승인된 대응 전략이 있는 요구사항 원칙 인용(061, 예: PRN-TA-0001@v1)',
+  })
+  response: string | null
 }
 
 export class ProposalConcernDto {

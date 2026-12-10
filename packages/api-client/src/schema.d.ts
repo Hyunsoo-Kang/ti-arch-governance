@@ -5978,6 +5978,8 @@ export interface components {
             technical: boolean;
             /** @enum {string} */
             source: "rfp" | "principle";
+            /** @description 승인된 대응 전략이 있는 요구사항 원칙 인용(061, 예: PRN-TA-0001@v1) */
+            response: string | null;
         };
         ProposalConcernDto: {
             key: string;
@@ -7978,6 +7980,21 @@ export interface components {
             technology: string;
             cost: string;
         };
+        ResponseItemDto: {
+            title: string;
+            detail: string;
+        };
+        ResponseRiskDto: {
+            risk: string;
+            mitigation: string;
+        };
+        RequirementResponseDto: {
+            /** @description 목표 한 줄 */
+            goal: string;
+            strategies: components["schemas"]["ResponseItemDto"][];
+            tasks: components["schemas"]["ResponseItemDto"][];
+            risks: components["schemas"]["ResponseRiskDto"][];
+        };
         PrincipleActionableDto: {
             /** @description 원칙 한두 문장 */
             statement: string;
@@ -7993,6 +8010,8 @@ export interface components {
             checks: string[];
             exceptions: components["schemas"]["PrincipleExceptionsDto"];
             impacts: components["schemas"]["PrincipleImpactsDto"];
+            /** @description 대응 전략(061). 요구사항 원칙이 아니면 빈 것 */
+            response: components["schemas"]["RequirementResponseDto"];
         };
         CatalogEntryDto: {
             code: string;
@@ -8157,6 +8176,8 @@ export interface components {
             checks?: string[];
             exceptions?: components["schemas"]["PrincipleExceptionsDto"];
             impacts?: components["schemas"]["PrincipleImpactsDto"];
+            /** @description 대응 전략(061). 요구사항 원칙이 아니면 저장하지 않는다 */
+            response?: components["schemas"]["RequirementResponseDto"];
             /** @description 마크다운 */
             statement?: string;
             rationale?: string;
@@ -8185,6 +8206,8 @@ export interface components {
             checks?: string[];
             exceptions?: components["schemas"]["PrincipleExceptionsDto"];
             impacts?: components["schemas"]["PrincipleImpactsDto"];
+            /** @description 대응 전략(061). 요구사항 원칙이 아니면 저장하지 않는다 */
+            response?: components["schemas"]["RequirementResponseDto"];
             /** @description 마크다운 */
             statement?: string;
             rationale?: string;

@@ -1,9 +1,25 @@
-import { Building2, Check, ListChecks, type LucideIcon, ShieldAlert, ShieldCheck, X } from 'lucide-react'
+import {
+  Building2,
+  Check,
+  ListChecks,
+  type LucideIcon,
+  ShieldAlert,
+  ShieldCheck,
+  Target,
+  X,
+} from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { type Actionable, citedHref, type LinkView, PRACTICE_ICON, type PracticeKind } from './body-model'
+import {
+  type Actionable,
+  citedHref,
+  type LinkView,
+  PRACTICE_ICON,
+  type PracticeKind,
+  responseRows,
+} from './body-model'
 
 export const reveal =
   'animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-500 motion-reduce:animate-none'
@@ -73,9 +89,9 @@ export function SectionHead({ id, n, title, lead }: { id: string; n: number; tit
   )
 }
 
-export function Empty() {
+export function Empty({ label }: { label?: string } = {}) {
   const t = useTranslations('principles.body')
-  return <p className="text-sm text-muted">{t('empty')}</p>
+  return <p className="text-sm text-muted">{label ?? t('empty')}</p>
 }
 
 /** 한다(✓)·하지 않는다(✗) 한 쪽. 색만이 아니라 아이콘과 제목으로 구분한다 */
@@ -168,10 +184,13 @@ export function Glance({
   body,
   scope,
   hasException,
+  requirement = false,
 }: {
   body: Actionable
   scope?: string | undefined
   hasException: boolean
+  /** 요구사항 원칙(061)이면 대응 전략 칩을 보인다 */
+  requirement?: boolean
 }) {
   const t = useTranslations('principles.body')
   const ExceptionIcon = hasException ? ShieldAlert : ShieldCheck
@@ -215,6 +234,18 @@ export function Glance({
       tone: hasException ? 'text-st-needs' : 'text-link',
       label: hasException ? t('glanceException') : t('glanceNoException'),
     },
+    ...(requirement
+      ? [
+          {
+            key: 'response',
+            href: '#body-response',
+            icon: Target,
+            tone: 'text-link',
+            label: t('glanceResponse'),
+            value: responseRows(body.response),
+          },
+        ]
+      : []),
     ...(scope
       ? [{ key: 'scope', icon: Building2, tone: 'text-muted', prefix: t('glanceScope'), label: scope }]
       : []),

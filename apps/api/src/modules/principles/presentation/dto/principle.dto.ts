@@ -1,4 +1,10 @@
-import { REASON_MAX, REASON_MIN, TITLE_MAX, DOCUMENT_TEXT_MAX as FIELD_MAX } from '@tig/rules'
+import {
+  REASON_MAX,
+  REASON_MIN,
+  RESPONSE_LIMITS,
+  TITLE_MAX,
+  DOCUMENT_TEXT_MAX as FIELD_MAX,
+} from '@tig/rules'
 import { ApiProperty, type ApiPropertyOptions, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
 import {
@@ -76,6 +82,61 @@ export class PrincipleImpactsDto {
   @ApiProperty({ maxLength: V2_LIMITS.impact }) @IsString() @MaxLength(V2_LIMITS.impact) cost: string
 }
 
+/** 대응 전략 행: 전략·Task(061) */
+export class ResponseItemDto {
+  @ApiProperty({ maxLength: RESPONSE_LIMITS.title })
+  @IsString()
+  @MaxLength(RESPONSE_LIMITS.title)
+  title: string
+
+  @ApiProperty({ maxLength: RESPONSE_LIMITS.detail })
+  @IsString()
+  @MaxLength(RESPONSE_LIMITS.detail)
+  detail: string
+}
+
+/** 대응 전략 행: 위험과 대응(061) */
+export class ResponseRiskDto {
+  @ApiProperty({ maxLength: RESPONSE_LIMITS.title })
+  @IsString()
+  @MaxLength(RESPONSE_LIMITS.title)
+  risk: string
+
+  @ApiProperty({ maxLength: RESPONSE_LIMITS.detail })
+  @IsString()
+  @MaxLength(RESPONSE_LIMITS.detail)
+  mitigation: string
+}
+
+/** 요구사항 원칙의 대응 전략(061). 요구사항 원칙(고객사 범위, 이름이 `[번호]`로 시작)만 저장된다 */
+export class RequirementResponseDto {
+  @ApiProperty({ maxLength: RESPONSE_LIMITS.goal, description: '목표 한 줄' })
+  @IsString()
+  @MaxLength(RESPONSE_LIMITS.goal)
+  goal: string
+
+  @ApiProperty({ type: [ResponseItemDto], maxItems: RESPONSE_LIMITS.rows })
+  @IsArray()
+  @ArrayMaxSize(RESPONSE_LIMITS.rows)
+  @ValidateNested({ each: true })
+  @Type(() => ResponseItemDto)
+  strategies: ResponseItemDto[]
+
+  @ApiProperty({ type: [ResponseItemDto], maxItems: RESPONSE_LIMITS.rows })
+  @IsArray()
+  @ArrayMaxSize(RESPONSE_LIMITS.rows)
+  @ValidateNested({ each: true })
+  @Type(() => ResponseItemDto)
+  tasks: ResponseItemDto[]
+
+  @ApiProperty({ type: [ResponseRiskDto], maxItems: RESPONSE_LIMITS.rows })
+  @IsArray()
+  @ArrayMaxSize(RESPONSE_LIMITS.rows)
+  @ValidateNested({ each: true })
+  @Type(() => ResponseRiskDto)
+  risks: ResponseRiskDto[]
+}
+
 const ITEMS: ApiPropertyOptions = {
   type: [String],
   maxItems: V2_LIMITS.items,
@@ -92,6 +153,8 @@ export class PrincipleActionableDto {
   @ApiProperty(ITEMS) checks: string[]
   @ApiProperty({ type: PrincipleExceptionsDto }) exceptions: PrincipleExceptionsDto
   @ApiProperty({ type: PrincipleImpactsDto }) impacts: PrincipleImpactsDto
+  @ApiProperty({ type: RequirementResponseDto, description: '대응 전략(061). 요구사항 원칙이 아니면 빈 것' })
+  response: RequirementResponseDto
 }
 
 class PrincipleFieldsDto {
@@ -145,6 +208,15 @@ class PrincipleFieldsDto {
   @ValidateNested()
   @Type(() => PrincipleImpactsDto)
   impacts?: PrincipleImpactsDto
+
+  @ApiPropertyOptional({
+    type: RequirementResponseDto,
+    description: '대응 전략(061). 요구사항 원칙이 아니면 저장하지 않는다',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RequirementResponseDto)
+  response?: RequirementResponseDto
 
   @ApiPropertyOptional({ maxLength: FIELD_MAX, description: '마크다운' })
   @IsOptional()

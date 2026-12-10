@@ -46,6 +46,7 @@ import {
   constraintSeen,
   ProposalConstraints,
   renderConstraints,
+  renderResponses,
 } from '../proposal-constraints.js'
 import { ProposalDocuments } from '../proposal-documents.js'
 import {
@@ -166,6 +167,8 @@ export class ProposalStep {
         failed: sections.filter((s) => s.status === 'failed').map((s) => s.key),
         constraints: prepared.constraints.items.length,
         constraintsDropped: prepared.constraints.dropped,
+        responses: prepared.constraints.responses.length,
+        responsesDropped: prepared.constraints.responsesDropped,
       },
     })
   }
@@ -310,7 +313,9 @@ export class ProposalStep {
       divisionCode,
       clientId,
       constraints,
-      constraintText: renderConstraints(constraints.items).text,
+      constraintText: [renderConstraints(constraints.items).text, renderResponses(constraints.responses).text]
+        .filter(Boolean)
+        .join('\n\n'),
       constraintRefs: constraintSeen(constraints),
       documents: docs.parts,
       pageCount: docs.pageCount,
@@ -387,6 +392,7 @@ export class ProposalStep {
           technical: r.technical,
         })),
         prepared.constraints.clientPrincipleNames,
+        prepared.constraints.responses,
       ),
       concerns: dedupeConcerns(submitted.concerns),
       decisions,
