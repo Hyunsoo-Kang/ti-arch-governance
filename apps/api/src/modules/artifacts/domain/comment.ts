@@ -51,19 +51,34 @@ export function checkCommentable(version: { status: VersionStatus; approvedAt: D
   if (!isCommentable(version)) throw new DomainError('conflict', '확정된 버전에는 댓글을 바꿀 수 없음')
 }
 
-/** 063 작성자만, 답글이 남아 있지 않을 때만 지울 수 있다 */
+export type DeleteBlocker = 'not-author' | 'closed' | 'resolved' | 'has-replies'
+
+/**
+ * 063 작성자는 댓글을 쓸 수 있는 버전에서 자기 댓글을, 답글이 남아 있지 않을 때 지운다.
+ * 068 관리자는 버전 상태·작성자와 상관없이 지운다. 단 답글이 없고 해결되지 않은 댓글만(해결은 검토 기록이다)
+ */
 export function deleteBlocker(
-  comment: { authorId: string },
-  actorId: string,
+  comment: { authorId: string; resolvedAt: Date | null },
+  actor: { id: string; admin: boolean },
   liveReplies: number,
-): 'not-author' | 'has-replies' | null {
-  if (comment.authorId !== actorId) return 'not-author'
+  versionOpen: boolean,
+): DeleteBlocker | null {
+  if (actor.admin) return liveReplies > 0 ? 'has-replies' : comment.resolvedAt ? 'resolved' : null
+  // 063 순서 그대로: 확정된 버전 → 작성자 → 답글
+  if (!versionOpen) return 'closed'
+  if (comment.authorId !== actor.id) return 'not-author'
   if (liveReplies > 0) return 'has-replies'
   return null
 }
 
-export function checkDeletable(comment: { authorId: string }, actorId: string, liveReplies: number): void {
-  const blocker = deleteBlocker(comment, actorId, liveReplies)
-  if (blocker === 'not-author') throw new DomainError('forbidden', '본인이 쓴 댓글만 지울 수 있음')
-  if (blocker === 'has-replies') throw new DomainError('conflict', '답글이 있는 댓글은 지울 수 없음')
+const DELETE_ERRORS: Record<DeleteBlocker, () => DomainError> = {
+  'not-author': () => new DomainError('forbidden', '본인이 쓴 댓글만 지울 수 있음'),
+  closed: () => new DomainError('conflict', '확정된 버전에는 댓글을 바꿀 수 없음'),
+  resolved: () => new DomainError('conflict', '해결된 댓글은 지울 수 없음'),
+  'has-replies': () => new DomainError('conflict', '답글이 있는 댓글은 지울 수 없음'),
+}
+
+export function checkDeletable(...args: Parameters<typeof deleteBlocker>): void {
+  const blocker = deleteBlocker(...args)
+  if (blocker) throw DELETE_ERRORS[blocker]()
 }

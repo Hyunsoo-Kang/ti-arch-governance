@@ -1,6 +1,6 @@
 import { webLinks } from '@tig/rules'
 import { Inject, Injectable } from '@nestjs/common'
-import type { Subject } from '../../../shared/authz/index.js'
+import { hasRole, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
@@ -51,6 +51,7 @@ export class CommentsService {
       orderBy: { createdAt: 'asc' },
     })
     const open = isCommentable(version)
+    const deleter = { id: actor.userId, admin: hasRole(actor, 'admin') }
     const users = await this.reader.users(rows.flatMap((r) => [r.authorId, r.resolvedBy]))
     const view = (r: (typeof rows)[number]): CommentView => {
       const replies = rows.filter((c) => c.parentId === r.id).map(view)
@@ -63,7 +64,7 @@ export class CommentsService {
         resolvedBy: r.resolvedBy ? userRef(users, r.resolvedBy) : null,
         resolvedAt: r.resolvedAt?.toISOString() ?? null,
         replies,
-        canDelete: open && deleteBlocker(r, actor.userId, replies.length) === null,
+        canDelete: deleteBlocker(r, deleter, replies.length, open) === null,
       }
     }
     return rows.filter((r) => r.parentId === null).map(view)
@@ -171,11 +172,11 @@ export class CommentsService {
       if (!comment || comment.deletedAt) throw new DomainError('not-found', '댓글 없음')
       const { version } = await this.context(actor, code, comment.version.versionNo)
       if (version.id !== comment.versionId) throw new DomainError('not-found', '댓글 없음')
-      checkCommentable(version)
       const liveReplies = await this.db.client.artifactComment.count({
         where: { parentId: comment.id, deletedAt: null },
       })
-      checkDeletable(comment, actor.userId, liveReplies)
+      const admin = hasRole(actor, 'admin')
+      checkDeletable(comment, { id: actor.userId, admin }, liveReplies, isCommentable(version))
       await this.db.client.artifactComment.update({
         where: { id: commentId },
         data: { deletedAt: new Date() },
@@ -184,7 +185,13 @@ export class CommentsService {
         action: 'artifact.comment_deleted',
         targetType: 'artifact',
         targetId: code,
-        before: { citation: formatCitation(code, comment.version.versionNo), commentId, body: comment.body },
+        before: {
+          citation: formatCitation(code, comment.version.versionNo),
+          commentId,
+          body: comment.body,
+          authorId: comment.authorId,
+        },
+        after: { by: admin && comment.authorId !== actor.userId ? 'admin' : 'author' },
       })
     })
   }

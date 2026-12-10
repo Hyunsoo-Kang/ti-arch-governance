@@ -185,6 +185,60 @@ describe('커널 확장 (002 Foundational)', () => {
     await del(solo.id, author).expect(409)
   })
 
+  it('068 관리자는 버전 상태·작성자와 상관없이 답글 없고 해결되지 않은 댓글을 지운다', async () => {
+    const author = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+    const reviewer = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
+    const admin = await createUser({ grants: [{ role: 'admin' }] })
+    const actor = await subjectOf(t, author.id)
+    const { code } = await kernelOf(t).create(actor, draft({ type: 'REV', divisionCode: 'FIN' }))
+    const path = `/artifacts/${code}/versions/1/comments`
+    const call = (method: 'delete' | 'put', p: string, user: { cookie: string }) =>
+      t.http()[method](`/api/v1/artifacts/${code}${p}`).set('Origin', TEST_ORIGIN).set('Cookie', user.cookie)
+    type Listed = { id: string; canDelete: boolean; replies: { id: string; canDelete: boolean }[] }
+    const add = async (user: TestUser, body: string, parentId?: string) =>
+      (
+        (
+          await post(path, user)
+            .send({ body, ...(parentId ? { parentId } : {}) })
+            .expect(201)
+        ).body as { id: string }
+      ).id
+
+    const threaded = await add(reviewer, '답글 달린 의견')
+    const reply = await add(author, '답글', threaded)
+    const resolved = await add(reviewer, '해결된 의견')
+    await call('put', `/comments/${resolved}/resolution`, author).expect(204)
+    const plain = await add(reviewer, '남은 의견')
+    const another = await add(author, '작성자 의견')
+
+    await approve(t, actor, await subjectOf(t, reviewer.id), code, 1)
+    // 승인된 버전: 작성자는 못 지우고, 관리자는 지운다
+    await call('delete', `/comments/${another}`, author).expect(409)
+    const byAdmin = (await get(path, admin).expect(200)).body as Listed[]
+    expect(byAdmin.map((c) => [c.id, c.canDelete])).toEqual([
+      [threaded, false],
+      [resolved, false],
+      [plain, true],
+      [another, true],
+    ])
+    expect(byAdmin[0]?.replies[0]?.canDelete).toBe(true)
+
+    await call('delete', `/comments/${threaded}`, admin).expect(409)
+    await call('delete', `/comments/${resolved}`, admin).expect(409)
+    await call('delete', `/comments/${plain}`, admin).expect(204)
+    await call('delete', `/comments/${reply}`, admin).expect(204)
+    await call('delete', `/comments/${threaded}`, admin).expect(204)
+
+    const log = await ownerDb().auditEntry.findFirst({
+      where: { action: 'artifact.comment_deleted', before: { path: ['commentId'], equals: plain } },
+    })
+    expect(log).toMatchObject({ before: { authorId: reviewer.id }, after: { by: 'admin' } })
+    expect(((await get(path, admin).expect(200)).body as Listed[]).map((c) => c.id)).toEqual([
+      resolved,
+      another,
+    ])
+  })
+
   it('폐기하면 참조하는 산출물에 재검토 필요와 담당자 할 일이 생기고 대체 원칙을 안내한다', async () => {
     const architect = await createUser({ grants: [{ role: 'architect', area: 'AA', division: 'COMMON' }] })
     const owner = await createUser({ grants: [{ role: 'architect', area: 'TA', division: 'FIN' }] })
