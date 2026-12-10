@@ -301,4 +301,19 @@ describe('대응 전략(061)', () => {
     const b = parseBodyV2({ ...emptyBodyV2(client), statement: '전환한다', response })
     expect(plainTextOfAny({ schema: PRINCIPLE_SCHEMA, body: b })).toContain('Wave별 전담팀')
   })
+
+  it('요구사항 원칙의 검토 요청은 요구사항 문장과 세부 요구사항만 요구한다(062)', () => {
+    const b = { ...emptyBodyV2(client), statement: '오픈 일정에 맞춰 전환한다' }
+    expect(errorsOf(() => requireCompleteV2('[REQ-INF-001] 오픈 일정', b))).toEqual(['dos'])
+    expect(
+      errorsOf(() => requireCompleteV2('[REQ-INF-001] 오픈 일정', { ...b, dos: ['분석 2개월'] })),
+    ).toBeNull()
+    // 일반 원칙은 그대로 모든 필수 구역
+    expect(errorsOf(() => requireCompleteV2('오픈 일정', { ...b, dos: ['분석 2개월'] }))).toEqual([
+      'problem',
+      'benefits',
+      'checks',
+      'impacts',
+    ])
+  })
 })

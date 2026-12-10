@@ -157,6 +157,27 @@ describe('요구사항 원칙의 대응 전략 (061)', () => {
       .expect(400)
   })
 
+  it('요구사항 원칙은 요구사항 문장과 세부 요구사항만 있으면 검토를 요청할 수 있다(062)', async () => {
+    const bare = async (name: string, scope: Record<string, unknown>, dos: string[]) =>
+      (
+        (
+          await call('post', '/principles', finTA)
+            .send({ area: 'TA', name, scope, statement: '오픈 일정에 맞춰 전환한다', dos })
+            .expect(201)
+        ).body as { code: string }
+      ).code
+    const request = (code: string, status: number) =>
+      call('post', `/principles/${code}/versions/1/review-request`, finTA)
+        .send({ reviewerIds: [finTA2.id] })
+        .expect(status)
+    const empty = await bare('[REQ-5] 오픈 일정', { kind: 'clients', ids: [sli] }, [])
+    const res = await request(empty, 400)
+    expect((res.body as { errors: { field: string }[] }).errors.map((e) => e.field)).toEqual(['dos'])
+    await request(await bare('[REQ-6] 오픈 일정', { kind: 'clients', ids: [sli] }, ['분석 2개월']), 201)
+    // 일반 원칙은 그대로 모든 필수 구역
+    await request(await bare('오픈 일정', { kind: 'clients', ids: [sli] }, ['분석 2개월']), 400)
+  })
+
   it('제안 초안은 승인된 대응 전략만 받고, 요구사항에 원칙 인용을 단다', async () => {
     // REQ-2(각본의 '오픈 일정 준수', 사업관리)에 대응 전략을 승인한다
     const approved = await create(

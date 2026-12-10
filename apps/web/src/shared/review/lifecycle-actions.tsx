@@ -1,5 +1,6 @@
 'use client'
 
+import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 import { REASON_MAX, REASON_MIN } from '@tig/rules'
 
 import { useQuery } from '@tanstack/react-query'
@@ -267,12 +268,15 @@ function RequestFields({
                 on ? 'border-primary bg-primary/6' : 'bg-background',
               )}
             >
-              <input
-                type="checkbox"
-                className="size-4 accent-[var(--primary)]"
+              <SpringCheckbox
+                label={c.name}
                 checked={on}
-                onChange={() =>
-                  onReviewers((r) => (on ? r.filter((id) => id !== c.userId) : [...r, c.userId]))
+                onCheckedChange={(next) =>
+                  onReviewers((r) =>
+                    next
+                      ? [...r.filter((id) => id !== c.userId), c.userId]
+                      : r.filter((id) => id !== c.userId),
+                  )
                 }
               />
               {c.name}

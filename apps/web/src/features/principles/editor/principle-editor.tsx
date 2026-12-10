@@ -22,7 +22,7 @@ import { useAutosave } from '@/shared/review/use-autosave'
 import { LEGACY_FIELDS } from '../body/body-model'
 import { LegacyBadge } from '../body/legacy-body'
 import { SECTION_KEYS, V1_FIELD_OF } from '../principle-sections'
-import { isFilled, REQUIRED, SECTION_OF_FIELD } from './actionable-draft'
+import { isFilled, requiredKeys, SECTION_OF_FIELD } from './actionable-draft'
 import { ActionableFields } from './actionable-fields'
 import {
   type ActionableDraftFull,
@@ -146,8 +146,9 @@ export function PrincipleEditor({
   }, [conflict, draft, t, tp])
 
   const actionable = isActionableDraft(draft) ? draft : null
+  const requirement = isRequirementDraft(draft)
   const required = actionable
-    ? [draft.name.trim().length > 0, ...REQUIRED.map((key) => isFilled(actionable, key))]
+    ? [draft.name.trim().length > 0, ...requiredKeys(requirement).map((key) => isFilled(actionable, key))]
     : []
   const done = required.filter(Boolean).length
 
@@ -237,7 +238,7 @@ export function PrincipleEditor({
           draft={actionable}
           errors={fieldErrors}
           disabled={!editable}
-          requirement={isRequirementDraft(draft)}
+          requirement={requirement}
           onChange={(change) => set(change)}
         />
       ) : (

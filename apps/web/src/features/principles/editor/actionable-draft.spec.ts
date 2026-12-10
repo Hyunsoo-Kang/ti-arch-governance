@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type ActionableDraft, isFilled, REQUIRED } from './actionable-draft'
+import { type ActionableDraft, isFilled, REQUIRED, requiredKeys } from './actionable-draft'
 
 const empty: ActionableDraft = {
   statement: '',
@@ -22,5 +22,12 @@ describe('isFilled', () => {
   it('counts a section once any part has text', () => {
     const draft = { ...empty, problem: 'p', dos: ['', 'do'], impacts: { ...empty.impacts, cost: 'c' } }
     expect(REQUIRED.filter((key) => isFilled(draft, key))).toEqual(['problem', 'dos', 'impacts'])
+  })
+})
+
+describe('requiredKeys (062)', () => {
+  it('요구사항 원칙은 요구사항 문장과 세부 요구사항만 필수', () => {
+    expect(requiredKeys(true)).toEqual(['statement', 'dos'])
+    expect(requiredKeys(false)).toEqual(REQUIRED)
   })
 })
