@@ -46,18 +46,32 @@ describe('버전 댓글 규칙 (FR-011a·FR-011b)', () => {
   })
 })
 
-describe('댓글 삭제 규칙 (063)', () => {
-  const mine = { authorId: 'me' }
-  it('작성자는 답글이 없으면 지울 수 있다', () => {
-    expect(deleteBlocker(mine, 'me', 0)).toBeNull()
-    expect(codeOf(() => checkDeletable(mine, 'me', 0))).toBeNull()
+describe('댓글 삭제 규칙 (063·068)', () => {
+  const mine = { authorId: 'me', resolvedAt: null }
+  const me = { id: 'me', admin: false }
+  const admin = { id: 'boss', admin: true }
+
+  it('작성자는 열린 버전에서 답글이 없으면 지울 수 있다', () => {
+    expect(deleteBlocker(mine, me, 0, true)).toBeNull()
+    expect(codeOf(() => checkDeletable(mine, me, 0, true))).toBeNull()
+    // 063 그대로: 작성자는 해결된 자기 댓글도 열린 버전에서 지운다
+    expect(deleteBlocker({ ...mine, resolvedAt: new Date() }, me, 0, true)).toBeNull()
   })
   it('다른 사람 댓글은 지울 수 없다', () => {
-    expect(deleteBlocker(mine, 'other', 0)).toBe('not-author')
-    expect(codeOf(() => checkDeletable(mine, 'other', 0))).toBe('forbidden')
+    expect(codeOf(() => checkDeletable(mine, { id: 'other', admin: false }, 0, true))).toBe('forbidden')
   })
-  it('답글이 남아 있으면 지울 수 없다', () => {
-    expect(deleteBlocker(mine, 'me', 1)).toBe('has-replies')
-    expect(codeOf(() => checkDeletable(mine, 'me', 2))).toBe('conflict')
+  it('작성자도 확정된 버전에서는 지울 수 없다', () => {
+    expect(codeOf(() => checkDeletable(mine, me, 0, false))).toBe('conflict')
+  })
+  it('답글이 남아 있으면 누구도 지울 수 없다', () => {
+    expect(deleteBlocker(mine, me, 1, true)).toBe('has-replies')
+    expect(deleteBlocker(mine, admin, 2, false)).toBe('has-replies')
+  })
+  it('관리자는 버전 상태·작성자와 상관없이 지우되 해결된 댓글은 못 지운다', () => {
+    expect(deleteBlocker(mine, admin, 0, false)).toBeNull()
+    expect(deleteBlocker(mine, admin, 0, true)).toBeNull()
+    expect(codeOf(() => checkDeletable({ ...mine, resolvedAt: new Date() }, admin, 0, false))).toBe(
+      'conflict',
+    )
   })
 })
