@@ -15,6 +15,7 @@ export const SECTION_KEYS = [
   'organization',
   'technology',
   'cost',
+  'response',
 ] as const
 export type SectionKey = (typeof SECTION_KEYS)[number]
 
@@ -27,6 +28,17 @@ export const V1_FIELD_OF: Partial<Record<SectionKey, 'statement' | 'rationale' |
 
 const bullets = (items: string[]) => items.map((item) => `• ${item}`).join('\n')
 const numbered = (items: string[]) => items.map((item, i) => `${i + 1}. ${item}`).join('\n')
+const pair = (a: string, b: string) => (a && b ? `${a}: ${b}` : a || b)
+
+/** 대응 전략을 비교용 글 한 칸으로 */
+export function responseLines(r: Actionable['response']): string {
+  return [
+    ...(r.goal ? [`목표: ${r.goal}`] : []),
+    ...r.strategies.map((x) => `• 전략 ${pair(x.title, x.detail)}`),
+    ...r.tasks.map((x) => `• Task ${pair(x.title, x.detail)}`),
+    ...r.risks.map((x) => `• 위험 ${x.risk} → ${x.mitigation}`),
+  ].join('\n')
+}
 
 export function v2Texts(a: Actionable): Record<SectionKey, string> {
   return {
@@ -41,6 +53,7 @@ export function v2Texts(a: Actionable): Record<SectionKey, string> {
     organization: a.impacts.organization,
     technology: a.impacts.technology,
     cost: a.impacts.cost,
+    response: responseLines(a.response),
   }
 }
 

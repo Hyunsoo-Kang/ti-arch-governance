@@ -15,6 +15,14 @@ export declare const TERM_LABEL_MAX: 50
 export declare const TERM_CODE_MAX: 40
 export declare const BASELINE_ITEM_DESCRIPTION_MAX: 2000
 export declare function isAdrGroundShape(code: string, hasItem: boolean): boolean
+export declare const REQUIREMENT_ID_PATTERN: RegExp
+export declare function isRequirementPrinciple(name: string, scopeKind: string): boolean
+export declare const RESPONSE_LIMITS: {
+  readonly goal: 300
+  readonly title: 100
+  readonly detail: 300
+  readonly rows: 12
+}
 export declare const ADR_LINES_MAX: 20
 export declare const ADR_LINE_MAX: 500
 export declare const EVIDENCE_LINKS_MAX: 5

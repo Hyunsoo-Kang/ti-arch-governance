@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
+import { REQUIREMENT_ID_PATTERN } from '@tig/rules'
 import type { DivisionCode, Subject } from '../../../shared/authz/index.js'
 import { ListArtifactsQuery } from '../../artifacts/index.js'
 import { DivisionDirectory } from '../infrastructure/division-directory.js'
@@ -32,6 +33,21 @@ export interface ConstraintSet {
   dropped: number
   /** 원칙 이름(`[번호] 이름`) — 요구사항 보완용, 고객사 원칙만 */
   clientPrincipleNames: string[]
+  /** 요구사항 원칙의 승인된 대응 전략(061) — 프롬프트에 넣은 것만 */
+  responses: RequirementResponseInput[]
+  /** 길이 상한으로 뺀 대응 전략 수 */
+  responsesDropped: number
+}
+
+/** 요구사항 원칙의 대응 전략(061). 사람이 정한 방향으로 제안 초안에 준다 */
+export interface RequirementResponseInput {
+  requirementId: string
+  title: string
+  citation: string
+  goal: string
+  strategies: { title: string; detail: string }[]
+  tasks: { title: string; detail: string }[]
+  risks: { risk: string; mitigation: string }[]
 }
 
 export const CONSTRAINT_LIMITS = {
@@ -40,6 +56,9 @@ export const CONSTRAINT_LIMITS = {
   /** 프롬프트 블록 최대 글자 */
   chars: 30_000,
   lineChars: 300,
+  /** 대응 전략 블록: 요구사항 하나, 전체 */
+  responseChars: 1_500,
+  responsesChars: 20_000,
 } as const
 
 const TIER_ORDER: readonly ConstraintTier[] = ['client', 'division', 'common']
@@ -96,6 +115,77 @@ export function constraintLines(digest: Pick<ArtifactDigest, 'type' | 'content'>
     ...(!chosen && text(content.summary) ? [clip(text(content.summary))] : []),
     ...(exception?.reason ? [`기준선 예외: ${clip(exception.reason, 200)}`] : []),
   ]
+}
+
+const pairs = <A extends string, B extends string>(value: unknown, a: A, b: B): Record<A | B, string>[] =>
+  Array.isArray(value)
+    ? value.flatMap((v: unknown) => {
+        if (!v || typeof v !== 'object') return []
+        const r = v as Record<string, unknown>
+        const row = { [a]: text(r[a]), [b]: text(r[b]) } as Record<A | B, string>
+        return row[a] || row[b] ? [row] : []
+      })
+    : []
+
+/**
+ * 원칙 요약 → 대응 전략(061). 이름이 `[번호]`로 시작하는 고객사 원칙에 대응 전략이 있을 때만.
+ * 저장 시 요구사항 원칙이 아니면 지우므로 여기서는 이름 번호만 다시 읽는다
+ */
+export function responseInputOf(
+  digest: Pick<ArtifactDigest, 'type' | 'content'>,
+  meta: { citation: string; title: string; tier: ConstraintTier },
+): RequirementResponseInput | null {
+  if (digest.type !== 'PRN' || meta.tier !== 'client') return null
+  const id = REQUIREMENT_ID_PATTERN.exec(meta.title.trim())?.[1]?.trim()
+  if (!id) return null
+  const raw = ((digest.content ?? {}) as DigestContent).body?.['response']
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  const input: RequirementResponseInput = {
+    requirementId: id,
+    title: meta.title.trim().replace(REQUIREMENT_ID_PATTERN, '').trim() || id,
+    citation: meta.citation,
+    goal: text(r['goal']),
+    strategies: pairs(r['strategies'], 'title', 'detail'),
+    tasks: pairs(r['tasks'], 'title', 'detail'),
+    risks: pairs(r['risks'], 'risk', 'mitigation'),
+  }
+  const empty = !input.goal && input.strategies.length + input.tasks.length + input.risks.length === 0
+  return empty ? null : input
+}
+
+const joinPair = (a: string, b: string) => (a && b ? `${a}: ${b}` : a || b)
+
+/** `<responses>` 블록. 요구사항마다 상한으로 자르고, 전체 상한을 넘으면 뒤의 것을 뺀다 */
+export function renderResponses(
+  items: readonly RequirementResponseInput[],
+  limits: { each: number; total: number } = {
+    each: CONSTRAINT_LIMITS.responseChars,
+    total: CONSTRAINT_LIMITS.responsesChars,
+  },
+): { text: string; kept: RequirementResponseInput[]; dropped: number } {
+  const blocks = items.map((r) => {
+    const lines = [
+      `## ${r.requirementId} ${r.title} ⟦${r.citation}⟧`,
+      ...(r.goal ? [`목표: ${r.goal}`] : []),
+      ...r.strategies.map((x) => `- 전략: ${joinPair(x.title, x.detail)}`),
+      ...r.tasks.map((x) => `- Task: ${joinPair(x.title, x.detail)}`),
+      ...r.risks.map((x) => `- 위험: ${x.risk || '(미기재)'} → 대응: ${x.mitigation || '(미기재)'}`),
+    ]
+    return { r, text: clip(lines.join('\n'), limits.each) }
+  })
+  const kept: typeof blocks = []
+  let size = 0
+  for (const block of blocks) {
+    if (size + block.text.length + 2 > limits.total) break
+    kept.push(block)
+    size += block.text.length + 2
+  }
+  return {
+    text: kept.length > 0 ? `<responses>\n${kept.map((b) => b.text).join('\n\n')}\n</responses>` : '',
+    kept: kept.map((b) => b.r),
+    dropped: blocks.length - kept.length,
+  }
 }
 
 /** ADR 기준선 예외가 덮는 항목 인용(`BSL-…@vN #n`) */
@@ -187,9 +277,12 @@ export class ProposalConstraints {
       }
     }
     const items: Constraint[] = []
+    const responses: RequirementResponseInput[] = []
     for (const [citation, meta] of found) {
       const digest = await this.digests.digest(actor, citation)
       if (!digest) continue
+      const response = responseInputOf(digest, { citation, title: meta.title, tier: meta.tier })
+      if (response) responses.push(response)
       const lines = constraintLines(digest)
       const citable =
         digest.type === 'BSL'
@@ -206,7 +299,10 @@ export class ProposalConstraints {
       })
     }
     const rendered = renderConstraints(items)
+    const keptResponses = renderResponses(responses)
     return {
+      responses: keptResponses.kept,
+      responsesDropped: keptResponses.dropped,
       items: rendered.kept,
       dropped: rendered.dropped,
       clientPrincipleNames: rendered.kept

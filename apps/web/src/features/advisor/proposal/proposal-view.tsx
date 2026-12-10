@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
-import { AlertTriangle, BadgeCheck, Download, FileText, LoaderCircle } from 'lucide-react'
+import { AlertTriangle, BadgeCheck, Download, FileText, LoaderCircle, Target } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { cn } from '@/shared/lib/cn'
@@ -386,6 +386,7 @@ function MatrixTab({ proposal: p }: { proposal: View }) {
   const t = useTranslations('advisor.proposal.matrix')
   const titles = new Map(p.sections.map((s) => [s.key, s.title]))
   const sources = new Map((p.outline?.requirements ?? []).map((r) => [r.id, r.source]))
+  const responses = new Map((p.outline?.requirements ?? []).map((r) => [r.id, r.response]))
   return (
     <div className="overflow-x-auto rounded-2xl border bg-surface shadow-card">
       <table className="w-full text-sm">
@@ -406,6 +407,7 @@ function MatrixTab({ proposal: p }: { proposal: View }) {
                 {sources.get(r.requirementId) === 'principle' ? (
                   <span className="ml-1 font-sans text-[10px] text-muted">{t('fromPrinciple')}</span>
                 ) : null}
+                <ResponseLink citation={responses.get(r.requirementId) ?? null} />
               </td>
               <td className="px-4 py-2.5">{r.title}</td>
               <td className="px-4 py-2.5">
@@ -433,6 +435,23 @@ function MatrixTab({ proposal: p }: { proposal: View }) {
         </tbody>
       </table>
     </div>
+  )
+}
+
+/** 승인된 대응 전략(061)이 있는 요구사항: 그 원칙으로 간다 */
+function ResponseLink({ citation }: { citation: string | null }) {
+  const t = useTranslations('advisor.proposal.matrix')
+  const m = citation ? /^(PRN-[A-Z]{2}-\d+)@v(\d+)$/.exec(citation) : null
+  if (!m?.[1]) return null
+  return (
+    <Link
+      href={routes.principles.detail(m[1], Number(m[2]))}
+      title={t('responseHint', { citation: m[1] })}
+      className="mt-1 flex w-fit items-center gap-1 rounded-full bg-link/10 px-2 py-0.5 font-sans text-[10px] font-bold text-link hover:bg-link/15"
+    >
+      <Target aria-hidden className="size-3" />
+      {t('response')}
+    </Link>
   )
 }
 

@@ -16,6 +16,7 @@ import {
   type Actionable,
   filledImpacts,
   hasException,
+  hasResponse,
   LEGACY_FIELDS,
   PRACTICE_ICON,
   PRACTICE_KINDS,
@@ -210,6 +211,42 @@ function ActionablePrint({ body }: { body: Actionable }) {
           </dl>
         </div>
       ) : null}
+      {hasResponse(body.response) ? <ResponsePrint response={body.response} /> : null}
+    </div>
+  )
+}
+
+function ResponsePrint({ response }: { response: Actionable['response'] }) {
+  const t = useTranslations('principles.body')
+  const groups = [
+    { key: 'strategies', rows: response.strategies.map((r) => [r.title, r.detail] as const) },
+    { key: 'tasks', rows: response.tasks.map((r) => [r.title, r.detail] as const) },
+    { key: 'risks', rows: response.risks.map((r) => [r.risk, r.mitigation] as const) },
+  ] as const
+  return (
+    <div>
+      <h4 className={label}>{t('responseTitle')}</h4>
+      {response.goal ? (
+        <p className="mt-1 font-semibold">
+          {t('response.goal')}: {response.goal}
+        </p>
+      ) : null}
+      {groups.map(({ key, rows }) =>
+        rows.length > 0 ? (
+          <div key={key} className="mt-1">
+            <b>{t(`response.${key}`)}</b>
+            <ul className="list-disc pl-5">
+              {rows.map(([head, text], i) => (
+                <li key={i}>
+                  {head}
+                  {head && text ? ' — ' : ''}
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null,
+      )}
     </div>
   )
 }

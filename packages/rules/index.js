@@ -31,6 +31,21 @@ export function isAdrGroundShape(code, hasItem) {
   if (code.startsWith('BSL-')) return hasItem
   return false
 }
+/** 요구사항 번호: 원칙 이름 맨 앞 `[번호]` */
+export const REQUIREMENT_ID_PATTERN = /^\[([^\]]{1,40})\]/
+
+/**
+ * 요구사항 원칙(061): 고객사 범위이고 이름이 `[번호]`로 시작한다. 이런 원칙만 대응 전략을 둔다.
+ * @param {string} name 원칙 이름
+ * @param {string} scopeKind 적용 범위 종류(common·divisions·clients)
+ */
+export function isRequirementPrinciple(name, scopeKind) {
+  return scopeKind === 'clients' && REQUIREMENT_ID_PATTERN.test(name.trim())
+}
+
+/** 대응 전략(061) 상한 */
+export const RESPONSE_LIMITS = { goal: 300, title: 100, detail: 300, rows: 12 }
+
 /** ADR 목록형 필드(결과·후속 조치) 줄 수와 한 줄 길이 */
 export const ADR_LINES_MAX = 20
 export const ADR_LINE_MAX = 500

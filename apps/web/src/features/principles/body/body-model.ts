@@ -5,6 +5,24 @@ import { parseCitation } from '@/shared/lib/artifact-code'
 export type Actionable = Schemas['PrincipleActionableDto']
 export type ImpactKey = keyof Actionable['impacts']
 export type PracticeKind = 'dos' | 'donts'
+export type RequirementResponse = Actionable['response']
+
+export const EMPTY_RESPONSE: RequirementResponse = { goal: '', strategies: [], tasks: [], risks: [] }
+
+/** 대응 전략 행 수(전략·Task·위험) */
+export const responseRows = (r: RequirementResponse): number =>
+  r.strategies.length + r.tasks.length + r.risks.length
+
+export const hasResponse = (r: RequirementResponse): boolean => Boolean(r.goal.trim()) || responseRows(r) > 0
+
+export function responseText(r: RequirementResponse): string[] {
+  return [
+    r.goal,
+    ...r.strategies.flatMap((x) => [x.title, x.detail]),
+    ...r.tasks.flatMap((x) => [x.title, x.detail]),
+    ...r.risks.flatMap((x) => [x.risk, x.mitigation]),
+  ]
+}
 
 export const IMPACT_KEYS = ['organization', 'technology', 'cost'] as const satisfies readonly ImpactKey[]
 export const IMPACT_ICONS: Record<ImpactKey, LucideIcon> = {
@@ -27,6 +45,7 @@ export function actionableText(a: Actionable): string {
     a.exceptions.conditions,
     a.exceptions.process,
     ...IMPACT_KEYS.map((k) => a.impacts[k]),
+    ...responseText(a.response),
   ].join(' ')
 }
 

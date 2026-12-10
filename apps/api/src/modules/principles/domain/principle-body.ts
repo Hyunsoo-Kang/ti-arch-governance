@@ -1,4 +1,10 @@
-import { TITLE_MAX as NAME_MAX, DOCUMENT_TEXT_MAX as FIELD_MAX, SUMMARY_MAX } from '@tig/rules'
+import {
+  TITLE_MAX as NAME_MAX,
+  DOCUMENT_TEXT_MAX as FIELD_MAX,
+  isRequirementPrinciple,
+  RESPONSE_LIMITS,
+  SUMMARY_MAX,
+} from '@tig/rules'
 import { z } from 'zod'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { type DocumentScope, normalizeScope, scopeSchema } from '../../../shared/scope/document-scope.js'
@@ -89,6 +95,42 @@ const itemList = z
   .max(V2_LIMITS.items)
   .transform((items) => items.map((i) => i.trim()).filter(Boolean))
 
+const cell = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .transform((v) => v.trim())
+
+const titledRows = z
+  .array(z.object({ title: cell(RESPONSE_LIMITS.title), detail: cell(RESPONSE_LIMITS.detail) }).strict())
+  .max(RESPONSE_LIMITS.rows)
+  .transform((items) => items.filter((r) => r.title || r.detail))
+
+const riskRows = z
+  .array(z.object({ risk: cell(RESPONSE_LIMITS.title), mitigation: cell(RESPONSE_LIMITS.detail) }).strict())
+  .max(RESPONSE_LIMITS.rows)
+  .transform((items) => items.filter((r) => r.risk || r.mitigation))
+
+/** 요구사항 원칙의 대응 전략(061). 다른 원칙은 늘 빈 것 */
+const responseSchema = z
+  .object({
+    goal: cell(RESPONSE_LIMITS.goal),
+    strategies: titledRows,
+    tasks: titledRows,
+    risks: riskRows,
+  })
+  .strict()
+
+export type RequirementResponse = z.infer<typeof responseSchema>
+
+export function emptyResponse(): RequirementResponse {
+  return { goal: '', strategies: [], tasks: [], risks: [] }
+}
+
+export function hasResponse(r: RequirementResponse): boolean {
+  return Boolean(r.goal) || r.strategies.length + r.tasks.length + r.risks.length > 0
+}
+
 const bodyV2Schema = z
   .object({
     statement: z.string().max(V2_LIMITS.statement),
@@ -110,6 +152,7 @@ const bodyV2Schema = z
         cost: z.string().max(V2_LIMITS.impact),
       })
       .strict(),
+    response: responseSchema.optional(),
     scope: scopeSchema,
   })
   .strict()
@@ -133,6 +176,21 @@ export function emptyBodyV2(scope: PrincipleScope): PrincipleBodyV2 {
   }
 }
 
+/** 요구사항 원칙이 아니면 대응 전략을 비운다(061) — 이름·범위가 바뀌어 요구사항 원칙이 아니게 된 경우 */
+export function fitResponse(name: string, body: PrincipleBodyV2): PrincipleBodyV2 {
+  const { response, ...rest } = body
+  return response && hasResponse(response) && isRequirementPrinciple(name, body.scope.kind)
+    ? { ...rest, response }
+    : rest
+}
+
+/** 본문의 대응 전략. 없으면 빈 것 */
+export function responseOf(body: Pick<PrincipleBodyV2, 'response'>): RequirementResponse {
+  return body.response ?? emptyResponse()
+}
+
+export { isRequirementPrinciple }
+
 export function parseBodyV2(raw: unknown): PrincipleBodyV2 {
   const result = bodyV2Schema.safeParse(raw)
   if (!result.success) {
@@ -150,6 +208,8 @@ export function parseBodyV2(raw: unknown): PrincipleBodyV2 {
 function messageOfV2(field: string): string {
   if (field === 'scope') return '적용 범위는 전사 공통 또는 사업부문 1개 이상입니다'
   if (field === 'body') return '알 수 없는 항목이 있습니다'
+  if (field === 'response')
+    return `대응 전략: 목표 ${RESPONSE_LIMITS.goal}자, 행은 ${RESPONSE_LIMITS.rows}개까지, 제목 ${RESPONSE_LIMITS.title}자·설명 ${RESPONSE_LIMITS.detail}자 이하입니다`
   if ((V2_LIST_FIELDS as readonly string[]).includes(field))
     return `항목은 ${V2_LIMITS.items}개까지, 항목마다 ${V2_LIMITS.item}자 이하입니다`
   const max = (V2_LIMITS as Record<string, number>)[field]
@@ -215,10 +275,20 @@ export function plainTextOfAny(body: AnyPrincipleBody): string {
     b.impacts.organization,
     b.impacts.technology,
     b.impacts.cost,
+    ...responseText(responseOf(b)),
   ]
     .map((t) => t.trim())
     .filter(Boolean)
     .join(' ')
+}
+
+function responseText(r: RequirementResponse): string[] {
+  return [
+    r.goal,
+    ...r.strategies.flatMap((x) => [x.title, x.detail]),
+    ...r.tasks.flatMap((x) => [x.title, x.detail]),
+    ...r.risks.flatMap((x) => [x.risk, x.mitigation]),
+  ]
 }
 
 export function summaryOfAny(body: AnyPrincipleBody): string {

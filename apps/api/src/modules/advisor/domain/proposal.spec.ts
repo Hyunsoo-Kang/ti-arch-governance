@@ -56,6 +56,19 @@ describe('요구사항 (054 명세 2-1)', () => {
       ['QUR-4', 'principle'],
     ])
   })
+
+  it('대응 전략이 있는 요구사항은 원칙 인용을 달고 기술로 본다(061)', () => {
+    const merged = mergeRequirements(
+      [
+        { id: 'REQ-INF-001', title: '오픈일정', page: 3, technical: false },
+        { id: 'PER-1', title: '성능관리', page: 6, technical: true },
+      ],
+      [],
+      [{ requirementId: 'req-inf-001', citation: 'PRN-TA-0001@v1' }],
+    )
+    expect(merged[0]).toMatchObject({ id: 'REQ-INF-001', technical: true, response: 'PRN-TA-0001@v1' })
+    expect(merged[1]?.response).toBeUndefined()
+  })
 })
 
 describe('추적표 (054 명세 3)', () => {

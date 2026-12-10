@@ -19,6 +19,7 @@ import { areasOf, canEditPrinciple, forbiddenScopeChanges } from '../domain/prin
 import {
   type AnyPrincipleBody,
   emptyBodyV2,
+  fitResponse,
   fromV1,
   NAME_MAX,
   parseAnyBody,
@@ -29,6 +30,7 @@ import {
   PRINCIPLE_SCHEMA_V1,
   type PrincipleBodyV2,
   type PrincipleScope,
+  type RequirementResponse,
   scopeClients,
   scopeDivisions,
   summaryOfAny,
@@ -50,6 +52,8 @@ export interface PrincipleBodyFields {
   checks?: string[] | undefined
   exceptions?: PrincipleBodyV2['exceptions'] | undefined
   impacts?: PrincipleBodyV2['impacts'] | undefined
+  /** 요구사항 원칙만(061) */
+  response?: RequirementResponse | undefined
 }
 
 export interface CreatePrincipleInput extends PrincipleBodyFields {
@@ -68,7 +72,16 @@ export interface PrincipleDraftChange extends PrincipleBodyFields {
 }
 
 const V1_ONLY = ['rationale', 'implications'] as const
-const V2_ONLY = ['problem', 'benefits', 'dos', 'donts', 'checks', 'exceptions', 'impacts'] as const
+const V2_ONLY = [
+  'problem',
+  'benefits',
+  'dos',
+  'donts',
+  'checks',
+  'exceptions',
+  'impacts',
+  'response',
+] as const
 
 /** 빈 값(빈 글·빈 목록)은 판이 달라도 해가 없으니 넘기고, 내용이 있는 다른 판 칸만 막는다 */
 function hasContent(value: unknown): boolean {
@@ -124,9 +137,17 @@ function mergeBody(
       checks: change.checks ?? b.checks,
       exceptions: change.exceptions ?? b.exceptions,
       impacts: change.impacts ?? b.impacts,
+      ...((change.response ?? b.response) ? { response: change.response ?? b.response } : {}),
       scope: change.scope ?? b.scope,
     }),
   }
+}
+
+/** 요구사항 원칙이 아니면 대응 전략을 뺀다(061) */
+function fitAny(name: string, body: AnyPrincipleBody): AnyPrincipleBody {
+  return body.schema === PRINCIPLE_SCHEMA
+    ? { schema: PRINCIPLE_SCHEMA, body: fitResponse(name, body.body) }
+    : body
 }
 
 function checkName(name: string): string {
@@ -155,12 +176,15 @@ export class PrincipleWriter {
     if (!areasOf(actor).includes(input.area))
       throw new DomainError('forbidden', `${input.area} 원칙 작성 권한 없음`)
     // 새 원칙은 늘 실행형(principle@2, 010 FR-003)
-    const merged = mergeBody({ schema: PRINCIPLE_SCHEMA, body: emptyBodyV2(input.scope) }, input)
+    const name = checkName(input.name)
+    const merged = fitAny(
+      name,
+      mergeBody({ schema: PRINCIPLE_SCHEMA, body: emptyBodyV2(input.scope) }, input),
+    )
     const body = merged.body
     const divisions = scopeDivisions(body.scope)
     if (forbiddenScopeChanges(actor, input.area, [], divisions).length > 0)
       throw new DomainError('forbidden', '권한 없는 사업부문')
-    const name = checkName(input.name)
     return insideArea('PRN', () =>
       this.db.transaction(async () => {
         const { code } = await this.kernel.create(actor, {
@@ -205,7 +229,7 @@ export class PrincipleWriter {
     if (!approved) throw new DomainError('conflict', '승인된 판이 있어야 복사할 수 있습니다')
     if (!areasOf(actor).includes(area)) throw new DomainError('forbidden', `${area} 원칙 작성 권한 없음`)
     const source = parseAnyBody(approved.bodySchema, approved.body)
-    const merged = { ...source, body: { ...source.body, scope } } as typeof source
+    const merged = fitAny(approved.title, { ...source, body: { ...source.body, scope } } as typeof source)
     const divisions = scopeDivisions(scope)
     if (forbiddenScopeChanges(actor, area, [], divisions).length > 0)
       throw new DomainError('forbidden', '권한 없는 사업부문')
@@ -257,7 +281,7 @@ export class PrincipleWriter {
 
         // 판은 버전에 기록된 그대로 — 010 이전에 만든 @1 초안은 @1로 계속 고친다
         const current = parseAnyBody(version.bodySchema, version.body)
-        const next = mergeBody(current, change)
+        const next = fitAny(change.name ?? version.title, mergeBody(current, change))
         const before = scopeDivisions(current.body.scope)
         const after = scopeDivisions(next.body.scope)
         if (forbiddenScopeChanges(actor, area, before, after).length > 0)

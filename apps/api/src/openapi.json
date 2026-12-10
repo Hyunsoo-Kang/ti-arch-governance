@@ -29370,6 +29370,13 @@
               "rfp",
               "principle"
             ]
+          },
+          "response": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "승인된 대응 전략이 있는 요구사항 원칙 인용(061, 예: PRN-TA-0001@v1)"
           }
         },
         "required": [
@@ -29377,7 +29384,8 @@
           "title",
           "page",
           "technical",
-          "source"
+          "source",
+          "response"
         ]
       },
       "ProposalConcernDto": {
@@ -37801,6 +37809,77 @@
           "cost"
         ]
       },
+      "ResponseItemDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "title",
+          "detail"
+        ]
+      },
+      "ResponseRiskDto": {
+        "type": "object",
+        "properties": {
+          "risk": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "mitigation": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "risk",
+          "mitigation"
+        ]
+      },
+      "RequirementResponseDto": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "목표 한 줄"
+          },
+          "strategies": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResponseItemDto"
+            }
+          },
+          "tasks": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResponseItemDto"
+            }
+          },
+          "risks": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResponseRiskDto"
+            }
+          }
+        },
+        "required": [
+          "goal",
+          "strategies",
+          "tasks",
+          "risks"
+        ]
+      },
       "PrincipleActionableDto": {
         "type": "object",
         "properties": {
@@ -37851,6 +37930,14 @@
           },
           "impacts": {
             "$ref": "#/components/schemas/PrincipleImpactsDto"
+          },
+          "response": {
+            "description": "대응 전략(061). 요구사항 원칙이 아니면 빈 것",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequirementResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -37861,7 +37948,8 @@
           "donts",
           "checks",
           "exceptions",
-          "impacts"
+          "impacts",
+          "response"
         ]
       },
       "CatalogEntryDto": {
@@ -38541,6 +38629,14 @@
           "impacts": {
             "$ref": "#/components/schemas/PrincipleImpactsDto"
           },
+          "response": {
+            "description": "대응 전략(061). 요구사항 원칙이 아니면 저장하지 않는다",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequirementResponseDto"
+              }
+            ]
+          },
           "statement": {
             "type": "string",
             "maxLength": 10000,
@@ -38644,6 +38740,14 @@
           },
           "impacts": {
             "$ref": "#/components/schemas/PrincipleImpactsDto"
+          },
+          "response": {
+            "description": "대응 전략(061). 요구사항 원칙이 아니면 저장하지 않는다",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequirementResponseDto"
+              }
+            ]
           },
           "statement": {
             "type": "string",

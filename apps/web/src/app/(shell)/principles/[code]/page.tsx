@@ -1,6 +1,7 @@
 import { GitCompare, History, Pencil, Printer } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { isRequirementPrinciple } from '@tig/rules'
 import { getTranslations } from 'next-intl/server'
 import { AdminHeading } from '../../admin/admin-heading'
 import { CommentThread } from '@/features/comments/comment-thread'
@@ -171,7 +172,12 @@ export default async function PrinciplePage({
           </div>
 
           {isActionable(version) ? (
-            <ActionableBody body={version.actionable} referencedBy={detail.referencedBy} scope={scopeLabel} />
+            <ActionableBody
+              body={version.actionable}
+              referencedBy={detail.referencedBy}
+              scope={scopeLabel}
+              requirement={isRequirementPrinciple(version.name, version.scope.kind)}
+            />
           ) : (
             <LegacyBody version={version} />
           )}

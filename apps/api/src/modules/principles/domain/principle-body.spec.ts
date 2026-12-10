@@ -3,7 +3,9 @@ import { DomainError } from '../../../shared/errors/domain-error.js'
 import {
   emptyBody,
   emptyBodyV2,
+  fitResponse,
   fromV1,
+  hasResponse,
   parseAnyBody,
   parseBody,
   parseBodyV2,
@@ -12,8 +14,10 @@ import {
   plainTextOfAny,
   PRINCIPLE_SCHEMA,
   PRINCIPLE_SCHEMA_V1,
+  type PrincipleScope,
   requireComplete,
   requireCompleteV2,
+  responseOf,
   scopeDivisions,
   scopeFrom,
   summaryOf,
@@ -238,5 +242,63 @@ describe('원칙 본문 principle@2 (010 data-model PrincipleBodyV2)', () => {
     expect(summaryOfAny({ schema: PRINCIPLE_SCHEMA_V1, body: parseBody(body) })).toBe(
       summaryOf(body.statement),
     )
+  })
+})
+
+describe('대응 전략(061)', () => {
+  const client: PrincipleScope = {
+    kind: 'clients',
+    ids: ['00000000-0000-4000-8000-000000000001'],
+    codes: ['FIN'],
+  }
+  const response = {
+    goal: ' 오픈일 역산 Wave 전환 ',
+    strategies: [
+      { title: '일정 중심 전환', detail: '오픈일에서 거꾸로 계획' },
+      { title: ' ', detail: '' },
+    ],
+    tasks: [{ title: '분석·설계', detail: '2개월' }],
+    risks: [{ risk: '동시 진행 부하', mitigation: 'Wave별 전담팀' }],
+  }
+
+  it('없으면 빈 것으로 읽고, 앞뒤 공백을 지우며 빈 행은 버린다', () => {
+    const old = parseBodyV2({ ...emptyBodyV2(client) })
+    expect(old.response).toBeUndefined()
+    expect(hasResponse(responseOf(old))).toBe(false)
+    const parsed = parseBodyV2({ ...emptyBodyV2(client), response })
+    expect(parsed.response?.goal).toBe('오픈일 역산 Wave 전환')
+    expect(parsed.response?.strategies).toEqual([
+      { title: '일정 중심 전환', detail: '오픈일에서 거꾸로 계획' },
+    ])
+  })
+
+  it('상한: 목표 300자, 행 12개, 제목 100자·설명 300자. 모르는 칸은 거부한다', () => {
+    const with_ = (r: object) =>
+      errorsOf(() => parseBodyV2({ ...emptyBodyV2(client), response: { ...response, ...r } }))
+    expect(with_({ goal: 'a'.repeat(301) })).toEqual(['response'])
+    expect(with_({ tasks: Array.from({ length: 13 }, () => ({ title: 'a', detail: 'b' })) })).toEqual([
+      'response',
+    ])
+    expect(with_({ risks: [{ risk: 'a'.repeat(101), mitigation: '' }] })).toEqual(['response'])
+    expect(with_({ tasks: [{ title: 'a', detail: 'b'.repeat(301) }] })).toEqual(['response'])
+    expect(with_({ extra: 1 })).toEqual(['response'])
+  })
+
+  it('요구사항 원칙(고객사 범위 + [번호] 이름)만 남기고, 빈 대응 전략은 저장하지 않는다', () => {
+    const b = parseBodyV2({ ...emptyBodyV2(client), response })
+    expect(fitResponse('[EOS-1] 오픈일정', b).response?.goal).toBe('오픈일 역산 Wave 전환')
+    expect(fitResponse('오픈일정', b).response).toBeUndefined()
+    expect(
+      fitResponse('[EOS-1] 오픈일정', { ...b, scope: { kind: 'divisions', codes: ['FIN'] } }).response,
+    ).toBeUndefined()
+    expect(
+      fitResponse('[EOS-1] 오픈일정', { ...b, response: { goal: '', strategies: [], tasks: [], risks: [] } })
+        .response,
+    ).toBeUndefined()
+  })
+
+  it('검색 글에 대응 전략을 넣는다', () => {
+    const b = parseBodyV2({ ...emptyBodyV2(client), statement: '전환한다', response })
+    expect(plainTextOfAny({ schema: PRINCIPLE_SCHEMA, body: b })).toContain('Wave별 전담팀')
   })
 })

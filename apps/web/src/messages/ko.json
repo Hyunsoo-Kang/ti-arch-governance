@@ -1188,6 +1188,22 @@
             "technologyPlaceholder": "예: 공급자 API·버전 정책에 맞춰 연결 설정과 배포 파이프라인을 바꾼다",
             "cost": "비용",
             "costPlaceholder": "예: 사용량 요금은 늘지만 운영 인건비와 장애 비용이 준다"
+          },
+          "response": {
+            "title": "대응 전략",
+            "guide": "이 요구사항에 어떻게 대응할지 씁니다. 원칙과 함께 검토·승인되고, 승인되면 AI 제안 초안이 이 방향대로 그 요구사항의 장을 씁니다",
+            "goal": "목표",
+            "goalPlaceholder": "예: 오픈일정에서 역산한 Wave 전환으로 업무 중단 없이 클라우드로 옮긴다",
+            "strategies": "전략",
+            "strategyTitle": "전략",
+            "strategyDetail": "설명",
+            "tasks": "Task",
+            "taskTitle": "Task",
+            "taskDetail": "내용·기간",
+            "risks": "위험과 대응",
+            "risk": "위험",
+            "mitigation": "대응",
+            "dropped": "대응 전략은 요구사항 원칙(고객사 범위이고 이름이 [번호]로 시작)에만 둡니다. 지금 이름이나 범위로는 저장할 때 대응 전략이 지워집니다"
           }
         },
         "list": {
@@ -1200,7 +1216,8 @@
           "limit": "{count}/{max}개",
           "enterHint": "Enter로 다음 항목을 더합니다"
         }
-      }
+      },
+      "close": "편집 닫기"
     },
     "conflict": {
       "title": "다른 변경이 먼저 저장됐어요",
@@ -1415,7 +1432,17 @@
         "technology": "기술",
         "cost": "비용"
       },
-      "empty": "아직 작성되지 않았습니다"
+      "empty": "아직 작성되지 않았습니다",
+      "glanceResponse": "대응 전략",
+      "responseTitle": "대응 전략",
+      "responseLead": "이 요구사항에 어떻게 대응할지. 승인되면 AI 제안 초안이 이 방향대로 씁니다",
+      "response": {
+        "empty": "대응 전략 없음",
+        "goal": "목표",
+        "strategies": "전략",
+        "tasks": "Task",
+        "risks": "위험과 대응"
+      }
     },
     "sections": {
       "statement": "원칙",
@@ -1428,7 +1455,8 @@
       "process": "예외 · 승인 절차",
       "organization": "영향 · 조직",
       "technology": "영향 · 기술",
-      "cost": "영향 · 비용"
+      "cost": "영향 · 비용",
+      "response": "대응 전략"
     }
   },
   "comments": {
@@ -5073,7 +5101,9 @@
         "state": "상태",
         "section": "대응 장",
         "note": "대응 요지",
-        "fromPrinciple": "원칙에서"
+        "fromPrinciple": "원칙에서",
+        "response": "대응 전략",
+        "responseHint": "{citation}의 승인된 대응 전략을 따라 썼습니다"
       },
       "decisions": {
         "title": "핵심 설계 결정",

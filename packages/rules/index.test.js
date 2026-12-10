@@ -46,3 +46,12 @@ test('judgmentDiffers: 자가 점검과 기대 판정이 다를 때만', async (
   assert.equal(judgmentDiffers('na', 'compliant'), true)
   assert.equal(judgmentDiffers(null, 'na'), false)
 })
+
+test('isRequirementPrinciple: 고객사 범위이고 이름이 [번호]로 시작할 때만', async () => {
+  const { isRequirementPrinciple } = await import('./index.js')
+  assert.equal(isRequirementPrinciple('[REQ-INF-001] 일정 내 전환', 'clients'), true)
+  assert.equal(isRequirementPrinciple('  [A] x', 'clients'), true)
+  assert.equal(isRequirementPrinciple('[REQ-INF-001] 일정 내 전환', 'divisions'), false)
+  assert.equal(isRequirementPrinciple('일정 내 전환 [REQ-1]', 'clients'), false)
+  assert.equal(isRequirementPrinciple('[] 빈 번호', 'clients'), false)
+})

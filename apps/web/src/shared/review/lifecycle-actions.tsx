@@ -82,7 +82,16 @@ const MODE_TEXT = {
   },
 } as const satisfies Record<DeprecationMode, Record<string, string>>
 
-export function DeprecateDialog({ area, version }: { area: ReviewArea; version: Version }) {
+export function DeprecateDialog({
+  area,
+  version,
+  onDone,
+}: {
+  area: ReviewArea
+  version: Version
+  /** 끝난 뒤 할 일. 없으면 화면을 새로 읽는다 */
+  onDone?: () => void
+}) {
   const t = useTranslations(`${area}.lifecycle`)
   const router = useRouter()
   const submit = useSubmit()
@@ -110,7 +119,8 @@ export function DeprecateDialog({ area, version }: { area: ReviewArea; version: 
             },
       )
       setOpen(false)
-      router.refresh()
+      if (onDone) onDone()
+      else router.refresh()
     })
 
   return (

@@ -152,6 +152,8 @@ export interface StoredRequirement {
   technical: boolean
   /** RFP에서 뽑았는지, 고객사 원칙 이름에서 시스템이 더했는지 */
   source: 'rfp' | 'principle'
+  /** 승인된 대응 전략이 있는 요구사항 원칙 인용(061) */
+  response?: string
 }
 
 export interface StoredConcern {
@@ -266,9 +268,23 @@ const normalizeId = (id: string) => id.trim().toUpperCase().replace(/\s+/g, '')
 /**
  * RFP에서 뽑은 요구사항에 원칙 이름의 요구사항을 합친다. 같은 번호(대소문자·공백 무시)는 RFP 쪽을 남긴다.
  * 원칙에서 더한 것은 기술 여부를 모르니 기술로 둔다(점검에서 미대응이면 사람이 범위 밖으로 판단한다).
+ * 대응 전략(061)이 있는 요구사항은 그 원칙 인용을 달고, 사람이 대응을 정했으니 기술로 본다(장 배정 대상).
  */
 export function mergeRequirements(
-  fromRfp: readonly Omit<StoredRequirement, 'source'>[],
+  fromRfp: readonly Omit<StoredRequirement, 'source' | 'response'>[],
+  principleNames: readonly string[],
+  responses: readonly { requirementId: string; citation: string }[] = [],
+): StoredRequirement[] {
+  const merged = mergeRequirementList(fromRfp, principleNames)
+  const byId = new Map(responses.map((r) => [normalizeId(r.requirementId), r.citation]))
+  return merged.map((r) => {
+    const citation = byId.get(normalizeId(r.id))
+    return citation ? { ...r, technical: true, response: citation } : r
+  })
+}
+
+function mergeRequirementList(
+  fromRfp: readonly Omit<StoredRequirement, 'source' | 'response'>[],
   principleNames: readonly string[],
 ): StoredRequirement[] {
   const merged: StoredRequirement[] = []

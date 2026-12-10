@@ -73,6 +73,7 @@ const bodyFields = (body: CreatePrincipleDto | EditPrincipleDraftDto): Principle
   checks: body.checks,
   exceptions: body.exceptions,
   impacts: body.impacts,
+  response: body.response,
 })
 
 @ApiTags('principles')

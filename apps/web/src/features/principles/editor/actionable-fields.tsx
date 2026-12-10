@@ -1,21 +1,25 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { IMPACT_ICONS, IMPACT_KEYS } from '../body/body-model'
+import { hasResponse, IMPACT_ICONS, IMPACT_KEYS } from '../body/body-model'
 import { type ActionableDraft, isFilled, LIMITS, type RequiredKey } from './actionable-draft'
 import { EditorSection, Need, TextBox } from './field-parts'
 import { ListField } from './list-field'
+import { ResponseFields } from './response-fields'
 
 export function ActionableFields({
   draft,
   onChange,
   errors,
   disabled,
+  requirement,
 }: {
   draft: ActionableDraft
   onChange: (patch: Partial<ActionableDraft>) => void
   errors: Record<string, string>
   disabled: boolean
+  /** 요구사항 원칙(061)이면 대응 전략 구역을 보인다 */
+  requirement: boolean
 }) {
   const t = useTranslations('principles.editor.v2.sections')
   const need = (key: RequiredKey) => <Need required done={isFilled(draft, key)} />
@@ -181,6 +185,27 @@ export function ActionableFields({
           })}
         </div>
       </EditorSection>
+
+      {requirement ? (
+        <EditorSection
+          id="response"
+          n={7}
+          title={t('response.title')}
+          guide={t('response.guide')}
+          need={<Need required={false} done={false} />}
+          error={errors['response']}
+        >
+          <ResponseFields
+            value={draft.response}
+            disabled={disabled}
+            onChange={(response) => onChange({ response })}
+          />
+        </EditorSection>
+      ) : hasResponse(draft.response) ? (
+        <p role="status" className="rounded-2xl border border-st-needs/40 bg-st-needs/8 p-4 text-sm">
+          {t('response.dropped')}
+        </p>
+      ) : null}
     </div>
   )
 }

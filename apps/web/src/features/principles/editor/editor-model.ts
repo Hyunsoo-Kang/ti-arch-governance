@@ -1,6 +1,11 @@
-import { TITLE_MAX as NAME_MAX, DOCUMENT_TEXT_MAX as LEGACY_FIELD_MAX } from '@tig/rules'
+import {
+  TITLE_MAX as NAME_MAX,
+  DOCUMENT_TEXT_MAX as LEGACY_FIELD_MAX,
+  isRequirementPrinciple,
+} from '@tig/rules'
 import type { Schemas } from '@tig/api-client'
 import { type Scope, scopeOf, scopeReady } from '@/shared/review/scope-picker'
+import { EMPTY_RESPONSE } from '../body/body-model'
 import { type SectionKey, v2Texts } from '../principle-sections'
 import type { ActionableDraft } from './actionable-draft'
 
@@ -42,6 +47,7 @@ export function draftOf(version: Version): Draft {
         technology: a?.impacts.technology ?? '',
         cost: a?.impacts.cost ?? '',
       },
+      response: a?.response ?? EMPTY_RESPONSE,
     }
   }
   return {
@@ -59,5 +65,9 @@ export function conflictTexts(draft: Draft): Partial<Record<SectionKey, string>>
 }
 
 export const scopeIsValid = (scope: Scope) => scopeReady(scope)
+
+/** 요구사항 원칙(061): 고객사 범위이고 이름이 `[번호]`로 시작. 대응 전략 구역을 보인다 */
+export const isRequirementDraft = (draft: Draft): boolean =>
+  isRequirementPrinciple(draft.name, draft.scope.kind)
 
 export { NAME_MAX, LEGACY_FIELD_MAX }
