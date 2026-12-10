@@ -22,7 +22,9 @@ export function ProvenanceNote({ code, versionNo }: { code: string; versionNo: n
           <Sparkles aria-hidden className="mt-0.5 size-3.5 shrink-0 text-action" />
           <Link href={routes.advisor.detail(r.requestId)} className="hover:underline">
             {r.action === 'adr_draft_created'
-              ? t('adr_draft_created', { id: r.displayId })
+              ? r.requestKind === 'proposal'
+                ? t('adr_draft_from_proposal', { id: r.displayId, keys: r.claimKeys.join(', ') })
+                : t('adr_draft_created', { id: r.displayId })
               : t('ground_added', { id: r.displayId, citation: r.citation ?? '' })}
           </Link>
         </p>

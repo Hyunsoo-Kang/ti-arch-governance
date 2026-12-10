@@ -34,6 +34,11 @@ export class ProposalConcernDto {
   @ApiProperty({ type: [String] }) requirementIds: string[]
 }
 
+export class ProposalAdrRefDto {
+  @ApiProperty() code: string
+  @ApiProperty() versionNo: number
+}
+
 export class ProposalDecisionDto {
   @ApiProperty() key: string
   @ApiProperty() title: string
@@ -41,6 +46,8 @@ export class ProposalDecisionDto {
   @ApiProperty({ type: [String] }) alternatives: string[]
   @ApiProperty() rationale: string
   @ApiProperty({ type: [ProposalCitationDto] }) citations: ProposalCitationDto[]
+  @ApiProperty({ type: [ProposalAdrRefDto], description: '060 이 결정에서 만든 ADR 초안' })
+  adrs: ProposalAdrRefDto[]
 }
 
 export class ProposalAssumptionDto {
@@ -130,6 +137,8 @@ export class ProposalViewDto {
   @ApiProperty({ type: ProposalReleaseDto, nullable: true, description: '확정판을 보고 있으면 그 판' })
   release: ProposalReleaseDto | null
   @ApiProperty({ description: '장을 다시 쓸 수 있는지(확정판 보기는 늘 false)' }) canRewrite: boolean
+  @ApiProperty({ description: '060 결정을 ADR 초안으로 옮길 수 있는가(확정판 있음, ADR 작성 권한)' })
+  canDraftAdr: boolean
 }
 
 export class ProposalViewQueryDto {

@@ -39,6 +39,7 @@ import { RequestService } from './application/request.service.js'
 import { TechnologyReview } from './application/technology-review.js'
 import { TransferPolicy } from './application/transfer-policy.js'
 import { ApplicationsService } from './application/applications.service.js'
+import { ProposalAdrService } from './application/proposal-adr.service.js'
 import { AttachmentsService } from './application/attachments.service.js'
 import { AdvisorMetrics } from './application/metrics.js'
 import { SettingsService } from './application/settings.service.js'
@@ -134,6 +135,7 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     AdvisorMetrics,
     SettingsService,
     ApplicationsService,
+    ProposalAdrService,
     AttachmentsService,
     AdvisorTools,
     AgentRunner,

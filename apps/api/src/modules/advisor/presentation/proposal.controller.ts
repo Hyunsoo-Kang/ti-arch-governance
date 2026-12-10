@@ -2,9 +2,11 @@ import { Controller, Get, HttpCode, Inject, Param, Post, Put, Res } from '@nestj
 import { ApiAcceptedResponse, ApiCreatedResponse, ApiOkResponse, ApiProduces, ApiTags } from '@nestjs/swagger'
 import type { Response } from 'express'
 import { CurrentSubject, type Subject } from '../../../shared/authz/index.js'
+import { DomainError } from '../../../shared/errors/domain-error.js'
 import { ApiProblems } from '../../../shared/http/api-problem.decorator.js'
 import { uuidOr404 } from '../../../shared/http/uuid-param.js'
 import { ValidBody, ValidQuery } from '../../../shared/http/valid-body.js'
+import { ProposalAdrService } from '../application/proposal-adr.service.js'
 import { ProposalFollowupQueries } from '../application/proposal-followup.queries.js'
 import { ProposalQueries } from '../application/proposal.queries.js'
 import {
@@ -21,6 +23,12 @@ import {
   ProposalUpdateItemDto,
 } from './dto/proposal-followup.dto.js'
 import {
+  CreatedAdrDraftDto,
+  ProposalAdrDraftDto,
+  ProposalAdrPreviewDto,
+  ProposalAdrPreviewQueryDto,
+} from './dto/adr-application.dto.js'
+import {
   ExportQueryDto,
   ProposalViewDto,
   ProposalViewQueryDto,
@@ -29,6 +37,11 @@ import {
 } from './dto/proposal.dto.js'
 
 const requestId = uuidOr404('요청 없음')
+/** 결정 키(D-n)가 아니면 404 */
+const decisionKey = (key: string): string => {
+  if (!/^D-\d{1,2}$/.test(key)) throw new DomainError('not-found', `결정 ${key.slice(0, 10)} 없음`)
+  return key
+}
 
 /** 054 기술 아키텍처 제안 초안 */
 @ApiTags('advisor')
@@ -37,7 +50,35 @@ export class ProposalController {
   constructor(
     @Inject(ProposalQueries) private readonly proposals: ProposalQueries,
     @Inject(ProposalFollowupQueries) private readonly followups: ProposalFollowupQueries,
+    @Inject(ProposalAdrService) private readonly adrs: ProposalAdrService,
   ) {}
+
+  @Get(':id/proposal/decisions/:key/adr-draft-preview')
+  @ApiOkResponse({
+    type: ProposalAdrPreviewDto,
+    description: '060 확정판 핵심 결정 → ADR 초안 미리보기. 아무것도 만들지 않음',
+  })
+  @ApiProblems(400, 401, 403, 404)
+  adrPreview(
+    @CurrentSubject() subject: Subject,
+    @Param('id', requestId) id: string,
+    @Param('key') key: string,
+    @ValidQuery(ProposalAdrPreviewQueryDto) query: ProposalAdrPreviewQueryDto,
+  ): Promise<ProposalAdrPreviewDto> {
+    return this.adrs.preview(subject, id, decisionKey(key), query.release)
+  }
+
+  @Post(':id/proposal/decisions/:key/adr-draft')
+  @ApiCreatedResponse({ type: CreatedAdrDraftDto, description: '060 확인한 미리보기로 ADR 초안 만들기' })
+  @ApiProblems(400, 401, 403, 404)
+  createAdr(
+    @CurrentSubject() subject: Subject,
+    @Param('id', requestId) id: string,
+    @Param('key') key: string,
+    @ValidBody(ProposalAdrDraftDto) body: ProposalAdrDraftDto,
+  ): Promise<CreatedAdrDraftDto> {
+    return this.adrs.create(subject, id, decisionKey(key), body)
+  }
 
   @Get(':id/proposal')
   @ApiOkResponse({

@@ -185,11 +185,19 @@ export class ApplicationsService {
     const rows = await this.db.client.aiApplication.findMany({
       where: { targetVersionId: versionId },
       orderBy: { createdAt: 'asc' },
-      select: { requestId: true, action: true, citation: true, claimKeys: true, createdAt: true },
+      select: {
+        requestId: true,
+        action: true,
+        citation: true,
+        claimKeys: true,
+        createdAt: true,
+        request: { select: { kind: true } },
+      },
     })
     return rows.map((r) => ({
       requestId: r.requestId,
       displayId: displayId(r.requestId),
+      requestKind: r.request.kind,
       action: r.action,
       citation: r.citation,
       claimKeys: r.claimKeys,
@@ -211,13 +219,15 @@ export class ApplicationsService {
     return new Set(findings.flatMap((f) => (f.suggestedGround ? [f.suggestedGround] : [])))
   }
 
-  private async record(
+  /** 출처(FR-019)와 감사를 남긴다. 060 제안 초안 결정도 같은 기록을 쓴다 */
+  async record(
     actor: Subject,
     request: RequestRecord,
     action: 'adr_draft_created' | 'ground_added',
     target: string,
     claimKeys: readonly string[],
     citation: string | null,
+    extra: Record<string, unknown> = {},
   ): Promise<void> {
     const parsed = parseCitation(target)
     const versionId = parsed ? await this.reader.versionId(parsed.code, parsed.versionNo) : null
@@ -236,7 +246,7 @@ export class ApplicationsService {
       action: 'advisor.applied',
       targetType: 'ai_request',
       targetId: request.id,
-      after: { action, target, citation, claimKeys },
+      after: { action, target, citation, claimKeys, ...extra },
     })
   }
 }
