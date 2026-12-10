@@ -34,12 +34,18 @@ export const FINDING_KINDS = [
   'baseline_conflict',
   'principle_conflict',
   'adr_conflict',
+  'solution_conflict',
   'uncovered',
   'unsupported_fact',
 ] as const
 export type FindingKind = (typeof FINDING_KINDS)[number]
 /** 모델이 내는 지적. 기준선 어긋남·미대응은 시스템이 계산한다 */
-export const MODEL_FINDING_KINDS = ['principle_conflict', 'adr_conflict', 'unsupported_fact'] as const
+export const MODEL_FINDING_KINDS = [
+  'principle_conflict',
+  'adr_conflict',
+  'solution_conflict',
+  'unsupported_fact',
+] as const
 
 // ───────────────────────────── 제출(모델 입력) ─────────────────────────────
 

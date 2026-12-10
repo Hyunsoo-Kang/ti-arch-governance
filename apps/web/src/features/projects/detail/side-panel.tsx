@@ -59,7 +59,17 @@ function ProfilePanel({ project, period }: { project: Project; period: Schemas['
           <span className="font-mono font-bold">{projectRefOf(project)}</span>
         </SideRow>
         <SideRow label={t('detail.client')}>
-          <span className="font-bold">{project.client?.name ?? t('detail.clientNone')}</span>
+          {project.client ? (
+            <Link
+              href={routes.clients.solutions(project.client.id, { project: project.id })}
+              title={t('detail.clientSolutions')}
+              className="font-bold text-link hover:underline"
+            >
+              {project.client.name}
+            </Link>
+          ) : (
+            <span className="font-bold">{t('detail.clientNone')}</span>
+          )}
         </SideRow>
         <SideRow label={t('detail.phase')}>
           <span className="font-bold">{t(`phase.${project.phase}`)}</span>

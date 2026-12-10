@@ -1,0 +1,79 @@
+/// 064 업체 회신 판정: 예 · 아니오 · 확인 중
+enum AnswerState {
+  yes
+  no
+  checking
+
+  @@map("answer_state")
+}
+
+/// 064 솔루션 우선순위
+enum SolutionPriority {
+  high
+  medium
+  low
+
+  @@map("solution_priority")
+}
+
+/// 064 고객사 솔루션 전환 제약. 같은 제품이어도 고객사마다 따로 기록한다(버전·계약·확인 상태가 다르다).
+/// 지우지 않고 사용 중지한다
+model ClientSolution {
+  id                    String            @id @default(uuid(7)) @db.Uuid
+  clientId              String            @map("client_id") @db.Uuid
+  technologyId          String            @map("technology_id") @db.Uuid
+  /// 현재 버전(자유 글, 예 4.2.2.2, 1.0 / 2.1.1.0)
+  productVersion        String?           @map("product_version") @db.VarChar(60)
+  vendor                String?           @db.VarChar(80)
+  priority              SolutionPriority?
+  activex               Boolean           @default(false)
+  jdk8                  AnswerState       @default(checking) @map("jdk_8")
+  jdk11                 AnswerState       @default(checking) @map("jdk_11")
+  jdk17                 AnswerState       @default(checking) @map("jdk_17")
+  jdk21                 AnswerState       @default(checking) @map("jdk_21")
+  jdk25                 AnswerState       @default(checking) @map("jdk_25")
+  javax                 AnswerState       @default(checking)
+  jakarta               AnswerState       @default(checking)
+  /// 재개발 시 적용 권장 버전
+  recommendedVersion    String?           @map("recommended_version") @db.VarChar(100)
+  integrationChange     AnswerState       @default(checking) @map("integration_change")
+  integrationNote       String?           @map("integration_note") @db.VarChar(300)
+  /// 라이선스 산정 기준(예 CPU 코어, 서버 대수)
+  licenseBasis          String?           @map("license_basis") @db.VarChar(200)
+  ipBound               AnswerState       @default(checking) @map("ip_bound")
+  macBound              AnswerState       @default(checking) @map("mac_bound")
+  hostBound             AnswerState       @default(checking) @map("host_bound")
+  reissueOnServerChange AnswerState       @default(checking) @map("reissue_on_server_change")
+  containerSupport      AnswerState       @default(checking) @map("container_support")
+  /// 증설(스케일아웃) 시 라이선스 산정 방식
+  scaleOutBasis         String?           @map("scale_out_basis") @db.VarChar(200)
+  note                  String?           @db.VarChar(500)
+  /// 확인 출처(예 업체 회신 2026-12-10)
+  source                String?           @db.VarChar(200)
+  active                Boolean           @default(true)
+  version               Int               @default(0)
+  createdBy             String            @map("created_by") @db.Uuid
+  createdAt             DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedBy             String            @map("updated_by") @db.Uuid
+  updatedAt             DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  client     Client                 @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  technology Technology             @relation(fields: [technologyId], references: [id], onDelete: Restrict)
+  systems    ClientSolutionSystem[]
+
+  @@index([clientId], map: "client_solution_client_idx")
+  @@map("client_solution")
+}
+
+/// 064 솔루션을 쓰는 시스템(그 고객사 시스템)
+model ClientSolutionSystem {
+  solutionId String @map("solution_id") @db.Uuid
+  systemId   String @map("system_id") @db.Uuid
+
+  solution ClientSolution @relation(fields: [solutionId], references: [id], onDelete: Cascade)
+  system   System         @relation(fields: [systemId], references: [id], onDelete: Restrict)
+
+  @@id([solutionId, systemId], map: "client_solution_system_pkey")
+  @@index([systemId], map: "client_solution_system_system_idx")
+  @@map("client_solution_system")
+}

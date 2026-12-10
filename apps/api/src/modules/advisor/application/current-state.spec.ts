@@ -53,7 +53,8 @@ const oracle = component('Oracle', '11.2.0.4', {
 const rhel = component('RHEL', '7.9', { intel: eol, flagged: true })
 
 const stack: SystemStackView = {
-  system: { id: 's1', name: '포인트 정산', division: { code: 'FIN', name: '금융' } },
+  system: { id: 's1', name: '포인트 정산', division: { code: 'FIN', name: '금융' }, clientId: null },
+  transition: null,
   version: 1,
   updatedAt: null,
   canEdit: false,

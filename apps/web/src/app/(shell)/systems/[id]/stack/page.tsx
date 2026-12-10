@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Waypoints } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -43,12 +43,24 @@ export default async function SystemStackPage({
         title={t('title', { name: stack.system.name })}
         lead={t('lead')}
         action={
-          <Button asChild variant="outline" className={heroButtonClass}>
-            <Link href={back}>
-              <ArrowLeft aria-hidden strokeWidth={1.75} className="size-4" />
-              {t('back')}
-            </Link>
-          </Button>
+          <span className="flex flex-wrap gap-2">
+            {stack.system.clientId ? (
+              <Button asChild variant="outline" className={heroButtonClass}>
+                <Link
+                  href={routes.clients.solutions(stack.system.clientId, project ? { project } : undefined)}
+                >
+                  <Waypoints aria-hidden strokeWidth={1.75} className="size-4" />
+                  {t('solutions')}
+                </Link>
+              </Button>
+            ) : null}
+            <Button asChild variant="outline" className={heroButtonClass}>
+              <Link href={back}>
+                <ArrowLeft aria-hidden strokeWidth={1.75} className="size-4" />
+                {t('back')}
+              </Link>
+            </Button>
+          </span>
         }
       />
       <div className="px-4 pt-2 pb-10 sm:px-6 lg:px-8">

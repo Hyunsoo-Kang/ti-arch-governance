@@ -98,6 +98,10 @@ export const routes = {
     print: (code: string, versionNo: number) => `/compliance/${code}/print?v=${versionNo}`,
   },
 
+  clients: {
+    solutions: (id: string, query?: Query) => withQuery(`/clients/${id}/solutions`, query),
+  },
+
   systems: {
     reviews: (id: string, query?: Query) => withQuery(`/systems/${id}/reviews`, query),
     compliance: (id: string, query?: Query) => withQuery(`/systems/${id}/compliance`, query),

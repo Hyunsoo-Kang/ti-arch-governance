@@ -188,7 +188,7 @@ export function releaseWarnings(input: {
     openQuestions: input.items.filter((i) => i.kind === 'question' && i.status === 'open').length,
     unmet: input.matrix.filter((r) => r.status === 'unmet').length,
     conflicts: input.findings.filter((f) =>
-      ['baseline_conflict', 'principle_conflict', 'adr_conflict'].includes(f.kind),
+      ['baseline_conflict', 'principle_conflict', 'adr_conflict', 'solution_conflict'].includes(f.kind),
     ).length,
     failedSections: input.failedSections,
   }

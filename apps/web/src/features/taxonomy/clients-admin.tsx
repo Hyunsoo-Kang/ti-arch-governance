@@ -1,6 +1,8 @@
 'use client'
 
 import { queryOptions } from '@tanstack/react-query'
+import { Waypoints } from 'lucide-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
   type ClientDivisionOption,
@@ -10,6 +12,7 @@ import {
 import { clientKeys } from '@/shared/clients/queries'
 import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
+import { routes } from '@/shared/lib/routes'
 import { CatalogTable } from './catalog/catalog-table'
 import type { CatalogPageArgs } from './queries'
 
@@ -50,9 +53,20 @@ export function ClientAdmin({ divisions }: { divisions: ClientDivisionOption[] }
       detail={(client) =>
         `${client.division.name} · ${tc('counts', { projects: client.projectCount, systems: client.systemCount })}`
       }
-      actionsClassName="w-32"
+      actionsClassName="w-56"
       create={() => <CreateClientDialog divisions={owned} />}
-      actions={(client) => <EditClientDialog client={client} />}
+      actions={(client) => (
+        <span className="inline-flex items-center gap-1">
+          <Link
+            href={routes.clients.solutions(client.id)}
+            className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-bold text-link hover:bg-surface-2"
+          >
+            <Waypoints aria-hidden strokeWidth={1.75} className="size-4" />
+            {tc('solutions')}
+          </Link>
+          <EditClientDialog client={client} />
+        </span>
+      )}
     />
   )
 }

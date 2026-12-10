@@ -2,9 +2,11 @@ import { Global, Module } from '@nestjs/common'
 import { BaselinesModule } from '../baselines/index.js'
 import { AuditModule } from '../audit/index.js'
 import { BaselineViolationSource, TechIntelModule } from '../tech-intel/index.js'
+import { ClientSolutionsService } from './application/client-solutions.service.js'
 import { StackUsageQuery } from './application/stack-usage.js'
 import { StackViolations } from './application/stack-violations.js'
 import { SystemStackService } from './application/system-stack.service.js'
+import { ClientSolutionsController } from './presentation/client-solutions.controller.js'
 import { StackUsageController } from './presentation/stack-usage.controller.js'
 import { SystemStackController } from './presentation/system-stack.controller.js'
 
@@ -15,13 +17,14 @@ import { SystemStackController } from './presentation/system-stack.controller.js
 @Global()
 @Module({
   imports: [AuditModule, BaselinesModule, TechIntelModule],
-  controllers: [SystemStackController, StackUsageController],
+  controllers: [SystemStackController, StackUsageController, ClientSolutionsController],
   providers: [
     SystemStackService,
+    ClientSolutionsService,
     StackViolations,
     StackUsageQuery,
     { provide: BaselineViolationSource, useExisting: StackViolations },
   ],
-  exports: [BaselineViolationSource, SystemStackService],
+  exports: [BaselineViolationSource, SystemStackService, ClientSolutionsService],
 })
 export class SystemStackModule {}

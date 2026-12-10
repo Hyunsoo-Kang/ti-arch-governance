@@ -783,6 +783,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clients/{id}/solutions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClientSolutions_list"];
+        put?: never;
+        post: operations["ClientSolutions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{id}/solutions/suggest-systems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClientSolutions_suggest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{id}/solutions/{solutionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ClientSolutions_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{id}/solutions/{solutionId}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ClientSolutions_retire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clients/{id}/solutions/{solutionId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ClientSolutions_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/baselines/radar": {
         parameters: {
             query?: never;
@@ -4232,6 +4312,55 @@ export interface components {
             id: string;
             name: string;
             division: components["schemas"]["StackSystemDivisionDto"];
+            /**
+             * Format: uuid
+             * @description 053 고객사
+             */
+            clientId: string | null;
+        };
+        /**
+         * @description ok 가능 · blocked 불가 · unknown 미정
+         * @enum {string}
+         */
+        TransitionVerdict: "ok" | "blocked" | "unknown";
+        /** @enum {string} */
+        JdkVersion: "8" | "11" | "17" | "21" | "25";
+        JdkVerdictDto: {
+            /** @description ok 가능 · blocked 불가 · unknown 미정 */
+            verdict: components["schemas"]["TransitionVerdict"];
+            /** @description 불가를 만든 솔루션 */
+            blockedBy: string[];
+            /** @description 확인 중이라 미정을 만든 솔루션 */
+            checking: string[];
+            version: components["schemas"]["JdkVersion"];
+        };
+        VerdictDto: {
+            /** @description ok 가능 · blocked 불가 · unknown 미정 */
+            verdict: components["schemas"]["TransitionVerdict"];
+            /** @description 불가를 만든 솔루션 */
+            blockedBy: string[];
+            /** @description 확인 중이라 미정을 만든 솔루션 */
+            checking: string[];
+        };
+        TransitionDto: {
+            solutionCount: number;
+            jdk: components["schemas"]["JdkVerdictDto"][];
+            /** @description 가능한 가장 높은 JDK */
+            highestJdk: components["schemas"]["JdkVersion"] | null;
+            /** @description Spring Boot 3(jakarta + JDK 17 이상) */
+            boot3: components["schemas"]["VerdictDto"];
+            /** @description Spring Boot 2.x(javax) 유지 */
+            boot2: components["schemas"]["VerdictDto"];
+            /** @description 컨테이너 전환 */
+            container: components["schemas"]["VerdictDto"];
+            /** @description 서버 교체 시 재발급이 필요한 솔루션 */
+            reissue: string[];
+            /** @description 재발급 확인 중이지만 IP·MAC·호스트 종속이라 재발급이 필요해 보이는 솔루션 */
+            reissuePresumed: string[];
+            /** @description 재개발 시 연동 방식이 바뀌는 솔루션 */
+            integrationChange: string[];
+            /** @description 확인 중 칸 수 */
+            unknownCount: number;
         };
         /** @enum {string} */
         ServerRole: "web" | "was" | "app" | "db" | "batch" | "other";
@@ -4341,6 +4470,8 @@ export interface components {
         };
         SystemStackDto: {
             system: components["schemas"]["StackSystemDto"];
+            /** @description 064 고객사 솔루션 제약으로 계산한 전환 가능 범위(고객사·솔루션이 없으면 null) */
+            transition: components["schemas"]["TransitionDto"] | null;
             /** @description 고칠 때 그대로 돌려준다(동시 수정 막기) */
             version: number;
             /** Format: date-time */
@@ -4432,6 +4563,199 @@ export interface components {
             systems: number;
             /** @description 눈에 띄게 할 것 먼저, 쓰는 시스템 많은 순 */
             technologies: components["schemas"]["UsageTechnologyDto"][];
+        };
+        SolutionDivisionDto: {
+            code: string;
+            name: string;
+        };
+        SolutionClientDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            active: boolean;
+            division: components["schemas"]["SolutionDivisionDto"];
+        };
+        /**
+         * @description JDK 8 지원
+         * @enum {string}
+         */
+        AnswerState: "yes" | "no" | "checking";
+        SolutionTechnologyDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        /** @enum {string} */
+        SolutionPriority: "high" | "medium" | "low";
+        SolutionSystemDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description 지금은 다른 고객사 시스템(계산에서 빠짐) */
+            otherClient: boolean;
+        };
+        ClientSolutionDto: {
+            /** @description JDK 8 지원 */
+            jdk8: components["schemas"]["AnswerState"];
+            /** @description JDK 11 지원 */
+            jdk11: components["schemas"]["AnswerState"];
+            /** @description JDK 17 지원 */
+            jdk17: components["schemas"]["AnswerState"];
+            /** @description JDK 21 지원 */
+            jdk21: components["schemas"]["AnswerState"];
+            /** @description JDK 25 지원 */
+            jdk25: components["schemas"]["AnswerState"];
+            /** @description javax 지원 */
+            javax: components["schemas"]["AnswerState"];
+            /** @description jakarta 지원 */
+            jakarta: components["schemas"]["AnswerState"];
+            /** @description 재개발 시 연동 방식 변경 */
+            integrationChange: components["schemas"]["AnswerState"];
+            /** @description 라이선스 IP 종속 */
+            ipBound: components["schemas"]["AnswerState"];
+            /** @description 라이선스 MAC 종속 */
+            macBound: components["schemas"]["AnswerState"];
+            /** @description 라이선스 호스트명 종속 */
+            hostBound: components["schemas"]["AnswerState"];
+            /** @description 서버 변경 시 재발급 */
+            reissueOnServerChange: components["schemas"]["AnswerState"];
+            /** @description 컨테이너 환경 지원 */
+            containerSupport: components["schemas"]["AnswerState"];
+            /** Format: uuid */
+            id: string;
+            technology: components["schemas"]["SolutionTechnologyDto"];
+            productVersion: string | null;
+            vendor: string | null;
+            priority: components["schemas"]["SolutionPriority"] | null;
+            activex: boolean;
+            recommendedVersion: string | null;
+            integrationNote: string | null;
+            licenseBasis: string | null;
+            scaleOutBasis: string | null;
+            note: string | null;
+            source: string | null;
+            systems: components["schemas"]["SolutionSystemDto"][];
+            active: boolean;
+            version: number;
+            /** @description 확인 중 칸 수 */
+            unknownCount: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SystemTransitionDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description 솔루션이 없으면 null(판정하지 않음) */
+            transition: components["schemas"]["TransitionDto"] | null;
+        };
+        ClientSolutionsDto: {
+            client: components["schemas"]["SolutionClientDto"];
+            canEdit: boolean;
+            solutions: components["schemas"]["ClientSolutionDto"][];
+            /** @description 고객사의 시스템별 전환 가능 범위 */
+            systems: components["schemas"]["SystemTransitionDto"][];
+        };
+        SuggestedSystemDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        SaveClientSolutionDto: {
+            /**
+             * Format: uuid
+             * @description 기술 카탈로그(쓰는 중인 기술)
+             */
+            technologyId: string;
+            productVersion?: string | null;
+            vendor?: string | null;
+            priority?: components["schemas"]["SolutionPriority"] | null;
+            activex: boolean;
+            /** @description JDK 8 지원 */
+            jdk8: components["schemas"]["AnswerState"];
+            /** @description JDK 11 지원 */
+            jdk11: components["schemas"]["AnswerState"];
+            /** @description JDK 17 지원 */
+            jdk17: components["schemas"]["AnswerState"];
+            /** @description JDK 21 지원 */
+            jdk21: components["schemas"]["AnswerState"];
+            /** @description JDK 25 지원 */
+            jdk25: components["schemas"]["AnswerState"];
+            /** @description javax 지원 */
+            javax: components["schemas"]["AnswerState"];
+            /** @description jakarta 지원 */
+            jakarta: components["schemas"]["AnswerState"];
+            /** @description 재개발 시 연동 방식 변경 */
+            integrationChange: components["schemas"]["AnswerState"];
+            /** @description 라이선스 IP 종속 */
+            ipBound: components["schemas"]["AnswerState"];
+            /** @description 라이선스 MAC 종속 */
+            macBound: components["schemas"]["AnswerState"];
+            /** @description 라이선스 호스트명 종속 */
+            hostBound: components["schemas"]["AnswerState"];
+            /** @description 서버 변경 시 재발급 */
+            reissueOnServerChange: components["schemas"]["AnswerState"];
+            /** @description 컨테이너 환경 지원 */
+            containerSupport: components["schemas"]["AnswerState"];
+            recommendedVersion?: string | null;
+            integrationNote?: string | null;
+            licenseBasis?: string | null;
+            scaleOutBasis?: string | null;
+            note?: string | null;
+            source?: string | null;
+            /** @description 사용 시스템(그 고객사 시스템) */
+            systemIds: string[];
+        };
+        UpdateClientSolutionDto: {
+            /**
+             * Format: uuid
+             * @description 기술 카탈로그(쓰는 중인 기술)
+             */
+            technologyId: string;
+            productVersion?: string | null;
+            vendor?: string | null;
+            priority?: components["schemas"]["SolutionPriority"] | null;
+            activex: boolean;
+            /** @description JDK 8 지원 */
+            jdk8: components["schemas"]["AnswerState"];
+            /** @description JDK 11 지원 */
+            jdk11: components["schemas"]["AnswerState"];
+            /** @description JDK 17 지원 */
+            jdk17: components["schemas"]["AnswerState"];
+            /** @description JDK 21 지원 */
+            jdk21: components["schemas"]["AnswerState"];
+            /** @description JDK 25 지원 */
+            jdk25: components["schemas"]["AnswerState"];
+            /** @description javax 지원 */
+            javax: components["schemas"]["AnswerState"];
+            /** @description jakarta 지원 */
+            jakarta: components["schemas"]["AnswerState"];
+            /** @description 재개발 시 연동 방식 변경 */
+            integrationChange: components["schemas"]["AnswerState"];
+            /** @description 라이선스 IP 종속 */
+            ipBound: components["schemas"]["AnswerState"];
+            /** @description 라이선스 MAC 종속 */
+            macBound: components["schemas"]["AnswerState"];
+            /** @description 라이선스 호스트명 종속 */
+            hostBound: components["schemas"]["AnswerState"];
+            /** @description 서버 변경 시 재발급 */
+            reissueOnServerChange: components["schemas"]["AnswerState"];
+            /** @description 컨테이너 환경 지원 */
+            containerSupport: components["schemas"]["AnswerState"];
+            recommendedVersion?: string | null;
+            integrationNote?: string | null;
+            licenseBasis?: string | null;
+            scaleOutBasis?: string | null;
+            note?: string | null;
+            source?: string | null;
+            /** @description 사용 시스템(그 고객사 시스템) */
+            systemIds: string[];
+            /** @description 읽을 때 받은 version */
+            version: number;
+        };
+        SolutionVersionDto: {
+            /** @description 읽을 때 받은 version */
+            version: number;
         };
         CategoryParentDto: {
             /** Format: uuid */
@@ -6083,7 +6407,7 @@ export interface components {
         ProposalFindingDto: {
             key: string;
             /** @enum {string} */
-            kind: "baseline_conflict" | "principle_conflict" | "adr_conflict" | "uncovered" | "unsupported_fact";
+            kind: "baseline_conflict" | "principle_conflict" | "adr_conflict" | "solution_conflict" | "uncovered" | "unsupported_fact";
             sectionKey: string | null;
             quote: string | null;
             message: string;
@@ -11775,6 +12099,396 @@ export interface operations {
             };
             /** @description RFC 9457 Problem Details */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ClientSolutions_list: {
+        parameters: {
+            query?: {
+                /** @description 사용 중지한 솔루션도 보인다 */
+                includeRetired?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 고객사 솔루션 전환 제약과 시스템별 전환 가능 범위 (064) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientSolutionsDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ClientSolutions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveClientSolutionDto"];
+            };
+        };
+        responses: {
+            /** @description 만들기 — 관리자, 그 부문 아키텍트·수행팀 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientSolutionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ClientSolutions_suggest: {
+        parameters: {
+            query: {
+                technologyId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 서버 구성(045)에 이 기술이 깔린 그 고객사 시스템 — 사용 시스템 추천 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestedSystemDto"][];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ClientSolutions_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                solutionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateClientSolutionDto"];
+            };
+        };
+        responses: {
+            /** @description 전체 저장. version이 다르면 409 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientSolutionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ClientSolutions_retire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                solutionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolutionVersionDto"];
+            };
+        };
+        responses: {
+            /** @description 사용 중지(지우지 않는다). version이 다르면 409 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientSolutionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ClientSolutions_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                solutionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolutionVersionDto"];
+            };
+        };
+        responses: {
+            /** @description 되살리기. version이 다르면 409 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientSolutionDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

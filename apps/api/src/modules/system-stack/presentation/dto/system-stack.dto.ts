@@ -17,6 +17,7 @@ import {
 import { TechIntelDto } from '../../../tech-intel/index.js'
 import { SERVER_ENVIRONMENTS, SERVER_ROLES, STACK_LIMITS } from '../../domain/stack.js'
 import { LEVELS } from '../../../baselines/index.js'
+import { TransitionDto } from './client-solution.dto.js'
 
 export class StackTechnologyDto {
   @ApiProperty({ format: 'uuid' }) id: string
@@ -79,10 +80,18 @@ export class StackSystemDto {
   @ApiProperty({ format: 'uuid' }) id: string
   @ApiProperty() name: string
   @ApiProperty({ type: StackSystemDivisionDto }) division: StackSystemDivisionDto
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: '053 고객사' }) clientId:
+    string | null
 }
 
 export class SystemStackDto {
   @ApiProperty({ type: StackSystemDto }) system: StackSystemDto
+  @ApiProperty({
+    type: TransitionDto,
+    nullable: true,
+    description: '064 고객사 솔루션 제약으로 계산한 전환 가능 범위(고객사·솔루션이 없으면 null)',
+  })
+  transition: TransitionDto | null
   @ApiProperty({ description: '고칠 때 그대로 돌려준다(동시 수정 막기)' }) version: number
   @ApiProperty({ type: String, nullable: true, format: 'date-time' }) updatedAt: string | null
   @ApiProperty({ description: '이 사용자가 고칠 수 있음' }) canEdit: boolean

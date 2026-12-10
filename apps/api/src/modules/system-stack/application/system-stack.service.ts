@@ -13,6 +13,7 @@ import {
   type ServerRole,
 } from '../domain/stack.js'
 import { componentFlags } from '../domain/flags.js'
+import { ClientSolutionsService, type TransitionView } from './client-solutions.service.js'
 
 export interface StackComponentView {
   id: string
@@ -38,7 +39,9 @@ export interface StackServerView {
 }
 
 export interface SystemStackView {
-  system: { id: string; name: string; division: { code: string; name: string } }
+  system: { id: string; name: string; division: { code: string; name: string }; clientId: string | null }
+  /** 064 고객사 솔루션 제약으로 계산한 전환 가능 범위(고객사·솔루션이 없으면 null) */
+  transition: TransitionView | null
   version: number
   updatedAt: string | null
   canEdit: boolean
@@ -72,6 +75,7 @@ export class SystemStackService {
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
     @Inject(TechIntelReader) private readonly intel: TechIntelReader,
     @Inject(BaselineConformance) private readonly baselines: BaselineConformance,
+    @Inject(ClientSolutionsService) private readonly solutions: ClientSolutionsService,
   ) {}
 
   async get(actor: Subject, systemId: string): Promise<SystemStackView> {
@@ -91,7 +95,8 @@ export class SystemStackService {
       pairs: pairs.map((p) => ({ technologyId: p.technologyId, version: p.minVersion })),
     })
     return {
-      system: { id: system.id, name: system.name, division: system.division },
+      system: { id: system.id, name: system.name, division: system.division, clientId: system.clientId },
+      transition: await this.solutions.transitionOf(system),
       version: system.stackVersion,
       updatedAt: system.stackUpdatedAt?.toISOString() ?? null,
       canEdit: canEditStack(actor, system.division.code as DivisionCode),

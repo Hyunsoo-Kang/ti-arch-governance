@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/button'
 const SIZE = {
   md: 'max-w-md',
   lg: 'max-h-[calc(100dvh-32px)] max-w-lg overflow-y-auto',
+  xl: 'max-h-[calc(100dvh-32px)] max-w-3xl overflow-y-auto',
 } as const
 
 export function CatalogDialog({
@@ -45,7 +46,7 @@ export function CatalogDialog({
           )}
         >
           {closeLabel ? (
-            <div className={cn('flex items-start justify-between', size === 'lg' && 'gap-3')}>
+            <div className={cn('flex items-start justify-between', size !== 'md' && 'gap-3')}>
               {heading}
               <Dialog.Close asChild>
                 <Button variant="ghost" size="icon" aria-label={closeLabel}>

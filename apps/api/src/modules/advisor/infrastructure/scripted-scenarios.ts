@@ -399,6 +399,17 @@ const proposalFindings = (text: string): Script => ({
                 quote: '각본: 컨테이너 플랫폼으로 구성한다',
                 message: '각본: 회사 사실처럼 들린다',
               },
+              // 064: 컨테이너 불가 시스템이 있으면 컨테이너 구성이 어긋난다
+              ...(/컨테이너 불가\(/.test(text)
+                ? [
+                    {
+                      kind: 'solution_conflict' as const,
+                      sectionKey: 'compute',
+                      quote: '각본: 컨테이너 플랫폼으로 구성한다',
+                      message: '각본: 컨테이너 불가 시스템에 컨테이너 전환',
+                    },
+                  ]
+                : []),
             ]
           : [],
       },

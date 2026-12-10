@@ -15,6 +15,7 @@ import { SectionHead, stagger } from '@/shared/ui/record'
 import { ServerRoleIcon } from '@/shared/ui/server-role-icon'
 import { LEVEL_META } from '@/shared/ui/level-badge'
 import { IntelBadges, VulnLinks } from '@/shared/ui/tech-intel-badges'
+import { TransitionSummary } from '@/shared/ui/transition-summary'
 import { EMPTY_BOX } from './detail-styles'
 
 type Stack = Schemas['SystemStackDto']
@@ -78,7 +79,12 @@ function SystemStack({ stack, projectId }: { stack: Stack; projectId: string }) 
   return (
     <article className="flex flex-col gap-3 rounded-2xl bg-surface p-4 sm:p-5">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-black text-brand">{stack.system.name}</h3>
+        <span className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-black text-brand">{stack.system.name}</h3>
+          {stack.system.clientId ? (
+            <TransitionSummary clientId={stack.system.clientId} transition={stack.transition} />
+          ) : null}
+        </span>
         <span className="flex items-center gap-3 text-xs text-muted">
           {stack.updatedAt ? t('updatedAt', { at: formatKstDateTime(stack.updatedAt) }) : null}
           {stack.canEdit && stack.servers.length > 0 ? (
