@@ -131,7 +131,7 @@ function Risks({ items }: { items: RequirementResponse['risks'] }) {
           key={i}
           className="grid items-stretch gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3"
         >
-          <span className="flex items-start gap-2.5 rounded-xl border-l-2 border-st-needs/70 bg-st-needs/10 p-3.5">
+          <span className="flex items-start gap-2.5 rounded-xl bg-st-needs/10 p-3.5">
             <TriangleAlert aria-hidden strokeWidth={2} className="mt-1 size-4 shrink-0 text-st-needs" />
             <span className="min-w-0 text-sm leading-6 font-bold break-words">
               <span className="sr-only">{t('risk')}: </span>
@@ -143,7 +143,7 @@ function Risks({ items }: { items: RequirementResponse['risks'] }) {
             strokeWidth={1.75}
             className="hidden size-4 self-center text-muted sm:block"
           />
-          <span className="flex items-start gap-2.5 rounded-xl border-l-2 border-st-accepted/70 bg-st-accepted/10 p-3.5">
+          <span className="flex items-start gap-2.5 rounded-xl bg-st-accepted/10 p-3.5">
             <CircleCheck aria-hidden strokeWidth={2} className="mt-1 size-4 shrink-0 text-st-accepted" />
             <span className="min-w-0 text-sm leading-6 break-words whitespace-pre-line">
               <span className="sr-only">{t('mitigation')}: </span>
@@ -163,8 +163,7 @@ export function ResponseBody({ response }: { response: RequirementResponse }) {
   return (
     <div className="flex flex-col gap-7">
       {response.goal ? (
-        <div className="relative overflow-hidden rounded-2xl border border-link/20 bg-gradient-to-r from-link/14 via-link/5 to-transparent p-5 sm:p-6">
-          <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-link" />
+        <div className="rounded-2xl border border-link/20 bg-link/8 p-5 sm:p-6">
           <p className="flex items-center gap-1.5 text-[11px] font-black tracking-[0.12em] text-link">
             <Target aria-hidden strokeWidth={2} className="size-3.5" />
             {t('goal')}

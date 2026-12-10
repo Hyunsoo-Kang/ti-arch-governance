@@ -91,7 +91,7 @@ export function SectionHead({ id, n, title, lead }: { id: string; n: number; tit
 
 export function Empty({ label }: { label?: string } = {}) {
   const t = useTranslations('principles.body')
-  return <p className="text-sm text-muted">{label ?? t('empty')}</p>
+  return <p className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted">{label ?? t('empty')}</p>
 }
 
 /** 한다(✓)·하지 않는다(✗) 한 쪽. 색만이 아니라 아이콘과 제목으로 구분한다 */
