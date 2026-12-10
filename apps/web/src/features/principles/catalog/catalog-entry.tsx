@@ -1,6 +1,14 @@
 'use client'
 
-import { ArrowUpRight, CalendarCheck2, ExternalLink, Lightbulb, Printer, Scale } from 'lucide-react'
+import {
+  ArrowUpRight,
+  CalendarCheck2,
+  ExternalLink,
+  FolderKanban,
+  Lightbulb,
+  Printer,
+  Scale,
+} from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import type { Area } from '@/shared/lib/areas'
@@ -60,6 +68,16 @@ export function CatalogEntryView({
           </span>
           <Citation citation={selected.citation} copyText={`${selected.citation} ${selected.name}`} />
           <ScopeChips scope={selected.scope} names={names} max={3} />
+          {selected.project ? (
+            <Link
+              href={routes.projects.detail(selected.project.id)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 font-bold text-foreground/85 transition-colors hover:text-link"
+            >
+              <FolderKanban aria-hidden strokeWidth={1.75} className="size-3.5" />
+              <span className="sr-only">{t('projectChip')}</span>
+              {selected.project.name}
+            </Link>
+          ) : null}
           {selected.needsReview ? <NeedsReviewBadge /> : null}
           {selected.actionable ? null : <LegacyBadge />}
           <span className="inline-flex shrink-0 items-center gap-1.5 text-muted">

@@ -6,6 +6,7 @@ import { AiSection } from './ai-section'
 import { ComplianceSection } from './compliance-section'
 import { DecisionsSection } from './decisions-section'
 import { DocumentsSection } from './documents-section'
+import { PrinciplesSection } from './principles-section'
 import { GatesSection } from './gates-section'
 import { HubHeader } from './hub-header'
 import { SidePanel } from './side-panel'
@@ -32,6 +33,7 @@ export function ProjectDetail({
         <GatesSection gates={overview.gates} findings={overview.findings} />
         <DocumentsSection projectId={overview.project.id} />
         <DecisionsSection decisions={overview.decisions} project={overview.project} />
+        <PrinciplesSection project={overview.project} />
         <TechSection technologies={overview.technologies} divisionName={overview.project.divisionName} />
         <StackSection project={overview.project} />
         <ComplianceSection compliance={overview.compliance} />

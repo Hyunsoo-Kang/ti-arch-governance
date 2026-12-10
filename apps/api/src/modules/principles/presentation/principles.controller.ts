@@ -99,6 +99,7 @@ export class PrinciplesController {
       status: query.status,
       division: query.division,
       clientId: query.clientId,
+      project: query.project,
       termIds: query.termId,
       tags: query.tag?.map(normalizeTagName),
       q: query.q,
@@ -151,6 +152,7 @@ export class PrinciplesController {
       relatedCitations: body.relatedCitations,
       termIds: body.termIds,
       tags: body.tags?.map(normalizeTagName),
+      projectCode: body.projectCode,
     })
   }
 

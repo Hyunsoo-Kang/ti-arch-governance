@@ -14,6 +14,7 @@ import { InboxService } from '../../inbox/index.js'
 import { Artifact, type DraftContent, normalizeDivisions, type VersionState } from '../domain/artifact.js'
 import { formatCitation, formatCode, parseCitation, requiresArea } from '../domain/artifact-code.js'
 import { checkClearComment } from '../domain/needs-review.js'
+import { projectOutOfScope } from '../domain/artifact-project.js'
 import { ensureReferenceable, type ReferenceRelation } from '../domain/reference.js'
 import { TRANSITION_RULES, type TransitionRules } from '../domain/transition-rule.js'
 import { APPROVING_STATUSES, type VersionStatus } from '../domain/version-status.js'
@@ -417,7 +418,28 @@ export class ArtifactKernel {
           data: after.map((clientId) => ({ artifactId: id, clientId })),
         })
       await this.record('artifact.clients_changed', code, { clientIds: before }, { clientIds: after })
+      if (artifact.snapshot.type === 'PRN') await this.unlinkOutOfScopeProject(id, code, after)
     })
+  }
+
+  /** 067 원칙 범위에서 프로젝트 고객사가 빠지면 프로젝트 연결을 푼다(저장을 막지 않는다) */
+  private async unlinkOutOfScopeProject(
+    id: string,
+    code: string,
+    clientIds: readonly string[],
+  ): Promise<void> {
+    const row = await this.db.client.artifact.findUniqueOrThrow({
+      where: { id },
+      select: { project: { select: { code: true, clientId: true, division: { select: { code: true } } } } },
+    })
+    if (!row.project || !projectOutOfScope(row.project.clientId, clientIds)) return
+    await this.db.client.artifact.update({ where: { id }, data: { projectId: null } })
+    await this.record(
+      'artifact.project_changed',
+      code,
+      { project: `${row.project.division.code}/${row.project.code}` },
+      { project: null, reason: 'client_out_of_scope' },
+    )
   }
 
   /** 담당자를 바꾼다(ADR 제안 넘겨받기 등). 자격 판정은 호출 모듈이 한다(ADR-0021). */

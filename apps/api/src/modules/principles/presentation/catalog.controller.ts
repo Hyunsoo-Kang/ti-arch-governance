@@ -21,7 +21,7 @@ export class CatalogController {
   @ApiOkResponse({ type: [CatalogAreaDto], description: '볼 수 있는 최신 승인본, 영역별 카탈로그 순서' })
   @ApiProblems(400, 401)
   read(@CurrentSubject() subject: Subject, @ValidQuery(CatalogQueryDto) query: CatalogQueryDto) {
-    return this.catalog.catalog(subject, query.division)
+    return this.catalog.catalog(subject, query.division, query.project)
   }
 
   @Post('catalog/moves')

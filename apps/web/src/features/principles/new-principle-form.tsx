@@ -20,6 +20,7 @@ import {
 } from '@/shared/review/scope-picker'
 import { NAME_MAX } from './editor/editor-model'
 import { routes } from '@/shared/lib/routes'
+import { ProjectSelect } from '@/shared/ui/project-select'
 
 type Writable = { common: boolean; divisions: ScopeCode[] }
 
@@ -45,13 +46,23 @@ export function NewPrincipleForm({
   const allowed = writable[area] ?? { common: false, divisions: [] }
   const [scope, setScope] = useState<Scope>(() => defaultScope(allowed))
   const [name, setName] = useState(initialTitle)
+  // 067 고객사 범위면 그 고객사 프로젝트를 고를 수 있다
+  const [project, setProject] = useState<string | null>(null)
+  const clientIds = scope.kind === 'clients' ? scope.ids : []
   const submission = useSubmit()
   const ready = name.trim().length > 0 && scopeReady(scope)
 
   async function submit() {
     await submission.run(async () => {
       const { code } = await unwrap(
-        api.POST('/api/v1/principles', { body: { area, name: name.trim(), scope } }),
+        api.POST('/api/v1/principles', {
+          body: {
+            area,
+            name: name.trim(),
+            scope,
+            ...(project && clientIds.length > 0 ? { projectCode: project } : {}),
+          },
+        }),
       )
       router.push(routes.principles.edit(code))
     })
@@ -92,11 +103,20 @@ export function NewPrincipleForm({
       <ScopePicker
         area="principles"
         value={scope}
-        onChange={setScope}
+        onChange={(next) => {
+          setScope(next)
+          setProject(null)
+        }}
         divisions={divisions}
         writable={allowed}
         onlyWritable
       />
+      {clientIds.length > 0 ? (
+        <div className="flex flex-col gap-1">
+          <ProjectSelect clientIds={clientIds} value={project} onChange={setProject} />
+          <p className="text-xs text-muted">{t('projectHint')}</p>
+        </div>
+      ) : null}
 
       <SpringyInput
         label={t('name')}

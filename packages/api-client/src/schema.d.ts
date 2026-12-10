@@ -8369,6 +8369,8 @@ export interface components {
             /** Format: date-time */
             approvedAt: string;
             needsReview: boolean;
+            /** @description 067 프로젝트 */
+            project: components["schemas"]["ProjectRefDto"] | null;
         };
         CatalogAreaDto: {
             area: components["schemas"]["ArchitectArea"];
@@ -8385,6 +8387,8 @@ export interface components {
             code?: string;
             /** @enum {string} */
             division?: "FIN" | "AIR" | "LOG" | "MOB";
+            /** @description 067 프로젝트 `{부문}/{코드}` 또는 none */
+            project?: string;
         };
         ExportResultDto: {
             exportId: string;
@@ -8404,6 +8408,8 @@ export interface components {
             needsReview: boolean;
             terms: components["schemas"]["TaxonomyTermDto"][];
             tags: components["schemas"]["TagDto"][];
+            /** @description 067 프로젝트 */
+            project: components["schemas"]["ProjectRefDto"] | null;
             /** Format: date-time */
             updatedAt: string;
         };
@@ -8488,6 +8494,8 @@ export interface components {
             terms: components["schemas"]["TaxonomyTermDto"][];
             tags: components["schemas"]["TagDto"][];
             catalogRank: number | null;
+            /** @description 067 프로젝트 */
+            project: components["schemas"]["ProjectRefDto"] | null;
             /** @description 메타데이터 락(PATCH /artifacts/{code}/metadata) */
             etag: string;
         };
@@ -8533,6 +8541,8 @@ export interface components {
             area: components["schemas"]["ArchitectArea"];
             name: string;
             scope: components["schemas"]["PrincipleScopeDto"];
+            /** @description 067 프로젝트 `{부문}/{코드}`. 범위에 든 고객사의 프로젝트만 */
+            projectCode?: string;
             termIds?: string[];
             tags?: string[];
         };
@@ -22193,6 +22203,8 @@ export interface operations {
             query?: {
                 /** @description 이 부문과 전사 공통 원칙만 */
                 division?: "FIN" | "AIR" | "LOG" | "MOB";
+                /** @description 067 프로젝트 `{부문}/{코드}` 또는 none */
+                project?: string;
             };
             header?: never;
             path?: never;
@@ -22356,6 +22368,8 @@ export interface operations {
                 division?: "FIN" | "AIR" | "LOG" | "MOB";
                 /** @description 이 고객사 범위 문서만(053) */
                 clientId?: string;
+                /** @description 067 프로젝트 `{부문}/{코드}` 또는 none */
+                project?: string;
                 termId?: string[];
                 tag?: string[];
                 q?: string;

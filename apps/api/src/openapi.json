@@ -17870,6 +17870,15 @@
                 "MOB"
               ]
             }
+          },
+          {
+            "name": "project",
+            "required": false,
+            "in": "query",
+            "description": "067 프로젝트 `{부문}/{코드}` 또는 none",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -18089,6 +18098,15 @@
             "description": "이 고객사 범위 문서만(053)",
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "project",
+            "required": false,
+            "in": "query",
+            "description": "067 프로젝트 `{부문}/{코드}` 또는 none",
+            "schema": {
               "type": "string"
             }
           },
@@ -39631,6 +39649,17 @@
           },
           "needsReview": {
             "type": "boolean"
+          },
+          "project": {
+            "description": "067 프로젝트",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -39644,7 +39673,8 @@
           "implications",
           "actionable",
           "approvedAt",
-          "needsReview"
+          "needsReview",
+          "project"
         ]
       },
       "CatalogAreaDto": {
@@ -39704,6 +39734,10 @@
               "LOG",
               "MOB"
             ]
+          },
+          "project": {
+            "type": "string",
+            "description": "067 프로젝트 `{부문}/{코드}` 또는 none"
           }
         }
       },
@@ -39781,6 +39815,17 @@
               "$ref": "#/components/schemas/TagDto"
             }
           },
+          "project": {
+            "description": "067 프로젝트",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "updatedAt": {
             "type": "string",
             "format": "date-time"
@@ -39797,6 +39842,7 @@
           "needsReview",
           "terms",
           "tags",
+          "project",
           "updatedAt"
         ]
       },
@@ -40135,6 +40181,17 @@
               "null"
             ]
           },
+          "project": {
+            "description": "067 프로젝트",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRefDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "etag": {
             "type": "string",
             "description": "메타데이터 락(PATCH /artifacts/{code}/metadata)"
@@ -40153,6 +40210,7 @@
           "terms",
           "tags",
           "catalogRank",
+          "project",
           "etag"
         ]
       },
@@ -40305,6 +40363,10 @@
           },
           "scope": {
             "$ref": "#/components/schemas/PrincipleScopeDto"
+          },
+          "projectCode": {
+            "type": "string",
+            "description": "067 프로젝트 `{부문}/{코드}`. 범위에 든 고객사의 프로젝트만"
           },
           "termIds": {
             "maxItems": 30,

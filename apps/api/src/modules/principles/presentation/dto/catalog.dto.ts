@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator'
+import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator'
+import { PROJECT_FILTER } from '../../../../shared/http/project-key.js'
+import { ProjectRefDto } from '../../../taxonomy/index.js'
 import { ARCHITECT_AREAS } from '../../../../shared/authz/index.js'
 import { UserRefDto } from '../../../artifacts/index.js'
 import { PrincipleActionableDto, PrincipleScopeViewDto, SCOPE_DIVISIONS } from './principle.dto.js'
@@ -9,6 +11,11 @@ export class CatalogQueryDto {
   @IsOptional()
   @IsIn(SCOPE_DIVISIONS)
   division?: (typeof SCOPE_DIVISIONS)[number]
+
+  @ApiPropertyOptional({ description: '067 프로젝트 `{부문}/{코드}` 또는 none' })
+  @IsOptional()
+  @Matches(PROJECT_FILTER)
+  project?: string
 }
 
 export class CatalogEntryDto {
@@ -23,6 +30,8 @@ export class CatalogEntryDto {
   @ApiProperty({ type: PrincipleActionableDto, nullable: true }) actionable: PrincipleActionableDto | null
   @ApiProperty({ format: 'date-time' }) approvedAt: string
   @ApiProperty() needsReview: boolean
+  @ApiProperty({ type: ProjectRefDto, nullable: true, description: '067 프로젝트' })
+  project: ProjectRefDto | null
 }
 
 export class CatalogAreaDto {
@@ -54,6 +63,11 @@ export class ExportRequestDto {
   @IsOptional()
   @IsIn(SCOPE_DIVISIONS)
   division?: (typeof SCOPE_DIVISIONS)[number]
+
+  @ApiPropertyOptional({ description: '067 프로젝트 `{부문}/{코드}` 또는 none' })
+  @IsOptional()
+  @Matches(PROJECT_FILTER)
+  project?: string
 }
 
 export class ExportResultDto {

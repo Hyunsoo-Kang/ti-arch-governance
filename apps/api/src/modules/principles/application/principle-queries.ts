@@ -11,6 +11,7 @@ import {
   type VersionStatus,
 } from '../../artifacts/index.js'
 import { type PrincipleScope } from '../domain/principle-body.js'
+import type { ProjectRefView } from '../../taxonomy/index.js'
 import {
   REVIEW_REPOSITORY,
   type ReviewRepository,
@@ -29,6 +30,8 @@ export interface PrincipleListFilter {
   division?: DivisionCode | undefined
   /** 그 고객사 범위 문서만(053) */
   clientId?: string | undefined
+  /** 067 `{부문}/{코드}` 또는 none */
+  project?: string | undefined
   termIds?: string[] | undefined
   tags?: string[] | undefined
   q?: string | undefined
@@ -48,6 +51,7 @@ export interface PrincipleSummaryView {
   needsReview: boolean
   terms: { id: string; scheme: string; code: string; label: string; active: boolean }[]
   tags: { id: string; name: string }[]
+  project: ProjectRefView | null
   updatedAt: string
 }
 
@@ -66,6 +70,7 @@ export interface PrincipleDetailView {
   terms: { id: string; scheme: string; code: string; label: string; active: boolean }[]
   tags: { id: string; name: string }[]
   catalogRank: number | null
+  project: ProjectRefView | null
   etag: string
 }
 
@@ -94,6 +99,7 @@ export class PrincipleQueries {
         status: filter.status,
         divisionAnyOf: filter.division ? [filter.division, 'COMMON'] : undefined,
         clientId: filter.clientId,
+        project: filter.project,
         termIds: filter.termIds,
         tags: filter.tags,
         q: filter.q,
@@ -125,6 +131,7 @@ export class PrincipleQueries {
         needsReview: item.needsReview,
         terms: item.terms,
         tags: item.tags,
+        project: item.project,
         updatedAt: item.updatedAt,
       })),
     }
@@ -162,6 +169,7 @@ export class PrincipleQueries {
       terms: meta.terms,
       tags: meta.tags,
       catalogRank: principle?.catalogRank ?? null,
+      project: meta.project,
       etag: meta.etag,
     }
   }

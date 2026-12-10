@@ -9,7 +9,7 @@ import { citationBase } from './tools/tool-kit.js'
 /**
  * 054 제안 초안의 제약 목록. 모델이 찾게 두지 않고 서버가 모아 프롬프트에 넣는다(빠지면 안 되므로).
  * 승인본만, 요청자 권한으로. 순서는 고객사 → 부문 → 전사 공통, 넘치면 공통부터 줄인다.
- * 다른 고객사 범위 산출물과 다른 프로젝트의 ADR은 제약이 아니다(참고 사례는 도구로 찾는다).
+ * 다른 고객사 범위 산출물과 다른 프로젝트의 ADR·원칙(067)은 제약이 아니다(참고 사례는 도구로 찾는다).
  */
 
 export type ConstraintTier = 'client' | 'division' | 'common'
@@ -258,9 +258,9 @@ export class ProposalConstraints {
         const clientIds = item.clients.map((c) => c.id)
         // 다른 고객사 범위는 제약이 아니다(053 참고 사례)
         if (clientIds.length > 0 && (!clientId || !clientIds.includes(clientId))) continue
-        // ADR은 이 프로젝트 것이거나 프로젝트 없는 부문 결정만
+        // ADR·원칙(067)은 이 프로젝트 것이거나 프로젝트 없는 것만
         const projectKey = item.project ? `${item.project.division}/${item.project.code}` : null
-        if (type === 'ADR' && projectKey && projectKey !== target.projectKey) continue
+        if ((type === 'ADR' || type === 'PRN') && projectKey && projectKey !== target.projectKey) continue
         const divisions = item.divisions.map((d) => d.code as string)
         const tier: ConstraintTier =
           clientIds.length > 0 || projectKey === target.projectKey

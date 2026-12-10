@@ -9,6 +9,7 @@ import { AdminHeading } from '../../admin/admin-heading'
 import { principleOptions } from '../principle-options'
 import { HERO } from '@/shared/ui/hero-images'
 import { routes } from '@/shared/lib/routes'
+import { parseProjectRef } from '@/shared/lib/project-ref'
 
 export default async function CatalogPage({
   searchParams,
@@ -24,6 +25,8 @@ export default async function CatalogPage({
   const one = paramReader(query)
   const division = divisions.find((d) => d.code === one('division'))?.code
   const code = one('p') ?? null
+  const projectParam = one('project')
+  const project = projectParam === 'none' ? 'none' : (parseProjectRef(projectParam) ?? 'all')
   const { data: areas } = await api.GET('/api/v1/principles/catalog', {
     params: { query: division ? { division } : {} },
   })
@@ -61,6 +64,7 @@ export default async function CatalogPage({
           initial={areas ?? []}
           initialDivision={division ?? 'all'}
           initialCode={code}
+          initialProject={project}
           divisions={divisions}
           canExport={canExport}
         />

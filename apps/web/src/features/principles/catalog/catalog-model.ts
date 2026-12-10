@@ -21,6 +21,23 @@ export function matches(entry: CatalogEntry, needle: string): boolean {
   return [entry.code, entry.name, bodyText(entry)].some((text) => text.toLowerCase().includes(needle))
 }
 
+type ProjectRef = NonNullable<CatalogEntry['project']>
+
+/** 067 프로젝트 필터: all, none(프로젝트 없음), `부문/코드` */
+export function inProject(entry: Pick<CatalogEntry, 'project'>, filter: string): boolean {
+  if (filter === 'all') return true
+  if (filter === 'none') return entry.project === null
+  return entry.project !== null && `${entry.project.division}/${entry.project.code}` === filter
+}
+
+/** 카탈로그에 나온 프로젝트(이름순, 겹침 없이) */
+export function projectOptionsOf(areas: readonly CatalogArea[]): ProjectRef[] {
+  const seen = new Map<string, ProjectRef>()
+  for (const p of areas.flatMap((a) => a.principles))
+    if (p.project) seen.set(`${p.project.division}/${p.project.code}`, p.project)
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+}
+
 export interface TocGroup {
   label: string
   entries: CatalogEntry[]
