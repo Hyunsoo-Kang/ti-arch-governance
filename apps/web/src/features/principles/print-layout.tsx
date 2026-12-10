@@ -1,5 +1,6 @@
 'use client'
 
+import { isRequirementPrinciple } from '@tig/rules'
 import { useScopeNames } from '@/shared/clients/queries'
 import { Printer } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -97,7 +98,10 @@ export function PrintLayout({
                   {code ? entry.name : tp('catalog.numbered', { n: i + 1, name: entry.name })}
                 </h3>
                 {entry.actionable ? (
-                  <ActionablePrint body={entry.actionable} />
+                  <ActionablePrint
+                    body={entry.actionable}
+                    requirement={isRequirementPrinciple(entry.name, entry.scope.kind)}
+                  />
                 ) : (
                   <>
                     <p className="mt-2 text-[11px] font-bold text-[#476996]">{tp('body.legacy')}</p>
@@ -124,8 +128,9 @@ const PRINT_MARK: Record<PracticeKind, string> = { dos: 'text-[#166534]', donts:
 const label = 'text-xs font-black tracking-wide text-[#476996]'
 
 // 종이에서도 ✓/✗ 기호와 제목으로 구분한다(색만으로 구분하지 않음)
-function ActionablePrint({ body }: { body: Actionable }) {
+function ActionablePrint({ body, requirement }: { body: Actionable; requirement: boolean }) {
   const t = useTranslations('principles.body')
+  if (requirement) return <RequirementPrint body={body} />
   const impacts = filledImpacts(body.impacts)
   const { conditions, process } = body.exceptions
   return (
@@ -247,6 +252,42 @@ function ResponsePrint({ response }: { response: Actionable['response'] }) {
           </div>
         ) : null,
       )}
+    </div>
+  )
+}
+
+/** 요구사항 원칙(062): 요구사항 · 출처 · 세부 요구사항 · 확인 질문 · 대응 전략 */
+function RequirementPrint({ body }: { body: Actionable }) {
+  const t = useTranslations('principles.body')
+  return (
+    <div className="mt-3 flex flex-col gap-3 text-sm leading-6">
+      <p className="text-base leading-7 font-semibold">{body.statement}</p>
+      {body.problem.trim() ? (
+        <p>
+          <b className={label}>{t('requirement.source')}</b> {body.problem}
+        </p>
+      ) : null}
+      {body.dos.length > 0 ? (
+        <div>
+          <h4 className={label}>{t('requirement.details')}</h4>
+          <ol className="mt-1 list-decimal pl-5">
+            {body.dos.map((item, i) => (
+              <li key={i}>{item}</li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+      {body.checks.length > 0 ? (
+        <div>
+          <h4 className={label}>{t('checks')}</h4>
+          <ol className="mt-1 list-decimal pl-5">
+            {body.checks.map((item, i) => (
+              <li key={i}>{item}</li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+      {hasResponse(body.response) ? <ResponsePrint response={body.response} /> : null}
     </div>
   )
 }

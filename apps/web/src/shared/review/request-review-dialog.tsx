@@ -1,5 +1,6 @@
 'use client'
 
+import { SpringCheckbox } from '@/shared/ui/motion/spring-checkbox'
 import { useQuery } from '@tanstack/react-query'
 import { Check, Send, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -177,12 +178,15 @@ export function ReviewerPicker<V extends Version>({
                           on ? 'border-primary bg-primary/6' : 'bg-background hover:bg-surface-2',
                         )}
                       >
-                        <input
-                          type="checkbox"
-                          className="size-4 accent-[var(--primary)]"
+                        <SpringCheckbox
+                          label={c.name}
                           checked={on}
-                          onChange={() =>
-                            setPicked((p) => (on ? p.filter((id) => id !== c.userId) : [...p, c.userId]))
+                          onCheckedChange={(next) =>
+                            setPicked((p) =>
+                              next
+                                ? [...p.filter((id) => id !== c.userId), c.userId]
+                                : p.filter((id) => id !== c.userId),
+                            )
                           }
                         />
                         <span className="min-w-0 flex-1 font-bold">

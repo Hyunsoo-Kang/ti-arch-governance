@@ -202,54 +202,72 @@ export function Glance({
     label: string
     prefix?: string
     value?: number
-  }[] = [
-    {
-      key: 'dos',
-      href: '#body-practice',
-      icon: Check,
-      tone: 'text-st-accepted',
-      label: t('glanceDos'),
-      value: body.dos.length,
-    },
-    {
-      key: 'donts',
-      href: '#body-practice',
-      icon: X,
-      tone: 'text-st-rejected',
-      label: t('glanceDonts'),
-      value: body.donts.length,
-    },
-    {
-      key: 'checks',
-      href: '#body-checks',
-      icon: ListChecks,
-      tone: 'text-link',
-      label: t('glanceChecks'),
-      value: body.checks.length,
-    },
-    {
-      key: 'exceptions',
-      href: '#body-exceptions',
-      icon: ExceptionIcon,
-      tone: hasException ? 'text-st-needs' : 'text-link',
-      label: hasException ? t('glanceException') : t('glanceNoException'),
-    },
-    ...(requirement
-      ? [
-          {
-            key: 'response',
-            href: '#body-response',
-            icon: Target,
-            tone: 'text-link',
-            label: t('glanceResponse'),
-            value: responseRows(body.response),
-          },
-        ]
-      : []),
-    ...(scope
-      ? [{ key: 'scope', icon: Building2, tone: 'text-muted', prefix: t('glanceScope'), label: scope }]
-      : []),
-  ]
+  }[] = requirement
+    ? [
+        {
+          key: 'dos',
+          href: '#body-practice',
+          icon: Check,
+          tone: 'text-st-accepted',
+          label: t('requirement.glanceDetails'),
+          value: body.dos.length,
+        },
+        {
+          key: 'checks',
+          href: '#body-checks',
+          icon: ListChecks,
+          tone: 'text-link',
+          label: t('glanceChecks'),
+          value: body.checks.length,
+        },
+        {
+          key: 'response',
+          href: '#body-response',
+          icon: Target,
+          tone: 'text-link',
+          label: t('glanceResponse'),
+          value: responseRows(body.response),
+        },
+        ...(scope
+          ? [{ key: 'scope', icon: Building2, tone: 'text-muted', prefix: t('glanceScope'), label: scope }]
+          : []),
+      ]
+    : [
+        {
+          key: 'dos',
+          href: '#body-practice',
+          icon: Check,
+          tone: 'text-st-accepted',
+          label: t('glanceDos'),
+          value: body.dos.length,
+        },
+        {
+          key: 'donts',
+          href: '#body-practice',
+          icon: X,
+          tone: 'text-st-rejected',
+          label: t('glanceDonts'),
+          value: body.donts.length,
+        },
+        {
+          key: 'checks',
+          href: '#body-checks',
+          icon: ListChecks,
+          tone: 'text-link',
+          label: t('glanceChecks'),
+          value: body.checks.length,
+        },
+        {
+          key: 'exceptions',
+          href: '#body-exceptions',
+          icon: ExceptionIcon,
+          tone: hasException ? 'text-st-needs' : 'text-link',
+          label: hasException ? t('glanceException') : t('glanceNoException'),
+        },
+        ...(scope
+          ? [{ key: 'scope', icon: Building2, tone: 'text-muted', prefix: t('glanceScope'), label: scope }]
+          : []),
+      ]
   const chip =
     'inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-[13px] font-semibold text-foreground/85'
   return (

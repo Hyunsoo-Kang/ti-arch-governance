@@ -20,6 +20,12 @@ export const LIMITS = {
 export const REQUIRED = ['statement', 'problem', 'benefits', 'dos', 'checks', 'impacts'] as const
 export type RequiredKey = (typeof REQUIRED)[number]
 
+/** 요구사항 원칙(062)의 필수 구역: 요구사항 문장과 세부 요구사항 */
+export const REQUIRED_REQUIREMENT = ['statement', 'dos'] as const satisfies readonly RequiredKey[]
+
+export const requiredKeys = (requirement: boolean): readonly RequiredKey[] =>
+  requirement ? REQUIRED_REQUIREMENT : REQUIRED
+
 export function isFilled(draft: ActionableDraft, key: RequiredKey): boolean {
   switch (key) {
     case 'statement':

@@ -66,7 +66,7 @@ function PairList<K extends string>({
           return (
             <li
               key={i}
-              className="group/row flex items-start gap-2 rounded-xl border bg-background py-1.5 pr-1.5 pl-3 transition-colors focus-within:border-primary"
+              className="flex items-start gap-2 rounded-xl border bg-background py-1.5 pr-1.5 pl-3 transition-colors focus-within:border-primary"
             >
               <span
                 aria-hidden
@@ -74,8 +74,8 @@ function PairList<K extends string>({
               >
                 {i + 1}
               </span>
-              <div className="grid min-w-0 flex-1 gap-x-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                <div className="flex min-w-0 flex-col">
+              <div className="grid min-w-0 flex-1 divide-y sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:divide-x sm:divide-y-0">
+                <div className="flex min-w-0 flex-col pr-3 max-sm:pb-1">
                   <textarea
                     aria-label={`${name} ${placeholders[0]}`}
                     rows={1}
@@ -86,11 +86,13 @@ function PairList<K extends string>({
                     onChange={(event) => set(i, first, event.target.value)}
                     className={cn(cellClass, 'font-bold')}
                   />
-                  <span className="self-end opacity-0 transition-opacity group-focus-within/row:opacity-100">
-                    <Count id={`${id}-a-${i}`} used={a.length} max={RESPONSE_LIMITS.title} />
-                  </span>
+                  {a.length >= RESPONSE_LIMITS.title * 0.8 ? (
+                    <span className="self-end">
+                      <Count id={`${id}-a-${i}`} used={a.length} max={RESPONSE_LIMITS.title} />
+                    </span>
+                  ) : null}
                 </div>
-                <div className="flex min-w-0 flex-col">
+                <div className="flex min-w-0 flex-col sm:pl-3 max-sm:pt-1">
                   <textarea
                     aria-label={`${name} ${placeholders[1]}`}
                     rows={1}
@@ -101,9 +103,11 @@ function PairList<K extends string>({
                     onChange={(event) => set(i, second, event.target.value)}
                     className={cellClass}
                   />
-                  <span className="self-end opacity-0 transition-opacity group-focus-within/row:opacity-100">
-                    <Count id={`${id}-b-${i}`} used={b.length} max={RESPONSE_LIMITS.detail} />
-                  </span>
+                  {b.length >= RESPONSE_LIMITS.detail * 0.8 ? (
+                    <span className="self-end">
+                      <Count id={`${id}-b-${i}`} used={b.length} max={RESPONSE_LIMITS.detail} />
+                    </span>
+                  ) : null}
                 </div>
               </div>
               {disabled ? null : (

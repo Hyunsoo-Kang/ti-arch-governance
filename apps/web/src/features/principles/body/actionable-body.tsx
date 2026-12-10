@@ -41,6 +41,8 @@ export function ActionableBody({
   const { conditions, process } = body.exceptions
   const excepted = hasException(body.exceptions)
 
+  if (requirement) return <RequirementBody body={body} reviews={reviews} scope={scope} />
+
   return (
     <div className="flex flex-col gap-12">
       <section aria-labelledby="body-statement" className={cn('flex flex-col gap-5', reveal)}>
@@ -196,7 +198,7 @@ export function ActionableBody({
         )}
       </section>
 
-      {requirement || hasResponse(body.response) ? (
+      {hasResponse(body.response) ? (
         <section
           aria-labelledby="body-response"
           className={cn('flex scroll-mt-24 flex-col gap-5', reveal)}
@@ -206,6 +208,87 @@ export function ActionableBody({
           <ResponseBody response={body.response} />
         </section>
       ) : null}
+    </div>
+  )
+}
+
+/** 요구사항 원칙(062): 요구사항 · 출처 · 세부 요구사항 · 준수 확인 질문 · 대응 전략 */
+function RequirementBody({
+  body,
+  reviews,
+  scope,
+}: {
+  body: Actionable
+  reviews: LinkView[]
+  scope?: string | undefined
+}) {
+  const t = useTranslations('principles.body')
+  return (
+    <div className="flex flex-col gap-12">
+      <section aria-labelledby="body-statement" className={cn('flex flex-col gap-5', reveal)}>
+        <h2
+          id="body-statement"
+          className="flex items-center gap-2.5 text-sm font-black tracking-[0.08em] text-link"
+        >
+          <span aria-hidden className="size-1.5 rounded-full bg-link" />
+          {t('requirement.statement')}
+        </h2>
+        {body.statement.trim() ? (
+          <p className="max-w-[30em] text-[1.5rem] leading-[1.45] font-bold tracking-[-0.02em] text-balance break-keep text-foreground sm:text-[1.875rem]">
+            {body.statement}
+          </p>
+        ) : (
+          <Empty />
+        )}
+        <Glance body={body} scope={scope} hasException={false} requirement />
+        {body.problem.trim() ? (
+          <p className="text-sm text-muted">
+            <span className="mr-2 font-bold text-foreground/80">{t('requirement.source')}</span>
+            <span className="whitespace-pre-line">{body.problem}</span>
+          </p>
+        ) : null}
+      </section>
+
+      <section
+        aria-labelledby="body-practice"
+        className={cn('flex scroll-mt-24 flex-col gap-5', reveal)}
+        style={revealDelay(1)}
+      >
+        <SectionHead id="body-practice" n={1} title={t('requirement.details')} />
+        {body.dos.length === 0 ? (
+          <Empty />
+        ) : (
+          <ol className="flex flex-col divide-y rounded-2xl border">
+            {body.dos.map((item, i) => (
+              <li key={i} className="flex gap-3 p-4 text-[15px] leading-relaxed">
+                <span aria-hidden className="w-6 shrink-0 font-mono text-xs font-bold text-link tabular-nums">
+                  {i + 1}
+                </span>
+                <span className="min-w-0 break-words">{item}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <section
+        aria-labelledby="body-checks"
+        className={cn('flex scroll-mt-24 flex-col gap-5', reveal)}
+        style={revealDelay(2)}
+      >
+        <SectionHead id="body-checks" n={2} title={t('checks')} lead={t('checksLead')} />
+        <CheckList items={body.checks} />
+        <CitedBy title={t('usedByReviews')} links={reviews} />
+      </section>
+
+      <section
+        aria-labelledby="body-response"
+        className={cn('flex scroll-mt-24 flex-col gap-5', reveal)}
+        style={revealDelay(3)}
+      >
+        <SectionHead id="body-response" n={3} title={t('responseTitle')} lead={t('responseLead')} />
+        <ResponseBody response={body.response} />
+      </section>
     </div>
   )
 }

@@ -24,6 +24,9 @@ export function ActionableFields({
   const t = useTranslations('principles.editor.v2.sections')
   const need = (key: RequiredKey) => <Need required done={isFilled(draft, key)} />
 
+  if (requirement)
+    return <RequirementFields draft={draft} onChange={onChange} errors={errors} disabled={disabled} />
+
   return (
     <div className="flex flex-col gap-8">
       <EditorSection
@@ -186,26 +189,125 @@ export function ActionableFields({
         </div>
       </EditorSection>
 
-      {requirement ? (
-        <EditorSection
-          id="response"
-          n={7}
-          title={t('response.title')}
-          guide={t('response.guide')}
-          need={<Need required={false} done={false} />}
-          error={errors['response']}
-        >
-          <ResponseFields
-            value={draft.response}
-            disabled={disabled}
-            onChange={(response) => onChange({ response })}
-          />
-        </EditorSection>
-      ) : hasResponse(draft.response) ? (
+      {hasResponse(draft.response) ? (
         <p role="status" className="rounded-2xl border border-st-needs/40 bg-st-needs/8 p-4 text-sm">
           {t('response.dropped')}
         </p>
       ) : null}
+    </div>
+  )
+}
+
+/**
+ * 요구사항 원칙(062): 요구사항 · 출처 · 세부 요구사항 · 준수 확인 질문 · 대응 전략.
+ * 기대 효과·하지 않는다·예외·영향은 숨긴다(값은 그대로 남는다)
+ */
+function RequirementFields({
+  draft,
+  onChange,
+  errors,
+  disabled,
+}: {
+  draft: ActionableDraft
+  onChange: (patch: Partial<ActionableDraft>) => void
+  errors: Record<string, string>
+  disabled: boolean
+}) {
+  const t = useTranslations('principles.editor.v2.sections')
+  const r = useTranslations('principles.editor.v2.requirement')
+  return (
+    <div className="flex flex-col gap-8">
+      <EditorSection
+        id="statement"
+        n={1}
+        title={r('statement.title')}
+        guide={r('statement.guide')}
+        need={<Need required done={isFilled(draft, 'statement')} />}
+      >
+        <TextBox
+          label={r('statement.title')}
+          value={draft.statement}
+          max={LIMITS.statement}
+          rows={2}
+          large
+          required
+          placeholder={r('statement.placeholder')}
+          error={errors['statement']}
+          disabled={disabled}
+          onChange={(statement) => onChange({ statement })}
+        />
+      </EditorSection>
+
+      <EditorSection
+        id="why"
+        n={2}
+        title={r('source.title')}
+        guide={r('source.guide')}
+        need={<Need required={false} done={false} />}
+      >
+        <TextBox
+          label={r('source.title')}
+          value={draft.problem}
+          max={LIMITS.problem}
+          rows={2}
+          placeholder={r('source.placeholder')}
+          error={errors['problem']}
+          disabled={disabled}
+          onChange={(problem) => onChange({ problem })}
+        />
+      </EditorSection>
+
+      <EditorSection
+        id="practice"
+        n={3}
+        title={r('details.title')}
+        guide={r('details.guide')}
+        need={<Need required done={isFilled(draft, 'dos')} />}
+      >
+        <ListField
+          kind="dos"
+          label={r('details.title')}
+          placeholder={r('details.placeholder')}
+          items={draft.dos}
+          required
+          error={errors['dos']}
+          disabled={disabled}
+          onChange={(dos) => onChange({ dos })}
+        />
+      </EditorSection>
+
+      <EditorSection
+        id="checks"
+        n={4}
+        title={t('checks.title')}
+        guide={r('checks.guide')}
+        need={<Need required={false} done={false} />}
+      >
+        <ListField
+          kind="checks"
+          label={t('checks.label')}
+          placeholder={r('checks.placeholder')}
+          items={draft.checks}
+          error={errors['checks']}
+          disabled={disabled}
+          onChange={(checks) => onChange({ checks })}
+        />
+      </EditorSection>
+
+      <EditorSection
+        id="response"
+        n={5}
+        title={t('response.title')}
+        guide={t('response.guide')}
+        need={<Need required={false} done={false} />}
+        error={errors['response']}
+      >
+        <ResponseFields
+          value={draft.response}
+          disabled={disabled}
+          onChange={(response) => onChange({ response })}
+        />
+      </EditorSection>
     </div>
   )
 }

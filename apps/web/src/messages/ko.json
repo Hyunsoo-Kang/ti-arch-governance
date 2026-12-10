@@ -1215,6 +1215,27 @@
           "remove": "{label} {n} 지우기",
           "limit": "{count}/{max}개",
           "enterHint": "Enter로 다음 항목을 더합니다"
+        },
+        "requirement": {
+          "statement": {
+            "title": "요구사항",
+            "guide": "고객이 요구한 것을 한두 문장으로 씁니다. RFP 문구를 그대로 옮겨도 됩니다",
+            "placeholder": "예: 오픈 일정에 맞춰 분석 2개월, 구축·이관 6개월, 안정화 2개월로 전환한다"
+          },
+          "source": {
+            "title": "출처",
+            "guide": "RFP의 어느 장·요구사항 번호에서 왔는지 적습니다",
+            "placeholder": "예: RFP Ⅱ.3 업무 기능 요건"
+          },
+          "details": {
+            "title": "세부 요구사항",
+            "guide": "요구사항을 이루는 항목을 하나씩 적습니다. 한 항목에 한 가지만",
+            "placeholder": "예: 현황 분석 및 선행 전환: 2개월"
+          },
+          "checks": {
+            "guide": "게이트 리뷰에서 이 요구사항을 지켰는지 예/아니오로 물을 질문입니다. 비워 둬도 됩니다",
+            "placeholder": "예: 단계별 일정이 오픈일에서 역산되어 있는가?"
+          }
         }
       },
       "close": "편집 닫기"
@@ -1442,6 +1463,12 @@
         "strategies": "전략",
         "tasks": "Task",
         "risks": "위험과 대응"
+      },
+      "requirement": {
+        "statement": "요구사항",
+        "source": "출처",
+        "details": "세부 요구사항",
+        "glanceDetails": "세부 요구"
       }
     },
     "sections": {
