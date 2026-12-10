@@ -451,7 +451,34 @@ const byPhase = (input: AgentRunInput): Script =>
         ? proposalFindings(partsText(input))
         : input.submitTool === 'submit_followup_suggestions'
           ? followupSuggestions()
-          : byAdvicePhase(input)
+          : input.submitTool === 'submit_response_draft'
+            ? responseDraft(partsText(input))
+            : byAdvicePhase(input)
+
+/** 069 대응 전략 초안: 요구사항 이름을 되받아 쓴다(입력이 갔는지 보이게) */
+const responseDraft = (text: string): Script => {
+  const name = /이름: (.+)/.exec(text)?.[1]?.trim() ?? '요구사항'
+  return {
+    steps: [
+      {
+        tool: 'submit_response_draft',
+        input: {
+          goal: `각본: ${name}을 일정 안에 안정적으로 충족한다`,
+          strategies: [
+            { title: '단계별 전환', detail: '선행 검증 뒤 나머지로 넓힌다' },
+            { title: '자동화 우선', detail: '반복 작업은 자동화한다' },
+          ],
+          tasks: [
+            { title: '현황 분석', detail: '범위와 일정을 확정한다' },
+            { title: '구축·전환', detail: '단계별로 옮긴다' },
+          ],
+          risks: [{ risk: '일정 부족', mitigation: '병행 운영으로 완충한다' }],
+          notes: text.includes('<examples>') ? ['각본: 같은 고객사 대응 전략을 참고함'] : [],
+        },
+      },
+    ],
+  }
+}
 
 const byAdvicePhase = (input: AgentRunInput): Script =>
   input.submitTool === 'propose_scope'

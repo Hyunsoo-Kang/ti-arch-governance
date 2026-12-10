@@ -6,6 +6,13 @@ import { type ActionableDraft, isFilled, LIMITS, type RequiredKey } from './acti
 import { EditorSection, Need, TextBox } from './field-parts'
 import { ListField } from './list-field'
 import { ResponseFields } from './response-fields'
+import { ResponseAi } from './response-ai'
+
+export interface AiDraftTarget {
+  code: string
+  versionNo: number
+  beforeRun: () => Promise<boolean>
+}
 
 export function ActionableFields({
   draft,
@@ -13,6 +20,7 @@ export function ActionableFields({
   errors,
   disabled,
   requirement,
+  ai,
 }: {
   draft: ActionableDraft
   onChange: (patch: Partial<ActionableDraft>) => void
@@ -20,12 +28,22 @@ export function ActionableFields({
   disabled: boolean
   /** 요구사항 원칙(061)이면 대응 전략 구역을 보인다 */
   requirement: boolean
+  /** 069 AI 대응 전략 초안(AI가 켜져 있고 고칠 수 있을 때) */
+  ai?: AiDraftTarget | null
 }) {
   const t = useTranslations('principles.editor.v2.sections')
   const need = (key: RequiredKey) => <Need required done={isFilled(draft, key)} />
 
   if (requirement)
-    return <RequirementFields draft={draft} onChange={onChange} errors={errors} disabled={disabled} />
+    return (
+      <RequirementFields
+        draft={draft}
+        onChange={onChange}
+        errors={errors}
+        disabled={disabled}
+        ai={ai ?? null}
+      />
+    )
 
   return (
     <div className="flex flex-col gap-8">
@@ -207,11 +225,13 @@ function RequirementFields({
   onChange,
   errors,
   disabled,
+  ai,
 }: {
   draft: ActionableDraft
   onChange: (patch: Partial<ActionableDraft>) => void
   errors: Record<string, string>
   disabled: boolean
+  ai: AiDraftTarget | null
 }) {
   const t = useTranslations('principles.editor.v2.sections')
   const r = useTranslations('principles.editor.v2.requirement')
@@ -302,6 +322,15 @@ function RequirementFields({
         need={<Need required={false} done={false} />}
         error={errors['response']}
       >
+        {ai && !disabled ? (
+          <ResponseAi
+            code={ai.code}
+            versionNo={ai.versionNo}
+            beforeRun={ai.beforeRun}
+            value={draft.response}
+            onInsert={(response) => onChange({ response })}
+          />
+        ) : null}
         <ResponseFields
           value={draft.response}
           disabled={disabled}
