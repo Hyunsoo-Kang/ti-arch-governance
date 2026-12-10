@@ -19,13 +19,16 @@ import {
   type CatalogEntry,
   FEW_ENTRIES,
   groupByCategory,
+  inProject,
   matches,
+  projectOptionsOf,
   SEARCH_MAX,
 } from './catalog-model'
 import { CatalogPager } from './catalog-pager'
 import { CatalogToc } from './catalog-toc'
 import { useArrowPaging } from './use-arrow-paging'
 import { routes } from '@/shared/lib/routes'
+import { projectRefOf } from '@/shared/lib/project-ref'
 import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 import { QueryError } from '@/shared/ui/query-error'
 
@@ -33,12 +36,15 @@ export function CatalogReader({
   initial,
   initialDivision,
   initialCode,
+  initialProject = 'all',
   divisions,
   canExport = false,
 }: {
   initial: CatalogArea[]
   initialDivision: ScopeCode | 'all'
   initialCode: string | null
+  /** 067 `부문/코드`, none(프로젝트 없음) 또는 all */
+  initialProject?: string
   divisions: { code: ScopeCode; name: string }[]
   canExport?: boolean
 }) {
@@ -50,8 +56,11 @@ export function CatalogReader({
   const categories = useCategoriesByCode()
   const [q, setQ] = useState('')
   const needle = q.trim().toLowerCase()
+  const [project, setProject] = useState<string>(initialProject)
+  const projects = projectOptionsOf(catalog.data ?? [])
   const allOf = (area: Area) => catalog.data?.find((a) => a.area === area)?.principles ?? []
-  const listOf = (area: Area) => allOf(area).filter((p) => matches(p, needle))
+  const listOf = (area: Area) => allOf(area).filter((p) => matches(p, needle) && inProject(p, project))
+  const filtered = Boolean(needle) || project !== 'all'
   const [area, setArea] = useState<Area>(
     () =>
       AREAS.find((a) => initialCode && listOf(a).some((p) => p.code === initialCode)) ??
@@ -83,9 +92,13 @@ export function CatalogReader({
     window.history.replaceState(
       null,
       '',
-      routes.principles.catalog({ division: division !== 'all' ? division : undefined, p: selected?.code }),
+      routes.principles.catalog({
+        division: division !== 'all' ? division : undefined,
+        project: project !== 'all' ? project : undefined,
+        p: selected?.code,
+      }),
     )
-  }, [division, selected])
+  }, [division, project, selected])
 
   useEffect(() => {
     paneRef.current?.scrollTo({ top: 0 })
@@ -150,6 +163,21 @@ export function CatalogReader({
             setCode(null)
           }}
         />
+        {projects.length > 0 || project !== 'all' ? (
+          <FilterSelect
+            label={t('project')}
+            value={project}
+            options={[
+              { value: 'all', label: t('allProjects') },
+              ...projects.map((p) => ({ value: projectRefOf(p), label: p.name })),
+              { value: 'none', label: t('noProject') },
+            ]}
+            onChange={(value) => {
+              setProject(value)
+              setCode(null)
+            }}
+          />
+        ) : null}
         <span className="ml-auto hidden text-xs text-muted xl:inline">{t('keys')}</span>
       </div>
 
@@ -158,9 +186,18 @@ export function CatalogReader({
       ) : entries.length === 0 ? (
         <EmptyState
           className="rounded-2xl bg-surface"
-          variant={needle ? 'filtered' : 'empty'}
-          title={needle ? t('noMatch', { q: q.trim() }) : t('empty')}
-          action={needle ? <ClearFiltersButton onClick={() => setQ('')} /> : undefined}
+          variant={filtered ? 'filtered' : 'empty'}
+          title={needle ? t('noMatch', { q: q.trim() }) : filtered ? t('noProjectMatch') : t('empty')}
+          action={
+            filtered ? (
+              <ClearFiltersButton
+                onClick={() => {
+                  setQ('')
+                  setProject('all')
+                }}
+              />
+            ) : undefined
+          }
         />
       ) : (
         <div

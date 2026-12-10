@@ -37,6 +37,10 @@ export function scopeLabelOf(
   return (scope.codes ?? []).map((c) => names[c] ?? c).join(separator)
 }
 
+/** 고객사 범위면 고객사 id들(053). 아니면 빈 배열 */
+export const scopeClientIds = (scope: { kind: string; ids?: string[] }): string[] =>
+  scope.kind === 'clients' ? (scope.ids ?? []) : []
+
 /** 고객사 목록을 범위 라벨용 이름표(id → 이름)로 */
 export const clientNamesOf = (clients: readonly { id: string; name: string }[] | undefined) =>
   Object.fromEntries((clients ?? []).map((c) => [c.id, c.name]))

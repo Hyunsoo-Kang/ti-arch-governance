@@ -14,6 +14,7 @@ import {
   parseCitation,
   syncDivisions,
   UpdateMetadataHandler,
+  ArtifactProjects,
 } from '../../artifacts/index.js'
 import { areasOf, canEditPrinciple, forbiddenScopeChanges } from '../domain/principle-access.js'
 import {
@@ -63,6 +64,8 @@ export interface CreatePrincipleInput extends PrincipleBodyFields {
   relatedCitations?: string[] | undefined
   termIds?: string[] | undefined
   tags?: string[] | undefined
+  /** 067 `{부문}/{코드}`. 범위에 든 고객사의 프로젝트만 */
+  projectCode?: string | undefined
 }
 
 export interface PrincipleDraftChange extends PrincipleBodyFields {
@@ -165,6 +168,7 @@ export class PrincipleWriter {
     @Inject(ArtifactKernel) private readonly kernel: ArtifactKernel,
     @Inject(ArtifactReader) private readonly reader: ArtifactReader,
     @Inject(UpdateMetadataHandler) private readonly metadata: UpdateMetadataHandler,
+    @Inject(ArtifactProjects) private readonly projects: ArtifactProjects,
     @Inject(PRINCIPLE_REPOSITORY) private readonly principles: PrincipleRepository,
     @Inject(REVIEW_REPOSITORY) private readonly reviews: ReviewRepository,
     @Inject(AuditRecorder) private readonly audit: AuditRecorder,
@@ -206,6 +210,7 @@ export class PrincipleWriter {
             termIds: input.termIds,
             tags: input.tags,
           })
+        if (input.projectCode) await this.projects.assign(actor, code, input.projectCode)
         await this.audit.record({
           action: 'principle.created',
           targetType: 'artifact',

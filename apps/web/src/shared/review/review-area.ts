@@ -90,13 +90,15 @@ export const reviewApi = {
       )
       return page.items.map((i) => ({ code: i.code, name: i.title }))
     }
-    return (
-      await unwrap(
-        area === 'baselines'
-          ? api.GET('/api/v1/baselines', { params: { query: { q, status: 'approved', limit: 8 } } })
-          : api.GET('/api/v1/principles', { params: { query: { q, status: 'approved', limit: 8 } } }),
-      )
-    ).items
+    const page =
+      area === 'baselines'
+        ? await unwrap(
+            api.GET('/api/v1/baselines', { params: { query: { q, status: 'approved', limit: 8 } } }),
+          )
+        : await unwrap(
+            api.GET('/api/v1/principles', { params: { query: { q, status: 'approved', limit: 8 } } }),
+          )
+    return page.items.map((i) => ({ code: i.code, name: i.name }))
   },
 }
 

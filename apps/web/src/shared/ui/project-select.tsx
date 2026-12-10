@@ -13,6 +13,7 @@ const NONE = '__none__'
 export function ProjectSelect({
   divisions,
   systemId,
+  clientIds,
   value,
   onChange,
   disabled,
@@ -22,6 +23,8 @@ export function ProjectSelect({
   divisions?: readonly string[]
   /** 이 시스템이 관련 시스템인 프로젝트를 앞에 둔다 */
   systemId?: string | undefined
+  /** 067 이 고객사들의 프로젝트만(고객사 범위 원칙) */
+  clientIds?: readonly string[] | undefined
   value: string | null
   onChange: (value: string | null) => void
   disabled?: boolean
@@ -33,6 +36,7 @@ export function ProjectSelect({
     systemId && p.systems.some((s) => s.id === systemId) ? 0 : 1
   const options = (list.data?.items ?? [])
     .filter((p) => !divisions || divisions.includes(p.division))
+    .filter((p) => !clientIds || (p.client !== null && clientIds.includes(p.client.id)))
     .sort((a, b) => related(a) - related(b))
     .map((p) => ({ value: projectRefOf(p), label: p.name, hint: `${p.divisionName} / ${p.code}` }))
   if (value && !options.some((o) => o.value === value)) options.unshift({ value, label: value, hint: '' })

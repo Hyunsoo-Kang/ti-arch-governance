@@ -35,10 +35,18 @@ export class ArtifactProjects {
         throw new DomainError('validation', '없는 프로젝트', {
           errors: [{ field: 'projectCode', message: '없거나 볼 수 없는 프로젝트입니다' }],
         })
-      checkArtifactProject(s.type, s.divisionCodes, {
-        divisionCode: project.division,
-        status: project.status,
-      })
+      const clientIds = (
+        await this.db.client.artifactClient.findMany({
+          where: { artifactId: s.id },
+          select: { clientId: true },
+        })
+      ).map((r) => r.clientId)
+      checkArtifactProject(
+        s.type,
+        s.divisionCodes,
+        { divisionCode: project.division, status: project.status, clientId: project.client?.id ?? null },
+        clientIds,
+      )
       projectId = project.id
     }
     await this.db.client.artifact.update({ where: { id: s.id }, data: { projectId } })

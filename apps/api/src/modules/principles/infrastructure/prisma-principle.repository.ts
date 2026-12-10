@@ -35,7 +35,21 @@ export class PrismaPrincipleRepository implements PrincipleRepository {
       select: {
         artifactId: true,
         catalogRank: true,
-        artifact: { select: { code: true, architectArea: true } },
+        artifact: {
+          select: {
+            code: true,
+            architectArea: true,
+            project: {
+              select: {
+                id: true,
+                code: true,
+                name: true,
+                status: true,
+                division: { select: { code: true } },
+              },
+            },
+          },
+        },
       },
       orderBy: { catalogRank: 'asc' },
     })
@@ -44,6 +58,15 @@ export class PrismaPrincipleRepository implements PrincipleRepository {
       code: r.artifact.code,
       area: r.artifact.architectArea as 'AA' | 'TA' | 'DA',
       rank: Number(r.catalogRank),
+      project: r.artifact.project
+        ? {
+            id: r.artifact.project.id,
+            code: r.artifact.project.code,
+            name: r.artifact.project.name,
+            division: r.artifact.project.division.code,
+            status: r.artifact.project.status,
+          }
+        : null,
     }))
   }
 

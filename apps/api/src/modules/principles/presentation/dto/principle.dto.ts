@@ -16,13 +16,15 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
   ValidateNested,
 } from 'class-validator'
 import { ARCHITECT_AREAS, DIVISION_CODES } from '../../../../shared/authz/index.js'
 import { LinkDto, UserRefDto, VERSION_STATUSES } from '../../../artifacts/index.js'
 import { ReviewRequestDto } from '../../../reviews/index.js'
-import { TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
+import { ProjectRefDto, TagDto, TaxonomyTermDto } from '../../../taxonomy/index.js'
+import { PROJECT_FILTER, PROJECT_KEY } from '../../../../shared/http/project-key.js'
 import { V2_LIMITS } from '../../domain/principle-body.js'
 
 export {
@@ -259,6 +261,11 @@ export class CreatePrincipleDto extends PrincipleFieldsDto {
   @Type(() => PrincipleScopeDto)
   scope: PrincipleScopeDto
 
+  @ApiPropertyOptional({ description: '067 프로젝트 `{부문}/{코드}`. 범위에 든 고객사의 프로젝트만' })
+  @IsOptional()
+  @Matches(PROJECT_KEY)
+  projectCode?: string
+
   @ApiPropertyOptional({ type: [String], format: 'uuid', maxItems: 30 })
   @IsOptional()
   @IsArray()
@@ -359,6 +366,11 @@ export class ListPrinciplesQueryDto {
   @IsUUID()
   clientId?: string
 
+  @ApiPropertyOptional({ description: '067 프로젝트 `{부문}/{코드}` 또는 none' })
+  @IsOptional()
+  @Matches(PROJECT_FILTER)
+  project?: string
+
   @ApiPropertyOptional({ type: [String], format: 'uuid' })
   @IsOptional()
   @Transform(toArray)
@@ -403,6 +415,8 @@ export class PrincipleSummaryDto {
   @ApiProperty() needsReview: boolean
   @ApiProperty({ type: [TaxonomyTermDto] }) terms: TaxonomyTermDto[]
   @ApiProperty({ type: [TagDto] }) tags: TagDto[]
+  @ApiProperty({ type: ProjectRefDto, nullable: true, description: '067 프로젝트' })
+  project: ProjectRefDto | null
   @ApiProperty({ format: 'date-time' }) updatedAt: string
 }
 
@@ -436,6 +450,8 @@ export class PrincipleDetailDto {
   @ApiProperty({ type: [TaxonomyTermDto] }) terms: TaxonomyTermDto[]
   @ApiProperty({ type: [TagDto] }) tags: TagDto[]
   @ApiProperty({ type: Number, nullable: true }) catalogRank: number | null
+  @ApiProperty({ type: ProjectRefDto, nullable: true, description: '067 프로젝트' })
+  project: ProjectRefDto | null
   @ApiProperty({ description: '메타데이터 락(PATCH /artifacts/{code}/metadata)' }) etag: string
 }
 

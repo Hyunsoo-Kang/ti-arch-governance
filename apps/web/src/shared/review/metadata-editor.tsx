@@ -22,7 +22,7 @@ type Detail = Pick<Schemas['PrincipleDetailDto'], 'code' | 'etag' | 'terms' | 't
 
 type ProjectRef = { code: string; name: string; division: string } | null
 
-/** `project`를 주면(ADR·리뷰) 프로젝트 칩과 고르기도 나온다 */
+/** `project`를 주면(ADR·리뷰·고객사 범위 원칙) 프로젝트 칩과 고르기도 나온다 */
 export function MetadataEditor({
   detail,
   editable,
@@ -30,7 +30,7 @@ export function MetadataEditor({
 }: {
   detail: Detail
   editable: boolean
-  project?: { current: ProjectRef; divisions: readonly string[] }
+  project?: { current: ProjectRef; divisions: readonly string[]; clientIds?: readonly string[] }
 }) {
   const t = useTranslations('principles.metadata')
   const router = useRouter()
@@ -133,7 +133,13 @@ export function MetadataEditor({
       </div>
       <TagInput value={tags} onChange={setTags} label={t('tags')} />
       {project ? (
-        <ProjectSelect size="sm" divisions={project.divisions} value={projectKey} onChange={setProjectKey} />
+        <ProjectSelect
+          size="sm"
+          divisions={project.divisions}
+          clientIds={project.clientIds}
+          value={projectKey}
+          onChange={setProjectKey}
+        />
       ) : null}
       {submit.error ? <Alert tone="error">{submit.error}</Alert> : null}
       <div className="flex gap-2">

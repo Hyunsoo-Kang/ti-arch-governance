@@ -8,7 +8,7 @@ import { CommentThread } from '@/features/comments/comment-thread'
 import { GroundJudgmentsPanel } from '@/features/compliance/ground-judgments-panel'
 import { ActionableBody } from '@/features/principles/body/actionable-body'
 import { LegacyBody } from '@/features/principles/body/legacy-body'
-import { scopeLabelOf } from '@/shared/lib/divisions'
+import { scopeClientIds, scopeLabelOf } from '@/shared/lib/divisions'
 import { isActionable } from '@/features/principles/principle-sections'
 import { DeprecateDialog, ReviseButton } from '@/shared/review/lifecycle-actions'
 import { CopyAsDraftButton, SourceNotice } from '@/shared/review/copy-as-draft'
@@ -66,6 +66,8 @@ export default async function PrinciplePage({
     [version.scope],
   )
   const scopeLabel = scopeLabelOf(version.scope, divisionNames, t('editor.scope.common'))
+  // 067 고객사 범위 원칙만 프로젝트를 고른다(응답 타입에 ids가 없어 런타임 모양을 읽는다)
+  const clientIds = scopeClientIds(version.scope)
   const latestApproved = newerApprovedVersionNo(version)
   const copyScopes = options.writable.get(version.area)
   const canCopy =
@@ -224,7 +226,13 @@ export default async function PrinciplePage({
             <h2 id="meta-title" className="text-base font-black text-brand">
               {t('metadata.title')}
             </h2>
-            <MetadataEditor detail={detail} editable={version.permissions.metadata} />
+            <MetadataEditor
+              detail={detail}
+              editable={version.permissions.metadata}
+              {...(clientIds.length > 0 || detail.project
+                ? { project: { current: detail.project, divisions: version.scope.codes ?? [], clientIds } }
+                : {})}
+            />
             {version.permissions.deprecate && version.versionNo === detail.current.versionNo ? (
               <div className="border-t pt-3">
                 <DeprecateDialog area="principles" version={version} />
