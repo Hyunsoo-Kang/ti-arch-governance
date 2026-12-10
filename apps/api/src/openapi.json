@@ -4097,6 +4097,530 @@
         ]
       }
     },
+    "/api/v1/clients/{id}/solutions": {
+      "get": {
+        "operationId": "ClientSolutions_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeRetired",
+            "required": false,
+            "in": "query",
+            "description": "사용 중지한 솔루션도 보인다",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "고객사 솔루션 전환 제약과 시스템별 전환 가능 범위 (064)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSolutionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clients"
+        ]
+      },
+      "post": {
+        "operationId": "ClientSolutions_create",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveClientSolutionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "만들기 — 관리자, 그 부문 아키텍트·수행팀",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSolutionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/api/v1/clients/{id}/solutions/suggest-systems": {
+      "get": {
+        "operationId": "ClientSolutions_suggest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "technologyId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "서버 구성(045)에 이 기술이 깔린 그 고객사 시스템 — 사용 시스템 추천",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SuggestedSystemDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/api/v1/clients/{id}/solutions/{solutionId}": {
+      "put": {
+        "operationId": "ClientSolutions_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "solutionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClientSolutionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "전체 저장. version이 다르면 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSolutionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/api/v1/clients/{id}/solutions/{solutionId}/retire": {
+      "post": {
+        "operationId": "ClientSolutions_retire",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "solutionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolutionVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "사용 중지(지우지 않는다). version이 다르면 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSolutionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/api/v1/clients/{id}/solutions/{solutionId}/restore": {
+      "post": {
+        "operationId": "ClientSolutions_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "solutionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolutionVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "되살리기. version이 다르면 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSolutionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "clients"
+        ]
+      }
+    },
     "/api/v1/baselines/radar": {
       "get": {
         "operationId": "Radar_get",
@@ -22308,12 +22832,198 @@
           },
           "division": {
             "$ref": "#/components/schemas/StackSystemDivisionDto"
+          },
+          "clientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "053 고객사"
           }
         },
         "required": [
           "id",
           "name",
-          "division"
+          "division",
+          "clientId"
+        ]
+      },
+      "TransitionVerdict": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "blocked",
+          "unknown"
+        ],
+        "description": "ok 가능 · blocked 불가 · unknown 미정"
+      },
+      "JdkVersion": {
+        "type": "string",
+        "enum": [
+          "8",
+          "11",
+          "17",
+          "21",
+          "25"
+        ]
+      },
+      "JdkVerdictDto": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "description": "ok 가능 · blocked 불가 · unknown 미정",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransitionVerdict"
+              }
+            ]
+          },
+          "blockedBy": {
+            "description": "불가를 만든 솔루션",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checking": {
+            "description": "확인 중이라 미정을 만든 솔루션",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JdkVersion"
+              }
+            ]
+          }
+        },
+        "required": [
+          "verdict",
+          "blockedBy",
+          "checking",
+          "version"
+        ]
+      },
+      "VerdictDto": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "description": "ok 가능 · blocked 불가 · unknown 미정",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransitionVerdict"
+              }
+            ]
+          },
+          "blockedBy": {
+            "description": "불가를 만든 솔루션",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checking": {
+            "description": "확인 중이라 미정을 만든 솔루션",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "verdict",
+          "blockedBy",
+          "checking"
+        ]
+      },
+      "TransitionDto": {
+        "type": "object",
+        "properties": {
+          "solutionCount": {
+            "type": "number"
+          },
+          "jdk": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JdkVerdictDto"
+            }
+          },
+          "highestJdk": {
+            "description": "가능한 가장 높은 JDK",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JdkVersion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "boot3": {
+            "description": "Spring Boot 3(jakarta + JDK 17 이상)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VerdictDto"
+              }
+            ]
+          },
+          "boot2": {
+            "description": "Spring Boot 2.x(javax) 유지",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VerdictDto"
+              }
+            ]
+          },
+          "container": {
+            "description": "컨테이너 전환",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VerdictDto"
+              }
+            ]
+          },
+          "reissue": {
+            "description": "서버 교체 시 재발급이 필요한 솔루션",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reissuePresumed": {
+            "description": "재발급 확인 중이지만 IP·MAC·호스트 종속이라 재발급이 필요해 보이는 솔루션",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "integrationChange": {
+            "description": "재개발 시 연동 방식이 바뀌는 솔루션",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unknownCount": {
+            "type": "number",
+            "description": "확인 중 칸 수"
+          }
+        },
+        "required": [
+          "solutionCount",
+          "jdk",
+          "highestJdk",
+          "boot3",
+          "boot2",
+          "container",
+          "reissue",
+          "reissuePresumed",
+          "integrationChange",
+          "unknownCount"
         ]
       },
       "ServerRole": {
@@ -22743,6 +23453,17 @@
           "system": {
             "$ref": "#/components/schemas/StackSystemDto"
           },
+          "transition": {
+            "description": "064 고객사 솔루션 제약으로 계산한 전환 가능 범위(고객사·솔루션이 없으면 null)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransitionDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "version": {
             "type": "number",
             "description": "고칠 때 그대로 돌려준다(동시 수정 막기)"
@@ -22767,6 +23488,7 @@
         },
         "required": [
           "system",
+          "transition",
           "version",
           "updatedAt",
           "canEdit",
@@ -23069,6 +23791,839 @@
         "required": [
           "systems",
           "technologies"
+        ]
+      },
+      "SolutionDivisionDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "SolutionClientDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "division": {
+            "$ref": "#/components/schemas/SolutionDivisionDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "active",
+          "division"
+        ]
+      },
+      "AnswerState": {
+        "type": "string",
+        "enum": [
+          "yes",
+          "no",
+          "checking"
+        ],
+        "description": "JDK 8 지원"
+      },
+      "SolutionTechnologyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "SolutionPriority": {
+        "type": "string",
+        "enum": [
+          "high",
+          "medium",
+          "low"
+        ]
+      },
+      "SolutionSystemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "otherClient": {
+            "type": "boolean",
+            "description": "지금은 다른 고객사 시스템(계산에서 빠짐)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "otherClient"
+        ]
+      },
+      "ClientSolutionDto": {
+        "type": "object",
+        "properties": {
+          "jdk8": {
+            "description": "JDK 8 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jdk11": {
+            "description": "JDK 11 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jdk17": {
+            "description": "JDK 17 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jdk21": {
+            "description": "JDK 21 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jdk25": {
+            "description": "JDK 25 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "javax": {
+            "description": "javax 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jakarta": {
+            "description": "jakarta 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "integrationChange": {
+            "description": "재개발 시 연동 방식 변경",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "ipBound": {
+            "description": "라이선스 IP 종속",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "macBound": {
+            "description": "라이선스 MAC 종속",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "hostBound": {
+            "description": "라이선스 호스트명 종속",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "reissueOnServerChange": {
+            "description": "서버 변경 시 재발급",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "containerSupport": {
+            "description": "컨테이너 환경 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "technology": {
+            "$ref": "#/components/schemas/SolutionTechnologyDto"
+          },
+          "productVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vendor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SolutionPriority"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activex": {
+            "type": "boolean"
+          },
+          "recommendedVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "integrationNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "licenseBasis": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scaleOutBasis": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SolutionSystemDto"
+            }
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "unknownCount": {
+            "type": "number",
+            "description": "확인 중 칸 수"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "jdk8",
+          "jdk11",
+          "jdk17",
+          "jdk21",
+          "jdk25",
+          "javax",
+          "jakarta",
+          "integrationChange",
+          "ipBound",
+          "macBound",
+          "hostBound",
+          "reissueOnServerChange",
+          "containerSupport",
+          "id",
+          "technology",
+          "productVersion",
+          "vendor",
+          "priority",
+          "activex",
+          "recommendedVersion",
+          "integrationNote",
+          "licenseBasis",
+          "scaleOutBasis",
+          "note",
+          "source",
+          "systems",
+          "active",
+          "version",
+          "unknownCount",
+          "updatedAt"
+        ]
+      },
+      "SystemTransitionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "transition": {
+            "description": "솔루션이 없으면 null(판정하지 않음)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransitionDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "transition"
+        ]
+      },
+      "ClientSolutionsDto": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "$ref": "#/components/schemas/SolutionClientDto"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "solutions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientSolutionDto"
+            }
+          },
+          "systems": {
+            "description": "고객사의 시스템별 전환 가능 범위",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SystemTransitionDto"
+            }
+          }
+        },
+        "required": [
+          "client",
+          "canEdit",
+          "solutions",
+          "systems"
+        ]
+      },
+      "SuggestedSystemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "SaveClientSolutionDto": {
+        "type": "object",
+        "properties": {
+          "technologyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "기술 카탈로그(쓰는 중인 기술)"
+          },
+          "productVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "vendor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SolutionPriority"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activex": {
+            "type": "boolean"
+          },
+          "jdk8": {
+            "description": "JDK 8 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jdk11": {
+            "description": "JDK 11 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jdk17": {
+            "description": "JDK 17 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jdk21": {
+            "description": "JDK 21 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jdk25": {
+            "description": "JDK 25 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "javax": {
+            "description": "javax 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jakarta": {
+            "description": "jakarta 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "integrationChange": {
+            "description": "재개발 시 연동 방식 변경",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "ipBound": {
+            "description": "라이선스 IP 종속",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "macBound": {
+            "description": "라이선스 MAC 종속",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "hostBound": {
+            "description": "라이선스 호스트명 종속",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "reissueOnServerChange": {
+            "description": "서버 변경 시 재발급",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "containerSupport": {
+            "description": "컨테이너 환경 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "recommendedVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
+          },
+          "integrationNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "licenseBasis": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "scaleOutBasis": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "systemIds": {
+            "description": "사용 시스템(그 고객사 시스템)",
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "technologyId",
+          "activex",
+          "jdk8",
+          "jdk11",
+          "jdk17",
+          "jdk21",
+          "jdk25",
+          "javax",
+          "jakarta",
+          "integrationChange",
+          "ipBound",
+          "macBound",
+          "hostBound",
+          "reissueOnServerChange",
+          "containerSupport",
+          "systemIds"
+        ]
+      },
+      "UpdateClientSolutionDto": {
+        "type": "object",
+        "properties": {
+          "technologyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "기술 카탈로그(쓰는 중인 기술)"
+          },
+          "productVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "vendor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SolutionPriority"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activex": {
+            "type": "boolean"
+          },
+          "jdk8": {
+            "description": "JDK 8 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jdk11": {
+            "description": "JDK 11 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jdk17": {
+            "description": "JDK 17 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jdk21": {
+            "description": "JDK 21 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jdk25": {
+            "description": "JDK 25 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "javax": {
+            "description": "javax 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "jakarta": {
+            "description": "jakarta 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "integrationChange": {
+            "description": "재개발 시 연동 방식 변경",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "ipBound": {
+            "description": "라이선스 IP 종속",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "macBound": {
+            "description": "라이선스 MAC 종속",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "hostBound": {
+            "description": "라이선스 호스트명 종속",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "reissueOnServerChange": {
+            "description": "서버 변경 시 재발급",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "containerSupport": {
+            "description": "컨테이너 환경 지원",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerState"
+              }
+            ]
+          },
+          "recommendedVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
+          },
+          "integrationNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "licenseBasis": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "scaleOutBasis": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "systemIds": {
+            "description": "사용 시스템(그 고객사 시스템)",
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "version": {
+            "type": "number",
+            "description": "읽을 때 받은 version"
+          }
+        },
+        "required": [
+          "technologyId",
+          "activex",
+          "jdk8",
+          "jdk11",
+          "jdk17",
+          "jdk21",
+          "jdk25",
+          "javax",
+          "jakarta",
+          "integrationChange",
+          "ipBound",
+          "macBound",
+          "hostBound",
+          "reissueOnServerChange",
+          "containerSupport",
+          "systemIds",
+          "version"
+        ]
+      },
+      "SolutionVersionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "description": "읽을 때 받은 version"
+          }
+        },
+        "required": [
+          "version"
         ]
       },
       "CategoryParentDto": {
@@ -29828,6 +31383,7 @@
               "baseline_conflict",
               "principle_conflict",
               "adr_conflict",
+              "solution_conflict",
               "uncovered",
               "unsupported_fact"
             ]

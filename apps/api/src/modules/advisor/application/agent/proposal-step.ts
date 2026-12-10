@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import type { DivisionCode, Subject } from '../../../../shared/authz/index.js'
 import { BaselineConformance } from '../../../baselines/index.js'
+import { ClientSolutionsService } from '../../../system-stack/index.js'
 import { TechnologyService } from '../../../taxonomy/index.js'
 import {
   baselineFindings,
@@ -49,6 +50,7 @@ import {
   renderResponses,
 } from '../proposal-constraints.js'
 import { ProposalDocuments } from '../proposal-documents.js'
+import { renderSolutions } from '../proposal-solutions.js'
 import {
   PROPOSAL_CHECK_INSTRUCTIONS,
   PROPOSAL_OUTLINE_INSTRUCTIONS,
@@ -87,6 +89,8 @@ interface Prepared {
   constraints: ConstraintSet
   constraintText: string
   constraintRefs: Set<string>
+  /** 064 <solutions>에 넣은 솔루션 수와 상한으로 뺀 수 */
+  solutions: { kept: number; dropped: number }
   documents: AgentPart[]
   pageCount: number
   context: AgentPart[]
@@ -126,6 +130,7 @@ export class ProposalStep {
     @Inject(DivisionDirectory) private readonly divisions: DivisionDirectory,
     @Inject(TechnologyService) private readonly technologies: TechnologyService,
     @Inject(BaselineConformance) private readonly baselines: BaselineConformance,
+    @Inject(ClientSolutionsService) private readonly solutions: ClientSolutionsService,
   ) {}
 
   async run(run: RunContext): Promise<void> {
@@ -169,6 +174,8 @@ export class ProposalStep {
         constraintsDropped: prepared.constraints.dropped,
         responses: prepared.constraints.responses.length,
         responsesDropped: prepared.constraints.responsesDropped,
+        solutions: prepared.solutions.kept,
+        solutionsDropped: prepared.solutions.dropped,
       },
     })
   }
@@ -286,6 +293,12 @@ export class ProposalStep {
       projectId: request.projectId,
       projectKey,
     })
+    const projectSystemIds = await this.divisions.projectSystemIds(request.projectId)
+    const solutions = renderSolutions(
+      clientId
+        ? await this.solutions.forProposal(actor, clientId, projectSystemIds)
+        : { solutions: [], systems: [] },
+    )
     const docs = await this.documents.parts(request.id)
     const current = await this.current.read(
       actor,
@@ -313,9 +326,14 @@ export class ProposalStep {
       divisionCode,
       clientId,
       constraints,
-      constraintText: [renderConstraints(constraints.items).text, renderResponses(constraints.responses).text]
+      constraintText: [
+        renderConstraints(constraints.items).text,
+        renderResponses(constraints.responses).text,
+        solutions.text,
+      ]
         .filter(Boolean)
         .join('\n\n'),
+      solutions: { kept: solutions.kept, dropped: solutions.dropped },
       constraintRefs: constraintSeen(constraints),
       documents: docs.parts,
       pageCount: docs.pageCount,
@@ -330,7 +348,7 @@ export class ProposalStep {
           divisionCode,
           projectId: projectKey,
           projectKey,
-          projectSystemIds: await this.divisions.projectSystemIds(request.projectId),
+          projectSystemIds,
           clientId,
         },
         gate: run.gate,

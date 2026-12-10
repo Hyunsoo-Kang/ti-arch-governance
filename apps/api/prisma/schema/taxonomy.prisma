@@ -93,6 +93,7 @@ model Technology {
   intel            TechnologyIntel?
   vulnerabilities  TechnologyVulnerability[]
   systemComponents SystemComponent[]
+  clientSolutions  ClientSolution[]
 
   @@index([normalizedAliases], type: Gin, map: "technology_normalized_aliases_idx")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "technology_name_trgm")
@@ -157,6 +158,7 @@ model System {
   aiRequestSystems      AiRequestSystem[]
   aiRequests            AiRequest[]
   servers               SystemServer[]
+  solutions             ClientSolutionSystem[]
 
   @@index([normalizedAliases], type: Gin, map: "system_normalized_aliases_idx")
   @@index([clientId], map: "system_client_idx")
@@ -316,6 +318,7 @@ model Client {
   projects  Project[]
   systems   System[]
   artifacts ArtifactClient[]
+  solutions ClientSolution[]
 
   @@unique([divisionId, name], map: "client_division_name_key")
   @@map("client")

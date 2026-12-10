@@ -255,12 +255,13 @@ export class SystemService {
       })
       await this.projects.moveSystem(fromId, intoId)
       const movedServers = await this.moveStack(actor, fromId, intoId)
+      const movedSolutions = await this.moveSolutions(fromId, intoId)
       await this.audit.record({
         action: 'system.merged',
         targetType: 'system',
         targetId: fromId,
         before: { name: from.name },
-        after: { intoId, intoName: into.name, movedServers },
+        after: { intoId, intoName: into.name, movedServers, movedSolutions },
       })
       return view(await this.db.client.system.findUniqueOrThrow({ where: { id: intoId }, select }))
     })
@@ -287,6 +288,36 @@ export class SystemService {
       data: { stackVersion: { increment: 1 }, stackUpdatedAt: new Date(), stackUpdatedBy: actor.userId },
     })
     return fromServers
+  }
+
+  /**
+   * 064 솔루션 제약의 사용 시스템 연결을 남는 시스템으로 옮긴다. 같은 솔루션에 이미 연결돼 있으면 하나만 남긴다.
+   * 옮긴 연결 수를 돌려준다
+   */
+  private async moveSolutions(fromId: string, intoId: string): Promise<number> {
+    const links = await this.db.client.clientSolutionSystem.findMany({
+      where: { systemId: fromId },
+      select: { solutionId: true },
+    })
+    if (links.length === 0) return 0
+    const existing = new Set(
+      (
+        await this.db.client.clientSolutionSystem.findMany({
+          where: { systemId: intoId, solutionId: { in: links.map((l) => l.solutionId) } },
+          select: { solutionId: true },
+        })
+      ).map((l) => l.solutionId),
+    )
+    const duplicate = links.filter((l) => existing.has(l.solutionId)).map((l) => l.solutionId)
+    if (duplicate.length > 0)
+      await this.db.client.clientSolutionSystem.deleteMany({
+        where: { systemId: fromId, solutionId: { in: duplicate } },
+      })
+    await this.db.client.clientSolutionSystem.updateMany({
+      where: { systemId: fromId },
+      data: { systemId: intoId },
+    })
+    return links.length
   }
 
   /** 시스템 id들을 최종(병합 해석) 시스템으로 바꾼다. 모르는 id는 빠진다. */

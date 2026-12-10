@@ -66,6 +66,7 @@ const ORDER: readonly FindingKind[] = [
   'baseline_conflict',
   'principle_conflict',
   'adr_conflict',
+  'solution_conflict',
   'uncovered',
   'unsupported_fact',
 ]
