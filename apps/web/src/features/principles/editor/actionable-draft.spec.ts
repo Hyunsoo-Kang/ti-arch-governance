@@ -26,8 +26,8 @@ describe('isFilled', () => {
 })
 
 describe('requiredKeys (062)', () => {
-  it('요구사항 원칙은 요구사항 문장과 세부 요구사항만 필수', () => {
-    expect(requiredKeys(true)).toEqual(['statement', 'dos'])
+  it('요구사항 원칙은 요구사항 문장만 필수', () => {
+    expect(requiredKeys(true)).toEqual(['statement'])
     expect(requiredKeys(false)).toEqual(REQUIRED)
   })
 })

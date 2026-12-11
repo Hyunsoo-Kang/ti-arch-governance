@@ -282,14 +282,13 @@ function RequirementFields({
         n={3}
         title={r('details.title')}
         guide={r('details.guide')}
-        need={<Need required done={isFilled(draft, 'dos')} />}
+        need={<Need required={false} done={false} />}
       >
         <ListField
           kind="dos"
           label={r('details.title')}
           placeholder={r('details.placeholder')}
           items={draft.dos}
-          required
           error={errors['dos']}
           disabled={disabled}
           onChange={(dos) => onChange({ dos })}
