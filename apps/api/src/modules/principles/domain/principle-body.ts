@@ -229,11 +229,9 @@ export function requireCompleteV2(name: string, body: PrincipleBodyV2): void {
   const trimmed = name.trim()
   if (trimmed.length < 1 || trimmed.length > NAME_MAX)
     errors.push({ field: 'name', message: `이름은 1~${NAME_MAX}자입니다` })
-  // 요구사항 원칙(062): 요구사항 문장과 세부 요구사항 1개 이상만. 출처·질문·대응 전략은 선택
+  // 요구사항 원칙(062): 요구사항 문장만. 세부 요구사항·출처·질문·대응 전략은 선택
   if (isRequirementPrinciple(trimmed, body.scope.kind)) {
     if (!body.statement.trim()) errors.push({ field: 'statement', message: '요구사항 문장을 채워야 합니다' })
-    if (body.dos.length === 0)
-      errors.push({ field: 'dos', message: '세부 요구사항을 1개 이상 넣어야 합니다' })
     if (errors.length > 0) throw new DomainError('validation', '필수 항목 누락', { errors })
     return
   }

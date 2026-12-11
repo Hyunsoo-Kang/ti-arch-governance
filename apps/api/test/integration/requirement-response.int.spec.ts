@@ -157,7 +157,7 @@ describe('요구사항 원칙의 대응 전략 (061)', () => {
       .expect(400)
   })
 
-  it('요구사항 원칙은 요구사항 문장과 세부 요구사항만 있으면 검토를 요청할 수 있다(062)', async () => {
+  it('요구사항 원칙은 요구사항 문장만 있으면 검토를 요청할 수 있다(062)', async () => {
     const bare = async (name: string, scope: Record<string, unknown>, dos: string[]) =>
       (
         (
@@ -170,9 +170,8 @@ describe('요구사항 원칙의 대응 전략 (061)', () => {
       call('post', `/principles/${code}/versions/1/review-request`, finTA)
         .send({ reviewerIds: [finTA2.id] })
         .expect(status)
-    const empty = await bare('[REQ-5] 오픈 일정', { kind: 'clients', ids: [sli] }, [])
-    const res = await request(empty, 400)
-    expect((res.body as { errors: { field: string }[] }).errors.map((e) => e.field)).toEqual(['dos'])
+    // 세부 요구사항은 없어도 된다
+    await request(await bare('[REQ-5] 오픈 일정', { kind: 'clients', ids: [sli] }, []), 201)
     await request(await bare('[REQ-6] 오픈 일정', { kind: 'clients', ids: [sli] }, ['분석 2개월']), 201)
     // 일반 원칙은 그대로 모든 필수 구역
     await request(await bare('오픈 일정', { kind: 'clients', ids: [sli] }, ['분석 2개월']), 400)
