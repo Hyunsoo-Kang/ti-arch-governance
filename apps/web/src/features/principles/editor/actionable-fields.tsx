@@ -217,7 +217,7 @@ export function ActionableFields({
 }
 
 /**
- * 요구사항 원칙(062): 요구사항 · 출처 · 세부 요구사항 · 준수 확인 질문 · 대응 전략.
+ * 요구사항 원칙(062): 요구사항 · 세부 요구사항 · 출처 · 준수 확인 질문 · 대응 전략.
  * 기대 효과·하지 않는다·예외·영향은 숨긴다(값은 그대로 남는다)
  */
 function RequirementFields({
@@ -259,8 +259,26 @@ function RequirementFields({
       </EditorSection>
 
       <EditorSection
-        id="why"
+        id="practice"
         n={2}
+        title={r('details.title')}
+        guide={r('details.guide')}
+        need={<Need required={false} done={false} />}
+      >
+        <ListField
+          kind="dos"
+          label={r('details.title')}
+          placeholder={r('details.placeholder')}
+          items={draft.dos}
+          error={errors['dos']}
+          disabled={disabled}
+          onChange={(dos) => onChange({ dos })}
+        />
+      </EditorSection>
+
+      <EditorSection
+        id="why"
+        n={3}
         title={r('source.title')}
         guide={r('source.guide')}
         need={<Need required={false} done={false} />}
@@ -274,24 +292,6 @@ function RequirementFields({
           error={errors['problem']}
           disabled={disabled}
           onChange={(problem) => onChange({ problem })}
-        />
-      </EditorSection>
-
-      <EditorSection
-        id="practice"
-        n={3}
-        title={r('details.title')}
-        guide={r('details.guide')}
-        need={<Need required={false} done={false} />}
-      >
-        <ListField
-          kind="dos"
-          label={r('details.title')}
-          placeholder={r('details.placeholder')}
-          items={draft.dos}
-          error={errors['dos']}
-          disabled={disabled}
-          onChange={(dos) => onChange({ dos })}
         />
       </EditorSection>
 
