@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
+import type { Prisma } from '../../../generated/prisma/client.js'
 import {
   canExport,
   authorize,
@@ -71,7 +72,7 @@ export class ReviewViews {
       : null
   }
 
-  async sources(where: { id?: { in: string[] }; code?: string }): Promise<ProgressSource[]> {
+  async sources(where: Prisma.ArtifactWhereInput): Promise<ProgressSource[]> {
     return this.db.client.artifact.findMany({
       where: { type: 'REV', ...where },
       select: {

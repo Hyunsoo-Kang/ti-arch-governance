@@ -44,7 +44,7 @@ function projectCondition(project: string): Where {
   return { project: { code: code ?? '', division: { code: division ?? '' } } }
 }
 
-function filterConditions(filter: ArtifactListFilter): Where[] {
+export function filterConditions(filter: Omit<ArtifactListFilter, 'limit'>): Where[] {
   const where: Where[] = []
   if (filter.type) where.push({ type: filter.type })
   if (filter.architectArea) where.push({ architectArea: filter.architectArea })
@@ -61,7 +61,7 @@ function filterConditions(filter: ArtifactListFilter): Where[] {
   return where
 }
 
-function draftVisibility(scope: VisibleScope): Where[] {
+export function draftVisibility(scope: VisibleScope): Where[] {
   if (scope.kind !== 'scoped') return []
   return [
     { authorId: scope.userId },
@@ -71,7 +71,7 @@ function draftVisibility(scope: VisibleScope): Where[] {
   ]
 }
 
-function scopeConditions(scope: VisibleScope, draftVisible: Where[]): Where[] {
+export function scopeConditions(scope: VisibleScope, draftVisible: Where[]): Where[] {
   if (scope.kind !== 'scoped') return []
   return [
     {

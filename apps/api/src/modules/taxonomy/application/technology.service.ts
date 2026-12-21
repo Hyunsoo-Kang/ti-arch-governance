@@ -3,7 +3,13 @@ import { requireAdmin, type Subject } from '../../../shared/authz/index.js'
 import { DomainError } from '../../../shared/errors/domain-error.js'
 import { Database } from '../../../shared/prisma/transaction.js'
 import { AuditRecorder } from '../../audit/index.js'
-import { checkAliases, checkMerge, checkTechName, normalizeTechName } from '../domain/technology.js'
+import {
+  checkAliases,
+  checkMerge,
+  checkTechName,
+  namesByWord,
+  normalizeTechName,
+} from '../domain/technology.js'
 import {
   checkRelation,
   normalizeVersionNote,
@@ -379,6 +385,19 @@ export class TechnologyService {
       if (row) result.set(name, row.mergedInto ?? { id: row.id, name: row.name })
     }
     return result
+  }
+
+  /** 낱말 → 이름·별칭이 그 낱말과 똑같은(정규화 기준) 기술의 이름과 별칭 전부(070 FR-008) */
+  async namesOf(words: readonly string[]): Promise<Map<string, string[]>> {
+    const keys = words.map(normalizeTechName).filter((k) => k.length > 0)
+    if (keys.length === 0) return new Map()
+    const named = { name: true, aliases: true, active: true } as const
+    const rows = await this.db.client.technology.findMany({
+      where: { OR: [{ normalizedName: { in: keys } }, { normalizedAliases: { hasSome: keys } }] },
+      select: { ...named, normalizedName: true, normalizedAliases: true, mergedInto: { select: named } },
+      orderBy: { name: 'asc' },
+    })
+    return namesByWord(words, rows)
   }
 
   /** 기술 id들을 최종(병합 해석) 기술로 바꾼다. 모르는 id는 그대로 둔다. */

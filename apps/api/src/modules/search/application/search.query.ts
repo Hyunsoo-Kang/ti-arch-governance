@@ -9,6 +9,7 @@ import {
   type Subject,
 } from '../../../shared/authz/index.js'
 import { Database } from '../../../shared/prisma/transaction.js'
+import { escapeLike } from '../../../shared/text/term-match.js'
 import { ArtifactSummaries, type ArtifactSummarySource, summarizeArtifact } from '../../artifacts/index.js'
 
 export const SEARCH_LIMIT = 20
@@ -24,10 +25,6 @@ export interface SearchHitView {
   status: string
   needsReview: boolean
   href: string
-}
-
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (c) => `\\${c}`)
 }
 
 interface Matchers {
