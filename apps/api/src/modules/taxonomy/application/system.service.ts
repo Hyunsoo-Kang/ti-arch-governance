@@ -18,6 +18,7 @@ import {
   checkSystemName,
   normalizeSystemName,
 } from '../domain/system.js'
+import { namesByWord } from '../domain/technology.js'
 
 export interface SystemView {
   id: string
@@ -330,6 +331,19 @@ export class SystemService {
       select: { ...fields, mergedInto: { select: fields } },
     })
     return new Map(rows.map(({ mergedInto, ...own }) => [own.id, mergedInto ?? own]))
+  }
+
+  /** 낱말 → 이름·별칭이 그 낱말과 똑같은(정규화 기준) 시스템의 이름과 별칭 전부(070 FR-008) */
+  async namesOf(words: readonly string[]): Promise<Map<string, string[]>> {
+    const keys = words.map(normalizeSystemName).filter((k) => k.length > 0)
+    if (keys.length === 0) return new Map()
+    const named = { name: true, aliases: true, active: true } as const
+    const rows = await this.db.client.system.findMany({
+      where: { OR: [{ normalizedName: { in: keys } }, { normalizedAliases: { hasSome: keys } }] },
+      select: { ...named, normalizedName: true, normalizedAliases: true, mergedInto: { select: named } },
+      orderBy: { name: 'asc' },
+    })
+    return namesByWord(words, rows)
   }
 
   private async division(code: DivisionCode): Promise<string> {

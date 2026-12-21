@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { ListArtifactsQuery } from '../../artifacts/index.js'
+import { ListArtifactsQuery, SearchApprovedQuery } from '../../artifacts/index.js'
 import { BaselineConformance } from '../../baselines/index.js'
 import { AssessmentDigests } from '../../compliance/index.js'
 import { ReviewDigests } from '../../gate-reviews/index.js'
@@ -9,13 +9,8 @@ import { findingsSubmission } from '../domain/findings.js'
 import { DivisionDirectory } from '../infrastructure/division-directory.js'
 import { ArtifactDigests } from './artifact-digest.js'
 import type { AgentTool } from './ports.js'
-import {
-  checkTechnologies,
-  getArtifact,
-  getProject,
-  getSystem,
-  searchArtifacts,
-} from './tools/research-tools.js'
+import { checkTechnologies, getArtifact, getProject, getSystem } from './tools/research-tools.js'
+import { searchArtifacts } from './tools/search-artifacts.js'
 import { RequestQueries } from './request.queries.js'
 import { getAdvice } from './tools/advice-tool.js'
 import { findProjects, listDivisions, proposeScopeInput } from './tools/scope-tools.js'
@@ -34,6 +29,7 @@ export class AdvisorTools {
     @Inject(TechnologyService) private readonly technologies: TechnologyService,
     @Inject(BaselineConformance) private readonly baselines: BaselineConformance,
     @Inject(ListArtifactsQuery) private readonly list: ListArtifactsQuery,
+    @Inject(SearchApprovedQuery) private readonly approved: SearchApprovedQuery,
     @Inject(ReviewDigests) private readonly reviews: ReviewDigests,
     @Inject(AssessmentDigests) private readonly assessments: AssessmentDigests,
     @Inject(ArtifactDigests) private readonly digests: ArtifactDigests,
@@ -50,13 +46,13 @@ export class AdvisorTools {
 
   /** 조사 도구(제출 도구 제외) */
   research(ctx: ToolContext, record: RecordCall): AgentTool[] {
-    const { list, reviews, assessments } = this
+    const { list, approved, reviews, assessments, technologies, systems } = this
     return [
-      bind(searchArtifacts({ list, reviews, assessments }), ctx, record),
+      bind(searchArtifacts({ list, approved, reviews, assessments, technologies, systems }), ctx, record),
       bind(getArtifact(this.digests), ctx, record),
       bind(getProject({ projects: this.projects, list, reviews }), ctx, record),
-      bind(getSystem({ systems: this.systems, reviews, assessments }), ctx, record),
-      bind(checkTechnologies({ technologies: this.technologies, baselines: this.baselines }), ctx, record),
+      bind(getSystem({ systems, reviews, assessments }), ctx, record),
+      bind(checkTechnologies({ technologies, baselines: this.baselines }), ctx, record),
     ] as AgentTool[]
   }
 

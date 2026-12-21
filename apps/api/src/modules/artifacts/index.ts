@@ -27,6 +27,7 @@ export { UpdateMetadataHandler } from './application/update-metadata.handler.js'
 export { etagOf, type LinkView } from './application/artifact-views.js'
 export { normalizeDivisions } from './domain/artifact.js'
 export { ListArtifactsQuery } from './application/list-artifacts.query.js'
+export { type ApprovedMatch, SearchApprovedQuery } from './application/search-approved.query.js'
 export {
   TRANSITION_RULES,
   TransitionRules,
