@@ -32,6 +32,8 @@ export const HERO = {
   systemStack: '/images/hero/hangar.jpg',
   projects: '/images/hero/together.jpg',
   projectDetail: '/images/hero/fiber-light.jpg',
+  proposals: '/images/hero/company.jpg',
+  proposalDetail: '/images/hero/company.jpg',
   advisor: '/images/hero/deep-blue.jpg',
   advisorNew: '/images/hero/cloud-net.jpg',
   advisorDetail: '/images/kv-tech.jpg',

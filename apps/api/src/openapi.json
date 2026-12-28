@@ -9630,6 +9630,772 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/outline": {
+      "get": {
+        "operationId": "ProjectOutline_view",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "제안서 목차, 이 프로젝트 원칙, AI 초안. 프로젝트를 볼 수 있는 사람",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectOutlineDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      },
+      "put": {
+        "operationId": "ProjectOutline_save",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "목차 etag(처음이면 \"0\")",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveOutlineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "목차를 통째로 저장 — 관리자·부문 아키텍트·리드·PM·그 부문 영업",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedOutlineDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/outline/draft": {
+      "post": {
+        "operationId": "ProjectOutline_startDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartOutlineDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "AI가 목차 초안을 쓰기 시작한다. 저장된 목차는 바뀌지 않는다 — 결과는 GET의 draft로 읽는다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedOutlineDraftDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/outline/draft/{draftId}": {
+      "delete": {
+        "operationId": "ProjectOutline_discardDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "AI 초안을 버린다"
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/outline/contents/draft": {
+      "post": {
+        "operationId": "ProjectOutline_startContents",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartOutlineContentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "AI가 고른 줄의 캐치프레이즈와 장표를 쓴다. 있던 내용은 되돌릴 수 있게 남긴다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedOutlineContentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/outline/contents/{rowId}": {
+      "put": {
+        "operationId": "ProjectOutline_saveContent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rowId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "그 줄 내용의 etag(처음이면 \"0\")",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveOutlineContentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlineContentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/outline/contents/{rowId}/undo": {
+      "post": {
+        "operationId": "ProjectOutline_undoContent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rowId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "AI가 다시 쓰기 전 내용과 맞바꾼다",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlineContentDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/outline/export": {
+      "get": {
+        "operationId": "ProjectOutline_export",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "저장된 목차의 조견표(요구사항 ↔ 제안서 장·절)와 목차 시트",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/project-proposals": {
+      "get": {
+        "operationId": "ProposalShelf_list",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "프로젝트 이름·코드, 고객사",
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "name": "started",
+            "required": false,
+            "in": "query",
+            "description": "true 시작한 제안서만, false 아직 없는 진행 프로젝트만",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "description": "한 프로젝트만",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "볼 수 있는 프로젝트의 제안서와 진행. 시작한 것은 최근에 고친 순",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalShelfDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "RFC 9457 Problem Details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
     "/api/v1/compliance/templates": {
       "get": {
         "operationId": "ComplianceTemplates_list",
@@ -32373,6 +33139,547 @@
         "required": [
           "key",
           "revision"
+        ]
+      },
+      "OutlineRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "목차 안에서 겹치지 않는 줄 id"
+          },
+          "level": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 3,
+            "description": "1 장 · 2 절 · 3 항"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "gist": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "작성 요지"
+          },
+          "fromRfp": {
+            "type": "boolean",
+            "description": "RFP가 정한 목차 그대로인 줄"
+          },
+          "principles": {
+            "maxItems": 60,
+            "description": "여기서 다루는 원칙 코드",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "title",
+          "gist",
+          "fromRfp",
+          "principles"
+        ]
+      },
+      "OutlinePrincipleDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArchitectArea"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "requirementId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "이름 맨 앞 [번호]"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VersionStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "area",
+          "name",
+          "requirementId",
+          "status"
+        ]
+      },
+      "OutlinePageDto": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "장표 소주제"
+          },
+          "lines": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "topic",
+          "lines"
+        ]
+      },
+      "OutlineContentDto": {
+        "type": "object",
+        "properties": {
+          "rowId": {
+            "type": "string"
+          },
+          "etag": {
+            "type": "string",
+            "description": "저장할 때 If-Match로 보낸다. 내용이 없던 줄은 \"0\""
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "ready",
+              "failed"
+            ],
+            "description": "running이면 AI가 쓰는 중"
+          },
+          "catchphrase": {
+            "type": "string"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutlinePageDto"
+            }
+          },
+          "canUndo": {
+            "type": "boolean",
+            "description": "AI가 다시 쓰기 전 내용으로 되돌릴 수 있는지"
+          }
+        },
+        "required": [
+          "rowId",
+          "etag",
+          "status",
+          "catchphrase",
+          "pages",
+          "canUndo"
+        ]
+      },
+      "OutlineDraftDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "ready",
+              "failed"
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutlineRowDto"
+            }
+          },
+          "notes": {
+            "description": "사람이 정하거나 확인할 점",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tocFound": {
+            "type": "boolean",
+            "description": "RFP에서 정해진 제안서 목차를 찾았는지"
+          },
+          "documentTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "rows",
+          "notes",
+          "tocFound",
+          "documentTitle",
+          "startedAt"
+        ]
+      },
+      "ProjectOutlineDto": {
+        "type": "object",
+        "properties": {
+          "canEdit": {
+            "type": "boolean"
+          },
+          "etag": {
+            "type": "string",
+            "description": "저장할 때 If-Match로 보낸다"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutlineRowDto"
+            }
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "principles": {
+            "description": "이 프로젝트 원칙 중 볼 수 있는 것(초안 포함)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutlinePrincipleDto"
+            }
+          },
+          "contents": {
+            "description": "줄마다의 캐치프레이즈와 장표. 쓴 적 없는 줄은 없다",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutlineContentDto"
+            }
+          },
+          "draft": {
+            "description": "AI 초안(고칠 수 있는 사람만)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutlineDraftDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "canEdit",
+          "etag",
+          "rows",
+          "updatedAt",
+          "updatedBy",
+          "principles",
+          "contents",
+          "draft"
+        ]
+      },
+      "SaveOutlineDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "maxItems": 150,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutlineRowDto"
+            }
+          },
+          "draftId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "적용한 AI 초안. 저장하면서 지운다"
+          }
+        },
+        "required": [
+          "rows"
+        ]
+      },
+      "SavedOutlineDto": {
+        "type": "object",
+        "properties": {
+          "etag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "etag"
+        ]
+      },
+      "OutlineDocumentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sendMode": {
+            "type": "string",
+            "enum": [
+              "original",
+              "masked_text"
+            ]
+          },
+          "confirmedUnmasked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "sendMode",
+          "confirmedUnmasked"
+        ]
+      },
+      "StartOutlineDraftDto": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "description": "읽을 RFP(프로젝트 문서). 없으면 기본 목차",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutlineDocumentDto"
+              }
+            ]
+          },
+          "instruction": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "StartedOutlineDraftDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "StartOutlineContentDto": {
+        "type": "object",
+        "properties": {
+          "rowIds": {
+            "maxItems": 80,
+            "description": "쓸 목차 줄 id",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "instruction": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "rowIds"
+        ]
+      },
+      "StartedOutlineContentDto": {
+        "type": "object",
+        "properties": {
+          "rowIds": {
+            "description": "AI가 쓰기 시작한 줄",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "rowIds"
+        ]
+      },
+      "SaveOutlineContentDto": {
+        "type": "object",
+        "properties": {
+          "catchphrase": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "캐치프레이즈"
+          },
+          "pages": {
+            "maxItems": 8,
+            "description": "장표",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutlinePageDto"
+            }
+          }
+        },
+        "required": [
+          "catchphrase",
+          "pages"
+        ]
+      },
+      "ProposalChapterDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "items": {
+            "description": "끝 항목마다의 장표 수. 0이면 아직 안 씀",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "items"
+        ]
+      },
+      "ProposalSummaryDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "division": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DivisionCode"
+              }
+            ]
+          },
+          "divisionName": {
+            "type": "string"
+          },
+          "clientName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "끝난 프로젝트"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "started": {
+            "type": "boolean",
+            "description": "목차를 저장한 적이 있는지"
+          },
+          "chapters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalChapterDto"
+            }
+          },
+          "placed": {
+            "type": "number",
+            "description": "목차에 들어간 원칙(볼 수 있는 것)"
+          },
+          "principles": {
+            "type": "number",
+            "description": "이 프로젝트 원칙(볼 수 있는 것)"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "projectId",
+          "code",
+          "name",
+          "division",
+          "divisionName",
+          "clientName",
+          "closed",
+          "canEdit",
+          "started",
+          "chapters",
+          "placed",
+          "principles",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "ProposalShelfDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalSummaryDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
         ]
       },
       "CmpGroundDto": {

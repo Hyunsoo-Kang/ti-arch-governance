@@ -126,7 +126,7 @@ export class ProjectDocuments {
   async issue(actor: Subject, projectId: string, input: DocumentIssueInput) {
     const project = await this.readable(actor, projectId)
     this.requireManage(actor, project)
-    if (!this.storage.available) throw new DomainError('ai-unavailable', '문서 저장소가 설정되지 않음')
+    if (!this.storage.available) throw new DomainError('storage-unavailable', '문서 저장소가 설정되지 않음')
     if (input.sizeBytes > DOCUMENT_LIMITS.maxBytes) throw documentRejected('size', '파일은 20MB까지입니다')
     const fileName = checkDocumentFileName(input.fileName)
     const note = checkDocumentNote(input.note)

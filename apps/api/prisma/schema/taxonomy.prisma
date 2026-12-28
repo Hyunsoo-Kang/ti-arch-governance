@@ -203,15 +203,18 @@ model Project {
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
-  division      Division          @relation(fields: [divisionId], references: [id], onDelete: Restrict)
-  client        Client?           @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  leadArchitect User?             @relation("project_lead_architect", fields: [leadArchitectId], references: [id], onDelete: Restrict)
-  pm            User?             @relation("project_pm", fields: [pmId], references: [id], onDelete: Restrict)
-  systems       ProjectSystem[]
-  artifacts     Artifact[]
-  aiRequests    AiRequest[]
-  gatePlans     ProjectGatePlan[]
-  documents     ProjectDocument[]
+  division        Division                @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+  client          Client?                 @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  leadArchitect   User?                   @relation("project_lead_architect", fields: [leadArchitectId], references: [id], onDelete: Restrict)
+  pm              User?                   @relation("project_pm", fields: [pmId], references: [id], onDelete: Restrict)
+  systems         ProjectSystem[]
+  artifacts       Artifact[]
+  aiRequests      AiRequest[]
+  gatePlans       ProjectGatePlan[]
+  documents       ProjectDocument[]
+  outline         ProjectOutline?
+  outlineDraft    ProjectOutlineDraft?
+  outlineContents ProjectOutlineContent[]
 
   @@unique([divisionId, code], map: "project_division_code_key")
   @@index([clientId], map: "project_client_idx")

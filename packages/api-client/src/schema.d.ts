@@ -1823,6 +1823,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProjectOutline_view"];
+        put: operations["ProjectOutline_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/outline/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProjectOutline_startDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/outline/draft/{draftId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["ProjectOutline_discardDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/outline/contents/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProjectOutline_startContents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/outline/contents/{rowId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ProjectOutline_saveContent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/outline/contents/{rowId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProjectOutline_undoContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/outline/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProjectOutline_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/project-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProposalShelf_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compliance/templates": {
         parameters: {
             query?: never;
@@ -6623,6 +6751,151 @@ export interface components {
         RewriteStartedDto: {
             key: string;
             revision: number;
+        };
+        OutlineRowDto: {
+            /** @description 목차 안에서 겹치지 않는 줄 id */
+            id: string;
+            /** @description 1 장 · 2 절 · 3 항 */
+            level: number;
+            title: string;
+            /** @description 작성 요지 */
+            gist: string;
+            /** @description RFP가 정한 목차 그대로인 줄 */
+            fromRfp: boolean;
+            /** @description 여기서 다루는 원칙 코드 */
+            principles: string[];
+        };
+        OutlinePrincipleDto: {
+            code: string;
+            area: components["schemas"]["ArchitectArea"];
+            name: string;
+            /** @description 이름 맨 앞 [번호] */
+            requirementId: string | null;
+            status: components["schemas"]["VersionStatus"];
+        };
+        OutlinePageDto: {
+            /** @description 장표 소주제 */
+            topic: string;
+            lines: string[];
+        };
+        OutlineContentDto: {
+            rowId: string;
+            /** @description 저장할 때 If-Match로 보낸다. 내용이 없던 줄은 "0" */
+            etag: string;
+            /**
+             * @description running이면 AI가 쓰는 중
+             * @enum {string}
+             */
+            status: "running" | "ready" | "failed";
+            catchphrase: string;
+            pages: components["schemas"]["OutlinePageDto"][];
+            /** @description AI가 다시 쓰기 전 내용으로 되돌릴 수 있는지 */
+            canUndo: boolean;
+        };
+        OutlineDraftDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "running" | "ready" | "failed";
+            rows: components["schemas"]["OutlineRowDto"][];
+            /** @description 사람이 정하거나 확인할 점 */
+            notes: string[];
+            /** @description RFP에서 정해진 제안서 목차를 찾았는지 */
+            tocFound: boolean;
+            documentTitle: string | null;
+            /** Format: date-time */
+            startedAt: string;
+        };
+        ProjectOutlineDto: {
+            canEdit: boolean;
+            /** @description 저장할 때 If-Match로 보낸다 */
+            etag: string;
+            rows: components["schemas"]["OutlineRowDto"][];
+            /** Format: date-time */
+            updatedAt: string | null;
+            updatedBy: string | null;
+            /** @description 이 프로젝트 원칙 중 볼 수 있는 것(초안 포함) */
+            principles: components["schemas"]["OutlinePrincipleDto"][];
+            /** @description 줄마다의 캐치프레이즈와 장표. 쓴 적 없는 줄은 없다 */
+            contents: components["schemas"]["OutlineContentDto"][];
+            /** @description AI 초안(고칠 수 있는 사람만) */
+            draft: components["schemas"]["OutlineDraftDto"] | null;
+        };
+        SaveOutlineDto: {
+            rows: components["schemas"]["OutlineRowDto"][];
+            /**
+             * Format: uuid
+             * @description 적용한 AI 초안. 저장하면서 지운다
+             */
+            draftId?: string;
+        };
+        SavedOutlineDto: {
+            etag: string;
+        };
+        OutlineDocumentDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            sendMode: "original" | "masked_text";
+            confirmedUnmasked: boolean;
+        };
+        StartOutlineDraftDto: {
+            /** @description 읽을 RFP(프로젝트 문서). 없으면 기본 목차 */
+            document?: components["schemas"]["OutlineDocumentDto"];
+            instruction?: string;
+        };
+        StartedOutlineDraftDto: {
+            /** Format: uuid */
+            id: string;
+        };
+        StartOutlineContentDto: {
+            /** @description 쓸 목차 줄 id */
+            rowIds: string[];
+            instruction?: string;
+        };
+        StartedOutlineContentDto: {
+            /** @description AI가 쓰기 시작한 줄 */
+            rowIds: string[];
+        };
+        SaveOutlineContentDto: {
+            /** @description 캐치프레이즈 */
+            catchphrase: string;
+            /** @description 장표 */
+            pages: components["schemas"]["OutlinePageDto"][];
+        };
+        ProposalChapterDto: {
+            id: string;
+            title: string;
+            /** @description 끝 항목마다의 장표 수. 0이면 아직 안 씀 */
+            items: number[];
+        };
+        ProposalSummaryDto: {
+            /** Format: uuid */
+            projectId: string;
+            code: string;
+            name: string;
+            division: components["schemas"]["DivisionCode"];
+            divisionName: string;
+            clientName: string | null;
+            /** @description 끝난 프로젝트 */
+            closed: boolean;
+            canEdit: boolean;
+            /** @description 목차를 저장한 적이 있는지 */
+            started: boolean;
+            chapters: components["schemas"]["ProposalChapterDto"][];
+            /** @description 목차에 들어간 원칙(볼 수 있는 것) */
+            placed: number;
+            /** @description 이 프로젝트 원칙(볼 수 있는 것) */
+            principles: number;
+            /** Format: date-time */
+            updatedAt: string | null;
+            updatedBy: string | null;
+        };
+        ProposalShelfDto: {
+            items: components["schemas"]["ProposalSummaryDto"][];
+            total: number;
+            page: number;
+            limit: number;
         };
         CmpGroundDto: {
             code: string;
@@ -16229,6 +16502,575 @@ export interface operations {
                 content: {
                     "text/markdown": components["schemas"]["ProblemDto"];
                     "text/csv": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ProjectOutline_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 제안서 목차, 이 프로젝트 원칙, AI 초안. 프로젝트를 볼 수 있는 사람 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOutlineDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ProjectOutline_save: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 목차 etag(처음이면 "0") */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveOutlineDto"];
+            };
+        };
+        responses: {
+            /** @description 목차를 통째로 저장 — 관리자·부문 아키텍트·리드·PM·그 부문 영업 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedOutlineDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ProjectOutline_startDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartOutlineDraftDto"];
+            };
+        };
+        responses: {
+            /** @description AI가 목차 초안을 쓰기 시작한다. 저장된 목차는 바뀌지 않는다 — 결과는 GET의 draft로 읽는다 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartedOutlineDraftDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ProjectOutline_discardDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AI 초안을 버린다 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ProjectOutline_startContents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartOutlineContentDto"];
+            };
+        };
+        responses: {
+            /** @description AI가 고른 줄의 캐치프레이즈와 장표를 쓴다. 있던 내용은 되돌릴 수 있게 남긴다 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartedOutlineContentDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ProjectOutline_saveContent: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 그 줄 내용의 etag(처음이면 "0") */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+                rowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveOutlineContentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineContentDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ProjectOutline_undoContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                rowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AI가 다시 쓰기 전 내용과 맞바꾼다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineContentDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ProjectOutline_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 저장된 목차의 조견표(요구사항 ↔ 제안서 장·절)와 목차 시트 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ProposalShelf_list: {
+        parameters: {
+            query?: {
+                /** @description 프로젝트 이름·코드, 고객사 */
+                q?: string;
+                /** @description true 시작한 제안서만, false 아직 없는 진행 프로젝트만 */
+                started?: boolean;
+                /** @description 한 프로젝트만 */
+                projectId?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 볼 수 있는 프로젝트의 제안서와 진행. 시작한 것은 최근에 고친 순 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalShelfDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description RFC 9457 Problem Details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDto"];
                 };
             };
         };

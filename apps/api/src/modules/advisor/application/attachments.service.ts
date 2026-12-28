@@ -114,7 +114,7 @@ export class AttachmentsService {
   ) {}
 
   async issue(actor: Subject, input: { fileName: string; mediaType: MediaType; sizeBytes: number }) {
-    if (!this.storage.available) throw new DomainError('ai-unavailable', '첨부 저장소가 설정되지 않음')
+    if (!this.storage.available) throw new DomainError('storage-unavailable', '첨부 저장소가 설정되지 않음')
     if (input.sizeBytes > ATTACHMENT_LIMITS.maxBytes) throw reject('size', '파일은 20MB까지입니다')
     await this.cleanup(actor.userId)
     const storageKey = `advisor/${actor.userId}/${randomUUID()}`
