@@ -32,6 +32,14 @@
   --action: #051469;
   --action-hover: #0b1f8a;
   --sky: #e3effd;
+  /* 머리 사진 위와 대화상자·메뉴 뒤(scrim)에 덮는 막: 라이트는 사진 색이 살도록 무채색으로 옅게, 다크는 네이비로 짙게 */
+  --hero: #14161c;
+  --hero-from: 78%;
+  --hero-via: 62%;
+  --hero-to: 10%;
+  --hero-via-sm: 70%;
+  --hero-to-sm: 45%;
+  --hero-corner: 58%;
   --flap: #36517d;
   --flap-line: #051469;
   --flap-ink: #00cdff;
@@ -45,6 +53,13 @@
   --action: #1e64dc;
   --action-hover: #2f74ea;
   --sky: #0c1640;
+  --hero: #051469;
+  --hero-from: 95%;
+  --hero-via: 70%;
+  --hero-to: 10%;
+  --hero-via-sm: 80%;
+  --hero-to-sm: 45%;
+  --hero-corner: 78%;
   --area-aa: #2dd4bf;
   --area-ta: #7fa9f5;
   --area-da: #c4b5fd;
@@ -54,6 +69,13 @@
     --action: #1e64dc;
     --action-hover: #2f74ea;
     --sky: #0c1640;
+    --hero: #051469;
+    --hero-from: 95%;
+    --hero-via: 70%;
+    --hero-to: 10%;
+    --hero-via-sm: 80%;
+    --hero-to-sm: 45%;
+    --hero-corner: 78%;
     --area-aa: #2dd4bf;
     --area-ta: #7fa9f5;
     --area-da: #c4b5fd;
@@ -79,6 +101,8 @@
   --color-action: var(--action);
   --color-action-hover: var(--action-hover);
   --color-sky: var(--sky);
+  --color-hero: var(--hero);
+  --color-scrim: var(--hero);
   --color-area-aa: var(--area-aa);
   --color-area-ta: var(--area-ta);
   --color-area-da: var(--area-da);
@@ -117,6 +141,29 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+}
+
+/* 머리 사진 막: 왼쪽 글자 뒤가 가장 짙고 오른쪽으로 걷힌다(흰 글자 AA) */
+.hero-scrim {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--hero) var(--hero-from), transparent),
+    color-mix(in srgb, var(--hero) var(--hero-via), transparent),
+    color-mix(in srgb, var(--hero) var(--hero-to), transparent)
+  );
+}
+.hero-scrim-corner {
+  background: radial-gradient(
+    ellipse 55% 80% at 88% 72%,
+    color-mix(in srgb, var(--hero) var(--hero-corner), transparent),
+    transparent 70%
+  );
+}
+@media (width < 48rem) {
+  .hero-scrim {
+    --hero-via: var(--hero-via-sm);
+    --hero-to: var(--hero-to-sm);
   }
 }
 

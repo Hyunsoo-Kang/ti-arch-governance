@@ -190,7 +190,7 @@ export function NotificationPopover({ over = false }: { over?: boolean }) {
           ringing && 'm-bell-ring',
           open && 'opacity-0',
           over
-            ? 'border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/20'
+            ? 'border-white/25 bg-hero/35 text-white backdrop-blur hover:bg-hero/55'
             : 'bg-surface text-muted hover:border-muted hover:text-foreground',
         )}
       >

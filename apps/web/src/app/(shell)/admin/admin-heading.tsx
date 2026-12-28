@@ -41,13 +41,14 @@ export function AdminHeading({
         className="m-hero-in absolute inset-0 -z-20 size-full object-cover"
         style={{ objectPosition: HERO_POSITION[image] ?? '60% 45%' }}
       />
+      <div aria-hidden className="hero-scrim absolute inset-0 -z-10" />
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-gradient-to-r from-navy/90 via-navy/60 to-navy/20"
+        className="absolute inset-x-0 top-0 -z-10 h-24 bg-gradient-to-b from-hero/50 to-transparent"
       />
       <div
         aria-hidden
-        className="absolute inset-x-0 bottom-0 -z-10 h-6 bg-gradient-to-b from-transparent to-background md:h-16"
+        className="absolute inset-x-0 bottom-0 -z-10 h-6 bg-gradient-to-b from-transparent to-background md:h-10"
       />
       <div className="flex h-full flex-col gap-4 px-4 pt-24 pb-9 sm:px-6 md:flex-row md:justify-between lg:px-8">
         <div className="flex min-w-0 items-center gap-5">
@@ -63,7 +64,7 @@ export function AdminHeading({
               <WordReveal text={title} />
             </h1>
             {lead ? (
-              <p className="mt-2 line-clamp-2 max-w-2xl text-sm leading-relaxed text-white/80">{lead}</p>
+              <p className="mt-2 line-clamp-2 max-w-2xl text-sm leading-relaxed text-white/90">{lead}</p>
             ) : null}
           </div>
         </div>

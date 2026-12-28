@@ -180,7 +180,7 @@ export function CommandPalette({ screens }: { screens: NavItem[] }) {
           'app-no-drag flex h-10 items-center gap-2 rounded-full border pr-2 pl-3.5 text-sm transition-[color,background-color,opacity] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
           open && 'opacity-0',
           over
-            ? 'border-white/25 bg-white/10 text-white/85 backdrop-blur hover:bg-white/20'
+            ? 'border-white/25 bg-hero/35 text-white/85 backdrop-blur hover:bg-hero/55'
             : 'bg-surface text-muted hover:border-muted hover:text-foreground',
         )}
       >
