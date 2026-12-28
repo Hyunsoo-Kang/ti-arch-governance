@@ -32,6 +32,7 @@ import {
   slidesOf,
   togglePrinciple,
 } from './outline-model'
+import { OutlineStart } from './outline-start'
 import { OutlineRowEditor } from './outline-row-editor'
 import { OutlineTree } from './outline-tree'
 import { outlineKey, useOutline } from './queries'
@@ -159,6 +160,17 @@ export function OutlineBoard({
       </Button>
     </OutlineDraftDialog>
   )
+
+  // 저장 오류·충돌이나 실패한 초안이 있으면 그것을 알리는 아래 화면을 쓴다
+  if (canEdit && rows.length === 0 && (!draft || running) && state === 'idle')
+    return (
+      <OutlineStart
+        principles={principles.length}
+        running={running}
+        aiButton={aiButton}
+        onDefault={() => start(defaultRows())}
+      />
+    )
 
   return (
     <div className="grid gap-8 px-4 pt-3 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-8">

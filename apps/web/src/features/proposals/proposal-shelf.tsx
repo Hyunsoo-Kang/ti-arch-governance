@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@tig/api-client'
+import { outlineChapters } from '@tig/rules'
 import { ArrowRight, Search } from 'lucide-react'
 import Link from 'next/link'
 import { useFormatter, useTranslations } from 'next-intl'
@@ -10,6 +11,7 @@ import { api } from '@/shared/lib/api/client'
 import { unwrap } from '@/shared/lib/api/unwrap'
 import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/lib/routes'
+import { Button } from '@/shared/ui/button'
 import { ClearFiltersButton, EmptyState } from '@/shared/ui/empty-state'
 import { ListFooter } from '@/shared/ui/list-footer'
 import { RollingNumber } from '@/shared/ui/motion/rolling-number'
@@ -18,8 +20,12 @@ import { ProposalStrip, stripCounts } from '@/shared/ui/proposal-strip'
 import { QueryError } from '@/shared/ui/query-error'
 import { stagger } from '@/shared/ui/record'
 import { LoadingStatus } from '@/shared/ui/skeleton'
+import { defaultRows } from './outline-model'
 
 type Summary = Schemas['ProposalSummaryDto']
+
+/** 빈 제안서 그림: 기본 목차의 장마다 항목 수만큼 빈 종이 */
+const BLANK = outlineChapters(defaultRows(), () => 0)
 
 const LIMIT = 10
 const DEBOUNCE_MS = 250
@@ -57,17 +63,40 @@ export function ProposalShelf() {
   const waiting = useShelf(false, q, waitingPage)
   const pageCount = Math.max(1, Math.ceil((started.data?.total ?? 0) / LIMIT))
   const waitingPages = Math.max(1, Math.ceil((waiting.data?.total ?? 0) / LIMIT))
+  // 시작한 제안서가 하나도 없으면 빈 그림 대신 시작할 프로젝트를 앞에 세운다
+  const fresh = started.data?.total === 0 && (waiting.data?.total ?? 0) > 0
+  const total = fresh ? waiting.data?.total : started.data?.total
   const from = (page - 1) * LIMIT + 1
+
+  const waitingList = (
+    <>
+      <ul className={cn('divide-y', waiting.isPlaceholderData && 'opacity-70')}>
+        {waiting.data?.items.map((p, i) => (
+          <WaitingRow key={p.projectId} proposal={p} index={i} lead={fresh} />
+        ))}
+      </ul>
+      {waitingPages > 1 ? (
+        <ListFooter
+          total={waiting.data?.total ?? null}
+          totalLabel={t('total', { n: waiting.data?.total ?? 0 })}
+          rangeLabel=""
+          page={waitingPage}
+          pageCount={waitingPages}
+          onChange={setWaitingPage}
+        />
+      ) : null}
+    </>
+  )
 
   return (
     <div className="flex flex-1 flex-col gap-12 pt-3">
       <section aria-labelledby="shelf-title" className="flex flex-col">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-foreground/80 pb-3">
           <h2 id="shelf-title" className="flex items-baseline gap-2.5 text-xl font-black text-brand">
-            {t('started')}
-            {started.data ? (
-              <span className="text-sm font-bold text-muted tabular-nums">{started.data.total}</span>
-            ) : null}
+            {t(fresh ? 'waiting' : 'started')}
+            {total === undefined ? null : (
+              <span className="text-sm font-bold text-muted tabular-nums">{total}</span>
+            )}
           </h2>
           <div className="w-full sm:w-72">
             <SpringyInput
@@ -79,9 +108,11 @@ export function ProposalShelf() {
             />
           </div>
         </div>
-        {started.isPending ? <LoadingStatus label={t('loading')} /> : null}
+        {started.isPending || (started.data?.total === 0 && waiting.isPending) ? (
+          <LoadingStatus label={t('loading')} />
+        ) : null}
         {started.isError ? <QueryError query={started} className="py-10" /> : null}
-        {started.data?.items.length === 0 ? (
+        {started.data?.items.length === 0 && !waiting.isPending && !fresh ? (
           <EmptyState
             variant={q ? 'filtered' : 'empty'}
             title={q ? t('noMatch') : t('empty')}
@@ -94,6 +125,7 @@ export function ProposalShelf() {
             <ShelfRow key={p.projectId} proposal={p} index={i} />
           ))}
         </ol>
+        {fresh ? waitingList : null}
         {pageCount > 1 ? (
           <ListFooter
             total={started.data?.total ?? null}
@@ -106,48 +138,77 @@ export function ProposalShelf() {
         ) : null}
       </section>
 
-      {waiting.data && waiting.data.total > 0 ? (
-        <section aria-labelledby="waiting-title" className="flex flex-col gap-1">
-          <h2 id="waiting-title" className="flex items-baseline gap-2 text-sm font-black text-brand">
+      {!fresh && (waiting.data?.total ?? 0) > 0 ? (
+        <section aria-labelledby="waiting-title" className="flex flex-col">
+          <h2
+            id="waiting-title"
+            className="flex items-baseline gap-2 border-b pb-3 text-base font-black text-brand"
+          >
             {t('waiting')}
-            <span className="font-bold text-muted tabular-nums">{waiting.data.total}</span>
+            <span className="text-sm font-bold text-muted tabular-nums">{waiting.data?.total}</span>
           </h2>
-          <ul className="divide-y">
-            {waiting.data.items.map((p) => (
-              <li key={p.projectId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-                <span className="min-w-0 flex-1 basis-60">
-                  <span className="block truncate text-sm font-bold">{p.name}</span>
-                  <span className="text-xs text-muted">
-                    {[p.clientName, p.divisionName, p.code].filter(Boolean).join(' · ')}
-                  </span>
-                </span>
-                <span className="text-xs text-muted tabular-nums">
-                  {t('principles', { n: p.principles })}
-                </span>
-                <Link
-                  href={routes.proposals.detail(p.projectId)}
-                  aria-label={t(p.canEdit ? 'startFor' : 'openFor', { name: p.name })}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border bg-background px-3 text-[13px] font-bold transition-colors hover:bg-surface-2"
-                >
-                  {t(p.canEdit ? 'start' : 'open')}
-                  <ArrowRight aria-hidden className="size-3.5" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {waitingPages > 1 ? (
-            <ListFooter
-              total={waiting.data.total}
-              totalLabel={t('total', { n: waiting.data.total })}
-              rangeLabel=""
-              page={waitingPage}
-              pageCount={waitingPages}
-              onChange={setWaitingPage}
-            />
-          ) : null}
+          {waitingList}
         </section>
       ) : null}
     </div>
+  )
+}
+
+/** 제안서가 없는 프로젝트: 빈 종이 묶음에 올리면 앞에서부터 차오른다 */
+function WaitingRow({ proposal: p, index, lead }: { proposal: Summary; index: number; lead: boolean }) {
+  const t = useTranslations('proposals.shelf')
+  let order = 0
+  return (
+    <li
+      style={stagger(index)}
+      className={cn(
+        'm-fade-up group relative grid gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_19rem] lg:items-center',
+        lead ? 'py-8' : 'py-5',
+      )}
+    >
+      <div className="min-w-0">
+        <p className="text-xs font-bold text-link">{p.clientName ?? p.divisionName}</p>
+        <h3
+          className={cn(
+            'mt-1 line-clamp-2 leading-tight font-black break-keep text-brand',
+            lead ? 'text-2xl' : 'text-lg',
+          )}
+        >
+          {p.name}
+        </h3>
+        <p className="mt-1.5 text-xs text-muted tabular-nums">
+          {[p.code, t('principles', { n: p.principles })].join(' · ')}
+        </p>
+      </div>
+      <div aria-hidden className="flex flex-wrap items-end gap-x-5 gap-y-3 max-sm:hidden">
+        {BLANK.map((chapter) => (
+          <span key={chapter.id} className="flex gap-1">
+            {chapter.items.map((_, i) => (
+              <span
+                key={i}
+                style={{ transitionDelay: `${order++ * 25}ms` }}
+                className="h-6 w-[18px] rounded-[3px] border border-dashed border-muted/50 transition-[background-color,border-color,translate] duration-300 group-focus-within:border-primary group-focus-within:bg-primary/25 group-hover:-translate-y-0.5 group-hover:border-primary group-hover:bg-primary/25 motion-reduce:transition-none"
+              />
+            ))}
+          </span>
+        ))}
+      </div>
+      <div className="lg:justify-self-end">
+        <Button asChild size="toolbar" variant={lead && p.canEdit ? 'primary' : 'outline'}>
+          <Link
+            href={routes.proposals.detail(p.projectId)}
+            aria-label={t(p.canEdit ? 'startFor' : 'openFor', { name: p.name })}
+            className="after:absolute after:inset-0"
+          >
+            {t(p.canEdit ? 'start' : 'open')}
+            <ArrowRight
+              aria-hidden
+              className="size-4 transition-transform duration-300 group-hover:translate-x-1"
+            />
+          </Link>
+        </Button>
+      </div>
+    </li>
   )
 }
 
