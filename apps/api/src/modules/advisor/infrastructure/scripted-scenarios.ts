@@ -453,7 +453,11 @@ const byPhase = (input: AgentRunInput): Script =>
           ? followupSuggestions()
           : input.submitTool === 'submit_response_draft'
             ? responseDraft(partsText(input))
-            : byAdvicePhase(input)
+            : input.submitTool === 'submit_proposal_toc'
+              ? proposalToc(partsText(input))
+              : input.submitTool === 'submit_proposal_pages'
+                ? proposalPages(partsText(input))
+                : byAdvicePhase(input)
 
 /** 069 대응 전략 초안: 요구사항 이름을 되받아 쓴다(입력이 갔는지 보이게) */
 const responseDraft = (text: string): Script => {
@@ -474,6 +478,61 @@ const responseDraft = (text: string): Script => {
           ],
           risks: [{ risk: '일정 부족', mitigation: '병행 운영으로 완충한다' }],
           notes: text.includes('<examples>') ? ['각본: 같은 고객사 대응 전략을 참고함'] : [],
+        },
+      },
+    ],
+  }
+}
+
+/** 072 항목별 내용: 첫 항목은 줄을 많이 내 장표가 (1/2)·(2/2)로 나뉘는 것을 볼 수 있게 한다 */
+const proposalPages = (text: string): Script => {
+  const ids = [...text.matchAll(/<target id="([^"]+)"/g)].map((m) => m[1] ?? '')
+  return {
+    steps: [
+      {
+        tool: 'submit_proposal_pages',
+        input: {
+          items: [
+            ...ids.map((id, i) => ({
+              id,
+              catchphrase: '각본: 멈추지 않는 전환',
+              pages: [
+                {
+                  topic: '추진 방향',
+                  lines: Array.from({ length: i === 0 ? 8 : 3 }, (_, n) => `각본: 내용 ${n + 1}`),
+                },
+              ],
+            })),
+            { id: 'unknown', catchphrase: '없는 항목', pages: [] },
+          ],
+        },
+      },
+    ],
+  }
+}
+
+/** 072 제안서 목차: 마지막 원칙은 빼고 배치해 누락 표시를 볼 수 있게 한다. 없는 코드도 하나 섞는다 */
+const proposalToc = (text: string): Script => {
+  const codes = [...new Set(text.match(/PRN-[A-Z]{2}-\d{4}/g) ?? [])]
+  const placed = codes.length > 1 ? codes.slice(0, -1) : codes
+  return {
+    steps: [
+      {
+        tool: 'submit_proposal_toc',
+        input: {
+          tocFound: text.includes('제안서 목차'),
+          rows: [
+            { level: 1, title: '제안 개요', fromRfp: true },
+            { level: 1, title: '사업수행 부문', fromRfp: true },
+            { level: 2, title: '시스템 구축 방안', gist: '각본: 구축 방향을 쓴다', fromRfp: true },
+            {
+              level: 3,
+              title: '요구사항 대응',
+              gist: '각본: 요구사항별 대응을 쓴다',
+              principles: [...placed, 'PRN-TA-9999'],
+            },
+          ],
+          notes: ['각본: 수행 실적은 사람이 채운다'],
         },
       },
     ],

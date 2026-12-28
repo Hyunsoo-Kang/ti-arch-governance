@@ -46,6 +46,115 @@ export function isRequirementPrinciple(name, scopeKind) {
 /** 대응 전략(061) 상한 */
 export const RESPONSE_LIMITS = { goal: 300, title: 100, detail: 300, rows: 12 }
 
+/** 제안서 목차(072) 상한. 단계는 장·절·항 셋까지 */
+export const OUTLINE_LIMITS = {
+  rows: 150,
+  title: 120,
+  gist: 300,
+  principles: 60,
+  levels: 3,
+  instruction: 500,
+}
+
+/**
+ * 목차 항목의 제안서 내용(072). 장표 하나는 pageLines줄까지가 알맞고, 넘으면 (1/2)·(2/2)로 나눈다.
+ * lines는 사람이 고칠 때의 상한이다
+ */
+export const OUTLINE_CONTENT_LIMITS = {
+  catchphrase: 80,
+  pages: 8,
+  topic: 80,
+  pageLines: 6,
+  lines: 20,
+  line: 200,
+  rowsPerRun: 80,
+}
+
+/**
+ * 줄이 많은 장표를 고르게 나눈다. 소주제는 그대로 이어 간다.
+ * @param {readonly { topic: string, lines: readonly string[] }[]} pages
+ * @returns {{ topic: string, lines: string[] }[]}
+ */
+export function splitOutlinePages(pages) {
+  return pages.flatMap(({ topic, lines }) => {
+    const parts = Math.max(1, Math.ceil(lines.length / OUTLINE_CONTENT_LIMITS.pageLines))
+    const size = Math.ceil(lines.length / parts)
+    return Array.from({ length: parts }, (_, i) => ({
+      topic,
+      lines: lines.slice(i * size, (i + 1) * size),
+    }))
+  })
+}
+
+/**
+ * 장표가 둘 이상일 때 제목 뒤에 붙는 표시: ' (1/2)'
+ * @param {number} index
+ * @param {number} total
+ */
+export const outlinePageMark = (index, total) => (total > 1 ? ` (${index + 1}/${total})` : '')
+
+/**
+ * 내용을 쓰는 줄: 아래 줄이 없는 끝 항목
+ * @template {{ level: number }} T
+ * @param {readonly T[]} rows
+ * @returns {T[]}
+ */
+export const outlineLeaves = (rows) => rows.filter((r, i) => (rows[i + 1]?.level ?? 0) <= r.level)
+
+/**
+ * 장마다 끝 항목의 장표 수(0이면 아직 안 씀). 제안서 진행을 그릴 때 쓴다(072).
+ * @template {{ id: string, level: number, title: string }} T
+ * @param {readonly T[]} rows
+ * @param {(row: T) => number} pagesOf
+ */
+export function outlineChapters(rows, pagesOf) {
+  const leaves = new Set(outlineLeaves(rows))
+  const chapters = []
+  for (const row of rows) {
+    if (row.level === 1 || chapters.length === 0) chapters.push({ id: row.id, title: row.title, items: [] })
+    if (leaves.has(row)) chapters.at(-1).items.push(pagesOf(row))
+  }
+  return chapters
+}
+
+/** RFP가 목차를 정하지 않았을 때 시작하는 기본 목차(072) */
+export const DEFAULT_OUTLINE = [
+  { level: 1, title: '제안 개요' },
+  { level: 2, title: '제안 배경 및 목적' },
+  { level: 2, title: '제안 범위' },
+  { level: 2, title: '제안의 특징 및 기대 효과' },
+  { level: 1, title: '제안업체 일반' },
+  { level: 2, title: '일반 현황 및 주요 사업' },
+  { level: 2, title: '유사 사업 수행 실적' },
+  { level: 1, title: '사업 수행 부문' },
+  { level: 2, title: '추진 전략 및 방법론' },
+  { level: 2, title: '목표 시스템 구성' },
+  { level: 2, title: '요구사항별 구현 방안' },
+  { level: 2, title: '이행 및 테스트 방안' },
+  { level: 1, title: '사업 관리 부문' },
+  { level: 2, title: '추진 조직 및 인력 투입 계획' },
+  { level: 2, title: '추진 일정' },
+  { level: 2, title: '품질·위험·보안 관리' },
+  { level: 1, title: '지원 부문' },
+  { level: 2, title: '교육 및 기술 이전' },
+  { level: 2, title: '유지보수 및 운영 지원' },
+]
+
+/**
+ * 목차 번호(072): 1 · 1.1 · 1.1.1. 줄의 단계는 앞 줄보다 하나까지만 깊다고 본다.
+ * @param {readonly { level: number }[]} rows
+ * @returns {string[]}
+ */
+export function outlineNumbers(rows) {
+  const counts = []
+  return rows.map(({ level }) => {
+    counts.length = Math.min(counts.length, level)
+    while (counts.length < level) counts.push(0)
+    counts[level - 1] += 1
+    return counts.join('.')
+  })
+}
+
 /** ADR 목록형 필드(결과·후속 조치) 줄 수와 한 줄 길이 */
 export const ADR_LINES_MAX = 20
 export const ADR_LINE_MAX = 500

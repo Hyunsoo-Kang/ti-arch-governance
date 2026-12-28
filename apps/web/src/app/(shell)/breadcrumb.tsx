@@ -36,8 +36,9 @@ export function Breadcrumb({ groups }: { groups: NavGroup[] }) {
   if (!found) return null
   const Icon = NAV_ICONS[found.item.icon]
   const detail = !found.item.exact && pathname !== found.item.href
-  const crumbs: { label: string; href?: string }[] = [
-    ...(found.item.exact ? [] : [{ label: found.group.label }]),
+  const crumbs: { label: string; href?: string; wide?: boolean }[] = [
+    ...(found.item.exact ? [] : [{ label: found.group.label, wide: true }]),
+    ...(found.item.parent ? [{ ...found.item.parent, wide: true }] : []),
     { label: found.item.label, href: found.item.href },
     ...(detail ? [{ label: t(subpageOf(pathname)) }] : []),
   ]
@@ -60,10 +61,7 @@ export function Breadcrumb({ groups }: { groups: NavGroup[] }) {
           return (
             <li
               key={crumb.label}
-              className={cn(
-                'flex min-w-0 items-center gap-1.5',
-                i === 0 && crumbs.length > 1 && 'max-sm:hidden',
-              )}
+              className={cn('flex min-w-0 items-center gap-1.5', crumb.wide && 'max-sm:hidden')}
             >
               {i > 0 ? (
                 <ChevronRight

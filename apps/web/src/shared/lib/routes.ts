@@ -125,6 +125,12 @@ export const routes = {
     edit: (id: string) => `/projects/${id}/edit`,
   },
 
+  /** 제안서(072). 프로젝트마다 하나라 프로젝트 id로 연다 */
+  proposals: {
+    list: () => '/proposals',
+    detail: (projectId: string) => `/proposals/${projectId}`,
+  },
+
   admin: {
     users: () => '/admin/users',
     user: (id: string) => webLinks.user(id),

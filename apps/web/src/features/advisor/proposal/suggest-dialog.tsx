@@ -13,7 +13,7 @@ import { Alert } from '@/shared/ui/field'
 import { advisorKeys } from '../queries'
 import { FollowupDialog, ItemStatusChip } from './followup-dialog'
 import { FOLLOWUP_MAX } from './followup-ui'
-import { type PickedDocument, ProjectDocumentPicker } from './project-document-picker'
+import { type PickedDocument, ProjectDocumentPicker } from '@/shared/ui/project-document-picker'
 
 type Result = Schemas['ProposalFollowupSuggestionsDto']
 type Suggestion = Schemas['ProposalFollowupSuggestionDto']

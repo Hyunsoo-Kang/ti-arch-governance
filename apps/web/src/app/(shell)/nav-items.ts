@@ -21,6 +21,7 @@ export type NavIcon =
   | 'advisorHistory'
   | 'knowledgeGaps'
   | 'projects'
+  | 'proposals'
   | 'aiSettings'
 
 export interface NavItem {
@@ -28,6 +29,8 @@ export interface NavItem {
   label: string
   icon: NavIcon
   exact?: boolean
+  /** 상위 메뉴. 그 아래에 들여 보인다 */
+  parent?: { href: string; label: string }
 }
 
 export interface NavGroup {
@@ -48,6 +51,7 @@ interface NavEntry {
   icon: NavIcon
   exact?: boolean
   permission?: string
+  parent?: { href: string; label: string }
 }
 
 interface NavGroupEntry {
@@ -69,6 +73,13 @@ const GROUPS: NavGroupEntry[] = [
     items: [
       { href: routes.home(), label: 'home', icon: 'home', exact: true },
       { href: routes.projects.list(), label: 'projects', icon: 'projects' },
+      // 제안서는 프로젝트에 딸린 것이고 없는 프로젝트도 있어 프로젝트 하위로 보인다(072)
+      {
+        href: routes.proposals.list(),
+        label: 'proposals',
+        icon: 'proposals',
+        parent: { href: routes.projects.list(), label: 'projects' },
+      },
     ],
   },
   {
@@ -174,11 +185,12 @@ export function navGroups(t: Translate, permissions: readonly string[], ai: bool
       label: t(group.label),
       items: group.items
         .filter((item) => !item.permission || permissions.includes(item.permission))
-        .map(({ href, label, icon, exact }) => ({
+        .map(({ href, label, icon, exact, parent }) => ({
           href,
           label: t(label),
           icon,
           ...(exact ? { exact } : {}),
+          ...(parent ? { parent: { href: parent.href, label: t(parent.label) } } : {}),
         })),
     }))
     .filter((group) => group.items.length > 0)

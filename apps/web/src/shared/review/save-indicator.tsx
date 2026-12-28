@@ -14,7 +14,7 @@ const SAVE_ICON: Record<SaveState, LucideIcon> = {
   conflict: AlertTriangle,
 }
 
-export type EditorArea = 'principles' | 'baselines' | 'adrs' | 'reviews' | 'compliance'
+export type EditorArea = 'principles' | 'baselines' | 'adrs' | 'reviews' | 'compliance' | 'proposals'
 
 export function SaveIndicator({ area, state }: { area: EditorArea; state: SaveState }) {
   const t = useTranslations(`${area}.editor.save`)

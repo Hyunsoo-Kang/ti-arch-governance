@@ -15,6 +15,7 @@ import {
   Landmark,
   LayoutGrid,
   Layers,
+  Presentation,
   Radar,
   type LucideIcon,
   ScrollText,
@@ -45,5 +46,6 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   advisorHistory: MessagesSquare,
   knowledgeGaps: Radar,
   projects: FolderKanban,
+  proposals: Presentation,
   aiSettings: SlidersHorizontal,
 }

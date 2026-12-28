@@ -16,6 +16,21 @@ import { RequestProgress } from './agent/request-progress.js'
 const notFound = () => new DomainError('not-found', '요청 없음')
 
 /** 요청 접근 판정. 볼 수 없거나 남의 요청이면 없는 것과 같다(존재 비노출) */
+/** 볼 수 있는 프로젝트의 제안을 쓸 수 있는지(규칙은 canWriteProposal 설명) */
+export function writesProposal(
+  actor: Subject,
+  project: { division: string; leadArchitectId: string | null; pmId: string | null },
+): boolean {
+  const division = project.division as DivisionCode
+  return (
+    actor.active &&
+    (canManageProject(actor, division) ||
+      project.leadArchitectId === actor.userId ||
+      project.pmId === actor.userId ||
+      actor.assignments.some((a) => a.role === 'sales' && a.divisionCode === division))
+  )
+}
+
 @Injectable()
 export class RequestAccess {
   constructor(
@@ -66,13 +81,11 @@ export class RequestAccess {
     if (!actor.active) return false
     const project = await orNullIfMissing(this.projects.get(actor, projectId))
     if (!project) return false
-    const division = project.division as DivisionCode
-    return (
-      canManageProject(actor, division) ||
-      project.leadArchitect?.id === actor.userId ||
-      project.pm?.id === actor.userId ||
-      actor.assignments.some((a) => a.role === 'sales' && a.divisionCode === division)
-    )
+    return writesProposal(actor, {
+      division: project.division,
+      leadArchitectId: project.leadArchitect?.id ?? null,
+      pmId: project.pm?.id ?? null,
+    })
   }
 
   /** 제안 초안 열람·다시 쓰기: 요청자·audit.read, 또는 그 프로젝트의 제안 작성자 */

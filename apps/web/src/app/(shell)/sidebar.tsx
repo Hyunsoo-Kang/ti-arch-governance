@@ -82,6 +82,7 @@ export function NavList({
           {group.items.map((item) => {
             const Icon = ICONS[item.icon]
             const current = item.href === active
+            const child = Boolean(item.parent)
             return (
               <Link
                 key={item.href}
@@ -91,20 +92,28 @@ export function NavList({
                 aria-label={collapsed ? item.label : undefined}
                 className={cn(
                   'group/item relative flex h-9 items-center gap-2.5 rounded-lg text-[13px] whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
-                  collapsed ? 'mx-auto w-9 justify-center px-0' : 'px-2.5',
+                  collapsed ? 'mx-auto w-9 justify-center px-0' : child ? 'pr-2.5 pl-9' : 'px-2.5',
                   current
                     ? 'font-semibold text-foreground'
                     : 'font-medium text-muted hover:bg-surface-2/60 hover:text-foreground',
                 )}
               >
-                <Icon
-                  aria-hidden
-                  strokeWidth={1.75}
-                  className={cn(
-                    'size-4 shrink-0',
-                    current ? 'text-foreground' : 'text-muted group-hover/item:text-foreground',
-                  )}
-                />
+                {child && !collapsed ? (
+                  <span
+                    aria-hidden
+                    className="absolute -top-1.5 left-[17px] h-6 w-3 rounded-bl-md border-b border-l border-muted/45"
+                  />
+                ) : (
+                  <Icon
+                    aria-hidden
+                    strokeWidth={1.75}
+                    className={cn(
+                      'shrink-0',
+                      child ? 'size-3.5' : 'size-4',
+                      current ? 'text-foreground' : 'text-muted group-hover/item:text-foreground',
+                    )}
+                  />
+                )}
                 {collapsed ? null : <span>{item.label}</span>}
                 {collapsed ? (
                   <span

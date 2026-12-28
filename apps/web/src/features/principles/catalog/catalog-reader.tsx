@@ -1,7 +1,8 @@
 'use client'
 
 import { useScopeNames } from '@/shared/clients/queries'
-import { Search } from 'lucide-react'
+import { Presentation, Search } from 'lucide-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { AREAS, type Area } from '@/shared/lib/areas'
@@ -58,6 +59,7 @@ export function CatalogReader({
   const needle = q.trim().toLowerCase()
   const [project, setProject] = useState<string>(initialProject)
   const projects = projectOptionsOf(catalog.data ?? [])
+  const pickedProject = projects.find((p) => projectRefOf(p) === project)
   const allOf = (area: Area) => catalog.data?.find((a) => a.area === area)?.principles ?? []
   const listOf = (area: Area) => allOf(area).filter((p) => matches(p, needle) && inProject(p, project))
   const filtered = Boolean(needle) || project !== 'all'
@@ -177,6 +179,15 @@ export function CatalogReader({
               setCode(null)
             }}
           />
+        ) : null}
+        {pickedProject ? (
+          <Link
+            href={routes.proposals.detail(pickedProject.id)}
+            className="inline-flex items-center gap-1 text-xs font-bold text-link hover:underline"
+          >
+            <Presentation aria-hidden className="size-3.5" />
+            {t('openOutline')}
+          </Link>
         ) : null}
         <span className="ml-auto hidden text-xs text-muted xl:inline">{t('keys')}</span>
       </div>

@@ -1,4 +1,11 @@
 import { PrinciplesModule } from '../principles/index.js'
+import { ProjectOutlines } from './application/project-outlines.js'
+import { OutlineContents } from './application/outline-contents.js'
+import { OutlineContentStore } from './infrastructure/outline-content.store.js'
+import { ProjectOutlineStore } from './infrastructure/project-outline.store.js'
+import { ProposalShelfController } from './presentation/proposal-shelf.controller.js'
+import { ProposalShelf } from './application/proposal-shelf.js'
+import { ProjectOutlineController } from './presentation/project-outline.controller.js'
 import { ResponseDrafter } from './application/response-drafter.js'
 import { AdviceFollowUpQuery } from './application/follow-up.query.js'
 import { Module } from '@nestjs/common'
@@ -105,10 +112,17 @@ import { DevStorageController } from './presentation/dev-storage.controller.js'
     AttachmentsController,
     ChatController,
     ProposalController,
+    ProjectOutlineController,
+    ProposalShelfController,
     DevStorageController,
   ],
   providers: [
     ResponseDrafter,
+    ProjectOutlines,
+    ProjectOutlineStore,
+    OutlineContents,
+    ProposalShelf,
+    OutlineContentStore,
     AdviceFollowUpQuery,
     AdviceStore,
     CurrentStateReader,
