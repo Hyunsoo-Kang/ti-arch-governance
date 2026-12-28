@@ -57,9 +57,11 @@ test.describe('프로젝트 제안서 목차 (072)', () => {
     await page.getByLabel('프로젝트·고객사 찾기').fill(code)
     await page.getByRole('link', { name: `목차 프로젝트 ${code} 제안서 시작` }).click()
     await page.waitForURL(new RegExp(`/proposals/${project.id}$`))
-    await expect(page.getByText('아직 안 들어간 원칙 3개')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'RFP를 읽고 제안서 목차부터 잡습니다' })).toBeVisible()
+    await page.waitForTimeout(1500)
     await expectNoA11yViolations(page)
 
+    await page.screenshot({ path: info.outputPath('start.png') })
     await page.getByRole('button', { name: 'AI로 목차 만들기' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('지시(선택)').fill('전환 안정성을 강조')
