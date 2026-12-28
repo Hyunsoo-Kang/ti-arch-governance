@@ -4,6 +4,7 @@ import {
   checkAliases,
   checkMerge,
   checkTechName,
+  namesByWord,
   normalizeTechName,
   resolveTech,
   type TechState,
@@ -30,6 +31,35 @@ describe('기술 이름 (data-model Technology.normalizedName)', () => {
     expect(codeOf(() => checkTechName('   '))).toBe('validation')
     expect(codeOf(() => checkTechName('...'))).toBe('validation')
     expect(codeOf(() => checkTechName('a'.repeat(121)))).toBe('validation')
+  })
+})
+
+describe('낱말로 이름·별칭 모으기 (070 FR-008)', () => {
+  const row = (name: string, aliases: string[], extra: object = {}) => ({
+    name,
+    aliases,
+    active: true,
+    normalizedName: normalizeTechName(name),
+    normalizedAliases: aliases.map(normalizeTechName),
+    mergedInto: null,
+    ...extra,
+  })
+  it('이름이나 별칭이 똑같을 때만 넓힌다', () => {
+    const rows = [row('Kubernetes', ['K8s', '쿠버네티스'])]
+    expect(namesByWord(['k8s', 'kube'], rows)).toEqual(
+      new Map([['k8s', ['Kubernetes', 'K8s', '쿠버네티스']]]),
+    )
+  })
+  it('여러 개에 맞으면 모두, 병합된 것은 남는 쪽, 사용 중지는 뺀다', () => {
+    const rows = [
+      row('정산 A', ['정산계']),
+      row('옛 정산', ['정산계'], {
+        active: false,
+        mergedInto: { name: '새 정산', aliases: [], active: true },
+      }),
+      row('끈 정산', ['정산계'], { active: false }),
+    ]
+    expect(namesByWord(['정산계'], rows).get('정산계')).toEqual(['정산 A', '정산계', '새 정산'])
   })
 })
 

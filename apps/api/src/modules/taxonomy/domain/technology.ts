@@ -4,9 +4,39 @@ import { DomainError, invalidField } from '../../../shared/errors/domain-error.j
 export const ALIAS_MAX = 60
 export const ALIASES_MAX = 10
 
+interface Named {
+  name: string
+  aliases: readonly string[]
+  active: boolean
+}
+
+export interface NamedRow extends Named {
+  normalizedName: string
+  normalizedAliases: readonly string[]
+  mergedInto: Named | null
+}
+
 /** 같은 기술 판정용 값: 소문자로 바꾸고 공백·하이픈·점을 뺀다("Node.js" = "NodeJS"). */
 export function normalizeTechName(name: string): string {
   return name.toLowerCase().replace(/[\s.-]+/g, '')
+}
+
+/**
+ * 정규화한 이름·별칭이 낱말과 같은 것들의 이름과 별칭(070 FR-008). 병합된 것은 남는 쪽으로 읽고, 사용 중지된 것은 뺀다.
+ * 여러 개에 맞으면 모두 모은다
+ */
+export function namesByWord(words: readonly string[], rows: readonly NamedRow[]): Map<string, string[]> {
+  const found = new Map<string, string[]>()
+  for (const word of words) {
+    const key = normalizeTechName(word)
+    const names = rows
+      .filter((r) => r.normalizedName === key || r.normalizedAliases.includes(key))
+      .map((r) => r.mergedInto ?? r)
+      .filter((r) => r.active)
+      .flatMap((r) => [r.name, ...r.aliases])
+    if (names.length > 0) found.set(word, [...new Set(names)])
+  }
+  return found
 }
 
 export function checkTechName(name: string): { name: string; normalized: string } {
