@@ -31,7 +31,7 @@ export function MobileNav({ groups }: { groups: NavGroup[] }) {
         <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim/40 backdrop-blur-[2px] lg:hidden" />
         <Dialog.Content className="m-drawer-in fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-surface px-3 py-4 shadow-card focus:outline-none lg:hidden">
           <Dialog.Title className="sr-only">{t('main')}</Dialog.Title>
-          <div className="flex h-10 items-center justify-between pl-1.5">
+          <div className="flex h-10 shrink-0 items-center justify-between pl-1.5">
             <Brand />
             <Dialog.Close asChild>
               <button
@@ -43,7 +43,10 @@ export function MobileNav({ groups }: { groups: NavGroup[] }) {
               </button>
             </Dialog.Close>
           </div>
-          <nav aria-label={t('main')} className="mt-8">
+          <nav
+            aria-label={t('main')}
+            className="-mx-3 mt-6 -mb-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-2 pb-6"
+          >
             <NavList groups={groups} onNavigate={() => setOpen(false)} />
           </nav>
         </Dialog.Content>
