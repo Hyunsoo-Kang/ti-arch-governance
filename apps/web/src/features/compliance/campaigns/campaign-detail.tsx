@@ -196,7 +196,7 @@ function CloseCampaignButton({ id, onClosed }: { id: string; onClosed: () => voi
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-navy/50 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim/50 backdrop-blur-[2px]" />
         <Dialog.Content className="m-wipe-down fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-2xl bg-surface p-6 shadow-card focus:outline-none">
           <div className="flex items-start justify-between gap-4">
             <Dialog.Title className="text-lg font-black text-brand">{t('closeConfirmTitle')}</Dialog.Title>

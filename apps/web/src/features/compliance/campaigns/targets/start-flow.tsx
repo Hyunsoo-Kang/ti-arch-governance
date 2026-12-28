@@ -66,7 +66,7 @@ export function StartFlow({
   return (
     <Dialog.Root open={open} onOpenChange={(next) => (!next && !running ? onClose() : undefined)}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-navy/60 backdrop-blur-[3px]" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim/60 backdrop-blur-[3px]" />
         <Dialog.Content
           onEscapeKeyDown={(event) => (running ? event.preventDefault() : undefined)}
           onPointerDownOutside={(event) => (running ? event.preventDefault() : undefined)}

@@ -117,7 +117,7 @@ export function MorphPanel({
         onMouseDown={onClose}
         className={cn(
           'fixed inset-0 z-40 transition-opacity duration-300',
-          dim && 'bg-navy/25 backdrop-blur-[2px]',
+          dim && 'bg-scrim/25 backdrop-blur-[2px]',
           expanded ? 'opacity-100' : 'opacity-0',
         )}
       />

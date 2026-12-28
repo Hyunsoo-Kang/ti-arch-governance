@@ -28,7 +28,7 @@ export function MobileNav({ groups }: { groups: NavGroup[] }) {
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-navy/40 backdrop-blur-[2px] lg:hidden" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim/40 backdrop-blur-[2px] lg:hidden" />
         <Dialog.Content className="m-drawer-in fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-surface px-3 py-4 shadow-card focus:outline-none lg:hidden">
           <Dialog.Title className="sr-only">{t('main')}</Dialog.Title>
           <div className="flex h-10 items-center justify-between pl-1.5">

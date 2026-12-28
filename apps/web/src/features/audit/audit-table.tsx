@@ -287,7 +287,7 @@ export function AuditTable({
 
       <Dialog.Root open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-navy/40 backdrop-blur-[2px]" />
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim/40 backdrop-blur-[2px]" />
           <Dialog.Content className="m-sheet-in fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col bg-background shadow-[0_0_60px_-10px_rgb(5_20_105/0.4)] focus:outline-none">
             {selected ? (
               <>

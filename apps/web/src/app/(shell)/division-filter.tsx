@@ -29,7 +29,7 @@ export function DivisionFilter({ divisions }: { divisions: { code: string; name:
       aria-label={t('division')}
       className={cn(
         'app-no-drag hidden h-10 items-center gap-0.5 rounded-full border p-1 lg:flex',
-        over ? 'border-white/25 bg-white/10 backdrop-blur' : 'bg-surface',
+        over ? 'border-white/25 bg-hero/35 backdrop-blur' : 'bg-surface',
       )}
     >
       {options.map((option) => {
