@@ -30,7 +30,7 @@ export function UserMenu({
         className={cn(
           'app-no-drag group flex h-11 items-center gap-2.5 rounded-full border py-1 pr-3 pl-1 transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
           over
-            ? 'border-white/25 bg-white/10 backdrop-blur hover:bg-white/20'
+            ? 'border-white/25 bg-hero/35 backdrop-blur hover:bg-hero/55'
             : 'bg-surface shadow-card hover:border-muted data-[state=open]:border-primary',
         )}
       >

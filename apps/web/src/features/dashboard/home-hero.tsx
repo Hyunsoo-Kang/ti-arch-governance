@@ -23,26 +23,20 @@ export async function HomeHero({
     <section
       data-page-hero
       aria-labelledby="home-title"
-      className="relative isolate -mt-16 overflow-hidden bg-navy text-white"
+      className="relative isolate -mt-16 overflow-hidden bg-hero text-white"
     >
       <img
         src="/images/kv-sky.jpg"
         alt=""
         className="m-hero-in absolute inset-0 -z-20 size-full object-cover object-[72%_42%]"
       />
-      {/* 왼쪽 글자 대비(흰 글자 AA): 진한 남색에서 비행기 쪽으로 걷힌다 */}
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 bg-gradient-to-r from-navy/95 via-navy/70 to-navy/10 max-md:via-navy/80 max-md:to-navy/45"
-      />
+      {/* 왼쪽 글자 대비(흰 글자 AA): 짙은 막이 비행기 쪽으로 걷힌다 */}
+      <div aria-hidden className="hero-scrim absolute inset-0 -z-10" />
       {/* 오른쪽 아래(바로 만들기·시각) 뒤만 부드럽게 어둡게 — 상자 없이 밝은 동체 위 흰 글자 대비 확보 */}
+      <div aria-hidden className="hero-scrim-corner absolute inset-0 -z-10" />
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_55%_80%_at_88%_72%,rgb(5_20_105/0.78),transparent_70%)]"
-      />
-      <div
-        aria-hidden
-        className="absolute inset-x-0 top-0 -z-10 h-24 bg-gradient-to-b from-navy/60 to-transparent"
+        className="absolute inset-x-0 top-0 -z-10 h-24 bg-gradient-to-b from-hero/50 to-transparent"
       />
       <div
         aria-hidden
@@ -74,7 +68,7 @@ export async function HomeHero({
                 <Link
                   key={a.href}
                   href={a.href}
-                  className="inline-flex h-8 items-center gap-1 rounded-md bg-white/10 px-2.5 text-xs font-bold text-white drop-shadow-sm backdrop-blur-sm transition-colors hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-cyan focus-visible:outline-none"
+                  className="inline-flex h-8 items-center gap-1 rounded-md bg-hero/45 px-2.5 text-xs font-bold text-white drop-shadow-sm backdrop-blur-sm transition-colors hover:bg-hero/65 focus-visible:ring-2 focus-visible:ring-cyan focus-visible:outline-none"
                 >
                   <Plus aria-hidden className="size-3.5" />
                   {tn(a.label)}
